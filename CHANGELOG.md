@@ -33,6 +33,8 @@ tasks; roles, photos, files». Works there first; checked on an iPhone with Face
   nothing passes through them (README, [TEAM_CHAT](docs/TEAM_CHAT.md)).
 - Texts in EN / LV / RU. New tests `tests/test_team_chat.py` (29, fictional company); 350 tests. No new packages.
 - Run numbers recounted: 937 runs 08.11–28.11.2026, 28 failed (3.0 %).
+- `docs/FLOKTRON_overview.pdf` = overview 1.33 (25 pages): page 22 «Channels» now has the card «Team chat» and a third
+  phone picture; the card «Protection from outside» says sign-in from outside is required.
 
 ## 0.43.0 — 28.11.2026 · the page from outside: a guard, and sign-in by Face ID
 Asked for in the operating company: «protect the app on the phone from attacks — a flood through the tunnel, a virus on
