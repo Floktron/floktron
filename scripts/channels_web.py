@@ -548,7 +548,8 @@ def make_handler(cfg):
             if not key:
                 m = re.search(r"(?:^|;\s*)fk_k=([\w\-]+)", self.headers.get("Cookie") or "")
                 key = m.group(1) if m else ""
-            return C.by_key(cfg, key)
+            m = re.match(r"[A-Za-z0-9_\-]{1,200}", key)     # 0.46: a link pasted with other text glued to it — take the key itself
+            return C.by_key(cfg, m.group(0) if m else "")
 
         def do_GET(self):
             self._guarded("GET")

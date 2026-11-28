@@ -125,6 +125,10 @@ def test_page(web):
     assert "HttpOnly" in hd["Set-Cookie"] and "Secure" in hd["Set-Cookie"]
     assert 'data-t="start"' not in body and 'data-ch="email"' in body
     st, b2, _ = req("GET", "/m?k=" + k2)
+    import urllib.parse as _up                                       # a link with other text glued to the key still opens
+    st, glued, _ = req("GET", "/m?k=" + k + _up.quote("Ссылка"))
+    assert st == 200 and 'data-k="mail:d1"' in glued
+    assert req("GET", "/m?k=" + _up.quote("Ссылка"))[0] in (403, 404)
     assert 'data-k="mail:d1"' in body and 'data-k="mail:d1"' not in b2 and 'data-t="start"' in b2   # own tasks only, time buttons
     st, man, _ = req("GET", "/m/manifest.webmanifest?k=" + k)
     assert json.loads(man)["start_url"] == "/m?k=" + k
