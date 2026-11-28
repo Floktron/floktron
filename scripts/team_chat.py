@@ -655,7 +655,7 @@ def file_get(cfg, pid, fid):
     with _L:
         con = _db(cfg)
         try:
-            r = con.execute("SELECT a.name, a.mime, m.conv FROM att a JOIN msg m ON m.id=a.msg WHERE a.fid=?", (fid,)).fetchone()
+            r = con.execute("SELECT a.fid, a.name, a.mime, m.conv FROM att a JOIN msg m ON m.id=a.msg WHERE a.fid=?", (fid,)).fetchone()
             if not r:
                 return None
             cv = dict(con.execute("SELECT * FROM conv WHERE id=?", (r["conv"],)).fetchone())
@@ -663,7 +663,7 @@ def file_get(cfg, pid, fid):
             con.close()
     if not can_see(cfg, pid, cv):
         return None
-    fp = os.path.join(files_dir(cfg), fid)
+    fp = os.path.join(files_dir(cfg), r["fid"])     # the name comes from the base, never from the request: the request only chooses a row
     return (fp, r["mime"], r["name"]) if os.path.isfile(fp) else None
 
 
