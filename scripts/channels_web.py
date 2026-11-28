@@ -548,7 +548,8 @@ def make_handler(cfg):
             if not key:
                 m = re.search(r"(?:^|;\s*)fk_k=([\w\-]+)", self.headers.get("Cookie") or "")
                 key = m.group(1) if m else ""
-            return C.by_key(cfg, key)
+            m = re.match(r"[A-Za-z0-9_\-]{1,200}", key)     # 0.46: a link pasted with other text glued to it — take the key itself
+            return C.by_key(cfg, m.group(0) if m else "")
 
         def do_GET(self):
             self._guarded("GET")
@@ -730,6 +731,7 @@ def server(cfg, port=None):
 def serve(cfg):
     srv = server(cfg)
     srv.RequestHandlerClass.guard.start_watch()      # 0.43: presses from Telegram every 10 s, link age once an hour
+    TC.start_ticker(cfg)                             # 0.46: urgent messages in the team chat — a reminder and the way up
     print(f"FLOKTRON channels page: http://127.0.0.1:{srv.server_address[1]}/m  (each person — their own link: python3 scripts/channels.py)")
     try:
         srv.serve_forever()

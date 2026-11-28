@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.45.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.46.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -143,11 +143,11 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.45.0 · last update 28.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.46.0 · last update 29.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
-**Runs in a real company.** FLOKTRON runs the daily work of an operating manufacturing company: morning tasks, staff replies, mail, invoices, reports and reminders in Telegram. New features work there first, on real everyday actions, and only then go into the open version. To keep data safe, public examples, tests and screenshots use fictional companies only; real company data never leaves the company. In numbers (November 2026): about 30–45 letters a day go through FLOKTRON (paid Proton Mail via Bridge, read-only); about 5 % of incoming letters needed a person; 143 staff replies with one button; automatic runs 08.11–28.11.2026: 938, of them 28 failed (3.0 %) — almost always because Proton Mail Bridge was closed or the computer was asleep; 14 were fixed by the next run, and on three days (13.11, 21.11, 23.11) letters did not go out even after retries. Counted from the company's run log: one run = one start of a job; failed = the run logged an error; ok means the job finished without an error, not that every letter was read. Corrected in 0.37.3: earlier we said "about 1,460 runs, about 2 % failed" — that counted log lines, not runs. These numbers are recounted with every release (`scripts/run_stats.py` does the same for your own log) ([a month of mail](https://floktron.com/en/about/#keis-pochta)).
+**Runs in a real company.** FLOKTRON runs the daily work of an operating manufacturing company: morning tasks, staff replies, mail, invoices, reports and reminders in Telegram. New features work there first, on real everyday actions, and only then go into the open version. To keep data safe, public examples, tests and screenshots use fictional companies only; real company data never leaves the company. In numbers (November 2026): about 30–45 letters a day go through FLOKTRON (paid Proton Mail via Bridge, read-only); about 5 % of incoming letters needed a person; 143 staff replies with one button; automatic runs 08.11–29.11.2026: 957, of them 28 failed (2.9 %) — almost always because Proton Mail Bridge was closed or the computer was asleep; 14 were fixed by the next run, and on three days (13.11, 21.11, 23.11) letters did not go out even after retries. Counted from the company's run log: one run = one start of a job; failed = the run logged an error; ok means the job finished without an error, not that every letter was read. Corrected in 0.37.3: earlier we said "about 1,460 runs, about 2 % failed" — that counted log lines, not runs. These numbers are recounted with every release (`scripts/run_stats.py` does the same for your own log) ([a month of mail](https://floktron.com/en/about/#keis-pochta)).
 
 AI-assisted operations system for companies. Built for the owner or manager who runs teams, production and processes — departments, crews, sites, a fleet, a workshop — and wants to see it all in one place. B2B fields: construction, logistics and haulage, production, equipment rental, wholesale, services.
 Use only the parts you need — one ray, a few rays, or only the radar and the content plan.
@@ -158,7 +158,7 @@ A Telegram bot asks your customers a few questions and hands you ready leads; a 
 **Work time — start, pause, end with one tap**: your team marks the working day with three buttons in the work chat with your bot; with one location point at the start (if you switch it on) the manager sees who is on which site. The dashboard shows who is at work now, today's and the month's hours, overtime, night and weekend hours and what needs a look; once a month a table for the accountant. Hours are never made up: a day without an end mark waits for the manager's correction, and every correction keeps its reason ([WORKTIME](docs/WORKTIME.md)).
 **Each person chooses the channel — Telegram, their own page, or e-mail (+ push)**: each person in the team chooses where to get tasks and switches by themselves: Telegram as before, their own private page that opens like an app from the phone home screen (tasks with ✅ / ⛔ — or swipe a task right / left — and the work-time buttons; the manager's page also shows who is at work, the next online meeting and what needs attention, as counts only; and the morning audio summary can be played right on the page — with speed, the last 7 days, and the screen locked; from outside the page is guarded: limits, «opened from a new device» in Telegram with «Not me — close», and sign-in by Face ID, a fingerprint or the phone code — required from outside for everyone by default — asked again after 10 minutes put away, like a banking app), or one summary letter with buttons; push to the phone only says «New task» — no names or amounts. The same buttons work everywhere and land in the same place; if Telegram is silent, the task goes to the backup channel. Off by default; the page runs on your computer, from outside only through your own tunnel ([CHANNELS](docs/CHANNELS.md)).
 
-**Team chat on the same page**: the work talk around the tasks — the whole team, a crew or department, a private word, a conversation about one task; photos and pdf from a site, forwarding, reactions under a message and an emoji panel (system emoji only), and «make it a task» (the person gets ✅ / ⛔, the message shows the status). Each person sees only their own conversations by role and chain; the manager does not see other people's private conversations, which are end-to-end encrypted on the two phones. Everything stays on the company's own computer: no message log, no analytics, time limits for everything (30 / 90 / 7 days), from outside only with sign-in protection. FLOKTRON is software a company runs for its own internal work — the authors provide no communication service and nothing passes through them. Off by default ([TEAM_CHAT](docs/TEAM_CHAT.md); what is kept and logged, checkable line by line — [DATA_AND_LOGS](docs/DATA_AND_LOGS.md)).
+**Team chat on the same page**: the work talk around the tasks — the whole team, a crew or department, a private word, a conversation about one task; photos and pdf from a site, forwarding, reactions under a message and an emoji panel (system emoji only), an urgent message for one person with «Seen», a reminder and the way up the chain, and «make it a task» (the person gets ✅ / ⛔, the message shows the status). Each person sees only their own conversations by role and chain; the manager does not see other people's private conversations, which are end-to-end encrypted on the two phones. Everything stays on the company's own computer: no message log, no analytics, time limits for everything (30 / 90 / 7 days), from outside only with sign-in protection. FLOKTRON is software a company runs for its own internal work — the authors provide no communication service and nothing passes through them. Off by default ([TEAM_CHAT](docs/TEAM_CHAT.md); what is kept and logged, checkable line by line — [DATA_AND_LOGS](docs/DATA_AND_LOGS.md)).
 **Online meetings — join from the dashboard**: a Zoom, Microsoft Teams or Google Meet meeting from your calendar or from an invitation letter shows on the dashboard with its official link in full, exactly as in the letter — one click opens the browser or the app; the meeting ID and passcode are there too, and a meeting within the hour goes to the top of «Needs your attention». Only official meeting addresses are shown; a link whose text says Zoom but leads elsewhere becomes a red warning. Mail is only read; nothing goes through FLOKTRON ([MEETINGS](docs/MEETINGS.md)).
 **Site cameras on the dashboard — security, not watching people**: gate, yard, warehouse — is each camera online, its latest frame and a button to open it live in the camera's own app; a camera that went quiet goes to «Needs your attention». One frame per camera is kept on your computer and overwritten: no recording, no video through anyone's server, no face recognition ([CAMERAS](docs/CAMERAS.md)).
 Your team can **report by voice** — the bot turns a voice message into text on your own computer; the manager gets a **morning audio summary** to listen to in the car ([VOICE](docs/VOICE.md)).
@@ -2476,6 +2476,7 @@ how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND
 | Conversations | the whole team · one per crew or department · private (two people) · about a task («💬 Write about this task» on a task card) |
 | Messages | text, a reply to a message, photos (jpg, png) and pdf, forwarding, «delete for everyone» |
 | Reactions and emoji | six reactions under a message (👍 ✅ ❤️ 😂 🙏 ❗) with a counter, one per person; an emoji panel next to the message field for the office computer. System emoji only — nothing is loaded from outside. In a private conversation a reaction is encrypted like a message |
+| 🔴 Urgent | a red button next to the message field: an urgent message for one person — up and down your own chain, or to and from the manager. They get a push «Urgent», a red banner on their page and a «Seen» button. No «Seen» in 5 minutes → a reminder in their channel; 5 more → the person above them is told (never the text) |
 | «Make it a task» | any work message → a task with ✅ / ⛔ for the chosen person, with a due day; the message shows «in progress / done» |
 | Private conversations | end-to-end encrypted only: the keys are made on the two phones and never leave them |
 | On the phone | the same page as tasks; push says only «New message» |
@@ -2526,6 +2527,29 @@ channels:
    role and the chain above each person — check it before telling the team.
 4. Tell the team the two rules: **no amounts, bank details or passwords in the chat**, and what is kept for how long
    (hand them [DATA_AND_LOGS.md](DATA_AND_LOGS.md)).
+
+## Urgent messages
+
+For the moment when a message must not wait: water is running on a site, a delivery stands at the gate.
+
+1. Press 🔴 next to the message field, choose the person, write, send.
+2. The person gets a push «🔴 Urgent — open the team chat» (no name, no text), a red banner on the tasks page and in the
+   chat, and a «Seen» button under the message. The sender sees «waiting», then «✓ seen 12:03».
+3. No «Seen» in `ping_min` minutes → one reminder in the person's channel and a second push.
+4. `up_min` more minutes → the person above them in `reports_to` gets one line: «Pēteris has not seen an urgent message
+   from Jānis (12:01)». Then the next one up, three people at most, never the sender. The message text is not passed up;
+   for a private conversation the person above learns only that it happened.
+
+Who can send to whom: up and down one's own chain, and to or from the manager — not to a crew mate, so the button stays
+for real work matters. No more than `per_day` urgent messages a day from one person. In a private conversation the text
+stays end-to-end encrypted; the «urgent» mark itself is not secret. A phone call is not part of this: the ladder uses
+the page, the push and the person's channel only.
+
+```yaml
+channels:
+  chat:
+    urgent: {enabled: true, ping_min: 5, up_min: 5, per_day: 3}    # these are the defaults; enabled: false removes the button
+```
 
 ## From outside — only with sign-in protection
 
@@ -2616,6 +2640,7 @@ this page is written so it can be handed to them as it is.
 | Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()` |
 | «This message became a task»: who gave it, to whom, the due day | the same base | together with the message | the people of the conversation | table `task`, `make_task()` |
 | Reactions to messages: who, to which message, one of six emoji, time. In a private conversation — only a sealed envelope: the computer does not know which emoji | the same base | together with the message | the people of the conversation; in a private one — only the two | table `react`, `react()`, `reactions()` |
+| Urgent messages: which message, who sent it, to whom, when, whether «Seen» was pressed and when, whether a reminder went out and to whom it was passed up. **Never the text.** The reminder and the line that goes up are one line in the person's task list («who is waiting, since when»), also without the text | the same base | together with the message | the people of the conversation (in a private one — only the two); the person it was passed up to gets one line «has not seen an urgent message», without the text | table `urgent`, `urgent()`, `urgent_seen()`, `tick()` |
 | Deletion journal: who, when, in which conversation, how many messages. **Never the text** | the same base | 365 days (`log_days`) | the manager (through the base) | table `dellog`, `delete()`, `clear()`, `purge()` |
 
 There are no other tables (test «statement tables»).
@@ -2624,7 +2649,7 @@ There are no other tables (test «statement tables»).
 
 | Event | What the line holds |
 |---|---|
-| A message, a file, a forward, a reaction, a deletion, clearing a conversation | **nothing — no line is written** |
+| A message, a file, a forward, a reaction, an urgent mark, «Seen», a reminder, a deletion, clearing a conversation | **nothing — no line is written** |
 | A message is made into a task | the task itself goes to the person's task list, like any other task; the chat adds no log line |
 | A new device for private conversations | a service line inside that private conversation («a new device: iPhone»); no log line |
 | Automatic deletion by time limit | one line in the deletion journal: how many, not which |
@@ -2636,7 +2661,7 @@ There are no other tables (test «statement tables»).
 | No request log of the web server | `log_message` of the server is empty; test «server writes nothing about requests» |
 | The chat does not read or store the browser name or the address | the module never reads the browser header; the address is used once — to tell «this computer» from the internet; test «nothing is logged and nothing goes out» |
 | No analytics, counters, outside scripts or fonts | the page policy `default-src 'none'; connect-src 'self'`; the same test |
-| A push notification has no name and no text | the text is always «New message»; test «push has no name and no text». A reaction sends no push at all |
+| A push notification has no name and no text | the text is one of two: «New message» or «🔴 Urgent — open the team chat»; tests «push has no name and no text», «urgent who may». A reaction sends no push at all |
 | Emoji are the phone's or computer's own | the six reactions and the emoji panel are plain characters; no pictures, fonts or libraries are loaded; test «reactions on the page» |
 | Plain text into a private conversation is not accepted | the server refuses it; tests «private …» |
 | The phone keeps no copy of the talk | the page forbids caching (`no-store`); only the key for private conversations stays on the device |
@@ -2661,7 +2686,7 @@ There are no other tables (test «statement tables»).
 python3 -m pytest tests/test_team_chat.py -q      # every check of this page, a fictional company (TEST · FICTIONAL)
 python3 scripts/team_chat.py                      # where the base is, who has which role
 python3 scripts/team_chat.py purge                # delete everything older than its limit right now
-sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # eight tables: conv msg seen dellog att task dkey react
+sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # nine tables: conv msg seen dellog att task dkey react urgent
 ```
 
 ## 6. Why these numbers

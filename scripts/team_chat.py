@@ -77,7 +77,7 @@ TEXT = {
         fwd_e2e="an encrypted private message is not forwarded", no_assign="a task cannot be given to this person",
         task_e2e="a task is not made from an encrypted private message", task_dup="already given to this person", bad_key="wrong key",
         key_clash="this device already has another key", bad_env="wrong envelope", key_old="a device key is out of date — reload the page",
-        peer_not_ready="the other person has not opened the team chat yet — encryption is not ready", ttl_bad="1, 7 or 30 days", no_msg="no such message", no_react="no such reaction", emoji="Emoji",
+        peer_not_ready="this person has never opened the team chat on their device — a private encrypted message cannot be sent to them yet. Write to the crew conversation or «Whole team»", ttl_bad="1, 7 or 30 days", no_msg="no such message", no_react="no such reaction", emoji="Emoji",
         task_from="📌 Task from {n}", due=" · due {w} {d}", due_s=" · due {d}", today="today", tomorrow="tomorrow", see_file="see the file",
         files="📎 files: {n} — in the team chat", discuss="💬 Discuss — «Write about this task»", yes="✅ Done", no="⛔ Not needed",
         assigned="📌 Given to: {n}", st_y="✅ done", st_n="⛔ not needed", st_w="⏳ in progress",
@@ -91,7 +91,10 @@ TEXT = {
         lock="🔐 From outside the team chat opens only with sign-in protection. Turn on «Sign-in protection» at the bottom of the tasks page "
         "(Face ID, fingerprint or the phone code) — and come back here.",
         d_open="Open the team chat →", d_none="No new messages", d_note="titles and counters only — the text stays in the chat", card="💬 Team chat", new="new", card_sub="· the team's conversation", write_task="💬 Write about this task", own="own", by_boss="manager", cleared="cleared",
-        js=dict(react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
+        urg_off="urgent messages are turned off", urg_old="only a new message can be made urgent", urg_who="an urgent message cannot be sent to this person", urg_dup="already urgent", urg_limit="no more than {n} urgent messages a day", urg_none="no such urgent message", urg_wait="waiting", urg_seen="✓ seen {t}", urg_pinged="not seen · reminded", urg_up="not seen · passed to: {n}", urg_push="🔴 Urgent — open the team chat",
+        urg_ping="🔴 Urgent: {n} has been waiting for you in the team chat since {t}. Open the conversation and press «Seen».", urg_raise="🔴 {w} has not seen an urgent message from {n} ({t}).", urg_raise_conv=" Conversation «{c}» in the team chat.", urg_raise_dm=" Contact them yourself.",
+        urg_banner="🔴 Urgent from {n} · {t} — open", urgent="Urgent", you="You —",
+        js=dict(urg="🔴 Urgent → ", urg_btn="Seen", urg_arm=". Write and send.", urg_whom="Urgent — to whom", urg_ok="Urgent message sent 🔴", urg_fail="The message went out, but the «urgent» mark was not set", react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
                 priv_enc="Privately (will be encrypted)", fwd_ok="Forwarded ✅", encing="Encrypting…", fail="It did not work", fwd_to="Forward to…",
                 assign_to="Give the task to", due_for="Due date for ", today="Today", tomorrow="Tomorrow", no_due="No due date", task_ok="Task sent ✅",
                 make_task="Make it a task", fwd="↪ forwarded: ", hidden=" (an unknown file is hidden)",
@@ -111,7 +114,7 @@ TEXT = {
         fwd_e2e="šifrētu privāto ziņu nepārsūta", no_assign="šim cilvēkam uzdevumu dot nevar",
         task_e2e="no šifrētas privātās ziņas uzdevumu neveido", task_dup="šim cilvēkam jau uzdots", bad_key="nepareiza atslēga",
         key_clash="šai ierīcei jau ir cita atslēga", bad_env="nepareiza aploksne", key_old="ierīces atslēga novecojusi — pārlādējiet lapu",
-        peer_not_ready="otrs cilvēks vēl nav atvēris komandas saraksti — šifrēšana nav gatava", ttl_bad="1, 7 vai 30 dienas", no_msg="tādas ziņas nav", no_react="tādas reakcijas nav", emoji="Emocijzīmes",
+        peer_not_ready="šis cilvēks vēl ne reizi nav atvēris saraksti savā ierīcē — privātu šifrētu ziņu viņam pagaidām nosūtīt nevar. Rakstiet brigādes sarunā vai «Visa komanda»", ttl_bad="1, 7 vai 30 dienas", no_msg="tādas ziņas nav", no_react="tādas reakcijas nav", emoji="Emocijzīmes",
         task_from="📌 Uzdevums no {n}", due=" · termiņš {w} {d}", due_s=" · termiņš {d}", today="šodien", tomorrow="rīt", see_file="sk. failu",
         files="📎 faili: {n} — komandas sarakstē", discuss="💬 Apspriest — «Rakstīt par šo uzdevumu»", yes="✅ Izdarīts", no="⛔ Nav vajadzīgs",
         assigned="📌 Uzdots: {n}", st_y="✅ izdarīts", st_n="⛔ nav vajadzīgs", st_w="⏳ darbā",
@@ -125,7 +128,10 @@ TEXT = {
         lock="🔐 No ārpuses sarakste atveras tikai ar ieejas aizsardzību. Ieslēdziet «Ieejas aizsardzība» uzdevumu lapas apakšā "
         "(Face ID, pirksta nospiedums vai tālruņa kods) — un atgriezieties šeit.",
         d_open="Atvērt komandas saraksti →", d_none="Jaunu ziņu nav", d_note="tikai nosaukumi un skaitītāji — teksts paliek sarakstē", card="💬 Komandas sarakste", new="jaunas", card_sub="· komandas saruna", write_task="💬 Rakstīt par šo uzdevumu", own="savs", by_boss="vadītājs", cleared="notīrīts",
-        js=dict(react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
+        urg_off="steidzamās ziņas ir izslēgtas", urg_old="par steidzamu var padarīt tikai jaunu ziņu", urg_who="šim cilvēkam steidzamu ziņu nosūtīt nevar", urg_dup="jau steidzama", urg_limit="ne vairāk kā {n} steidzamas ziņas diennaktī", urg_none="tādas steidzamas ziņas nav", urg_wait="gaida", urg_seen="✓ redzēja {t}", urg_pinged="nav redzējis · atgādināts", urg_up="nav redzējis · nodots: {n}", urg_push="🔴 Steidzami — atveriet saraksti",
+        urg_ping="🔴 Steidzami: {n} jūs gaida sarakstē kopš {t}. Atveriet sarunu un nospiediet «Redzēju».", urg_raise="🔴 {w} nav redzējis steidzamu ziņu no {n} ({t}).", urg_raise_conv=" Saruna «{c}» sarakstē.", urg_raise_dm=" Sazinieties ar viņu paši.",
+        urg_banner="🔴 Steidzami no {n} · {t} — atvērt", urgent="Steidzami", you="Jūs —",
+        js=dict(urg="🔴 Steidzami → ", urg_btn="Redzēju", urg_arm=". Uzrakstiet un nosūtiet.", urg_whom="Steidzami — kam", urg_ok="Steidzamā ziņa nosūtīta 🔴", urg_fail="Ziņa aizgāja, bet atzīme «steidzami» netika uzlikta", react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
                 priv_enc="Privāti (tiks šifrēts)", fwd_ok="Pārsūtīts ✅", encing="Šifrēju…", fail="Neizdevās", fwd_to="Pārsūtīt uz…",
                 assign_to="Kam uzdot", due_for="Termiņš: ", today="Šodien", tomorrow="Rīt", no_due="Bez termiņa", task_ok="Uzdevums nosūtīts ✅",
                 make_task="Izveidot uzdevumu", fwd="↪ pārsūtīts: ", hidden=" (nezināms fails paslēpts)",
@@ -145,7 +151,7 @@ TEXT = {
         fwd_e2e="зашифрованное личное не пересылается", no_assign="этому человеку поручить нельзя",
         task_e2e="из личного зашифрованного дело не делается", task_dup="уже поручено этому человеку", bad_key="неверный ключ",
         key_clash="это устройство уже с другим ключом", bad_env="неверный конверт", key_old="ключ устройства устарел — обновите страницу",
-        peer_not_ready="собеседник ещё не открыл переписку — шифрование не готово", ttl_bad="1, 7 или 30 дней", no_msg="нет такого сообщения", no_react="такой реакции нет", emoji="Смайлики",
+        peer_not_ready="этот человек ещё ни разу не открывал переписку на своём устройстве — личное зашифрованное ему пока не отправить. Напишите в разговор бригады или «Вся команда»", ttl_bad="1, 7 или 30 дней", no_msg="нет такого сообщения", no_react="такой реакции нет", emoji="Смайлики",
         task_from="📌 Дело от {n}", due=" · срок {w} {d}", due_s=" · срок {d}", today="сегодня", tomorrow="завтра", see_file="см. файл",
         files="📎 файлов: {n} — в переписке", discuss="💬 Обсудить — «Написать по делу»", yes="✅ Сделано", no="⛔ Не нужно",
         assigned="📌 Поручено: {n}", st_y="✅ сделано", st_n="⛔ не нужно", st_w="⏳ в работе",
@@ -159,7 +165,10 @@ TEXT = {
         lock="🔐 Переписка через интернет открывается только с защитой входа. Включите «Защита входа» внизу страницы дел "
         "(Face ID, отпечаток или код телефона) — и вернитесь сюда.",
         d_open="Открыть переписку →", d_none="Новых сообщений нет", d_note="только названия и счётчики — текст остаётся в переписке", card="💬 Переписка", new="нов.", card_sub="· переписка команды", write_task="💬 Написать по делу", own="своё", by_boss="управляющий", cleared="очистка",
-        js=dict(react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
+        urg_off="срочные сообщения выключены", urg_old="срочным можно сделать только новое сообщение", urg_who="этому человеку срочно написать нельзя", urg_dup="уже срочное", urg_limit="не больше {n} срочных в сутки", urg_none="нет такого срочного", urg_wait="ждёт", urg_seen="✓ видел {t}", urg_pinged="не увидел · напомнили", urg_up="не увидел · передано: {n}", urg_push="🔴 Срочно — откройте переписку",
+        urg_ping="🔴 Срочно: {n} ждёт вас в переписке с {t}. Откройте разговор и нажмите «Видел».", urg_raise="🔴 {w} не увидел срочное сообщение от {n} ({t}).", urg_raise_conv=" Разговор «{c}» в переписке.", urg_raise_dm=" Свяжитесь с ним сами.",
+        urg_banner="🔴 Срочно от {n} · {t} — открыть", urgent="Срочно", you="Вы —",
+        js=dict(urg="🔴 Срочно → ", urg_btn="Видел", urg_arm=". Напишите и отправьте.", urg_whom="Срочно — кому", urg_ok="Срочное отправлено 🔴", urg_fail="Сообщение ушло, но пометка «срочно» не поставилась", react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
                 priv_enc="Лично (зашифруется)", fwd_ok="Переслано ✅", encing="Шифрую…", fail="Не получилось", fwd_to="Переслать в…",
                 assign_to="Кому поручить", due_for="Срок для ", today="Сегодня", tomorrow="Завтра", no_due="Без срока", task_ok="Дело отправлено ✅",
                 make_task="Сделать делом", fwd="↪ переслано: ", hidden=" (неизвестный файл скрыт)",
@@ -189,6 +198,19 @@ def scfg(cfg):
         return v if v > 0 else d
     return {"enabled": s.get("enabled") is True, "keep_days": num("keep_days", 30), "file_days": num("file_days", 90), "dm_days": num("dm_days", 7),
             "log_days": num("log_days", 365), "max_len": num("max_len", 2000), "per_min": num("per_min", 20), "max_mb": num("max_mb", 15.0, float)}
+
+
+def ucfg(cfg):
+    """Urgent messages: channels.chat.urgent — on with the chat unless enabled: false."""
+    s = (C.ccfg(cfg).get("chat") or {}).get("urgent")
+    s = s if isinstance(s, dict) else {}
+
+    def num(k, d):
+        try:
+            return max(1, int(s.get(k) or d))
+        except (TypeError, ValueError):
+            return d
+    return {"on": s.get("enabled") is not False, "ping": num("ping_min", 5), "up": num("up_min", 5), "per_day": num("per_day", 3)}
 
 
 def enabled(cfg):
@@ -227,6 +249,7 @@ CREATE TABLE IF NOT EXISTS task(key TEXT PRIMARY KEY, conv TEXT, msg INTEGER, by
 CREATE INDEX IF NOT EXISTS task_msg ON task(msg);
 CREATE TABLE IF NOT EXISTS dkey(uid TEXT, dev TEXT, pub TEXT, label TEXT, created REAL, PRIMARY KEY(uid, dev));
 CREATE TABLE IF NOT EXISTS react(msg INTEGER, uid TEXT, e TEXT, ts REAL, PRIMARY KEY(msg, uid));
+CREATE TABLE IF NOT EXISTS urgent(msg INTEGER PRIMARY KEY, who TEXT, by TEXT, ts REAL, step INTEGER, next REAL, seen REAL, up TEXT);
 """)
     if new:
         try:
@@ -257,6 +280,7 @@ def _drop(cfg, con, ids):
                 pass
         con.execute(f"DELETE FROM att WHERE msg IN ({q})", part)   # nosec B608
         con.execute(f"DELETE FROM react WHERE msg IN ({q})", part)   # nosec B608
+        con.execute(f"DELETE FROM urgent WHERE msg IN ({q})", part)   # nosec B608
         con.execute(f"DELETE FROM msg WHERE id IN ({q})", part)    # nosec B608
     return len(ids)
 
@@ -1030,6 +1054,200 @@ def reactions(cfg, pid, cid):
 
 
 # ---------------------------------------------------------------- deleting
+# ---------------------------------------------------------------- urgent (0.46)
+def can_urgent(cfg, a, b, P=None):
+    """Urgent — only up and down one's own chain and to / from the manager (not to a crew mate)."""
+    P = P if P is not None else people(cfg)
+    if a == b or a not in P or b not in P:
+        return False
+    return is_boss(P[a]) or is_boss(P[b]) or b in chain(cfg, a, P) or a in chain(cfg, b, P)
+
+
+def urgent_to(cfg, pid, cv):
+    """Whom this person may send an urgent message to in this conversation: [[id, first name], …]."""
+    if not ucfg(cfg)["on"]:
+        return []
+    P = people(cfg)
+    return [[i, _name(cfg, i)] for i in members(cfg, cv) if can_urgent(cfg, pid, i, P)]
+
+
+def urgent(cfg, pid, mid, who):
+    """Mark one's OWN message, just sent, as urgent for one person. The text is not touched (in a private conversation it stays sealed)."""
+    t, u, now = tx(cfg), ucfg(cfg), time.time()
+    if not u["on"]:
+        return t["urg_off"]
+    with _L:
+        con = _db(cfg)
+        try:
+            r = con.execute("SELECT conv, uid, kind, ts FROM msg WHERE id=?", (int(mid),)).fetchone()
+            if not r or r["uid"] != pid or r["kind"] == "sys":
+                return t["no_msg"]
+            if now - r["ts"] > 600:
+                return t["urg_old"]
+            cv = dict(con.execute("SELECT * FROM conv WHERE id=?", (r["conv"],)).fetchone())
+            if not can_see(cfg, pid, cv) or not can_see(cfg, who, cv) or not can_urgent(cfg, pid, who):
+                return t["urg_who"]
+            if con.execute("SELECT 1 FROM urgent WHERE msg=?", (int(mid),)).fetchone():
+                return t["urg_dup"]
+            if con.execute("SELECT COUNT(*) FROM urgent WHERE by=? AND ts>?", (pid, now - 86400)).fetchone()[0] >= u["per_day"]:
+                return t["urg_limit"].format(n=u["per_day"])
+            con.execute("INSERT INTO urgent(msg,who,by,ts,step,next,seen,up) VALUES(?,?,?,?,0,?,NULL,'')", (int(mid), who, pid, now, now + u["ping"] * 60))
+        finally:
+            con.close()
+    _push_urgent(cfg, who)
+    return ""
+
+
+def urgent_seen(cfg, pid, mid):
+    """«Seen» — pressed only by the person the urgent message is for. Stops the reminder and the way up."""
+    with _L:
+        con = _db(cfg)
+        try:
+            n = con.execute("UPDATE urgent SET seen=? WHERE msg=? AND who=? AND seen IS NULL", (time.time(), int(mid), pid)).rowcount
+        finally:
+            con.close()
+    return "" if n else tx(cfg)["urg_none"]
+
+
+def _hm(ts):
+    return datetime.datetime.fromtimestamp(ts).strftime("%H:%M")
+
+
+def urgent_state(cfg, pid, cid):
+    """For the page: {message id: {"to": whom, "me": it is for me and I have not pressed yet, "st": a status line}} — never the text."""
+    cv = conv(cfg, cid)
+    if not cv or not can_see(cfg, pid, cv):
+        return {}
+    t = tx(cfg)
+    with _L:
+        con = _db(cfg)
+        try:
+            rows = con.execute("SELECT s.* FROM urgent s JOIN msg m ON m.id=s.msg WHERE m.conv=?", (cid,)).fetchall()
+        finally:
+            con.close()
+    out = {}
+    for r in rows:
+        if r["seen"]:
+            st = t["urg_seen"].format(t=_hm(r["seen"]))
+        elif r["up"]:
+            st = t["urg_up"].format(n=", ".join(_name(cfg, i) for i in r["up"].split(",") if i))
+        elif r["step"] >= 1:
+            st = t["urg_pinged"]
+        else:
+            st = t["urg_wait"]
+        out[str(r["msg"])] = {"to": _name(cfg, r["who"]), "me": r["who"] == pid and not r["seen"], "st": st}
+    return out
+
+
+def urgent_open(cfg, pid):
+    """Urgent messages waiting for MY «Seen»: [{"mid", "cid", "from", "t"}]."""
+    with _L:
+        con = _db(cfg)
+        try:
+            rows = con.execute("SELECT s.msg, s.by, s.ts, m.conv FROM urgent s JOIN msg m ON m.id=s.msg WHERE s.who=? AND s.seen IS NULL ORDER BY s.ts", (pid,)).fetchall()
+        finally:
+            con.close()
+    return [{"mid": r["msg"], "cid": r["conv"], "from": _name(cfg, r["by"]), "t": _hm(r["ts"])} for r in rows]
+
+
+def _banner(cfg, pid):
+    t = tx(cfg)
+    return "".join(f'<a href="/m/chat/c?id={escape(x["cid"], True)}" style="display:block;text-decoration:none;background:#dc2626;color:#fff;font-weight:700;'
+                   f'border-radius:12px;padding:12px 14px;margin:8px 0">{escape(t["urg_banner"].format(n=x["from"], t=x["t"]))}</a>' for x in urgent_open(cfg, pid))
+
+
+def _push_urgent(cfg, pid):
+    """A push «Urgent» — no name, no text, high priority; not held back by the pause of ordinary pushes."""
+    u = C.people(cfg).get(pid)
+    if not u or not u["push"]:
+        return
+    out, body = cfg.get("_outbox"), tx(cfg)["urg_push"]
+    if out:
+        C.push(cfg, u, "", out, urgent=body)
+    else:
+        threading.Thread(target=C.push, args=(cfg, u, "", None, body), daemon=True).start()
+
+
+def _notify(cfg, who, text):
+    """One line without buttons to the person's feed and channel (a summary letter, or Telegram for the manager) plus the urgent push."""
+    u = C.people(cfg).get(who)
+    if not u:
+        return
+    p = C.paths(cfg)
+    C._append(p["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": who, "text": text[:3900], "buttons": []})
+    if u["channel"] == "email" and u["email"]:
+        C._append(p["queue"], {"person": who, "text": text[:3900], "buttons": []})
+    if u["channel"] == "telegram" and u["manager"] and not cfg.get("_outbox"):
+        def go():
+            import task_notice
+            task_notice._telegram(cfg, text, [])
+        threading.Thread(target=go, daemon=True).start()
+    _push_urgent(cfg, who)
+
+
+def tick(cfg, now=None):
+    """The ladder of an urgent message: no «Seen» → a reminder in the person's channel → up the chain, one person at a time
+    (never the sender, three people at most). The line that goes up carries no message text. → how many steps were made."""
+    u, t = ucfg(cfg), tx(cfg)
+    now = now or time.time()
+    if not enabled(cfg) or not u["on"]:
+        return 0
+    n, P = 0, people(cfg)
+    with _L:
+        con = _db(cfg)
+        try:
+            rows = [dict(r) for r in con.execute("SELECT s.*, m.conv FROM urgent s JOIN msg m ON m.id=s.msg WHERE s.seen IS NULL AND s.step<90 AND s.next<=?", (now,))]
+            for r in rows:
+                who, by = r["who"], r["by"]
+                if who not in P:
+                    con.execute("UPDATE urgent SET step=99 WHERE msg=?", (r["msg"],))
+                    continue
+                if con.execute("UPDATE urgent SET next=? WHERE msg=? AND step=? AND next<=? AND seen IS NULL",      # one thread takes a step
+                               (now + 3600, r["msg"], r["step"], now)).rowcount != 1:
+                    continue
+                step, up = r["step"], r["up"]
+                if step == 0:
+                    _notify(cfg, who, t["urg_ping"].format(n=_name(cfg, by), t=_hm(r["ts"])))
+                    step = 1
+                else:
+                    done = [i for i in up.split(",") if i]
+                    left = [i for i in chain(cfg, who, P) if i != by and i not in done]
+                    if left and len(done) < 3:
+                        cv = dict(con.execute("SELECT * FROM conv WHERE id=?", (r["conv"],)).fetchone())
+                        _notify(cfg, left[0], t["urg_raise"].format(w=_name(cfg, who), n=_name(cfg, by), t=_hm(r["ts"]))
+                                + (t["urg_raise_conv"].format(c=title_for(cfg, cv, left[0])) if can_see(cfg, left[0], cv, P) else t["urg_raise_dm"]))
+                        up, step = ",".join(done + [left[0]]), step + 1
+                    else:
+                        step = 99
+                con.execute("UPDATE urgent SET step=?, next=?, up=? WHERE msg=?", (step, now + u["up"] * 60, up, r["msg"]))
+                n += 1
+        finally:
+            con.close()
+    return n
+
+
+_TICK = {}
+
+
+def start_ticker(cfg, every=30):
+    """A background thread of the page: checks urgent messages every 30 s. One per data folder; not started in tests (cfg["_outbox"])."""
+    k = home(cfg)
+    with _L:
+        if not enabled(cfg) or cfg.get("_outbox") or _TICK.get(k):
+            return False
+        _TICK[k] = True
+
+    def loop():
+        while True:
+            time.sleep(every)
+            try:
+                tick(cfg)
+            except Exception:  # noqa: BLE001  # nosec B110 — the next round tries again; nothing about a message is logged
+                pass
+    threading.Thread(target=loop, daemon=True).start()
+    return True
+
+
 def delete(cfg, pid, mid):
     """«Delete for everyone»: one's own — anyone; any work message — the boss. The text leaves the base at once."""
     t = tx(cfg)
@@ -1137,7 +1355,7 @@ def card_link(cfg, u):
     if u["id"] not in people(cfg):
         return ""
     t, n = tx(cfg), unread_total(cfg, u["id"])
-    return (f'<a class="card" href="/m/chat" style="display:block;text-decoration:none;color:var(--ink);font-weight:600">{t["card"]}'
+    return _banner(cfg, u["id"]) + (f'<a class="card" href="/m/chat" style="display:block;text-decoration:none;color:var(--ink);font-weight:600">{t["card"]}'
             + (f' · <span style="color:var(--acc)">{n} {t["new"]}</span>' if n else f' <span class="muted">{t["card_sub"]}</span>') + ' →</a>')
 
 
@@ -1188,6 +1406,7 @@ CSS = """.cv{display:block;text-decoration:none;color:var(--ink)}.cv .u{float:ri
 .m .f{flex-wrap:wrap}.m .f span{white-space:nowrap}.rx{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.rx:empty{display:none}.rc{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;font-size:13px;padding:1px 8px;cursor:pointer}.rc.my{border-color:var(--acc);background:#ede9fe;color:#1A365D;font-weight:700}
 .rk{display:none;gap:2px;margin-top:5px;flex-wrap:wrap}.rk button{border:0;background:none;font-size:22px;padding:2px 5px;cursor:pointer}
 #em{border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:20px;padding:0 8px}#ep{display:none;flex-wrap:wrap;gap:2px;margin-bottom:6px;max-height:128px;overflow:auto}#ep button{border:0;background:none;font-size:24px;padding:3px 6px;cursor:pointer}
+.m.urg{border:2px solid #dc2626}.ur{display:none;font-size:13px;font-weight:700;color:#dc2626;margin-top:5px}.m.me .ur{color:#fecaca}.ur button{margin-left:8px;border:0;border-radius:999px;background:#dc2626;color:#fff;font-size:14px;font-weight:700;padding:5px 14px}#ug{border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:18px;padding:0 8px}#bar.ug #ug{background:#dc2626;border-color:#dc2626}#bar.ug #tx{border:2px solid #dc2626}#ugl{display:none;font-size:13px;font-weight:700;color:#dc2626;margin-bottom:6px}#bar.ug #ugl{display:block}
 .pp{display:flex;flex-wrap:wrap;gap:6px}.pp button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:14px}"""
 
 JS_COMMON = """var U=%s,T=%s;function post(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':U},body:JSON.stringify(d)}).then(function(r){return r.json()})}
@@ -1265,13 +1484,18 @@ if(r.o.f){fw0.textContent=T.fwd+r.o.f;fw0.style.display=''}
 var a=(m.att||[])[0];if(a&&m.e2e.fi)return fetch('/m/chat/f/'+a.f,KH).then(function(q){return q.arrayBuffer()}).then(function(b){return E2E.openFile(m.e2e,r.K,b)}).then(function(pb){
 var mm=magic(pb);if(!mm){x.textContent+=T.hidden;return}showFile(d,{name:r.o.n||T.file,mime:mm,size:pb.byteLength},URL.createObjectURL(new Blob([pb],{type:mm})))})})
 .catch(function(){x.textContent=T.cant_open;x.style.opacity='.7'})}
-var rx=el('div','rx');rx.id='rx'+m.id;d.appendChild(rx);var rk=el('div','rk');RS.forEach(function(e){var b=el('button','',e);b.onclick=function(){rk.style.display='none';react(m.id,e)};rk.appendChild(b)});d.appendChild(rk);
+var ur=el('div','ur');ur.id='ur'+m.id;d.appendChild(ur);var rx=el('div','rx');rx.id='rx'+m.id;d.appendChild(rx);var rk=el('div','rk');RS.forEach(function(e){var b=el('button','',e);b.onclick=function(){rk.style.display='none';react(m.id,e)};rk.appendChild(b)});d.appendChild(rk);
 var f=el('div','f');f.appendChild(el('span','',m.t));var rb=el('button','','🙂');rb.title=T.react;rb.style.textDecoration='none';rb.onclick=function(){rk.style.display=rk.style.display==='flex'?'none':'flex'};f.appendChild(rb);
 var r=el('button','',T.reply);r.onclick=function(){rep=m.id;document.getElementById('rpt').textContent=T.reply_to+m.who+': '+(m.text||T.file).slice(0,60);document.getElementById('rp').style.display='block';tx.focus()};f.appendChild(r);
 if(!m.e2e){var fw=el('button','',T.forward);fw.onclick=function(){fwd(m)};f.appendChild(fw);var dk=el('button','',T.as_task);dk.onclick=function(){task(m)};f.appendChild(dk)}
 if(m.del){var xb=el('button','',T.delete);xb.onclick=function(){if(!confirm(T.del_q+((m.att||[]).length?T.del_q_file:'')))return;post('/m/chat/del',{mid:m.id}).then(function(r){if(r.ok){d.remove();msg(T.del_ok)}else msg(r.err)})};f.appendChild(xb)}
 d.appendChild(f);box.appendChild(d);last=Math.max(last,m.id)}
 var MY={},RXC={};
+function urAll(ur){Object.keys(ur).forEach(function(id){var b=document.getElementById('ur'+id),v=ur[id];if(!b)return;var sig=JSON.stringify(v);if(b.getAttribute('data-s')===sig)return;b.setAttribute('data-s',sig);
+b.textContent=T.urg+v.to+' · '+v.st;b.style.display='block';b.parentNode.classList.add('urg');
+if(v.me){var k=el('button','',T.urg_btn);k.onclick=function(){k.disabled=true;post('/m/chat/seen',{mid:+id}).then(function(r){if(r.ok)load(false);else{k.disabled=false;msg(r.err)}}).catch(function(){k.disabled=false;msg(T.offline)})};b.appendChild(k)}})}
+var urg=null;function arm(p){urg=p;var bar=document.getElementById('bar');if(p){bar.classList.add('ug');document.getElementById('ugl').textContent=T.urg+p[1]+T.urg_arm;tx.focus()}else bar.classList.remove('ug')}
+var ugb=document.getElementById('ug');if(ugb)ugb.onclick=function(){if(urg){arm(null);return}if(UG.length===1){arm(UG[0]);return}modal(T.urg_whom,UG.map(function(p){return {label:'👤 '+p[1],go:function(){arm(p)}}}))};
 function draw(id,list,my){var b=document.getElementById('rx'+id);if(!b)return;MY[id]=my||'';var sig=JSON.stringify([list,my]);if(b.getAttribute('data-s')===sig)return;b.setAttribute('data-s',sig);b.textContent='';
 list.forEach(function(x){var c=el('button','rc'+(x[0]===my?' my':''),x[0]+(x[1]>1?' '+x[1]:''));if(x[2])c.title=x[2];c.onclick=function(){react(id,x[0])};b.appendChild(c)})}
 function rxAll(rx){[].forEach.call(box.querySelectorAll('.rx'),function(b){var id=b.id.slice(2),v=rx[id];
@@ -1288,10 +1512,11 @@ function load(first){var ids=[].map.call(box.children,function(e){return e.getAt
 fetch('/m/chat/poll?id='+C+'&after='+last+'&have='+ids.join('.'),KH).then(function(r){return r.json()}).then(function(r){if(!r.ok)return;
 if(r.alive){var a={},w={};r.alive.forEach(function(i){a[i]=1});ids.forEach(function(i){w[i]=1});[].slice.call(box.children).forEach(function(e){var i=e.getAttribute('data-id');if(w[i]&&!a[i])e.remove()})}
 var nb=window.innerHeight+window.scrollY>=document.body.scrollHeight-80;r.m.forEach(add);
-if(r.rx)rxAll(r.rx);if(r.st)Object.keys(r.st).forEach(function(k){var t=document.getElementById('tk'+k);if(t){t.textContent=r.st[k];t.style.display='block'}});
+if(r.rx)rxAll(r.rx);if(r.ur)urAll(r.ur);if(r.st)Object.keys(r.st).forEach(function(k){var t=document.getElementById('tk'+k);if(t){t.textContent=r.st[k];t.style.display='block'}});
 if((first||nb)&&r.m.length)setTimeout(function(){window.scrollTo(0,document.body.scrollHeight)},80)}).catch(function(){})}
 document.getElementById('rpx').onclick=function(){rep=null;document.getElementById('rp').style.display='none'};
-function sent(r){var b=document.getElementById('sd');b.disabled=false;if(r.ok){tx.value='';rep=null;document.getElementById('rp').style.display='none';load(true)}else msg(r.err)}
+function sent(r){var b=document.getElementById('sd');b.disabled=false;if(r.ok){tx.value='';rep=null;document.getElementById('rp').style.display='none';
+if(urg&&r.id){var w=urg;arm(null);post('/m/chat/urgent',{mid:r.id,who:w[0]}).then(function(q){if(q.ok)msg(T.urg_ok);else msg(q.err);load(true)}).catch(function(){msg(T.urg_fail);load(true)})}else load(true)}else msg(r.err)}
 function send(){var t=tx.value.trim();if(!t)return;var b=document.getElementById('sd');b.disabled=true;
 (DM?sealSend(C,{t:t},null,rep):post('/m/chat/send',{id:C,text:t,reply:rep})).then(sent).catch(function(e){b.disabled=false;msg((e&&e.message)||T.offline)})}
 document.getElementById('sd').onclick=send;tx.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))send()});
@@ -1328,7 +1553,7 @@ def page_list(cfg, u, shell):
                   for i, n, r, tm in contacts(cfg, pid))
     tdm = team_dms(cfg, pid)
     inner = (f'<div class="top"><a href="/m">{t["back_tasks"]}</a><span class="muted">· {escape(first_name(u, pid))} · {t["roles"][P[pid]["role"]]}</span></div>'
-             f'<h2>{t["card"]}</h2>' + (rows or f'<div class="card muted">{t["none"]}</div>')
+             f'<h2>{t["card"]}</h2>' + _banner(cfg, pid) + (rows or f'<div class="card muted">{t["none"]}</div>')
              + (f'<h2>{t["write_dm"]}</h2><div class="card pp">{ppl}</div>' if ppl else "")
              + ((f'<h2>{t["team_dms"]}</h2><div class="card">' + "".join(
                  f'<div class="l2">{escape(x["a"])} ↔ {escape(x["b"])} <span class="muted">· {t["last"]} {escape(x["last"])} · {t["n7"]}: {x["n7"]}</span></div>' for x in tdm)
@@ -1343,21 +1568,23 @@ def page_conv(cfg, u, cv, shell):
     nonce = secrets.token_urlsafe(12)
     dm = cv["kind"] == "dm"
     title = title_for(cfg, cv, pid)
+    ug = urgent_to(cfg, pid, cv)
     if dm:
-        head = (f'<div class="muted" style="margin-bottom:10px"><span class="e2">{t["e2e_head"]}</span> {t["del_after"]} <b id="ttl">{dm_ttl(cfg, cv)}</b> {t["days"]} · '
+        head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b>. <span class="e2">{t["e2e_head"]}</span> {t["del_after"]} <b id="ttl">{dm_ttl(cfg, cv)}</b> {t["days"]} · '
                 f'<button id="cfg" class="lb">{t["tune"]}</button></div>')
     else:
         who = ", ".join(_name(cfg, i) for i in members(cfg, cv)[:12])
-        head = (f'<div class="muted" style="margin-bottom:10px">{t["seen_by"]} {escape(who)}'
+        head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b> · {t["roles"][people(cfg)[pid]["role"]]}. {t["seen_by"]} {escape(who)}'
                 + (f' · <button id="clr" class="lb">{t["clear"]}</button>' if is_boss(people(cfg).get(pid)) else "") + "</div>")
     inner = (f'<div class="top"><a href="/m/chat">{t["back_chat"]}</a><b>{escape(title)}</b></div>' + head
-             + '<div id="ms"></div><div id="bar"><div id="rp"><span id="rpt"></span> <button id="rpx">✕</button></div><div id="ep"></div>'
+             + '<div id="ms"></div><div id="bar"><div id="ugl"></div><div id="rp"><span id="rpt"></span> <button id="rpx">✕</button></div><div id="ep"></div>'
              f'<div class="r"><button id="at" title="{escape(t["attach"], True)}">📎</button><input type="file" id="fi" accept="image/*,application/pdf" hidden>'
              f'<button id="em" title="{escape(t["emoji"], True)}">🙂</button>'
+             + (f'<button id="ug" title="{escape(t["urgent"], True)}">🔴</button>' if ug else "") +
              f'<textarea id="tx" rows="1" maxlength="{s["max_len"]}" placeholder="{escape(t["ph"], True)}"></textarea><button id="sd">➤</button></div></div>'
              f'<div id="md"><div class="mb"><div id="mdt" class="mh"></div><div id="mdb"></div><button id="mdx" class="mx">{t["cancel"]}</button></div></div>')
     js = ((JS_COMMON % (_js(u["key"]), _js(t["js"])))
-          + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)};" + E2E_JS + CONV_JS)
+          + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)};" + E2E_JS + CONV_JS)
     return _page(cfg, shell, inner, nonce, js), nonce
 
 
@@ -1437,7 +1664,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
                     st = task_status(cfg, con, cid)
                 finally:
                     con.close()
-            return J(200, {"ok": True, "m": m, "alive": alive_ids(cfg, pid, cid, (q.get("have") or "").split(".")) + [x["id"] for x in m], "st": st, "rx": reactions(cfg, pid, cid)})
+            return J(200, {"ok": True, "m": m, "alive": alive_ids(cfg, pid, cid, (q.get("have") or "").split(".")) + [x["id"] for x in m], "st": st, "rx": reactions(cfg, pid, cid), "ur": urgent_state(cfg, pid, cid)})
         return h._send(404, "not found", "text/plain")
     if method != "POST" or not hk or not _origin_ok(h):
         return h._send(403, "forbidden", "text/plain")
@@ -1480,6 +1707,13 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         return J(200 if mid else 400, {"ok": bool(mid), "id": mid, "err": err})
     if path == "/m/chat/del":
         err = delete(cfg, pid, num(d.get("mid"))) if num(d.get("mid")) else t["no_msg"]
+        return J(200 if not err else 400, {"ok": not err, "err": err})
+    if path == "/m/chat/urgent":
+        who = str(d.get("who") or "")
+        err = urgent(cfg, pid, num(d.get("mid")), who) if (num(d.get("mid")) and PID_RX.match(who)) else t["no_msg"]
+        return J(200 if not err else 400, {"ok": not err, "err": err})
+    if path == "/m/chat/seen":
+        err = urgent_seen(cfg, pid, num(d.get("mid"))) if num(d.get("mid")) else t["urg_none"]
         return J(200 if not err else 400, {"ok": not err, "err": err})
     if path == "/m/chat/react":
         err = react(cfg, pid, num(d.get("mid")), str(d.get("e") or ""), env=d.get("e2e")) if num(d.get("mid")) else t["no_msg"]

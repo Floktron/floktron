@@ -4,6 +4,32 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.46.0 — 29.11.2026 · team chat: urgent messages
+Asked for in the operating company: «a message that must not wait — and I want to know it was seen». Works there
+first; checked on an iPhone and on the office computer.
+- **🔴 Urgent** — a red button next to the message field: an urgent message for one person, in a crew conversation,
+  the whole team or a private conversation (`urgent()`, POST `/m/chat/urgent`). Only up and down one's own chain and to
+  or from the manager; no more than 3 a day from one person (`per_day`).
+- **«Seen»**: the person gets a push «🔴 Urgent — open the team chat» (no name, no text, high priority), a red banner
+  on the tasks page and in the chat, a red frame and a «Seen» button; the sender sees «waiting», then «✓ seen 12:03»
+  (`urgent_seen()`, POST `/m/chat/seen`).
+- **If nobody presses**: after 5 minutes (`ping_min`) one reminder in the person's channel and a second push; after 5
+  more (`up_min`) the person above them in `reports_to` gets one line «… has not seen an urgent message from …», then
+  the next one up — three people at most, never the sender (`tick()`, a background thread of the page, every 30 s).
+  The message text is never passed up. A phone call is not part of this release.
+- In a private conversation the text stays end-to-end encrypted; only the «urgent» mark is known to the computer.
+- No log line about an urgent message, a «Seen» or a reminder. One new table, `urgent` (which message, who, to whom,
+  when, seen or not, passed to whom — never the text), deleted together with its message — added to the statement
+  [DATA_AND_LOGS](docs/DATA_AND_LOGS.md) (nine tables). `channels.chat.urgent: {enabled: false}` removes the button.
+- Clearer words when a private message cannot be sealed because the other person has never opened the team chat; the
+  top of every conversation shows whose page it is («You — Jānis · Crew leader»).
+- **Fixed — a link with other text glued to the key**: a link to one's page pasted together with a note (non-Latin
+  characters right after the key) made the request fail, 502 through the tunnel. The page now takes the key itself.
+- Texts in EN / LV / RU. 7 new tests in `tests/test_team_chat.py` (fictional company); 361 tests. No new packages.
+- Run numbers recounted: 957 runs 08.11–29.11.2026, 28 failed (2.9 %).
+- `docs/FLOKTRON_overview.pdf` = overview 1.35 (25 pages): page 22 «Channels» — the card «Team chat» names urgent
+  messages, the chat phone picture shows one; open version/tests 0.46.0, 361.
+
 ## 0.45.0 — 28.11.2026 · team chat: reactions and emoji
 Asked for in the operating company right after 0.44: «can we have emoji in the chat?». Works there first; checked on
 an iPhone and on the office computer.
