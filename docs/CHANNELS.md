@@ -179,6 +179,15 @@ channels:
 All of it works in the operating company first: the guard, the new-device message, «Close sign-ins now» and the sign-in
 by Face ID on an iPhone and by the phone code on an older Android without Face ID.
 
+### Team chat and «for everyone»
+**Since 0.44 sign-in protection is required from outside, for everyone, by default.** A person who opens their link
+from the internet and has not turned protection on sees only «Turn on sign-in protection» — no tasks, no buttons, no
+audio — and after one Face ID / fingerprint / phone code (the manager allows the new device in Telegram) the page
+works as before. In the office network and on the computer itself nothing changes. `channels.web.passkey.required:
+false` returns the old «each person decides» for the tasks page; the team chat ([TEAM_CHAT.md](TEAM_CHAT.md)) opens
+from outside only with protection in any case. The manager on the office computer opens their own page
+at `http://localhost:<port>/m/local` — that address answers only to this very computer.
+
 ## E-mail buttons
 
 - **With `public_url`:** a button is a link to `/a`. The page shows the task and asks **«Confirm»** — so a mail

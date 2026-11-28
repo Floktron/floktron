@@ -13,6 +13,7 @@ Estimates for FLOKTRON's own scripts (the thresholds of `scripts/capacity_check.
 | + computer voice (system voice, free) | 2 cores | 4 GB | 2 GB | macOS `say` or Linux `espeak-ng`; sounds like a machine |
 | + voice reports turned into text on this computer | 4 cores | 8 GB | 5 GB | the `faster-whisper` "small" model (≈ 460 MB) downloads once; after that it works offline |
 | + live cloud voice (ElevenLabs, paid) | 2 cores | 4 GB | 2 GB | the voice is made by the service, the computer only sends the text |
+| + team chat with photos ([TEAM_CHAT](TEAM_CHAT.md)) | 2 cores | 4 GB | + about 1 GB per 10 people (90 days of photos, an estimate) | the base lives in `~/.floktron/team_chat`, outside synced cloud folders |
 
 Any recent Mac, Windows or Linux computer will do, or a small cloud server. Tested on Windows and Linux
 (Windows Server 2025, Ubuntu); macOS runs it every day in a real company.

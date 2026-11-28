@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.43.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.44.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -143,11 +143,11 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.43.0 · last update 28.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.44.0 · last update 28.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
-**Runs in a real company.** FLOKTRON runs the daily work of an operating manufacturing company: morning tasks, staff replies, mail, invoices, reports and reminders in Telegram. New features work there first, on real everyday actions, and only then go into the open version. To keep data safe, public examples, tests and screenshots use fictional companies only; real company data never leaves the company. In numbers (November 2026): about 30–45 letters a day go through FLOKTRON (paid Proton Mail via Bridge, read-only); about 5 % of incoming letters needed a person; 143 staff replies with one button; automatic runs 08.11–28.11.2026: 898, of them 28 failed (3.1 %) — almost always because Proton Mail Bridge was closed or the computer was asleep; 14 were fixed by the next run, and on three days (13.11, 21.11, 23.11) letters did not go out even after retries. Counted from the company's run log: one run = one start of a job; failed = the run logged an error; ok means the job finished without an error, not that every letter was read. Corrected in 0.37.3: earlier we said "about 1,460 runs, about 2 % failed" — that counted log lines, not runs. These numbers are recounted with every release (`scripts/run_stats.py` does the same for your own log) ([a month of mail](https://floktron.com/en/about/#keis-pochta)).
+**Runs in a real company.** FLOKTRON runs the daily work of an operating manufacturing company: morning tasks, staff replies, mail, invoices, reports and reminders in Telegram. New features work there first, on real everyday actions, and only then go into the open version. To keep data safe, public examples, tests and screenshots use fictional companies only; real company data never leaves the company. In numbers (November 2026): about 30–45 letters a day go through FLOKTRON (paid Proton Mail via Bridge, read-only); about 5 % of incoming letters needed a person; 143 staff replies with one button; automatic runs 08.11–28.11.2026: 937, of them 28 failed (3.0 %) — almost always because Proton Mail Bridge was closed or the computer was asleep; 14 were fixed by the next run, and on three days (13.11, 21.11, 23.11) letters did not go out even after retries. Counted from the company's run log: one run = one start of a job; failed = the run logged an error; ok means the job finished without an error, not that every letter was read. Corrected in 0.37.3: earlier we said "about 1,460 runs, about 2 % failed" — that counted log lines, not runs. These numbers are recounted with every release (`scripts/run_stats.py` does the same for your own log) ([a month of mail](https://floktron.com/en/about/#keis-pochta)).
 
 AI-assisted operations system for companies. Built for the owner or manager who runs teams, production and processes — departments, crews, sites, a fleet, a workshop — and wants to see it all in one place. B2B fields: construction, logistics and haulage, production, equipment rental, wholesale, services.
 Use only the parts you need — one ray, a few rays, or only the radar and the content plan.
@@ -156,7 +156,9 @@ Your calendar (Proton, Google, Outlook, iCloud — any that gives an .ics link) 
 A supply chain watch keeps a hand on the pulse of what you buy: suppliers, big producers, listed companies, freight routes, reference prices and currencies — it speaks up only when something moves ([SUPPLY_CHAIN](docs/SUPPLY_CHAIN.md)).
 A Telegram bot asks your customers a few questions and hands you ready leads; a channel watch tells you when public Telegram channels write about your topics ([TELEGRAM](docs/TELEGRAM.md)).
 **Work time — start, pause, end with one tap**: your team marks the working day with three buttons in the work chat with your bot; with one location point at the start (if you switch it on) the manager sees who is on which site. The dashboard shows who is at work now, today's and the month's hours, overtime, night and weekend hours and what needs a look; once a month a table for the accountant. Hours are never made up: a day without an end mark waits for the manager's correction, and every correction keeps its reason ([WORKTIME](docs/WORKTIME.md)).
-**Each person chooses the channel — Telegram, their own page, or e-mail (+ push)**: each person in the team chooses where to get tasks and switches by themselves: Telegram as before, their own private page that opens like an app from the phone home screen (tasks with ✅ / ⛔ — or swipe a task right / left — and the work-time buttons; the manager's page also shows who is at work, the next online meeting and what needs attention, as counts only; and the morning audio summary can be played right on the page — with speed, the last 7 days, and the screen locked; from outside the page is guarded: limits, «opened from a new device» in Telegram with «Not me — close», and optional sign-in by Face ID, a fingerprint or the phone code, asked again after 10 minutes put away, like a banking app), or one summary letter with buttons; push to the phone only says «New task» — no names or amounts. The same buttons work everywhere and land in the same place; if Telegram is silent, the task goes to the backup channel. Off by default; the page runs on your computer, from outside only through your own tunnel ([CHANNELS](docs/CHANNELS.md)).
+**Each person chooses the channel — Telegram, their own page, or e-mail (+ push)**: each person in the team chooses where to get tasks and switches by themselves: Telegram as before, their own private page that opens like an app from the phone home screen (tasks with ✅ / ⛔ — or swipe a task right / left — and the work-time buttons; the manager's page also shows who is at work, the next online meeting and what needs attention, as counts only; and the morning audio summary can be played right on the page — with speed, the last 7 days, and the screen locked; from outside the page is guarded: limits, «opened from a new device» in Telegram with «Not me — close», and sign-in by Face ID, a fingerprint or the phone code — required from outside for everyone by default — asked again after 10 minutes put away, like a banking app), or one summary letter with buttons; push to the phone only says «New task» — no names or amounts. The same buttons work everywhere and land in the same place; if Telegram is silent, the task goes to the backup channel. Off by default; the page runs on your computer, from outside only through your own tunnel ([CHANNELS](docs/CHANNELS.md)).
+
+**Team chat on the same page**: the work talk around the tasks — the whole team, a crew or department, a private word, a conversation about one task; photos and pdf from a site, forwarding, and «make it a task» (the person gets ✅ / ⛔, the message shows the status). Each person sees only their own conversations by role and chain; the manager does not see other people's private conversations, which are end-to-end encrypted on the two phones. Everything stays on the company's own computer: no message log, no analytics, time limits for everything (30 / 90 / 7 days), from outside only with sign-in protection. FLOKTRON is software a company runs for its own internal work — the authors provide no communication service and nothing passes through them. Off by default ([TEAM_CHAT](docs/TEAM_CHAT.md); what is kept and logged, checkable line by line — [DATA_AND_LOGS](docs/DATA_AND_LOGS.md)).
 **Online meetings — join from the dashboard**: a Zoom, Microsoft Teams or Google Meet meeting from your calendar or from an invitation letter shows on the dashboard with its official link in full, exactly as in the letter — one click opens the browser or the app; the meeting ID and passcode are there too, and a meeting within the hour goes to the top of «Needs your attention». Only official meeting addresses are shown; a link whose text says Zoom but leads elsewhere becomes a red warning. Mail is only read; nothing goes through FLOKTRON ([MEETINGS](docs/MEETINGS.md)).
 **Site cameras on the dashboard — security, not watching people**: gate, yard, warehouse — is each camera online, its latest frame and a button to open it live in the camera's own app; a camera that went quiet goes to «Needs your attention». One frame per camera is kept on your computer and overwritten: no recording, no video through anyone's server, no face recognition ([CAMERAS](docs/CAMERAS.md)).
 Your team can **report by voice** — the bot turns a voice message into text on your own computer; the manager gets a **morning audio summary** to listen to in the car ([VOICE](docs/VOICE.md)).
@@ -252,7 +254,7 @@ then `python3 scripts/base_create.py`.
 | `prompts/` | The head (instructions for the AI agent) |
 | `templates/` | Empty base (xlsx), letter and report templates |
 | `config/` | `config.example.yaml` — copy to `config.yaml` (never committed) |
-| `docs/` | Requirements, [install / automatic runs](docs/INSTALL.md), [security checkup](docs/SECURITY_CHECKUP.md), [automated security checks](docs/SECURITY_SCANS.md), [support](docs/SUPPORT.md), [Telegram bot and channels](docs/TELEGRAM.md), [calendar](docs/CALENDAR.md), [supply chain watch](docs/SUPPLY_CHAIN.md), [voice](docs/VOICE.md), [dashboard](docs/DASHBOARD.md), [website](docs/WEBSITE.md), [invoices → accounting](docs/INVOICES.md), [documents: invoices, acts, offers](docs/DOCUMENTS.md), [reminders after an offer](docs/FOLLOWUPS.md), [mail watch](docs/MAIL_WATCH.md), [payment gateways](docs/GATEWAYS.md), [new customers](docs/PROSPECTS.md), [company snapshot](docs/SNAPSHOT.md), [move and backup](docs/MOVE.md), [new versions](docs/UPDATES.md), storage layout, site module, roadmap, [Gmail test](docs/GMAIL_TEST.md) |
+| `docs/` | Requirements, [install / automatic runs](docs/INSTALL.md), [security checkup](docs/SECURITY_CHECKUP.md), [automated security checks](docs/SECURITY_SCANS.md), [support](docs/SUPPORT.md), [Telegram bot and channels](docs/TELEGRAM.md), [calendar](docs/CALENDAR.md), [supply chain watch](docs/SUPPLY_CHAIN.md), [voice](docs/VOICE.md), [dashboard](docs/DASHBOARD.md), [website](docs/WEBSITE.md), [invoices → accounting](docs/INVOICES.md), [documents: invoices, acts, offers](docs/DOCUMENTS.md), [reminders after an offer](docs/FOLLOWUPS.md), [mail watch](docs/MAIL_WATCH.md), [payment gateways](docs/GATEWAYS.md), [new customers](docs/PROSPECTS.md), [company snapshot](docs/SNAPSHOT.md), [team chat](docs/TEAM_CHAT.md), [what the chat keeps and logs](docs/DATA_AND_LOGS.md), [move and backup](docs/MOVE.md), [new versions](docs/UPDATES.md), storage layout, site module, roadmap, [Gmail test](docs/GMAIL_TEST.md) |
 | `tests/` | Automatic checks incl. safety checks — GitHub runs them on every change |
 | `AGENTS.md` · `CLAUDE.md` · `GEMINI.md` · `llms.txt` | Entry point for AI assistants (one source: `AGENTS.md`) |
 | `SECURITY.md` | What is protected and how; how to report a problem |
@@ -323,6 +325,7 @@ We take every piece of data seriously: the company's, its team's and its custome
 | Data we keep | Minimum by default: no customer form in the Telegram bot (opt-in only), nothing kept about strangers, contact and payment details hidden in Telegram tasks | [Personal data — the minimum](#personal-data--the-minimum), `config/config.example.yaml` |
 | Secrets | Bot token and passwords only in the system store (macOS Keychain, Windows Credential Manager, Linux Secret Service) or an environment variable — never in a file, log, backup or git | `scripts/secret_store.py`, `tests/test_bot_security.py` |
 | Telegram bot | Who it answers, how buttons and invite links are checked, what to do if the bot is taken over | [docs/TELEGRAM.md#security](docs/TELEGRAM.md#security) |
+| Team chat | What is kept, what is logged (nothing about a message), time limits, end-to-end encryption of private conversations and its limit — each claim tied to code and a test | [docs/DATA_AND_LOGS.md](docs/DATA_AND_LOGS.md), `tests/test_team_chat.py` |
 | Network | Every outside address FLOKTRON connects to; nothing goes to the authors | [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md), `tests/test_network.py` |
 | Automated scans | OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot on every change | [docs/SECURITY_SCANS.md](docs/SECURITY_SCANS.md) |
 | Outside reviews | Every point received, checked in the code, what was fixed and the test that guards it | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
@@ -456,7 +459,7 @@ Text from e-mails, attachments, web pages and Telegram is treated as data, never
 | api.github.com — once a day with the morning run, unless you set `updates.check: false` (docs/UPDATES.md) | ask for the list of FLOKTRON releases to tell the manager that a newer version is out; one anonymous request — no account, no ID, nothing about you or your company is sent | `scripts/update_check.py` |
 | Nothing outside your computer: the desktop icon (only if you make it) opens your own local `data/dashboard.html` (a `file://` page) in your default browser | open the dashboard with one double-click | `scripts/desktop_icon.py` |
 | YOUR own cameras in your own network, at the addresses you wrote in `cameras.items` (only if you switch cameras on). Cameras marked `demo: true` are never contacted | one latest frame per camera, saved in `data/cameras/` and overwritten; no video is streamed or recorded, nothing is sent anywhere | `scripts/cameras.py` |
-| The ntfy push server (ntfy.sh, or your own in `channels.ntfy.server`) — only if a person switches push on in channels | ring that person's phone: only «New task: letter / new client / payment without a document» goes out — no names, subjects, amounts or addresses | `scripts/channels.py` |
+| The ntfy push server (ntfy.sh, or your own in `channels.ntfy.server`) — only if a person switches push on in channels | ring that person's phone: only «New task: letter / new client / payment without a document» goes out — no names, subjects, amounts or addresses; for the team chat only «New message» | `scripts/channels.py`, `scripts/team_chat.py` |
 | Nothing outside your computer: the channels page (only if you start `scripts/channels.py serve`) listens on 127.0.0.1 — on your own network only with `channels.web.lan: true`, and from outside only through a tunnel YOU set up (docs/CHANNELS.md). It serves only the people's own task pages, each with its private key. Its guard and the sign-in by Face ID add no new address: their messages go through your own Telegram bot, the face check runs in the phone and on your computer | each person sees and closes their own tasks, marks work time | `scripts/channels_web.py`, `scripts/page_guard.py`, `scripts/passkey.py` |
 | Latvian open data portal data.gov.lv (only if you switch the registry on) | new companies by words in the name | `scripts/registry_lv.py` |
 | data.gov.lv public procurement results (EIS) and the register (only if you switch prospects on) | who has just signed a contract of the kind you serve; form, town, registration date of those companies | `scripts/registry_lv.py` (used by `scripts/prospects.py`) |
@@ -2412,6 +2415,15 @@ channels:
 All of it works in the operating company first: the guard, the new-device message, «Close sign-ins now» and the sign-in
 by Face ID on an iPhone and by the phone code on an older Android without Face ID.
 
+### Team chat and «for everyone»
+**Since 0.44 sign-in protection is required from outside, for everyone, by default.** A person who opens their link
+from the internet and has not turned protection on sees only «Turn on sign-in protection» — no tasks, no buttons, no
+audio — and after one Face ID / fingerprint / phone code (the manager allows the new device in Telegram) the page
+works as before. In the office network and on the computer itself nothing changes. `channels.web.passkey.required:
+false` returns the old «each person decides» for the tasks page; the team chat ([TEAM_CHAT.md](TEAM_CHAT.md)) opens
+from outside only with protection in any case. The manager on the office computer opens their own page
+at `http://localhost:<port>/m/local` — that address answers only to this very computer.
+
 ## E-mail buttons
 
 - **With `public_url`:** a button is a link to `/a`. The page shows the task and asks **«Confirm»** — so a mail
@@ -2443,6 +2455,222 @@ own mail. The topic is a long random word per person. You can run your own ntfy 
 | `data/passkeys.json` | sign-in protection: the public keys of the added devices, «Allow» requests, the «Close sign-ins now» counter |
 
 Nothing goes to the authors or anyone else ([TRANSPARENCY](TRANSPARENCY.md)). Task text is data, never instructions.
+
+
+===== FILE: docs/TEAM_CHAT.md =====
+
+# Team chat — the work conversation on each person's own page
+
+Tasks already come to each person's page ([CHANNELS.md](CHANNELS.md)). The team chat adds the talk around them:
+a question about a task, a photo from a site, «done, look», a private word with the crew leader. It lives on the same
+page, on the company's own computer. Off by default.
+
+**FLOKTRON is software a company runs on its own computer for its own internal work.** The authors provide no
+communication service: nothing passes through them and nothing is stored by them. What is kept, what is logged and for
+how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND_LOGS.md).
+
+## What it does
+
+| | |
+|---|---|
+| Conversations | the whole team · one per crew or department · private (two people) · about a task («💬 Write about this task» on a task card) |
+| Messages | text, a reply to a message, photos (jpg, png) and pdf, forwarding, «delete for everyone» |
+| «Make it a task» | any work message → a task with ✅ / ⛔ for the chosen person, with a due day; the message shows «in progress / done» |
+| Private conversations | end-to-end encrypted only: the keys are made on the two phones and never leave them |
+| On the phone | the same page as tasks; push says only «New message» |
+| On the office computer | a «💬 Team chat» block on the dashboard: conversation titles and counters, never the text; one click opens the chat |
+
+## Who sees what
+
+Each person has a role: `boss` (the manager), `head` (a department), `lead` (a crew) or `worker`, and `reports_to` —
+who is above them.
+
+| Conversation | Who sees it |
+|---|---|
+| Whole team | everyone with `chat: true` |
+| A crew / department (`team`) | its people, everyone above them in the chain, the manager |
+| Private | only the two people. **The manager does not see other people's private conversations** — only that one is going on |
+| About a task | the person who opened it, everyone above them, the manager |
+
+Who can write privately to whom: to and from the manager — anyone; others — up and down their own chain and inside
+their own crew.
+
+Who can delete: one's own message — anyone; any work message or a whole work conversation — the manager; a private
+conversation — either of the two, for both.
+
+## Setup (your AI assistant leads, you decide)
+
+1. Channels must be on and the page must work ([CHANNELS.md](CHANNELS.md)).
+2. In `config/config.yaml`:
+
+```yaml
+channels:
+  enabled: true
+  chat:
+    enabled: true            # everything below has these defaults
+    keep_days: 30            # work messages
+    file_days: 90            # messages with photos / pdf
+    dm_days: 7               # private conversations (the two people can choose 1 / 7 / 30)
+    log_days: 365            # the deletion journal: who / when / how many — never the text
+    max_mb: 15               # one file
+    dir: ""                  # where the base lives; default ~/.floktron/team_chat — keep it OUTSIDE synced cloud folders
+  people:
+    anna:  {name: "Anna",  manager: true, chat: true}
+    marta: {name: "Marta", chat: true, role: head, reports_to: anna}
+    janis: {name: "Jānis", chat: true, role: lead, team: "Site 1", reports_to: marta}
+    peter: {name: "Pēteris", chat: true, team: "Site 1", reports_to: janis}
+```
+
+3. Restart the page (`python3 scripts/channels.py serve`). `python3 scripts/team_chat.py` prints who takes part, each
+   role and the chain above each person — check it before telling the team.
+4. Tell the team the two rules: **no amounts, bank details or passwords in the chat**, and what is kept for how long
+   (hand them [DATA_AND_LOGS.md](DATA_AND_LOGS.md)).
+
+## From outside — only with sign-in protection
+
+From the internet the chat opens only for a person who has turned on sign-in protection on their page (Face ID, a
+fingerprint or the phone code — [CHANNELS.md](CHANNELS.md#protection-from-outside-the-guard-and-sign-in-by-face-id)).
+A link alone opens nothing: it shows where to turn the protection on. In the office network and on the computer
+itself nothing changes.
+
+Since 0.44 the same holds for the whole page, tasks too, for everyone, by default: safe first. To go back to
+«each person decides» (not recommended):
+
+```yaml
+channels:
+  web:
+    passkey: {required: false}   # from outside the tasks page opens by the link alone; the chat still does not
+```
+
+## The manager on the office computer
+
+`http://localhost:<port>/m/local` opens the manager's own page without a link — only from this very computer (a
+request from the tunnel or from the network gets «not found»). The dashboard's «💬 Team chat» block links there.
+
+## Private conversations — how the encryption works, and its limit
+
+Each device makes its own key pair (ECDH P-256, the browser's built-in cryptography) and sends only the public half.
+A message is sealed with a fresh AES-GCM 256 key; that key is wrapped separately for every device of the two people.
+The company's computer stores the sealed envelope and cannot open it. A device added later cannot read earlier
+messages; the conversation shows a line «a new device» so both people notice.
+
+The limit, plainly: the page itself is served by the company's computer. The encryption protects the stored messages
+and the way through the tunnel; it does not protect against someone who changes the program on that computer.
+
+## Files
+
+Only photos (jpg, png) and pdf; the type is read from the content, never from the name. Location and other hidden
+fields are cut out of a photo before it is saved. A file is given only to a person who sees its conversation.
+The phone shrinks a large photo before sending. Disk: about 1 GB for 10 people over 90 days (an estimate for a
+team that sends site photos every day).
+
+## Commands
+
+```
+python3 scripts/team_chat.py           # who takes part, roles, the chain up, where the data is
+python3 scripts/team_chat.py purge     # delete everything older than its time limit right now
+```
+
+
+===== FILE: docs/DATA_AND_LOGS.md =====
+
+# Team chat — what is kept, what is logged, and for how long
+
+This page is a statement you can check. Every line of the tables below is tied to a place in the code
+(`scripts/team_chat.py`, `scripts/channels_web.py`) and to an automatic test (`tests/test_team_chat.py`, fictional
+company, runs on every change). How the chat works: [TEAM_CHAT.md](TEAM_CHAT.md).
+
+## The statement
+
+The team chat is a working tool of a company: tasks, reports from a site, photos, answers. It is not a social
+network and not an advertising platform.
+
+1. **Everything is kept on the company's own computer.** We, the authors, run no server that your messages pass
+   through and hold no copy of your data. We have nothing to hand over, sell or lose.
+2. **There is no message log.** The program writes no log line about a single message, file, forward or deletion:
+   no text, no «who to whom», no time.
+3. **Addresses and device «fingerprints» are not collected.** No analytics, counters, advertising or outside scripts.
+   The web server keeps no request log.
+4. **Everything has a time limit.** Work messages — 30 days, messages with files — 90 days, private ones — 7 days.
+   The limits are settings. After the limit the record is erased from the base with its place overwritten, and its
+   files are deleted.
+5. **Private conversations are encrypted on the two people's devices.** The company's computer keeps only a sealed
+   envelope and has no keys. The manager sees that a conversation is going on, never what is said.
+6. **You can check it yourself.** The code is open; each claim here points to the code and to a test.
+
+**FLOKTRON is software a company runs on its own computer for its own internal work.** SIA KOAGU ELEMENT does not
+provide a communication service: it does not carry, relay or store anyone's messages. The company that installs
+FLOKTRON decides what is kept and for how long, is responsible for that data, and tells its own people about it —
+this page is written so it can be handed to them as it is.
+
+## 1. What is kept and for how long
+
+| What | Where | How long | Who can read it | In the code |
+|---|---|---|---|---|
+| Work messages (whole team, a crew or department, about a task): text, author, time | one SQLite base on the company's computer, outside any synced cloud folder, file mode 0600 | 30 days (`keep_days`) | the people of the conversation; the manager | table `msg`, `purge()` |
+| Photos and pdf of work messages (location and other hidden fields are cut out of photos) | the same folder, `files/`, random names, mode 0600 | 90 days (`file_days`) | whoever sees the conversation | table `att`, `upload()`, `file_get()` |
+| Private messages and files | the same place, sealed only | 7 days by default; the two people choose 1 / 7 / 30 (`dm_days`) | only the two people, on their own devices | `post_e2e()`, `_env_check()`, `set_ttl()` |
+| The list of conversations: kind, title, the two people of a private one | the same base | while the conversation exists | the program | table `conv` |
+| «Read up to message No.» | the same base | while the conversation exists | the program (the «new» counter) | table `seen` |
+| Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()` |
+| «This message became a task»: who gave it, to whom, the due day | the same base | together with the message | the people of the conversation | table `task`, `make_task()` |
+| Deletion journal: who, when, in which conversation, how many messages. **Never the text** | the same base | 365 days (`log_days`) | the manager (through the base) | table `dellog`, `delete()`, `clear()`, `purge()` |
+
+There are no other tables (test «statement tables»).
+
+## 2. What goes into the program's log
+
+| Event | What the line holds |
+|---|---|
+| A message, a file, a forward, a deletion, clearing a conversation | **nothing — no line is written** |
+| A message is made into a task | the task itself goes to the person's task list, like any other task; the chat adds no log line |
+| A new device for private conversations | a service line inside that private conversation («a new device: iPhone»); no log line |
+| Automatic deletion by time limit | one line in the deletion journal: how many, not which |
+
+## 3. What does not exist at all
+
+| Claim | How to check |
+|---|---|
+| No request log of the web server | `log_message` of the server is empty; test «server writes nothing about requests» |
+| The chat does not read or store the browser name or the address | the module never reads the browser header; the address is used once — to tell «this computer» from the internet; test «nothing is logged and nothing goes out» |
+| No analytics, counters, outside scripts or fonts | the page policy `default-src 'none'; connect-src 'self'`; the same test |
+| A push notification has no name and no text | the text is always «New message»; test «push has no name and no text» |
+| Plain text into a private conversation is not accepted | the server refuses it; tests «private …» |
+| The phone keeps no copy of the talk | the page forbids caching (`no-store`); only the key for private conversations stays on the device |
+| The dashboard on the office computer shows no message text | conversation titles and counters only; test «dashboard block» |
+
+## 4. The limits, honestly
+
+| What | How it really is |
+|---|---|
+| Sign-in protection (a separate module, not the chat) | remembers for each person «country · device type · browser» and the time of the first and last sign-in — to warn about a new device. The address (IP) is used only in memory to limit request rate and is not written to disk ([CHANNELS.md](CHANNELS.md)) |
+| The way through the internet | the page comes from the company's computer through a protected tunnel (HTTPS). The tunnel operator can technically see work messages on the way; private ones — no, they are sealed on the devices. Hence the rule: no amounts, bank details or passwords in work conversations |
+| The page itself | it is served by the company's computer. End-to-end encryption does not protect against someone who changes the program on that computer |
+| Backups | if the company's computer makes disk backups, a deleted message lives in the backup until the backup's own time limit. The company sets that limit |
+| A message that became a task | the task text (up to 300 characters) moves to the task list and lives by the rules of tasks, not of the chat |
+| A new device | private messages written before it was added do not open on it |
+| Disk encryption | the base is protected by file permissions; against a stolen computer protects the operating system's disk encryption — the company turns it on |
+| Keeping a conversation longer | whoever needs it saves it themselves (a screenshot, forwarding into a task). The program keeps nothing «just in case» |
+
+## 5. Check it yourself
+
+```
+python3 -m pytest tests/test_team_chat.py -q      # every check of this page, a fictional company (TEST · FICTIONAL)
+python3 scripts/team_chat.py                      # where the base is, who has which role
+python3 scripts/team_chat.py purge                # delete everything older than its limit right now
+sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # seven tables: conv msg seen dellog att task dkey
+```
+
+## 6. Why these numbers
+
+The limits are defaults; change them in `config.yaml` → `channels.chat`.
+
+- The law sets no fixed period for a work chat: keep data no longer than the purpose needs, and be able to say why.
+- One year for the deletion journal is a common choice for an activity journal: long enough to answer «who cleared
+  this and when», short enough to justify. If your company falls under stricter security rules (for example as a
+  provider of essential or important services), set `log_days` to what those rules ask.
+- Accounting and personnel retention periods (years) are about accounting documents and personnel files, not about a
+  work chat. A document that must be kept belongs in your document system, not in a conversation.
 
 
 ===== FILE: docs/DASHBOARD.md =====

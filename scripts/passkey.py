@@ -232,6 +232,7 @@ class Passkeys:
         pk = ((cfg.get("channels") or {}).get("web") or {}).get("passkey") or {}
         self.idle = float(pk.get("idle_min") or 10)
         self.hours = float(pk.get("hours") or 12)
+        self.required = pk.get("required") is not False   # 0.44: from outside the page opens only with sign-in protection, for everyone
         self.path = os.path.join(C.data_dir(cfg), "passkeys.json")
         self.lock = threading.RLock()
         self.ch = {}             # pid → (challenge, until, "create" | "get")

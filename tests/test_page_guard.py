@@ -30,7 +30,7 @@ def make_cfg(tmp_path, **guard):
     return {"_path": str(tmp_path / "config.yaml"), "company": {"language": "en"},
             "telegram": {"data_dir": str(tmp_path / "data"), "manager_chat_ids": ["111"]},
             "mail": {"user": "office@fictional.example"},
-            "channels": {"enabled": True, "web": {"port": 0, "public_url": ORIGIN, "guard": guard},
+            "channels": {"enabled": True, "web": {"port": 0, "public_url": ORIGIN, "guard": guard, "passkey": {"required": False}},   # the optional mode; the default (required) — tests/test_team_chat.py
                          "people": {"manager": {"name": "Anna TEST (fictional)", "channel": "web", "manager": True},
                                     "site1": {"name": "Jānis TEST (fictional)", "channel": "web"}}}}
 
