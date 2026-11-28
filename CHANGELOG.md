@@ -27,6 +27,8 @@ first; checked on an iPhone and on the office computer.
   characters right after the key) made the request fail, 502 through the tunnel. The page now takes the key itself.
 - Texts in EN / LV / RU. 7 new tests in `tests/test_team_chat.py` (fictional company); 361 tests. No new packages.
 - Run numbers recounted: 957 runs 08.11–29.11.2026, 28 failed (2.9 %).
+- `docs/FLOKTRON_overview.pdf` = overview 1.35 (25 pages): page 22 «Channels» — the card «Team chat» names urgent
+  messages, the chat phone picture shows one; open version/tests 0.46.0, 361.
 
 ## 0.45.0 — 28.11.2026 · team chat: reactions and emoji
 Asked for in the operating company right after 0.44: «can we have emoji in the chat?». Works there first; checked on
