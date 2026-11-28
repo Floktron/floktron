@@ -14,6 +14,7 @@ how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND
 |---|---|
 | Conversations | the whole team · one per crew or department · private (two people) · about a task («💬 Write about this task» on a task card) |
 | Messages | text, a reply to a message, photos (jpg, png) and pdf, forwarding, «delete for everyone» |
+| Reactions and emoji | six reactions under a message (👍 ✅ ❤️ 😂 🙏 ❗) with a counter, one per person; an emoji panel next to the message field for the office computer. System emoji only — nothing is loaded from outside. In a private conversation a reaction is encrypted like a message |
 | «Make it a task» | any work message → a task with ✅ / ⛔ for the chosen person, with a due day; the message shows «in progress / done» |
 | Private conversations | end-to-end encrypted only: the keys are made on the two phones and never leave them |
 | On the phone | the same page as tasks; push says only «New message» |

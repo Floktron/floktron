@@ -310,13 +310,98 @@ def test_time_limits(tmp_path):
 
 
 # ------------------------------------------------------------------ docs/DATA_AND_LOGS.md, line by line
+# ------------------------------------------------------------------ reactions and emoji
+def test_reactions_in_a_work_conversation(cfg):
+    tid = team_id(cfg)
+    mid, _ = TC.post(cfg, "w1", tid, "Tiles delivered TEST 👍🎉 ❤️")
+    assert TC.messages(cfg, "lead1", tid)[-1]["text"] == "Tiles delivered TEST 👍🎉 ❤️"      # emoji in the text stay as they are
+    assert TC.react(cfg, "lead1", mid, "👍") == "" and TC.react(cfg, "head", mid, "👍") == ""
+    rx = TC.reactions(cfg, "w1", tid)[str(mid)]
+    assert rx["c"] == [["👍", 2, "Jānis, Marta"]] and rx["me"] == ""
+    assert TC.reactions(cfg, "lead1", tid)[str(mid)]["me"] == "👍"
+    assert TC.react(cfg, "lead1", mid, "✅") == ""                       # another one replaces the first: one per person
+    assert sorted(x[0] for x in TC.reactions(cfg, "w1", tid)[str(mid)]["c"]) == sorted(["👍", "✅"])
+    assert TC.react(cfg, "lead1", mid, "✅") == ""                       # the same one again takes it off
+    assert TC.reactions(cfg, "w1", tid)[str(mid)]["c"] == [["👍", 1, "Marta"]]
+    assert TC.react(cfg, "lead1", mid, "💩") == "no such reaction" and TC.react(cfg, "lead1", mid, "<b>x</b>") == "no such reaction"
+    assert TC.react(cfg, "lead1", mid, "", env=envelope("w1/x")) == "no such reaction"
+    assert TC.react(cfg, "w2", mid, "👍") == "no access" and TC.reactions(cfg, "w2", tid) == {}
+    assert TC.react(cfg, "lead1", 99999, "👍") == "the message is already deleted"
+    TC.delete(cfg, "w1", mid)
+    con = db(cfg)
+    assert con.execute("SELECT COUNT(*) FROM react").fetchone()[0] == 0                       # reactions leave with the message
+    con.close()
+
+
+def test_reactions_in_a_private_conversation_are_sealed(cfg):
+    dm = TC.open_dm(cfg, "w1", "lead1")
+    a, b = key(cfg, "w1"), key(cfg, "lead1")
+    mid, _ = TC.post_e2e(cfg, "w1", dm["id"], envelope(a, b))
+    assert TC.react(cfg, "lead1", mid, "👍") == "private conversations are encrypted only (reload the page)"
+    assert TC.react(cfg, "lead1", mid, "", env=envelope(a, b)) == ""
+    con = db(cfg)
+    raw = con.execute("SELECT e FROM react WHERE msg=? AND uid='lead1'", (mid,)).fetchone()[0]
+    con.close()
+    assert json.loads(raw)["ct"] == "B" * 40 and not any(e in raw for e in TC.REACTS)        # the base holds an envelope, never the emoji
+    rx = TC.reactions(cfg, "w1", dm["id"])[str(mid)]
+    assert len(rx) == 1 and rx[0]["me"] is False and rx[0]["e2e"]["iv"] == "A" * 16
+    assert TC.react(cfg, "lead1", mid, "", env=envelope(a, "boss/" + "0" * 16)) != ""        # a stranger's device
+    assert TC.react(cfg, "lead1", mid, "", env=envelope(a, b, fi=True)) != ""
+    assert TC.react(cfg, "lead1", mid, "", env=dict(envelope(a, b), ct="B" * 500)) != ""
+    assert TC.reactions(cfg, "boss", dm["id"]) == {} and TC.react(cfg, "boss", mid, "", env=envelope(a, b)) == "no access"
+    assert TC.react(cfg, "lead1", mid, "") == "" and TC.reactions(cfg, "w1", dm["id"]) == {}
+
+
+def test_reactions_leave_no_trace_and_have_a_limit(cfg, monkeypatch):
+    import inspect
+    src = inspect.getsource(TC.react) + inspect.getsource(TC.reactions)
+    assert "_push(" not in src and ".log(" not in src and "print(" not in src                 # no push, no log line
+    sent = []
+    monkeypatch.setattr(TC, "_push", lambda *a: sent.append(a))
+    tid = team_id(cfg)
+    mid, _ = TC.post(cfg, "w1", tid, "x")
+    sent.clear()
+    TC._RRATE.clear()
+    res = [TC.react(cfg, "lead1", mid, "👍") for _ in range(61)]
+    assert res[59] == "" and res[60] == "too often — wait a minute" and sent == []
+    TC._RRATE.clear()
+    TC.react(cfg, "lead1", mid, "🙏")
+    con = db(cfg)
+    con.execute("UPDATE msg SET ts=? WHERE id=?", (time.time() - 31 * 86400, mid))
+    con.commit()
+    con.close()
+    TC.purge(cfg, force=True)
+    con = db(cfg)
+    assert con.execute("SELECT COUNT(*) FROM react").fetchone()[0] == 0                       # gone with the message at its time limit
+    con.close()
+
+
+def test_reactions_on_the_page(cfg, monkeypatch):
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        tid = team_id(cfg)
+        mid, _ = TC.post(cfg, "w1", tid, "hello TEST")
+        st, body, _ = req("POST", "/m/chat/react", who="lead1", body={"mid": mid, "e": "❤️"})
+        assert st == 200 and json.loads(body)["ok"]
+        assert req("POST", "/m/chat/react", who="lead1", body={"mid": mid, "e": "🙏"}, headers={"Origin": "https://evil.example"})[0] == 403
+        assert req("POST", "/m/chat/react", who="w2", body={"mid": mid, "e": "🙏"})[0] == 400
+        st, body, _ = req("GET", f"/m/chat/poll?id={tid}&after=0", who="lead1", headers={"X": "1"})
+        assert json.loads(body)["rx"][str(mid)] == {"c": [["❤️", 1, "Jānis"]], "me": "❤️"}
+        st, body, h = req("GET", "/m/chat/c?id=" + tid)
+        page = body.decode()
+        assert 'id="em"' in page and 'id="ep"' in page and all(e in page for e in TC.REACTS)
+        assert "default-src 'none'" in h["Content-Security-Policy"] and not re.search(r"<(img|link|script)[^>]+(src|href)=[\"']?(https?:)?//", page)
+    finally:
+        srv.shutdown()
+
+
 def test_statement_tables(cfg):
     TC.post(cfg, "w1", "all", "x")
     con = db(cfg)
     names = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
     cols = {r[1] for r in con.execute("PRAGMA table_info(dellog)")}
     con.close()
-    assert names == {"conv", "msg", "seen", "dellog", "att", "task", "dkey"}
+    assert names == {"conv", "msg", "seen", "dellog", "att", "task", "dkey", "react"}
     assert cols == {"ts", "by", "conv", "n", "why"}                     # the deletion journal has no column for text
     assert sorted(os.listdir(TC.home(cfg))) in (["chat.db"], ["chat.db", "files"])
 
@@ -338,7 +423,7 @@ def test_statement_doc_matches_code(cfg):
         doc = f.read()
     s = TC.scfg({"channels": {"enabled": True, "chat": {"enabled": True}}})
     assert (s["keep_days"], s["file_days"], s["dm_days"], s["log_days"]) == (30, 90, 7, 365)
-    for word in ("30 days", "90 days", "7 days", "365 days", "`conv`", "`msg`", "`seen`", "`dellog`", "`att`", "`task`", "`dkey`", "New message"):
+    for word in ("30 days", "90 days", "7 days", "365 days", "`conv`", "`msg`", "`seen`", "`dellog`", "`att`", "`task`", "`dkey`", "`react`", "New message"):
         assert word in doc, word
     low = doc.lower()
     for name in ("telegram", "whatsapp", "signal", "proton", "slack", "viber"):       # no comparisons with other services

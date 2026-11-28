@@ -63,6 +63,9 @@ _L = threading.RLock()
 _RATE = {}            # (folder, person) → [send times]
 _PUSHED = {}          # (folder, person, conversation) → time of the last push
 _PURGED = {}          # folder → time of the last clean-up
+REACTS = ("👍", "✅", "❤️", "😂", "🙏", "❗")     # reactions: system emoji only, nothing is loaded from outside
+EMOJI = "👍 👌 🙏 💪 👏 🤝 ✅ ❌ ❗ ❓ ⏳ 🔥 🙂 😀 😂 😉 😎 🤔 😮 😢 😡 ❤️ 🎉 ☕ 🚚 🏗 🧱 🔧 📦 📷 📞 ☀️".split()
+_RRATE = {}           # (folder, person) → [reaction times]
 
 TEXT = {
     "en": dict(
@@ -74,7 +77,7 @@ TEXT = {
         fwd_e2e="an encrypted private message is not forwarded", no_assign="a task cannot be given to this person",
         task_e2e="a task is not made from an encrypted private message", task_dup="already given to this person", bad_key="wrong key",
         key_clash="this device already has another key", bad_env="wrong envelope", key_old="a device key is out of date — reload the page",
-        peer_not_ready="the other person has not opened the team chat yet — encryption is not ready", ttl_bad="1, 7 or 30 days", no_msg="no such message",
+        peer_not_ready="the other person has not opened the team chat yet — encryption is not ready", ttl_bad="1, 7 or 30 days", no_msg="no such message", no_react="no such reaction", emoji="Emoji",
         task_from="📌 Task from {n}", due=" · due {w} {d}", due_s=" · due {d}", today="today", tomorrow="tomorrow", see_file="see the file",
         files="📎 files: {n} — in the team chat", discuss="💬 Discuss — «Write about this task»", yes="✅ Done", no="⛔ Not needed",
         assigned="📌 Given to: {n}", st_y="✅ done", st_n="⛔ not needed", st_w="⏳ in progress",
@@ -88,7 +91,7 @@ TEXT = {
         lock="🔐 From outside the team chat opens only with sign-in protection. Turn on «Sign-in protection» at the bottom of the tasks page "
         "(Face ID, fingerprint or the phone code) — and come back here.",
         d_open="Open the team chat →", d_none="No new messages", d_note="titles and counters only — the text stays in the chat", card="💬 Team chat", new="new", card_sub="· the team's conversation", write_task="💬 Write about this task", own="own", by_boss="manager", cleared="cleared",
-        js=dict(enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
+        js=dict(react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
                 priv_enc="Privately (will be encrypted)", fwd_ok="Forwarded ✅", encing="Encrypting…", fail="It did not work", fwd_to="Forward to…",
                 assign_to="Give the task to", due_for="Due date for ", today="Today", tomorrow="Tomorrow", no_due="No due date", task_ok="Task sent ✅",
                 make_task="Make it a task", fwd="↪ forwarded: ", hidden=" (an unknown file is hidden)",
@@ -108,7 +111,7 @@ TEXT = {
         fwd_e2e="šifrētu privāto ziņu nepārsūta", no_assign="šim cilvēkam uzdevumu dot nevar",
         task_e2e="no šifrētas privātās ziņas uzdevumu neveido", task_dup="šim cilvēkam jau uzdots", bad_key="nepareiza atslēga",
         key_clash="šai ierīcei jau ir cita atslēga", bad_env="nepareiza aploksne", key_old="ierīces atslēga novecojusi — pārlādējiet lapu",
-        peer_not_ready="otrs cilvēks vēl nav atvēris komandas saraksti — šifrēšana nav gatava", ttl_bad="1, 7 vai 30 dienas", no_msg="tādas ziņas nav",
+        peer_not_ready="otrs cilvēks vēl nav atvēris komandas saraksti — šifrēšana nav gatava", ttl_bad="1, 7 vai 30 dienas", no_msg="tādas ziņas nav", no_react="tādas reakcijas nav", emoji="Emocijzīmes",
         task_from="📌 Uzdevums no {n}", due=" · termiņš {w} {d}", due_s=" · termiņš {d}", today="šodien", tomorrow="rīt", see_file="sk. failu",
         files="📎 faili: {n} — komandas sarakstē", discuss="💬 Apspriest — «Rakstīt par šo uzdevumu»", yes="✅ Izdarīts", no="⛔ Nav vajadzīgs",
         assigned="📌 Uzdots: {n}", st_y="✅ izdarīts", st_n="⛔ nav vajadzīgs", st_w="⏳ darbā",
@@ -122,7 +125,7 @@ TEXT = {
         lock="🔐 No ārpuses sarakste atveras tikai ar ieejas aizsardzību. Ieslēdziet «Ieejas aizsardzība» uzdevumu lapas apakšā "
         "(Face ID, pirksta nospiedums vai tālruņa kods) — un atgriezieties šeit.",
         d_open="Atvērt komandas saraksti →", d_none="Jaunu ziņu nav", d_note="tikai nosaukumi un skaitītāji — teksts paliek sarakstē", card="💬 Komandas sarakste", new="jaunas", card_sub="· komandas saruna", write_task="💬 Rakstīt par šo uzdevumu", own="savs", by_boss="vadītājs", cleared="notīrīts",
-        js=dict(enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
+        js=dict(react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
                 priv_enc="Privāti (tiks šifrēts)", fwd_ok="Pārsūtīts ✅", encing="Šifrēju…", fail="Neizdevās", fwd_to="Pārsūtīt uz…",
                 assign_to="Kam uzdot", due_for="Termiņš: ", today="Šodien", tomorrow="Rīt", no_due="Bez termiņa", task_ok="Uzdevums nosūtīts ✅",
                 make_task="Izveidot uzdevumu", fwd="↪ pārsūtīts: ", hidden=" (nezināms fails paslēpts)",
@@ -142,7 +145,7 @@ TEXT = {
         fwd_e2e="зашифрованное личное не пересылается", no_assign="этому человеку поручить нельзя",
         task_e2e="из личного зашифрованного дело не делается", task_dup="уже поручено этому человеку", bad_key="неверный ключ",
         key_clash="это устройство уже с другим ключом", bad_env="неверный конверт", key_old="ключ устройства устарел — обновите страницу",
-        peer_not_ready="собеседник ещё не открыл переписку — шифрование не готово", ttl_bad="1, 7 или 30 дней", no_msg="нет такого сообщения",
+        peer_not_ready="собеседник ещё не открыл переписку — шифрование не готово", ttl_bad="1, 7 или 30 дней", no_msg="нет такого сообщения", no_react="такой реакции нет", emoji="Смайлики",
         task_from="📌 Дело от {n}", due=" · срок {w} {d}", due_s=" · срок {d}", today="сегодня", tomorrow="завтра", see_file="см. файл",
         files="📎 файлов: {n} — в переписке", discuss="💬 Обсудить — «Написать по делу»", yes="✅ Сделано", no="⛔ Не нужно",
         assigned="📌 Поручено: {n}", st_y="✅ сделано", st_n="⛔ не нужно", st_w="⏳ в работе",
@@ -156,7 +159,7 @@ TEXT = {
         lock="🔐 Переписка через интернет открывается только с защитой входа. Включите «Защита входа» внизу страницы дел "
         "(Face ID, отпечаток или код телефона) — и вернитесь сюда.",
         d_open="Открыть переписку →", d_none="Новых сообщений нет", d_note="только названия и счётчики — текст остаётся в переписке", card="💬 Переписка", new="нов.", card_sub="· переписка команды", write_task="💬 Написать по делу", own="своё", by_boss="управляющий", cleared="очистка",
-        js=dict(enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
+        js=dict(react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
                 priv_enc="Лично (зашифруется)", fwd_ok="Переслано ✅", encing="Шифрую…", fail="Не получилось", fwd_to="Переслать в…",
                 assign_to="Кому поручить", due_for="Срок для ", today="Сегодня", tomorrow="Завтра", no_due="Без срока", task_ok="Дело отправлено ✅",
                 make_task="Сделать делом", fwd="↪ переслано: ", hidden=" (неизвестный файл скрыт)",
@@ -223,6 +226,7 @@ CREATE INDEX IF NOT EXISTS att_msg ON att(msg);
 CREATE TABLE IF NOT EXISTS task(key TEXT PRIMARY KEY, conv TEXT, msg INTEGER, by TEXT, who TEXT, due TEXT, created REAL);
 CREATE INDEX IF NOT EXISTS task_msg ON task(msg);
 CREATE TABLE IF NOT EXISTS dkey(uid TEXT, dev TEXT, pub TEXT, label TEXT, created REAL, PRIMARY KEY(uid, dev));
+CREATE TABLE IF NOT EXISTS react(msg INTEGER, uid TEXT, e TEXT, ts REAL, PRIMARY KEY(msg, uid));
 """)
     if new:
         try:
@@ -252,6 +256,7 @@ def _drop(cfg, con, ids):
             except OSError:
                 pass
         con.execute(f"DELETE FROM att WHERE msg IN ({q})", part)   # nosec B608
+        con.execute(f"DELETE FROM react WHERE msg IN ({q})", part)   # nosec B608
         con.execute(f"DELETE FROM msg WHERE id IN ({q})", part)    # nosec B608
     return len(ids)
 
@@ -946,6 +951,84 @@ def team_dms(cfg, pid):
     return sorted(out, key=lambda x: -x["ts"])
 
 
+# ---------------------------------------------------------------- reactions
+def react(cfg, pid, mid, e, env=None):
+    """A reaction to a message. One per person; the same one again takes it off; e='' takes it off.
+    A work conversation takes an emoji from REACTS; a private one — only a sealed envelope (the computer does not know which emoji)."""
+    t = tx(cfg)
+    now, k = time.time(), (home(cfg), pid)
+    with _L:
+        lst = [x for x in _RRATE.get(k, []) if now - x < 60]
+        if len(lst) >= 60:
+            _RRATE[k] = lst
+            return t["too_often"]
+        lst.append(now)
+        _RRATE[k] = lst
+        con = _db(cfg)
+        try:
+            r = con.execute("SELECT conv, kind FROM msg WHERE id=?", (int(mid),)).fetchone()
+            if not r:
+                return t["gone"]
+            cv = dict(con.execute("SELECT * FROM conv WHERE id=?", (r["conv"],)).fetchone())
+            if not can_see(cfg, pid, cv) or r["kind"] == "sys":
+                return t["no_access"]
+            old = con.execute("SELECT e FROM react WHERE msg=? AND uid=?", (int(mid), pid)).fetchone()
+            if cv["kind"] == "dm":
+                if env is None:
+                    if e:
+                        return t["dm_plain"]
+                    val = ""
+                else:
+                    err = _env_check(cfg, env, cv, con)
+                    if err or "fi" in env or len(env.get("ct") or "") > 400:
+                        return err or t["bad_env"]
+                    val = json.dumps(env, separators=(",", ":"))
+            else:
+                if env is not None or (e and e not in REACTS):
+                    return t["no_react"]
+                val = "" if (old and old[0] == e) else (e or "")
+            if val:
+                con.execute("INSERT OR REPLACE INTO react VALUES(?,?,?,?)", (int(mid), pid, val, now))
+            else:
+                con.execute("DELETE FROM react WHERE msg=? AND uid=?", (int(mid), pid))
+        finally:
+            con.close()
+    return ""
+
+
+def reactions(cfg, pid, cid):
+    """Reactions of a conversation. Work: {id: {"c": [[emoji, count, who], …], "me": mine}}; private: {id: [{"me": bool, "e2e": envelope}]}."""
+    cv = conv(cfg, cid)
+    if not cv or not can_see(cfg, pid, cv):
+        return {}
+    with _L:
+        con = _db(cfg)
+        try:
+            rows = con.execute("SELECT r.msg, r.uid, r.e FROM react r JOIN msg m ON m.id=r.msg WHERE m.conv=? ORDER BY r.ts", (cid,)).fetchall()
+        finally:
+            con.close()
+    out = {}
+    if cv["kind"] == "dm":
+        for r in rows:
+            ev = _env(r["e"])
+            if ev:
+                out.setdefault(str(r["msg"]), []).append({"me": r["uid"] == pid, "e2e": ev})
+        return out
+    for r in rows:
+        o = out.setdefault(str(r["msg"]), {"c": [], "me": ""})
+        if r["uid"] == pid:
+            o["me"] = r["e"]
+        nm = _name(cfg, r["uid"])
+        for x in o["c"]:
+            if x[0] == r["e"]:
+                x[1] += 1
+                x[2] += ", " + nm
+                break
+        else:
+            o["c"].append([r["e"], 1, nm])
+    return out
+
+
 # ---------------------------------------------------------------- deleting
 def delete(cfg, pid, mid):
     """«Delete for everyone»: one's own — anyone; any work message — the boss. The text leaves the base at once."""
@@ -1102,6 +1185,9 @@ CSS = """.cv{display:block;text-decoration:none;color:var(--ink)}.cv .u{float:ri
 .mh{font-weight:700;margin-bottom:8px}.mi{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:11px 12px;margin:6px 0;font-size:15px}
 .mx{width:100%;border:0;background:none;color:var(--acc);font-size:16px;padding:12px}#md .muted{margin-top:8px}
 .l2{padding:4px 0}.lb{background:none;border:0;color:var(--acc);font-size:13px;padding:0;text-decoration:underline}.sy{align-self:center;font-size:12px;color:var(--mut);text-align:center;max-width:90%}.e2{font-size:12px;color:var(--ok);font-weight:600}
+.m .f{flex-wrap:wrap}.m .f span{white-space:nowrap}.rx{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.rx:empty{display:none}.rc{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;font-size:13px;padding:1px 8px;cursor:pointer}.rc.my{border-color:var(--acc);background:#ede9fe;color:#1A365D;font-weight:700}
+.rk{display:none;gap:2px;margin-top:5px;flex-wrap:wrap}.rk button{border:0;background:none;font-size:22px;padding:2px 5px;cursor:pointer}
+#em{border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:20px;padding:0 8px}#ep{display:none;flex-wrap:wrap;gap:2px;margin-bottom:6px;max-height:128px;overflow:auto}#ep button{border:0;background:none;font-size:24px;padding:3px 6px;cursor:pointer}
 .pp{display:flex;flex-wrap:wrap;gap:6px}.pp button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:14px}"""
 
 JS_COMMON = """var U=%s,T=%s;function post(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':U},body:JSON.stringify(d)}).then(function(r){return r.json()})}
@@ -1179,16 +1265,30 @@ if(r.o.f){fw0.textContent=T.fwd+r.o.f;fw0.style.display=''}
 var a=(m.att||[])[0];if(a&&m.e2e.fi)return fetch('/m/chat/f/'+a.f,KH).then(function(q){return q.arrayBuffer()}).then(function(b){return E2E.openFile(m.e2e,r.K,b)}).then(function(pb){
 var mm=magic(pb);if(!mm){x.textContent+=T.hidden;return}showFile(d,{name:r.o.n||T.file,mime:mm,size:pb.byteLength},URL.createObjectURL(new Blob([pb],{type:mm})))})})
 .catch(function(){x.textContent=T.cant_open;x.style.opacity='.7'})}
-var f=el('div','f');f.appendChild(el('span','',m.t));
+var rx=el('div','rx');rx.id='rx'+m.id;d.appendChild(rx);var rk=el('div','rk');RS.forEach(function(e){var b=el('button','',e);b.onclick=function(){rk.style.display='none';react(m.id,e)};rk.appendChild(b)});d.appendChild(rk);
+var f=el('div','f');f.appendChild(el('span','',m.t));var rb=el('button','','🙂');rb.title=T.react;rb.style.textDecoration='none';rb.onclick=function(){rk.style.display=rk.style.display==='flex'?'none':'flex'};f.appendChild(rb);
 var r=el('button','',T.reply);r.onclick=function(){rep=m.id;document.getElementById('rpt').textContent=T.reply_to+m.who+': '+(m.text||T.file).slice(0,60);document.getElementById('rp').style.display='block';tx.focus()};f.appendChild(r);
 if(!m.e2e){var fw=el('button','',T.forward);fw.onclick=function(){fwd(m)};f.appendChild(fw);var dk=el('button','',T.as_task);dk.onclick=function(){task(m)};f.appendChild(dk)}
 if(m.del){var xb=el('button','',T.delete);xb.onclick=function(){if(!confirm(T.del_q+((m.att||[]).length?T.del_q_file:'')))return;post('/m/chat/del',{mid:m.id}).then(function(r){if(r.ok){d.remove();msg(T.del_ok)}else msg(r.err)})};f.appendChild(xb)}
 d.appendChild(f);box.appendChild(d);last=Math.max(last,m.id)}
+var MY={},RXC={};
+function draw(id,list,my){var b=document.getElementById('rx'+id);if(!b)return;MY[id]=my||'';var sig=JSON.stringify([list,my]);if(b.getAttribute('data-s')===sig)return;b.setAttribute('data-s',sig);b.textContent='';
+list.forEach(function(x){var c=el('button','rc'+(x[0]===my?' my':''),x[0]+(x[1]>1?' '+x[1]:''));if(x[2])c.title=x[2];c.onclick=function(){react(id,x[0])};b.appendChild(c)})}
+function rxAll(rx){[].forEach.call(box.querySelectorAll('.rx'),function(b){var id=b.id.slice(2),v=rx[id];
+if(!DM){draw(id,v?v.c:[],v?v.me:'');return}
+if(!v){draw(id,[],'');return}
+Promise.all(v.map(function(r){var k=r.e2e.iv;if(RXC[k])return {me:r.me,e:RXC[k]};return E2E.open(r.e2e).then(function(o){var e=String(o.o.r||'');if(RS.indexOf(e)<0)return null;RXC[k]=e;return {me:r.me,e:e}}).catch(function(){return null})}))
+.then(function(a){var cnt={},my='',list=[];a.forEach(function(r){if(!r)return;if(r.me)my=r.e;if(cnt[r.e])cnt[r.e][1]++;else{cnt[r.e]=[r.e,1,''];list.push(cnt[r.e])}});draw(id,list,my)})})}
+function react(id,e){var off=MY[id]===e,p;
+if(!DM)p=post('/m/chat/react',{mid:id,e:e});
+else if(off)p=post('/m/chat/react',{mid:id,e:''});
+else p=E2E.ensure().then(function(){return keys(C)}).then(function(ks){return E2E.seal(ks,{r:e},null)}).then(function(x){return post('/m/chat/react',{mid:id,e2e:x.env})});
+p.then(function(r){if(r.ok)load(false);else msg(r.err)}).catch(function(e){msg((e&&e.message)||T.offline)})}
 function load(first){var ids=[].map.call(box.children,function(e){return e.getAttribute('data-id')}).slice(-150);
 fetch('/m/chat/poll?id='+C+'&after='+last+'&have='+ids.join('.'),KH).then(function(r){return r.json()}).then(function(r){if(!r.ok)return;
 if(r.alive){var a={},w={};r.alive.forEach(function(i){a[i]=1});ids.forEach(function(i){w[i]=1});[].slice.call(box.children).forEach(function(e){var i=e.getAttribute('data-id');if(w[i]&&!a[i])e.remove()})}
 var nb=window.innerHeight+window.scrollY>=document.body.scrollHeight-80;r.m.forEach(add);
-if(r.st)Object.keys(r.st).forEach(function(k){var t=document.getElementById('tk'+k);if(t){t.textContent=r.st[k];t.style.display='block'}});
+if(r.rx)rxAll(r.rx);if(r.st)Object.keys(r.st).forEach(function(k){var t=document.getElementById('tk'+k);if(t){t.textContent=r.st[k];t.style.display='block'}});
 if((first||nb)&&r.m.length)setTimeout(function(){window.scrollTo(0,document.body.scrollHeight)},80)}).catch(function(){})}
 document.getElementById('rpx').onclick=function(){rep=null;document.getElementById('rp').style.display='none'};
 function sent(r){var b=document.getElementById('sd');b.disabled=false;if(r.ok){tx.value='';rep=null;document.getElementById('rp').style.display='none';load(true)}else msg(r.err)}
@@ -1196,6 +1296,9 @@ function send(){var t=tx.value.trim();if(!t)return;var b=document.getElementById
 (DM?sealSend(C,{t:t},null,rep):post('/m/chat/send',{id:C,text:t,reply:rep})).then(sent).catch(function(e){b.disabled=false;msg((e&&e.message)||T.offline)})}
 document.getElementById('sd').onclick=send;tx.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))send()});
 tx.addEventListener('input',function(){tx.style.height='auto';tx.style.height=Math.min(140,tx.scrollHeight)+'px'});
+var ep=document.getElementById('ep');EM.forEach(function(e){var b=el('button','',e);b.onclick=function(){var a=tx.selectionStart==null?tx.value.length:tx.selectionStart,z=tx.selectionEnd==null?a:tx.selectionEnd;
+tx.value=tx.value.slice(0,a)+e+tx.value.slice(z);var p=a+e.length;tx.focus();tx.setSelectionRange(p,p)};ep.appendChild(b)});
+document.getElementById('em').onclick=function(){ep.style.display=ep.style.display==='flex'?'none':'flex'};
 var fi=document.getElementById('fi');document.getElementById('at').onclick=function(){fi.click()};
 function shrink(file){return new Promise(function(ok){if(!/^image\//.test(file.type)||file.type==='image/gif'){ok(file);return}var im=new Image(),url=URL.createObjectURL(file);
 im.onload=function(){var k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);
@@ -1248,12 +1351,13 @@ def page_conv(cfg, u, cv, shell):
         head = (f'<div class="muted" style="margin-bottom:10px">{t["seen_by"]} {escape(who)}'
                 + (f' · <button id="clr" class="lb">{t["clear"]}</button>' if is_boss(people(cfg).get(pid)) else "") + "</div>")
     inner = (f'<div class="top"><a href="/m/chat">{t["back_chat"]}</a><b>{escape(title)}</b></div>' + head
-             + '<div id="ms"></div><div id="bar"><div id="rp"><span id="rpt"></span> <button id="rpx">✕</button></div>'
+             + '<div id="ms"></div><div id="bar"><div id="rp"><span id="rpt"></span> <button id="rpx">✕</button></div><div id="ep"></div>'
              f'<div class="r"><button id="at" title="{escape(t["attach"], True)}">📎</button><input type="file" id="fi" accept="image/*,application/pdf" hidden>'
+             f'<button id="em" title="{escape(t["emoji"], True)}">🙂</button>'
              f'<textarea id="tx" rows="1" maxlength="{s["max_len"]}" placeholder="{escape(t["ph"], True)}"></textarea><button id="sd">➤</button></div></div>'
              f'<div id="md"><div class="mb"><div id="mdt" class="mh"></div><div id="mdb"></div><button id="mdx" class="mx">{t["cancel"]}</button></div></div>')
     js = ((JS_COMMON % (_js(u["key"]), _js(t["js"])))
-          + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)};" + E2E_JS + CONV_JS)
+          + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)};" + E2E_JS + CONV_JS)
     return _page(cfg, shell, inner, nonce, js), nonce
 
 
@@ -1333,7 +1437,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
                     st = task_status(cfg, con, cid)
                 finally:
                     con.close()
-            return J(200, {"ok": True, "m": m, "alive": alive_ids(cfg, pid, cid, (q.get("have") or "").split(".")) + [x["id"] for x in m], "st": st})
+            return J(200, {"ok": True, "m": m, "alive": alive_ids(cfg, pid, cid, (q.get("have") or "").split(".")) + [x["id"] for x in m], "st": st, "rx": reactions(cfg, pid, cid)})
         return h._send(404, "not found", "text/plain")
     if method != "POST" or not hk or not _origin_ok(h):
         return h._send(403, "forbidden", "text/plain")
@@ -1376,6 +1480,9 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         return J(200 if mid else 400, {"ok": bool(mid), "id": mid, "err": err})
     if path == "/m/chat/del":
         err = delete(cfg, pid, num(d.get("mid"))) if num(d.get("mid")) else t["no_msg"]
+        return J(200 if not err else 400, {"ok": not err, "err": err})
+    if path == "/m/chat/react":
+        err = react(cfg, pid, num(d.get("mid")), str(d.get("e") or ""), env=d.get("e2e")) if num(d.get("mid")) else t["no_msg"]
         return J(200 if not err else 400, {"ok": not err, "err": err})
     if path == "/m/chat/clear":
         err = clear(cfg, pid, str(d.get("id") or ""))

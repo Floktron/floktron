@@ -4,6 +4,24 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.45.0 — 28.11.2026 · team chat: reactions and emoji
+Asked for in the operating company right after 0.44: «can we have emoji in the chat?». Works there first; checked on
+an iPhone and on the office computer.
+- **Reactions under a message**: six of them (👍 ✅ ❤️ 😂 🙏 ❗), one tap, a counter next to the emoji and who put it;
+  one reaction per person per message, the same one again takes it off (`react()`, `reactions()`, POST `/m/chat/react`).
+- **An emoji panel next to the message field** (🙂): 32 emoji for the office computer, where there is no emoji
+  keyboard; a tap puts the emoji at the cursor. On the phone the keyboard's own emoji work as before.
+- **System emoji only**: the reactions and the panel are plain characters of the phone or computer. No pictures, fonts
+  or libraries are loaded, the page policy stays `default-src 'none'`.
+- **In a private conversation a reaction is sealed like a message**: the company's computer keeps an envelope and does
+  not know which emoji it is; plain reactions into a private conversation are refused.
+- A reaction sends no push and writes no log line; it is deleted together with its message (by hand or at the time
+  limit). One new table, `react` — added to the statement [DATA_AND_LOGS](docs/DATA_AND_LOGS.md) (eight tables).
+- Texts in EN / LV / RU. 4 new tests in `tests/test_team_chat.py` (fictional company); 354 tests. No new packages.
+- Run numbers recounted: 938 runs 08.11–28.11.2026, 28 failed (3.0 %).
+- `docs/FLOKTRON_overview.pdf` = overview 1.34 (25 pages): page 22 «Channels» — the card «Team chat» names reactions and
+  emoji, the chat phone picture shows them.
+
 ## 0.44.0 — 28.11.2026 · team chat on the page, and a statement about data you can check
 Asked for in the operating company: «the talk about tasks is scattered over messengers and mail — put it next to the
 tasks; roles, photos, files». Works there first; checked on an iPhone with Face ID and on the office computer.
