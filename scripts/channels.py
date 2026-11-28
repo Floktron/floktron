@@ -315,16 +315,19 @@ def feed(cfg, pid, days=14):
 
 
 # ---------------------------------------------------------------- push (ntfy)
-def push(cfg, u, word, outbox=None):
+def push(cfg, u, word, outbox=None, urgent=""):
+    """urgent (0.46): a ready line for an urgent message of the team chat — high priority, opens the chat."""
     if not u["push"]:
         return ""
     c = ccfg(cfg)
     url = c["ntfy"]["server"].rstrip("/") + "/" + u["topic"]
     L = T(lang_of(cfg))
-    body = L["new"].format(w=word) if word else L["msg"]
+    body = urgent or (L["new"].format(w=word) if word else L["msg"])
     hdr = {"Title": "FLOKTRON", "Tags": "bell"}
+    if urgent:
+        hdr.update({"Tags": "rotating_light", "Priority": "urgent"})
     if c["web"].get("public_url"):
-        hdr["Click"] = c["web"]["public_url"].rstrip("/") + "/m"
+        hdr["Click"] = c["web"]["public_url"].rstrip("/") + ("/m/chat" if urgent else "/m")
     if outbox:
         _append(os.path.join(outbox, "channels_push.jsonl"), {"url": url, "headers": hdr, "body": body})
         return ""

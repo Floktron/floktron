@@ -401,7 +401,7 @@ def test_statement_tables(cfg):
     names = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
     cols = {r[1] for r in con.execute("PRAGMA table_info(dellog)")}
     con.close()
-    assert names == {"conv", "msg", "seen", "dellog", "att", "task", "dkey", "react"}
+    assert names == {"conv", "msg", "seen", "dellog", "att", "task", "dkey", "react", "urgent"}
     assert cols == {"ts", "by", "conv", "n", "why"}                     # the deletion journal has no column for text
     assert sorted(os.listdir(TC.home(cfg))) in (["chat.db"], ["chat.db", "files"])
 
@@ -423,7 +423,7 @@ def test_statement_doc_matches_code(cfg):
         doc = f.read()
     s = TC.scfg({"channels": {"enabled": True, "chat": {"enabled": True}}})
     assert (s["keep_days"], s["file_days"], s["dm_days"], s["log_days"]) == (30, 90, 7, 365)
-    for word in ("30 days", "90 days", "7 days", "365 days", "`conv`", "`msg`", "`seen`", "`dellog`", "`att`", "`task`", "`dkey`", "`react`", "New message"):
+    for word in ("30 days", "90 days", "7 days", "365 days", "`conv`", "`msg`", "`seen`", "`dellog`", "`att`", "`task`", "`dkey`", "`react`", "`urgent`", "New message"):
         assert word in doc, word
     low = doc.lower()
     for name in ("telegram", "whatsapp", "signal", "proton", "slack", "viber"):       # no comparisons with other services
@@ -468,6 +468,138 @@ def serve(c, monkeypatch):
         r = cn.getresponse()
         return r.status, r.read(), dict(r.getheaders())
     return srv, req
+
+
+# ------------------------------------------------------------------ urgent (0.46)
+def _feed(c, pid):
+    try:
+        with open(C.paths(c)["feed"], encoding="utf-8") as f:
+            return [x for x in map(json.loads, f) if x.get("person") == pid]
+    except OSError:
+        return []
+
+
+def _pushes(c, body_starts="🔴"):
+    with open(os.path.join(c["_outbox"], "channels_push.jsonl"), encoding="utf-8") as f:
+        return [x for x in map(json.loads, f) if x["body"].startswith(body_starts)]
+
+
+def test_urgent_who_may(cfg):
+    tid = team_id(cfg)
+    assert TC.can_urgent(cfg, "w1", "lead1") and TC.can_urgent(cfg, "lead1", "w1") and TC.can_urgent(cfg, "w1", "boss") and TC.can_urgent(cfg, "boss", "w2")
+    assert not TC.can_urgent(cfg, "w1", "w2") and not TC.can_urgent(cfg, "lead1", "w2") and not TC.can_urgent(cfg, "w1", "guest")
+    assert {i for i, _ in TC.urgent_to(cfg, "lead1", TC.conv(cfg, tid))} == {"w1", "head", "boss"}
+    assert {i for i, _ in TC.urgent_to(cfg, "w1", TC.conv(cfg, "all"))} == {"lead1", "head", "boss"}       # the whole team: still one's own chain only
+    mid, _ = TC.post(cfg, "lead1", tid, MARK)
+    assert TC.urgent(cfg, "w1", mid, "lead1")                              # someone else's message
+    assert TC.urgent(cfg, "lead1", mid, "w2")                              # not in the conversation / not in the chain
+    assert TC.urgent(cfg, "lead1", mid, "w1") == ""
+    assert TC.urgent(cfg, "lead1", mid, "w1") == "already urgent"
+    p = _pushes(cfg)
+    assert len(p) == 1 and p[0]["body"] == "🔴 Urgent — open the team chat" and p[0]["headers"]["Priority"] == "urgent"
+    assert MARK not in json.dumps(p) and "Jānis" not in json.dumps(p, ensure_ascii=False)
+    st = TC.urgent_state(cfg, "w1", tid)[str(mid)]
+    assert st == {"to": "Pēteris", "me": True, "st": "waiting"}
+    assert TC.urgent_state(cfg, "head", tid)[str(mid)]["me"] is False and TC.urgent_state(cfg, "w2", tid) == {}
+    assert [x["mid"] for x in TC.urgent_open(cfg, "w1")] == [mid] and TC.urgent_open(cfg, "lead1") == []
+
+
+def test_urgent_ladder_reminder_then_up_the_chain(cfg):
+    tid = team_id(cfg)
+    mid, _ = TC.post(cfg, "lead1", tid, MARK)
+    assert TC.urgent(cfg, "lead1", mid, "w1") == ""
+    t0 = time.time()
+    assert TC.tick(cfg, now=t0 + 240) == 0                                 # earlier than 5 minutes — silence
+    assert TC.tick(cfg, now=t0 + 305) == 1
+    f = _feed(cfg, "w1")
+    assert len(f) == 1 and "Urgent: Jānis" in f[0]["text"] and MARK not in f[0]["text"] and f[0]["buttons"] == []
+    assert len(_pushes(cfg)) == 2 and TC.urgent_state(cfg, "lead1", tid)[str(mid)]["st"] == "not seen · reminded"
+    assert TC.tick(cfg, now=t0 + 400) == 0
+    assert TC.tick(cfg, now=t0 + 610) == 1                                 # up: head (above w1, not the sender)
+    f = _feed(cfg, "head")
+    assert len(f) == 1 and "Pēteris has not seen an urgent message from Jānis" in f[0]["text"] and MARK not in f[0]["text"]
+    assert _feed(cfg, "lead1") == []                                       # nothing goes «up» to the sender
+    assert TC.tick(cfg, now=t0 + 915) == 1 and len(_feed(cfg, "boss")) == 1
+    assert TC.tick(cfg, now=t0 + 1300) == 1 and TC.tick(cfg, now=t0 + 9000) == 0     # the chain is over — the ladder stops
+    assert TC.urgent_state(cfg, "lead1", tid)[str(mid)]["st"] == "not seen · passed to: Marta, Anna"
+    assert TC.urgent_seen(cfg, "head", mid) != "" and TC.urgent_seen(cfg, "w1", mid) == ""
+    assert TC.urgent_state(cfg, "lead1", tid)[str(mid)]["st"].startswith("✓ seen") and TC.urgent_open(cfg, "w1") == []
+
+
+def test_urgent_seen_in_time_stops_everything(cfg):
+    tid = team_id(cfg)
+    mid, _ = TC.post(cfg, "boss", tid, "x")
+    assert TC.urgent(cfg, "boss", mid, "w1") == "" and TC.urgent_seen(cfg, "w1", mid) == ""
+    assert TC.tick(cfg, now=time.time() + 5000) == 0 and _feed(cfg, "w1") == []
+
+
+def test_urgent_in_a_private_conversation_keeps_the_text_sealed(cfg):
+    key(cfg, "w1"); key(cfg, "boss", "0" * 15 + "2")
+    d = TC.open_dm(cfg, "w1", "boss")["id"]
+    mid, err = TC.post_e2e(cfg, "w1", d, envelope("w1/" + "0" * 15 + "1", "boss/" + "0" * 15 + "2"))
+    assert mid and TC.urgent(cfg, "w1", mid, "boss") == ""
+    con = db(cfg)
+    kind = con.execute("SELECT kind FROM msg WHERE id=?", (mid,)).fetchone()[0]
+    con.close()
+    assert kind == "e2e"
+    assert TC.tick(cfg, now=time.time() + 305) == 1 and TC.tick(cfg, now=time.time() + 700) == 1      # nobody above the manager → the ladder ends
+    assert TC.urgent_state(cfg, "head", d) == {}                          # a third person learns nothing
+
+
+def test_urgent_limits_and_switch(tmp_path, cfg):
+    tid = team_id(cfg)
+    ids = [TC.post(cfg, "lead1", tid, f"u{i}")[0] for i in range(4)]
+    res = [TC.urgent(cfg, "lead1", i, "w1") for i in ids]
+    assert res[:3] == ["", "", ""] and res[3] == "no more than 3 urgent messages a day"
+    old, _ = TC.post(cfg, "head", tid, "old")
+    con = db(cfg)
+    con.execute("UPDATE msg SET ts=? WHERE id=?", (time.time() - 900, old))
+    con.commit()
+    con.close()
+    assert TC.urgent(cfg, "head", old, "lead1") == "only a new message can be made urgent"
+    TC.delete(cfg, "lead1", ids[0])
+    con = db(cfg)
+    assert con.execute("SELECT COUNT(*) FROM urgent WHERE msg=?", (ids[0],)).fetchone()[0] == 0     # deleted with its message
+    con.close()
+    (tmp_path / "off").mkdir()
+    (tmp_path / "num").mkdir()
+    off = make_cfg(tmp_path / "off", urgent={"enabled": False})
+    TC.sync(off)
+    m2, _ = TC.post(off, "boss", "all", "x")
+    assert TC.urgent(off, "boss", m2, "w1") == "urgent messages are turned off" and TC.urgent_to(off, "boss", TC.conv(off, "all")) == [] and TC.tick(off) == 0
+    u = TC.ucfg(make_cfg(tmp_path / "num", urgent={"ping_min": 2, "up_min": "x", "per_day": 0}))
+    assert u == {"on": True, "ping": 2, "up": 5, "per_day": 3}
+
+
+def test_urgent_leaves_no_trace_in_logs():
+    with open(os.path.join(ROOT, "scripts", "team_chat.py"), encoding="utf-8") as f:
+        src = f.read()
+    part = src.split("# ---------------------------------------------------------------- urgent (0.46)", 1)[1].split("def delete(", 1)[0]
+    assert "print(" not in part and ".log(" not in part and "urllib.request" not in src
+
+
+def test_urgent_on_the_page(cfg, monkeypatch):
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        tid = team_id(cfg)
+        st, body, _ = req("GET", "/m/chat/c?id=" + tid, who="lead1")
+        html = body.decode()
+        ug = html.split("UG=", 1)[1].split(";", 1)[0]
+        assert st == 200 and 'id="ug"' in html and '"w1"' in ug and '"w2"' not in ug and "You — <b>Jānis</b>" in html
+        st, body, _ = req("POST", "/m/chat/send", who="lead1", body={"id": tid, "text": "urgent TEST"})
+        mid = json.loads(body)["id"]
+        assert req("POST", "/m/chat/urgent", who="lead1", body={"mid": mid, "who": "w1"}, headers={"Origin": "https://evil.example"})[0] == 403
+        assert req("POST", "/m/chat/urgent", who="w1", body={"mid": mid, "who": "lead1"})[0] == 400
+        assert req("POST", "/m/chat/urgent", who="lead1", body={"mid": mid, "who": "w1"})[0] == 200
+        assert b"Urgent from J" in req("GET", "/m/chat")[1] and b"Urgent from J" in req("GET", "/m")[1]       # the red banner: the chat list and the tasks page
+        st, body, _ = req("GET", f"/m/chat/poll?id={tid}&after=0", headers={"X": "1"})
+        assert json.loads(body)["ur"][str(mid)] == {"to": "Pēteris", "me": True, "st": "waiting"}
+        assert req("POST", "/m/chat/seen", who="head", body={"mid": mid})[0] == 400
+        assert req("POST", "/m/chat/seen", body={"mid": mid})[0] == 200
+        assert b"Urgent from J" not in req("GET", "/m/chat")[1]
+        assert TC.start_ticker(cfg) is False                              # never in tests
+    finally:
+        srv.shutdown()
 
 
 def test_page_local(cfg, monkeypatch):

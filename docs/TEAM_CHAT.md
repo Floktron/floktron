@@ -15,6 +15,7 @@ how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND
 | Conversations | the whole team · one per crew or department · private (two people) · about a task («💬 Write about this task» on a task card) |
 | Messages | text, a reply to a message, photos (jpg, png) and pdf, forwarding, «delete for everyone» |
 | Reactions and emoji | six reactions under a message (👍 ✅ ❤️ 😂 🙏 ❗) with a counter, one per person; an emoji panel next to the message field for the office computer. System emoji only — nothing is loaded from outside. In a private conversation a reaction is encrypted like a message |
+| 🔴 Urgent | a red button next to the message field: an urgent message for one person — up and down your own chain, or to and from the manager. They get a push «Urgent», a red banner on their page and a «Seen» button. No «Seen» in 5 minutes → a reminder in their channel; 5 more → the person above them is told (never the text) |
 | «Make it a task» | any work message → a task with ✅ / ⛔ for the chosen person, with a due day; the message shows «in progress / done» |
 | Private conversations | end-to-end encrypted only: the keys are made on the two phones and never leave them |
 | On the phone | the same page as tasks; push says only «New message» |
@@ -65,6 +66,29 @@ channels:
    role and the chain above each person — check it before telling the team.
 4. Tell the team the two rules: **no amounts, bank details or passwords in the chat**, and what is kept for how long
    (hand them [DATA_AND_LOGS.md](DATA_AND_LOGS.md)).
+
+## Urgent messages
+
+For the moment when a message must not wait: water is running on a site, a delivery stands at the gate.
+
+1. Press 🔴 next to the message field, choose the person, write, send.
+2. The person gets a push «🔴 Urgent — open the team chat» (no name, no text), a red banner on the tasks page and in the
+   chat, and a «Seen» button under the message. The sender sees «waiting», then «✓ seen 12:03».
+3. No «Seen» in `ping_min` minutes → one reminder in the person's channel and a second push.
+4. `up_min` more minutes → the person above them in `reports_to` gets one line: «Pēteris has not seen an urgent message
+   from Jānis (12:01)». Then the next one up, three people at most, never the sender. The message text is not passed up;
+   for a private conversation the person above learns only that it happened.
+
+Who can send to whom: up and down one's own chain, and to or from the manager — not to a crew mate, so the button stays
+for real work matters. No more than `per_day` urgent messages a day from one person. In a private conversation the text
+stays end-to-end encrypted; the «urgent» mark itself is not secret. A phone call is not part of this: the ladder uses
+the page, the push and the person's channel only.
+
+```yaml
+channels:
+  chat:
+    urgent: {enabled: true, ping_min: 5, up_min: 5, per_day: 3}    # these are the defaults; enabled: false removes the button
+```
 
 ## From outside — only with sign-in protection
 

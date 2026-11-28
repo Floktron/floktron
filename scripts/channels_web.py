@@ -731,6 +731,7 @@ def server(cfg, port=None):
 def serve(cfg):
     srv = server(cfg)
     srv.RequestHandlerClass.guard.start_watch()      # 0.43: presses from Telegram every 10 s, link age once an hour
+    TC.start_ticker(cfg)                             # 0.46: urgent messages in the team chat — a reminder and the way up
     print(f"FLOKTRON channels page: http://127.0.0.1:{srv.server_address[1]}/m  (each person — their own link: python3 scripts/channels.py)")
     try:
         srv.serve_forever()

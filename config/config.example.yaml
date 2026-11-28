@@ -274,6 +274,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
                                 #   e.g. site1: {name: "Jānis", chat: true, role: lead, team: "Site 1", reports_to: manager}
     keep_days: 30               # work messages; file_days: 90 — with photos / pdf; dm_days: 7 — private (end-to-end encrypted)
     log_days: 365               # the deletion journal: who / when / how many — never the text
+    urgent: {enabled: true, ping_min: 5, up_min: 5, per_day: 3}   # 0.46 — 🔴 an urgent message for one person: «Seen», a reminder, then the person above
     dir: ""                     # the base; default ~/.floktron/team_chat — keep it outside synced cloud folders
   ntfy:
     server: "https://ntfy.sh"   # push: only «New task: letter» goes out, no names or amounts; or your own ntfy server

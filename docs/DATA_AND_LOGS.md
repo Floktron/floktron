@@ -39,6 +39,7 @@ this page is written so it can be handed to them as it is.
 | Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()` |
 | «This message became a task»: who gave it, to whom, the due day | the same base | together with the message | the people of the conversation | table `task`, `make_task()` |
 | Reactions to messages: who, to which message, one of six emoji, time. In a private conversation — only a sealed envelope: the computer does not know which emoji | the same base | together with the message | the people of the conversation; in a private one — only the two | table `react`, `react()`, `reactions()` |
+| Urgent messages: which message, who sent it, to whom, when, whether «Seen» was pressed and when, whether a reminder went out and to whom it was passed up. **Never the text.** The reminder and the line that goes up are one line in the person's task list («who is waiting, since when»), also without the text | the same base | together with the message | the people of the conversation (in a private one — only the two); the person it was passed up to gets one line «has not seen an urgent message», without the text | table `urgent`, `urgent()`, `urgent_seen()`, `tick()` |
 | Deletion journal: who, when, in which conversation, how many messages. **Never the text** | the same base | 365 days (`log_days`) | the manager (through the base) | table `dellog`, `delete()`, `clear()`, `purge()` |
 
 There are no other tables (test «statement tables»).
@@ -47,7 +48,7 @@ There are no other tables (test «statement tables»).
 
 | Event | What the line holds |
 |---|---|
-| A message, a file, a forward, a reaction, a deletion, clearing a conversation | **nothing — no line is written** |
+| A message, a file, a forward, a reaction, an urgent mark, «Seen», a reminder, a deletion, clearing a conversation | **nothing — no line is written** |
 | A message is made into a task | the task itself goes to the person's task list, like any other task; the chat adds no log line |
 | A new device for private conversations | a service line inside that private conversation («a new device: iPhone»); no log line |
 | Automatic deletion by time limit | one line in the deletion journal: how many, not which |
@@ -59,7 +60,7 @@ There are no other tables (test «statement tables»).
 | No request log of the web server | `log_message` of the server is empty; test «server writes nothing about requests» |
 | The chat does not read or store the browser name or the address | the module never reads the browser header; the address is used once — to tell «this computer» from the internet; test «nothing is logged and nothing goes out» |
 | No analytics, counters, outside scripts or fonts | the page policy `default-src 'none'; connect-src 'self'`; the same test |
-| A push notification has no name and no text | the text is always «New message»; test «push has no name and no text». A reaction sends no push at all |
+| A push notification has no name and no text | the text is one of two: «New message» or «🔴 Urgent — open the team chat»; tests «push has no name and no text», «urgent who may». A reaction sends no push at all |
 | Emoji are the phone's or computer's own | the six reactions and the emoji panel are plain characters; no pictures, fonts or libraries are loaded; test «reactions on the page» |
 | Plain text into a private conversation is not accepted | the server refuses it; tests «private …» |
 | The phone keeps no copy of the talk | the page forbids caching (`no-store`); only the key for private conversations stays on the device |
@@ -84,7 +85,7 @@ There are no other tables (test «statement tables»).
 python3 -m pytest tests/test_team_chat.py -q      # every check of this page, a fictional company (TEST · FICTIONAL)
 python3 scripts/team_chat.py                      # where the base is, who has which role
 python3 scripts/team_chat.py purge                # delete everything older than its limit right now
-sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # eight tables: conv msg seen dellog att task dkey react
+sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # nine tables: conv msg seen dellog att task dkey react urgent
 ```
 
 ## 6. Why these numbers
