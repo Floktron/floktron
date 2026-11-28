@@ -34,6 +34,7 @@ sys.path.insert(0, HERE)
 import channels as C  # noqa: E402
 import page_guard as PG  # noqa: E402
 import passkey as PK  # noqa: E402
+import team_chat as TC  # noqa: E402
 
 KEY_RX = re.compile(r"^[\w\-.]{1,60}$")
 KIND_RX = re.compile(r"^[a-z]{1,10}$")
@@ -410,7 +411,7 @@ def shell(cfg, title, inner, head=""):
             '<div id="msg"></div></body></html>')
 
 
-def card(cfg, it):
+def card(cfg, it, chat=False):
     t = L(cfg)
     b = it.get("buttons") or []
     ts = str(it.get("ts", ""))
@@ -424,7 +425,9 @@ def card(cfg, it):
         return (f'<div class="card closed" data-k="{k}">{txt}<div class="muted">{t["c_y"] if cl["ans"] == "y" else t["c_n"]} · '
                 f'{escape(str(cl.get("ts", ""))[11:16])} {escape(t["by"].get(cl.get("by"), ""))}</div><button class="undo" data-a="u">{t["undo"]}</button></div>')
     btns = "".join(f'<button class="b {C.parse(d)[2]}" data-a="{C.parse(d)[2]}">{escape(lab)}</button>' for lab, d in b if C.parse(d))
-    return f'<div class="card" data-k="{k}" data-y="{escape(t["s_y"], True)}" data-n="{escape(t["s_n"], True)}">{txt}<div class="row">{btns}</div></div>'
+    talk = (f'<a href="/m/chat/k?t={urllib.parse.quote(f"{p0[0]}:{p0[1]}")}" style="display:block;margin-top:10px;color:var(--acc);text-decoration:none;'
+            f'font-weight:600">{TC.tx(cfg)["write_task"]}</a>') if chat else ""        # 0.44: a conversation about this very task
+    return f'<div class="card" data-k="{k}" data-y="{escape(t["s_y"], True)}" data-n="{escape(t["s_n"], True)}">{txt}<div class="row">{btns}</div>{talk}</div>'
 
 
 def page(cfg, u, protect=""):
@@ -435,6 +438,7 @@ def page(cfg, u, protect=""):
     info = [i for i in items if not i.get("buttons") and str(i.get("ts", "")) >= since3]
     done = [i for i in items if i.get("closed")][:15]
     names = C.T(C.lang_of(cfg))["names"]
+    chat = u["id"] in TC.people(cfg)                 # 0.44: the team chat (scripts/team_chat.py), off by default
     seg = "".join(f'<button data-ch="{ch}" class="{"on" if u["channel"] == ch else ""}">{escape(names[ch])}</button>' for ch in C.CHANNELS)
     ntfy = C.ccfg(cfg)["ntfy"]["server"].rstrip("/") + "/" + u["topic"]
     tm = ""
@@ -443,9 +447,9 @@ def page(cfg, u, protect=""):
               f'<button class="b p" data-t="pause">{t["pause"]}</button><button class="b w" data-t="end">{t["end"]}</button></div>'
               f'<div class="muted" id="tmsg" style="margin-top:8px">{t["geo"]}</div></div>')
     inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + audio_block(cfg, u) + tm
-             + (boss_block(cfg) if u.get("manager") else "")
+             + (boss_block(cfg) if u.get("manager") else "") + (TC.card_link(cfg, u) if chat else "")
              + f'<h2>{t["waiting"]} · {len(open_)}</h2>' + (f'<div class="muted" style="margin:-2px 0 8px">{t["swipe"]}</div>' if open_ else "")
-             + ("".join(card(cfg, i) for i in open_) or f'<div class="card muted">{t["none"]}</div>')
+             + ("".join(card(cfg, i, chat) for i in open_) or f'<div class="card muted">{t["none"]}</div>')
              + (f'<h2>{t["msgs"]}</h2>' + "".join(card(cfg, i) for i in info[:10]) if info else "")
              + (f'<details><summary>{t["closed"]} · {len(done)}</summary>' + "".join(card(cfg, i) for i in done) + "</details>" if done else "")
              + protect + f'<h2>{t["where"]}</h2><div class="card"><div class="seg" id="seg">{seg}</div>'
@@ -581,6 +585,13 @@ def make_handler(cfg):
                 return self._a(method, t)
             if not (path == "/m" or path.startswith("/m/")):
                 return self._send(404, "not found", "text/plain")
+            if path == "/m/local":                        # 0.44: the manager's own page from this very computer, no link needed
+                boss = next((x for x in C.people(cfg).values() if x["manager"]), None)
+                if method != "GET" or not boss or not TC.local(self):
+                    return self._send(404, "not found", "text/plain")
+                to = "/m/chat" if boss["id"] in TC.people(cfg) else "/m"
+                return self._send(200, f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={to}"><a href="{to}">FLOKTRON</a>',
+                                  extra={"Set-Cookie": f"fk_k={boss['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict"})
             u = self._who()
             if not u:
                 guard.bad_key(self)
@@ -598,13 +609,24 @@ def make_handler(cfg):
                 return self._send(code, json.dumps(res, ensure_ascii=False), "application/json", extra)
             sec = "; Secure" if (C.ccfg(cfg)["web"].get("public_url") or "").startswith("https") else ""
             if pk.locked(self, u):                        # from outside: first Face ID / fingerprint / code
-                if method == "GET" and path == "/m":
+                if method == "GET" and path in ("/m", "/m/chat", "/m/chat/c"):
                     return self._send(200, shell(cfg, PK.TEXT.get(C.lang_of(cfg), PK.TEXT["en"])["h"], pk.lock_inner(u)),
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if path != "/m/manifest.webmanifest":
                     return self._send(403, "locked", "text/plain")
             else:
                 self._pk_cookie = pk.refresh(self, u)
+            if pk.required and PG.tunnel(self) and pk.rp()[0] and not pk.enabled(u["id"]):
+                # 0.44, channels.web.passkey.required: from outside nothing opens until the person turns sign-in protection on
+                if method == "GET" and path in ("/m", "/m/chat", "/m/chat/c"):
+                    return self._send(200, shell(cfg, PK.TEXT.get(C.lang_of(cfg), PK.TEXT["en"])["h"], pk.page_block(u)),
+                                      extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
+                if path != "/m/manifest.webmanifest":
+                    return self._send(403, "locked", "text/plain")
+            if path == "/m/chat" or path.startswith("/m/chat/"):     # 0.44: the team chat (scripts/team_chat.py)
+                if not TC.enabled(cfg):
+                    return self._send(404, "not found", "text/plain")
+                return TC.handle(self, cfg, u, method, path, pk, shell, PG.tunnel(self))
             if method == "GET" and path.startswith("/m/audio/"):
                 return self._audio(u, path[len("/m/audio/"):])
             if method == "GET" and path == "/m/manifest.webmanifest":

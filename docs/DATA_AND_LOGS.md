@@ -1,0 +1,97 @@
+# Team chat — what is kept, what is logged, and for how long
+
+This page is a statement you can check. Every line of the tables below is tied to a place in the code
+(`scripts/team_chat.py`, `scripts/channels_web.py`) and to an automatic test (`tests/test_team_chat.py`, fictional
+company, runs on every change). How the chat works: [TEAM_CHAT.md](TEAM_CHAT.md).
+
+## The statement
+
+The team chat is a working tool of a company: tasks, reports from a site, photos, answers. It is not a social
+network and not an advertising platform.
+
+1. **Everything is kept on the company's own computer.** We, the authors, run no server that your messages pass
+   through and hold no copy of your data. We have nothing to hand over, sell or lose.
+2. **There is no message log.** The program writes no log line about a single message, file, forward or deletion:
+   no text, no «who to whom», no time.
+3. **Addresses and device «fingerprints» are not collected.** No analytics, counters, advertising or outside scripts.
+   The web server keeps no request log.
+4. **Everything has a time limit.** Work messages — 30 days, messages with files — 90 days, private ones — 7 days.
+   The limits are settings. After the limit the record is erased from the base with its place overwritten, and its
+   files are deleted.
+5. **Private conversations are encrypted on the two people's devices.** The company's computer keeps only a sealed
+   envelope and has no keys. The manager sees that a conversation is going on, never what is said.
+6. **You can check it yourself.** The code is open; each claim here points to the code and to a test.
+
+**FLOKTRON is software a company runs on its own computer for its own internal work.** SIA KOAGU ELEMENT does not
+provide a communication service: it does not carry, relay or store anyone's messages. The company that installs
+FLOKTRON decides what is kept and for how long, is responsible for that data, and tells its own people about it —
+this page is written so it can be handed to them as it is.
+
+## 1. What is kept and for how long
+
+| What | Where | How long | Who can read it | In the code |
+|---|---|---|---|---|
+| Work messages (whole team, a crew or department, about a task): text, author, time | one SQLite base on the company's computer, outside any synced cloud folder, file mode 0600 | 30 days (`keep_days`) | the people of the conversation; the manager | table `msg`, `purge()` |
+| Photos and pdf of work messages (location and other hidden fields are cut out of photos) | the same folder, `files/`, random names, mode 0600 | 90 days (`file_days`) | whoever sees the conversation | table `att`, `upload()`, `file_get()` |
+| Private messages and files | the same place, sealed only | 7 days by default; the two people choose 1 / 7 / 30 (`dm_days`) | only the two people, on their own devices | `post_e2e()`, `_env_check()`, `set_ttl()` |
+| The list of conversations: kind, title, the two people of a private one | the same base | while the conversation exists | the program | table `conv` |
+| «Read up to message No.» | the same base | while the conversation exists | the program (the «new» counter) | table `seen` |
+| Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()` |
+| «This message became a task»: who gave it, to whom, the due day | the same base | together with the message | the people of the conversation | table `task`, `make_task()` |
+| Deletion journal: who, when, in which conversation, how many messages. **Never the text** | the same base | 365 days (`log_days`) | the manager (through the base) | table `dellog`, `delete()`, `clear()`, `purge()` |
+
+There are no other tables (test «statement tables»).
+
+## 2. What goes into the program's log
+
+| Event | What the line holds |
+|---|---|
+| A message, a file, a forward, a deletion, clearing a conversation | **nothing — no line is written** |
+| A message is made into a task | the task itself goes to the person's task list, like any other task; the chat adds no log line |
+| A new device for private conversations | a service line inside that private conversation («a new device: iPhone»); no log line |
+| Automatic deletion by time limit | one line in the deletion journal: how many, not which |
+
+## 3. What does not exist at all
+
+| Claim | How to check |
+|---|---|
+| No request log of the web server | `log_message` of the server is empty; test «server writes nothing about requests» |
+| The chat does not read or store the browser name or the address | the module never reads the browser header; the address is used once — to tell «this computer» from the internet; test «nothing is logged and nothing goes out» |
+| No analytics, counters, outside scripts or fonts | the page policy `default-src 'none'; connect-src 'self'`; the same test |
+| A push notification has no name and no text | the text is always «New message»; test «push has no name and no text» |
+| Plain text into a private conversation is not accepted | the server refuses it; tests «private …» |
+| The phone keeps no copy of the talk | the page forbids caching (`no-store`); only the key for private conversations stays on the device |
+| The dashboard on the office computer shows no message text | conversation titles and counters only; test «dashboard block» |
+
+## 4. The limits, honestly
+
+| What | How it really is |
+|---|---|
+| Sign-in protection (a separate module, not the chat) | remembers for each person «country · device type · browser» and the time of the first and last sign-in — to warn about a new device. The address (IP) is used only in memory to limit request rate and is not written to disk ([CHANNELS.md](CHANNELS.md)) |
+| The way through the internet | the page comes from the company's computer through a protected tunnel (HTTPS). The tunnel operator can technically see work messages on the way; private ones — no, they are sealed on the devices. Hence the rule: no amounts, bank details or passwords in work conversations |
+| The page itself | it is served by the company's computer. End-to-end encryption does not protect against someone who changes the program on that computer |
+| Backups | if the company's computer makes disk backups, a deleted message lives in the backup until the backup's own time limit. The company sets that limit |
+| A message that became a task | the task text (up to 300 characters) moves to the task list and lives by the rules of tasks, not of the chat |
+| A new device | private messages written before it was added do not open on it |
+| Disk encryption | the base is protected by file permissions; against a stolen computer protects the operating system's disk encryption — the company turns it on |
+| Keeping a conversation longer | whoever needs it saves it themselves (a screenshot, forwarding into a task). The program keeps nothing «just in case» |
+
+## 5. Check it yourself
+
+```
+python3 -m pytest tests/test_team_chat.py -q      # every check of this page, a fictional company (TEST · FICTIONAL)
+python3 scripts/team_chat.py                      # where the base is, who has which role
+python3 scripts/team_chat.py purge                # delete everything older than its limit right now
+sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # seven tables: conv msg seen dellog att task dkey
+```
+
+## 6. Why these numbers
+
+The limits are defaults; change them in `config.yaml` → `channels.chat`.
+
+- The law sets no fixed period for a work chat: keep data no longer than the purpose needs, and be able to say why.
+- One year for the deletion journal is a common choice for an activity journal: long enough to answer «who cleared
+  this and when», short enough to justify. If your company falls under stricter security rules (for example as a
+  provider of essential or important services), set `log_days` to what those rules ask.
+- Accounting and personnel retention periods (years) are about accounting documents and personnel files, not about a
+  work chat. A document that must be kept belongs in your document system, not in a conversation.

@@ -179,6 +179,12 @@ channels:
 All of it works in the operating company first: the guard, the new-device message, «Close sign-ins now» and the sign-in
 by Face ID on an iPhone and by the phone code on an older Android without Face ID.
 
+### Team chat and «for everyone»
+With the team chat on ([TEAM_CHAT.md](TEAM_CHAT.md)) the chat opens from outside only for a person with sign-in
+protection turned on. `channels.web.passkey.required: true` asks the same for the whole page and for everyone: from
+outside a link alone shows only «Turn on sign-in protection». The manager on the office computer opens their own page
+at `http://localhost:<port>/m/local` — that address answers only to this very computer.
+
 ## E-mail buttons
 
 - **With `public_url`:** a button is a link to `/a`. The page shows the task and asks **«Confirm»** — so a mail

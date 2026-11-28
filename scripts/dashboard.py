@@ -343,6 +343,16 @@ def collect(cfg, data=DATA, now=None):
     if (cfg.get("worktime") or {}).get("enabled") or os.path.exists(worktime.events_path(cfg, data)):
         D["worktime"] = worktime.collect(cfg, data, now)
         D["attention"] += [dict(a, cat="worktime") for a in D["worktime"]["attention"]]
+    # the team chat (scripts/team_chat.py, docs/TEAM_CHAT.md): conversation titles and counters only, never message text
+    D["chat"] = None
+    try:
+        import team_chat
+        if team_chat.enabled(cfg):
+            D["chat"] = team_chat.dash(cfg)
+    except Exception:  # noqa: BLE001 — the dashboard never falls because of the chat
+        D["chat"] = None
+    if D["chat"] and D["chat"]["total"]:
+        D["attention"].append(dict(cat="chat", lvl="wait", text=f'{D["chat"]["L"]["title"]} · {D["chat"]["total"]} {D["chat"]["L"]["new"]}', act=""))
     # site cameras (config cameras:, frames from scripts/cameras.py snap — docs/CAMERAS.md)
     D["cameras"] = None
     if (cfg.get("cameras") or {}).get("enabled"):
@@ -512,6 +522,13 @@ def render(D, colors=None):
                f'<th>{WL["night"]}</th><th>{WL["weekend"]}</th></tr>{mrows}</table></div>') if mrows else ""
         fl = (f'<h4>⚠ {WL["k_flags"]}</h4>' + lst([li(f["lvl"], esc(f["name"]), esc(f["text"])) for f in wt["flags"]], "—")) if wt["flags"] else ""
         work = f'<div class="kpis" style="margin-bottom:10px">{kw}</div><div class="wt"><div>{ppl}</div><div>{mon}{fl}</div></div>'
+    tch = D.get("chat")
+    chat_html = ""
+    if tch:
+        url = f'http://localhost:{tch["port"]}/m/local'       # opens only from this very computer (channels_web.py)
+        chat_html = (lst([li("wait" if x["unread"] else "ok", esc(x["title"]), esc(x["when"]),
+                             f'<span class="act"><b>{x["unread"]}</b></span>' if x["unread"] else "") for x in tch["rows"]], tch["L"]["none"])
+                     + f'<p class="sub"><a href="{url}">{esc(tch["L"]["open"])}</a> · {esc(tch["L"]["note"])}</p>')
     cm = D.get("cameras")
     cams_html = ""
     if cm:
@@ -567,6 +584,7 @@ def render(D, colors=None):
 {f'<div class="card w12" id="meetings"><h3>🎥 {meeting_links.texts(D["lang"])["title"]}</h3>{meets_html}</div>' if meets_html else ''}
 <div class="card w12"><div class="kpis">{kp}</div></div>
 {f'<div class="card w12" id="cameras"><h3>📹 {cameras.texts(D["lang"])["title"]}</h3>{cams_html}</div>' if cams_html else ''}
+{f'<div class="card w12" id="chat"><h3>{esc(tch["L"]["title"])}</h3>{chat_html}</div>' if chat_html else ''}
 {f'<div class="card w12"><h3>⏱ {worktime.texts(D["lang"])["title"]}</h3>{work}</div>' if work else ''}
 <div class="card w12"><h3>🧭 {L['rays']}</h3><div class="rays">{rays}</div></div>
 <div class="card"><h3>✅ {L['tasks']}</h3>{lst([li('bad' if t['over'] else 'wait', esc(t['text']), esc(t['ray'] + ' · ' + t['st'] + (' · ' + L['due'] + ' ' + t['due'] if t['due'] else ''))) for t in D['tasks']], L['none_tasks'])}{f'<p class=sub>{L["hidden"].format(n=D["tasks_test"])}</p>' if D['tasks_test'] else ''}</div>

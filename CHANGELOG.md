@@ -4,6 +4,31 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.44.0 — 28.11.2026 · team chat on the page, and a statement about data you can check
+Asked for in the operating company: «the talk about tasks is scattered over messengers and mail — put it next to the
+tasks; roles, photos, files». Works there first; checked on an iPhone with Face ID and on the office computer.
+- **Team chat** (`scripts/team_chat.py`, off by default — `channels.chat.enabled`, people with `chat: true`): the whole
+  team, one conversation per crew or department, private (two people), and about a task («💬 Write about this task» on
+  a task card). Text, replies, photos (jpg, png) and pdf — the type is read from the content, location and other hidden
+  fields are cut out of photos — forwarding, «delete for everyone», and «make it a task»: the person gets ✅ / ⛔ in
+  their channel, the message shows the status.
+- **Roles and the chain** (`role: boss | head | lead | worker`, `team`, `reports_to`): each person sees their own
+  conversations; a crew's conversation — its people, everyone above them, the manager. The manager does not see other
+  people's private conversations — only that one is going on.
+- **Private = end-to-end encrypted only**: keys are made on each device (ECDH P-256, the browser's own cryptography),
+  the computer keeps sealed envelopes (AES-GCM 256) and refuses plain text into a private conversation. The two people
+  choose 1 / 7 / 30 days.
+- **Nothing is logged about a message**; no request log, no analytics, no outside scripts (`default-src 'none'`); push
+  says only «New message». Time limits: work messages 30 days, with files 90, private 7; a deletion journal without
+  text for 365 days (`log_days`). All of it is a statement tied to code and tests: [DATA_AND_LOGS](docs/DATA_AND_LOGS.md).
+- **From outside the chat opens only with sign-in protection.** New switch `channels.web.passkey.required: true` asks
+  the same for the whole page and for everyone (default off — nothing changes for an existing setup).
+- **The manager on the office computer**: a «💬 Team chat» block on the dashboard (titles and counters, never the
+  text) and `http://localhost:<port>/m/local` — the manager's page without a link, only from this very computer.
+- FLOKTRON is software a company runs for its own internal work: the authors provide no communication service and
+  nothing passes through them (README, [TEAM_CHAT](docs/TEAM_CHAT.md)).
+- Texts in EN / LV / RU. New tests `tests/test_team_chat.py` (28, fictional company); 349 tests. No new packages.
+
 ## 0.43.0 — 28.11.2026 · the page from outside: a guard, and sign-in by Face ID
 Asked for in the operating company: «protect the app on the phone from attacks — a flood through the tunnel, a virus on
 an Android» and then «like a banking app: the phone lay unused — ask Face ID again, but don't nag». Works there first,

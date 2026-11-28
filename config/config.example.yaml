@@ -268,6 +268,13 @@ channels:                  # each person chooses where tasks come: Telegram, the
                                 #   e.g. {per_ip_min: 240, ban_min: 60, key_days: 90}; enabled: false = off (docs/CHANNELS.md)
     passkey: {}                 # 0.43 — sign-in by Face ID / fingerprint / phone code, each person turns it on on the page
                                 #   {idle_min: 10, hours: 12}: phone put away 10 min → asks again; never longer than 12 h
+                                #   required: true — from outside nothing opens until the person turns it on (0.44)
+  chat:                         # 0.44 — the team chat on the same page (docs/TEAM_CHAT.md, docs/DATA_AND_LOGS.md)
+    enabled: false              # people take part with chat: true; role: boss | head | lead | worker; team: "…"; reports_to: <id>
+                                #   e.g. site1: {name: "Jānis", chat: true, role: lead, team: "Site 1", reports_to: manager}
+    keep_days: 30               # work messages; file_days: 90 — with photos / pdf; dm_days: 7 — private (end-to-end encrypted)
+    log_days: 365               # the deletion journal: who / when / how many — never the text
+    dir: ""                     # the base; default ~/.floktron/team_chat — keep it outside synced cloud folders
   ntfy:
     server: "https://ntfy.sh"   # push: only «New task: letter» goes out, no names or amounts; or your own ntfy server
 
