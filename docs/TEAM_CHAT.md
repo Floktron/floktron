@@ -72,12 +72,13 @@ fingerprint or the phone code — [CHANNELS.md](CHANNELS.md#protection-from-outs
 A link alone opens nothing: it shows where to turn the protection on. In the office network and on the computer
 itself nothing changes.
 
-To ask the same for the whole page — tasks too — for everyone:
+Since 0.44 the same holds for the whole page, tasks too, for everyone, by default: safe first. To go back to
+«each person decides» (not recommended):
 
 ```yaml
 channels:
   web:
-    passkey: {required: true}   # from outside nothing opens until the person turns sign-in protection on
+    passkey: {required: false}   # from outside the tasks page opens by the link alone; the chat still does not
 ```
 
 ## The manager on the office computer

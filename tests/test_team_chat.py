@@ -31,7 +31,7 @@ JPEG = (b"\xff\xd8" + _seg(0xE0, b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
         + _seg(0xFE, b"TEST-NOTE") + _seg(0xDA, b"") + b"\x11\x22\x33" + b"\xff\xd9")
 
 
-def make_cfg(tmp_path, required=False, **chat):
+def make_cfg(tmp_path, required=None, **chat):
     people = {
         "boss": {"name": "Anna TEST (fictional)", "channel": "web", "manager": True, "chat": True, "push": True},
         "head": {"name": "Marta TEST (fictional)", "channel": "web", "chat": True, "role": "head", "reports_to": "boss"},
@@ -45,7 +45,7 @@ def make_cfg(tmp_path, required=False, **chat):
     return {"_path": str(tmp_path / "config.yaml"), "_outbox": str(out), "company": {"language": "en", "name": "FICTIONAL SIA TEST"},
             "telegram": {"data_dir": str(tmp_path / "data"), "manager_chat_ids": ["111"]},
             "channels": {"enabled": True, "people": people,
-                         "web": {"port": 0, "public_url": "https://" + HOST, "guard": {"per_ip_min": 100000}, "passkey": {"required": required}},
+                         "web": {"port": 0, "public_url": "https://" + HOST, "guard": {"per_ip_min": 100000}, "passkey": {} if required is None else {"required": required}},
                          "chat": dict({"enabled": True, "dir": str(tmp_path / "chat"), "per_min": 1000}, **chat)}}
 
 
@@ -431,8 +431,8 @@ def test_page_from_outside_only_with_sign_in_protection(cfg, monkeypatch):
         srv.shutdown()
 
 
-def test_passkey_required_for_everyone(tmp_path, monkeypatch):
-    c = make_cfg(tmp_path, required=True)
+def test_from_outside_sign_in_protection_is_required_by_default(tmp_path, monkeypatch):
+    c = make_cfg(tmp_path)
     C.deliver(c, "📬 " + MARK, [[{"text": "✅", "callback_data": "fk:mail:T1:y"}]], lambda t, m: "")
     srv, req = serve(c, monkeypatch)
     try:
@@ -442,6 +442,19 @@ def test_passkey_required_for_everyone(tmp_path, monkeypatch):
         assert req("GET", "/m/chat", outside=True)[0] == 200 and req("GET", "/m/audio/x.m4a", outside=True)[0] == 403
         st, body, _ = req("GET", "/m")                                                # in the office — as before
         assert st == 200 and MARK.encode() in body
+    finally:
+        srv.shutdown()
+
+
+def test_required_can_be_switched_off(tmp_path, monkeypatch):
+    c = make_cfg(tmp_path, required=False)
+    C.deliver(c, "📬 " + MARK, [[{"text": "✅", "callback_data": "fk:mail:T1:y"}]], lambda t, m: "")
+    srv, req = serve(c, monkeypatch)
+    try:
+        st, body, _ = req("GET", "/m", outside=True)
+        assert st == 200 and MARK.encode() in body                                    # tasks open as before 0.44
+        st, body, _ = req("GET", "/m/chat", outside=True)
+        assert st == 200 and b"Whole team" not in body                                # the chat — still only with protection
     finally:
         srv.shutdown()
 

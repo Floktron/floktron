@@ -21,13 +21,18 @@ tasks; roles, photos, files». Works there first; checked on an iPhone with Face
 - **Nothing is logged about a message**; no request log, no analytics, no outside scripts (`default-src 'none'`); push
   says only «New message». Time limits: work messages 30 days, with files 90, private 7; a deletion journal without
   text for 365 days (`log_days`). All of it is a statement tied to code and tests: [DATA_AND_LOGS](docs/DATA_AND_LOGS.md).
-- **From outside the chat opens only with sign-in protection.** New switch `channels.web.passkey.required: true` asks
-  the same for the whole page and for everyone (default off — nothing changes for an existing setup).
+- **Safe by default — changes an existing setup:** from outside the page now opens only with sign-in protection (Face
+  ID, a fingerprint or the phone code), for everyone. **If your team opens the page through a tunnel:** after the
+  update each person who had not turned protection on sees «Turn on sign-in protection» instead of their tasks, turns
+  it on once (the manager allows the device in Telegram), and the page works as before. Nothing changes in the office
+  network, on the computer itself, or for Telegram and e-mail. `channels.web.passkey.required: false` returns «each
+  person decides» for the tasks page; the team chat opens from outside only with protection in any case.
 - **The manager on the office computer**: a «💬 Team chat» block on the dashboard (titles and counters, never the
   text) and `http://localhost:<port>/m/local` — the manager's page without a link, only from this very computer.
 - FLOKTRON is software a company runs for its own internal work: the authors provide no communication service and
   nothing passes through them (README, [TEAM_CHAT](docs/TEAM_CHAT.md)).
-- Texts in EN / LV / RU. New tests `tests/test_team_chat.py` (28, fictional company); 349 tests. No new packages.
+- Texts in EN / LV / RU. New tests `tests/test_team_chat.py` (29, fictional company); 350 tests. No new packages.
+- Run numbers recounted: 937 runs 08.11–28.11.2026, 28 failed (3.0 %).
 
 ## 0.43.0 — 28.11.2026 · the page from outside: a guard, and sign-in by Face ID
 Asked for in the operating company: «protect the app on the phone from attacks — a flood through the tunnel, a virus on
