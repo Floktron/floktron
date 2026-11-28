@@ -19,6 +19,8 @@ an iPhone and on the office computer.
   limit). One new table, `react` — added to the statement [DATA_AND_LOGS](docs/DATA_AND_LOGS.md) (eight tables).
 - Texts in EN / LV / RU. 4 new tests in `tests/test_team_chat.py` (fictional company); 354 tests. No new packages.
 - Run numbers recounted: 938 runs 08.11–28.11.2026, 28 failed (3.0 %).
+- `docs/FLOKTRON_overview.pdf` = overview 1.34 (25 pages): page 22 «Channels» — the card «Team chat» names reactions and
+  emoji, the chat phone picture shows them.
 
 ## 0.44.0 — 28.11.2026 · team chat on the page, and a statement about data you can check
 Asked for in the operating company: «the talk about tasks is scattered over messengers and mail — put it next to the
