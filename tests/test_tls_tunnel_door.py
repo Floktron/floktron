@@ -36,10 +36,12 @@ def doors(tmp_path, monkeypatch):
     ext = CW.ThreadingHTTPServer(("127.0.0.1", 0), CW.external_handler(srv.RequestHandlerClass))
     threading.Thread(target=ext.serve_forever, daemon=True).start()
 
-    def req(port, path, host="127.0.0.1", headers=None, method="GET"):
+    def req(port, path, host="127.0.0.1", headers=None, method="GET", server=None):
         cn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
         cn.request(method, path, headers={"Host": host, **(headers or {})})
         r = cn.getresponse()
+        if server is not None:
+            server.append(r.getheader("Server") or "")
         return r.status, r.read().decode("utf-8", "replace")
     key = C.people(cfg)["manager"]["key"]
     yield cfg, key, (lambda *a, **k: req(srv.server_address[1], *a, **k)), (lambda *a, **k: req(ext.server_address[1], *a, **k))
@@ -83,3 +85,11 @@ def test_wrong_host_and_key(doors):
     cfg, key, inner, outer = doors
     assert outer("/m?k=" + key, host="evil.example")[0] == 403
     assert outer("/m?k=WRONG", host=HOST)[0] == 403
+
+
+def test_server_header_names_no_python_version(doors):
+    cfg, key, inner, outer = doors
+    seen = []
+    inner("/m?k=" + key, server=seen)
+    outer("/m?k=" + key, host=HOST, server=seen)
+    assert seen and all("Python" not in v for v in seen), seen

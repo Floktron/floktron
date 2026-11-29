@@ -2421,7 +2421,8 @@ bytes and sees their time and size. FLOKTRON does not need a server of its own f
 
 One way that works on Windows, macOS and Linux without your own domain or router settings is **Tailscale Funnel**:
 the relay forwards the encrypted connection and the Tailscale program on your computer ends HTTPS with its own
-certificate (address `<computer>.<your-network>.ts.net`). The Tailscale plans and their terms are on tailscale.com.
+certificate (address `<computer>.<your-network>.ts.net`). The Tailscale plans and their terms are on tailscale.com;
+at the time of writing the free plan is for non-commercial use only, so a company needs a paid plan — check before you rely on it.
 
 1. Install Tailscale on the computer with FLOKTRON and sign in. In the admin console turn on HTTPS certificates.
 2. In `config.yaml`: `channels.web.tls_tunnel_port: 8766` and `channels.web.public_url: "https://<computer>.<your-network>.ts.net"`.
@@ -2436,6 +2437,7 @@ with the guard and sign-in protection; `/m/local` and everything else answer 404
 pretend otherwise are dropped. Never point the tunnel at the main `port`.
 
 Good to know:
+- the address becomes public (certificate logs), so give the computer a neutral work name before you turn on HTTPS, not a person's name;
 - a new address means the phones add the page to the home screen again and turn on Face ID / push again;
 - the guard has no country here (no `Cf-Ipcountry`), so «a new device» comes as «?? · device»;
 - the relay has speed limits it does not name; text, the audio summary and files up to 15 MB are what we tested;

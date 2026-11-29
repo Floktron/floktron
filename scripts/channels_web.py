@@ -571,6 +571,7 @@ def make_handler(cfg):
 
     class H(BaseHTTPRequestHandler):
         server_version = "FLOKTRON-channels"
+        sys_version = ""                  # 0.52: no Python version in the Server header
         _pk_cookie = ""
 
         def log_message(self, *a):

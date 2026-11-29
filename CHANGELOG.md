@@ -14,7 +14,10 @@ default, nothing changes for anyone who does not turn it on. [CHANNELS](docs/CHA
   `/m/local` and the rest — 404; headers a phone sends to look «local» are dropped.
 - **Honest limits, rewritten:** where HTTPS ends at the tunnel operator, private conversations are protected from reading
   on the way, but the page code also comes through the tunnel — README, TEAM_CHAT, DATA_AND_LOGS, SECURITY.
-- 5 new automatic tests (`tests/test_tls_tunnel_door.py`, TEST · FICTIONAL).
+- The page no longer names its Python version in the `Server` header.
+- Tested live in the operating company: a Mac, an iPhone on mobile internet, Face ID, through Tailscale Funnel
+  (certificate on the company's computer, TLS 1.3). Tailscale's free plan is for non-commercial use only — a company needs a paid plan.
+- 6 new automatic tests (`tests/test_tls_tunnel_door.py`, TEST · FICTIONAL).
 ## 0.51.0 — 29.11.2026 · partners and the company profile: linked companies, a link for an investor
 Companies that work together link their own FLOKTRONs directly. There is no central server and no common register.
 Each manager decides with ticks what the other side sees. [PARTNERS](docs/PARTNERS.md).
