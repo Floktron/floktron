@@ -21,6 +21,7 @@ how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND
 | 🔴 Urgent | a red button next to the message field: an urgent message for one person — up and down your own chain, or to and from the manager. They get a push «Urgent», a red banner on their page and a «Seen» button. No «Seen» in 5 minutes → a reminder in their channel; 5 more → the person above them is told (never the text) |
 | «Make it a task» | any work message → a task with ✅ / ⛔ for the chosen person, with a due day; the message shows «in progress / done» |
 | Private conversations | end-to-end encrypted only: the keys are made on the two phones and never leave them |
+| The curtain (0.48.1) | in a private conversation the messages are hidden while the page is in the background or out of focus — the list of open apps shows a lock, not the text. **It does not prevent a screenshot** of an open conversation (no web page can), and the conversation says so in one line: do not write passwords, amounts or bank details there |
 | On the phone | the same page as tasks; a push is one fixed line such as «New message» — never a name or a text |
 | On the office computer | a «💬 Team chat» block on the dashboard: conversation titles and counters, never the text; one click opens the chat |
 
