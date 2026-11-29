@@ -27,6 +27,9 @@ import subprocess
 
 OK, WARN, BAD, UNK, INFO = "✅", "⚠️", "❌", "❔", "ℹ️"
 AREA = "0. Before any password"
+FLOKTRON_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# A start-up entry that runs one of these starts a SCRIPT: the interpreter's Apple signature says nothing about it.
+INTERPRETERS = re.compile(r"^(sh|bash|zsh|dash|ksh|python[0-9.]*|osascript|node|perl|ruby|php|pwsh)$")
 
 # Only these programs may be started, and only to READ. tests/test_precheck.py keeps this list honest.
 READ_ONLY_COMMANDS = {"ps", "codesign", "profiles", "powershell", "dsregcmd"}
@@ -112,31 +115,57 @@ def sha256(path, limit=512 * 1024 * 1024):
         return None
 
 
+# The system's own protected places: nothing there is a remote-access program, even if a name looks alike
+# (macOS has its own search-suggestion service called «parsecd» in CoreParsec.framework).
+SYSTEM_PLACES = ("/system/", "/usr/libexec/", "/usr/sbin/", "/sbin/", "/usr/bin/", "/bin/", "c:\\windows\\")
+
+
 def remote_access_names(names):
-    """Names (processes or apps) that look like a remote-access program. Returns sorted unique originals."""
+    """Names (processes or apps) that look like a remote-access program. Returns sorted unique originals.
+    Whole names only (no prefix guessing); anything inside the system's protected folders is skipped."""
     found = set()
     for n in names:
-        low = os.path.basename(n.strip()).lower().removesuffix(".app").removesuffix(".exe")
-        flat = low.replace(" ", "").replace("-", "").replace("_", "")
+        n = n.strip()
+        if not n or n.lower().startswith(SYSTEM_PLACES):
+            continue
+        low = os.path.basename(n).lower().removesuffix(".app").removesuffix(".exe")
+        words = re.sub(r"[^a-z0-9]+", " ", low).split()
+        flat = "".join(words)
         for r in REMOTE_ACCESS:
-            if re.search(r"(^|[^a-z])" + re.escape(r) + r"([^a-z]|$)", low) or flat.startswith(r.replace(" ", "")):
-                found.add(os.path.basename(n.strip()))
+            rw = re.sub(r"[^a-z0-9]+", " ", r).split()
+            if flat == "".join(rw) or any(words[i:i + len(rw)] == rw for i in range(len(words))):
+                found.add(os.path.basename(n))
                 break
     return sorted(found, key=str.lower)
 
 
 def launchd_program(plist_bytes):
     """Program path a LaunchAgent / LaunchDaemon starts (Program or first ProgramArguments), or None."""
+    got = launchd_entry(plist_bytes)
+    return got[0] if got else None
+
+
+def launchd_entry(plist_bytes):
+    """(program, script) of a LaunchAgent / LaunchDaemon. script: the file an interpreter runs (python3 run.py →
+    run.py), "inline" for `sh -c "…"`, or None when the program is not an interpreter. None if unreadable."""
     try:
         d = plistlib.loads(plist_bytes)
     except Exception:
         return None
     if not isinstance(d, dict):
         return None
-    prog = d.get("Program")
-    if not prog and isinstance(d.get("ProgramArguments"), list) and d["ProgramArguments"]:
-        prog = d["ProgramArguments"][0]
-    return prog if isinstance(prog, str) else None
+    args = d.get("ProgramArguments") if isinstance(d.get("ProgramArguments"), list) else []
+    prog = d.get("Program") or (args[0] if args else None)
+    if not isinstance(prog, str):
+        return None
+    script = None
+    if INTERPRETERS.match(os.path.basename(prog)):
+        rest = [a for a in args[1:] if isinstance(a, str)]
+        if any(a in ("-c", "-e") for a in rest):
+            script = "inline"
+        else:
+            script = next((a for a in rest if not a.startswith("-")), "inline")
+    return prog, script
 
 
 def codesign_state(out, code):
@@ -299,6 +328,10 @@ def check_mac(rep, home=None):
                 "Accessibility → switch off or remove (−). Unknown and you cannot tell what it is → STOP")
     elif readable:
         rep.add(OK, AREA, "No program may watch keys or the screen", "nothing in Input Monitoring, Screen Recording, Accessibility")
+    if readable:
+        rep.add(INFO, AREA, "This terminal has Full Disk Access", "that is why the permission lists could be read; every "
+                "script started from this terminal can read the whole disk — run only scripts you know",
+                "not needed for this check: System Settings → Privacy & Security → Full Disk Access")
     else:
         rep.add(UNK, AREA, "Who may watch keys and the screen", "macOS protects this list; the check does not ask for "
                 "Full Disk Access to read it", "open System Settings → Privacy & Security → Input Monitoring, then "
@@ -315,10 +348,10 @@ def check_mac(rep, home=None):
             pass
     installed = [a for a in remote_access_names(apps) if a.removesuffix(".app").lower() not in
                  {r.lower() for r in running}]
-    _remote(rep, running, installed, "System Settings → General → Login Items & Extensions; quit it, then move "
-            "the app to the Bin if you do not use it", sharing="System Settings → General → Sharing")
+    _remote(rep, running, installed, "quit it, switch it off in System Settings → General → Login Items & "
+            "Extensions, then move the app to the Bin if you do not use it", sharing="System Settings → General → Sharing")
     # 3. what starts by itself, and is it signed
-    unsigned, unknown = [], []
+    unsigned, unknown, scripts, own = [], [], [], []
     for d in (os.path.join(home, "Library/LaunchAgents"), "/Library/LaunchAgents", "/Library/LaunchDaemons"):
         try:
             files = [os.path.join(d, f) for f in os.listdir(d) if f.endswith(".plist") and not f.startswith("com.apple.")]
@@ -326,10 +359,18 @@ def check_mac(rep, home=None):
             continue
         for f in files:
             try:
-                prog = launchd_program(open(f, "rb").read())
+                entry = launchd_entry(open(f, "rb").read())
             except OSError:
-                prog = None
-            if not prog or not os.path.exists(prog):
+                entry = None
+            if not entry or not os.path.exists(entry[0]):
+                continue
+            prog, script = entry
+            label = os.path.basename(f).removesuffix(".plist")
+            if script:
+                if script != "inline" and os.path.realpath(script).startswith(os.path.realpath(FLOKTRON_ROOT) + os.sep):
+                    own.append(label)
+                else:
+                    scripts.append((label, script))
                 continue
             c, o = run(["codesign", "-dv", "--verbose=2", prog])
             state, who = codesign_state(o, c)
@@ -344,7 +385,15 @@ def check_mac(rep, home=None):
                 "(System Settings → General → Login Items & Extensions)")
         _fingerprints(rep, [p for _, p in unsigned[:15]])
     elif not unknown:
-        rep.add(OK, AREA, "Everything that starts by itself is signed", "by Apple or by a named developer")
+        rep.add(OK, AREA, "Every program that starts by itself is signed", "by Apple or by a named developer")
+    if scripts:
+        rep.add(WARN, AREA, f"{len(scripts)} start-up entr(y/ies) run a script", "; ".join(
+            f"{n} → {home_path(s) if s != 'inline' else 'a command written inside the entry'}" for n, s in scripts[:15])
+            + ". A script has no signature — know each one; unknown → STOP",
+            "open the entry in ~/Library/LaunchAgents (or /Library/…) and look at what it runs; remove what you do not know")
+        _fingerprints(rep, [s for _, s in scripts[:15] if s != "inline"])
+    if own:
+        rep.add(INFO, AREA, f"{len(own)} start-up entr(y/ies) run FLOKTRON itself", "scripts inside this FLOKTRON folder")
     # 4. management profile
     code, out = run(["profiles", "status", "-type", "enrollment"])
     if code == 0 and re.search(r"MDM enrollment:\s*Yes", out, re.I):
@@ -398,7 +447,7 @@ def check_windows(rep, home=None):
                     "Where-Object DisplayName | Select-Object @{n='n';e={$_.DisplayName}} | ConvertTo-Json -Compress")
     installed = [a for a in remote_access_names([p.get("n", "") for p in progs if isinstance(p, dict)])
                  if not any(r.lower() in a.lower() or a.lower() in r.lower() for r in running)]
-    _remote(rep, running, installed, "Settings → Apps → Installed apps → Uninstall what you do not use; "
+    _remote(rep, running, installed, "quit it, then Settings → Apps → Installed apps → Uninstall what you do not use; "
             "Task Manager → Startup apps → Disable", sharing="Settings → System → Remote Desktop")
     # 3. start-up programs and scheduled tasks, with signature
     items = ps_json(
@@ -441,7 +490,7 @@ def check_linux(rep, home=None):
     home = home or os.path.expanduser("~")
     code, out = run(["ps", "-eo", "comm="])
     running = remote_access_names(out.splitlines()) if code == 0 else []
-    _remote(rep, running, [], "stop and disable the service (sudo systemctl disable --now <name>) if you do not use it",
+    _remote(rep, running, [], "quit it; stop and disable the service (sudo systemctl disable --now <name>) if you do not use it",
             sharing="your desktop's Settings → Sharing")
     _extensions(rep, [os.path.join(home, ".config", b) for b in ("google-chrome", "chromium", "microsoft-edge",
                                                                  "BraveSoftware/Brave-Browser", "vivaldi")],
@@ -453,7 +502,7 @@ def _remote(rep, running, installed, fix, sharing):
     if running:
         rep.add(BAD, AREA, "Remote-access program running now: " + ", ".join(running),
                 "someone with its code or account can watch and use this computer while you type",
-                "if YOU use it on purpose (for this setup, too) — say so and continue. Otherwise: quit it, " + fix +
+                "if YOU use it on purpose (for this setup, too) — say so and continue. Otherwise: " + fix +
                 "; then change its password from another device. Unknown → STOP")
     if installed:
         rep.add(WARN, AREA, "Remote-access program installed: " + ", ".join(installed),

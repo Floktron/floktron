@@ -61,7 +61,7 @@ def run(cmd, timeout=15):
         return None, ""
 
 
-def time_machine(dest, latest, now=None):
+def time_machine(dest, latest, now=None, running=False):
     """0.54: Time Machine as a ransomware question — is there a disk, how old is the last copy, is the disk plugged in
     right now (ransomware reaches a plugged-in disk too). Pure function on the text of two read-only tmutil calls."""
     now = now or datetime.datetime.now()
@@ -72,6 +72,16 @@ def time_machine(dest, latest, now=None):
         return []
     out = []
     m = re.search(r"(\d{4}-\d{2}-\d{2})-(\d{6})", latest or "")
+    if running:
+        last = ""
+        if m:
+            days = (now - datetime.datetime.strptime(m.group(1) + m.group(2), "%Y-%m-%d%H%M%S")).days
+            last = f"; the last finished copy is {days} day(s) old"
+        out.append((OK, "A Time Machine copy is running now", "let it finish" + last, ""))
+        if re.search(r"Mount Point\s*:\s*/", dest):
+            out.append((INFO, "The Time Machine disk is plugged in for this copy", "when it is finished, eject and "
+                        "unplug it — a plugged-in disk can be encrypted too", "Finder → ⏏ next to the disk, then unplug it"))
+        return out
     if m:
         when = datetime.datetime.strptime(m.group(1) + m.group(2), "%Y-%m-%d%H%M%S")
         days = (now - when).days
@@ -86,6 +96,16 @@ def time_machine(dest, latest, now=None):
         out.append((WARN, "The Time Machine disk is plugged in now", "while it is plugged in, ransomware can encrypt "
                     "the copies too", "after the copy: Finder → ⏏ next to the disk, then unplug it (docs/RANSOMWARE.md)"))
     return out
+
+
+def autostart_groups(names):
+    """Start-up entries grouped by maker: com.example.tool.agent + com.example.tool.update → «com.example.tool (2)»."""
+    groups = {}
+    for n in names:
+        parts = n.split(".")
+        key = ".".join(parts[:3]) if len(parts) > 3 else n
+        groups[key] = groups.get(key, 0) + 1
+    return [k if c == 1 else f"{k} ({c})" for k, c in sorted(groups.items(), key=lambda kv: kv[0].lower())]
 
 
 class Report:
@@ -319,7 +339,8 @@ def check_mac(rep):
         rep.add(UNK, a, "Screen lock", "could not read it", "System Settings → Lock Screen → Require password → Immediately")
     code, out = run(["tmutil", "destinationinfo"])
     code2, latest = run(["tmutil", "latestbackup"]) if code == 0 and "Name" in out else (None, "")
-    for level, what, why, fix in time_machine(out, latest):
+    code3, st = run(["tmutil", "status"]) if code == 0 and "Name" in out else (None, "")
+    for level, what, why, fix in time_machine(out, latest, running=bool(re.search(r"Running\s*=\s*1", st or ""))):
         rep.add(level, a, what, why, fix)
     code, out = run(["netstat", "-an", "-p", "tcp"])
     report_ports(rep, open_ports(out, "bsd") if code == 0 else None,
@@ -331,7 +352,7 @@ def check_mac(rep):
         except OSError:
             pass
     if names:
-        shown = ", ".join(sorted(names)[:25]) + (" …" if len(names) > 25 else "")
+        shown = ", ".join(autostart_groups(names)[:25])
         rep.add(UNK, a, f"{len(names)} programs start by themselves", f"{shown}. Do you know each of them?",
                 "unknown names: search them on the web; remove what you do not use in "
                 "System Settings → General → Login Items & Extensions")

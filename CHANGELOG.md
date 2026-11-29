@@ -17,8 +17,13 @@ starts with a short read-only check, before the first key — [SECURITY_CHECKUP 
 - **Fingerprints, never uploads** — a suspicious file is shown as its SHA-256 for the person to look up by hand in a public
   database of known malicious files. Files are not sent anywhere; the check uses no network and starts no scan.
 - Honest wording: it finds the known and the clearly suspicious; no check proves a computer is clean.
-- The full checkup at the end runs section 0 too. New automatic tests: 12 (read only, no network, PowerShell `Get-` only,
-  parsers, verdict, STOP) — TEST · FICTIONAL.
+- **A start-up entry that runs a script is shown as a script** — `python3 run.py` carries Apple's signature for python,
+  not for the script; such entries now name the script and its fingerprint (FLOKTRON's own are counted apart).
+- First run on a real Mac fixed three things: macOS's own search-suggestion service `parsecd` was taken for a
+  remote-access program (system folders are now skipped, whole names only); a Time Machine copy running right now no
+  longer reads as «last copy 28 days ago»; the start-up list is grouped by maker instead of 30 single names.
+- The full checkup at the end runs section 0 too. New automatic tests: 15 (read only, no network, PowerShell `Get-` only,
+  parsers, scripts behind interpreters, verdict, STOP) — TEST · FICTIONAL.
 ## 0.54.0 — 29.11.2026 · backups that survive ransomware
 Your data stays on your computer, so the copies are yours as well. Ransomware damages everything the computer can write at
 that moment: the disk, the synced cloud folder, a plugged-in disk. This release makes the copies right and checks them,

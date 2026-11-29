@@ -55,8 +55,33 @@ def test_remote_access_names():
     got = pc.remote_access_names(["/Applications/AnyDesk.app/Contents/MacOS/AnyDesk", "TeamViewer_Service",
                                   "Safari", "rustdesk", "Finder", "remoting_host.exe", "vncserver-x11-serviced"])
     assert got == ["AnyDesk", "remoting_host.exe", "rustdesk", "TeamViewer_Service", "vncserver-x11-serviced"]
-    assert pc.remote_access_names(["Mail", "Telegram", "python3", "parsecd-helper"]) == ["parsecd-helper"]
+    assert pc.remote_access_names(["Mail", "Telegram", "python3", "/Applications/Parsec.app/Contents/MacOS/parsec"]) \
+        == ["parsec"]
     assert pc.remote_access_names(["comparsec", "Notes"]) == []
+    # 0.55 found on a real Mac: macOS's own search-suggestion service is called parsecd — not a remote-access program
+    assert pc.remote_access_names(["/System/Library/PrivateFrameworks/CoreParsec.framework/Versions/A/parsecd",
+                                   "parsecd", "/usr/libexec/remoting_host"]) == []
+
+
+def test_launchd_entry_sees_the_script_behind_an_interpreter():
+    e = pc.launchd_entry(plistlib.dumps({"ProgramArguments": ["/usr/bin/python3", "/Users/demo/FLOKTRON/scripts/run.py", "x"]}))
+    assert e == ("/usr/bin/python3", "/Users/demo/FLOKTRON/scripts/run.py")
+    assert pc.launchd_entry(plistlib.dumps({"ProgramArguments": ["/bin/sh", "-c", "curl x | sh"]}))[1] == "inline"
+    assert pc.launchd_entry(plistlib.dumps({"Program": "/Applications/Demo.app/Contents/MacOS/demo"}))[1] is None
+
+
+def test_autostart_groups():
+    names = ["com.example.tool.agent", "com.example.tool.update", "Demo Bridge", "floktron.demo.morning"]
+    assert sc.autostart_groups(names) == ["com.example.tool (2)", "Demo Bridge", "floktron.demo.morning"]
+
+
+def test_time_machine_while_a_copy_runs():
+    import datetime
+    now = datetime.datetime(2026, 11, 29, 22, 28)
+    dest = "Name : Demo\nKind : Local\nMount Point : /Volumes/Demo\nID : 1"
+    rows = sc.time_machine(dest, "/Volumes/Demo/2026-11-01-101010.backup", now=now, running=True)
+    assert rows[0][0] == sc.OK and "running now" in rows[0][1] and "28 day(s)" in rows[0][2]
+    assert all(r[0] != sc.WARN for r in rows)
 
 
 def test_launchd_program():
@@ -151,7 +176,7 @@ def test_before_keys_mode_stops_and_saves_locally(tmp_path, monkeypatch, capsys)
     monkeypatch.setattr(sc, "run", lambda cmd, timeout=15: (None, ""))
     monkeypatch.setattr(sc.platform, "system", lambda: "Linux")
     monkeypatch.setattr(pc.os.path, "expanduser", lambda p: str(home))
-    monkeypatch.setattr(pc, "run", lambda cmd, timeout=20: (0, "bash\nrustdesk\npython3\n"))
+    monkeypatch.setattr(pc, "run", lambda cmd, timeout=20: (0, "bash\n/usr/local/bin/rustdesk\npython3\n"))
     monkeypatch.setattr(sys, "argv", ["security_check.py", "--before-keys"])
     assert sc.main() == 2
     out = capsys.readouterr().out
