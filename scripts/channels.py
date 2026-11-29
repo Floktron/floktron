@@ -42,6 +42,7 @@ import urllib.parse
 import urllib.request
 from email.message import EmailMessage
 from html import escape
+import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -124,7 +125,7 @@ def _write_json(path, d):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    durable.replace(tmp, path)
     try:
         os.chmod(path, 0o600)
     except OSError:

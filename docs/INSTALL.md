@@ -48,6 +48,7 @@ every failed run had one of two causes: the mail bridge was closed, or the compu
 | Work-time buttons tapped in Telegram | Telegram keeps them for about a day; the day shows the time of the tap, flagged «arrived later» ([WORKTIME](WORKTIME.md)) |
 | Work-time buttons on a person's own page | the page cannot be reached; a mark tapped on an already open page waits on the phone and goes by itself |
 | Replies by e-mail | wait in the mailbox, nothing is lost |
+| The manager | **one message when FLOKTRON works again (0.53):** «FLOKTRON did not work from … to … — about N h of working time». Counted only inside working time (`schedule.watch`: default Mon–Fri 07:00–19:00, after 90 silent minutes; `watch: false` switches it off). A computer that is off cannot send anything itself, so the message comes when it is back; for a warning while it is still off you need a second device |
 
 **Keep it awake — the screen may go dark, the computer may not sleep**
 

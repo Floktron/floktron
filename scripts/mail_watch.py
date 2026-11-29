@@ -51,6 +51,7 @@ from email import policy
 from email.header import decode_header, make_header
 from email.message import EmailMessage
 from email.utils import formatdate, getaddresses, make_msgid, parsedate_to_datetime
+import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -753,7 +754,7 @@ def run(cfg, base, sources, now, state_path, outbox=None, dry=False, test=False,
     tmp = state_path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(st, f)
-    os.replace(tmp, state_path)
+    durable.replace(tmp, state_path)
     log(f"mail_watch {VERSION}: new {added}, invoices saved {inv} (waiting to be read {len(unread)}), remind {len(told)}"
         + (" (quiet hours — in the morning)" if quiet and due else "") + (f"; {note}" if note else "") + (f"; ⚠ {err}" if err else ""))
     return dict(added=added, due=len(told), invoices=inv, unread=len(unread), note=note, err=err, presses=len(acts))

@@ -23,8 +23,10 @@ import json
 import os
 import re
 import sys
+import urllib.parse
 import urllib.request
 from email.message import EmailMessage
+import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -101,6 +103,42 @@ def fetch_releases(timeout=20):
     req = urllib.request.Request(API, headers={"User-Agent": UA, "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 - fixed https:// address
         return json.loads(r.read().decode("utf-8"))
+
+
+def fetch_commit(ref, timeout=20):
+    """GitHub's own record of a release commit: its SHA and whether GitHub verified its signature."""
+    url = f"https://api.github.com/repos/{REPO}/commits/{urllib.parse.quote(str(ref), safe='')}"
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 - fixed https:// address
+        return json.loads(r.read().decode("utf-8"))
+
+
+def verify(root=ROOT, commit=None, head=None):
+    """0.53, after `git pull`: is this folder exactly the release commit, and is that commit signed and verified on
+    GitHub? → (ok, line). It checks that the copy here is the published release — not who had the account."""
+    ver = local_version(root)
+    if not ver:
+        return False, "no version in CHANGELOG.md"
+    if head is None:
+        if not os.path.isdir(os.path.join(root, ".git")):
+            return False, "not a git copy — for a checked update use `git clone` / `git pull` (docs/UPDATES.md)"
+        import subprocess
+        r = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True, text=True, timeout=30)
+        head = r.stdout.strip()
+        d = subprocess.run(["git", "-C", root, "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True, timeout=60)
+        if d.stdout.strip():
+            return False, "files of FLOKTRON differ from the release here (git status) — show them to the person first"
+    try:
+        c = commit if commit is not None else fetch_commit("v" + ver)
+    except Exception as e:  # noqa: BLE001
+        return False, f"GitHub did not answer ({str(e)[:60]}) — try again later"
+    sha = str(c.get("sha") or "")
+    v = (c.get("commit") or {}).get("verification") or {}
+    if not sha or sha != head:
+        return False, f"this folder ({head[:7]}) is NOT the release v{ver} ({sha[:7] or '?'}) — stop, do not run it"
+    if v.get("verified") is not True:
+        return False, f"release v{ver} {sha[:7]}: GitHub did not verify its signature ({v.get('reason') or '?'}) — stop and ask"
+    return True, f"OK: this folder is release v{ver} ({sha[:7]}), signature verified by GitHub"
 
 
 def clean(s):
@@ -182,7 +220,7 @@ def save_json(p, obj):
     tmp = p + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, p)
+    durable.replace(tmp, p)
 
 
 def main(argv=None):
@@ -193,7 +231,12 @@ def main(argv=None):
     ap.add_argument("--current", help="pretend this version runs here (tests)")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--verify", action="store_true", help="0.53: after git pull — is this folder the signed release commit?")
     a = ap.parse_args(argv)
+    if a.verify:
+        ok, line = verify()
+        print(line)
+        return 0 if ok else 1
 
     cfg = {}
     if os.path.exists(a.config):

@@ -63,6 +63,7 @@ SCRIPTS = os.path.dirname(HERE)
 ROOT = os.path.dirname(SCRIPTS)
 DATA = os.path.join(ROOT, "data")
 sys.path.insert(0, SCRIPTS)
+import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 API = "https://api.telegram.org/bot{token}/{method}"
 MAX_TEXT = 500            # longest typed answer we keep
@@ -255,7 +256,7 @@ class Store:
         tmp = self.state_path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(self.state, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, self.state_path)
+        durable.replace(tmp, self.state_path)
 
     def _wb(self):
         import openpyxl

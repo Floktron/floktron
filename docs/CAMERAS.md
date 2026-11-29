@@ -16,6 +16,9 @@ delivery arrive). **What it is not for:** watching how people work. See *The rul
 | 3 | The frame is saved as `data/cameras/<id>.jpg` and **overwritten** next time. There is no archive and no recording |
 | 4 | The dashboard shows the frame, «online» / «no fresh frame», and a button to open the camera's own page or app |
 
+Keep the cameras in their own network if you can: many send their password without encryption inside the local
+network. A guest Wi-Fi or a VLAN without internet that only the FLOKTRON computer may reach ([SECURITY_CHECKUP](SECURITY_CHECKUP.md)).
+
 The video stays in your cameras and your recorder (NVR, the maker's cloud). FLOKTRON does not replace the recorder,
 does not stream video and sends nothing anywhere.
 

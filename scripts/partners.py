@@ -49,6 +49,7 @@ from html import escape
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import channels as C  # noqa: E402
+import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 VERSION = 1
 CODE_PREFIX = "FLK-P1."
@@ -182,7 +183,7 @@ def save(cfg, st):
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(st, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, p)
+        durable.replace(tmp, p)
         try:
             os.chmod(p, 0o600)
         except OSError:

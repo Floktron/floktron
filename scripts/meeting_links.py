@@ -54,6 +54,7 @@ ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 sys.path.insert(0, HERE)
 import ics  # noqa: E402
+import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 DAYS_AHEAD, MAIL_DAYS, NODATE_DAYS = 14, 30, 3
 
@@ -550,7 +551,7 @@ def _dump(path, obj, indent=None):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, indent=indent)
-    os.replace(tmp, path)
+    durable.replace(tmp, path)
 
 
 def out_path(data=DATA):

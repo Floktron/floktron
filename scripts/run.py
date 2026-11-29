@@ -79,7 +79,19 @@ def catch_up():
         if os.path.exists(LOG):
             with open(LOG, encoding="utf-8", errors="replace") as f:
                 log = f.read()[-400000:]
-        for name, planned in catchup.missed(S.load(ROOT), log, datetime.datetime.now(), known=set(JOBS)):
+        now = datetime.datetime.now()
+        g = catchup.gap(S.load(ROOT), log, now)          # 0.53: «FLOKTRON did not work» — once, when it is back
+        if g:
+            text = catchup.gap_text(g[0], g[1], now)
+            with open(LOG, "a", encoding="utf-8") as f:
+                f.write(f"{now:%Y-%m-%d %H:%M} watch: {text}\n")
+            try:
+                import channels as C
+                import page_guard as PG
+                PG.notify(C.load_cfg(), text)
+            except Exception:  # noqa: BLE001 — no Telegram, no config: the log line is enough
+                pass
+        for name, planned in catchup.missed(S.load(ROOT), log, now, known=set(JOBS)):
             with open(LOG, "a", encoding="utf-8") as f:
                 f.write(f"{datetime.datetime.now():%Y-%m-%d %H:%M} catch-up: {name} (planned {planned} — the computer was off or asleep)\n")
             subprocess.run([sys.executable, os.path.abspath(__file__), name], cwd=ROOT, timeout=3600)

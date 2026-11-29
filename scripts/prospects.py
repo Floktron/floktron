@@ -33,6 +33,7 @@ import json
 import os
 import re
 import sys
+import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -407,7 +408,7 @@ def run(cfg, radar, eis, reg_src, now, outbox=None, dry=False, test=False, no_no
         tmp = state_path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(st, f)
-        os.replace(tmp, state_path)
+        durable.replace(tmp, state_path)
     err = ""
     lang = (cfg.get("company") or {}).get("language", "en")
     if new_rows and not no_notify and task_notice.via_telegram(cfg, cfg.get("prospects")):

@@ -31,6 +31,7 @@ import shutil
 import subprocess
 import sys
 import urllib.request
+import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -92,7 +93,7 @@ def _write(path, blob):
     tmp = path + ".tmp"
     with open(tmp, "wb") as f:
         f.write(blob)
-    os.replace(tmp, path)      # one latest frame, overwritten — no archive
+    durable.replace(tmp, path)      # one latest frame, overwritten — no archive
 
 
 def snap_one(cfg, data, cam, timeout=15, opener=None):

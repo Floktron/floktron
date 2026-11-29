@@ -106,3 +106,60 @@ def test_dashboard_card(tmp_path):
     assert db.main(["--config", str(tmp_path / "none.yaml"), "--data", str(tmp_path)]) == 0
     page = (tmp_path / "dashboard.html").read_text(encoding="utf-8")
     assert "Invoices → accounting" in page and "6/8" in page and "Musterchemie" in page
+
+
+# ------------------------------------------------------------------ 0.53: the supplier's bank account (a swapped invoice)
+def make_iban(country, bban):
+    """A fictional IBAN with correct check digits (TEST · FICTIONAL)."""
+    n = int("".join(str(int(ch, 36)) for ch in bban + country + "00"))
+    return f"{country}{98 - n % 97:02d}{bban}"
+
+
+def with_ibans(tmp, ibans):
+    data = json.load(open(os.path.join(FX, "extraction.json"), encoding="utf-8"))
+    for x in data["docs"]:
+        if x["number"] in ibans:
+            x["iban"] = ibans[x["number"]]
+    ex = tmp / f"extraction_{len(list(tmp.iterdir()))}.json"
+    ex.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    return str(ex)
+
+
+def test_iban_check_digits():
+    good = make_iban("LV", "TEST0000000000001")
+    assert inv.iban_ok(good) and inv.iban_ok(" ".join(good[i:i + 4] for i in range(0, len(good), 4)))
+    assert not inv.iban_ok(good[:-1] + ("2" if good[-1] != "2" else "3")) and not inv.iban_ok("LV00") and not inv.iban_ok("")
+
+
+def test_new_account_of_a_known_supplier_stops_the_payment(tmp_path, capsys):
+    """First run: the account is remembered. Later invoice with ANOTHER account → stop sign + a task to confirm by phone."""
+    base(tmp_path)
+    old, new = make_iban("LV", "TEST0000000000001"), make_iban("LV", "TEST0000000000999")
+    assert inv.main(args(tmp_path, "statements_csv", with_ibans(tmp_path, {"Д-0042": old}), "--apply", "--test")) == 0
+    payees = json.load(open(tmp_path / "invoices" / "payees.json", encoding="utf-8"))
+    assert payees["LV40000000002"]["ibans"] == [old]
+    capsys.readouterr()
+    base(tmp_path)                                         # a fresh base: the same invoice comes again, now with another account
+    assert inv.main(args(tmp_path, "statements_csv", with_ibans(tmp_path, {"Д-0042": new}), "--apply", "--test")) == 0
+    out = capsys.readouterr().out
+    assert "NEW account LV…0999" in out and "LV…0001" in out and "--iban-ok LV40000000002 " + new in out
+    t = [r["Task"] for r in rows(tmp_path, "Tasks") if "Д-0042" in str(r.get("Task"))]
+    assert any(x.startswith("TEST: ⚠") and "call the supplier on a number you already have" in x for x in t), t
+    row = next(r for r in rows(tmp_path, "Invoices") if r["Document no."] == "Д-0042")
+    assert "⚠ NEW account" in row["Comment"]
+    assert json.load(open(tmp_path / "invoices" / "payees.json", encoding="utf-8"))["LV40000000002"]["ibans"] == [old]   # never by itself
+    # a person confirmed it by phone
+    assert inv.main(["--config", str(tmp_path / "none.yaml"), "--base", str(tmp_path / "floktron_base.xlsx"), "--iban-ok", "LV40000000002", new]) == 0
+    assert json.load(open(tmp_path / "invoices" / "payees.json", encoding="utf-8"))["LV40000000002"]["ibans"] == [old, new]
+    capsys.readouterr()
+    assert inv.main(args(tmp_path, "statements_csv", with_ibans(tmp_path, {"Д-0042": new}))) == 0
+    assert "NEW account" not in capsys.readouterr().out
+
+
+def test_account_with_wrong_check_digits_is_flagged(tmp_path, capsys):
+    base(tmp_path)
+    bad = make_iban("LV", "TEST0000000000001")
+    bad = bad[:-1] + ("2" if bad[-1] != "2" else "3")
+    assert inv.main(args(tmp_path, "statements_csv", with_ibans(tmp_path, {"Д-0042": bad}))) == 0
+    assert "fails the IBAN check digits" in capsys.readouterr().out
+    assert inv.main(["--config", str(tmp_path / "none.yaml"), "--base", str(tmp_path / "floktron_base.xlsx"), "--iban-ok", "LV40000000002", bad]) == 1

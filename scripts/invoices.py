@@ -46,6 +46,7 @@ import os
 import re
 import sys
 import unicodedata
+import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -332,6 +333,81 @@ def match_payments(docs, txns):
                 break
 
 
+# ---------------------------------------------------------------- 0.53: the supplier's bank account (a swapped invoice)
+def iban_norm(v):
+    return re.sub(r"[^A-Z0-9]", "", str(v or "").upper())
+
+
+def iban_ok(v):
+    """ISO 13616 check digits (mod 97). A typo or a made-up account fails it."""
+    s = iban_norm(v)
+    if not re.match(r"^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$", s):
+        return False
+    n = "".join(str(int(ch, 36)) for ch in s[4:] + s[:4])
+    return int(n) % 97 == 1
+
+
+def payee_key(x):
+    return norm(x.get("reg")) or ("NAME:" + norm(x.get("supplier")))
+
+
+def tail(v):
+    s = iban_norm(v)
+    return f"{s[:2]}…{s[-4:]}" if len(s) > 6 else s
+
+
+def load_payees(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_payees(path, payees):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(payees, f, ensure_ascii=False, indent=1, sort_keys=True)
+    durable.replace(tmp, path)
+
+
+def check_payees(docs, tasks, payees, today):
+    """The account on each document against the accounts this supplier was paid to before.
+    A NEW account for a known supplier is the classic swapped invoice: the task to pay gets a stop sign and one more
+    task asks to confirm it by a phone number you already have. Never updated by itself — a person confirms
+    (python3 scripts/invoices.py --iban-ok <reg. no.> <IBAN>). → the accounts seen for the first time (to remember)."""
+    first = {}
+    for x in docs:
+        acc = iban_norm(x.get("iban"))
+        if not acc or x["type"] == "delivery":
+            continue
+        key, known = payee_key(x), (payees.get(payee_key(x)) or {}).get("ibans") or []
+        warn = ""
+        if not iban_ok(acc):
+            warn = f"the account {tail(acc)} on the document fails the IBAN check digits"
+        elif known and acc not in known:
+            warn = f"NEW account {tail(acc)} — this supplier was paid to {', '.join(tail(k) for k in known)}"
+        elif not known:
+            first.setdefault(key, {"supplier": x["supplier"], "ibans": []})
+            if acc not in first[key]["ibans"]:
+                first[key]["ibans"].append(acc)
+            x["comment"] = "; ".join(filter(None, [x["comment"], f"first account of this supplier: {tail(acc)} (remembered)"]))
+        if not warn:
+            continue
+        x["iban_warn"] = warn
+        x["comment"] = "; ".join(filter(None, [f"⚠ {warn}", x["comment"]]))
+        for t in tasks:
+            if t["doc"] is x and t["text"].startswith("Pay "):
+                t["text"] = "⚠ STOP — check the account first. " + t["text"]
+        tasks.append(dict(doc=x, due=today, text=(
+            f"⚠ {x['supplier']} no. {x['number']}: {warn}. Before any payment call the supplier on a number you already "
+            f"have (not one from this letter) and confirm the account. If it is right: python3 scripts/invoices.py --iban-ok "
+            f"{x.get('reg') or x['supplier']} {acc}")))
+    return first
+
+
 def decide(docs, today, home="LV"):
     by_num = {(x["reg"], x["number"]): x for x in docs}
     tasks, foreign, rc, final = [], [], [], {}
@@ -410,8 +486,29 @@ def load_cfg(path):
         return {}
 
 
+def iban_confirm(a, cfg):
+    """--iban-ok <reg. no. or supplier name> <IBAN>: a person confirmed the account (by a number they already had)."""
+    who, acc = a.iban_ok
+    acc = iban_norm(acc)
+    if not iban_ok(acc):
+        print(f"{acc}: not a valid IBAN (check digits) — nothing changed")
+        return 1
+    base = a.base or os.path.join(DATA, "floktron_base.xlsx")
+    path = cfg.get("payees") or os.path.join(os.path.dirname(os.path.abspath(base)), "invoices", "payees.json")
+    payees = load_payees(path)
+    key = norm(who) if re.search(r"\d", who) else "NAME:" + norm(who)
+    e = payees.setdefault(key, {"supplier": who, "ibans": []})
+    if acc not in e["ibans"]:
+        e["ibans"].append(acc)
+    save_payees(path, payees)
+    print(f"Confirmed for {who}: {tail(acc)} · known accounts now: {', '.join(tail(i) for i in e['ibans'])}")
+    return 0
+
+
 def run(a):
     cfg = load_cfg(a.config)
+    if getattr(a, "iban_ok", None):
+        return iban_confirm(a, cfg)
     inv = os.path.join(DATA, "invoices")
     folder = a.folder or cfg.get("folder") or os.path.join(inv, "inbox")
     extraction = a.extraction or cfg.get("extraction") or os.path.join(inv, "extraction.json")
@@ -489,6 +586,9 @@ def run(a):
     txns, used = read_statements(statements, our_iban, gaps)
     match_payments(new, txns)
     tasks = decide(new, today, home)
+    payees_path = cfg.get("payees") or os.path.join(os.path.dirname(os.path.abspath(base)), "invoices", "payees.json")
+    payees = load_payees(payees_path)
+    first_seen = check_payees(new, tasks, payees, today)
 
     pre, tpre = ("TINV", "TI") if a.test else ("INV", "I")
     seq = max_id + 1   # after the highest ID in the sheet: deleted rows never make an ID come back
@@ -544,7 +644,12 @@ def run(a):
         print("Another FLOKTRON run is writing the base right now — nothing written. Try again in a few minutes.")
         return 2
     try:
-        return _write(a, wb, base, new, tasks, today, ray)
+        code = _write(a, wb, base, new, tasks, today, ray)
+        if first_seen:
+            for k, v in first_seen.items():
+                payees.setdefault(k, {"supplier": v["supplier"], "ibans": []})["ibans"] += [i for i in v["ibans"] if i not in payees[k]["ibans"]]
+            save_payees(payees_path, payees)
+        return code
     finally:
         lock.release()
 
@@ -572,7 +677,7 @@ def _write(a, wb, base, new, tasks, today, ray):
                    t["due"].isoformat(), "New", "", "", "", ""])
     tmp = base + ".tmp"
     wb.save(tmp)
-    os.replace(tmp, base)
+    durable.replace(tmp, base)
     print(f"WRITTEN to {base}: Invoices +{len(new)}, Tasks +{len(tasks)}")
     return 0
 
@@ -588,6 +693,8 @@ def main(argv=None):
     ap.add_argument("--ray")
     ap.add_argument("--today")
     ap.add_argument("--report")
+    ap.add_argument("--iban-ok", nargs=2, metavar=("REG_OR_NAME", "IBAN"),
+                    help="0.53: a person confirmed a supplier's new account by a phone number they already had")
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--test", action="store_true")
     return run(ap.parse_args(argv))

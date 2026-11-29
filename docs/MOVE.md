@@ -38,6 +38,10 @@ written, every text file in it is checked once more — one hit stops the run an
 ## The password
 
 - AES-256 (needs one extra package: `python3 -m pip install --user pyzipper` — the buttons install it).
+- Since 0.53 the password first goes through **scrypt** (memory-hard, Python's standard library) with a random salt,
+  and the zip is locked with that 256-bit result. The zip format's own key step (1000 rounds of PBKDF2-SHA1) is weak
+  against guessing; scrypt makes each guess slow and memory-hungry. The salt and settings are in the zip comment —
+  they are not secret. Archives made before 0.53 open with their password as before.
 - At least 10 characters, typed twice. It is **not stored** in the archive, next to it or in FLOKTRON. Write it down
   where the company keeps its passwords — without it the archive cannot be opened, also not by the authors.
 - For the weekly backup the password comes from an environment variable or the macOS Keychain

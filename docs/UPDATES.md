@@ -18,6 +18,13 @@ Tell your AI assistant: **"update FLOKTRON"**. It follows `prompts/58_update.md`
 (`scripts/move.py backup`, docs/MOVE.md), then the new version, then the tests. Your `config/config.yaml`, everything in
 `data/` and your own changed prompts stay. If something does not work, the backup brings the old state back.
 
+**A checked update (0.53).** In a git copy, after `git pull`, the assistant runs
+`python3 scripts/update_check.py --verify`: it compares this folder with the release commit on GitHub and checks that
+GitHub verified that commit's signature. Not the same → stop, nothing runs. Packages install with
+`pip install --require-hashes -r requirements-lock.txt`: each one is pinned to one version and checked by SHA-256, so a
+package swapped on the index does not install. Limit, honestly: both checks prove that you got the published
+release, not who published it — a signature with the company's own offline key is planned.
+
 ## Switch it off, or follow releases yourself
 - `updates.check: false` in `config/config.yaml` — FLOKTRON never asks GitHub. `updates.mail: false` / `updates.telegram: false`
   switch off one of the two messages.

@@ -4,6 +4,21 @@ FLOKTRON has no independent security audit yet (see [SECURITY.md](../SECURITY.md
 by AI assistants that read the public code of a release tag. Each point is checked in the code by us before anything is
 changed — a review is a lead, not a verdict. Points are listed with the file, what was confirmed and the fix.
 
+## Second review of v0.52 (29.11.2026): the whole system → fixed in 0.53.0
+
+| # | Point | Checked | What was done |
+|---|---|---|---|
+| 1 | One computer is a single point of failure | **True.** Missed jobs were caught up (0.47), but nobody was told that FLOKTRON stood still | one message to the manager when it works again (`schedule.watch`); a computer that is off cannot warn by itself — written in INSTALL |
+| 2 | Flat files and a power cut | Writes were already atomic (tmp → replace) and under one run lock. **Not flushed:** after a power cut a file could come back empty | `scripts/durable.py`; every swap goes through it; a test guards it |
+| 3 | Mail text goes to a cloud AI | No script calls an AI; the company's own assistant reads the documents. No masking before it | not changed — written as a known limit |
+| 4 | A PIN that can be guessed; the page open to the internet | No PIN of our own: sign-in is the phone's Face ID / code; 10 wrong keys and an address waits; the server listens only on this computer (`lan: true` for the office Wi-Fi) | — |
+| 5 | Secrets readable by any program of the same user | True — a limit of every desktop system | advice: a separate user account for FLOKTRON (SECURITY_CHECKUP) |
+| 6 | An invoice letter with hidden instructions or a swapped bank account | Text from outside is data, never an instruction (AGENTS, prompts); FLOKTRON pays nothing. **Missing:** a check of the supplier's account | a new or changed account stops the payment task until a person confirms it by phone |
+| 7 | Cameras: passwords without encryption, weak firmware | A limit of the cameras | advice: cameras in their own network (CAMERAS, SECURITY_CHECKUP) |
+| 8 | A taken-over Telegram account | Commands only from known chat ids; one-use invitations; FLOKTRON pays nothing | — |
+| 9 | Updates and packages | Commits are signed by GitHub; Scorecard, CodeQL, pip-audit. **Missing:** a check before the update runs; packages not pinned by hash | `update_check.py --verify`; `requirements-lock.txt` with SHA-256. A signature with the company's own key is planned |
+| 10 | Quantum computers | TLS and the phone keys are the providers' and the standards' part. **Ours:** the move archive key step was weak against guessing (not a quantum point, a plain one) | scrypt before the zip key; private conversations (P-256) — written as a known limit |
+
 ## Review of v0.52.0 (29.11.2026) → checked, made tighter in 0.52.1
 
 The review described 0.51 and 0.52 correctly and named where to look next. We looked there first.

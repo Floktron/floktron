@@ -54,3 +54,21 @@ def test_the_setting_is_not_a_job():
         r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "install", "schedule.py"), kind, ROOT, sys.executable],
                            capture_output=True, text=True, timeout=60)
         assert r.returncode == 0 and "collect" in r.stdout and "catch_up" not in r.stdout
+
+
+# ------------------------------------------------------------------ 0.53: «FLOKTRON did not work» — one message when it is back
+def test_silent_working_time_is_told_once():
+    import datetime as dt
+    import catchup as CU
+    log = "=== 2026-11-27 18:30 collect\n--- exit 0\n"
+    mon = dt.datetime(2026, 11, 30, 9, 15)                       # Fri 18:30 → Mon 09:15: weekend is not working time
+    g = CU.gap({}, log, mon)
+    assert g and g[1] == 30 + 135 and "27.11 18:30" in CU.gap_text(g[0], g[1], mon)
+    assert CU.gap({}, log, dt.datetime(2026, 11, 30, 7, 30)) is None          # 30 + 30 min — under 90
+    assert CU.gap({"watch": False}, log, mon) is None
+    assert CU.gap({"watch": {"after_min": 500}}, log, mon) is None
+    night = "=== 2026-11-30 18:55 collect\n"
+    assert CU.gap({}, night, dt.datetime(2026, 12, 1, 7, 40)) is None       # asleep at night: not a gap
+    assert CU.gap({}, "", mon) is None                                       # a fresh install: nothing to say
+    log2 = log + "=== 2026-11-30 09:16 collect\n"
+    assert CU.gap({}, log2, dt.datetime(2026, 11, 30, 9, 45)) is None       # told once: the next run is on time
