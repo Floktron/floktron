@@ -190,6 +190,14 @@ messages; the conversation shows a line «a new device» so both people notice.
 The limit, plainly: the page itself is served by the company's computer. The encryption protects the stored messages
 and the way through the tunnel; it does not protect against someone who changes the program on that computer.
 
+No forward secrecy yet. Each device keeps one long-term key; the browser makes it so that it cannot be copied out, but
+if it were taken from the device, the private messages still kept for that device could be opened. The time limit
+(7 days by default) is what bounds this. There is no key ratchet as in dedicated messengers.
+
+The keys of the other person's devices come from the company's computer, and so does the sender's name on a private
+message. A changed program there could add a device of its own or put in a message; every added device shows the line
+«a new device» in the conversation. A way to compare keys in person is planned.
+
 ## Files
 
 Only photos (jpg, png), pdf and voice messages recorded on the page; the type is read from the content, never from
