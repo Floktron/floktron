@@ -93,6 +93,21 @@ It sends nothing to the authors. Full list and how to check: [docs/TRANSPARENCY.
 - A person with access to the computer editing the bases or `config.yaml` by hand.
 - An AI agent that does not follow `AGENTS.md`. Use a well-known assistant and read what it asks before you allow it.
 
+## Cryptography written out in FLOKTRON itself
+
+Two files do elliptic-curve work with the standard library only, so that FLOKTRON needs no extra package:
+
+- `scripts/web_push.py` signs and seals device notifications (P-256, ES256, AES-128-GCM; RFC 8291, RFC 8292). It is
+  checked against published test vectors, but it is not constant-time. What it protects is small by design: a
+  notification carries one fixed line, never a message or a name.
+- `scripts/passkey.py` checks the passkey signature (ECDSA P-256) and reads CBOR. It only verifies: no secret is kept
+  on this computer. Challenge, origin, rpId, the user-verified flag and the counter are checked.
+
+Neither has had an independent review; both are first on the list for one. Planned: use the `cryptography` package
+when it is installed, keeping the built-in code as the fallback. Private conversations in the team chat use the
+browser's own cryptography (Web Crypto), not code written here — their limits are in
+[docs/TEAM_CHAT.md](docs/TEAM_CHAT.md#private-conversations--how-the-encryption-works-and-its-limit).
+
 ## Practical advice
 
 - Make a separate mailbox for FLOKTRON with an app password; give it no access to other systems.

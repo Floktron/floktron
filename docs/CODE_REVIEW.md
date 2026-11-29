@@ -4,6 +4,18 @@ FLOKTRON has no independent security audit yet (see [SECURITY.md](../SECURITY.md
 by AI assistants that read the public code of a release tag. Each point is checked in the code by us before anything is
 changed — a review is a lead, not a verdict. Points are listed with the file, what was confirmed and the fix.
 
+## Review of v0.50.0 (29.11.2026) → written down in the docs, code changes planned
+
+| # | Point | Checked in v0.50.0 | What was done |
+|---|---|---|---|
+| 1 | CHANGELOG ends at 0.33.2 | Not so on `main`: the first entry equals the release; `tests/test_version_sync.py` blocks a mismatch. The review read an old copy | — |
+| 2 | Site «about 1,460 runs» vs README | The site shows 1,460 only as the corrected old number (log lines, not runs) | — |
+| 3 | Private conversations: no forward secrecy, no way to compare keys | **Confirmed.** Also: the sender's name on a private message is set by the company's computer, not signed on the phone | limits written in [TEAM_CHAT](TEAM_CHAT.md#private-conversations--how-the-encryption-works-and-its-limit); key comparison, sender signature and key rotation planned |
+| 4 | `web_push.py` and `passkey.py` write out P-256 / ECDSA / AES-GCM / CBOR | **Confirmed.** Test vectors pass; `web_push.py` is not constant-time; `passkey.py` only verifies (no secret here) | written in [SECURITY.md](../SECURITY.md#cryptography-written-out-in-floktron-itself); optional `cryptography` package, stricter DER and a CBOR depth limit planned; first on the list for an independent review |
+| 5 | The tunnel operator can see work conversations | Was written only in [DATA_AND_LOGS](DATA_AND_LOGS.md) | one line in README |
+| 6 | Can the AI be replaced without changing the logic? | **Yes.** No script calls an AI model; the AI part is plain-text instructions | written as a principle in README («The AI is a replaceable head») |
+| 7 | No independent security audit | True, as already stated | planned |
+
 ## Review of v0.37.1 (27.11.2026) → fixed in 0.37.2
 
 | # | Point | Checked in v0.37.1 | Kind | Fix in 0.37.2 | Test |
