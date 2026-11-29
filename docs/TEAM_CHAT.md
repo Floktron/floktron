@@ -188,7 +188,9 @@ The company's computer stores the sealed envelope and cannot open it. A device a
 messages; the conversation shows a line «a new device» so both people notice.
 
 The limit, plainly: the page itself is served by the company's computer. The encryption protects the stored messages
-and the way through the tunnel; it does not protect against someone who changes the program on that computer.
+and the way through the tunnel; it does not protect against someone who changes the program on that computer. The page
+code also comes through the tunnel: where HTTPS ends at the tunnel operator, an operator who changed that code could
+get at the keys. Where HTTPS ends on the company's own computer (optional, [CHANNELS](CHANNELS.md)), the operator only passes encrypted traffic.
 
 No forward secrecy yet. Each device keeps one long-term key; the browser makes it so that it cannot be copied out, but
 if it were taken from the device, the private messages still kept for that device could be opened. The time limit

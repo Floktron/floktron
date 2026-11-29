@@ -129,6 +129,40 @@ Check: `https://tasks.yourcompany.com/m?k=<key>` opens the page; `https://tasks.
 The page server itself also serves only `/m…` and `/a`, answers only for `127.0.0.1`, your `public_url` host and (with
 `lan`) your local network, and needs the person's key for everything.
 
+### Optional (beta): HTTPS that ends on your own computer
+
+With the tunnel above, HTTPS ends at the tunnel operator, and the way from there to your computer is the operator's own
+connection. So the operator can technically see what passes through the page: tasks, work messages, files, the audio
+summary. Private conversations are sealed on the phones, but the code that seals them also comes through the tunnel,
+so they are protected from reading on the way, not from an operator who decides to change the page.
+
+If that matters for your company, let HTTPS end on your own computer instead. Then the operator only passes encrypted
+bytes and sees their time and size. FLOKTRON does not need a server of its own for this; it is off by default.
+
+One way that works on Windows, macOS and Linux without your own domain or router settings is **Tailscale Funnel**:
+the relay forwards the encrypted connection and the Tailscale program on your computer ends HTTPS with its own
+certificate (address `<computer>.<your-network>.ts.net`). The Tailscale plans and their terms are on tailscale.com.
+
+1. Install Tailscale on the computer with FLOKTRON and sign in. In the admin console turn on HTTPS certificates.
+2. In `config.yaml`: `channels.web.tls_tunnel_port: 8766` and `channels.web.public_url: "https://<computer>.<your-network>.ts.net"`.
+   Restart `python3 scripts/channels.py serve` — it opens a second door on `127.0.0.1:8766`.
+3. `tailscale funnel --bg 8766` (the first time it shows a link to allow Funnel — open it).
+
+Check: `https://<computer>.<your-network>.ts.net/m?k=<key>` opens the sign-in screen; `…/` gives 404.
+
+Why a separate port: the tunnel program hands requests over from `127.0.0.1`, the same address as this computer itself.
+On `tls_tunnel_port` FLOKTRON counts **every** request as coming from outside: only `/m…`, `/a` and `/p/…`, always
+with the guard and sign-in protection; `/m/local` and everything else answer 404, and headers that a phone sends to
+pretend otherwise are dropped. Never point the tunnel at the main `port`.
+
+Good to know:
+- a new address means the phones add the page to the home screen again and turn on Face ID / push again;
+- the guard has no country here (no `Cf-Ipcountry`), so «a new device» comes as «?? · device»;
+- the relay has speed limits it does not name; text, the audio summary and files up to 15 MB are what we tested;
+- the operator still sees which addresses connect and when — the same as any tunnel;
+- your own domain with HTTPS on your computer is also possible with your own small server in front (TCP/SNI pass-through)
+  — that is more work to keep; ask for it as a service if you need it.
+
 ### Protection from outside: the guard and sign-in by Face ID
 
 Once the page is reachable from the internet, two more things protect it. Both act **only on requests that come through

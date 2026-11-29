@@ -265,6 +265,8 @@ channels:                  # each person chooses where tasks come: Telegram, the
     port: 8765                  # python3 scripts/channels.py serve — the page, on 127.0.0.1 (this computer only)
     public_url: ""              # e.g. https://tasks.yourcompany.com — your own Cloudflare Tunnel to the page (docs/CHANNELS.md)
     lan: false                  # true = the page also answers phones in the same Wi-Fi
+    tls_tunnel_port: 0          # 0.52 beta, optional: e.g. 8766 — a door for a tunnel that ends HTTPS on this computer
+                                #   (Tailscale Funnel); everything on it counts as from outside (docs/CHANNELS.md)
     guard: {}                   # 0.43 — from outside only: limits, «new device» in Telegram, «Close the page», link 90 days
                                 #   e.g. {per_ip_min: 240, ban_min: 60, key_days: 90}; enabled: false = off (docs/CHANNELS.md)
     passkey: {}                 # 0.43 — sign-in by Face ID / fingerprint / phone code; each person turns it on once on the page

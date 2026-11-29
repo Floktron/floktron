@@ -4,6 +4,17 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.52.0 — 29.11.2026 · optional (beta): HTTPS that ends on the company's own computer
+Through a tunnel where HTTPS ends at its operator, the operator can technically see what passes through the page.
+Now a company can let HTTPS end on its own computer instead; the operator then passes only encrypted traffic. Off by
+default, nothing changes for anyone who does not turn it on. [CHANNELS](docs/CHANNELS.md).
+- **A second door** — `channels.web.tls_tunnel_port` (e.g. 8766), only on `127.0.0.1`, for a tunnel that ends HTTPS on
+  this computer (the guide uses Tailscale Funnel: Windows, macOS, Linux, no own domain or router settings needed).
+- **Everything on that door counts as from outside:** only `/m…`, `/a`, `/p/…`; always the guard and sign-in protection;
+  `/m/local` and the rest — 404; headers a phone sends to look «local» are dropped.
+- **Honest limits, rewritten:** where HTTPS ends at the tunnel operator, private conversations are protected from reading
+  on the way, but the page code also comes through the tunnel — README, TEAM_CHAT, DATA_AND_LOGS, SECURITY.
+- 5 new automatic tests (`tests/test_tls_tunnel_door.py`, TEST · FICTIONAL).
 ## 0.51.0 — 29.11.2026 · partners and the company profile: linked companies, a link for an investor
 Companies that work together link their own FLOKTRONs directly. There is no central server and no common register.
 Each manager decides with ticks what the other side sees. [PARTNERS](docs/PARTNERS.md).
