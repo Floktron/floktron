@@ -31,7 +31,7 @@ and it led to real gaps, some of which the review itself did not name. All fixed
   FLOKTRON does not search the network for cameras.
 - [WORKTIME](docs/WORKTIME.md): «What it is — and what it is not»: a quick picture of the shift, not an access
   control system and not proof for a dispute.
-- Texts in EN / LV / RU. 10 new tests (fictional company); 371 tests. No new packages.
+- Texts in EN / LV / RU. 11 new tests (fictional company); 372 tests. No new packages.
 - Run numbers recounted: 959 runs 08.11–29.11.2026, 28 failed (2.9 %).
 
 ## 0.46.0 — 29.11.2026 · team chat: urgent messages

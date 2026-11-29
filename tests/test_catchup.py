@@ -42,3 +42,15 @@ def test_limits():
 def test_cli_changes_nothing():
     r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "catchup.py")], capture_output=True, text=True, timeout=60)
     assert r.returncode == 0 and r.stdout.startswith("catch-up:")
+
+
+def test_the_setting_is_not_a_job():
+    """`catch_up_hours` sits in config.yaml → schedule next to the jobs: the installers must not read it as one."""
+    sys.path.insert(0, os.path.join(ROOT, "scripts", "install"))
+    import schedule as sch
+    fixed, every = sch.jobs(dict(S, catch_up_hours=4))
+    assert every == 30 and "catch_up_hours" not in [j[0] for j in fixed] and len(fixed) == 5
+    for kind in ("linux", "windows"):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "install", "schedule.py"), kind, ROOT, sys.executable],
+                           capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0 and "collect" in r.stdout and "catch_up" not in r.stdout

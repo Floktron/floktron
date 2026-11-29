@@ -48,7 +48,7 @@ def missed(schedule, log_text, now, platform=None, known=None):
     if hours <= 0:
         return []
     import schedule as S
-    fixed, _ = S.jobs({k: v for k, v in schedule.items() if k != "catch_up_hours"})
+    fixed, _ = S.jobs(schedule)
     done = started_today(log_text, now.strftime("%Y-%m-%d"))
     wd = (now.weekday() + 1) % 7                 # install/schedule.py: Mon 1 … Sat 6, Sun 0
     out = []
