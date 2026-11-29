@@ -357,6 +357,15 @@ def collect(cfg, data=DATA, now=None):
         c = D["chat"]
         D["attention"].append(dict(cat="chat", lvl="bad" if c["urgent"] else "wait", act="", text=c["L"]["title"]
                                    + (f' · 🔴 {c["L"]["urgent"]}: {c["urgent"]}' if c["urgent"] else "") + (f' · ❓ {c["L"]["ask"]}: {c["questions"]}' if c["questions"] else "")))
+    # 0.49 — the sites (scripts/sites.py): names of sites, stages and counters only
+    D["sites"] = None
+    try:
+        import sites
+        D["sites"] = sites.dash(cfg)
+    except Exception:  # noqa: BLE001 — the dashboard never falls because of the sites
+        D["sites"] = None
+    if D["sites"] and D["sites"]["wait"]:
+        D["attention"].append(dict(cat="sites", lvl="wait", text=f'{D["sites"]["L"]["title"]}: {D["sites"]["L"]["wait"]} — {D["sites"]["wait"]}', act=""))
     # site cameras (config cameras:, frames from scripts/cameras.py snap — docs/CAMERAS.md)
     D["cameras"] = None
     if (cfg.get("cameras") or {}).get("enabled"):
@@ -533,6 +542,14 @@ def render(D, colors=None):
         chat_html = (lst([li("wait" if x["unread"] else "ok", esc(x["title"]), esc(x["when"]),
                              f'<span class="act"><b>{x["unread"]}</b></span>' if x["unread"] else "") for x in tch["rows"]], tch["L"]["none"])
                      + f'<p class="sub"><a href="{url}">{esc(tch["L"]["open"])}</a> · {esc(tch["L"]["note"])}</p>')
+    sd, sites_html = D.get("sites"), ""
+    if sd:                                               # 0.49: sites — names, stages, counters; never the text of an entry
+        SL = sd["L"]
+        sites_html = (lst([li("idle" if x["purged"] else "wait" if x["wait"] else "ok", esc(x["name"]),
+                              esc(" · ".join(v for v in (x["stage"], (SL["until"] + " " + x["until"]) if x["until"] else "", SL["gone"] if x["purged"] else "") if v)),
+                              f'<span class="act"><b>{x["n"]}</b> {esc(SL["entries"])}' + (f' · {x["wait"]} {esc(SL["wait"])}' if x["wait"] else "") + '</span>')
+                           for x in sd["rows"][:12]], "—")
+                      + f'<p class="sub"><a href="http://localhost:{sd["port"]}/m/local?p=sites">{esc(SL["open"])}</a></p>')
     cm = D.get("cameras")
     cams_html = ""
     if cm:
@@ -590,6 +607,7 @@ def render(D, colors=None):
 {f'<div class="card w12" id="cameras"><h3>📹 {cameras.texts(D["lang"])["title"]}</h3>{cams_html}</div>' if cams_html else ''}
 {f'<div class="card w12" id="chat"><h3>{esc(tch["L"]["title"])}</h3>{chat_html}</div>' if chat_html else ''}
 {f'<div class="card w12"><h3>⏱ {worktime.texts(D["lang"])["title"]}</h3>{work}</div>' if work else ''}
+{f'<div class="card w12" id="sites"><h3>🏗 {esc(sd["L"]["title"])}</h3>{sites_html}</div>' if sites_html else ''}
 <div class="card w12"><h3>🧭 {L['rays']}</h3><div class="rays">{rays}</div></div>
 <div class="card"><h3>✅ {L['tasks']}</h3>{lst([li('bad' if t['over'] else 'wait', esc(t['text']), esc(t['ray'] + ' · ' + t['st'] + (' · ' + L['due'] + ' ' + t['due'] if t['due'] else ''))) for t in D['tasks']], L['none_tasks'])}{f'<p class=sub>{L["hidden"].format(n=D["tasks_test"])}</p>' if D['tasks_test'] else ''}</div>
 <div class="card w12"><h3>🧾 {L['bills']}</h3>{bills}</div>

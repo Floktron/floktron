@@ -78,7 +78,7 @@ _RRATE = {}           # (folder, person) → [reaction times]
 
 TEXT = {
     "en": dict(
-        roles={"boss": "Manager", "head": "Head of department", "lead": "Crew leader", "worker": "Worker"},
+        roles={"boss": "Manager", "head": "Head of department", "lead": "Crew leader", "worker": "Worker", "acct": "Accountant"},
         all="Whole team", empty="nothing yet", enc_last="🔒 encrypted", enc_msg="🔒 message", deleted="message deleted", file="file",
         device="device", no_access="no access", dm_plain="private conversations are encrypted only (reload the page)", empty_msg="empty message",
         too_often="too often — wait a minute", empty_file="empty file", too_big="the file is larger than {mb} MB", bad_type="only photos (jpg, png) and pdf",
@@ -115,7 +115,7 @@ TEXT = {
                 del_in="Delete after {n} d.", dm_title="Private conversation", clear_both="🗑 Clear for both",
                 clear_both_q="Erase the whole conversation for both of you? This cannot be undone.", no_access="No access")),
     "lv": dict(
-        roles={"boss": "Vadītājs", "head": "Nodaļas vadītājs", "lead": "Brigadieris", "worker": "Darbinieks"},
+        roles={"boss": "Vadītājs", "head": "Nodaļas vadītājs", "lead": "Brigadieris", "worker": "Darbinieks", "acct": "Grāmatvedis"},
         all="Visa komanda", empty="vēl tukšs", enc_last="🔒 šifrēts", enc_msg="🔒 ziņa", deleted="ziņa dzēsta", file="fails",
         device="ierīce", no_access="nav piekļuves", dm_plain="privātās sarunas — tikai šifrētas (pārlādējiet lapu)", empty_msg="tukša ziņa",
         too_often="pārāk bieži — uzgaidiet minūti", empty_file="tukšs fails", too_big="fails lielāks par {mb} MB", bad_type="tikai foto (jpg, png) un pdf",
@@ -152,7 +152,7 @@ TEXT = {
                 del_in="Dzēst pēc {n} d.", dm_title="Privātā saruna", clear_both="🗑 Notīrīt abiem",
                 clear_both_q="Izdzēst visu saraksti jums abiem? Atcelt nevar.", no_access="Nav piekļuves")),
     "ru": dict(
-        roles={"boss": "Управляющий", "head": "Руководитель отдела", "lead": "Бригадир", "worker": "Работник"},
+        roles={"boss": "Управляющий", "head": "Руководитель отдела", "lead": "Бригадир", "worker": "Работник", "acct": "Бухгалтер"},
         all="Вся команда", empty="пока пусто", enc_last="🔒 зашифровано", enc_msg="🔒 сообщение", deleted="сообщение удалено", file="файл",
         device="устройство", no_access="нет доступа", dm_plain="личные — только с шифрованием (обновите страницу)", empty_msg="пустое сообщение",
         too_often="слишком часто — подождите минуту", empty_file="пустой файл", too_big="файл больше {mb} МБ", bad_type="можно только фото (jpg, png) и pdf",
@@ -432,8 +432,15 @@ def people(cfg):
         if b.get("chat") is not True or not PID_RX.match(pid):
             continue
         r = "boss" if (u.get("manager") or b.get("role") == "boss") else (b.get("role") if b.get("role") in ROLES else "worker")
-        out[pid] = dict(u, role=r, team=str(b.get("team") or "")[:60], reports_to=str(b.get("reports_to") or ""))
+        out[pid] = dict(u, role=r, team=str(b.get("team") or "")[:60], reports_to=str(b.get("reports_to") or ""),
+                        accountant=r != "boss" and b.get("accountant") is True, team_chat=b.get("team_chat") is True)
     return out
+
+
+def role_label(cfg, u):
+    """0.49: the accountant (accountant: true) is shown as «Accountant», everyone else by their role."""
+    t = tx(cfg)["roles"]
+    return t["acct"] if (u or {}).get("accountant") else t.get((u or {}).get("role"), t["worker"])
 
 
 def _raw_key(raw, pid):
@@ -481,8 +488,8 @@ def can_see(cfg, pid, cv, P=None):
     if pid not in P or not cv:
         return False
     u = P[pid]
-    if cv["kind"] == "all":
-        return True
+    if cv["kind"] == "all":                               # 0.49: the accountant is not in «Whole team» unless team_chat: true
+        return not (u.get("accountant") and not u.get("team_chat"))
     if cv["kind"] == "dm":
         return pid in (cv["a"], cv["b"])
     if is_boss(u):
@@ -604,8 +611,7 @@ def unread_total(cfg, pid):
 
 def contacts(cfg, pid):
     P = people(cfg)
-    t = tx(cfg)["roles"]
-    return sorted(((i, first_name(u, i), t[u["role"]], u["team"]) for i, u in P.items() if can_dm(cfg, pid, i, P)),
+    return sorted(((i, first_name(u, i), role_label(cfg, u), u["team"]) for i, u in P.items() if can_dm(cfg, pid, i, P)),
                   key=lambda x: (ROLES.index(P[x[0]]["role"]), x[1]))
 
 
@@ -692,7 +698,7 @@ def messages(cfg, pid, cid, after=0, limit=200):
                     atts.setdefault(a["msg"], []).append({"f": a["fid"], "name": a["name"], "mime": a["mime"], "size": a["size"]})
             st = task_status(cfg, con, cid)
             return [{"id": r["id"], "me": r["uid"] == pid, "who": _name(cfg, r["uid"]),
-                     "role": t["roles"][P[r["uid"]]["role"]] if r["uid"] in P else "",
+                     "role": role_label(cfg, P[r["uid"]]) if r["uid"] in P else "",
                      "t": datetime.datetime.fromtimestamp(r["ts"]).strftime("%d.%m %H:%M"), "text": "" if r["kind"] == "e2e" else r["text"],
                      "e2e": _env(r["text"]) if r["kind"] == "e2e" else None, "sys": r["kind"] == "sys",
                      "q": quote.get(r["reply_to"], ""), "del": r["kind"] != "sys" and (r["uid"] == pid or (boss and cv["kind"] != "dm")),
@@ -1924,10 +1930,18 @@ def purge(cfg, force=False):
     _PURGED[k] = time.time()
     s, now = scfg(cfg), time.time()
     lim, flim = now - s["keep_days"] * 86400, now - s["file_days"] * 86400
+    keep = set()
+    try:                                                 # 0.49: the conversation of a live site is not deleted by age (scripts/sites.py)
+        import sites
+        if sites.enabled(cfg):
+            keep = sites.keep_convs(cfg)
+    except Exception:  # noqa: BLE001 — the clean-up never falls because of the sites
+        keep = set()
     with _L:
         con = _db(cfg)
         try:
-            old = [x[0] for x in con.execute("SELECT id FROM msg WHERE ts<? AND (id NOT IN (SELECT msg FROM att WHERE mime NOT LIKE 'audio/%') OR ts<?)", (lim, flim)).fetchall()]
+            old = [x[0] for x in con.execute("SELECT id, conv FROM msg WHERE ts<? AND (id NOT IN (SELECT msg FROM att WHERE mime NOT LIKE 'audio/%') OR ts<?)", (lim, flim)).fetchall()
+                   if x[1] not in keep]
             for cv in con.execute("SELECT id, ttl FROM conv WHERE kind='dm'").fetchall():        # private — their own time
                 dl = now - (cv["ttl"] or s["dm_days"]) * 86400
                 old += [x[0] for x in con.execute("SELECT id FROM msg WHERE conv=? AND ts<? AND ts>=?", (cv["id"], dl, lim)).fetchall()]
@@ -2258,7 +2272,7 @@ def page_list(cfg, u, shell):
     ppl = "".join(f'<button data-to="{escape(i, True)}">{escape(n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span></button>'
                   for i, n, r, tm in contacts(cfg, pid))
     tdm = team_dms(cfg, pid)
-    inner = (f'<div class="top"><a href="/m">{t["back_tasks"]}</a><span class="muted">· {escape(first_name(u, pid))} · {t["roles"][P[pid]["role"]]}</span></div>'
+    inner = (f'<div class="top"><a href="/m">{t["back_tasks"]}</a><span class="muted">· {escape(first_name(u, pid))} · {role_label(cfg, P[pid])}</span></div>'
              f'<h2>{t["card"]}<a class="nl" href="/m/chat/prefs">{t["notif"]}</a></h2>' + _banner(cfg, pid)
              + (f'<div class="card muted">{escape(t["quiet_card"].format(t=quiet_txt(cfg, pid)))} <a href="/m/chat/prefs">{t["tune2"]}</a></div>' if quiet(cfg, pid) else "")
              + (rows or f'<div class="card muted">{t["none"]}</div>')
@@ -2313,7 +2327,7 @@ def page_conv(cfg, u, cv, shell):
                 f'<button id="cfg" class="lb">{t["tune"]}</button></div>')
     else:
         who = ", ".join(_name(cfg, i) for i in members(cfg, cv)[:12])
-        head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b> · {t["roles"][people(cfg)[pid]["role"]]}. {t["seen_by"]} {escape(who)}'
+        head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b> · {role_label(cfg, people(cfg)[pid])}. {t["seen_by"]} {escape(who)}'
                 + (f' · <button id="clr" class="lb">{t["clear"]}</button>' if is_boss(people(cfg).get(pid)) else "") + "</div>")
     inner = (f'<div class="top"><a href="/m/chat">{t["back_chat"]}</a><b>{escape(title)}</b></div>' + head
              + '<div id="ms"></div><div id="bar"><div id="ugl"></div>'
@@ -2328,6 +2342,14 @@ def page_conv(cfg, u, cv, shell):
     js = ((JS_COMMON % (_js(u["key"]), _js(t["js"])))
           + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)},VQ={_js(vq)},VMAX={VOICE_MB * 1048576};" + E2E_JS + CONV_JS + BADGE_JS)
     return _page(cfg, shell, inner, nonce, js), nonce
+
+
+def locked(h, method):
+    """0.49: a link opened while the entrance is closed leads to the sign-in screen /m; files, audio and requests of the page
+    itself get 403 as before."""
+    if method == "GET" and "text/html" in (h.headers.get("Accept") or ""):
+        return h._send(303, "", "text/plain", {"Location": "/m"})
+    return h._send(403, json.dumps({"ok": False, "error": "locked"}), "application/json")
 
 
 def lock_page(cfg, shell):
@@ -2345,7 +2367,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
     if tunnel and not pk.enabled(pid):                        # from outside — only with sign-in protection
         if method == "GET" and path in ("/m/chat", "/m/chat/c", "/m/chat/prefs"):
             return h._send(200, lock_page(cfg, shell))
-        return h._send(403, "locked", "text/plain")
+        return locked(h, method)
     q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query).items()}
     sec = "; Secure" if (C.ccfg(cfg)["web"].get("public_url") or "").startswith("https") else ""
     ck = {"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"}
