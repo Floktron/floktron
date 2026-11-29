@@ -91,6 +91,14 @@ and whenever something feels wrong. The monthly reminder can be one task in your
 
 Install these only from the developers' own sites or the system's app store.
 
+## Two more steps for a stricter setup (optional)
+- **A separate user account on the computer for FLOKTRON.** A program that runs as you can read what you can read,
+  the Keychain included, while you are signed in. FLOKTRON under its own account with only its folder keeps your own
+  files, browser and mail apart from it. More work to keep; worth it on a computer that is shared or used for much else.
+- **Cameras in their own network.** Many cameras send their password without encryption inside the local network, and
+  their firmware is rarely updated. A separate network (a guest Wi-Fi or a VLAN on the router) without internet, which
+  only the FLOKTRON computer may reach, keeps a weak camera from becoming the way into the office ([CAMERAS](CAMERAS.md)).
+
 ## What the checkup cannot do
 It sees settings, not intentions: it cannot tell whether a program you installed yourself is honest, whether
 your password was already stolen, or whether a person with access to the computer changes things by hand.

@@ -34,6 +34,7 @@ import re
 import shutil
 import sys
 import zipfile
+import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -491,18 +492,50 @@ def build(root=ROOT, profile="full", media=True, now=None):
     return files, manifest
 
 
+# 0.53: the zip's own AES turns the password into a key with only 1000 rounds of PBKDF2-SHA1 (the WinZip format).
+# A stolen archive could then be guessed fast. So the password first goes through scrypt (memory-hard, standard
+# library) with a random salt; the zip is locked with that 256-bit result. The salt and the settings sit in the zip
+# comment (they are not secret). Archives made before 0.53 have no such comment and open with the password as before.
+KDF_TAG = b"FLOKTRON-KDF scrypt-v1 "
+KDF = dict(n=2 ** 15, r=8, p=1)
+
+
+def zip_key(password, salt, kdf=None):
+    k = dict(KDF, **(kdf or {}))
+    return hashlib.scrypt(password.encode("utf-8"), salt=salt, n=k["n"], r=k["r"], p=k["p"],
+                          maxmem=256 * 1024 * 1024, dklen=32).hex().encode("ascii")
+
+
+def kdf_from_comment(comment):
+    """→ (salt, {n, r, p}) or None for an archive made before 0.53."""
+    c = bytes(comment or b"")
+    if not c.startswith(KDF_TAG):
+        return None
+    f = dict(x.split("=", 1) for x in c[len(KDF_TAG):].decode("ascii", "replace").split() if "=" in x)
+    try:
+        salt = bytes.fromhex(f["salt"])
+        k = {x: int(f[x]) for x in ("n", "r", "p")}
+    except (KeyError, ValueError):
+        raise MoveError("archive damaged: the key settings in its comment cannot be read")
+    if len(salt) < 16 or not (2 ** 14 <= k["n"] <= 2 ** 20) or k["r"] > 32 or k["p"] > 4:
+        raise MoveError("archive key settings out of range — stopped")
+    return salt, k
+
+
 def write_zip(path, files, password=None):
     zm, aes = zip_module(password)
     tmp = path + ".part"
     if aes:
         z = zm.AESZipFile(tmp, "w", compression=zm.ZIP_DEFLATED, encryption=aes)
-        z.setpassword(password.encode("utf-8"))
+        salt = os.urandom(16)
+        z.setpassword(zip_key(password, salt))
+        z.comment = KDF_TAG + " ".join([f"n={KDF['n']}", f"r={KDF['r']}", f"p={KDF['p']}", f"salt={salt.hex()}"]).encode("ascii")
     else:
         z = zm.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED)
     with z:
         for k, v in files.items():
             z.writestr(f"{TOP}/{k}", v)
-    os.replace(tmp, path)
+    durable.replace(tmp, path)
     return path
 
 
@@ -534,7 +567,8 @@ def open_zip(path, password=None):
     except ImportError:
         z = zipfile.ZipFile(path)
     if password:
-        z.setpassword(password.encode("utf-8"))
+        kd = kdf_from_comment(z.comment)
+        z.setpassword(zip_key(password, *kd) if kd else password.encode("utf-8"))   # before 0.53: the password itself
     return z
 
 

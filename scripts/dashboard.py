@@ -25,6 +25,7 @@ import sys
 import cameras
 import meeting_links
 import worktime
+import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -667,7 +668,7 @@ def brief(cfg, D, now=None):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False)
-    os.replace(tmp, path)
+    durable.replace(tmp, path)
     return d
 
 
@@ -690,7 +691,7 @@ def main(argv=None):
     tmp = out + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(render(D, cfg.get("colors")))
-    os.replace(tmp, out)
+    durable.replace(tmp, out)
     print(f"dashboard: {out} · {D['score']['ok']}/{D['score']['n']} · attention {len(D['attention'])}")
     return 0
 

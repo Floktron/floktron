@@ -74,8 +74,7 @@ def old(tmp_path):
 
 
 def inner(path, pw=PW):
-    with pyzipper.AESZipFile(path) as z:
-        z.setpassword(pw.encode())
+    with move.open_zip(path, pw) as z:                  # 0.53: the zip key comes from scrypt(password, salt)
         return {i.filename.split("/", 1)[1]: z.read(i) for i in z.infolist()}
 
 
@@ -220,3 +219,22 @@ def test_dashboard_shows_a_failed_backup(tmp_path):
     D = dashboard.collect({"company": {"language": "en"}}, data=str(tmp_path), now=dt.datetime(2026, 11, 25, 8, 0))
     p = [x for x in D["pulse"] if x["name"] == "Backup"]
     assert p and p[0]["st"] == "bad" and "MOVE" in p[0]["fix"]
+
+
+def test_archive_key_is_scrypt_and_old_archives_still_open(old, tmp_path):
+    """0.53: the zip is locked with scrypt(password, salt), not with the password itself; a pre-0.53 archive opens too."""
+    path, _ = move.pack(str(old), str(tmp_path / "out"), password=PW)
+    with pyzipper.AESZipFile(path) as z:
+        assert z.comment.startswith(move.KDF_TAG) and b"salt=" in z.comment
+        z.setpassword(PW.encode())
+        with pytest.raises(RuntimeError):
+            z.read(z.infolist()[0])                     # the bare password no longer opens it
+    assert move.check(path, PW, str(old))
+    with pytest.raises(move.MoveError, match="wrong password"):
+        move.read_all(path, PW + "x")
+    legacy = tmp_path / "legacy.zip"                    # as 0.52 and older wrote it
+    with pyzipper.AESZipFile(str(legacy), "w", compression=pyzipper.ZIP_DEFLATED, encryption=pyzipper.WZ_AES) as z:
+        z.setpassword(PW.encode())
+        for k, v in move.read_all(path, PW).items():
+            z.writestr(f"{move.TOP}/{k}", v)
+    assert "MANIFEST.json" in move.read_all(str(legacy), PW)

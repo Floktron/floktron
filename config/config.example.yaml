@@ -60,6 +60,7 @@ schedule:                  # automatic runs (scripts/install/…); weekends and 
   # supply_week: "Mon 19:20" # optional: weekly full run (news 7 days + supplier page changes)
   collect_every_minutes: 30
   catch_up_hours: 4         # a job missed while the computer was off or asleep runs when it is back, if not later than this (0 = never; docs/INSTALL.md)
+  # watch: {from: "07:00", to: "19:00", days: [1, 2, 3, 4, 5], after_min: 90}   # 0.53: «FLOKTRON did not work» — one message when it is back (false = off)
 
 escalation:
   reply_deadline: "09:00"   # run collect_replies.py --deadline at this time

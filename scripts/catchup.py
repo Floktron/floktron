@@ -64,6 +64,54 @@ def missed(schedule, log_text, now, platform=None, known=None):
     return [(n, t) for _, n, t in sorted(out)]
 
 
+# ---------------------------------------------------------------- 0.53: «FLOKTRON was not working» — one message when it is back
+WATCH = {"from": "07:00", "to": "19:00", "days": [1, 2, 3, 4, 5], "after_min": 90}
+
+
+def last_start(log_text, before=None):
+    """The time of the last start line `=== YYYY-MM-DD HH:MM job` in the log (or None)."""
+    best = None
+    for m in re.finditer(r"^=== (\d{4}-\d\d-\d\d \d\d:\d\d) \w+", log_text or "", flags=re.M):
+        t = datetime.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M")
+        if (before is None or t <= before) and (best is None or t > best):
+            best = t
+    return best
+
+
+def silent_minutes(start, end, watch):
+    """Minutes between start and end that fall inside the working window (days Mon 1 … Sun 0, from–to)."""
+    fh, fm = (int(x) for x in str(watch["from"]).split(":"))
+    th, tm = (int(x) for x in str(watch["to"]).split(":"))
+    days, total, day = set(watch["days"]), 0, start.date()
+    while day <= end.date():
+        if (day.weekday() + 1) % 7 in days:
+            a = max(start, datetime.datetime.combine(day, datetime.time(fh, fm)))
+            b = min(end, datetime.datetime.combine(day, datetime.time(th, tm)))
+            total += max(0, int((b - a).total_seconds() // 60))
+        day += datetime.timedelta(days=1)
+    return total
+
+
+def gap(schedule, log_text, now):
+    """→ (since, minutes) when no job started for at least watch.after_min working minutes, else None.
+    schedule.watch: false switches it off; schedule.watch: {from, to, days, after_min} changes the window."""
+    w = schedule.get("watch", {})
+    if w is False:
+        return None
+    w = dict(WATCH, **(w if isinstance(w, dict) else {}))
+    since = last_start(log_text, now)
+    if since is None:
+        return None
+    mins = silent_minutes(since, now, w)
+    return (since, mins) if mins >= int(w["after_min"]) else None
+
+
+def gap_text(since, mins, now):
+    return (f"⏸ FLOKTRON did not work from {since:%d.%m %H:%M} to {now:%d.%m %H:%M} — about {mins // 60} h {mins % 60} min "
+            "of working time (the computer was off, asleep or without power). It works again now; missed morning jobs "
+            "are caught up. Check: python3 scripts/run.py status")
+
+
 def main():
     import schedule as S
     log = ""
@@ -71,8 +119,11 @@ def main():
     if os.path.exists(p):
         with open(p, encoding="utf-8", errors="replace") as f:
             log = f.read()[-400000:]
-    m = missed(S.load(ROOT), log, datetime.datetime.now())
+    now = datetime.datetime.now()
+    m = missed(S.load(ROOT), log, now)
     print("catch-up: nothing" if not m else "\n".join(f"catch-up: {n} (planned {t})" for n, t in m))
+    g = gap(S.load(ROOT), log, now)
+    print("watch: " + (gap_text(g[0], g[1], now) if g else "no silent working time since the last run"))
 
 
 if __name__ == "__main__":

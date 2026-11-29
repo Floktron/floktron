@@ -30,6 +30,7 @@ import math
 import os
 import re
 import sys
+import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -371,7 +372,7 @@ def _write_json(path, d):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    durable.replace(tmp, path)
 
 
 def invites(log, w):

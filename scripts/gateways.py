@@ -60,6 +60,7 @@ import urllib.parse
 from email import policy
 from email.header import decode_header, make_header
 from email.utils import getaddresses, parsedate_to_datetime
+import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -876,7 +877,7 @@ def run(cfg, a):
     tmp = state_path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(st, f)
-    os.replace(tmp, state_path)
+    durable.replace(tmp, state_path)
     print(f"gateways {VERSION}: rows {len(rows)}, tasks {len(tasks)}, files {len(files)}" + (f"; ⚠ {err}" if err else "")
           + (f"; ⚠ {'; '.join(errs)}" if errs else ""))
     return dict(rows=len(rows), tasks=len(tasks), files=len(files), err=err)

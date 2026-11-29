@@ -15,7 +15,7 @@
  "prompts/35_reasons_without_news.md": "ab2c57a45132c7b709679ee6ae53de00389bd4a0755f5a0985836a163ce02e01",
  "prompts/40_content_plan.md": "86bd2a80d8606faec09a1c64d8f8c3fe58d19209a19fa2a7b80e2d4d6a50bb81",
  "prompts/41_published_check.md": "7b79e67aa09b208892f65389ec02a4dce14ad442e945485bdf1c608597dbb0b9",
- "prompts/50_invoices.md": "ee2f5428e5ce782b346b37935a3979bf92d6e18d9b5472360dc163efc279ba29",
+ "prompts/50_invoices.md": "8fae0d18b4cf2b7400a74077f0cb9ec4dc7ec29cc91b82d92c998c8192e784bb",
  "prompts/51_snapshot.md": "48ee65bbe8a4852422022820cc845b3902cbfe5ebce13654f216290f5bf77ee7",
  "prompts/52_documents.md": "20ab8bb6e5c10a75055b97b60984fb60a76a56971879cffb2d9ef4fcdf72ad82",
  "prompts/53_followups.md": "ad2f31ca14bbe5fb826e8862b607666914b956ee5c3f4b3a80fde61fd9a9762f",
@@ -23,6 +23,6 @@
  "prompts/55_prospects.md": "b25ea1a3bb15563a9c36b5fc03fc3fe57b36433c6466fc3fd3beb66275d9a5b0",
  "prompts/56_gateways.md": "f7a53f94008354208b935a91153a58e29b5d8c49ca83eace9e0428d19ab6f242",
  "prompts/57_move.md": "db7a9fb55279dc7826b8ac67f8f88342222702e69a1b56f93758c190fe0dc938",
- "prompts/58_update.md": "ebc31336b4a44529d19fe17f3d9c620f84b5d4ee2563b6e21bb6aa529e888e94",
+ "prompts/58_update.md": "200062555c8689a125f5f49cd22486a4978b8e9d85d348a04730b1025bc013eb",
  "prompts/README.md": "fa69006972fb18d0f468f9773304ba6ed2c27f783b572adb6a579e483877cd7c"
 }

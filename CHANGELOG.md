@@ -4,6 +4,26 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.53.0 — 29.11.2026 · reliability and a swapped bank account
+A second outside review looked at the whole system: one computer, files, updates, the move archive. Five points were
+real; they are fixed here. [CODE_REVIEW](docs/CODE_REVIEW.md).
+- **A known supplier with a NEW bank account** ([INVOICES](docs/INVOICES.md)) — the classic swapped invoice. The
+  assistant copies the account from the document (`iban`); FLOKTRON compares it with the accounts this supplier was
+  paid to before. A new one → the task to pay starts with «⚠ STOP — check the account first», and one more task asks to
+  confirm it by a phone number you already have. Never accepted by itself: `invoices.py --iban-ok <reg. no.> <IBAN>`.
+  An account that fails the IBAN check digits is flagged too.
+- **A power cut never leaves an empty file** — every state file is flushed to the disk before it is swapped in
+  (`scripts/durable.py`; a test makes sure no script swaps a file without it).
+- **«FLOKTRON did not work»** — one message to the manager when it works again after silent working time
+  (`schedule.watch`, default Mon–Fri 07:00–19:00, after 90 minutes; [INSTALL](docs/INSTALL.md)).
+- **A checked update** — `update_check.py --verify` after `git pull`: this folder must be the release commit and GitHub
+  must have verified its signature. Packages from `requirements-lock.txt` with `--require-hashes` (SHA-256 of every file).
+- **The move archive** — the password goes through scrypt with a random salt before it locks the zip; the zip format's own
+  key step (PBKDF2-SHA1, 1000 rounds) was weak against guessing. Older archives still open ([MOVE](docs/MOVE.md)).
+- **Advice for a stricter setup:** a separate user account for FLOKTRON; cameras in their own network ([SECURITY_CHECKUP](docs/SECURITY_CHECKUP.md)).
+- **Quantum computers — a plan, not a promise:** what is already strong (files, archives, hash log) and what follows the
+  new standards when the tools are ready (private conversations, release signature) — [ROADMAP](docs/ROADMAP.md).
+- New automatic tests: invoices (3), durable files (2), the watch (1), a checked update (2), the archive key (1) — TEST · FICTIONAL.
 ## 0.52.1 — 29.11.2026 · partners and the outside door: tighter after an outside review of 0.52.0
 An outside review of 0.52.0 named what to check in the partners and the outside door. We checked it in the code: no
 way was found to read another company's data or to open the pages without a key, and the investor link and the
