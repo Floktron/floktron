@@ -318,7 +318,7 @@ def facts(cfg, source=None, today=None):
 
 # ---------------------------------------------------------------- network: only HTTPS, never to inner addresses
 def _target(cfg, url):
-    """→ (scheme, ip, port, host, base path) or None. The address is resolved ONCE here and the connection goes to that
+    """→ (scheme, ip, port, host) or None. The address is resolved ONCE here and the connection goes to that
     very address (no second lookup between the check and the call). Only HTTPS to global addresses; plain HTTP only to
     this computer when partners.allow_local is on (tests)."""
     u = urllib.parse.urlsplit(str(url or ""))
@@ -338,7 +338,9 @@ def _target(cfg, url):
     ips = [ipaddress.ip_address(i[4][0].split("%")[0]) for i in infos]
     if not ips or not (local or all(x.is_global for x in ips)):
         return None
-    return u.scheme, str(ips[0]), port, u.hostname, u.path.rstrip("/")
+    if u.path.strip("/") or u.query:
+        return None                                       # the partner's address is a host only (channels.web.public_url)
+    return u.scheme, str(ips[0]), port, u.hostname
 
 
 def url_ok(cfg, url):
@@ -360,9 +362,10 @@ def _call(cfg, method, url, path, token="", body=None):
     """url = the partner's base address, path = one of our fixed paths. → (status, dict).
     TLS checked by the system (certificate and name); no redirects; at most MAX_BODY bytes."""
     t = _target(cfg, url)
-    if not t or path not in ("/p/accept", "/p/card", "/p/bye"):
+    paths = {"/p/accept": "/p/accept", "/p/card": "/p/card", "/p/bye": "/p/bye"}
+    if not t or path not in paths:
         return 0, {}
-    scheme, ip, port, host, base = t
+    scheme, ip, port, host = t
     h = dict(UA, Accept="application/json", Host=host if port in (80, 443) else f"{host}:{port}")
     if token:
         h["Authorization"] = "Bearer " + token
@@ -372,7 +375,7 @@ def _call(cfg, method, url, path, token="", body=None):
         h["Content-Type"] = "application/json"
     cn = _Pinned(ip, port, host, 20) if scheme == "https" else http.client.HTTPConnection(ip, port, timeout=20)
     try:
-        cn.request(method, base + path, body=data, headers=h)
+        cn.request(method, paths[path], body=data, headers=h)
         r = cn.getresponse()
         raw, st = r.read(MAX_BODY + 1), r.status
     except (OSError, ValueError, http.client.HTTPException):

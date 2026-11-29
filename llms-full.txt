@@ -2955,7 +2955,7 @@ partners:
 ```
 
 Linking needs `channels.web.public_url`, the same HTTPS address as the task page ([CHANNELS](CHANNELS.md)). The
-partner's FLOKTRON reaches ours at that address.
+partner's FLOKTRON reaches ours at that address, which must be a host name only, with no path after it.
 
 Next steps:
 1. Read our facts once: `python3 scripts/partners.py facts`. Once a day is enough.

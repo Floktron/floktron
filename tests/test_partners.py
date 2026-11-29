@@ -184,6 +184,7 @@ def test_url_rules(tmp_path):
         assert not PT.url_ok(c, u), u
     c["partners"]["allow_local"] = True
     assert PT.url_ok(c, "http://127.0.0.1:9") and not PT.url_ok(c, "http://example.com")
+    assert not PT.url_ok(c, "http://127.0.0.1:9/other/path") and not PT.url_ok(c, "http://127.0.0.1:9/?x=1")
 
 
 # ------------------------------------------------------------------ C) a link for an investor
