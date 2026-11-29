@@ -26,3 +26,18 @@
 Blockchain adds value only when several parties who do not trust each other (client, general contractor, subcontractors, bank) must share one record — e.g. milestone acceptance that triggers payment.
 Keep as option **F7**: anchor the daily hash to a public chain on client request. Nothing to build now.
 An AI assistant is not a smart contract: it advises and reminds, it is not deterministic. Money and acceptance stay with fixed rules + human confirmation.
+
+## Quantum computers — plan 29.11.2026 (scenario, not a promise)
+Quantum computers are growing. A large one could one day break today's public-key cryptography; it does not weaken
+the symmetric part much. So FLOKTRON keeps watch on what it uses and changes when the standards and the tools are ready.
+
+| Part | Today | With a large quantum computer | Plan |
+|---|---|---|---|
+| Files, archives, hash log | AES-256, SHA-256, scrypt (move archive since 0.53) | stays strong (symmetric; the security margin halves, still enough) | nothing to change |
+| HTTPS, e-mail, Telegram | the protocols of Python, the operating system, the browser and the services | the key exchange is what an attacker could record now and open later | follows the updates of those tools; keep them updated (docs/UPDATES.md) |
+| Private conversations (docs/TEAM_CHAT.md) | ECDH P-256 in the browser | the same "record now, open later" point | add a hybrid key exchange (today's key + ML-KEM, NIST FIPS 203) when browsers offer ML-KEM in their built-in cryptography |
+| Phone sign-in (passkey), web push | ECDSA P-256 | signatures could be forged later; past data is not opened | follow the platform (Apple, Google, the browsers) |
+| Release signature | GitHub's verification (0.53) | — | the company's own offline key is planned; choose a post-quantum or hybrid signature (ML-DSA, NIST FIPS 204) when the tools are ready |
+
+The cryptography FLOKTRON writes out itself is listed in one place (SECURITY.md), so that a switch touches known
+files only. Nothing here is built yet.

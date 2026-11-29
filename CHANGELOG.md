@@ -21,6 +21,8 @@ real; they are fixed here. [CODE_REVIEW](docs/CODE_REVIEW.md).
 - **The move archive** — the password goes through scrypt with a random salt before it locks the zip; the zip format's own
   key step (PBKDF2-SHA1, 1000 rounds) was weak against guessing. Older archives still open ([MOVE](docs/MOVE.md)).
 - **Advice for a stricter setup:** a separate user account for FLOKTRON; cameras in their own network ([SECURITY_CHECKUP](docs/SECURITY_CHECKUP.md)).
+- **Quantum computers — a plan, not a promise:** what is already strong (files, archives, hash log) and what follows the
+  new standards when the tools are ready (private conversations, release signature) — [ROADMAP](docs/ROADMAP.md).
 - New automatic tests: invoices (3), durable files (2), the watch (1), a checked update (2), the archive key (1) — TEST · FICTIONAL.
 ## 0.52.1 — 29.11.2026 · partners and the outside door: tighter after an outside review of 0.52.0
 An outside review of 0.52.0 named what to check in the partners and the outside door. We checked it in the code: no
