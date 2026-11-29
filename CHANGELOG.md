@@ -25,6 +25,8 @@ It worked in the operating company first. [SITES](docs/SITES.md), [TEAM_CHAT](do
   for Face ID / fingerprint / code now leads to the sign-in screen instead of a bare «locked»; files and the page's
   own requests still get 403.
 - 13 new automatic tests on a fictional company (`tests/test_sites.py`); 396 in all.
+- `docs/FLOKTRON_overview.pdf` = overview 1.38 (25 pages): page 22 «Channels» — a twelfth card «Sites»; the open
+  version and tests are 0.49.0, 396.
 ## 0.48.1 — 29.11.2026 · team chat: a private conversation hides in the background and is honest about screenshots
 A small step after our own check of what a web page can and cannot promise. No web page — on any phone — can forbid
 a screenshot, so we do not pretend to. Instead a private conversation does two honest things. [TEAM_CHAT](docs/TEAM_CHAT.md).
