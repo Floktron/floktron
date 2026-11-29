@@ -37,6 +37,8 @@ operating company first; here it is in the open version. [TEAM_CHAT](docs/TEAM_C
 - Texts in EN / LV / RU. 11 new tests (fictional company); 383 tests. Checked in a browser: recording and playing a
   voice message (a work and a private conversation), a question and «Solved», the settings page, the notification.
 - Run numbers recounted: 983 runs 08.11–29.11.2026, 28 failed (2.8 %).
+- `docs/FLOKTRON_overview.pdf` = overview 1.37 (25 pages): page 22 «Channels» — the card «Team chat» names voice
+  messages, «needs an answer» and notifications; open version/tests 0.48.0, 383.
 
 ## 0.47.0 — 29.11.2026 · work time that survives a sleeping computer and a lost connection
 An outside review of work time and site cameras was checked against the code line by line. Two of its remarks were
