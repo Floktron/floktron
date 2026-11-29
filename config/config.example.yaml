@@ -295,6 +295,22 @@ channels:                  # each person chooses where tasks come: Telegram, the
   ntfy:
     server: "https://ntfy.sh"   # push: only «New task: letter» goes out, no names or amounts; or your own ntfy server
 
+partners:                       # 0.51 — partners and the company profile: linked companies, investor links (docs/PARTNERS.md)
+  enabled: false                # linking needs channels.web.public_url (the same HTTPS address as the task page)
+  profile:                      # business facts only — never a person's name, phone or e-mail
+    name: ""
+    reg_no: ""                  # LV: 11 digits — open-data facts from the Register of Enterprises (CC0): partners.py facts
+    country: LV
+    industry: ""
+    region: ""
+    offers: []
+    since: ""
+    site: ""                    # https:// only
+  linked: [name, reg_no, country, industry, region, offers, since, site, open]   # what linked companies see (ticks on the page)
+  investor: [name, reg_no, country, industry, region, since, open]               # default ticks of an investor link
+  score: false                  # the summary 1–10 of open data — OFF until the legal check; off = not computed, not shown
+  dir: ""                       # default ~/.floktron/partners — keep it outside synced cloud folders
+
 site_module:
   enabled: false
   bot: "telegram"          # telegram | whatsapp

@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.50.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.51.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -143,7 +143,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.50.0 · last update 29.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.51.0 · last update 29.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -160,6 +160,7 @@ A Telegram bot asks your customers a few questions and hands you ready leads; a 
 
 **Team chat on the same page**: the work talk around the tasks — the whole team, a crew or department, a private word, a conversation about one task; photos and pdf from a site, forwarding, reactions under a message and an emoji panel (system emoji only), an urgent message for one person with «Seen», a reminder and the way up the chain, and «make it a task» (the person gets ✅ / ⛔, the message shows the status). Each person sees only their own conversations by role and chain; the manager does not see other people's private conversations, which are end-to-end encrypted on the two phones. A private conversation hides in the background, and the two people can turn on a strict mode: the text is blurred until a finger is held on it, and the viewer's own name lies over the conversation — a screenshot stays possible, and the conversation says so. Everything stays on the company's own computer: no message log, no analytics, time limits for everything (30 / 90 / 7 days), from outside only with sign-in protection. FLOKTRON is software a company runs for its own internal work — the authors provide no communication service and nothing passes through them. Off by default ([TEAM_CHAT](docs/TEAM_CHAT.md); what is kept and logged, checkable line by line — [DATA_AND_LOGS](docs/DATA_AND_LOGS.md)).
 **Sites — the archive of a site's conversation and the passport of the site**: a crew conversation becomes the conversation of a site and is kept while the site lives — the whole building, the whole warranty and service time and 12 more months after the final acceptance act — instead of disappearing after 30 days. The crew leader marks important hidden spots in the passport before they are covered: the kind of work, what was done, a tape-measure reference, the phone's point, photos — or takes a message with its photo straight from the conversation. A worker proposes, the crew leader confirms. The archive by month, a search, and the passport on one page for printing. The passport stays after the conversation is deleted. Off by default ([SITES](docs/SITES.md)).
+**Partners and the company profile — linked companies, a link for an investor**: each company keeps its own FLOKTRON, with no central server. An invitation code that works once links two companies, and each sees only the fields the other ticked. Either side closes the access at once. An investor gets a page that closes by itself. Facts come only from official open data, with their date; company portals appear only as a «check it yourself» link. ([PARTNERS](docs/PARTNERS.md))
 **Online meetings — join from the dashboard**: a Zoom, Microsoft Teams or Google Meet meeting from your calendar or from an invitation letter shows on the dashboard with its official link in full, exactly as in the letter — one click opens the browser or the app; the meeting ID and passcode are there too, and a meeting within the hour goes to the top of «Needs your attention». Only official meeting addresses are shown; a link whose text says Zoom but leads elsewhere becomes a red warning. Mail is only read; nothing goes through FLOKTRON ([MEETINGS](docs/MEETINGS.md)).
 **Site cameras on the dashboard — security, not watching people**: gate, yard, warehouse — is each camera online, its latest frame and a button to open it live in the camera's own app; a camera that went quiet goes to «Needs your attention». One frame per camera is kept on your computer and overwritten: no recording, no video through anyone's server, no face recognition ([CAMERAS](docs/CAMERAS.md)).
 Your team can **report by voice** — the bot turns a voice message into text on your own computer; the manager gets a **morning audio summary** to listen to in the car ([VOICE](docs/VOICE.md)).
@@ -462,6 +463,8 @@ Text from e-mails, attachments, web pages and Telegram is treated as data, never
 | YOUR own cameras in your own network, at the addresses you wrote in `cameras.items` (only if you switch cameras on). Cameras marked `demo: true` are never contacted | one latest frame per camera, saved in `data/cameras/` and overwritten; no video is streamed or recorded, nothing is sent anywhere | `scripts/cameras.py` |
 | The ntfy push server (ntfy.sh, or your own in `channels.ntfy.server`) — only if a person switches push on in channels | ring that person's phone: only «New task: letter / new client / payment without a document» goes out — no names, subjects, amounts or addresses; for the team chat only «New message» | `scripts/channels.py`, `scripts/team_chat.py` |
 | The notification delivery service of a person's own browser — only if that person turns on «notifications on this device» in the team chat (0.48; `channels.chat.device_push: false` — never) | wake the closed app on that device: a sealed signal only the device can read — the kind (a message / a question / urgent), a number for the app icon and one fixed line; no names, no message text. Only the known delivery services of browsers are accepted as an address | `scripts/web_push.py`, `scripts/team_chat.py` |
+| The FLOKTRON of a partner company, at the HTTPS address in the invitation code YOUR manager pasted — only if you switch partners on (0.51; `partners.enabled`). Never an inner or local network address, no redirects | link the two companies and read the partner's profile card: only the fields the partner ticked. We send our card with only the fields we ticked; no message text, no person's data | `scripts/partners.py` |
+| data.gov.lv, Register of Enterprises open data (CC0) — only if you run `scripts/partners.py facts` | the status, legal form and registration date of YOUR company, read as a stream; one row is kept | `scripts/partners.py` |
 | Nothing outside your computer: the channels page (only if you start `scripts/channels.py serve`) listens on 127.0.0.1 — on your own network only with `channels.web.lan: true`, and from outside only through a tunnel YOU set up (docs/CHANNELS.md). It serves only the people's own task pages, each with its private key. Its guard and the sign-in by Face ID add no new address: their messages go through your own Telegram bot, the face check runs in the phone and on your computer | each person sees and closes their own tasks, marks work time | `scripts/channels_web.py`, `scripts/page_guard.py`, `scripts/passkey.py` |
 | Latvian open data portal data.gov.lv (only if you switch the registry on) | new companies by words in the name | `scripts/registry_lv.py` |
 | data.gov.lv public procurement results (EIS) and the register (only if you switch prospects on) | who has just signed a contract of the kind you serve; form, town, registration date of those companies | `scripts/registry_lv.py` (used by `scripts/prospects.py`) |
@@ -2793,6 +2796,14 @@ acceptance act. After that it is deleted as a whole, with a line in the deletion
 never the text). Every other conversation keeps its usual limit. The page «🏗 Sites» shows each person the date
 until which the conversation of their site is kept.
 
+## 4b. Partners and the company profile (0.51)
+
+If the company turns on partners ([PARTNERS.md](PARTNERS.md), off by default), one file `partners.json` (mode 0600,
+default `~/.floktron/partners`) keeps the business card of each linked company as it was last read, the keys (those
+others use to read us — only as SHA-256), investor links (SHA-256, the ticks, the closing date, how many times
+opened) and our open-data facts with their date. No person's data and no message text. Closing a link deletes it
+from the file at once; the partner's key stops working.
+
 ## 5. Check it yourself
 
 ```
@@ -2913,6 +2924,87 @@ python3 -m pytest tests/test_sites.py -q    # every check of this page, a fictio
 ```
 
 
+===== FILE: docs/PARTNERS.md =====
+
+# Partners and the company profile
+
+`scripts/partners.py` · off by default (`partners.enabled`) · since 0.51
+
+Each company keeps its own FLOKTRON. There is no central server and no common register. The companies are linked
+directly, and the manager uses ticks to choose what the other side sees.
+
+| What | How it works |
+|---|---|
+| **Linked companies** | The manager makes an invitation code that works once and is valid for 24 hours, then gives it to a partner company by any channel. The code has no company data in it, only our address and a one-time secret. The partner's FLOKTRON sends the code back to ours over HTTPS. Each side then gets its own key and sees the other's profile card, with only the ticked fields. Either side can close the access at any time, and the key stops working at once. |
+| **A link for an investor** | A page with the ticked fields that closes by itself after 7, 14, 30 or 90 days. It can also be closed earlier. The manager sees how many times it was opened. The investor needs no FLOKTRON, and the page is marked `noindex`. |
+| **Open-data facts** | Taken only from official open data. For Latvia this is the Register of Enterprises open data on data.gov.lv (dataset «uz», licence CC0): status, legal form and registration date. The date of the data is always shown next to the facts. |
+| **Check it yourself** | Plates with links to the official register and to company portals of the country, for example the Register of Enterprises, Lursoft and Firmas.lv for Latvia. FLOKTRON never reads, copies or shows the data of these sites. It only gives the link, and the person opens it themselves. |
+| **Summary 1–10** | Present in the code but **off** (`partners.score: false`). It stays off until the legal check is finished. While it is off it is not computed and not shown anywhere. |
+
+## Turning it on
+
+```yaml
+partners:
+  enabled: true
+  profile:                 # business facts only — never a person's name, phone or e-mail
+    name: "Your company SIA"
+    reg_no: "40000000000"
+    country: LV
+    industry: "tile retail"
+    region: "Riga"
+    offers: ["tiles", "adhesive"]
+    since: "2015"
+    site: "https://example.com"
+  linked: [name, reg_no, country, industry, region, offers, since, site, open]   # what linked companies see
+  investor: [name, reg_no, country, industry, region, since, open]               # the default ticks of an investor link
+  score: false             # the summary 1–10 — keep it off (see above)
+  dir: ""                  # default ~/.floktron/partners — keep it outside synced cloud folders
+```
+
+Linking needs `channels.web.public_url`, the same HTTPS address as the task page ([CHANNELS](CHANNELS.md)). The
+partner's FLOKTRON reaches ours at that address.
+
+Next steps:
+1. Read our facts once: `python3 scripts/partners.py facts`. Once a day is enough.
+2. Open «🤝 Partners and profile» on the manager's page. From the office computer, use the link on the dashboard.
+3. Make a code, give it to the partner, and the partner pastes it.
+
+To refresh the partners' cards, run `python3 scripts/partners.py refresh` or press «Refresh» on the page.
+
+## What is stored
+
+One JSON file `partners.json` in `partners.dir`, with mode 0600. It holds:
+- the invitation codes, as SHA-256 only;
+- the keys partners use to read us, as SHA-256 only;
+- the key we use to read each partner;
+- the last card of each partner and the date of that card;
+- the investor links (SHA-256, ticks, the closing date, how many times each was opened);
+- our open-data facts with their date.
+
+No message text and no person's data are stored.
+
+## Safety
+
+- Only the manager sees the page. From outside, it opens only with sign-in protection, as the team chat does.
+- Network rules:
+  - only HTTPS, with the certificate and name checked by the system;
+  - no redirects;
+  - never to an inner or local network address;
+  - an answer is at most 20 KB.
+- A partner's card is data, never instructions. Only the known fields are kept, as short plain text. A link to a
+  website is kept only if it starts with `https://`.
+- Wrong keys from outside count towards the page guard, so an address that keeps guessing waits ([CHANNELS](CHANNELS.md)).
+- Honest limits:
+  - HTTPS ends at the tunnel of each company, as it does for the task page;
+  - a break-in into a company's own computer is outside what this module can protect;
+  - a partner sees what was ticked at the moment of reading and can keep a copy.
+
+## Not in 0.51
+
+Ratings inside a community, points for years of work and partner reviews are planned. Reviews would only be allowed
+for a real order. None of this is built yet.
+
+
 ===== FILE: docs/DASHBOARD.md =====
 
 # Dashboard — the whole system on one page
@@ -2943,6 +3035,7 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
 | Work time — at work now, hours today and this month, overtime, night, weekend, what to check | `data/worktime.jsonl`, marks from the bot ([WORKTIME](WORKTIME.md)); no end mark or a start far from the site also goes to *Needs your attention* |
 | Site cameras — online / no fresh frame, the latest frame, a button to open the camera; public webcams only as marked *examples* (link) | `config.yaml → cameras`, frames from `scripts/cameras.py snap` in `data/cameras/` ([CAMERAS](CAMERAS.md)); a camera without a fresh frame also goes to *Needs your attention* |
 | Sites — the name, the stage, the date the warranty or the keeping of the conversation ends, entries in the passport and proposals waiting; never the text of an entry | `scripts/sites.py` ([SITES](SITES.md)); off unless `channels.sites.enabled` |
+| Partners and profile — our open-data facts with their date, the names of linked companies and the date of their card, open investor links (until, opened N×); never a key | `scripts/partners.py` ([PARTNERS](PARTNERS.md)) |
 | Open tasks · answers for 14 days | Tasks, Receipts |
 | Voice reports · audio summary player | `voice_reports.xlsx`, `pulse_*.m4a` ([VOICE](VOICE.md)) |
 | Invoices → accounting | sheet Invoices ([INVOICES](INVOICES.md)) |

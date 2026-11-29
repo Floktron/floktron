@@ -96,6 +96,14 @@ acceptance act. After that it is deleted as a whole, with a line in the deletion
 never the text). Every other conversation keeps its usual limit. The page «🏗 Sites» shows each person the date
 until which the conversation of their site is kept.
 
+## 4b. Partners and the company profile (0.51)
+
+If the company turns on partners ([PARTNERS.md](PARTNERS.md), off by default), one file `partners.json` (mode 0600,
+default `~/.floktron/partners`) keeps the business card of each linked company as it was last read, the keys (those
+others use to read us — only as SHA-256), investor links (SHA-256, the ticks, the closing date, how many times
+opened) and our open-data facts with their date. No person's data and no message text. Closing a link deletes it
+from the file at once; the partner's key stops working.
+
 ## 5. Check it yourself
 
 ```

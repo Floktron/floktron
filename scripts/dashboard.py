@@ -364,6 +364,13 @@ def collect(cfg, data=DATA, now=None):
         D["sites"] = sites.dash(cfg)
     except Exception:  # noqa: BLE001 — the dashboard never falls because of the sites
         D["sites"] = None
+    # 0.51 — partners and the company profile (scripts/partners.py): names of linked companies and counters, never keys
+    D["partners"] = None
+    try:
+        import partners
+        D["partners"] = partners.dash(cfg)
+    except Exception:  # noqa: BLE001 — the dashboard never falls because of the partners
+        D["partners"] = None
     if D["sites"] and D["sites"]["wait"]:
         D["attention"].append(dict(cat="sites", lvl="wait", text=f'{D["sites"]["L"]["title"]}: {D["sites"]["L"]["wait"]} — {D["sites"]["wait"]}', act=""))
     # site cameras (config cameras:, frames from scripts/cameras.py snap — docs/CAMERAS.md)
@@ -550,6 +557,22 @@ def render(D, colors=None):
                               f'<span class="act"><b>{x["n"]}</b> {esc(SL["entries"])}' + (f' · {x["wait"]} {esc(SL["wait"])}' if x["wait"] else "") + '</span>')
                            for x in sd["rows"][:12]], "—")
                       + f'<p class="sub"><a href="http://localhost:{sd["port"]}/m/local?p=sites">{esc(SL["open"])}</a></p>')
+    pd, partners_html = D.get("partners"), ""
+    if pd:                                               # 0.51: partners — linked companies, investor links, our open-data facts
+        PL, PT_ = pd["L"], pd["T"]
+        own = pd["own"]
+        ownl = (f'{esc(PT_["st"].get(own.get("status", ""), "—"))}' + (f' · {esc(PT_["reg"])} {esc(own["registered"])}' if own.get("registered") else "")
+                + f' · {esc(PT_["asof"].format(d=own.get("date", "—")))}') if own else esc(PT_["open_none"])
+        bar = ""
+        if pd["score"] is not None:
+            bar = ('<span class="act" title="' + esc(PT_["score_note"]) + '">' + "".join("■" if i < pd["score"] else "□" for i in range(10)) + f' {pd["score"]}/10</span>')
+        rows = [li("ok" if own.get("status") == "active" else "wait", esc(pd["name"] or "—") + f' · {esc(PT_["mine"])}', ownl, bar)]
+        rows += [li("idle" if x["gone"] else "wait" if x["status"] == "terminated" else "ok", esc(x["name"]), esc(" · ".join(v for v in (x["industry"], PT_["gone"] if x["gone"] else PT_["seen"].format(d=x["seen"])) if v)),
+                    f'<span class="act">{esc(PT_["st"].get(x["status"], ""))}</span>' if x["status"] else "") for x in pd["rows"][:12]]
+        rows += [li("wait", "🔗 " + esc(v["label"]), esc(PT_["until"].format(d=v["until"]) + " · " + PT_["opened"].format(n=v["opens"]))) for v in pd["views"][:6]]
+        partners_html = (lst(rows, "—") + f'<p class="sub">{esc(PL["linked"])}: {len([x for x in pd["rows"] if not x["gone"]])} · {esc(PL["links"])}: {len(pd["views"])}'
+                         + (f' · {esc(PL["codes"])}: {pd["codes"]}' if pd["codes"] else "")
+                         + f' · <a href="http://localhost:{pd["port"]}/m/local?p=partners">{esc(PL["open"])}</a></p>')
     cm = D.get("cameras")
     cams_html = ""
     if cm:
@@ -608,6 +631,7 @@ def render(D, colors=None):
 {f'<div class="card w12" id="chat"><h3>{esc(tch["L"]["title"])}</h3>{chat_html}</div>' if chat_html else ''}
 {f'<div class="card w12"><h3>⏱ {worktime.texts(D["lang"])["title"]}</h3>{work}</div>' if work else ''}
 {f'<div class="card w12" id="sites"><h3>🏗 {esc(sd["L"]["title"])}</h3>{sites_html}</div>' if sites_html else ''}
+{f'<div class="card w12" id="partners"><h3>🤝 {esc(pd["L"]["title"])}</h3>{partners_html}</div>' if partners_html else ''}
 <div class="card w12"><h3>🧭 {L['rays']}</h3><div class="rays">{rays}</div></div>
 <div class="card"><h3>✅ {L['tasks']}</h3>{lst([li('bad' if t['over'] else 'wait', esc(t['text']), esc(t['ray'] + ' · ' + t['st'] + (' · ' + L['due'] + ' ' + t['due'] if t['due'] else ''))) for t in D['tasks']], L['none_tasks'])}{f'<p class=sub>{L["hidden"].format(n=D["tasks_test"])}</p>' if D['tasks_test'] else ''}</div>
 <div class="card w12"><h3>🧾 {L['bills']}</h3>{bills}</div>

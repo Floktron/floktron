@@ -35,6 +35,7 @@ import channels as C  # noqa: E402
 import page_guard as PG  # noqa: E402
 import passkey as PK  # noqa: E402
 import sites as ST  # noqa: E402
+import partners as PT  # noqa: E402
 import team_chat as TC  # noqa: E402
 
 KEY_RX = re.compile(r"^[\w\-.]{1,60}$")
@@ -443,9 +444,9 @@ def card(cfg, it, chat=False):
 
 
 def extra_cards(cfg, u):
-    """0.49: the card of the sites at the top of the tasks page. A fault in it never hides the tasks."""
+    """0.49: the card of the sites at the top of the tasks page (0.51: and of the partners). A fault in it never hides the tasks."""
     out = ""
-    for mod in (ST,):
+    for mod in (ST, PT):
         try:
             out += mod.card(cfg, u)
         except Exception as e:  # noqa: BLE001
@@ -632,6 +633,8 @@ def make_handler(cfg):
                 return self._send(404, "not found", "text/plain")
             if path == "/a":
                 return self._a(method, t)
+            if path.startswith("/p/"):                    # 0.51: partner companies and investor links — each request carries its own key (scripts/partners.py)
+                return PT.public(self, cfg, method, path, shell)
             if not (path == "/m" or path.startswith("/m/")):
                 return self._send(404, "not found", "text/plain")
             if path == "/m/local":                        # 0.44: the manager's own page from this very computer, no link needed
@@ -639,7 +642,7 @@ def make_handler(cfg):
                 if method != "GET" or not boss or not TC.local(self):
                     return self._send(404, "not found", "text/plain")
                 to = "/m/chat" if boss["id"] in TC.people(cfg) else "/m"
-                to = {"tasks": "/m", "sites": "/m/site"}.get(self._q().get("p") or "", to)   # 0.49
+                to = {"tasks": "/m", "sites": "/m/site", "partners": "/m/partners"}.get(self._q().get("p") or "", to)   # 0.49
                 return self._send(200, f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={to}"><a href="{to}">FLOKTRON</a>',
                                   extra={"Set-Cookie": f"fk_k={boss['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict"})
             u = self._who()
@@ -681,6 +684,10 @@ def make_handler(cfg):
                 if not ST.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
                 return ST.handle(self, cfg, u, method, path, pk, shell, PG.tunnel(self))
+            if path == "/m/partners" or path.startswith("/m/partners/"):   # 0.51: partners and the company profile (scripts/partners.py)
+                if not PT.enabled(cfg):
+                    return self._send(404, "not found", "text/plain")
+                return PT.handle(self, cfg, u, method, path, pk, shell, PG.tunnel(self))
             if method == "GET" and path.startswith("/m/audio/"):
                 return self._audio(u, path[len("/m/audio/"):])
             if method == "GET" and path == "/m/manifest.webmanifest":
