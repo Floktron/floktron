@@ -44,6 +44,7 @@ There is no independent audit yet. Findings are welcome — see [Report a proble
 | A mistake goes out to people | Order of every new setup: `--dry` → `--test` own address → real; posts are never published automatically, a person copies them | `AGENTS.md` rule 8, `content_check.py` |
 | The agent reaches too far | Works only in the FLOKTRON folder and its storage folder; never whole-disk, browser or other accounts | `AGENTS.md` rule 2 |
 | Your own computer is weak (disk not encrypted, firewall off, sharing open, no backup) | A security checkup ends every setup: read-only, plain explanations, the person makes each change; repeat monthly | `scripts/security_check.py`, `docs/SECURITY_CHECKUP.md`, test |
+| Ransomware scrambles the computer and the synced folder | Backups are not rotated while the data looks damaged; longer history; a checked copy to a USB disk that is then ejected; every backup opens two archives; FLOKTRON is not an antivirus and cannot stop it — docs/RANSOMWARE.md | `scripts/backup_guard.py`, `tests/test_backup_guard.py` |
 
 ## Prompt injection — hidden instructions in mail, attachments, web pages and Telegram
 "Prompt injection" is text written to make an AI agent do something its owner did not ask for: "ignore your rules",

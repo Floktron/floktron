@@ -4,6 +4,22 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.54.0 — 29.11.2026 · backups that survive ransomware
+Your data stays on your computer, so the copies are yours as well. Ransomware damages everything the computer can write at
+that moment: the disk, the synced cloud folder, a plugged-in disk. This release makes the copies right and checks them,
+and keeps them from being replaced by damaged ones — [RANSOMWARE](docs/RANSOMWARE.md).
+- **Old copies are not removed when the data looks damaged** — before the weekly backup removes old archives, it checks
+  that tables and documents still open, JSON is JSON and text is text. Clearly more failing files than last time → nothing
+  old is removed, the new archive is named `…_suspect_…`, one message to the manager. Before 0.54 the last 4 were kept
+  without a check: four weeks of damaged data could replace every good copy.
+- **Longer history** — 4 weekly + the newest of each of the last 3 months + of the last quarter (`keep_monthly`,
+  `keep_quarterly`).
+- **A disk that is not always connected** — a USB disk named `FLOKTRON-BACKUP`: copied, compared, opened and checked,
+  ejected, «unplug it now»; a reminder when it was not seen for 7 days.
+- **Copies are opened** — every backup opens the new archive and the oldest one kept; a new archive that does not open
+  never pushes out an old one.
+- **Security checkup** (Mac): age of the last Time Machine copy, and a warning when its disk stays plugged in.
+- New automatic tests: backup guard (11), Time Machine advice (1) — TEST · FICTIONAL.
 ## 0.53.0 — 29.11.2026 · reliability and a swapped bank account
 A second outside review looked at the whole system: one computer, files, updates, the move archive. Five points were
 real; they are fixed here. [CODE_REVIEW](docs/CODE_REVIEW.md).

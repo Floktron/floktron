@@ -77,3 +77,18 @@ def test_report_is_saved_locally_only(tmp_path, monkeypatch, capsys):
     assert len(files) == 1 and files[0].startswith("security_check_")
     out = capsys.readouterr().out
     assert "changed nothing and sent nothing" in out
+
+
+def test_time_machine_as_a_ransomware_question():
+    """0.54: age of the last copy and a disk left plugged in (TEST · FICTIONAL tmutil output)."""
+    import datetime as dt
+    import security_check as SC
+    now = dt.datetime(2026, 11, 29, 21, 0)
+    dest = "====================================================\nName          : TEST-Backup\nKind          : Local\n"
+    old = "/Volumes/TEST-Backup/2026-11-10-193000.previous"
+    rows = SC.time_machine(dest, old, now)
+    assert rows[0][0] == SC.WARN and "19 days" in rows[0][1]
+    rows = SC.time_machine(dest + "Mount Point   : /Volumes/TEST-Backup\n", "/x/2026-11-28-193000.backup", now)
+    assert rows[0][0] == SC.OK and any("plugged in now" in r[1] for r in rows)
+    assert SC.time_machine("tmutil: No destinations configured.", "", now)[0][0] == SC.WARN
+    assert SC.time_machine("", "", now) == []
