@@ -95,7 +95,7 @@ TEXT = {
         team_dms="🔒 Private conversations in the team", team_dms_note="The content is encrypted on their phones — you only see that a conversation is going on.",
         last="last", n7="in 7 days", foot="Work conversations are kept on the company's computer and delete themselves after {k} days. Private ones are "
         "encrypted on the phones and deleted after {d} d. (you can change it). No amounts, bank details or passwords here.",
-        e2e_head="🔒 End-to-end encrypted — only the two of you can read it.", shot_note="📷 The phone does not prevent screenshots. Do not write passwords, amounts or bank details here.", cur_text="🔒 Private conversation hidden. Tap to open.", del_after="Deleted after", days="d.", tune="settings",
+        e2e_head="🔒 End-to-end encrypted — only the two of you can read it.", shot_note="📷 The phone does not prevent screenshots. Do not write passwords, amounts or bank details here.", cur_text="🔒 Private conversation hidden. Tap to open.", strict_note="🛡 Strict mode: the text is blurred — keep a finger (or the mouse button) on the conversation to read. Your own signature lies over it and stays on any screenshot.", strict_set="🛡 {n}: strict mode is {s}", strict_on="on", strict_off="off", del_after="Deleted after", days="d.", tune="settings",
         seen_by="Seen by:", clear="clear the conversation", back_chat="← Team chat", attach="Photo or file", ph="Message", cancel="Cancel",
         lock="🔐 From outside the team chat opens only with sign-in protection. Turn on «Sign-in protection» at the bottom of the tasks page "
         "(Face ID, fingerprint or the phone code) — and come back here.",
@@ -103,7 +103,7 @@ TEXT = {
         urg_off="urgent messages are turned off", urg_old="only a new message can be made urgent", urg_who="an urgent message cannot be sent to this person", urg_dup="already urgent", urg_limit="no more than {n} urgent messages a day", urg_none="no such urgent message", urg_wait="waiting", urg_seen="✓ seen {t}", urg_pinged="not seen · reminded", urg_up="not seen · passed to: {n}", urg_push="🔴 Urgent — open the team chat",
         urg_ping="🔴 Urgent: {n} has been waiting for you in the team chat since {t}. Open the conversation and press «Seen».", urg_raise="🔴 {w} has not seen an urgent message from {n} ({t}).", urg_raise_conv=" Conversation «{c}» in the team chat.", urg_raise_dm=" Contact them yourself.",
         urg_banner="🔴 Urgent from {n} · {t} — open", urgent="Urgent", you="You —",
-        js=dict(urg="🔴 Urgent → ", urg_btn="Seen", urg_arm=". Write and send.", urg_whom="Urgent — to whom", urg_ok="Urgent message sent 🔴", urg_fail="The message went out, but the «urgent» mark was not set", react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
+        js=dict(st_on="🛡 Strict mode — turn on (blur and signature)", st_off="🛡 Strict mode — turn off", urg="🔴 Urgent → ", urg_btn="Seen", urg_arm=". Write and send.", urg_whom="Urgent — to whom", urg_ok="Urgent message sent 🔴", urg_fail="The message went out, but the «urgent» mark was not set", react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
                 priv_enc="Privately (will be encrypted)", fwd_ok="Forwarded ✅", encing="Encrypting…", fail="It did not work", fwd_to="Forward to…",
                 assign_to="Give the task to", due_for="Due date for ", today="Today", tomorrow="Tomorrow", no_due="No due date", task_ok="Task sent ✅",
                 make_task="Make it a task", fwd="↪ forwarded: ", hidden=" (an unknown file is hidden)",
@@ -132,7 +132,7 @@ TEXT = {
         team_dms="🔒 Privātās sarunas komandā", team_dms_note="Saturs ir šifrēts viņu tālruņos — redzams tikai tas, ka saruna notiek.",
         last="pēdējā", n7="7 dienās", foot="Darba sarunas glabājas uzņēmuma datorā un pašas dzēšas pēc {k} dienām. Privātās ir šifrētas tālruņos "
         "un dzēšas pēc {d} d. (var mainīt). Summas, rekvizītus un paroles šeit nerakstām.",
-        e2e_head="🔒 Pilnīga šifrēšana — lasāt tikai jūs divi.", shot_note="📷 Tālrunis ekrānuzņēmumus neaizliedz. Paroles, summas un rekvizītus šeit nerakstiet.", cur_text="🔒 Privātā saruna ir paslēpta. Pieskarieties, lai atvērtu.", del_after="Dzēšas pēc", days="d.", tune="iestatīt",
+        e2e_head="🔒 Pilnīga šifrēšana — lasāt tikai jūs divi.", shot_note="📷 Tālrunis ekrānuzņēmumus neaizliedz. Paroles, summas un rekvizītus šeit nerakstiet.", cur_text="🔒 Privātā saruna ir paslēpta. Pieskarieties, lai atvērtu.", strict_note="🛡 Stingrais režīms: teksts ir izpludināts — turiet pirkstu (vai peles pogu) uz sarakstes, lai lasītu. Pāri ir jūsu paraksts, tas paliek jebkurā ekrānuzņēmumā.", strict_set="🛡 {n}: stingrais režīms ir {s}", strict_on="ieslēgts", strict_off="izslēgts", del_after="Dzēšas pēc", days="d.", tune="iestatīt",
         seen_by="Redz:", clear="notīrīt sarunu", back_chat="← Sarakste", attach="Foto vai fails", ph="Ziņa", cancel="Atcelt",
         lock="🔐 No ārpuses sarakste atveras tikai ar ieejas aizsardzību. Ieslēdziet «Ieejas aizsardzība» uzdevumu lapas apakšā "
         "(Face ID, pirksta nospiedums vai tālruņa kods) — un atgriezieties šeit.",
@@ -140,7 +140,7 @@ TEXT = {
         urg_off="steidzamās ziņas ir izslēgtas", urg_old="par steidzamu var padarīt tikai jaunu ziņu", urg_who="šim cilvēkam steidzamu ziņu nosūtīt nevar", urg_dup="jau steidzama", urg_limit="ne vairāk kā {n} steidzamas ziņas diennaktī", urg_none="tādas steidzamas ziņas nav", urg_wait="gaida", urg_seen="✓ redzēja {t}", urg_pinged="nav redzējis · atgādināts", urg_up="nav redzējis · nodots: {n}", urg_push="🔴 Steidzami — atveriet saraksti",
         urg_ping="🔴 Steidzami: {n} jūs gaida sarakstē kopš {t}. Atveriet sarunu un nospiediet «Redzēju».", urg_raise="🔴 {w} nav redzējis steidzamu ziņu no {n} ({t}).", urg_raise_conv=" Saruna «{c}» sarakstē.", urg_raise_dm=" Sazinieties ar viņu paši.",
         urg_banner="🔴 Steidzami no {n} · {t} — atvērt", urgent="Steidzami", you="Jūs —",
-        js=dict(urg="🔴 Steidzami → ", urg_btn="Redzēju", urg_arm=". Uzrakstiet un nosūtiet.", urg_whom="Steidzami — kam", urg_ok="Steidzamā ziņa nosūtīta 🔴", urg_fail="Ziņa aizgāja, bet atzīme «steidzami» netika uzlikta", react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
+        js=dict(st_on="🛡 Stingrais režīms — ieslēgt (izpludinājums un paraksts)", st_off="🛡 Stingrais režīms — izslēgt", urg="🔴 Steidzami → ", urg_btn="Redzēju", urg_arm=". Uzrakstiet un nosūtiet.", urg_whom="Steidzami — kam", urg_ok="Steidzamā ziņa nosūtīta 🔴", urg_fail="Ziņa aizgāja, bet atzīme «steidzami» netika uzlikta", react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
                 priv_enc="Privāti (tiks šifrēts)", fwd_ok="Pārsūtīts ✅", encing="Šifrēju…", fail="Neizdevās", fwd_to="Pārsūtīt uz…",
                 assign_to="Kam uzdot", due_for="Termiņš: ", today="Šodien", tomorrow="Rīt", no_due="Bez termiņa", task_ok="Uzdevums nosūtīts ✅",
                 make_task="Izveidot uzdevumu", fwd="↪ pārsūtīts: ", hidden=" (nezināms fails paslēpts)",
@@ -169,7 +169,7 @@ TEXT = {
         team_dms="🔒 Личные разговоры команды", team_dms_note="Содержание зашифровано на их телефонах — видно только, что разговор идёт.",
         last="последнее", n7="за 7 дн.", foot="Рабочие разговоры хранятся на компьютере компании и удаляются сами через {k} дней. Личные — "
         "зашифрованы на телефонах, удаляются через {d} дн. (можно поменять). Суммы, реквизиты и пароли сюда не пишем.",
-        e2e_head="🔒 Сквозное шифрование — читаете только вы двое.", shot_note="📷 Снимок экрана телефон не запрещает. Пароли, суммы и реквизиты сюда не пишите.", cur_text="🔒 Личный разговор скрыт. Нажмите, чтобы открыть.", del_after="Удаляются через", days="дн.", tune="настроить",
+        e2e_head="🔒 Сквозное шифрование — читаете только вы двое.", shot_note="📷 Снимок экрана телефон не запрещает. Пароли, суммы и реквизиты сюда не пишите.", cur_text="🔒 Личный разговор скрыт. Нажмите, чтобы открыть.", strict_note="🛡 Строгий режим: текст размыт — держите палец (или кнопку мыши) на переписке, чтобы читать. Поверх — ваша подпись: она останется на любом снимке.", strict_set="🛡 {n}: строгий режим {s}", strict_on="включён", strict_off="выключен", del_after="Удаляются через", days="дн.", tune="настроить",
         seen_by="Видят:", clear="очистить разговор", back_chat="← Переписка", attach="Фото или файл", ph="Сообщение", cancel="Отмена",
         lock="🔐 Переписка через интернет открывается только с защитой входа. Включите «Защита входа» внизу страницы дел "
         "(Face ID, отпечаток или код телефона) — и вернитесь сюда.",
@@ -177,7 +177,7 @@ TEXT = {
         urg_off="срочные сообщения выключены", urg_old="срочным можно сделать только новое сообщение", urg_who="этому человеку срочно написать нельзя", urg_dup="уже срочное", urg_limit="не больше {n} срочных в сутки", urg_none="нет такого срочного", urg_wait="ждёт", urg_seen="✓ видел {t}", urg_pinged="не увидел · напомнили", urg_up="не увидел · передано: {n}", urg_push="🔴 Срочно — откройте переписку",
         urg_ping="🔴 Срочно: {n} ждёт вас в переписке с {t}. Откройте разговор и нажмите «Видел».", urg_raise="🔴 {w} не увидел срочное сообщение от {n} ({t}).", urg_raise_conv=" Разговор «{c}» в переписке.", urg_raise_dm=" Свяжитесь с ним сами.",
         urg_banner="🔴 Срочно от {n} · {t} — открыть", urgent="Срочно", you="Вы —",
-        js=dict(urg="🔴 Срочно → ", urg_btn="Видел", urg_arm=". Напишите и отправьте.", urg_whom="Срочно — кому", urg_ok="Срочное отправлено 🔴", urg_fail="Сообщение ушло, но пометка «срочно» не поставилась", react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
+        js=dict(st_on="🛡 Строгий режим — включить (размытие и подпись)", st_off="🛡 Строгий режим — выключить", urg="🔴 Срочно → ", urg_btn="Видел", urg_arm=". Напишите и отправьте.", urg_whom="Срочно — кому", urg_ok="Срочное отправлено 🔴", urg_fail="Сообщение ушло, но пометка «срочно» не поставилась", react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
                 priv_enc="Лично (зашифруется)", fwd_ok="Переслано ✅", encing="Шифрую…", fail="Не получилось", fwd_to="Переслать в…",
                 assign_to="Кому поручить", due_for="Срок для ", today="Сегодня", tomorrow="Завтра", no_due="Без срока", task_ok="Дело отправлено ✅",
                 make_task="Сделать делом", fwd="↪ переслано: ", hidden=" (неизвестный файл скрыт)",
@@ -359,7 +359,7 @@ def _db(cfg):
     con.execute("PRAGMA secure_delete=ON")
     con.execute("PRAGMA foreign_keys=ON")
     con.executescript("""
-CREATE TABLE IF NOT EXISTS conv(id TEXT PRIMARY KEY, kind TEXT, title TEXT, team TEXT, a TEXT, b TEXT, task TEXT, created REAL, ttl INTEGER);
+CREATE TABLE IF NOT EXISTS conv(id TEXT PRIMARY KEY, kind TEXT, title TEXT, team TEXT, a TEXT, b TEXT, task TEXT, created REAL, ttl INTEGER, strict INTEGER);
 CREATE TABLE IF NOT EXISTS msg(id INTEGER PRIMARY KEY AUTOINCREMENT, conv TEXT REFERENCES conv(id) ON DELETE CASCADE,
                                uid TEXT, ts REAL, text TEXT, reply_to INTEGER, kind TEXT DEFAULT 'text', fwd TEXT);
 CREATE INDEX IF NOT EXISTS msg_conv ON msg(conv, id);
@@ -376,6 +376,11 @@ CREATE TABLE IF NOT EXISTS prefs(uid TEXT PRIMARY KEY, j TEXT);
 CREATE TABLE IF NOT EXISTS question(msg INTEGER PRIMARY KEY, by TEXT, who TEXT, ts REAL, next REAL, up TEXT, done REAL, done_by TEXT);
 CREATE TABLE IF NOT EXISTS push(ep TEXT PRIMARY KEY, uid TEXT, p TEXT, a TEXT, ts REAL);
 """)
+    if "strict" not in [r[1] for r in con.execute("PRAGMA table_info(conv)")]:      # a base made before 0.50.0
+        try:
+            con.execute("ALTER TABLE conv ADD COLUMN strict INTEGER")
+        except sqlite3.OperationalError:
+            pass
     if new:
         try:
             os.chmod(path, 0o600)
@@ -1094,6 +1099,23 @@ def set_ttl(cfg, pid, cid, days):
         finally:
             con.close()
     _sys(cfg, cid, pid, t["ttl_set"].format(n=_name(cfg, pid), d=days))
+    return ""
+
+
+def set_strict(cfg, pid, cid, on):
+    """Strict mode of a private conversation: either of the two turns it on or off; the conversation keeps a line
+    saying who did. Only a flag is stored — the blur and the signature are drawn on the device."""
+    t, cv = tx(cfg), conv(cfg, cid)
+    if not cv or cv["kind"] != "dm" or not can_see(cfg, pid, cv):
+        return t["no_access"]
+    on = 1 if on is True or on == 1 else 0
+    with _L:
+        con = _db(cfg)
+        try:
+            con.execute("UPDATE conv SET strict=? WHERE id=?", (on, cid))
+        finally:
+            con.close()
+    _sys(cfg, cid, pid, t["strict_set"].format(n=_name(cfg, pid), s=t["strict_on"] if on else t["strict_off"]))
     return ""
 
 
@@ -2077,6 +2099,25 @@ window.addEventListener('pageshow',function(){cu(document.hidden)});if(c)c.oncli
 CUR_CSS = """#cur{display:none}body.cur #ms,body.cur #bar,body.cur #md{display:none!important}body.cur #cur{display:flex;min-height:55vh;align-items:center;justify-content:center;text-align:center;color:var(--mut);font-weight:600}.shn{font-size:12px;color:var(--mut);margin:-4px 0 10px}
 """
 
+# Strict mode of a private conversation (off by default): the text is blurred and readable only while a finger or the
+# mouse button is held on it; the viewer's own name with date and time lies over the conversation (drawn on the
+# device, sent nowhere); on a computer the screenshot keys close the conversation with the curtain. It does NOT
+# prevent a screenshot — it makes one less useful and shows whose it is. Deliberately simple: sharp while held,
+# blurred when released — no guessing of a screenshot from how the finger moves, no viewing window, no timer.
+STRICT_JS = """if(DM&&ST){(function(){var b=document.body,m=document.getElementById('ms'),w=document.getElementById('wm'),t0=0;b.classList.add('st');
+function rd(v){if(v)t0=Date.now();b.classList.toggle('rd',!!v)}
+m.addEventListener('touchstart',function(){rd(1)},{passive:true});['touchend','touchcancel'].forEach(function(n){window.addEventListener(n,function(e){if(!e.touches||!e.touches.length)rd(0)},{passive:true})});
+m.addEventListener('mousedown',function(){rd(1)});window.addEventListener('mouseup',function(){rd(0)});window.addEventListener('blur',function(){rd(0)});
+m.addEventListener('contextmenu',function(e){e.preventDefault()});m.addEventListener('click',function(e){if(t0&&Date.now()-t0>350){e.stopPropagation();e.preventDefault()}},true);
+function p(n){return ('0'+n).slice(-2)}
+function wm(){var d=new Date(),t=WM+' · '+p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes());w.textContent='';for(var i=0;i<90;i++){var x=document.createElement('span');x.textContent=t;w.appendChild(x)}}
+wm();setInterval(wm,30000);
+function shot(e){if((e.key||'')==='PrintScreen'||e.keyCode===44||(e.metaKey&&e.shiftKey)){rd(0);b.classList.add('cur')}}
+window.addEventListener('keydown',shot,true);window.addEventListener('keyup',shot,true)})()}
+"""
+STRICT_CSS = """body.st #ms{filter:blur(7px);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:filter .12s}body.st.rd #ms{filter:none}#wm{display:none}body.st #wm{display:flex;flex-wrap:wrap;align-content:flex-start;gap:46px 34px;position:fixed;left:-25%;top:-25%;width:150%;height:150%;transform:rotate(-24deg);pointer-events:none;z-index:40;opacity:.16;color:var(--ink);font-size:13px;font-weight:600;overflow:hidden}body.cur #wm{display:none!important}
+"""
+
 JS_COMMON = """var U=%s,T=%s;function post(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':U},body:JSON.stringify(d)}).then(function(r){return r.json()})}
 function msg(t){var m=document.getElementById('msg');m.textContent=t;m.style.display='flex';clearTimeout(window._mt);window._mt=setTimeout(function(){m.style.display='none'},2500)}
 var _hid=0;document.addEventListener('visibilitychange',function(){if(document.hidden)_hid=Date.now();else if(_hid&&Date.now()-_hid>600000)location.reload()});"""
@@ -2265,12 +2306,12 @@ return fetch('/m/chat/up?id='+C,{method:'POST',headers:{'Content-Type':b.type||'
 .then(function(r){return r.json()}).then(function(r){if(r.ok){tx.value='';after(r,T.sent)}else msg(r.err)})}).catch(function(e){msg((e&&e.message)||T.offline)})};
 var cl=document.getElementById('clr');if(cl)cl.onclick=function(){if(!confirm(T.clear_q))return;post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})};
 var cf=document.getElementById('cfg');if(cf)cf.onclick=function(){function tt(n){return {label:T.del_in.replace('{n}',n),go:function(){post('/m/chat/ttl',{id:C,days:n}).then(function(r){if(r.ok){document.getElementById('ttl').textContent=n;load(false)}else msg(r.err)})}}}
-modal(T.dm_title,[tt(1),tt(7),tt(30),{label:T.clear_both,go:function(){if(confirm(T.clear_both_q))post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}}])};
+modal(T.dm_title,[tt(1),tt(7),tt(30),{label:ST?T.st_off:T.st_on,go:function(){post('/m/chat/strict',{id:C,on:!ST}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}},{label:T.clear_both,go:function(){if(confirm(T.clear_both_q))post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}}])};
 load(true);setInterval(function(){if(!document.hidden)load(false)},4000);"""
 
 
 def _page(cfg, shell, inner, nonce, js):
-    return shell(cfg, tx(cfg)["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}{CUR_CSS}</style>")
+    return shell(cfg, tx(cfg)["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}{CUR_CSS}{STRICT_CSS}</style>")
 
 
 def page_list(cfg, u, shell):
@@ -2335,7 +2376,7 @@ def page_conv(cfg, u, cv, shell):
     ug, vq = urgent_to(cfg, pid, cv), ask_to(cfg, pid, cv)
     if dm:
         head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b>. <span class="e2">{t["e2e_head"]}</span> {t["del_after"]} <b id="ttl">{dm_ttl(cfg, cv)}</b> {t["days"]} · '
-                f'<button id="cfg" class="lb">{t["tune"]}</button></div><div class="shn">{t["shot_note"]}</div><div id="cur">{t["cur_text"]}</div>')
+                f'<button id="cfg" class="lb">{t["tune"]}</button></div><div class="shn">{t["shot_note"]}</div>' + (f'<div class="shn" id="stn">{t["strict_note"]}</div>' if cv.get("strict") else "") + f'<div id="cur">{t["cur_text"]}</div><div id="wm"></div>')
     else:
         who = ", ".join(_name(cfg, i) for i in members(cfg, cv)[:12])
         head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b> · {role_label(cfg, people(cfg)[pid])}. {t["seen_by"]} {escape(who)}'
@@ -2351,7 +2392,7 @@ def page_conv(cfg, u, cv, shell):
              f'<textarea id="tx" rows="1" maxlength="{s["max_len"]}" placeholder="{escape(t["ph"], True)}"></textarea><button id="sd">➤</button></div></div>'
              f'<div id="md"><div class="mb"><div id="mdt" class="mh"></div><div id="mdb"></div><button id="mdx" class="mx">{t["cancel"]}</button></div></div>')
     js = ((JS_COMMON % (_js(u["key"]), _js(t["js"])))
-          + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)},VQ={_js(vq)},VMAX={VOICE_MB * 1048576};" + E2E_JS + CUR_JS + CONV_JS + BADGE_JS)
+          + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},ST={'true' if dm and cv.get("strict") else 'false'},WM={_js(first_name(u, pid))},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)},VQ={_js(vq)},VMAX={VOICE_MB * 1048576};" + E2E_JS + CUR_JS + STRICT_JS + CONV_JS + BADGE_JS)
     return _page(cfg, shell, inner, nonce, js), nonce
 
 
@@ -2523,6 +2564,9 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         return J(200 if not err else 400, {"ok": not err, "err": err})
     if path == "/m/chat/key":
         err = register_key(cfg, pid, str(d.get("dev") or ""), d.get("pub"), d.get("label"))
+        return J(200 if not err else 400, {"ok": not err, "err": err})
+    if path == "/m/chat/strict":
+        err = set_strict(cfg, pid, str(d.get("id") or ""), d.get("on"))
         return J(200 if not err else 400, {"ok": not err, "err": err})
     if path == "/m/chat/ttl":
         err = set_ttl(cfg, pid, str(d.get("id") or ""), d.get("days"))

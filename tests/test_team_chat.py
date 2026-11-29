@@ -1010,3 +1010,42 @@ def test_private_conversation_has_the_curtain_and_the_honest_screenshot_line(cfg
             assert TC.TEXT[lang]["shot_note"] and TC.TEXT[lang]["cur_text"]
     finally:
         srv.shutdown()
+
+
+def test_strict_mode_of_a_private_conversation(cfg, monkeypatch):
+    """0.50.0: strict mode — off by default, either of the two turns it on; the text is blurred until a finger or
+    the mouse button is held, the viewer's own name lies over the conversation, the screenshot keys close it with
+    the curtain. Nobody else can switch it, a work conversation has none, and nothing of it goes to the server."""
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        dm = TC.open_dm(cfg, "w1", "lead1")
+        did = dm["id"] if isinstance(dm, dict) else dm
+        t = TC.tx(cfg)
+        page = req("GET", "/m/chat/c?id=" + did, who="w1")[1].decode()
+        assert "ST=false" in page and 'id="stn"' not in page and "/m/chat/strict" in page      # off by default
+        others = [i for i in C.people(cfg) if i not in ("w1", "lead1")]
+        assert others
+        for other in others:
+            assert TC.set_strict(cfg, other, did, True) == t["no_access"]                     # not their conversation
+        assert TC.set_strict(cfg, "w1", team_id(cfg), True) == t["no_access"]                 # not a private one
+        assert not TC.conv(cfg, did).get("strict")
+        st, body, _ = req("POST", "/m/chat/strict", who="w1", body={"id": did, "on": True})
+        assert st == 200 and json.loads(body)["ok"] and TC.conv(cfg, did)["strict"] == 1
+        assert any(m.get("sys") and t["strict_on"] in m["text"] for m in TC.messages(cfg, "lead1", did))
+        page = req("GET", "/m/chat/c?id=" + did, who="lead1")[1].decode()                      # the other person
+        assert "ST=true" in page and 'id="stn"' in page and t["strict_note"] in page and 'id="wm"' in page
+        assert "WM=" + TC._js(TC.first_name(C.people(cfg)["lead1"], "lead1")) in page          # the viewer's own name
+        assert "body.st #ms{filter:blur" in page and "body.st.rd #ms{filter:none}" in page and "touchstart" in page
+        assert "PrintScreen" in page and "e.metaKey&&e.shiftKey" in page
+        assert "fetch(" not in TC.STRICT_JS and "post(" not in TC.STRICT_JS                    # drawn on the device only
+        work = req("GET", "/m/chat/c?id=" + team_id(cfg), who="w1")[1].decode()
+        assert "ST=false" in work and 'id="wm"' not in work
+        assert TC.set_strict(cfg, "lead1", did, False) == "" and not TC.conv(cfg, did)["strict"]
+        assert any(m.get("sys") and t["strict_off"] in m["text"] for m in TC.messages(cfg, "w1", did))
+        for lang in ("en", "lv", "ru"):
+            x = TC.TEXT[lang]
+            assert x["strict_note"] and x["strict_set"] and x["js"]["st_on"] and x["js"]["st_off"]
+            for word in ("screenshots are impossible", "prevents screenshots", "снимок невозможен", "защита от скриншот"):
+                assert word not in (x["strict_note"] + x["shot_note"]).lower()
+    finally:
+        srv.shutdown()
