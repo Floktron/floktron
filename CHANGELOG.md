@@ -4,6 +4,20 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.50.0 — 29.11.2026 · team chat: strict mode of a private conversation
+A web page cannot forbid a screenshot, so a private conversation gets the honest next best: a screenshot gives
+little, shows whose it is, and people know the rules. It worked in the operating company first, on a phone and on a
+computer. [TEAM_CHAT](docs/TEAM_CHAT.md).
+- **Strict mode** — a switch in the settings of a private conversation, off by default. Either of the two turns it
+  on or off; the conversation keeps a line saying who did.
+- **Blurred until held** — the text is blurred and readable only while a finger (or the mouse button) is held on
+  the conversation; released — blurred again. Text cannot be selected in this mode.
+- **The viewer's signature** — the viewer's own name with the date and time lies over the conversation as a pale
+  repeated line and stays on any screenshot. It is drawn on the device and sent nowhere.
+- **On a computer** — the screenshot keys (Print Screen, Cmd/Win + Shift) close the conversation with the curtain.
+- **Honest limits** — it does not prevent a screenshot; on a Mac a whole-screen shot can be faster than the
+  curtain. Only one flag is stored on the company's computer ([DATA_AND_LOGS](docs/DATA_AND_LOGS.md)).
+- 1 new automatic test on a fictional company; 397 in all.
 ## 0.49.0 — 29.11.2026 · sites: the archive of a site's conversation and the passport of the site
 A building site is talked about for months, and an ordinary work chat forgets it in 30 days. Now a crew conversation
 can belong to a site and live as long as the site needs it; what must outlive it goes to the passport of the site.
