@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.53.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.54.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -143,7 +143,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.53.0 · last update 29.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.54.0 · last update 29.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -365,6 +365,7 @@ There is no independent audit yet. Findings are welcome — see [Report a proble
 | A mistake goes out to people | Order of every new setup: `--dry` → `--test` own address → real; posts are never published automatically, a person copies them | `AGENTS.md` rule 8, `content_check.py` |
 | The agent reaches too far | Works only in the FLOKTRON folder and its storage folder; never whole-disk, browser or other accounts | `AGENTS.md` rule 2 |
 | Your own computer is weak (disk not encrypted, firewall off, sharing open, no backup) | A security checkup ends every setup: read-only, plain explanations, the person makes each change; repeat monthly | `scripts/security_check.py`, `docs/SECURITY_CHECKUP.md`, test |
+| Ransomware scrambles the computer and the synced folder | Backups are not rotated while the data looks damaged; longer history; a checked copy to a USB disk that is then ejected; every backup opens two archives; FLOKTRON is not an antivirus and cannot stop it — docs/RANSOMWARE.md | `scripts/backup_guard.py`, `tests/test_backup_guard.py` |
 
 ## Prompt injection — hidden instructions in mail, attachments, web pages and Telegram
 "Prompt injection" is text written to make an AI agent do something its owner did not ask for: "ignore your rules",
@@ -500,7 +501,7 @@ in any other file, or if the model download is missing from this list.
 - reads files outside its own folder and the storage folder you named in `config.yaml` — the one exception is the security
   checkup you start yourself: it reads system settings and the *names* of programs that start by themselves, never your files;
   and the move archive you point `scripts/move.py unpack` to (docs/MOVE.md) — the weekly backup is written only to
-  `move.backup_dir`, the storage folder or `data/backups`;
+  `move.backup_dir`, the storage folder or `data/backups`, and (0.54) to the backup disk named `move.disk_label` when it is plugged in;
 - stores passwords in files — only the environment variable or the system keychain;
 - runs hidden commands. The only programs it starts are its own scripts (`scripts/run.py`) and, on a Mac,
   the system keychain tool `security` to read the mail password, the calendar link and the backup password (`scripts/mail/send.py`) and the bot token
@@ -508,7 +509,7 @@ in any other file, or if the model download is missing from this list.
   package `keyring` if you installed it — they read and save only the bot token, under the name in `telegram.keychain_service`); for voice (only if you switch it on) `scripts/voice.py` starts the system speech tools `say` and `afconvert` (Mac)
   or `espeak-ng` / `ffmpeg` (Linux) — the local speech model itself runs inside Python; the security checkup starts only the system's own read-only settings tools
   (the list `READ_ONLY_COMMANDS` in `scripts/security_check.py`, guarded by a test) and connects to nothing; the capacity
-  check (`scripts/capacity_check.py`) starts only `sysctl -n hw.memsize` on a Mac to read the memory size. `scripts/desktop_icon.py` starts PowerShell once on Windows, only when you make the desktop icon, to save the shortcut. `scripts/cameras.py` starts `ffmpeg` (only if you list an `rtsp://` camera) to take one frame from YOUR camera.
+  check (`scripts/capacity_check.py`) starts only `sysctl -n hw.memsize` on a Mac to read the memory size. `scripts/desktop_icon.py` starts PowerShell once on Windows, only when you make the desktop icon, to save the shortcut. `scripts/cameras.py` starts `ffmpeg` (only if you list an `rtsp://` camera) to take one frame from YOUR camera. `scripts/backup_guard.py` (0.54) starts only the system's eject command — `diskutil eject` (Mac), `umount` (Linux) or one PowerShell line (Windows) — for the backup disk it has just written and checked.
 
 ## Check it yourself
 1. Ask your AI assistant: *"Read all files in scripts/ and tell me every place where FLOKTRON connects to the internet
@@ -3327,7 +3328,9 @@ move:
 ```
 
 The backup goes to the company cloud folder when `storage.root` exists — so a lost computer does not take the backup
-with it. Restore = the same `unpack`. Switch the automatic runs on again after changing `move.backup`
+with it. A synced folder is not enough against ransomware (it syncs the damage too): since 0.54 old archives are not
+removed while the data looks damaged, more history is kept (`keep_monthly`, `keep_quarterly`), and a USB disk named
+in `disk_label` gets a checked copy and is ejected — [RANSOMWARE](RANSOMWARE.md). Restore = the same `unpack`. Switch the automatic runs on again after changing `move.backup`
 (`scripts/install/…` → `on`).
 
 ## Check it yourself

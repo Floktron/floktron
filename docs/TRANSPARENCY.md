@@ -44,7 +44,7 @@ in any other file, or if the model download is missing from this list.
 - reads files outside its own folder and the storage folder you named in `config.yaml` — the one exception is the security
   checkup you start yourself: it reads system settings and the *names* of programs that start by themselves, never your files;
   and the move archive you point `scripts/move.py unpack` to (docs/MOVE.md) — the weekly backup is written only to
-  `move.backup_dir`, the storage folder or `data/backups`;
+  `move.backup_dir`, the storage folder or `data/backups`, and (0.54) to the backup disk named `move.disk_label` when it is plugged in;
 - stores passwords in files — only the environment variable or the system keychain;
 - runs hidden commands. The only programs it starts are its own scripts (`scripts/run.py`) and, on a Mac,
   the system keychain tool `security` to read the mail password, the calendar link and the backup password (`scripts/mail/send.py`) and the bot token
@@ -52,7 +52,7 @@ in any other file, or if the model download is missing from this list.
   package `keyring` if you installed it — they read and save only the bot token, under the name in `telegram.keychain_service`); for voice (only if you switch it on) `scripts/voice.py` starts the system speech tools `say` and `afconvert` (Mac)
   or `espeak-ng` / `ffmpeg` (Linux) — the local speech model itself runs inside Python; the security checkup starts only the system's own read-only settings tools
   (the list `READ_ONLY_COMMANDS` in `scripts/security_check.py`, guarded by a test) and connects to nothing; the capacity
-  check (`scripts/capacity_check.py`) starts only `sysctl -n hw.memsize` on a Mac to read the memory size. `scripts/desktop_icon.py` starts PowerShell once on Windows, only when you make the desktop icon, to save the shortcut. `scripts/cameras.py` starts `ffmpeg` (only if you list an `rtsp://` camera) to take one frame from YOUR camera.
+  check (`scripts/capacity_check.py`) starts only `sysctl -n hw.memsize` on a Mac to read the memory size. `scripts/desktop_icon.py` starts PowerShell once on Windows, only when you make the desktop icon, to save the shortcut. `scripts/cameras.py` starts `ffmpeg` (only if you list an `rtsp://` camera) to take one frame from YOUR camera. `scripts/backup_guard.py` (0.54) starts only the system's eject command — `diskutil eject` (Mac), `umount` (Linux) or one PowerShell line (Windows) — for the backup disk it has just written and checked.
 
 ## Check it yourself
 1. Ask your AI assistant: *"Read all files in scripts/ and tell me every place where FLOKTRON connects to the internet

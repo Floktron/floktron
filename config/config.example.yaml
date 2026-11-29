@@ -120,7 +120,12 @@ snapshot:                  # optional: company snapshot → PDF + JSON (docs/SNA
 move:                      # move to another computer / AI assistant + weekly backup (docs/MOVE.md, prompts/57_move.md)
   backup: false            # true = every Sunday 19:30 one password-protected archive of the whole setup (schedule → backup)
   backup_dir: ""           # empty = <storage.root>/FLOKTRON_backup if that folder exists, else data/backups
-  keep: 4                  # how many weekly archives to keep; older ones are removed
+  keep: 4                  # weekly archives to keep; older ones are removed — never while the data looks damaged (docs/RANSOMWARE.md)
+  keep_monthly: 3          # + the newest archive of each of the last 3 months
+  keep_quarterly: 1        # + the newest of the last quarter
+  disk_label: ""           # e.g. "FLOKTRON-BACKUP": a USB disk with this name gets a checked copy, then it is ejected
+  disk_eject: true         # eject the disk after the copy is checked
+  disk_remind_days: 7      # with disk_label: one reminder when the disk was not seen for this long (0 = never)
   include_media: true      # false = leave audio, video and photos out of the backup
   password_env: "FLOKTRON_MOVE_PASSWORD"   # backup password from this environment variable...
   keychain_service: ""                     # ...or from macOS Keychain, e.g. "FLOKTRON_MOVE" (never in this file)

@@ -60,6 +60,33 @@ def run(cmd, timeout=15):
         return None, ""
 
 
+def time_machine(dest, latest, now=None):
+    """0.54: Time Machine as a ransomware question — is there a disk, how old is the last copy, is the disk plugged in
+    right now (ransomware reaches a plugged-in disk too). Pure function on the text of two read-only tmutil calls."""
+    now = now or datetime.datetime.now()
+    fix_add = "System Settings → General → Time Machine → Add Backup Disk → tick Encrypt Backup"
+    if "No destinations" in (dest or ""):
+        return [(WARN, "No Time Machine backup disk", "a broken disk or ransomware can take everything", fix_add)]
+    if "Name" not in (dest or ""):
+        return []
+    out = []
+    m = re.search(r"(\d{4}-\d{2}-\d{2})-(\d{6})", latest or "")
+    if m:
+        when = datetime.datetime.strptime(m.group(1) + m.group(2), "%Y-%m-%d%H%M%S")
+        days = (now - when).days
+        if days > 8:
+            out.append((WARN, f"Last Time Machine copy {days} days ago", "everything since then is not in any copy",
+                        "plug the disk in once a week: menu bar → Time Machine → Back Up Now, then eject and unplug it"))
+        else:
+            out.append((OK, f"Time Machine copy {days} day(s) old", "keep it encrypted and unplugged between backups", ""))
+    else:
+        out.append((OK, "Time Machine has a backup disk", "keep it encrypted and unplugged between backups", ""))
+    if re.search(r"Mount Point\s*:\s*/", dest):
+        out.append((WARN, "The Time Machine disk is plugged in now", "while it is plugged in, ransomware can encrypt "
+                    "the copies too", "after the copy: Finder → ⏏ next to the disk, then unplug it (docs/RANSOMWARE.md)"))
+    return out
+
+
 class Report:
     def __init__(self):
         self.rows = []
@@ -290,11 +317,9 @@ def check_mac(rep):
     else:
         rep.add(UNK, a, "Screen lock", "could not read it", "System Settings → Lock Screen → Require password → Immediately")
     code, out = run(["tmutil", "destinationinfo"])
-    if code == 0 and "Name" in out:
-        rep.add(OK, a, "Time Machine has a backup disk", "keep it encrypted and unplugged between backups")
-    elif "No destinations" in out:
-        rep.add(WARN, a, "No Time Machine backup disk", "a broken disk or ransomware can take everything",
-                "System Settings → General → Time Machine → Add Backup Disk → tick Encrypt Backup")
+    code2, latest = run(["tmutil", "latestbackup"]) if code == 0 and "Name" in out else (None, "")
+    for level, what, why, fix in time_machine(out, latest):
+        rep.add(level, a, what, why, fix)
     code, out = run(["netstat", "-an", "-p", "tcp"])
     report_ports(rep, open_ports(out, "bsd") if code == 0 else None,
                  "System Settings → General → Sharing — switch off what you do not use; for a program, set it to listen on 127.0.0.1")

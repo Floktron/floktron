@@ -735,14 +735,11 @@ def backup(root=ROOT, now=None, password=None):
                         + (f" or Keychain item '{mv['keychain_service']}'" if mv.get("keychain_service") else "")
                         + " (docs/MOVE.md)")
     out = backup_dir(cfg, root)
-    path, man = pack(root, out, "full", password or None, mv.get("include_media", True) is not False, now, name="backup")
-    keep = int(mv.get("keep") or 4)
-    olds = sorted(f for f in os.listdir(out) if re.match(r"FLOKTRON_backup_.*\.zip$", f))
-    for f in olds[:-keep] if keep > 0 else []:
-        os.remove(os.path.join(out, f))
-        rm = os.path.join(out, f[:-4] + "_READ_ME.txt")
-        if os.path.exists(rm):
-            os.remove(rm)
+    import backup_guard as BG                       # 0.54: ransomware-aware rotation, disk copy, checks (docs/RANSOMWARE.md)
+    g = BG.before_pack(root, cfg)
+    path, man = pack(root, out, "full", password or None, mv.get("include_media", True) is not False, now,
+                     name="backup_suspect" if g["suspicious"] else "backup")
+    man["guard"] = BG.after_pack(root, cfg, out, path, password or None, g, now)
     return path, man
 
 
@@ -812,7 +809,11 @@ def main(argv=None):
             print(f"   next steps: {r['after']}")
         elif a.cmd == "backup":
             path, m = backup()
-            print(f"✅ backup {path} ({human(os.path.getsize(path))}, {len(m['files'])} files)")
+            g = m.get("guard") or {}
+            print(f"{'⚠️' if g.get('messages') and not g.get('verified') else '✅'} backup {path} "
+                  f"({human(os.path.getsize(path))}, {len(m['files'])} files)")
+            for line in g.get("messages") or []:
+                print("  " + line)
         elif a.cmd == "secrets":
             for s, k, n, w in secrets_needed(load_cfg()):
                 print(f"{s:<24} {k:<22} {n:<28} {w}")

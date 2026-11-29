@@ -96,7 +96,9 @@ move:
 ```
 
 The backup goes to the company cloud folder when `storage.root` exists — so a lost computer does not take the backup
-with it. Restore = the same `unpack`. Switch the automatic runs on again after changing `move.backup`
+with it. A synced folder is not enough against ransomware (it syncs the damage too): since 0.54 old archives are not
+removed while the data looks damaged, more history is kept (`keep_monthly`, `keep_quarterly`), and a USB disk named
+in `disk_label` gets a checked copy and is ejected — [RANSOMWARE](RANSOMWARE.md). Restore = the same `unpack`. Switch the automatic runs on again after changing `move.backup`
 (`scripts/install/…` → `on`).
 
 ## Check it yourself
