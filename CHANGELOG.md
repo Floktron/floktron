@@ -4,6 +4,18 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.55.1 — 29.11.2026 · how to report a vulnerability
+A free vulnerability disclosure programme, written out in [SECURITY.md «Report a vulnerability»](SECURITY.md#report-a-vulnerability).
+No code changes.
+- **Private first:** the GitHub «Report a vulnerability» button, or support@floktron.com with the subject "FLOKTRON security";
+  the issue form now points there too.
+- **What you may test:** the code on your own computer with test data, the setup texts, the website only by looking.
+  Out of scope: other people's installations, social engineering, denial of service, load and mass scanning.
+- **What we do:** receipt confirmed within 5 working days, first assessment within 14 days, fix aimed within 90 days,
+  public advisory with credit together with the fix. These are aims of a small team, not a guarantee.
+- **Thanks instead of money:** a list of people who reported a confirmed vulnerability, with their permission.
+- Honest line: the programme does not replace an independent audit — there has been none yet.
+- New automatic test `tests/test_disclosure.py` (5) keeps the section complete; 455 in all.
 ## 0.55.0 — 29.11.2026 · a check before any password
 Passwords, app passwords and the bot token are typed during setup. The security checkup came at the end — after them.
 If a program already watched the keyboard or the screen, it got the keys before any check could see it. Now the setup

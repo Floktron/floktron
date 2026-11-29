@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.55.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.55.1. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -139,7 +139,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.55.0 · last update 29.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.55.1 · last update 29.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -338,7 +338,7 @@ We take every piece of data seriously: the company's, its team's and its custome
 | Outside reviews | Every point received, checked in the code, what was fixed and the test that guards it | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
 | The user's computer | Read-only check before any password (step 0) and checkup at the end of every setup | [docs/SECURITY_CHECKUP.md](docs/SECURITY_CHECKUP.md) |
 
-There is no independent audit yet. Findings are welcome — see [Report a problem](#report-a-problem).
+There is no independent audit yet. Findings are welcome — see [Report a vulnerability](#report-a-vulnerability).
 
 ## What is protected and how
 
@@ -438,16 +438,58 @@ browser's own cryptography (Web Crypto), not code written here — their limits 
 - Run the security checkup once a month and after big updates: `python3 scripts/security_check.py --manual`.
 - Keep the storage folder in a cloud with version history (iCloud / Google Drive / OneDrive) — a damaged base can be restored.
 
-## Report a problem
+## Report a vulnerability
 
-Found a weakness? Do not post details publicly. Use **Security → Report a vulnerability** on this repository's
-GitHub page, or write to support@floktron.com (subject "FLOKTRON security"). Remove passwords and personal data from anything you send.
+Found a weakness? Thank you — please tell us privately first. This is a free disclosure programme: there is no money
+reward, and every confirmed finding is credited (see [Thanks](#thanks)) if you want it.
+
+**How to report.** Use **Security → Report a vulnerability** on this repository's GitHub page — only you and the
+maintainers see it. No GitHub account? Write to support@floktron.com, subject "FLOKTRON security". Please include the
+version (or commit), the steps to reproduce, what an attacker gains, and your name or handle for the credit.
+Remove passwords and personal data from anything you send. Please do not open a public issue for a vulnerability.
+
+**What you may test.**
+- The code in this repository — the latest release and `main` — running on your own computer, with test data and your
+  own test mailbox, bot and accounts.
+- The setup texts (`AGENTS.md`, `prompts/`, `llms-full.txt`) — for example, an instruction hidden in an e-mail that makes
+  an assistant break a rule.
+- The website floktron.com — only by looking (headers, a misconfiguration, a wrong link); no scanning under load.
+
+**What is out of scope.**
+- Anyone else's FLOKTRON installation, computer, mailbox, bot or page. Test only what is yours.
+- Social engineering of people, phishing, and physical access.
+- Denial of service, flooding, load tests and automated mass scanning.
+- Services FLOKTRON connects to (mail providers, Telegram, tunnel operators, browsers) — please report those to their
+  owners. If FLOKTRON uses such a service in an unsafe way, that is in scope.
+- If you reach real personal data by mistake: stop, do not keep or share it, and tell us.
+
+**What we do.**
+| Step | When |
+|---|---|
+| We confirm we received the report | within 5 working days |
+| First assessment: confirmed or not, how serious | within 14 days |
+| Fix released, or a clear plan if it needs longer | aim: 90 days from the report |
+| Public advisory on GitHub, with credit if you want it | together with the fix |
+
+We agree the publication date with you. Please wait for the fix, or for 90 days, before you publish details.
+FLOKTRON is maintained by a small team; these are our aims, not a service-level guarantee.
+
+**What this programme is not.** It does not replace an independent security audit — there has been none yet, and
+reports here are reviewed by the maintainers. A report that is not confirmed is still answered.
+
+### Thanks
+People who reported a confirmed vulnerability, with their permission:
+
+| Date | Name or handle | What was found | Fixed in |
+|---|---|---|---|
+| — | none yet | — | — |
 
 ## For maintainers (GitHub settings)
 
 - 2-factor login for every account with write access.
 - Branch protection on `main`: changes only through pull requests, tests must pass.
-- Secret scanning + push protection, Dependabot alerts, private vulnerability reporting — on.
+- Secret scanning + push protection, Dependabot alerts, private vulnerability reporting — on (Settings → Code security;
+  the «Report a vulnerability» button in the Security tab needs it).
 - Code scanning shows the CodeQL and Scorecard results (Security tab); a new high finding is fixed before the next release.
 - Releases as tags (`v0.8.0`); testers install a tag, not a moving branch.
 
