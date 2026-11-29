@@ -36,6 +36,47 @@ system it runs on. It **only reads** settings — the same as opening the settin
 asks for no administrator password and sends nothing anywhere. The report is saved only on your computer:
 `data/security_check_<date>.txt`.
 
+## Step 0 — before any password (0.55)
+
+The checkup at the end looks at how well the computer is protected. But passwords, app passwords and the bot token are
+typed **during** the setup. If a program already sits on the computer and watches the keyboard or the screen, it gets
+them first. So the setup also **starts** with a short check, before the first key:
+
+```
+python3 scripts/security_check.py --before-keys        (Windows: py scripts\security_check.py --before-keys)
+```
+
+Section **0. Before any password** looks at what such a program needs:
+
+| What | macOS | Windows | Linux |
+|---|---|---|---|
+| Who may watch keys, the screen, other apps | Input Monitoring, Screen Recording, Accessibility (read only if the terminal already has Full Disk Access — otherwise you open the three lists with the person) | — (see the next rows) | — |
+| Remote-access programs — running now / installed | ✓ | ✓ | running |
+| Programs that start by themselves — with a developer signature? | LaunchAgents / LaunchDaemons, `codesign` | start-up apps, scheduled tasks, `Get-AuthenticodeSignature` | — |
+| Managed by an organisation | `profiles status` | `dsregcmd /status` | — |
+| Browser extensions (names only) | ✓ | ✓ | ✓ |
+| New programs and scripts in Downloads, Desktop, Documents (last 30 days) | ✓ | ✓ (+ Temp) | ✓ |
+| What the built-in antivirus found | runs by itself, nothing to read | threats of the last 30 days, age of the last quick scan | — |
+
+The top line of the report says what to do:
+- **❌ STOP** — do not type any password, app password or token on this computer yet. Fix the ❌ (or set up on another
+  computer) and run the check again. Passwords already typed here → change them **from another device**.
+- **⚠️ Not yet** — go through every ⚠️ and ❔ in section 0 together. Continue only when each program named there is
+  known and wanted. Anything unknown → treat it as ❌.
+- **✅** — nothing known or clearly suspicious found. Continue with app passwords, typed straight into the keychain.
+
+In mode A the command ends with exit code 2 on STOP, so an assistant cannot miss it.
+
+**Suspicious files are never uploaded.** For an unsigned program that starts by itself, or a new program in Downloads,
+the report shows its fingerprint (SHA-256). The person looks it up by hand in the search of a public database of known
+malicious files — a fingerprint search does not send the file. Uploading the file itself would make it visible to other
+users of such a service (and a document can hold contracts, invoices, personal data). Found as malicious → stop and
+remove it. Not found → *unknown*, not *safe*: decide by where it came from.
+
+**What it does not do:** it starts no virus scan (on Windows the person presses Quick scan), removes nothing, uses no
+network, needs no administrator password. **No check can prove a computer is clean** — this one finds the known and the
+clearly suspicious, and makes sure nothing is typed while such a thing is running.
+
 ## What the marks mean
 
 | Mark | Meaning | What to do |
@@ -52,6 +93,7 @@ After the fixes run the check again: the goal is no ❌, and every ⚠️ either
 
 ## What is checked
 
+0. **Before any password** — see «Step 0» above; part of every run, alone with `--before-keys`.
 1. **FLOKTRON folder and your data** — no passwords in files, permissions, `.gitignore`, cloud version history.
 2. **Your user account** — not root / not running with admin rights; on a Mac a tip about a Standard account.
 3. **Computer protection** —

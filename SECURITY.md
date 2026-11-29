@@ -17,7 +17,7 @@ We take every piece of data seriously: the company's, its team's and its custome
 | Network | Every outside address FLOKTRON connects to; nothing goes to the authors | [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md), `tests/test_network.py` |
 | Automated scans | OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot on every change | [docs/SECURITY_SCANS.md](docs/SECURITY_SCANS.md) |
 | Outside reviews | Every point received, checked in the code, what was fixed and the test that guards it | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
-| The user's computer | Read-only checkup at the end of every setup | [docs/SECURITY_CHECKUP.md](docs/SECURITY_CHECKUP.md) |
+| The user's computer | Read-only check before any password (step 0) and checkup at the end of every setup | [docs/SECURITY_CHECKUP.md](docs/SECURITY_CHECKUP.md) |
 
 There is no independent audit yet. Findings are welcome — see [Report a problem](#report-a-problem).
 
@@ -43,6 +43,7 @@ There is no independent audit yet. Findings are welcome — see [Report a proble
 | A hostile feed or link | Links from settings must be `http(s)://` (never `file://`); feeds that declare XML entities are skipped | `news_slice.py`, `supply_watch.py`, `registry_lv.py`, `tests/test_scan_fixes.py` |
 | A mistake goes out to people | Order of every new setup: `--dry` → `--test` own address → real; posts are never published automatically, a person copies them | `AGENTS.md` rule 8, `content_check.py` |
 | The agent reaches too far | Works only in the FLOKTRON folder and its storage folder; never whole-disk, browser or other accounts | `AGENTS.md` rule 2 |
+| Something on your computer already watches the keyboard or screen and waits for the passwords | Step 0 before any password: who may watch keys / screen, remote access, unsigned start-up programs, new programs, management profiles, browser extensions; red → nothing is typed; suspicious files shown only as a fingerprint to look up by hand, never uploaded. Finds the known and the clearly suspicious — not a proof the computer is clean | `scripts/precheck.py`, `security_check.py --before-keys`, test |
 | Your own computer is weak (disk not encrypted, firewall off, sharing open, no backup) | A security checkup ends every setup: read-only, plain explanations, the person makes each change; repeat monthly | `scripts/security_check.py`, `docs/SECURITY_CHECKUP.md`, test |
 | Ransomware scrambles the computer and the synced folder | Backups are not rotated while the data looks damaged; longer history; a checked copy to a USB disk that is then ejected; every backup opens two archives; FLOKTRON is not an antivirus and cannot stop it — docs/RANSOMWARE.md | `scripts/backup_guard.py`, `tests/test_backup_guard.py` |
 

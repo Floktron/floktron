@@ -15,7 +15,7 @@ Lead the person along the same order every time, like a form that goes name → 
 
 | Part | Steps | Question it answers |
 |---|---|---|
-| I. You | 0 Before you start (capacity check, breath, AI role) · 1 What for, who you are | Who are you and what do you want FLOKTRON for? |
+| I. You | 0 Before you start (capacity check, breath, AI role, check before any password) · 1 What for, who you are | Who are you and what do you want FLOKTRON for? |
 | II. Your channels | 2 Mailbox · 3 Calendar | How does FLOKTRON reach you, and when are you busy? |
 | III. Your work | 4 Departments · 5 Bases and first tasks · 6 First messages | Who does what, and the first morning message |
 | IV. Around you | 7 Radar · 8 Supply chain watch · 8b Invoices → accounting · 8c Company snapshot · 8d Documents · 8e Follow-ups · 8f Mail watch · 8g New customers · 8h Payment gateways | What happens in your market, your supply chain and your payments — and where does the company stand? |
@@ -24,7 +24,8 @@ Lead the person along the same order every time, like a form that goes name → 
 
 Rules of the path:
 - Every step starts with *"Do you need this?"* — no → skip it, say it can be added later, go to the next step. Never jump back and forth.
-  **Exception: step 12 (security checkup) is never skipped** — it runs for every setup, test or real.
+  **Exceptions: step 0.7 (check before any password) and step 12 (security checkup) are never skipped** — they run for
+  every setup, test or real.
 - At most one secret per step (mail password, calendar link, bot token) — always typed by the person, never in chat.
 - After each part show one visible result (a test letter, a calendar line in the letter, the first news, a test lead)
   before you start the next part.
@@ -47,6 +48,22 @@ Rules of the path:
 6. **Which AI role first?** Show `agents/README.md`: the AI secretary (mail, calendar, documents, follow-ups, invoices)
    or the AI operations director (rays, escalation, radar, supply chain, dashboard). Each role lists its wizard steps
    (`agents/<role>/role.yaml → wizard_steps`); follow only those, or the whole path.
+7. **Check before any password — never skipped** (`docs/SECURITY_CHECKUP.md`, «Step 0»). Passwords, app passwords and the
+   bot token come in the next steps. Say why first: *"If a program already watches your keyboard or screen, it would get
+   them before anything else sees it — so we look first."* Run `python3 scripts/security_check.py --before-keys`
+   (mode A), or have the person run it and paste the text (mode B). It only reads, uses no network, starts no scan.
+   - Go through section 0 first: permissions to watch keys / screen / other apps, remote-access programs, unsigned
+     programs that start by themselves, new programs in Downloads, management profiles, browser extensions, what the
+     built-in antivirus found. The person says for each name whether they know and want it.
+   - **❌ in section 0, or anything there the person does not know → STOP.** No password, app password or token is typed on
+     this computer. Offer: fix it and run the check again, ask their IT, or set up on another computer. Passwords that
+     were already typed here → change them from another device.
+   - Fingerprints (SHA-256) in the report: the person looks them up by hand in a public database of known malicious
+     files. Never upload their files anywhere, never ask them to. "Not found" means unknown, not safe.
+   - On Windows with no recent scan: the person starts Windows Security → Quick scan themselves; run the check again.
+   - Never promise the computer is clean. Say: *"nothing known or clearly suspicious found"*.
+   - Then, for every key in this setup: an app password (not the main one), typed by the person straight into the
+     system keychain or environment variable, 2-step login on the mailbox first.
 
 ## 1. What for, and who you are
 First ask what the person wants FLOKTRON for — tasks for people, monitoring (radar), a content plan, a Telegram bot for

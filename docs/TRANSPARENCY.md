@@ -51,7 +51,7 @@ in any other file, or if the model download is missing from this list.
   (`scripts/secret_store.py`, used by `scripts/bot/telegram_bot.py`; on Linux also `secret-tool` if installed, and on any system the
   package `keyring` if you installed it — they read and save only the bot token, under the name in `telegram.keychain_service`); for voice (only if you switch it on) `scripts/voice.py` starts the system speech tools `say` and `afconvert` (Mac)
   or `espeak-ng` / `ffmpeg` (Linux) — the local speech model itself runs inside Python; the security checkup starts only the system's own read-only settings tools
-  (the list `READ_ONLY_COMMANDS` in `scripts/security_check.py`, guarded by a test) and connects to nothing; the capacity
+  (the list `READ_ONLY_COMMANDS` in `scripts/security_check.py` and, for step 0 before any password, in `scripts/precheck.py` — `ps`, `codesign`, `profiles`, `dsregcmd` and read-only PowerShell `Get-…` lines; both guarded by tests) and connects to nothing — a suspicious file is shown only as its fingerprint (SHA-256) for you to look up by hand, never uploaded; the capacity
   check (`scripts/capacity_check.py`) starts only `sysctl -n hw.memsize` on a Mac to read the memory size. `scripts/desktop_icon.py` starts PowerShell once on Windows, only when you make the desktop icon, to save the shortcut. `scripts/cameras.py` starts `ffmpeg` (only if you list an `rtsp://` camera) to take one frame from YOUR camera. `scripts/backup_guard.py` (0.54) starts only the system's eject command — `diskutil eject` (Mac), `umount` (Linux) or one PowerShell line (Windows) — for the backup disk it has just written and checked.
 
 ## Check it yourself
