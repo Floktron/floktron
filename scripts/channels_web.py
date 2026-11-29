@@ -7,7 +7,7 @@
                                      home-screen app keeps its own cookies, so the key lives in the shortcut address)
     GET  /m/audio/pulse_<date>.m4a   the morning audio summary — only for a person with audio: true, last 7 days,
                                      with Range (an iPhone plays sound only that way)
-    GET  /m/sw.js                    an empty service worker (Android «Install app»)
+    GET  /m/sw.js                    the service worker: «Install app», and (0.48) the system notification of the team chat
     GET  /m/icon.png  /m/icon.svg    the FLOKTRON mark
     POST /m/act    {k, ans}          a press → data/task_actions.jsonl (by=web, person)
     POST /m/chan   {channel, push}   the person switches their own channel
@@ -403,6 +403,17 @@ AUDIO_JS = ("(function(){var a=document.getElementById('au');if(!a)return;var P=
             "rate(r0)})();")
 
 
+# 0.48: the service worker shows the system notification of the team chat and sets the number on the app icon. The signal
+# carries a kind, a number and one fixed line — never a name or message text (scripts/web_push.py, docs/TEAM_CHAT.md).
+SW_JS = ("self.addEventListener('fetch',function(){});self.addEventListener('install',function(){self.skipWaiting()});"
+         "self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});"
+         "self.addEventListener('push',function(e){var d={};try{d=e.data?e.data.json():{}}catch(x){}var nt=d.notification||{},b=nt.body||d.b||'',n=+d.n||0;"
+         "try{if(navigator.setAppBadge){(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(function(){})}}catch(x){}"
+         "e.waitUntil(self.registration.showNotification('FLOKTRON',{body:b,tag:'fk-'+(d.k||'m'),data:'/m/chat'}))});"
+         "self.addEventListener('notificationclick',function(e){e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
+         ".then(function(cs){for(var i=0;i<cs.length;i++){if('focus' in cs[i])return cs[i].focus()}return self.clients.openWindow('/m/chat')}))});")
+
+
 def shell(cfg, title, inner, head=""):
     return (f'<!DOCTYPE html><html lang="{escape(C.lang_of(cfg))}"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
@@ -491,10 +502,14 @@ def page(cfg, u, protect=""):
           "function go(l){var it={a:a,l:l,t:t0};b.disabled=false;if(ql().length){qadd(it);return}"
           "send(it).then(function(r){if(r===null)qadd(it);else if(r)tshow(r.msg)})}"
           "if(a==='start'&&navigator.geolocation){navigator.geolocation.getCurrentPosition(function(q){go({lat:q.coords.latitude,lon:q.coords.longitude,acc:q.coords.accuracy})},function(){go(null)},{timeout:8000,maximumAge:60000})}else go(null)}});"
-          "if('serviceWorker' in navigator){navigator.serviceWorker.register('/m/sw.js',{scope:'/m'}).catch(function(){})}"
+          "if('serviceWorker' in navigator){navigator.serviceWorker.register('/m/sw.js?v=2',{scope:'/m'}).catch(function(){})}"
           "var au=document.getElementById('au');"
           "setInterval(function(){if(!document.hidden&&document.getElementById('msg').style.display!=='flex'&&!(au&&!au.paused))location.reload()},90000)})();") % (
         json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent")}, ensure_ascii=False).replace("<", "\\u003c"))
+    if chat:                                         # 0.48: the number of the team chat on the app icon and in the page title
+        js += ("(function(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(!r||!r.ok)return;"
+               "document.title=(r.n?'('+r.n+') ':'')+document.title.replace(/^\\(\\d+\\) /,'');"
+               "if(navigator.setAppBadge){if(r.n)navigator.setAppBadge(r.n).catch(function(){});else navigator.clearAppBadge().catch(function(){})}}).catch(function(){})})();")
     js += AUDIO_JS % json.dumps(t["au"], ensure_ascii=False).replace("<", "\\u003c") + "</script>"
     head = (f'<link rel="manifest" href="/m/manifest.webmanifest?k={escape(u["key"], True)}"><meta name="theme-color" content="#1A365D">'
             '<meta name="apple-mobile-web-app-capable" content="yes">')
@@ -595,8 +610,8 @@ def make_handler(cfg):
                 return self._send(403, "forbidden", "text/plain")
             t = L(cfg)
             if path == "/m/sw.js":
-                return self._send(200, "self.addEventListener('fetch',function(){});", "application/javascript",
-                                  {"Service-Worker-Allowed": "/m"})   # the worker lives in /m/, the page is /m
+                return self._send(200, SW_JS, "application/javascript",
+                                  {"Service-Worker-Allowed": "/m", "Cache-Control": "no-cache"})   # the worker lives in /m/, the page is /m
             if path in ("/m/icon.png", "/m/icon.svg"):
                 f = os.path.join(BRAND, "floktron-512.png" if path.endswith(".png") else "favicon.svg")
                 if os.path.isfile(f):
@@ -631,7 +646,7 @@ def make_handler(cfg):
                 return self._send(code, json.dumps(res, ensure_ascii=False), "application/json", extra)
             sec = "; Secure" if (C.ccfg(cfg)["web"].get("public_url") or "").startswith("https") else ""
             if pk.locked(self, u):                        # from outside: first Face ID / fingerprint / code
-                if method == "GET" and path in ("/m", "/m/chat", "/m/chat/c"):
+                if method == "GET" and path in ("/m", "/m/chat", "/m/chat/c", "/m/chat/prefs"):
                     return self._send(200, shell(cfg, PK.TEXT.get(C.lang_of(cfg), PK.TEXT["en"])["h"], pk.lock_inner(u)),
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if path != "/m/manifest.webmanifest":
@@ -640,7 +655,7 @@ def make_handler(cfg):
                 self._pk_cookie = pk.refresh(self, u)
             if pk.required and PG.tunnel(self) and pk.rp()[0] and not pk.enabled(u["id"]):
                 # 0.44, channels.web.passkey.required: from outside nothing opens until the person turns sign-in protection on
-                if method == "GET" and path in ("/m", "/m/chat", "/m/chat/c"):
+                if method == "GET" and path in ("/m", "/m/chat", "/m/chat/c", "/m/chat/prefs"):
                     return self._send(200, shell(cfg, PK.TEXT.get(C.lang_of(cfg), PK.TEXT["en"])["h"], pk.page_block(u)),
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if path != "/m/manifest.webmanifest":

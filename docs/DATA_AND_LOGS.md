@@ -33,13 +33,17 @@ this page is written so it can be handed to them as it is.
 |---|---|---|---|---|
 | Work messages (whole team, a crew or department, about a task): text, author, time | one SQLite base on the company's computer, outside any synced cloud folder, file mode 0600 | 30 days (`keep_days`) | the people of the conversation; the manager | table `msg`, `purge()` |
 | Photos and pdf of work messages (location and other hidden fields are cut out of photos) | the same folder, `files/`, random names, mode 0600 | 90 days (`file_days`) | whoever sees the conversation | table `att`, `upload()`, `file_get()` |
-| Private messages and files | the same place, sealed only | 7 days by default; the two people choose 1 / 7 / 30 (`dm_days`) | only the two people, on their own devices | `post_e2e()`, `_env_check()`, `set_ttl()` |
+| Voice messages of work conversations (recorded on the page, up to 2 minutes; no speech recognition) | the same folder, `files/`, as a sound file | 30 days (`keep_days`), like a text message | whoever sees the conversation | `upload()`, `sniff()`, `purge()` |
+| Private messages and files (voice messages too) | the same place, sealed only | 7 days by default; the two people choose 1 / 7 / 30 (`dm_days`) | only the two people, on their own devices | `post_e2e()`, `_env_check()`, `set_ttl()` |
 | The list of conversations: kind, title, the two people of a private one | the same base | while the conversation exists | the program | table `conv` |
 | «Read up to message No.» | the same base | while the conversation exists | the program (the «new» counter) | table `seen` |
 | Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()` |
 | «This message became a task»: who gave it, to whom, the due day | the same base | together with the message | the people of the conversation | table `task`, `make_task()` |
 | Reactions to messages: who, to which message, one of six emoji, time. In a private conversation — only a sealed envelope: the computer does not know which emoji | the same base | together with the message | the people of the conversation; in a private one — only the two | table `react`, `react()`, `reactions()` |
 | Urgent messages: which message, who sent it, to whom, when, whether «Seen» was pressed and when, whether a reminder went out and to whom it was passed up. **Never the text.** The reminder and the line that goes up are one line in the person's task list («who is waiting, since when»), also without the text | the same base | together with the message | the people of the conversation (in a private one — only the two); the person it was passed up to gets one line «has not seen an urgent message», without the text | table `urgent`, `urgent()`, `urgent_seen()`, `tick()` |
+| «Needs an answer»: which message, who asked, who it is with now, since when, to whom it was passed up, who closed it and when. **Never the text.** The line the person above gets says who is waiting and in which conversation, also without the text | the same base | together with the message | the people of the conversation | table `question`, `ask()`, `answer()`, `pass_up()`, `qtick()` |
+| Each person's own notification settings: which conversations do not notify, quiet hours, «quiet» until when, whose messages notify | the same base | until the person changes them | the program | table `prefs`, `set_prefs()` |
+| Devices that asked for system notifications: the address the device's own browser gave for them and the device's two public values a notification is sealed with | the same base; the sender's own key is one file next to it, `push_key.json`, mode 0600, made when the first device asks | until the person's device unsubscribes (5 devices per person) | the program | table `push`, `push_sub()`, `scripts/web_push.py` |
 | Deletion journal: who, when, in which conversation, how many messages. **Never the text** | the same base | 365 days (`log_days`) | the manager (through the base) | table `dellog`, `delete()`, `clear()`, `purge()` |
 
 There are no other tables (test «statement tables»).
@@ -48,7 +52,7 @@ There are no other tables (test «statement tables»).
 
 | Event | What the line holds |
 |---|---|
-| A message, a file, a forward, a reaction, an urgent mark, «Seen», a reminder, a deletion, clearing a conversation | **nothing — no line is written** |
+| A message, a file, a voice message, a forward, a reaction, an urgent mark, «Seen», a question, an answer, a change of notification settings, a notification to a device, a reminder, a deletion, clearing a conversation | **nothing — no line is written** |
 | A message is made into a task | the task itself goes to the person's task list, like any other task; the chat adds no log line |
 | A new device for private conversations | a service line inside that private conversation («a new device: iPhone»); no log line |
 | Automatic deletion by time limit | one line in the deletion journal: how many, not which |
@@ -60,7 +64,9 @@ There are no other tables (test «statement tables»).
 | No request log of the web server | `log_message` of the server is empty; test «server writes nothing about requests» |
 | The chat does not read or store the browser name or the address | the module never reads the browser header; the address is used once — to tell «this computer» from the internet; test «nothing is logged and nothing goes out» |
 | No analytics, counters, outside scripts or fonts | the page policy `default-src 'none'; connect-src 'self'`; the same test |
-| A push notification has no name and no text | the text is one of two: «New message» or «🔴 Urgent — open the team chat»; tests «push has no name and no text», «urgent who may». A reaction sends no push at all |
+| A push notification has no name and no text | it is always one fixed line: «New message», «💬 New in the team chat», «🔴 Urgent — open the team chat», «❓ Your answer is awaited in the team chat», or the test line a person sends to their own device; tests «push has no name and no text», «urgent who may», «device notification has no name and no text». A reaction sends no push at all |
+| Nothing is sent to a device that did not ask | a person turns notifications on themselves, on their own device; only the delivery services of browsers are accepted as an address, any other is refused; `device_push: false` turns it off for the whole company; the same test |
+| A voice message is not turned into text and goes nowhere else | there is no speech recognition; the recording goes from the page to the company's computer and stays there; test «voice message» |
 | Emoji are the phone's or computer's own | the six reactions and the emoji panel are plain characters; no pictures, fonts or libraries are loaded; test «reactions on the page» |
 | Plain text into a private conversation is not accepted | the server refuses it; tests «private …» |
 | The phone keeps no copy of the talk | the page forbids caching (`no-store`); only the key for private conversations stays on the device |
@@ -72,6 +78,8 @@ There are no other tables (test «statement tables»).
 |---|---|
 | Sign-in protection (a separate module, not the chat) | remembers for each person «country · device type · browser» and the time of the first and last sign-in — to warn about a new device. The address (IP) is used only in memory to limit request rate and is not written to disk ([CHANNELS.md](CHANNELS.md)) |
 | The way through the internet | the page comes from the company's computer through a protected tunnel (HTTPS). The tunnel operator can technically see work messages on the way; private ones — no, they are sealed on the devices. Hence the rule: no amounts, bank details or passwords in work conversations |
+| System notifications on a device (only if the person turns them on) | to wake a closed app the notification has to pass through the delivery service of that device's browser — there is no other way. It is sealed for the device: the service sees that something went to this device and when, not what is in it. Inside are only the kind (a message, a question, urgent), a number for the app icon and one fixed line |
+| A voice message in a work conversation | it is kept as a sound file on the company's computer, like a work text — not sealed. In a private conversation it is sealed on the phone like any private file |
 | The page itself | it is served by the company's computer. End-to-end encryption does not protect against someone who changes the program on that computer |
 | Backups | if the company's computer makes disk backups, a deleted message lives in the backup until the backup's own time limit. The company sets that limit |
 | A message that became a task | the task text (up to 300 characters) moves to the task list and lives by the rules of tasks, not of the chat |
@@ -85,7 +93,7 @@ There are no other tables (test «statement tables»).
 python3 -m pytest tests/test_team_chat.py -q      # every check of this page, a fictional company (TEST · FICTIONAL)
 python3 scripts/team_chat.py                      # where the base is, who has which role
 python3 scripts/team_chat.py purge                # delete everything older than its limit right now
-sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # nine tables: conv msg seen dellog att task dkey react urgent
+sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # twelve tables: conv msg seen dellog att task dkey react urgent prefs question push
 ```
 
 ## 6. Why these numbers
