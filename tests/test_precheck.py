@@ -100,9 +100,11 @@ def test_recent_risky_files_and_fingerprint(tmp_path):
     old.write_bytes(b"x")
     os.utime(old, (time.time() - 90 * 86400,) * 2)
     (dl / "notes.txt").write_text("not a program")
-    got = pc.recent_risky_files([str(dl)], pc.RISKY_EXT_MAC)
-    assert [os.path.basename(p) for p in got] == ["setup.pkg", "run.command"] or \
-        sorted(os.path.basename(p) for p in got) == ["run.command", "setup.pkg"]
+    got = sorted(os.path.basename(p) for p in pc.recent_risky_files([str(dl)], pc.RISKY_EXT_MAC))
+    # a file counts as new by its newest date: changed, or created here (Windows / macOS keep the creation date,
+    # so a file that arrived today is new even if its own date is old)
+    created_today = bool(getattr(os.stat(old), "st_birthtime", 0)) and time.time() - os.stat(old).st_birthtime < 86400
+    assert got == (["old.dmg"] if created_today else []) + ["run.command", "setup.pkg"]
     assert pc.sha256(str(new)) == hashlib.sha256(b"demo installer").hexdigest()
     assert pc.sha256(str(tmp_path / "nope")) is None
 
