@@ -33,6 +33,10 @@ and it led to real gaps, some of which the review itself did not name. All fixed
   control system and not proof for a dispute.
 - Texts in EN / LV / RU. 11 new tests (fictional company); 372 tests. No new packages.
 - Run numbers recounted: 959 runs 08.11–29.11.2026, 28 failed (2.9 %).
+- `docs/FLOKTRON_overview.pdf` = overview 1.36 (25 pages): page 19 «Work time» — a row «new in 0.47» (the time of the
+  tap, no connection, the evening question on the page) and the line «a quick picture of the shift, not an access
+  control system»; page 20 «Cameras» — RTSP or HTTP, for ONVIF cameras their snapshot address; open version/tests
+  0.47.0, 372.
 
 ## 0.46.0 — 29.11.2026 · team chat: urgent messages
 Asked for in the operating company: «a message that must not wait — and I want to know it was seen». Works there
