@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.54.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.55.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -50,6 +50,8 @@ Before any step, say this to the person in their language, in plain words:
 - They use only the parts they need: one or two rays, or only the radar and the content plan — the rest stays off.
 - You will ask before every change, and you start with a test that sends mail only to their own address.
 - It can be switched off and removed at any time (`docs/UNINSTALL.md`).
+- Setup starts with a **check before any password** (`security_check.py --before-keys`, wizard step 0): can something on
+  this computer already watch the keyboard or the screen? Red → no password is typed on it yet.
 - Setup ends with a **security checkup of their own computer** (`docs/SECURITY_CHECKUP.md`). Their data stays with them,
   so they protect it: you check, explain each point in plain words and show where to click; they make every change.
   At the end the system is set up and protected with what their computer already has; an antivirus can go on top later.
@@ -89,7 +91,8 @@ available in an assistant that works on their computer. Do not skip Way A. Then 
      you guide the person step by step; they do the clicks; you check what they paste back.
 3. Follow `prompts/00_setup_wizard.md` from step 0. Speak the person's language.
 4. The quickest test path is `docs/GMAIL_TEST.md`: one free Gmail box + two test addresses, about 15 minutes.
-5. Finish with the security checkup (wizard step 12) — the setup is not finished without it.
+5. Before the first password: the check before any password (wizard step 0.7). Finish with the security checkup
+   (wizard step 12) — the setup is not finished without either.
 6. At the end offer to write feedback for the authors (`docs/FEEDBACK.md`).
 
 ## Safety rules — always, no exceptions
@@ -118,7 +121,7 @@ available in an assistant that works on their computer. Do not skip Way A. Then 
 9. **Do not weaken FLOKTRON to make an error go away.** Do not edit `scripts/`, switch off sender checks
    (`allow_any_sender`) or the formula guard (`safe_xlsx.py`). Explain the error and record it in the Gaps sheet.
 10. **Personal data** — only what the company itself enters, or what open business registries publish.
-11. **The security checkup only reads.** Run only `scripts/security_check.py` and the read-only commands in
+11. **The security checkup only reads.** Run only `scripts/security_check.py` (with or without `--before-keys`) and the read-only commands in
     `docs/SECURITY_CHECKUP.md`. Never change system or security settings yourself, never ask for or type an administrator
     password, never switch protection off. Explain the point, show where to click — the person does it.
 
@@ -143,7 +146,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.54.0 · last update 29.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.55.0 · last update 29.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -180,6 +183,8 @@ Your team can **report by voice** — the bot turns a voice message into text on
 **New versions — you know the same day what was fixed**: once a day FLOKTRON looks at its own public release list on GitHub and tells the manager — by e-mail and in the bot — when a newer version is out and what it fixes; *"update FLOKTRON"* to your assistant makes a backup first and keeps your settings and data. Nobody collects your contacts for this, no advertising, one message per version; switch it off with one line ([UPDATES](docs/UPDATES.md)).
 **Ready AI roles**: set FLOKTRON up as the **AI secretary** (mail, calendar, follow-ups, documents, invoices) or the **AI operations director** (morning tasks, escalation, radar, supply chain, dashboard) — the same parts, switched on together with the instructions for your assistant; procurement and project coordinator come next ([agents](agents/README.md)).
 **One page shows everything**: a dashboard with what works, what needs you, who confirmed, deadlines and signals — offline, on the computer or the phone; a FLOKTRON icon on the desktop opens it with one double-click ([DASHBOARD](docs/DASHBOARD.md)).
+**Setup starts with a check before any password** — if something on the computer already watches the keyboard or
+the screen, no password is typed there yet ([Step 0](docs/SECURITY_CHECKUP.md#step-0--before-any-password-055)).
 **Setup ends with a security checkup of your own computer.** Your data stays with you, so you protect it: your assistant
 checks disk encryption, firewall, updates, open network doors, passwords and backups, explains every point in plain words
 and shows where to click — you make each change. At the end the system works and is protected with what your computer
@@ -338,7 +343,7 @@ We take every piece of data seriously: the company's, its team's and its custome
 | Network | Every outside address FLOKTRON connects to; nothing goes to the authors | [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md), `tests/test_network.py` |
 | Automated scans | OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot on every change | [docs/SECURITY_SCANS.md](docs/SECURITY_SCANS.md) |
 | Outside reviews | Every point received, checked in the code, what was fixed and the test that guards it | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
-| The user's computer | Read-only checkup at the end of every setup | [docs/SECURITY_CHECKUP.md](docs/SECURITY_CHECKUP.md) |
+| The user's computer | Read-only check before any password (step 0) and checkup at the end of every setup | [docs/SECURITY_CHECKUP.md](docs/SECURITY_CHECKUP.md) |
 
 There is no independent audit yet. Findings are welcome — see [Report a problem](#report-a-problem).
 
@@ -364,6 +369,7 @@ There is no independent audit yet. Findings are welcome — see [Report a proble
 | A hostile feed or link | Links from settings must be `http(s)://` (never `file://`); feeds that declare XML entities are skipped | `news_slice.py`, `supply_watch.py`, `registry_lv.py`, `tests/test_scan_fixes.py` |
 | A mistake goes out to people | Order of every new setup: `--dry` → `--test` own address → real; posts are never published automatically, a person copies them | `AGENTS.md` rule 8, `content_check.py` |
 | The agent reaches too far | Works only in the FLOKTRON folder and its storage folder; never whole-disk, browser or other accounts | `AGENTS.md` rule 2 |
+| Something on your computer already watches the keyboard or screen and waits for the passwords | Step 0 before any password: who may watch keys / screen, remote access, unsigned start-up programs, new programs, management profiles, browser extensions; red → nothing is typed; suspicious files shown only as a fingerprint to look up by hand, never uploaded. Finds the known and the clearly suspicious — not a proof the computer is clean | `scripts/precheck.py`, `security_check.py --before-keys`, test |
 | Your own computer is weak (disk not encrypted, firewall off, sharing open, no backup) | A security checkup ends every setup: read-only, plain explanations, the person makes each change; repeat monthly | `scripts/security_check.py`, `docs/SECURITY_CHECKUP.md`, test |
 | Ransomware scrambles the computer and the synced folder | Backups are not rotated while the data looks damaged; longer history; a checked copy to a USB disk that is then ejected; every backup opens two archives; FLOKTRON is not an antivirus and cannot stop it — docs/RANSOMWARE.md | `scripts/backup_guard.py`, `tests/test_backup_guard.py` |
 
@@ -508,7 +514,7 @@ in any other file, or if the model download is missing from this list.
   (`scripts/secret_store.py`, used by `scripts/bot/telegram_bot.py`; on Linux also `secret-tool` if installed, and on any system the
   package `keyring` if you installed it — they read and save only the bot token, under the name in `telegram.keychain_service`); for voice (only if you switch it on) `scripts/voice.py` starts the system speech tools `say` and `afconvert` (Mac)
   or `espeak-ng` / `ffmpeg` (Linux) — the local speech model itself runs inside Python; the security checkup starts only the system's own read-only settings tools
-  (the list `READ_ONLY_COMMANDS` in `scripts/security_check.py`, guarded by a test) and connects to nothing; the capacity
+  (the list `READ_ONLY_COMMANDS` in `scripts/security_check.py` and, for step 0 before any password, in `scripts/precheck.py` — `ps`, `codesign`, `profiles`, `dsregcmd` and read-only PowerShell `Get-…` lines; both guarded by tests) and connects to nothing — a suspicious file is shown only as its fingerprint (SHA-256) for you to look up by hand, never uploaded; the capacity
   check (`scripts/capacity_check.py`) starts only `sysctl -n hw.memsize` on a Mac to read the memory size. `scripts/desktop_icon.py` starts PowerShell once on Windows, only when you make the desktop icon, to save the shortcut. `scripts/cameras.py` starts `ffmpeg` (only if you list an `rtsp://` camera) to take one frame from YOUR camera. `scripts/backup_guard.py` (0.54) starts only the system's eject command — `diskutil eject` (Mac), `umount` (Linux) or one PowerShell line (Windows) — for the backup disk it has just written and checked.
 
 ## Check it yourself
@@ -539,7 +545,7 @@ Lead the person along the same order every time, like a form that goes name → 
 
 | Part | Steps | Question it answers |
 |---|---|---|
-| I. You | 0 Before you start (capacity check, breath, AI role) · 1 What for, who you are | Who are you and what do you want FLOKTRON for? |
+| I. You | 0 Before you start (capacity check, breath, AI role, check before any password) · 1 What for, who you are | Who are you and what do you want FLOKTRON for? |
 | II. Your channels | 2 Mailbox · 3 Calendar | How does FLOKTRON reach you, and when are you busy? |
 | III. Your work | 4 Departments · 5 Bases and first tasks · 6 First messages | Who does what, and the first morning message |
 | IV. Around you | 7 Radar · 8 Supply chain watch · 8b Invoices → accounting · 8c Company snapshot · 8d Documents · 8e Follow-ups · 8f Mail watch · 8g New customers · 8h Payment gateways | What happens in your market, your supply chain and your payments — and where does the company stand? |
@@ -548,7 +554,8 @@ Lead the person along the same order every time, like a form that goes name → 
 
 Rules of the path:
 - Every step starts with *"Do you need this?"* — no → skip it, say it can be added later, go to the next step. Never jump back and forth.
-  **Exception: step 12 (security checkup) is never skipped** — it runs for every setup, test or real.
+  **Exceptions: step 0.7 (check before any password) and step 12 (security checkup) are never skipped** — they run for
+  every setup, test or real.
 - At most one secret per step (mail password, calendar link, bot token) — always typed by the person, never in chat.
 - After each part show one visible result (a test letter, a calendar line in the letter, the first news, a test lead)
   before you start the next part.
@@ -571,6 +578,22 @@ Rules of the path:
 6. **Which AI role first?** Show `agents/README.md`: the AI secretary (mail, calendar, documents, follow-ups, invoices)
    or the AI operations director (rays, escalation, radar, supply chain, dashboard). Each role lists its wizard steps
    (`agents/<role>/role.yaml → wizard_steps`); follow only those, or the whole path.
+7. **Check before any password — never skipped** (`docs/SECURITY_CHECKUP.md`, «Step 0»). Passwords, app passwords and the
+   bot token come in the next steps. Say why first: *"If a program already watches your keyboard or screen, it would get
+   them before anything else sees it — so we look first."* Run `python3 scripts/security_check.py --before-keys`
+   (mode A), or have the person run it and paste the text (mode B). It only reads, uses no network, starts no scan.
+   - Go through section 0 first: permissions to watch keys / screen / other apps, remote-access programs, unsigned
+     programs that start by themselves, new programs in Downloads, management profiles, browser extensions, what the
+     built-in antivirus found. The person says for each name whether they know and want it.
+   - **❌ in section 0, or anything there the person does not know → STOP.** No password, app password or token is typed on
+     this computer. Offer: fix it and run the check again, ask their IT, or set up on another computer. Passwords that
+     were already typed here → change them from another device.
+   - Fingerprints (SHA-256) in the report: the person looks them up by hand in a public database of known malicious
+     files. Never upload their files anywhere, never ask them to. "Not found" means unknown, not safe.
+   - On Windows with no recent scan: the person starts Windows Security → Quick scan themselves; run the check again.
+   - Never promise the computer is clean. Say: *"nothing known or clearly suspicious found"*.
+   - Then, for every key in this setup: an app password (not the main one), typed by the person straight into the
+     system keychain or environment variable, 2-step login on the mailbox first.
 
 ## 1. What for, and who you are
 First ask what the person wants FLOKTRON for — tasks for people, monitoring (radar), a content plan, a Telegram bot for
@@ -3559,6 +3582,47 @@ system it runs on. It **only reads** settings — the same as opening the settin
 asks for no administrator password and sends nothing anywhere. The report is saved only on your computer:
 `data/security_check_<date>.txt`.
 
+## Step 0 — before any password (0.55)
+
+The checkup at the end looks at how well the computer is protected. But passwords, app passwords and the bot token are
+typed **during** the setup. If a program already sits on the computer and watches the keyboard or the screen, it gets
+them first. So the setup also **starts** with a short check, before the first key:
+
+```
+python3 scripts/security_check.py --before-keys        (Windows: py scripts\security_check.py --before-keys)
+```
+
+Section **0. Before any password** looks at what such a program needs:
+
+| What | macOS | Windows | Linux |
+|---|---|---|---|
+| Who may watch keys, the screen, other apps | Input Monitoring, Screen Recording, Accessibility (read only if the terminal already has Full Disk Access — otherwise you open the three lists with the person) | — (see the next rows) | — |
+| Remote-access programs — running now / installed | ✓ | ✓ | running |
+| Programs that start by themselves — with a developer signature? | LaunchAgents / LaunchDaemons, `codesign` | start-up apps, scheduled tasks, `Get-AuthenticodeSignature` | — |
+| Managed by an organisation | `profiles status` | `dsregcmd /status` | — |
+| Browser extensions (names only) | ✓ | ✓ | ✓ |
+| New programs and scripts in Downloads, Desktop, Documents (last 30 days) | ✓ | ✓ (+ Temp) | ✓ |
+| What the built-in antivirus found | runs by itself, nothing to read | threats of the last 30 days, age of the last quick scan | — |
+
+The top line of the report says what to do:
+- **❌ STOP** — do not type any password, app password or token on this computer yet. Fix the ❌ (or set up on another
+  computer) and run the check again. Passwords already typed here → change them **from another device**.
+- **⚠️ Not yet** — go through every ⚠️ and ❔ in section 0 together. Continue only when each program named there is
+  known and wanted. Anything unknown → treat it as ❌.
+- **✅** — nothing known or clearly suspicious found. Continue with app passwords, typed straight into the keychain.
+
+In mode A the command ends with exit code 2 on STOP, so an assistant cannot miss it.
+
+**Suspicious files are never uploaded.** For an unsigned program that starts by itself, or a new program in Downloads,
+the report shows its fingerprint (SHA-256). The person looks it up by hand in the search of a public database of known
+malicious files — a fingerprint search does not send the file. Uploading the file itself would make it visible to other
+users of such a service (and a document can hold contracts, invoices, personal data). Found as malicious → stop and
+remove it. Not found → *unknown*, not *safe*: decide by where it came from.
+
+**What it does not do:** it starts no virus scan (on Windows the person presses Quick scan), removes nothing, uses no
+network, needs no administrator password. **No check can prove a computer is clean** — this one finds the known and the
+clearly suspicious, and makes sure nothing is typed while such a thing is running.
+
 ## What the marks mean
 
 | Mark | Meaning | What to do |
@@ -3575,6 +3639,7 @@ After the fixes run the check again: the goal is no ❌, and every ⚠️ either
 
 ## What is checked
 
+0. **Before any password** — see «Step 0» above; part of every run, alone with `--before-keys`.
 1. **FLOKTRON folder and your data** — no passwords in files, permissions, `.gitignore`, cloud version history.
 2. **Your user account** — not root / not running with admin rights; on a Mac a tip about a Standard account.
 3. **Computer protection** —

@@ -4,6 +4,28 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.55.0 — 29.11.2026 · a check before any password
+Passwords, app passwords and the bot token are typed during setup. The security checkup came at the end — after them.
+If a program already watched the keyboard or the screen, it got the keys before any check could see it. Now the setup
+starts with a short read-only check, before the first key — [SECURITY_CHECKUP «Step 0»](docs/SECURITY_CHECKUP.md).
+- **`security_check.py --before-keys`** (wizard step 0.7, never skipped) — new section «0. Before any password»:
+  who may watch keys, the screen or other apps (macOS Input Monitoring, Screen Recording, Accessibility), remote-access
+  programs running or installed, programs that start by themselves without a developer signature (macOS `codesign`,
+  Windows start-up apps and scheduled tasks), management by an organisation, browser extensions, new programs and
+  scripts in Downloads / Desktop / Documents, threats the built-in antivirus found (Windows).
+- **One line on top: STOP / not yet / continue.** STOP → no password is typed on this computer (exit code 2 for assistants).
+- **Fingerprints, never uploads** — a suspicious file is shown as its SHA-256 for the person to look up by hand in a public
+  database of known malicious files. Files are not sent anywhere; the check uses no network and starts no scan.
+- Honest wording: it finds the known and the clearly suspicious; no check proves a computer is clean.
+- **A start-up entry that runs a script is shown as a script** — `python3 run.py` carries Apple's signature for python,
+  not for the script; such entries now name the script and its fingerprint (FLOKTRON's own are counted apart).
+- First run on a real Mac fixed three things: macOS's own search-suggestion service `parsecd` was taken for a
+  remote-access program (system folders are now skipped, whole names only); a Time Machine copy running right now no
+  longer reads as «last copy 28 days ago»; the start-up list is grouped by maker instead of 30 single names.
+- The full checkup at the end runs section 0 too. New automatic tests: 15 (read only, no network, PowerShell `Get-` only,
+  parsers, scripts behind interpreters, verdict, STOP) — TEST · FICTIONAL; 450 in all.
+- Overview PDF 1.39 (floktron.com, 10 languages): new page 23 «Partners and the company profile» (0.51) and «A check
+  before any password» (0.55); version and tests are 0.55.0, 450. `llms.txt` lists docs/SECURITY_CHECKUP.md.
 ## 0.54.0 — 29.11.2026 · backups that survive ransomware
 Your data stays on your computer, so the copies are yours as well. Ransomware damages everything the computer can write at
 that moment: the disk, the synced cloud folder, a plugged-in disk. This release makes the copies right and checks them,

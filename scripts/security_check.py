@@ -3,6 +3,7 @@
 
     python3 scripts/security_check.py            # report on screen + data/security_check_<date>.txt
     python3 scripts/security_check.py --manual   # also print the checklist of things no script can see
+    python3 scripts/security_check.py --before-keys   # step 0: BEFORE any password is typed (scripts/precheck.py)
 
 READ ONLY. It only asks the system for its settings (the same as looking at the settings window).
 It changes nothing, needs no administrator password, never uses sudo, sends nothing anywhere.
@@ -60,7 +61,7 @@ def run(cmd, timeout=15):
         return None, ""
 
 
-def time_machine(dest, latest, now=None):
+def time_machine(dest, latest, now=None, running=False):
     """0.54: Time Machine as a ransomware question — is there a disk, how old is the last copy, is the disk plugged in
     right now (ransomware reaches a plugged-in disk too). Pure function on the text of two read-only tmutil calls."""
     now = now or datetime.datetime.now()
@@ -71,6 +72,16 @@ def time_machine(dest, latest, now=None):
         return []
     out = []
     m = re.search(r"(\d{4}-\d{2}-\d{2})-(\d{6})", latest or "")
+    if running:
+        last = ""
+        if m:
+            days = (now - datetime.datetime.strptime(m.group(1) + m.group(2), "%Y-%m-%d%H%M%S")).days
+            last = f"; the last finished copy is {days} day(s) old"
+        out.append((OK, "A Time Machine copy is running now", "let it finish" + last, ""))
+        if re.search(r"Mount Point\s*:\s*/", dest):
+            out.append((INFO, "The Time Machine disk is plugged in for this copy", "when it is finished, eject and "
+                        "unplug it — a plugged-in disk can be encrypted too", "Finder → ⏏ next to the disk, then unplug it"))
+        return out
     if m:
         when = datetime.datetime.strptime(m.group(1) + m.group(2), "%Y-%m-%d%H%M%S")
         days = (now - when).days
@@ -85,6 +96,16 @@ def time_machine(dest, latest, now=None):
         out.append((WARN, "The Time Machine disk is plugged in now", "while it is plugged in, ransomware can encrypt "
                     "the copies too", "after the copy: Finder → ⏏ next to the disk, then unplug it (docs/RANSOMWARE.md)"))
     return out
+
+
+def autostart_groups(names):
+    """Start-up entries grouped by maker: com.example.tool.agent + com.example.tool.update → «com.example.tool (2)»."""
+    groups = {}
+    for n in names:
+        parts = n.split(".")
+        key = ".".join(parts[:3]) if len(parts) > 3 else n
+        groups[key] = groups.get(key, 0) + 1
+    return [k if c == 1 else f"{k} ({c})" for k, c in sorted(groups.items(), key=lambda kv: kv[0].lower())]
 
 
 class Report:
@@ -318,7 +339,8 @@ def check_mac(rep):
         rep.add(UNK, a, "Screen lock", "could not read it", "System Settings → Lock Screen → Require password → Immediately")
     code, out = run(["tmutil", "destinationinfo"])
     code2, latest = run(["tmutil", "latestbackup"]) if code == 0 and "Name" in out else (None, "")
-    for level, what, why, fix in time_machine(out, latest):
+    code3, st = run(["tmutil", "status"]) if code == 0 and "Name" in out else (None, "")
+    for level, what, why, fix in time_machine(out, latest, running=bool(re.search(r"Running\s*=\s*1", st or ""))):
         rep.add(level, a, what, why, fix)
     code, out = run(["netstat", "-an", "-p", "tcp"])
     report_ports(rep, open_ports(out, "bsd") if code == 0 else None,
@@ -330,7 +352,7 @@ def check_mac(rep):
         except OSError:
             pass
     if names:
-        shown = ", ".join(sorted(names)[:25]) + (" …" if len(names) > 25 else "")
+        shown = ", ".join(autostart_groups(names)[:25])
         rep.add(UNK, a, f"{len(names)} programs start by themselves", f"{shown}. Do you know each of them?",
                 "unknown names: search them on the web; remove what you do not use in "
                 "System Settings → General → Login Items & Extensions")
@@ -494,11 +516,15 @@ A paid antivirus can be added on top at any time — this check is the base it s
 
 
 def main():
+    import precheck
     manual = "--manual" in sys.argv
+    before = "--before-keys" in sys.argv
     system = platform.system()
     rep = Report()
-    check_floktron(rep)
+    if not before:
+        check_floktron(rep)
     check_account(rep, system)
+    precheck.check(rep, system)
     if system == "Darwin":
         check_mac(rep)
     elif system == "Windows":
@@ -508,20 +534,24 @@ def main():
     else:
         rep.add(UNK, "3. Computer protection", f"System {system}", "no automatic checks for it", "see docs/SECURITY_CHECKUP.md")
     now = datetime.datetime.now()
-    title = f"FLOKTRON security check · {platform.node() or 'this computer'} · {now:%d.%m.%Y %H:%M}"
-    text = rep.text(title)
-    text += ("\nThis check only read settings. It changed nothing and sent nothing anywhere.\n"
-             "Fix ❌ first, then ⚠️. Run it again afterwards: python3 scripts/security_check.py\n")
+    kind = "check before any password" if before else "security check"
+    title = f"FLOKTRON {kind} · {platform.node() or 'this computer'} · {now:%d.%m.%Y %H:%M}"
+    state, line = precheck.verdict(rep.rows)
+    text = line + "\n\n" + rep.text(title)
+    text += ("\nThis check only read settings and file lists. It changed nothing and sent nothing anywhere; "
+             "it started no scan.\nNo check can prove a computer is clean: it finds the known and the clearly suspicious.\n"
+             "Fix ❌ first, then ⚠️. Run it again afterwards: python3 scripts/security_check.py"
+             + (" --before-keys" if before else "") + "\n")
     text += MANUAL if manual else "\nThe checklist of what no script can see: python3 scripts/security_check.py --manual\n"
     print(text)
     os.makedirs(DATA, exist_ok=True)
-    out = os.path.join(DATA, f"security_check_{now:%Y%m%d_%H%M}.txt")
+    out = os.path.join(DATA, f"{'precheck' if before else 'security_check'}_{now:%Y%m%d_%H%M}.txt")
     with open(out, "w", encoding="utf-8") as f:
         f.write(text)
     if os.name == "posix":
         os.chmod(out, 0o600)
     print(f"Saved: {shown(out)} (only on this computer)")
-    return 0
+    return 2 if (before and state == "STOP") else 0
 
 
 if __name__ == "__main__":
