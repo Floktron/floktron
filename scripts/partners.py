@@ -31,16 +31,17 @@ import csv
 import datetime
 import hashlib
 import hmac
+import http.client
 import ipaddress
 import json
 import os
 import re
 import secrets
 import socket
+import ssl
 import sys
 import threading
 import time
-import urllib.error
 import urllib.parse
 import urllib.request
 from html import escape
@@ -316,44 +317,70 @@ def facts(cfg, source=None, today=None):
 
 
 # ---------------------------------------------------------------- network: only HTTPS, never to inner addresses
-def url_ok(cfg, url):
+def _target(cfg, url):
+    """→ (scheme, ip, port, host, base path) or None. The address is resolved ONCE here and the connection goes to that
+    very address (no second lookup between the check and the call). Only HTTPS to global addresses; plain HTTP only to
+    this computer when partners.allow_local is on (tests)."""
     u = urllib.parse.urlsplit(str(url or ""))
-    if u.scheme == "https" and u.hostname and not u.username and not u.password:
-        if pcfg(cfg)["allow_local"]:
-            return True
-        try:
-            infos = socket.getaddrinfo(u.hostname, u.port or 443, proto=socket.IPPROTO_TCP)
-        except OSError:
-            return False
-        return all(ipaddress.ip_address(i[4][0]).is_global for i in infos)
-    return pcfg(cfg)["allow_local"] and u.scheme == "http" and u.hostname in ("127.0.0.1", "localhost")
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *a, **k):
+    if u.username or u.password or not u.hostname:
         return None
+    try:
+        port = u.port or (443 if u.scheme == "https" else 80)
+    except ValueError:
+        return None
+    local = pcfg(cfg)["allow_local"] and u.hostname in ("127.0.0.1", "localhost")
+    if u.scheme != "https" and not (u.scheme == "http" and local):
+        return None
+    try:
+        infos = socket.getaddrinfo(u.hostname, port, proto=socket.IPPROTO_TCP)
+    except OSError:
+        return None
+    ips = [ipaddress.ip_address(i[4][0].split("%")[0]) for i in infos]
+    if not ips or not (local or all(x.is_global for x in ips)):
+        return None
+    return u.scheme, str(ips[0]), port, u.hostname, u.path.rstrip("/")
 
 
-def _call(cfg, method, url, token="", body=None):
-    """→ (status, dict). TLS checked by the system (certificate and name); no redirects; at most MAX_BODY bytes."""
-    if not url_ok(cfg, url):
+def url_ok(cfg, url):
+    return _target(cfg, url) is not None
+
+
+class _Pinned(http.client.HTTPSConnection):
+    """HTTPS to an address resolved and checked beforehand; the certificate is checked against the host name."""
+    def __init__(self, ip, port, host, timeout):
+        super().__init__(ip, port, timeout=timeout, context=ssl.create_default_context())
+        self._sni = host
+
+    def connect(self):
+        sock = socket.create_connection((self.host, self.port), self.timeout)
+        self.sock = self._context.wrap_socket(sock, server_hostname=self._sni)
+
+
+def _call(cfg, method, url, path, token="", body=None):
+    """url = the partner's base address, path = one of our fixed paths. → (status, dict).
+    TLS checked by the system (certificate and name); no redirects; at most MAX_BODY bytes."""
+    t = _target(cfg, url)
+    if not t or path not in ("/p/accept", "/p/card", "/p/bye"):
         return 0, {}
-    h = dict(UA, Accept="application/json")
+    scheme, ip, port, host, base = t
+    h = dict(UA, Accept="application/json", Host=host if port in (80, 443) else f"{host}:{port}")
     if token:
         h["Authorization"] = "Bearer " + token
     data = None
     if body is not None:
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
         h["Content-Type"] = "application/json"
-    op = urllib.request.build_opener(_NoRedirect)
+    cn = _Pinned(ip, port, host, 20) if scheme == "https" else http.client.HTTPConnection(ip, port, timeout=20)
     try:
-        with op.open(urllib.request.Request(url, data=data, headers=h, method=method), timeout=20) as r:  # nosec B310 - url_ok: https or local test
-            raw = r.read(MAX_BODY + 1)
-            st = r.status
-    except urllib.error.HTTPError as e:
-        return e.code, {}
-    except (OSError, ValueError):
+        cn.request(method, base + path, body=data, headers=h)
+        r = cn.getresponse()
+        raw, st = r.read(MAX_BODY + 1), r.status
+    except (OSError, ValueError, http.client.HTTPException):
         return 0, {}
+    finally:
+        cn.close()
+    if st != 200:
+        return st, {}
     if len(raw) > MAX_BODY:
         return 0, {}
     try:
@@ -414,7 +441,7 @@ def accept(cfg, pid, code):
     if not url_ok(cfg, d["u"]):
         return "", t["e_url"]
     ours = secrets.token_urlsafe(32)
-    st_code, r = _call(cfg, "POST", d["u"] + "/p/accept",
+    st_code, r = _call(cfg, "POST", d["u"], "/p/accept",
                        body={"c": d["c"], "u": public_base(cfg), "t": ours, "card": our_card(cfg, linked_ticks(cfg))})
     tok = r.get("t") if isinstance(r.get("t"), str) else ""
     if st_code != 200 or not r.get("ok") or not 30 <= len(tok) <= 100:
@@ -484,7 +511,7 @@ def refresh(cfg, lid=None):
         if not ln.get("url") or not ln.get("out"):
             res[ln["id"]] = "nolink"
             continue
-        code, r = _call(cfg, "GET", ln["url"] + "/p/card", token=ln["out"])
+        code, r = _call(cfg, "GET", ln["url"], "/p/card", token=ln["out"])
         with _L:
             st = load(cfg)
             x = next((y for y in st["links"] if y["id"] == ln["id"]), None)
@@ -512,7 +539,7 @@ def revoke(cfg, lid):
         st["links"].remove(ln)
         save(cfg, st)
     if ln.get("url") and ln.get("out"):
-        _call(cfg, "POST", ln["url"] + "/p/bye", token=ln["out"], body={})
+        _call(cfg, "POST", ln["url"], "/p/bye", token=ln["out"], body={})
     return True
 
 

@@ -115,7 +115,8 @@ def test_invite_links_both_sides_with_ticked_fields_only(two):
     # the keys others use to read us are kept only as a hash
     raw = open(PT._path(a.cfg), encoding="utf-8").read()
     assert lb[0]["out"] not in raw
-    assert stat.S_IMODE(os.stat(PT._path(a.cfg)).st_mode) == 0o600
+    if os.name != "nt":                     # Windows has no Unix file modes; the folder is the user's own
+        assert stat.S_IMODE(os.stat(PT._path(a.cfg)).st_mode) == 0o600
 
 
 def test_code_is_one_use_and_expires(two):
