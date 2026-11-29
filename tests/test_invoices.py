@@ -142,7 +142,8 @@ def test_new_account_of_a_known_supplier_stops_the_payment(tmp_path, capsys):
     base(tmp_path)                                         # a fresh base: the same invoice comes again, now with another account
     assert inv.main(args(tmp_path, "statements_csv", with_ibans(tmp_path, {"Д-0042": new}), "--apply", "--test")) == 0
     out = capsys.readouterr().out
-    assert "NEW account LV…0999" in out and "LV…0001" in out and "--iban-ok LV40000000002 " + new in out
+    assert "NEW account — not one of the 1 this supplier was paid to before" in out and "--iban-ok LV40000000002 <" in out
+    assert new not in out and old not in out and new[-4:] not in out          # account numbers never repeated in messages
     t = [r["Task"] for r in rows(tmp_path, "Tasks") if "Д-0042" in str(r.get("Task"))]
     assert any(x.startswith("TEST: ⚠") and "call the supplier on a number you already have" in x for x in t), t
     row = next(r for r in rows(tmp_path, "Invoices") if r["Document no."] == "Д-0042")

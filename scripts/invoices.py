@@ -351,11 +351,6 @@ def payee_key(x):
     return norm(x.get("reg")) or ("NAME:" + norm(x.get("supplier")))
 
 
-def tail(v):
-    s = iban_norm(v)
-    return f"{s[:2]}…{s[-4:]}" if len(s) > 6 else s
-
-
 def load_payees(path):
     try:
         with open(path, encoding="utf-8") as f:
@@ -386,14 +381,14 @@ def check_payees(docs, tasks, payees, today):
         key, known = payee_key(x), (payees.get(payee_key(x)) or {}).get("ibans") or []
         warn = ""
         if not iban_ok(acc):
-            warn = f"the account {tail(acc)} on the document fails the IBAN check digits"
+            warn = "the account on the document fails the IBAN check digits"
         elif known and acc not in known:
-            warn = f"NEW account {tail(acc)} — this supplier was paid to {', '.join(tail(k) for k in known)}"
+            warn = f"NEW account — not one of the {len(known)} this supplier was paid to before"
         elif not known:
             first.setdefault(key, {"supplier": x["supplier"], "ibans": []})
             if acc not in first[key]["ibans"]:
                 first[key]["ibans"].append(acc)
-            x["comment"] = "; ".join(filter(None, [x["comment"], f"first account of this supplier: {tail(acc)} (remembered)"]))
+            x["comment"] = "; ".join(filter(None, [x["comment"], "first account of this supplier (remembered)"]))
         if not warn:
             continue
         x["iban_warn"] = warn
@@ -404,7 +399,8 @@ def check_payees(docs, tasks, payees, today):
         tasks.append(dict(doc=x, due=today, text=(
             f"⚠ {x['supplier']} no. {x['number']}: {warn}. Before any payment call the supplier on a number you already "
             f"have (not one from this letter) and confirm the account. If it is right: python3 scripts/invoices.py --iban-ok "
-            f"{x.get('reg') or x['supplier']} {acc}")))
+            f"{x.get('reg') or x['supplier']} <the IBAN from the document>. Account numbers are not repeated in "
+            f"messages; known ones are in invoices/payees.json")))
     return first
 
 
