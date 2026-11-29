@@ -491,7 +491,7 @@ def iban_confirm(a, cfg):
     who, acc = a.iban_ok
     acc = iban_norm(acc)
     if not iban_ok(acc):
-        print(f"{acc}: not a valid IBAN (check digits) — nothing changed")
+        print("Not a valid IBAN (check digits) — nothing changed")
         return 1
     base = a.base or os.path.join(DATA, "floktron_base.xlsx")
     path = cfg.get("payees") or os.path.join(os.path.dirname(os.path.abspath(base)), "invoices", "payees.json")
@@ -501,7 +501,7 @@ def iban_confirm(a, cfg):
     if acc not in e["ibans"]:
         e["ibans"].append(acc)
     save_payees(path, payees)
-    print(f"Confirmed for {who}: {tail(acc)} · known accounts now: {', '.join(tail(i) for i in e['ibans'])}")
+    print(f"Confirmed. This supplier now has {len(e['ibans'])} known account(s) in {path}")
     return 0
 
 
