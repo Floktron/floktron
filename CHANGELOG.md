@@ -23,7 +23,9 @@ starts with a short read-only check, before the first key — [SECURITY_CHECKUP 
   remote-access program (system folders are now skipped, whole names only); a Time Machine copy running right now no
   longer reads as «last copy 28 days ago»; the start-up list is grouped by maker instead of 30 single names.
 - The full checkup at the end runs section 0 too. New automatic tests: 15 (read only, no network, PowerShell `Get-` only,
-  parsers, scripts behind interpreters, verdict, STOP) — TEST · FICTIONAL.
+  parsers, scripts behind interpreters, verdict, STOP) — TEST · FICTIONAL; 450 in all.
+- Overview PDF 1.39 (floktron.com, 10 languages): new page 23 «Partners and the company profile» (0.51) and «A check
+  before any password» (0.55); version and tests are 0.55.0, 450. `llms.txt` lists docs/SECURITY_CHECKUP.md.
 ## 0.54.0 — 29.11.2026 · backups that survive ransomware
 Your data stays on your computer, so the copies are yours as well. Ransomware damages everything the computer can write at
 that moment: the disk, the synced cloud folder, a plugged-in disk. This release makes the copies right and checks them,
