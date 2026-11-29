@@ -23,7 +23,9 @@ import datetime
 import json
 import os
 import re
+import secrets
 import sys
+import threading
 import urllib.parse
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -569,6 +571,7 @@ def make_handler(cfg):
 
     class H(BaseHTTPRequestHandler):
         server_version = "FLOKTRON-channels"
+        sys_version = ""                  # 0.52: no Python version in the Server header
         _pk_cookie = ""
 
         def log_message(self, *a):
@@ -788,9 +791,54 @@ def server(cfg, port=None):
     return ThreadingHTTPServer(("0.0.0.0" if w.get("lan") else "127.0.0.1", int(port if port is not None else w["port"])), make_handler(cfg))  # nosec B104 — only with channels.web.lan
 
 
+# 0.52 (beta, optional): a second door for a tunnel that ends TLS on this computer (Tailscale Funnel, docs/CHANNELS.md).
+# Such a tunnel hands the request to this computer from 127.0.0.1, so on this port everything counts as «from outside».
+EXT_PATH = re.compile(r"^/(m|m/.*|a|p/.*)$")       # the same paths the tunnel lets through
+
+
+def external_handler(base):
+    """A handler for the outside door: only the page paths; headers that would make a request look «local» or carry
+    a country are dropped; the marks the guard, sign-in protection and the team chat use for «through the tunnel» are set."""
+    class HX(base):
+        server_version = "FLOKTRON-ext"
+
+        def parse_request(self):
+            if not super().parse_request():
+                return False
+            fwd = [x.strip() for x in (self.headers.get("X-Forwarded-For") or "").split(",") if x.strip()]
+            for k in set(self.headers.keys()):
+                if k.lower().startswith("cf-"):
+                    del self.headers[k]
+            ip = (fwd[-1] if fwd else "outside")[:64]           # the last hop is the one the tunnel itself added
+            self.headers["Cf-Ray"] = "ext-" + secrets.token_hex(6)
+            self.headers["Cf-Connecting-Ip"] = ip
+            if not fwd:
+                self.headers["X-Forwarded-For"] = ip
+            return True
+
+        def _guarded(self, method):
+            if not EXT_PATH.match(urllib.parse.urlsplit(self.path).path):
+                self._pk_cookie = ""
+                return self._send(404, "not found", "text/plain")
+            return base._guarded(self, method)
+    return HX
+
+
+def external_server(cfg, handler):
+    """The outside door, or None. Always only 127.0.0.1 — the tunnel program on this computer connects to it."""
+    port = int(C.ccfg(cfg)["web"].get("tls_tunnel_port") or 0)
+    if not port:
+        return None
+    return ThreadingHTTPServer(("127.0.0.1", port), external_handler(handler))
+
+
 def serve(cfg):
     srv = server(cfg)
     srv.RequestHandlerClass.guard.start_watch()      # 0.43: presses from Telegram every 10 s, link age once an hour
+    ext = external_server(cfg, srv.RequestHandlerClass)   # 0.52: same guard and sign-in state, the outside door
+    if ext:
+        threading.Thread(target=ext.serve_forever, daemon=True).start()
+        print(f"FLOKTRON outside door (TLS ends on this computer): 127.0.0.1:{ext.server_address[1]} — everything here counts as from outside")
     TC.start_ticker(cfg)                             # 0.46: urgent messages in the team chat — a reminder and the way up
     print(f"FLOKTRON channels page: http://127.0.0.1:{srv.server_address[1]}/m  (each person — their own link: python3 scripts/channels.py)")
     try:
