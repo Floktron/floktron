@@ -2372,11 +2372,12 @@ def page_conv(cfg, u, cv, shell):
     t, s, pid = tx(cfg), scfg(cfg), u["id"]
     nonce = secrets.token_urlsafe(12)
     dm = cv["kind"] == "dm"
+    strict = dm and bool(cv.get("strict"))
     title = title_for(cfg, cv, pid)
     ug, vq = urgent_to(cfg, pid, cv), ask_to(cfg, pid, cv)
     if dm:
         head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b>. <span class="e2">{t["e2e_head"]}</span> {t["del_after"]} <b id="ttl">{dm_ttl(cfg, cv)}</b> {t["days"]} · '
-                f'<button id="cfg" class="lb">{t["tune"]}</button></div><div class="shn">{t["shot_note"]}</div>' + (f'<div class="shn" id="stn">{t["strict_note"]}</div>' if cv.get("strict") else "") + f'<div id="cur">{t["cur_text"]}</div><div id="wm"></div>')
+                f'<button id="cfg" class="lb">{t["tune"]}</button></div><div class="shn">{t["shot_note"]}</div>' + (f'<div class="shn" id="stn">{t["strict_note"]}</div>' if strict else "") + f'<div id="cur">{t["cur_text"]}</div><div id="wm"></div>')
     else:
         who = ", ".join(_name(cfg, i) for i in members(cfg, cv)[:12])
         head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b> · {role_label(cfg, people(cfg)[pid])}. {t["seen_by"]} {escape(who)}'
@@ -2392,7 +2393,7 @@ def page_conv(cfg, u, cv, shell):
              f'<textarea id="tx" rows="1" maxlength="{s["max_len"]}" placeholder="{escape(t["ph"], True)}"></textarea><button id="sd">➤</button></div></div>'
              f'<div id="md"><div class="mb"><div id="mdt" class="mh"></div><div id="mdb"></div><button id="mdx" class="mx">{t["cancel"]}</button></div></div>')
     js = ((JS_COMMON % (_js(u["key"]), _js(t["js"])))
-          + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},ST={'true' if dm and cv.get("strict") else 'false'},WM={_js(first_name(u, pid))},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)},VQ={_js(vq)},VMAX={VOICE_MB * 1048576};" + E2E_JS + CUR_JS + STRICT_JS + CONV_JS + BADGE_JS)
+          + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},ST={'true' if strict else 'false'},WM={_js(first_name(u, pid))},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)},VQ={_js(vq)},VMAX={VOICE_MB * 1048576};" + E2E_JS + CUR_JS + STRICT_JS + CONV_JS + BADGE_JS)
     return _page(cfg, shell, inner, nonce, js), nonce
 
 
