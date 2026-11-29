@@ -61,13 +61,20 @@ No message text and no person's data are stored.
 - Network rules:
   - only HTTPS, with the certificate and name checked by the system;
   - no redirects;
-  - never to an inner or local network address;
-  - an answer is at most 20 KB.
+  - never to an inner or local network address, also not one hidden inside an IPv6 address (NAT64, 6to4, mapped);
+  - an answer is at most 20 KB and has at most 30 seconds.
 - A partner's card is data, never instructions. Only the known fields are kept, as short plain text. A link to a
   website is kept only if it starts with `https://`.
+- A partner's card is what that company says about itself — its «open-data» facts too. On the page they are marked
+  «as the partner states it — not checked by us», next to the «check it yourself» links; a name that differs from the
+  open-data name is flagged, and the summary 1–10 is never shown for a partner's own claims (0.52.1).
+- A partner's key, an investor link and a person's key never work for each other. If a partner closes the link and its
+  «bye» does not arrive, our next refresh sees «closed» and closes the link on our side too.
 - Wrong keys from outside count towards the page guard, so an address that keeps guessing waits ([CHANNELS](CHANNELS.md)).
 - Honest limits:
-  - HTTPS ends at the tunnel of each company, as it does for the task page;
+  - HTTPS ends at the tunnel of each company, as it does for the task page, so the tunnel operator can technically see
+    the cards on the way (with the optional door of 0.52 — only encrypted traffic);
+  - an invitation code works for whoever brings it first: give it by a channel you trust, and close a link you do not know;
   - a break-in into a company's own computer is outside what this module can protect;
   - a partner sees what was ticked at the moment of reading and can keep a copy.
 

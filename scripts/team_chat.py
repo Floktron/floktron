@@ -2035,7 +2035,8 @@ def local(h):
     """A request from this very computer (not through the tunnel, not from the network)."""
     if (getattr(h, "client_address", None) or ("",))[0] not in ("127.0.0.1", "::1"):
         return False
-    if any(h.headers.get(x) for x in ("Cf-Ray", "Cf-Connecting-Ip", "X-Forwarded-For", "Cf-Access-Jwt-Assertion")):
+    if any(h.headers.get(x) for x in ("Cf-Ray", "Cf-Connecting-Ip", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto",
+                                      "Forwarded", "Cf-Access-Jwt-Assertion")):
         return False
     return (h.headers.get("Host") or "").split(":")[0].lower() in ("127.0.0.1", "localhost")
 

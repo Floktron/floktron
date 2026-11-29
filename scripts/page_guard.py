@@ -90,9 +90,13 @@ def gcfg(cfg):
     return {**DEFAULTS, **(((cfg.get("channels") or {}).get("web") or {}).get("guard") or {})}
 
 
+PROXY_HEADERS = ("Cf-Ray", "Cf-Connecting-Ip", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "Forwarded")
+
+
 def tunnel(h):
-    """True for a request that came through Cloudflare (the tunnel adds these headers; a local request has none)."""
-    return any(h.headers.get(x) for x in ("Cf-Ray", "Cf-Connecting-Ip"))
+    """True for a request that came through a tunnel or any other proxy (it adds these headers; a browser on this very
+    computer sends none). 0.52.1: not only Cloudflare's — a tunnel pointed by mistake at the main port still counts as outside."""
+    return any(h.headers.get(x) for x in PROXY_HEADERS)
 
 
 def ip_of(h):

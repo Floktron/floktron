@@ -4,6 +4,22 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.52.1 — 29.11.2026 · partners and the outside door: tighter after an outside review of 0.52.0
+An outside review of 0.52.0 named what to check in the partners and the outside door. We checked it in the code: no
+way was found to read another company's data or to open the pages without a key, and the investor link and the
+partner key do not work for each other. Six places were made tighter. [CODE_REVIEW](docs/CODE_REVIEW.md).
+- **A partner's card is its own words:** the «open-data» facts on a linked company's card are what that company sends
+  about itself. They are now marked «as the partner states it — not checked by us», with the «check it yourself» links;
+  a name that differs from the open-data name is flagged; the summary 1–10 is never shown for a partner's own claims.
+- **A tunnel pointed by mistake at the main port** still counts as from outside: any proxy header (`X-Forwarded-For`,
+  `X-Forwarded-Proto`, `X-Forwarded-Host`, `Forwarded`) now switches on the guard and sign-in protection, not only Cloudflare's.
+- **The outside door behind a TCP pass-through** (`channels.web.tls_tunnel_forwarded: false`): the address a phone writes
+  in its own header is ignored, so changing it does not get round the wrong-key limit.
+- **The partner closed the link but its «bye» was lost:** our next refresh sees «closed» and closes the link both ways.
+- **Network rules:** an IPv6 address that carries an inner IPv4 address (NAT64, 6to4, mapped) is refused too; a
+  partner's whole answer has 30 seconds, however slowly it is sent; the partner's key must be plain letters and digits.
+- **Honest limits:** a partner's card passes the tunnel of each company, as the task page does (DATA_AND_LOGS, PARTNERS).
+- 8 new automatic tests (`tests/test_partners.py`, `tests/test_tls_tunnel_door.py`, TEST · FICTIONAL).
 ## 0.52.0 — 29.11.2026 · optional (beta): HTTPS that ends on the company's own computer
 Through a tunnel where HTTPS ends at its operator, the operator can technically see what passes through the page.
 Now a company can let HTTPS end on its own computer instead; the operator then passes only encrypted traffic. Off by

@@ -102,7 +102,8 @@ If the company turns on partners ([PARTNERS.md](PARTNERS.md), off by default), o
 default `~/.floktron/partners`) keeps the business card of each linked company as it was last read, the keys (those
 others use to read us — only as SHA-256), investor links (SHA-256, the ticks, the closing date, how many times
 opened) and our open-data facts with their date. No person's data and no message text. Closing a link deletes it
-from the file at once; the partner's key stops working.
+from the file at once; the partner's key stops working. The cards travel through the tunnel of each company, as the task
+page does: where HTTPS ends at the tunnel operator, the operator can technically see them on the way.
 
 ## 5. Check it yourself
 

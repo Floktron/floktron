@@ -796,7 +796,7 @@ def server(cfg, port=None):
 EXT_PATH = re.compile(r"^/(m|m/.*|a|p/.*)$")       # the same paths the tunnel lets through
 
 
-def external_handler(base):
+def external_handler(base, forwarded=True):
     """A handler for the outside door: only the page paths; headers that would make a request look «local» or carry
     a country are dropped; the marks the guard, sign-in protection and the team chat use for «through the tunnel» are set."""
     class HX(base):
@@ -805,11 +805,13 @@ def external_handler(base):
         def parse_request(self):
             if not super().parse_request():
                 return False
-            fwd = [x.strip() for x in (self.headers.get("X-Forwarded-For") or "").split(",") if x.strip()]
+            fwd = [x.strip() for x in (self.headers.get("X-Forwarded-For") or "").split(",") if x.strip()] if forwarded else []
             for k in set(self.headers.keys()):
-                if k.lower().startswith("cf-"):
+                if k.lower().startswith("cf-") or (not forwarded and k.lower() == "x-forwarded-for"):
                     del self.headers[k]
-            ip = (fwd[-1] if fwd else "outside")[:64]           # the last hop is the one the tunnel itself added
+            # the last hop is the one the tunnel itself added; 0.52.1: a TCP pass-through adds none — then
+            # (channels.web.tls_tunnel_forwarded: false) the phone's own header is ignored and all of outside is one address
+            ip = (fwd[-1] if fwd else "outside")[:64]
             self.headers["Cf-Ray"] = "ext-" + secrets.token_hex(6)
             self.headers["Cf-Connecting-Ip"] = ip
             if not fwd:
@@ -829,7 +831,8 @@ def external_server(cfg, handler):
     port = int(C.ccfg(cfg)["web"].get("tls_tunnel_port") or 0)
     if not port:
         return None
-    return ThreadingHTTPServer(("127.0.0.1", port), external_handler(handler))
+    fwd = C.ccfg(cfg)["web"].get("tls_tunnel_forwarded") is not False
+    return ThreadingHTTPServer(("127.0.0.1", port), external_handler(handler, fwd))
 
 
 def serve(cfg):
