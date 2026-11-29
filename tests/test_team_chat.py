@@ -988,3 +988,25 @@ def test_server_writes_nothing_about_requests(cfg, monkeypatch, capfd):
         for f in files:
             with open(os.path.join(root, f), "rb") as fh:
                 assert MARK.encode() not in fh.read(), f                # not a line about the message outside the chat's own base
+
+
+def test_private_conversation_has_the_curtain_and_the_honest_screenshot_line(cfg, monkeypatch):
+    """0.48.1: a private conversation hides its text while the page is in the background, and says plainly that
+    the phone does not prevent screenshots. Work conversations have neither; nothing new goes to the server."""
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        dm = TC.open_dm(cfg, "w1", "lead1")
+        did = dm["id"] if isinstance(dm, dict) else dm
+        st, body, h = req("GET", "/m/chat/c?id=" + did, who="w1")
+        page = body.decode()
+        t = TC.tx(cfg)
+        assert st == 200 and 'id="cur"' in page and t["shot_note"] in page and t["cur_text"] in page
+        assert "body.cur #ms" in page and "visibilitychange" in page and "pagehide" in page and "DM=true" in page
+        assert "default-src 'none'" in h["Content-Security-Policy"]
+        work = req("GET", "/m/chat/c?id=" + team_id(cfg), who="w1")[1].decode()
+        assert 'id="cur"' not in work and t["shot_note"] not in work and "DM=false" in work
+        assert "fetch(" not in TC.CUR_JS and "post(" not in TC.CUR_JS                # the curtain talks to no one
+        for lang in ("en", "lv", "ru"):
+            assert TC.TEXT[lang]["shot_note"] and TC.TEXT[lang]["cur_text"]
+    finally:
+        srv.shutdown()

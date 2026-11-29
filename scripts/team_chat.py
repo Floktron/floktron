@@ -95,7 +95,7 @@ TEXT = {
         team_dms="🔒 Private conversations in the team", team_dms_note="The content is encrypted on their phones — you only see that a conversation is going on.",
         last="last", n7="in 7 days", foot="Work conversations are kept on the company's computer and delete themselves after {k} days. Private ones are "
         "encrypted on the phones and deleted after {d} d. (you can change it). No amounts, bank details or passwords here.",
-        e2e_head="🔒 End-to-end encrypted — only the two of you can read it.", del_after="Deleted after", days="d.", tune="settings",
+        e2e_head="🔒 End-to-end encrypted — only the two of you can read it.", shot_note="📷 The phone does not prevent screenshots. Do not write passwords, amounts or bank details here.", cur_text="🔒 Private conversation hidden. Tap to open.", del_after="Deleted after", days="d.", tune="settings",
         seen_by="Seen by:", clear="clear the conversation", back_chat="← Team chat", attach="Photo or file", ph="Message", cancel="Cancel",
         lock="🔐 From outside the team chat opens only with sign-in protection. Turn on «Sign-in protection» at the bottom of the tasks page "
         "(Face ID, fingerprint or the phone code) — and come back here.",
@@ -132,7 +132,7 @@ TEXT = {
         team_dms="🔒 Privātās sarunas komandā", team_dms_note="Saturs ir šifrēts viņu tālruņos — redzams tikai tas, ka saruna notiek.",
         last="pēdējā", n7="7 dienās", foot="Darba sarunas glabājas uzņēmuma datorā un pašas dzēšas pēc {k} dienām. Privātās ir šifrētas tālruņos "
         "un dzēšas pēc {d} d. (var mainīt). Summas, rekvizītus un paroles šeit nerakstām.",
-        e2e_head="🔒 Pilnīga šifrēšana — lasāt tikai jūs divi.", del_after="Dzēšas pēc", days="d.", tune="iestatīt",
+        e2e_head="🔒 Pilnīga šifrēšana — lasāt tikai jūs divi.", shot_note="📷 Tālrunis ekrānuzņēmumus neaizliedz. Paroles, summas un rekvizītus šeit nerakstiet.", cur_text="🔒 Privātā saruna ir paslēpta. Pieskarieties, lai atvērtu.", del_after="Dzēšas pēc", days="d.", tune="iestatīt",
         seen_by="Redz:", clear="notīrīt sarunu", back_chat="← Sarakste", attach="Foto vai fails", ph="Ziņa", cancel="Atcelt",
         lock="🔐 No ārpuses sarakste atveras tikai ar ieejas aizsardzību. Ieslēdziet «Ieejas aizsardzība» uzdevumu lapas apakšā "
         "(Face ID, pirksta nospiedums vai tālruņa kods) — un atgriezieties šeit.",
@@ -169,7 +169,7 @@ TEXT = {
         team_dms="🔒 Личные разговоры команды", team_dms_note="Содержание зашифровано на их телефонах — видно только, что разговор идёт.",
         last="последнее", n7="за 7 дн.", foot="Рабочие разговоры хранятся на компьютере компании и удаляются сами через {k} дней. Личные — "
         "зашифрованы на телефонах, удаляются через {d} дн. (можно поменять). Суммы, реквизиты и пароли сюда не пишем.",
-        e2e_head="🔒 Сквозное шифрование — читаете только вы двое.", del_after="Удаляются через", days="дн.", tune="настроить",
+        e2e_head="🔒 Сквозное шифрование — читаете только вы двое.", shot_note="📷 Снимок экрана телефон не запрещает. Пароли, суммы и реквизиты сюда не пишите.", cur_text="🔒 Личный разговор скрыт. Нажмите, чтобы открыть.", del_after="Удаляются через", days="дн.", tune="настроить",
         seen_by="Видят:", clear="очистить разговор", back_chat="← Переписка", attach="Фото или файл", ph="Сообщение", cancel="Отмена",
         lock="🔐 Переписка через интернет открывается только с защитой входа. Включите «Защита входа» внизу страницы дел "
         "(Face ID, отпечаток или код телефона) — и вернитесь сюда.",
@@ -2066,6 +2066,17 @@ CSS = """.cv{display:block;text-decoration:none;color:var(--ink)}.cv .u{float:ri
 #rcl{display:none;align-items:center;gap:10px;font-weight:700;color:#dc2626;margin-bottom:6px}#bar.rc #rcl{display:flex}#bar.rc #tx,#bar.rc #at,#bar.rc #em,#bar.rc #ug,#bar.rc #vq{display:none}#bar.rc .r{justify-content:flex-end}#bar.rc #sd{min-height:44px;padding:0 26px;font-size:18px}
 #rcx{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;margin-left:auto}"""
 
+# The curtain: in a private conversation the messages are hidden while the page is in the background or out of focus,
+# so the list of open apps shows a lock, not the text. It does NOT prevent a screenshot of an open conversation —
+# no web page can — and the conversation itself says so (shot_note).
+CUR_JS = """if(DM){(function(){var b=document.body,c=document.getElementById('cur');function cu(v){b.classList.toggle('cur',!!v)}
+document.addEventListener('visibilitychange',function(){cu(document.hidden)});window.addEventListener('pagehide',function(){cu(true)});
+window.addEventListener('blur',function(){cu(true)});window.addEventListener('focus',function(){cu(false)});
+window.addEventListener('pageshow',function(){cu(document.hidden)});if(c)c.onclick=function(){cu(false)}})()}
+"""
+CUR_CSS = """#cur{display:none}body.cur #ms,body.cur #bar,body.cur #md{display:none!important}body.cur #cur{display:flex;min-height:55vh;align-items:center;justify-content:center;text-align:center;color:var(--mut);font-weight:600}.shn{font-size:12px;color:var(--mut);margin:-4px 0 10px}
+"""
+
 JS_COMMON = """var U=%s,T=%s;function post(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':U},body:JSON.stringify(d)}).then(function(r){return r.json()})}
 function msg(t){var m=document.getElementById('msg');m.textContent=t;m.style.display='flex';clearTimeout(window._mt);window._mt=setTimeout(function(){m.style.display='none'},2500)}
 var _hid=0;document.addEventListener('visibilitychange',function(){if(document.hidden)_hid=Date.now();else if(_hid&&Date.now()-_hid>600000)location.reload()});"""
@@ -2259,7 +2270,7 @@ load(true);setInterval(function(){if(!document.hidden)load(false)},4000);"""
 
 
 def _page(cfg, shell, inner, nonce, js):
-    return shell(cfg, tx(cfg)["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}</style>")
+    return shell(cfg, tx(cfg)["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}{CUR_CSS}</style>")
 
 
 def page_list(cfg, u, shell):
@@ -2324,7 +2335,7 @@ def page_conv(cfg, u, cv, shell):
     ug, vq = urgent_to(cfg, pid, cv), ask_to(cfg, pid, cv)
     if dm:
         head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b>. <span class="e2">{t["e2e_head"]}</span> {t["del_after"]} <b id="ttl">{dm_ttl(cfg, cv)}</b> {t["days"]} · '
-                f'<button id="cfg" class="lb">{t["tune"]}</button></div>')
+                f'<button id="cfg" class="lb">{t["tune"]}</button></div><div class="shn">{t["shot_note"]}</div><div id="cur">{t["cur_text"]}</div>')
     else:
         who = ", ".join(_name(cfg, i) for i in members(cfg, cv)[:12])
         head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b> · {role_label(cfg, people(cfg)[pid])}. {t["seen_by"]} {escape(who)}'
@@ -2340,7 +2351,7 @@ def page_conv(cfg, u, cv, shell):
              f'<textarea id="tx" rows="1" maxlength="{s["max_len"]}" placeholder="{escape(t["ph"], True)}"></textarea><button id="sd">➤</button></div></div>'
              f'<div id="md"><div class="mb"><div id="mdt" class="mh"></div><div id="mdb"></div><button id="mdx" class="mx">{t["cancel"]}</button></div></div>')
     js = ((JS_COMMON % (_js(u["key"]), _js(t["js"])))
-          + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)},VQ={_js(vq)},VMAX={VOICE_MB * 1048576};" + E2E_JS + CONV_JS + BADGE_JS)
+          + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)},VQ={_js(vq)},VMAX={VOICE_MB * 1048576};" + E2E_JS + CUR_JS + CONV_JS + BADGE_JS)
     return _page(cfg, shell, inner, nonce, js), nonce
 
 

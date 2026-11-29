@@ -24,7 +24,19 @@ It worked in the operating company first. [SITES](docs/SITES.md), [TEAM_CHAT](do
 - **A link while the entrance is closed** — opening a link to a section of the page while sign-in protection asks
   for Face ID / fingerprint / code now leads to the sign-in screen instead of a bare «locked»; files and the page's
   own requests still get 403.
-- 13 new automatic tests on a fictional company (`tests/test_sites.py`); 395 in all.
+- 13 new automatic tests on a fictional company (`tests/test_sites.py`); 396 in all.
+## 0.48.1 — 29.11.2026 · team chat: a private conversation hides in the background and is honest about screenshots
+A small step after our own check of what a web page can and cannot promise. No web page — on any phone — can forbid
+a screenshot, so we do not pretend to. Instead a private conversation does two honest things. [TEAM_CHAT](docs/TEAM_CHAT.md).
+- **The curtain.** When the page of a private conversation goes to the background or loses focus, the messages are
+  hidden and a lock is shown instead — the text is not what the phone shows in its list of open apps. Coming back (or
+  a tap on the lock) opens it again; from outside the sign-in protection still asks after 10 minutes, as before.
+- **One honest line** in every private conversation: «The phone does not prevent screenshots. Do not write passwords,
+  amounts or bank details here.» English, Latvian, Russian.
+- Work conversations are unchanged. The curtain runs only on the device: nothing new is sent to the company's
+  computer, nothing is logged. Limits, said plainly: it does not stop a screenshot or a photo of an open conversation.
+- Tests: 384 (one new: the curtain and the line are in a private conversation and absent from a work one; the
+  curtain's code talks to no one).
 
 ## 0.48.0 — 29.11.2026 · team chat: notifications, «needs an answer», voice messages
 The team chat got what a working day asks for first: to notice a message when the app is closed, to not be rung by
