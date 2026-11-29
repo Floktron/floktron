@@ -238,3 +238,61 @@ def test_mark_without_telegram_is_shown_with_its_channel(tmp_path):
     assert r.returncode == 0 and "Work started" in r.stdout
     rows = wt.days(wt.read(str(tmp_path / "worktime.jsonl")))
     assert rows[0]["who"] == "1" and ("via", {"via": "dashboard"}) in rows[0]["flags"]
+
+
+# ---------------------------------------------------------------- 0.47: the time of the tap, not the time of arrival
+def test_late_mark_keeps_the_time_of_the_tap(tmp_path):
+    """The computer was off: «Start» tapped at 07:45 arrives at 09:30 → the day starts at 07:45, flagged (TEST · FICTIONAL)."""
+    p = str(tmp_path / "w.jsonl")
+    now = T(2026, 11, 26, 9, 30)
+    text, st = wt.mark(CFG, p, "1", "Anna (TEST)", "start", now=now, at=T(2026, 11, 26, 7, 45, 20))
+    e = wt.read(p)[-1]
+    assert (e["ts"], e["late"], e["got"], st) == ("2026-11-26 07:45", 104, "2026-11-26 09:30", "work")
+    assert "07:45" in text and "104 min later" in text
+    wt.mark(CFG, p, "1", "Anna (TEST)", "end", now=T(2026, 11, 26, 16, 0), at=T(2026, 11, 26, 15, 59))   # on time → no flag
+    r = wt.days(wt.read(p), T(2026, 11, 26, 17))[0]
+    assert (r["start"], r["end"], r["worked"]) == ("07:45", "16:00", 495)
+    assert [f for f in r["flags"] if f[0] == "late"] == [("late", {"ev": "start", "t": "07:45", "m": 104})]
+    assert "arrived 104 min later" in wt.flag_text(r["flags"][-1], r, wt.texts("en"))
+    assert "дошла на 104 мин позже" in wt.flag_text(r["flags"][-1], r, wt.texts("ru"))
+    assert "pienāca 104 min vēlāk" in wt.flag_text(r["flags"][-1], r, wt.texts("lv"))
+
+
+def test_tap_time_is_never_believed_blindly(tmp_path):
+    p = str(tmp_path / "w.jsonl")
+    now = T(2026, 11, 26, 12, 0)
+    assert wt.tap_time([], "1", T(2026, 11, 26, 11, 59), now) == (now, 0)                       # on time
+    assert wt.tap_time([], "1", T(2026, 11, 26, 12, 30), now) == (now, 0)                       # a clock ahead → not believed
+    assert wt.tap_time([], "1", "07:45", now) == (now, 0) and wt.tap_time([], "1", None, now) == (now, 0)
+    t, late = wt.tap_time([], "1", T(2026, 11, 24, 8, 0), now)                                  # two days old → arrival time, flagged
+    assert t == now and late > 26 * 60
+    put(p, "1", "start", "2026-11-26 08:00")
+    put(p, "1", "pause", "2026-11-26 10:00")
+    t, late = wt.tap_time(wt.read(p), "1", T(2026, 11, 26, 9, 0), now)                          # before the previous mark → never reorders the day
+    assert t == now and late == 180
+    assert wt.tap_time(wt.read(p), "1", T(2026, 11, 26, 10, 30), now) == (T(2026, 11, 26, 10, 30), 90)
+    assert wt.tap_time(wt.read(p), "2", T(2026, 11, 26, 9, 0), now)[0] == T(2026, 11, 26, 9, 0)  # another person's marks do not matter
+
+
+def test_bot_records_the_message_time(bot):
+    """Telegram kept the taps while the computer was off; the bot starts later and reads them."""
+    import time as _time
+    b, api, tmp = bot
+    tapped = datetime.datetime.now().replace(second=0, microsecond=0) - datetime.timedelta(minutes=95)
+    b.handle(msg(1, "▶ Начал работу", date=int(_time.mktime(tapped.timetuple()))))
+    e = json.loads(open(tmp / "worktime.jsonl", encoding="utf-8").read().splitlines()[-1])
+    assert e["ts"] == tapped.strftime(wt.FMT) and 94 <= e["late"] <= 96 and e["got"] > e["ts"]
+    assert "Нажато в " + tapped.strftime("%H:%M") in api.sent[-1][1]["text"]
+    b.handle(msg(1, "⏸ Пауза", date=int(_time.time())))                                           # a fresh tap → no flag
+    e = json.loads(open(tmp / "worktime.jsonl", encoding="utf-8").read().splitlines()[-1])
+    assert e["ev"] == "pause" and "late" not in e
+    b.handle(msg(1, "▶ Продолжил"))                                                                # no date at all → now
+    assert "late" not in json.loads(open(tmp / "worktime.jsonl", encoding="utf-8").read().splitlines()[-1])
+
+
+def test_late_mark_is_shown_to_the_manager(tmp_path):
+    p = tmp_path / "worktime.jsonl"
+    cfg = {**CFG, "worktime": {**CFG["worktime"], "file": str(p)}}
+    wt.mark(cfg, str(p), "1", "Anna (TEST)", "start", now=T(2026, 11, 26, 9, 30), at=T(2026, 11, 26, 7, 45))
+    c = wt.collect(cfg, str(tmp_path), T(2026, 11, 26, 10, 0))
+    assert any("arrived 105 min later" in f["text"] for f in c["flags"])

@@ -18,6 +18,9 @@ The client does not need a terminal. The support person looks at three things an
 | no runs at all on a Mac | Python has no Full Disk Access | System Settings → Privacy → Full Disk Access → Python |
 | `skipped — another FLOKTRON run is working` many times | a run really hangs (the lock is freed by the system when a run ends or crashes, so it never goes stale) | look at the last `===` block and the PID in `data/.floktron.lock`; stop that process (Activity Monitor / Task Manager) — deleting the file does not help |
 | replies not counted | changed subject, or reply from another address | the weekly summary lists "unknown addresses"; add that address to the ray or ask to use the button |
+| morning messages came late; the log has `catch-up: morning (planned 07:40 …)` | the computer was off or asleep at that time; FLOKTRON caught the job up when it was back (0.47) | keep the computer awake — [INSTALL](INSTALL.md#a-computer-that-does-not-sleep) |
+| a work-time mark is flagged «arrived … min later» | the computer was off or the phone had no connection; the day keeps the time of the tap | nothing to fix; the manager looks at it once ([WORKTIME](WORKTIME.md)) |
+| a camera shows «no fresh frame» | wrong address or password, camera off, another network | `python3 scripts/cameras.py check` says which ([CAMERAS](CAMERAS.md)) |
 | no messages on a working day | the day is in `company.holidays`, or a public holiday | correct `config.yaml` |
 | news feed "error: 403" | the site blocks robots | use the Google News row for that country (Gaps says so) |
 

@@ -15,12 +15,14 @@ config.yaml → schedule (defaults shown):
     supply_week: "Mon 19:20" # optional, weekly
     backup:   "Sun 19:30"  # added by itself when move.backup is true (docs/MOVE.md)
     collect_every_minutes: 30
+    catch_up_hours: 4        # scripts/catchup.py: a job missed while the computer was off runs when it is back (0 = never)
 """
 import os
 import sys
 
 DEFAULTS = {"morning": "07:40", "deadline": "09:00", "evening": "18:30", "news": "18:56", "content": "07:12",
             "summary": "Fri 16:00", "gaps": "Fri 16:10", "registry": "Mon 07:00", "collect_every_minutes": 30}
+SETTINGS = {"collect_every_minutes", "catch_up_hours"}   # numbers of the schedule, not jobs
 DAILY = {"news", "content", "supply"}  # every day; the other "HH:MM" jobs — working days only
 DAYS = {"Mon": 1, "Tue": 2, "Wed": 3, "Thu": 4, "Fri": 5, "Sat": 6, "Sun": 0}
 
@@ -47,7 +49,7 @@ def jobs(s):
     """(name, weekdays or None for every day, hour, minute) + collect interval."""
     out = []
     for name, val in s.items():
-        if name == "collect_every_minutes" or not val:
+        if name in SETTINGS or not val:
             continue
         val = str(val)
         if " " in val:                                   # "Fri 16:00" → once a week

@@ -97,3 +97,34 @@ def test_button_labels():
                             ("lv", "Skatīt objektu", "Atvērt kameru")):
         L = cameras.texts(lang)
         assert (L["open"], L["open_demo"]) == (own, demo)
+
+
+def test_check_says_in_plain_words_what_is_wrong(tmp_path, capsys):
+    """0.47: `cameras.py check` — one try per camera and what to do, the password never shown (TEST · FICTIONAL)."""
+    import urllib.error
+
+    def opener(req, timeout=0):
+        if "gate" in req.full_url:
+            return io.BytesIO(cm.JPEG + b"x" * 50)
+        if "login" in req.full_url:
+            return io.BytesIO(b"<html>login</html>")
+        if "yard" in req.full_url:
+            raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", {}, None)
+        raise TimeoutError("timed out")
+
+    c = cfg([{"id": "gate", "name": "Gate TEST", "snapshot": "http://user:secret@192.0.2.10/gate.jpg"},
+             {"id": "yard", "name": "Yard TEST", "snapshot": "http://192.0.2.11/yard.jpg"},
+             {"id": "shop", "name": "Shop TEST", "snapshot": "http://192.0.2.12/shop.jpg"},
+             {"id": "door", "name": "Door TEST", "snapshot": "http://192.0.2.13/login"},
+             {"id": "ftp", "name": "Old TEST", "snapshot": "ftp://192.0.2.14/x.jpg"},
+             {"id": "pub", "name": "Example", "demo": True, "url": "https://cams.example/1"}])
+    res = {r["id"]: r for r in cm.check(c, str(tmp_path), opener=opener)}
+    assert res["gate"]["ok"] and res["gate"]["plain"].startswith("works") and "secret" not in res["gate"]["address"]
+    assert "user name or password" in res["yard"]["plain"]
+    assert "another site" in res["shop"]["plain"] and "docs/CAMERAS.md" in res["shop"]["plain"]
+    assert "login page" in res["door"]["plain"]
+    assert "must start with" in res["ftp"]["plain"]
+    assert res["pub"]["note"] == "link only" and "link only" in res["pub"]["plain"]
+    assert [r["id"] for r in cm.check(c, str(tmp_path), only="yard", opener=opener)] == ["yard"]
+    assert "ffmpeg" in cm.explain("rtsp needs ffmpeg (brew install ffmpeg)") and "stream path" in cm.explain("no frame from rtsp")
+    assert cm.explain("something new") == "no frame: something new"

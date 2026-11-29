@@ -69,6 +69,28 @@ def excel_has_open(path):
     return any(os.path.exists(os.path.join(d, p + n)) for p in ("~$", ".~lock."))
 
 
+def catch_up():
+    """0.47: jobs whose time passed while the computer was off or asleep (Windows, Linux) — scripts/catchup.py.
+    Each one is a normal run of its own (own lock, own log block); a problem here never stops collect."""
+    try:
+        import catchup
+        import schedule as S
+        log = ""
+        if os.path.exists(LOG):
+            with open(LOG, encoding="utf-8", errors="replace") as f:
+                log = f.read()[-400000:]
+        for name, planned in catchup.missed(S.load(ROOT), log, datetime.datetime.now(), known=set(JOBS)):
+            with open(LOG, "a", encoding="utf-8") as f:
+                f.write(f"{datetime.datetime.now():%Y-%m-%d %H:%M} catch-up: {name} (planned {planned} — the computer was off or asleep)\n")
+            subprocess.run([sys.executable, os.path.abspath(__file__), name], cwd=ROOT, timeout=3600)
+    except Exception as e:  # noqa: BLE001
+        try:
+            with open(LOG, "a", encoding="utf-8") as f:
+                f.write(f"{datetime.datetime.now():%Y-%m-%d %H:%M} catch-up: {str(e)[:120]}\n")
+        except OSError:
+            pass
+
+
 def main():
     job = sys.argv[1] if len(sys.argv) > 1 else ""
     os.makedirs(DATA, exist_ok=True)
@@ -79,6 +101,9 @@ def main():
         return
     if job not in JOBS:
         sys.exit(__doc__)
+
+    if job == "collect" and len(sys.argv) == 2:
+        catch_up()
 
     # one FLOKTRON run at a time: atomic OS lock, freed by the system even after a crash
     lock = RunLock(LOCK)

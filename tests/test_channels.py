@@ -2,6 +2,7 @@
 """Channels (0.40, 0.41): each person chooses Telegram, their own page or e-mail (+ push); a press anywhere lands in
 data/task_actions.jsonl (scripts/channels.py, scripts/channels_web.py, scripts/task_notice.py).
 TEST · FICTIONAL — fictional people and companies; no network (push and mail go to an outbox folder)."""
+import datetime
 import http.client
 import json
 import os
@@ -292,3 +293,43 @@ def test_audio_summary_on_the_page(web, tmp_path):
     assert raw(f + "?k=" + k)[0] == 403 and raw(f + "?k=" + C.people(cfg)["manager"]["key"])[0] == 200
     assert raw("/m/sw.js")[2]["Service-Worker-Allowed"] == "/m"                           # Android «Install app»
     assert CW.audio_range("bytes=5-", 10) == (5, 9) and CW.audio_range("items=1-2", 10) is None and CW.audio_range("bytes=10-", 10) is False
+
+
+# ---------------------------------------------------------------- 0.47: work time on the page — no connection, reminder
+def test_page_mark_keeps_the_phone_time_and_queues_offline(web):
+    """A mark tapped without a connection is sent later with the time of the tap (TEST · FICTIONAL)."""
+    import worktime
+    cfg, req = web
+    k = C.people(cfg)["site1"]["key"]
+    tapped = datetime.datetime.now().replace(second=0, microsecond=0) - datetime.timedelta(minutes=50)
+    st, body, _ = req("POST", "/m/time", {"action": "start", "at": tapped.timestamp() * 1000}, {"X-Floktron-Key": k})
+    e = worktime.read(worktime.events_path(cfg))[-1]
+    assert st == 200 and e["ts"] == tapped.strftime(worktime.FMT) and 49 <= e["late"] <= 51 and e["by"] == "web"
+    assert "min later" in json.loads(body)["msg"]
+    ahead = (datetime.datetime.now() + datetime.timedelta(hours=3)).timestamp() * 1000          # a phone clock ahead → not believed
+    req("POST", "/m/time", {"action": "pause", "at": ahead}, {"X-Floktron-Key": k})
+    e = worktime.read(worktime.events_path(cfg))[-1]
+    assert e["ev"] == "pause" and "late" not in e and e["ts"] <= datetime.datetime.now().strftime(worktime.FMT)
+    assert req("POST", "/m/time", {"action": "end", "at": "yesterday"}, {"X-Floktron-Key": k})[0] == 200   # nonsense → now
+    assert CW.tap_at(None) is None and CW.tap_at("x") is None and CW.tap_at(1e30) is None
+    page = req("GET", f"/m?k={k}")[1]
+    assert "localStorage.getItem(Q)" in page and "addEventListener('online',qflush)" in page and "at:it.t" in page
+    assert "kept on this phone" in page                                                        # what the person reads without a connection
+
+
+def test_still_at_work_reminder_reaches_the_page(cfg, tmp_path):
+    """Who marks time on their own page gets «Still at work?» there and as a push, not in Telegram."""
+    import worktime
+    C.choose(cfg, "site1", None, True)                                                          # push on
+    p = worktime.events_path(cfg)
+    worktime.add(p, "777", "Jānis TEST", "start", (datetime.datetime.now() - datetime.timedelta(hours=3)).strftime(worktime.FMT), by="web")
+    out = str(tmp_path / "out")
+    assert worktime.remind_page(cfg, "777", "⏰ Still at work? Started 08:00, 3 h so far.", out) is True
+    feed = [x for x in lines(C.paths(cfg)["feed"]) if x["person"] == "site1"]
+    assert feed and "Still at work?" in feed[-1]["text"] and feed[-1]["buttons"] == []
+    push = lines(os.path.join(out, "channels_push.jsonl"))
+    assert push and "Still at work?" in push[-1]["body"] and "Priority" not in push[-1]["headers"]
+    assert worktime.remind_page(cfg, "1", "x", out) is False                                    # not on a page → Telegram as before
+    C.choose(cfg, "site1", "telegram")
+    assert worktime.remind_page(cfg, "777", "x", out) is False                                  # chose Telegram → Telegram
+    assert worktime.remind_page({"worktime": {}}, "777", "x", out) is False                     # channels off

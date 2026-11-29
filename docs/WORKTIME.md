@@ -21,6 +21,16 @@ At `worktime.remind_at` (default 20:00) the bot asks whoever has not ended: *"St
 with **⏹ End now** / **▶ Still working**. If nobody answers, the shift is marked **"no end mark"** and its hours are
 **not counted**: FLOKTRON never makes hours up. The manager corrects the day.
 
+Whoever marks time on their own page ([channels](CHANNELS.md)) gets the same question there and as a push (0.47).
+
+**The time of the tap, not the time of arrival (0.47).** If the computer with FLOKTRON was off or asleep, or the
+phone had no connection, a mark arrives later. The day keeps the time when the button was tapped (the time of the
+Telegram message, or the phone's clock on the page), and the log keeps both: `late` (minutes) and `got` (when it
+arrived). The person sees «Tapped at 07:45 — it reached the computer 104 min later», the manager sees the mark under
+**to check**. Not believed: a time in the future, a time before the person's previous mark, a mark older than 26
+hours — those get the time of arrival and the same flag. A phone clock can be set by hand, so, like the location
+point, this is a check, not proof.
+
 A night shift (22:00 → 06:30) is one shift on the day it started; night hours are counted separately.
 
 ## What the manager sees
@@ -31,7 +41,7 @@ On the dashboard ([DASHBOARD](DASHBOARD.md)), the block **⏱ Work time**:
 - every person: green = working, blue = on pause, grey = finished or not here today; the site from the start mark
   — green ✓ when inside the site radius, orange with the distance when far;
 - the month: days, hours, overtime (over `day_hours` a day), night hours, weekend and holiday hours;
-- **to check**: no end mark, started far from the site, a very long day, every manager correction with its reason.
+- **to check**: no end mark, started far from the site, a very long day, a mark that arrived late, every manager correction with its reason.
   The first ones also go to "Needs your attention".
 
 In the bot, `/who` (managers only) lists who is at work now.
@@ -108,12 +118,19 @@ Working-time records are an employer's duty in many countries (in the EU see the
 
 | Kept | Not kept |
 |---|---|
-| name (from your config), chat id, start / pause / back / end times | personal code, photos, face or fingerprint (biometrics) |
+| name (from your config), chat id, start / pause / back / end times; for a mark that arrived late — how many minutes late and when it arrived | personal code, photos, face or fingerprint (biometrics) |
 | one location point at «Start», only with `geo: true`; the site name and the distance | location during the day, routes, live tracking |
 | manager corrections with the reason | anything from the phone besides the tapped button |
 
 Before you switch `geo` on, tell the team in writing what is kept, why and for how long (your privacy notice or work
 rules), and decide how long you keep `data/worktime.jsonl`. A forwarded location is refused; a location chosen by hand
 on the map cannot be told from a real one by Telegram, so the point is a check, not proof.
+
+## What it is — and what it is not
+
+A quick, honest picture of the shift: who is at work, since when, the hours of the month. It is **not** an access
+control system (turnstiles, cards) and not proof for a dispute: a button can be tapped from anywhere, the location is
+one point. For most small teams that is exactly enough; where the law or a contract needs more, keep your access
+system and use FLOKTRON for the daily picture.
 
 Camera monitoring of workplaces is **not** part of FLOKTRON.
