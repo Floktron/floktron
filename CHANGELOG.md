@@ -4,6 +4,26 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.51.0 — 29.11.2026 · partners and the company profile: linked companies, a link for an investor
+Companies that work together link their own FLOKTRONs directly. There is no central server and no common register.
+Each manager decides with ticks what the other side sees. [PARTNERS](docs/PARTNERS.md).
+- **Linked companies** (`scripts/partners.py`, `partners`, off by default):
+  - an invitation code works once and is valid for 24 hours;
+  - the partner's FLOKTRON brings the code back over HTTPS, and each side gets its own key;
+  - each side sees the other's profile card with only the ticked fields;
+  - either side closes the access, and the key stops working at once.
+- **A link for an investor** — a page with the ticked fields that closes by itself after 7–90 days or earlier by
+  hand. The manager sees how many times it was opened.
+- **Open-data facts** — only from official open data: for Latvia, the Register of Enterprises on data.gov.lv (CC0),
+  with status, legal form and registration date. The date of the data is always shown.
+- **Check it yourself** — company portals appear only as a link; their data is never read or shown.
+- **The summary 1–10** is in the code but off (`partners.score: false`) until the legal check.
+- **Safety and pages:**
+  - the network rules: HTTPS only, never to an inner address, no redirects, at most 20 KB;
+  - keys are stored only as SHA-256;
+  - the manager's page `/m/partners` opens from outside only with sign-in protection;
+  - the dashboard block «Partners and profile».
+- 14 new automatic tests on two fictional companies, each with its own server.
 ## 0.50.0 — 29.11.2026 · team chat: strict mode of a private conversation
 A web page cannot forbid a screenshot, so a private conversation gets the honest next best: a screenshot gives
 little, shows whose it is, and people know the rules. It worked in the operating company first, on a phone and on a
