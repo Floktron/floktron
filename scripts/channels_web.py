@@ -11,7 +11,7 @@
     GET  /m/icon.png  /m/icon.svg    the FLOKTRON mark
     POST /m/act    {k, ans}          a press → data/task_actions.jsonl (by=web, person)
     POST /m/chan   {channel, push}   the person switches their own channel
-    POST /m/time   {action, loc}     work time: start | pause | end → scripts/worktime.py mark (by=web)
+    POST /m/time   {action, loc, at} work time: start | pause | end → scripts/worktime.py mark (by=web)
     GET  /a?p&k&a&s                  a button from a letter: a «Confirm» page only — mail scanners open links by
                                      themselves, so only the press on the page closes the task
     POST /a                          signature (HMAC) right → press (by=email)
@@ -45,7 +45,7 @@ W = {
                push="Push to the phone (a ring without the task text)", push_how="Push: ntfy app → «+» → address {u}. Only «new task» comes, no names or amounts.",
                home="To the phone screen: iPhone — Share → Add to Home Screen; Android — menu ⋮ → Add to Home screen.",
                time="Work time", start="▶ Start 📍", pause="⏸ Pause", end="⏹ End", geo="Location is one point, only at «Start», only if you allow it.",
-               ok_y="Accepted ✅", ok_n="Declined ⛔", ok_u="Undone", undo="undo", c_y="✅ Closed", c_n="⛔ Not needed", offline="No connection — try again",
+               ok_y="Accepted ✅", ok_n="Declined ⛔", ok_u="Undone", undo="undo", c_y="✅ Closed", c_n="⛔ Not needed", offline="No connection — try again", queued="No connection — the mark is kept on this phone with its time and goes by itself when the connection is back", qsent="Sent ✓",
                no="This page opens only with your private link. Ask your manager for it.", confirm="Confirm", yes="✅ Yes, close", not_needed="⛔ Not needed",
                done="Done — you can close this page.", bad="The button is old or the link was changed. Open your FLOKTRON page.",
                by={"telegram": "in Telegram", "web": "here", "email": "from mail"}, updated="updated", channel="Channel: "),
@@ -53,7 +53,7 @@ W = {
                push="Push uz tālruni (signāls bez uzdevuma teksta)", push_how="Push: lietotne ntfy → «+» → adrese {u}. Nāk tikai «jauns uzdevums», bez vārdiem un summām.",
                home="Uz tālruņa ekrāna: iPhone — Kopīgot → Pievienot sākuma ekrānam; Android — izvēlne ⋮ → Pievienot sākuma ekrānam.",
                time="Darba laiks", start="▶ Sāku 📍", pause="⏸ Pauze", end="⏹ Beidzu", geo="Atrašanās vieta — viens punkts, tikai pie «Sāku» un tikai ar jūsu atļauju.",
-               ok_y="Pieņemts ✅", ok_n="Noraidīts ⛔", ok_u="Atcelts", undo="atcelt", c_y="✅ Aizvērts", c_n="⛔ Nav vajadzīgs", offline="Nav savienojuma — mēģiniet vēlreiz",
+               ok_y="Pieņemts ✅", ok_n="Noraidīts ⛔", ok_u="Atcelts", undo="atcelt", c_y="✅ Aizvērts", c_n="⛔ Nav vajadzīgs", offline="Nav savienojuma — mēģiniet vēlreiz", queued="Nav savienojuma — atzīme ar savu laiku saglabāta tālrunī un aizies pati, kad savienojums atjaunosies", qsent="Nosūtīts ✓",
                no="Šī lapa atveras tikai ar jūsu personīgo saiti. Palūdziet to vadītājam.", confirm="Apstiprināt", yes="✅ Jā, aizvērt", not_needed="⛔ Nav vajadzīgs",
                done="Gatavs — lapu var aizvērt.", bad="Poga ir veca vai saite mainīta. Atveriet savu FLOKTRON lapu.",
                by={"telegram": "Telegram", "web": "šeit", "email": "no e-pasta"}, updated="atjaunots", channel="Kanāls: "),
@@ -61,7 +61,7 @@ W = {
                push="Push на телефон (звонок без текста дела)", push_how="Push: приложение ntfy → «+» → адрес {u}. Приходит только «новое дело», без имён и сумм.",
                home="На экран телефона: iPhone — «Поделиться» → «На экран Домой»; Android — меню ⋮ → «Добавить на главный экран».",
                time="Рабочее время", start="▶ Начал 📍", pause="⏸ Пауза", end="⏹ Закончил", geo="Место берётся одной точкой, только при «Начал» и только если вы разрешите.",
-               ok_y="Принято ✅", ok_n="Отклонено ⛔", ok_u="Отменено", undo="отменить", c_y="✅ Закрыто", c_n="⛔ Не нужно", offline="Нет связи — попробуйте ещё раз",
+               ok_y="Принято ✅", ok_n="Отклонено ⛔", ok_u="Отменено", undo="отменить", c_y="✅ Закрыто", c_n="⛔ Не нужно", offline="Нет связи — попробуйте ещё раз", queued="Нет связи — отметка со своим временем сохранена в телефоне и уйдёт сама, когда связь появится", qsent="Отправлено ✓",
                no="Эта страница открывается только по личной ссылке. Попросите её у управляющего.", confirm="Подтвердите", yes="✅ Да, закрыть", not_needed="⛔ Не нужно",
                done="Готово — страницу можно закрыть.", bad="Кнопка устарела или ссылка изменена. Откройте свою страницу FLOKTRON.",
                by={"telegram": "в Telegram", "web": "здесь", "email": "из почты"}, updated="обновлено", channel="Канал: "),
@@ -477,20 +477,41 @@ def page(cfg, u, protect=""):
           "c.addEventListener('touchend',function(){end(false)});c.addEventListener('touchcancel',function(){end(true)})});"
           "document.querySelectorAll('#seg button').forEach(function(b){b.onclick=function(){post('/m/chan',{channel:b.getAttribute('data-ch')}).then(function(r){if(r.ok){msg(T.channel+b.textContent);setTimeout(function(){location.reload()},700)}else msg(r.err)})}});"
           "var p=document.getElementById('push');p.onchange=function(){post('/m/chan',{push:p.checked}).then(function(){msg(p.checked?'Push ✓':'Push ✗')})};"
-          "document.querySelectorAll('button[data-t]').forEach(function(b){b.onclick=function(){var a=b.getAttribute('data-t');b.disabled=true;"
-          "function go(l){post('/m/time',{action:a,loc:l}).then(function(r){document.getElementById('tmsg').textContent=r.msg;msg(r.msg);b.disabled=false}).catch(function(){b.disabled=false;msg(T.offline)})}"
+          # 0.47: a work-time mark tapped without a connection waits on the phone with the time of the tap and goes by itself
+          "var Q='fq:'+K,qb=false;function ql(){try{var q=JSON.parse(localStorage.getItem(Q)||'[]');return Array.isArray(q)?q:[]}catch(e){return[]}}"
+          "function qs(q){try{localStorage.setItem(Q,JSON.stringify(q.slice(-20)))}catch(e){}}"
+          "function tshow(s){var e=document.getElementById('tmsg');if(e)e.textContent=s;msg(s,null,4000)}"
+          "function send(it){return fetch('/m/time',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify({action:it.a,loc:it.l,at:it.t})})"
+          ".then(function(r){if(r.status===400)return false;if(!r.ok)return null;return r.json()}).catch(function(){return null})}"
+          "function qadd(it){var q=ql();q.push(it);qs(q);tshow(T.queued)}"
+          "function qflush(){var q=ql();if(qb||!q.length)return;qb=true;send(q[0]).then(function(r){qb=false;if(r===null)return;var z=ql();z.shift();qs(z);"
+          "if(r&&r.msg)tshow(r.msg+(z.length?'':' · '+T.qsent));qflush()})}"
+          "window.addEventListener('online',qflush);setInterval(qflush,30000);qflush();"
+          "document.querySelectorAll('button[data-t]').forEach(function(b){b.onclick=function(){var a=b.getAttribute('data-t'),t0=Date.now();b.disabled=true;"
+          "function go(l){var it={a:a,l:l,t:t0};b.disabled=false;if(ql().length){qadd(it);return}"
+          "send(it).then(function(r){if(r===null)qadd(it);else if(r)tshow(r.msg)})}"
           "if(a==='start'&&navigator.geolocation){navigator.geolocation.getCurrentPosition(function(q){go({lat:q.coords.latitude,lon:q.coords.longitude,acc:q.coords.accuracy})},function(){go(null)},{timeout:8000,maximumAge:60000})}else go(null)}});"
           "if('serviceWorker' in navigator){navigator.serviceWorker.register('/m/sw.js',{scope:'/m'}).catch(function(){})}"
           "var au=document.getElementById('au');"
           "setInterval(function(){if(!document.hidden&&document.getElementById('msg').style.display!=='flex'&&!(au&&!au.paused))location.reload()},90000)})();") % (
-        json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_u", "offline", "channel", "undo_b", "back")}, ensure_ascii=False).replace("<", "\\u003c"))
+        json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent")}, ensure_ascii=False).replace("<", "\\u003c"))
     js += AUDIO_JS % json.dumps(t["au"], ensure_ascii=False).replace("<", "\\u003c") + "</script>"
     head = (f'<link rel="manifest" href="/m/manifest.webmanifest?k={escape(u["key"], True)}"><meta name="theme-color" content="#1A365D">'
             '<meta name="apple-mobile-web-app-capable" content="yes">')
     return shell(cfg, t["waiting"], inner + js, head)
 
 
-def time_mark(cfg, u, action, loc):
+def tap_at(at, now=None):
+    """The phone's time of the tap (ms since 1970, 0.47) → datetime or None. A clock ahead of this computer is not believed."""
+    now = now or datetime.datetime.now()
+    try:
+        t = datetime.datetime.fromtimestamp(float(at) / 1000)
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
+    return t if t <= now + datetime.timedelta(minutes=2) else None
+
+
+def time_mark(cfg, u, action, loc, at=None):
     import worktime
     location = None
     if action == "start" and isinstance(loc, dict):
@@ -499,7 +520,7 @@ def time_mark(cfg, u, action, loc):
         except (KeyError, TypeError, ValueError):
             location = None
     text, _ = worktime.mark(cfg, worktime.events_path(cfg), u["worktime_who"], u["name"], action, location=location,
-                            lang=C.lang_of(cfg), by="web")
+                            lang=C.lang_of(cfg), by="web", at=tap_at(at))
     return text
 
 
@@ -657,7 +678,7 @@ def make_handler(cfg):
                 act = d.get("action")
                 if act not in ("start", "pause", "end") or not u["time"] or not (cfg.get("worktime") or {}).get("enabled"):
                     return self._send(400, "bad request", "text/plain")
-                return self._send(200, json.dumps({"ok": True, "msg": time_mark(cfg, u, act, d.get("loc"))}, ensure_ascii=False), "application/json")
+                return self._send(200, json.dumps({"ok": True, "msg": time_mark(cfg, u, act, d.get("loc"), d.get("at"))}, ensure_ascii=False), "application/json")
             return self._send(404, "not found", "text/plain")
 
         def _audio(self, u, name):

@@ -8,6 +8,7 @@ recorder keep the video, FLOKTRON only keeps ONE latest frame per camera on your
 
     python3 scripts/cameras.py [--config config/config.yaml] snap      # take the latest frame of every camera
     python3 scripts/cameras.py [--config config/config.yaml] list      # what the dashboard will show
+    python3 scripts/cameras.py [--config config/config.yaml] check [--id gate]   # try each camera, say in plain words what is wrong
 
 Config (config.yaml → cameras:):
     cameras:
@@ -124,6 +125,46 @@ def snap_one(cfg, data, cam, timeout=15, opener=None):
         return False, mask(str(e))[:160]
 
 
+def explain(note, src=""):
+    """0.47: the technical note of a failed frame → what it means and what to do, in plain words."""
+    n, src = str(note or "").lower(), str(src or "")
+    if note == "ok":
+        return "works — a frame was taken"
+    if note == "link only":
+        return "a link only (no snapshot address): the dashboard shows a button to open the camera, no frame"
+    if "ffmpeg" in n:
+        return "the program ffmpeg is missing — it takes the frame from an RTSP camera. Install it (Mac: brew install ffmpeg · Windows: winget install ffmpeg · Linux: apt install ffmpeg) and check again"
+    if "unknown address" in n:
+        return "the address must start with http://, https:// or rtsp:// — copy it from the camera's or recorder's settings"
+    if "401" in n or "unauthorized" in n or "403" in n or "forbidden" in n:
+        return "the camera refused the user name or password — check them in the address (user:password@…) and that this user may view the stream"
+    if "404" in n or "not found" in n:
+        return "the camera answered, but there is no picture at this address — the path after the address is wrong; look up the snapshot / RTSP path for this model"
+    if "timed out" in n or "timeout" in n:
+        return "no answer in time — the camera is off, on another network (another site, behind a router) or the address is wrong. This computer must be in the same network as the camera, see «A camera on another site» in docs/CAMERAS.md"
+    if "refused" in n or "unreachable" in n or "no route" in n or "getaddrinfo" in n or "name or service" in n or "nodename" in n:
+        return "this computer cannot reach the address — check the IP address and the port, and that the camera is on and in the same network"
+    if "not an image" in n:
+        return "the address answers, but not with a picture (often a login page) — use the camera's snapshot address or its RTSP stream"
+    if "too large" in n:
+        return "the frame is too large — use the camera's second (small) stream"
+    if "no frame from rtsp" in n:
+        return "the RTSP stream gave no frame — check the user name, the password and the stream path (try the second stream), and that the camera allows RTSP"
+    return "no frame: " + str(note)
+
+
+def check(cfg, data=None, only="", opener=None):
+    """Try every camera (or one id) once → [{id, name, address (password hidden), ok, note, plain}]."""
+    out = []
+    for cam in ccfg(cfg)["items"]:
+        if only and cam["id"] != only:
+            continue
+        ok, note = snap_one(cfg, data, cam, opener=opener)
+        out.append(dict(id=cam["id"], name=cam.get("name") or cam["id"], address=mask(cam.get("snapshot") or cam.get("url") or ""),
+                        ok=ok, note=note, plain=explain(note, cam.get("snapshot"))))
+    return out
+
+
 def snap(cfg, data=None, opener=None):
     res = []
     for cam in ccfg(cfg)["items"]:
@@ -169,9 +210,18 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="FLOKTRON site cameras (docs/CAMERAS.md)")
     ap.add_argument("--config", default=os.path.join(ROOT, "config", "config.yaml"))
     ap.add_argument("--data", default=DATA)
-    ap.add_argument("cmd", nargs="?", default="list", choices=["snap", "list"])
+    ap.add_argument("cmd", nargs="?", default="list", choices=["snap", "list", "check"])
+    ap.add_argument("--id", default="", help="check: only this camera")
     a = ap.parse_args(argv)
     cfg = load_cfg(a.config)
+    if a.cmd == "check":
+        res = check(cfg, a.data, a.id)
+        if not res:
+            print("no cameras in config.yaml → cameras.items" + (f" with id «{a.id}»" if a.id else ""))
+            return 1
+        for r in res:
+            print(f'{"✅" if r["ok"] else "ℹ️" if r["note"] == "link only" else "❌"} {r["id"]} · {r["name"]} · {r["address"]}\n   {r["plain"]}')
+        return 0 if all(r["ok"] or r["note"] == "link only" for r in res) else 2
     if a.cmd == "snap":
         for r in snap(cfg, a.data):
             print(f'{r["id"]}: {"ok" if r["ok"] else r["note"]}')

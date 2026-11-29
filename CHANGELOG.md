@@ -4,6 +4,36 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.47.0 — 29.11.2026 · work time that survives a sleeping computer and a lost connection
+An outside review of work time and site cameras was checked against the code line by line. Two of its remarks were
+already covered (the evening «Still at work?» question exists since 0.36; one optional location point at «Start»),
+and it led to real gaps, some of which the review itself did not name. All fixed here.
+- **The time of the tap, not the time of arrival.** A work-time mark used to get the time when this computer
+  processed it. With the computer off until 09:30, a «Start» tapped at 07:45 was written as 09:30. Now the day keeps
+  the time of the tap — the time of the Telegram message, the phone's clock on the page — and the log keeps both
+  (`late` minutes, `got`). The person reads «Tapped at 07:45 — it reached the computer 104 min later», the manager
+  sees the mark under «to check». Not believed: a time in the future, a time before the person's previous mark, a
+  mark older than 26 hours (`worktime.tap_time`).
+- **No connection on the page**: a ▶ Start / ⏸ Pause / ⏹ End tapped without a connection stays on the phone with its
+  time and goes by itself when the connection is back («…kept on this phone…», then «Sent ✓»). Works while the page
+  is open; a page never loaded still cannot open without a connection — said so in [CHANNELS](docs/CHANNELS.md).
+- **«Still at work?» on the page**: who marks time on their own page gets the evening question there and as a push;
+  before, it went to Telegram only and such a person got nothing (`worktime.remind_page`).
+- **Catch-up on Windows and Linux**: a job whose time passed while the computer was off or asleep (morning messages,
+  the reply deadline, news…) runs once when it is back, if not more than 4 hours late (`schedule.catch_up_hours`,
+  0 = never) — checked at every `collect`; never twice, never in the afternoon. macOS did this by itself already.
+  New `scripts/catchup.py`; the log says `catch-up: morning (planned 07:40 — the computer was off or asleep)`.
+- **A computer that does not sleep** — a new part of [INSTALL](docs/INSTALL.md): what happens to each thing when the
+  computer was off, the sleep settings for macOS, Windows and Linux, which computer to choose.
+- **Cameras: `cameras.py check`** tries every camera once and says in plain words what is wrong (password, no
+  answer, not a picture at this address, ffmpeg missing); the password is never shown. [CAMERAS](docs/CAMERAS.md):
+  a new part «A camera on another site», and plain words on ONVIF — it means the snapshot address such cameras give;
+  FLOKTRON does not search the network for cameras.
+- [WORKTIME](docs/WORKTIME.md): «What it is — and what it is not»: a quick picture of the shift, not an access
+  control system and not proof for a dispute.
+- Texts in EN / LV / RU. 10 new tests (fictional company); 371 tests. No new packages.
+- Run numbers recounted: 959 runs 08.11–29.11.2026, 28 failed (2.9 %).
+
 ## 0.46.0 — 29.11.2026 · team chat: urgent messages
 Asked for in the operating company: «a message that must not wait — and I want to know it was seen». Works there
 first; checked on an iPhone and on the office computer.

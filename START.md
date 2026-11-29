@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.46.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.47.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -143,11 +143,11 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.46.0 · last update 29.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.47.0 · last update 29.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
-**Runs in a real company.** FLOKTRON runs the daily work of an operating manufacturing company: morning tasks, staff replies, mail, invoices, reports and reminders in Telegram. New features work there first, on real everyday actions, and only then go into the open version. To keep data safe, public examples, tests and screenshots use fictional companies only; real company data never leaves the company. In numbers (November 2026): about 30–45 letters a day go through FLOKTRON (paid Proton Mail via Bridge, read-only); about 5 % of incoming letters needed a person; 143 staff replies with one button; automatic runs 08.11–29.11.2026: 957, of them 28 failed (2.9 %) — almost always because Proton Mail Bridge was closed or the computer was asleep; 14 were fixed by the next run, and on three days (13.11, 21.11, 23.11) letters did not go out even after retries. Counted from the company's run log: one run = one start of a job; failed = the run logged an error; ok means the job finished without an error, not that every letter was read. Corrected in 0.37.3: earlier we said "about 1,460 runs, about 2 % failed" — that counted log lines, not runs. These numbers are recounted with every release (`scripts/run_stats.py` does the same for your own log) ([a month of mail](https://floktron.com/en/about/#keis-pochta)).
+**Runs in a real company.** FLOKTRON runs the daily work of an operating manufacturing company: morning tasks, staff replies, mail, invoices, reports and reminders in Telegram. New features work there first, on real everyday actions, and only then go into the open version. To keep data safe, public examples, tests and screenshots use fictional companies only; real company data never leaves the company. In numbers (November 2026): about 30–45 letters a day go through FLOKTRON (paid Proton Mail via Bridge, read-only); about 5 % of incoming letters needed a person; 143 staff replies with one button; automatic runs 08.11–29.11.2026: 959, of them 28 failed (2.9 %) — almost always because Proton Mail Bridge was closed or the computer was asleep; 14 were fixed by the next run, and on three days (13.11, 21.11, 23.11) letters did not go out even after retries. Counted from the company's run log: one run = one start of a job; failed = the run logged an error; ok means the job finished without an error, not that every letter was read. Corrected in 0.37.3: earlier we said "about 1,460 runs, about 2 % failed" — that counted log lines, not runs. These numbers are recounted with every release (`scripts/run_stats.py` does the same for your own log) ([a month of mail](https://floktron.com/en/about/#keis-pochta)).
 
 AI-assisted operations system for companies. Built for the owner or manager who runs teams, production and processes — departments, crews, sites, a fleet, a workshop — and wants to see it all in one place. B2B fields: construction, logistics and haulage, production, equipment rental, wholesale, services.
 Use only the parts you need — one ray, a few rays, or only the radar and the content plan.
@@ -2134,6 +2134,16 @@ At `worktime.remind_at` (default 20:00) the bot asks whoever has not ended: *"St
 with **⏹ End now** / **▶ Still working**. If nobody answers, the shift is marked **"no end mark"** and its hours are
 **not counted**: FLOKTRON never makes hours up. The manager corrects the day.
 
+Whoever marks time on their own page ([channels](CHANNELS.md)) gets the same question there and as a push (0.47).
+
+**The time of the tap, not the time of arrival (0.47).** If the computer with FLOKTRON was off or asleep, or the
+phone had no connection, a mark arrives later. The day keeps the time when the button was tapped (the time of the
+Telegram message, or the phone's clock on the page), and the log keeps both: `late` (minutes) and `got` (when it
+arrived). The person sees «Tapped at 07:45 — it reached the computer 104 min later», the manager sees the mark under
+**to check**. Not believed: a time in the future, a time before the person's previous mark, a mark older than 26
+hours — those get the time of arrival and the same flag. A phone clock can be set by hand, so, like the location
+point, this is a check, not proof.
+
 A night shift (22:00 → 06:30) is one shift on the day it started; night hours are counted separately.
 
 ## What the manager sees
@@ -2144,7 +2154,7 @@ On the dashboard ([DASHBOARD](DASHBOARD.md)), the block **⏱ Work time**:
 - every person: green = working, blue = on pause, grey = finished or not here today; the site from the start mark
   — green ✓ when inside the site radius, orange with the distance when far;
 - the month: days, hours, overtime (over `day_hours` a day), night hours, weekend and holiday hours;
-- **to check**: no end mark, started far from the site, a very long day, every manager correction with its reason.
+- **to check**: no end mark, started far from the site, a very long day, a mark that arrived late, every manager correction with its reason.
   The first ones also go to "Needs your attention".
 
 In the bot, `/who` (managers only) lists who is at work now.
@@ -2221,13 +2231,20 @@ Working-time records are an employer's duty in many countries (in the EU see the
 
 | Kept | Not kept |
 |---|---|
-| name (from your config), chat id, start / pause / back / end times | personal code, photos, face or fingerprint (biometrics) |
+| name (from your config), chat id, start / pause / back / end times; for a mark that arrived late — how many minutes late and when it arrived | personal code, photos, face or fingerprint (biometrics) |
 | one location point at «Start», only with `geo: true`; the site name and the distance | location during the day, routes, live tracking |
 | manager corrections with the reason | anything from the phone besides the tapped button |
 
 Before you switch `geo` on, tell the team in writing what is kept, why and for how long (your privacy notice or work
 rules), and decide how long you keep `data/worktime.jsonl`. A forwarded location is refused; a location chosen by hand
 on the map cannot be told from a real one by Telegram, so the point is a check, not proof.
+
+## What it is — and what it is not
+
+A quick, honest picture of the shift: who is at work, since when, the hours of the month. It is **not** an access
+control system (turnstiles, cards) and not proof for a dispute: a button can be tapped from anywhere, the location is
+one point. For most small teams that is exactly enough; where the law or a contract needs more, keep your access
+system and use FLOKTRON for the daily picture.
 
 Camera monitoring of workplaces is **not** part of FLOKTRON.
 
@@ -2247,6 +2264,13 @@ their tasks come — and can switch at any time, by themselves, from their own p
 
 On the page a task can also be **swiped**: right — done ✅, left — not needed ⛔. For 6 seconds an «Undo» button stays at
 the bottom; a short or slanting move closes nothing. The buttons work as before.
+
+**No connection (0.47).** A work-time button tapped on the page without a connection (a basement, the road) is not
+lost: the page keeps the mark on the phone with the time of the tap and sends it by itself when the connection is
+back — «No connection — the mark is kept on this phone…», then «Sent ✓». The day shows the time of the tap; the
+manager sees that it arrived later ([WORKTIME](WORKTIME.md)). This works while the page is open or was opened before
+the connection dropped; a page that was never loaded cannot open without a connection.
+The evening question «Still at work?» also comes to the page and as a push, for those who mark time there.
 
 **Push** (optional, per person, with the page or e-mail): the phone rings with «New task: letter» — nothing else.
 
@@ -3074,11 +3098,41 @@ if the base is open in Excel, the run waits up to 10 minutes.
 `python3 scripts/security_check.py --manual` — read-only check of this computer with plain explanations
 ([SECURITY_CHECKUP](SECURITY_CHECKUP.md)). Fix ❌ first, then ⚠️; you make every change yourself.
 
-## Without a computer that is always on
+## A computer that does not sleep
+
+FLOKTRON works while its computer is on and awake. When the computer sleeps, the morning messages wait, the bot does
+not answer and the page for phones does not open. In the operating company where FLOKTRON runs every day almost
+every failed run had one of two causes: the mail bridge was closed, or the computer was asleep.
+
+**What happens when it was off or asleep (0.47)**
+
+| What | After the computer is back |
+|---|---|
+| A job whose time passed (morning messages, the reply deadline, news…) | runs once, late — if its time was not more than 4 hours ago (`schedule.catch_up_hours`; 0 = never). macOS does this by itself; on Windows and Linux FLOKTRON does it at the next `collect` (every 30 minutes). Never twice, never in the afternoon |
+| Work-time buttons tapped in Telegram | Telegram keeps them for about a day; the day shows the time of the tap, flagged «arrived later» ([WORKTIME](WORKTIME.md)) |
+| Work-time buttons on a person's own page | the page cannot be reached; a mark tapped on an already open page waits on the phone and goes by itself |
+| Replies by e-mail | wait in the mailbox, nothing is lost |
+
+**Keep it awake — the screen may go dark, the computer may not sleep**
+
+| System | Where |
+|---|---|
+| macOS | System Settings → Battery (laptop: → Options) / Energy → *Prevent automatic sleeping when the display is off* on; a laptop — on the charger, lid open or an external display |
+| Windows 11 | Settings → System → Power & battery → Screen and sleep → *When plugged in, put my device to sleep after*: **Never**. A laptop: leave it on the charger — Task Scheduler does not start jobs on battery |
+| Linux | `sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target` (a server has no sleep) |
+
+Updates that restart the computer at night are fine: after the restart the jobs go on by themselves (the bot and the
+page — if they are set up to start with the computer, see [TELEGRAM](TELEGRAM.md) and [CHANNELS](CHANNELS.md)).
+Check after a week: `python3 scripts/run.py stats` shows how many runs failed and lists the lines `catch-up:` in
+`data/run.log`.
+
+**Which computer**
+
 | Option | For whom | Cost (estimate) |
 |---|---|---|
-| Small cloud server (VPS) with Linux, `install_linux.sh on` | technical users | ~5–15 €/month |
-| Old laptop / mini-PC at the office, always on | anyone | electricity |
+| The office computer that is on during the working day | a start: morning messages, replies and the evening reminder fit into the day | nothing |
+| A mini-PC or an old laptop in the office, always on, on the charger, connected by cable | anyone who wants the bot, the page for phones and work time around the clock | about 10–25 W of electricity |
+| Small cloud server (VPS) with Linux, `install_linux.sh on` | technical users; the data then lives on the server you rent | ~5–15 €/month |
 | Hosted FLOKTRON run by a support person for several clients | non-technical clients | to be decided |
 
 

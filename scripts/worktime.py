@@ -54,7 +54,8 @@ TEXT = {
                since="since {t}", paused_s="on pause since {t}", done_s="{a}–{b}", absent="no mark today", none="No work-time marks yet. "
                "The team taps «▶ Start» in the bot (docs/WORKTIME.md).", month_head="This month", days="days", hours="hours",
                over="overtime", night="night", weekend="weekend/holiday", flag_noend="no end mark {d}", flag_far="started {dist} m from {site} ({d})",
-               flag_nogeo="started without location ({d})", flag_fix="corrected by manager {d}: {why}", flag_long="{h} in one day ({d})", flag_via="marked via {via} ({d})"),
+               flag_nogeo="started without location ({d})", flag_fix="corrected by manager {d}: {why}", flag_long="{h} in one day ({d})", flag_via="marked via {via} ({d})", flag_late="mark «{ev}» {t} arrived {m} min later ({d})",
+               late_note="\n🕓 Tapped at {t} — it reached the computer {m} min later; the time of the tap is kept."),
     "ru": dict(start="▶ Начал работу", pause="⏸ Пауза", back="▶ Продолжил", end="⏹ Закончил",
                started="✅ Начало работы · {t}{site}", paused="⏸ Пауза · {t}", backed="▶ Снова на работе · {t}",
                ended="⏹ День закончен · {t} · сегодня {h}", already="ℹ️ Ты уже на работе с {t}.", not_started="ℹ️ Сегодня нет отметки начала — сначала «▶ Начал работу».",
@@ -71,7 +72,8 @@ TEXT = {
                since="с {t}", paused_s="пауза с {t}", done_s="{a}–{b}", absent="сегодня не отмечался", none="Отметок пока нет. "
                "Сотрудники нажимают «▶ Начал работу» в боте (docs/WORKTIME.md).", month_head="За месяц", days="дней", hours="часов",
                over="сверхурочно", night="ночью", weekend="выходные/праздники", flag_noend="нет отметки ухода {d}", flag_far="начал в {dist} м от «{site}» ({d})",
-               flag_nogeo="начал без места ({d})", flag_fix="исправлено управляющим {d}: {why}", flag_long="{h} за один день ({d})", flag_via="отметка через {via} ({d})"),
+               flag_nogeo="начал без места ({d})", flag_fix="исправлено управляющим {d}: {why}", flag_long="{h} за один день ({d})", flag_via="отметка через {via} ({d})", flag_late="отметка «{ev}» {t} дошла на {m} мин позже ({d})",
+               late_note="\n🕓 Нажато в {t} — до компьютера дошло на {m} мин позже; записано время нажатия."),
     "lv": dict(start="▶ Sāku darbu", pause="⏸ Pauze", back="▶ Turpinu", end="⏹ Beidzu",
                started="✅ Darba sākums · {t}{site}", paused="⏸ Pauze · {t}", backed="▶ Atkal darbā · {t}",
                ended="⏹ Diena beigta · {t} · šodien {h}", already="ℹ️ Tu jau esi darbā kopš {t}.", not_started="ℹ️ Šodien nav sākuma atzīmes — vispirms «▶ Sāku darbu».",
@@ -88,7 +90,8 @@ TEXT = {
                since="kopš {t}", paused_s="pauze kopš {t}", done_s="{a}–{b}", absent="šodien nav atzīmējies", none="Atzīmju vēl nav. "
                "Darbinieki spiež «▶ Sāku darbu» botā (docs/WORKTIME.md).", month_head="Mēnesī", days="dienas", hours="stundas",
                over="virsstundas", night="naktī", weekend="brīvdienas/svētki", flag_noend="nav beigu atzīmes {d}", flag_far="sāka {dist} m no «{site}» ({d})",
-               flag_nogeo="sāka bez vietas ({d})", flag_fix="labojis vadītājs {d}: {why}", flag_long="{h} vienā dienā ({d})", flag_via="atzīme caur {via} ({d})"),
+               flag_nogeo="sāka bez vietas ({d})", flag_fix="labojis vadītājs {d}: {why}", flag_long="{h} vienā dienā ({d})", flag_via="atzīme caur {via} ({d})", flag_late="atzīme «{ev}» {t} pienāca {m} min vēlāk ({d})",
+               late_note="\n🕓 Nospiests {t} — līdz datoram nonāca {m} min vēlāk; saglabāts nospiešanas laiks."),
 }
 
 
@@ -303,6 +306,9 @@ def days(evs, now=None, w=None, holidays=()):
                 flags.append(("nogeo", {}))
             if start.get("by") not in (None, "bot", "manager"):
                 flags.append(("via", {"via": start["by"]}))
+            for e in [start] + sh["marks"] + ([end] if end else []):
+                if e.get("late") and not any(f[0] == "late" and f[1]["t"] == e["ts"][11:] for f in flags):
+                    flags.append(("late", {"ev": e["ev"], "t": e["ts"][11:], "m": e["late"]}))
             for f in fixes:
                 if f["who"] == who and (f.get("date") or f["ts"][:10]) == d:
                     flags.append(("fix", {"why": f.get("why", "")}))
@@ -321,6 +327,8 @@ def days(evs, now=None, w=None, holidays=()):
 def flag_text(f, row, L):
     k, a = f
     d = datetime.date.fromisoformat(row["date"]).strftime("%d.%m")
+    if k == "late":
+        a = dict(a, ev=L.get(a["ev"], a["ev"]))
     return L["flag_" + k].format(d=d, **a)
 
 
@@ -540,15 +548,51 @@ def which_button(text):
     return {"/in": "start", "/start_work": "start", "/pause": "pause", "/back": "back", "/out": "end", "/end": "end"}.get(text.split("@")[0], "")
 
 
-def mark(cfg, path, who, name, action, now=None, location=None, lang="en", by="bot"):
-    """One button press → (reply text, new state). location = Telegram location dict or None."""
-    now = now or datetime.datetime.now()
+LATE_MIN = 3          # a mark that reached the computer this many minutes after the tap is kept with the tap's time + a flag
+LATE_MAX_H = 26       # older than this (Telegram keeps undelivered messages about a day) → the time of arrival, flagged
+
+
+def tap_time(evs, who, at, now):
+    """When was the button tapped? → (time to record, minutes late or 0).
+    at = the time of the tap as the channel reports it (Telegram message date, the phone's clock on the page).
+    The computer was off or asleep, or the phone had no connection → the mark arrives later; the day must show the
+    tap, not the arrival. Never the future, never before the person's previous mark, never older than LATE_MAX_H."""
+    if not isinstance(at, datetime.datetime):
+        return now, 0
+    late = (now - at).total_seconds() / 60
+    if late < LATE_MIN:
+        return now, 0
+    if late > LATE_MAX_H * 60:
+        return now, int(late)
+    last = max((e["ts"] for e in evs if e["who"] == str(who) and e["ev"] != "fix"), default="")
+    if last and at.strftime(FMT) <= last:
+        return now, int(late)
+    return at.replace(second=0, microsecond=0), int(late)
+
+
+def mark(cfg, path, who, name, action, now=None, location=None, lang="en", by="bot", at=None):
+    """One button press → (reply text, new state). location = Telegram location dict or None.
+    at = when the button was tapped, if the channel knows it (see tap_time); the log keeps both times."""
+    real = now or datetime.datetime.now()
     w = wcfg(cfg)
     L = texts(lang)
     _LANG[0] = lang
     evs = read(path)
+    now, late = tap_time(evs, who, at, real)
     st, t0 = state_of(evs, who, now)
     ts = now.strftime(FMT)
+    if late:
+        _add, got = add, real.strftime(FMT)
+
+        def add_late(*a, **k):                   # every line of this press: late minutes + when it arrived
+            return _add(*a, late=late, got=got, **k)
+        text, st2 = _mark(cfg, path, who, name, action, now, location, L, w, st, t0, ts, by, add_late)
+        tapped = at.strftime("%H:%M") if isinstance(at, datetime.datetime) else ts[11:]
+        return (text + L["late_note"].format(t=tapped, m=late) if text and st2 != st else text), st2
+    return _mark(cfg, path, who, name, action, now, location, L, w, st, t0, ts, by, add)
+
+
+def _mark(cfg, path, who, name, action, now, location, L, w, st, t0, ts, by, add):
     if action == "start":
         if st in ("work", "pause"):
             return L["already"].format(t=t0), st
@@ -615,6 +659,29 @@ def due_reminders(cfg, path, now=None):
         with open(sp, "w", encoding="utf-8") as f:
             json.dump(done, f)
     return out
+
+
+def remind_page(cfg, who, text, outbox=None):
+    """0.47: the «Still at work?» reminder for a person who marks time on their own page (channels, channel «web»):
+    one message on the page + a push with the same line. → True when the person was found there (then no Telegram).
+    cfg = the whole config.yaml (channels: is read from it)."""
+    try:
+        import secrets
+        import channels as C
+        if not C.enabled(cfg):
+            return False
+        u = next((x for x in C.people(cfg).values() if x["time"] and x["worktime_who"] == str(who) and x["channel"] == "web"), None)
+        if not u:
+            return False
+        C._append(C.paths(cfg)["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime(FMT),
+                                         "person": u["id"], "text": text[:500], "buttons": []})
+        err = C.push(cfg, u, "", outbox, text=text[:200])
+        if err:
+            print(f"worktime remind page: {err}")
+        return True
+    except Exception as e:  # noqa: BLE001 — a reminder never stops the caller
+        print(f"worktime remind page: {str(e)[:100]}")
+        return False
 
 
 def remind_buttons(lang):
@@ -746,6 +813,8 @@ def main(argv=None):
         lang = (cfg.get("company") or {}).get("language", "en")
         due = due_reminders(cfg, path)
         for chat, text in due:
+            if remind_page(cfg, chat, text, a.outbox or None):
+                continue
             if a.outbox:
                 os.makedirs(a.outbox, exist_ok=True)
                 with open(os.path.join(a.outbox, "telegram_worktime.jsonl"), "a", encoding="utf-8") as f:

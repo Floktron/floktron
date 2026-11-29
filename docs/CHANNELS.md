@@ -12,6 +12,13 @@ their tasks come — and can switch at any time, by themselves, from their own p
 On the page a task can also be **swiped**: right — done ✅, left — not needed ⛔. For 6 seconds an «Undo» button stays at
 the bottom; a short or slanting move closes nothing. The buttons work as before.
 
+**No connection (0.47).** A work-time button tapped on the page without a connection (a basement, the road) is not
+lost: the page keeps the mark on the phone with the time of the tap and sends it by itself when the connection is
+back — «No connection — the mark is kept on this phone…», then «Sent ✓». The day shows the time of the tap; the
+manager sees that it arrived later ([WORKTIME](WORKTIME.md)). This works while the page is open or was opened before
+the connection dropped; a page that was never loaded cannot open without a connection.
+The evening question «Still at work?» also comes to the page and as a push, for those who mark time there.
+
 **Push** (optional, per person, with the page or e-mail): the phone rings with «New task: letter» — nothing else.
 
 A press in **any** channel writes the same line to `data/task_actions.jsonl` as the Telegram buttons do (with

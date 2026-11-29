@@ -39,7 +39,29 @@ cameras:
     - {id: yard, name: "Yard", place: "Site Park 12", snapshot: "rtsp://user:pass@192.168.1.21:554/stream2"}
 ```
 
-Check: `python3 scripts/cameras.py snap`, then `python3 scripts/cameras.py list`, then rebuild the dashboard.
+Check: `python3 scripts/cameras.py check` — it tries every camera once and says in plain words what is wrong
+(wrong password, no answer, not a picture at this address, ffmpeg missing); `--id gate` checks one camera. Then
+`python3 scripts/cameras.py list` and rebuild the dashboard.
+
+**ONVIF** here means one thing: the snapshot address that ONVIF cameras and recorders give out. FLOKTRON does not
+search the network for cameras and does not speak the ONVIF protocol — you copy the address from the camera's or the
+recorder's settings (your AI assistant can help find the path for your model).
+
+## A camera on another site
+
+FLOKTRON reads a camera from the computer it runs on, so that computer must reach the camera's address. A camera in
+the same office or the same network — nothing to do. A camera on a building site or in another town sits behind
+that site's router, and there are three sound ways:
+
+| Way | When |
+|---|---|
+| The **recorder or the maker's cloud** gives a snapshot or page address you may open from the office | most often the simplest; ask whoever installed the cameras |
+| A **VPN between the sites** (many routers have one built in) | you already have, or want, one network for the company |
+| **Only a link**: leave `snapshot` out and give `url` — the dashboard shows a button that opens the camera's own app | when nothing else is set up; no frame, no «online» mark |
+
+Do **not** open the camera's port to the internet («port forwarding»): cameras found that way are taken over within
+days. If none of the three ways is at hand, the link-only way works today and the rest is a job for your network
+person.
 
 ## Examples with public city webcams
 

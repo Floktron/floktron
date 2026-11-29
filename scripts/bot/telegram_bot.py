@@ -685,8 +685,13 @@ class Bot:
         lang = self.wt["company"].get("language", "en")
         if location is not None and (msg.get("forward_origin") or msg.get("forward_from") or msg.get("forward_date")):
             return self.send(chat_id, worktime.texts(lang)["forwarded"])
+        at = None                    # 0.47: the day shows when the button was tapped, not when this computer woke up
+        try:
+            at = datetime.datetime.fromtimestamp(int(msg["date"]))
+        except (KeyError, TypeError, ValueError, OverflowError, OSError):
+            pass
         reply, st = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, msg.get("from") or {}), act,
-                                  location=location, lang=lang)
+                                  location=location, lang=lang, at=at)
         return self.send(chat_id, reply, markup=worktime.keyboard(lang, self.wt["worktime"].get("geo"), st))
 
     def wt_info(self, chat_id, cmd):
@@ -710,7 +715,12 @@ class Bot:
         import worktime
         lang = self.wt["company"].get("language", "en")
         try:
+            full = None
             for chat, text in worktime.due_reminders(self.wt, self.wt_path()):
+                if full is None:             # 0.47: who marks time on their own page gets the reminder there
+                    full = worktime.load_cfg(self.config_path) if self.config_path else {}
+                if full and worktime.remind_page(full, chat, text):
+                    continue
                 try:
                     self.send(int(chat) if str(chat).lstrip("-").isdigit() else chat, text, keyboard=worktime.remind_buttons(lang))
                 except BotError as e:
