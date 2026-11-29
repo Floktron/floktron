@@ -43,6 +43,13 @@ their own crew.
 Who can delete: one's own message — anyone; any work message or a whole work conversation — the manager; a private
 conversation — either of the two, for both.
 
+**The accountant (0.49).** A person with `accountant: true` is labelled «Accountant» and is not in the «Whole team»
+conversation (add `team_chat: true` to put them there); private conversations and conversations about a task work as
+for everyone else.
+
+**The conversation of a site (0.49).** A crew conversation that belongs to a site is kept while the site lives, not
+30 days — see [SITES.md](SITES.md).
+
 ## Setup (your AI assistant leads, you decide)
 
 1. Channels must be on and the page must work ([CHANNELS.md](CHANNELS.md)).
@@ -163,6 +170,9 @@ channels:
   web:
     passkey: {required: false}   # from outside the tasks page opens by the link alone; the chat still does not
 ```
+
+A link to a section opened while the entrance is closed leads to the sign-in screen (0.49); files and the page's own
+requests get 403.
 
 ## The manager on the office computer
 

@@ -4,6 +4,27 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.49.0 — 29.11.2026 · sites: the archive of a site's conversation and the passport of the site
+A building site is talked about for months, and an ordinary work chat forgets it in 30 days. Now a crew conversation
+can belong to a site and live as long as the site needs it; what must outlive it goes to the passport of the site.
+It worked in the operating company first. [SITES](docs/SITES.md), [TEAM_CHAT](docs/TEAM_CHAT.md).
+- **Sites** (`scripts/sites.py`, `channels.sites`, off by default) — the manager or a head of department adds a site
+  and chooses the crew conversation. Three stages: building; handed over · warranty and service; finally closed. The
+  conversation is kept during the first two and 12 more months after the final acceptance act, then deleted as a
+  whole with a line in the deletion journal. The manager is told 30 days before the warranty ends and 30 days before
+  the deletion.
+- **The passport of the site** — «📌 An important spot»: the kind of work, what was done, a tape-measure reference,
+  the phone's point with its accuracy, photos or a pdf (hidden fields are cut out of photos). A crew leader and
+  above write; a worker proposes and the crew leader confirms. «📌 To the passport» takes a message with its photos
+  straight from the archive. An entry shows the role and the crew, not the name (`names: true` shows it).
+- **The archive** by month, a search over the conversation and the passport, and «🖨 Passport for printing» — one
+  page for the customer. The dashboard gets a block «Sites»: names, stages and counters, never the text of an entry.
+- **The accountant in the team chat** — a person with `accountant: true` is labelled «Accountant» and is not in the
+  «Whole team» conversation unless `team_chat: true`; private and task conversations work as before.
+- **A link while the entrance is closed** — opening a link to a section of the page while sign-in protection asks
+  for Face ID / fingerprint / code now leads to the sign-in screen instead of a bare «locked»; files and the page's
+  own requests still get 403.
+- 13 new automatic tests on a fictional company (`tests/test_sites.py`); 396 in all.
 ## 0.48.1 — 29.11.2026 · team chat: a private conversation hides in the background and is honest about screenshots
 A small step after our own check of what a web page can and cannot promise. No web page — on any phone — can forbid
 a screenshot, so we do not pretend to. Instead a private conversation does two honest things. [TEAM_CHAT](docs/TEAM_CHAT.md).

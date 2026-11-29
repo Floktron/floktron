@@ -87,6 +87,14 @@ There are no other tables (test «statement tables»).
 | Disk encryption | the base is protected by file permissions; against a stolen computer protects the operating system's disk encryption — the company turns it on |
 | Keeping a conversation longer | whoever needs it saves it themselves (a screenshot, forwarding into a task). The program keeps nothing «just in case» |
 
+## 4a. The conversation of a site (0.49)
+
+If the company turns on sites ([SITES.md](SITES.md), off by default), the crew conversation that belongs to a site is
+kept longer than the limits above: during the building, during the warranty, and 12 more months after the final
+acceptance act. After that it is deleted as a whole, with a line in the deletion journal (who, when, how many —
+never the text). Every other conversation keeps its usual limit. The page «🏗 Sites» shows each person the date
+until which the conversation of their site is kept.
+
 ## 5. Check it yourself
 
 ```

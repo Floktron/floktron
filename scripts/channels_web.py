@@ -34,6 +34,7 @@ sys.path.insert(0, HERE)
 import channels as C  # noqa: E402
 import page_guard as PG  # noqa: E402
 import passkey as PK  # noqa: E402
+import sites as ST  # noqa: E402
 import team_chat as TC  # noqa: E402
 
 KEY_RX = re.compile(r"^[\w\-.]{1,60}$")
@@ -195,19 +196,19 @@ W2 = {   # 0.41: swipe and the manager's block
                b_meet='🎥 Next meeting', b_nomeet='No online meetings with a link in the next 7 days.', b_att='⚠ Needs attention',
                b_calm='Nothing urgent 👍', b_at='as of', b_more='details — on the dashboard on the office computer', b_live='Now',
                b_today_at='Today {t}', b_tom_at='Tomorrow {t}',
-               cats={'systems': 'Systems', 'tasks': 'Rays and tasks', 'bills': 'Invoices', 'mail': 'Mail', 'due': 'Deadlines', 'worktime': 'Work time', 'cameras': 'Cameras', 'meetings': 'Meetings', 'other': 'Other'}),
+               cats={'systems': 'Systems', 'tasks': 'Rays and tasks', 'bills': 'Invoices', 'mail': 'Mail', 'due': 'Deadlines', 'worktime': 'Work time', 'cameras': 'Cameras', 'meetings': 'Meetings', 'chat': 'Team chat', 'sites': 'Sites', 'other': 'Other'}),
     'lv': dict(swipe='Pavelciet uzdevumu pa labi — izdarīts ✅, pa kreisi — nav vajadzīgs ⛔. Pogas arī darbojas.', undo_b='Atcelt',
                back='Atcelts — uzdevums ir atpakaļ', s_y='✅ izdarīts', s_n='⛔ nav vajadzīgs', boss='Vadītājam', b_work='⏱ Darbā', b_of='no',
                b_today='šodien', b_nomarks='Šodien atzīmju nav.', b_meet='🎥 Tuvākā tikšanās',
                b_nomeet='Tuvākajās 7 dienās tiešsaistes tikšanos ar saiti nav.', b_att='⚠ Jāpievērš uzmanība', b_calm='Nekā steidzama 👍', b_at='uz',
                b_more='sīkāk — panelī biroja datorā', b_live='Tagad', b_today_at='Šodien {t}', b_tom_at='Rīt {t}',
-               cats={'systems': 'Sistēmas', 'tasks': 'Stari un uzdevumi', 'bills': 'Rēķini', 'mail': 'Pasts', 'due': 'Termiņi', 'worktime': 'Darba laiks', 'cameras': 'Kameras', 'meetings': 'Tikšanās', 'other': 'Cits'}),
+               cats={'systems': 'Sistēmas', 'tasks': 'Stari un uzdevumi', 'bills': 'Rēķini', 'mail': 'Pasts', 'due': 'Termiņi', 'worktime': 'Darba laiks', 'cameras': 'Kameras', 'meetings': 'Tikšanās', 'chat': 'Komandas čats', 'sites': 'Objekti', 'other': 'Cits'}),
     'ru': dict(swipe='Смахните дело вправо — решено ✅, влево — не нужно ⛔. Кнопки тоже работают.', undo_b='Отменить',
                back='Отменено — дело вернулось', s_y='✅ решено', s_n='⛔ не нужно', boss='Для управляющего', b_work='⏱ На работе', b_of='из',
                b_today='сегодня', b_nomarks='Сегодня отметок нет.', b_meet='🎥 Ближайшая встреча', b_nomeet='Онлайн-встреч со ссылкой на 7 дней нет.',
                b_att='⚠ Требует внимания', b_calm='Ничего срочного 👍', b_at='на', b_more='подробно — на дашборде на компьютере офиса',
                b_live='Идёт сейчас', b_today_at='Сегодня в {t}', b_tom_at='Завтра в {t}',
-               cats={'systems': 'Системы', 'tasks': 'Лучи и задачи', 'bills': 'Счета', 'mail': 'Письма', 'due': 'Сроки', 'worktime': 'Учёт времени', 'cameras': 'Камеры', 'meetings': 'Встречи', 'other': 'Прочее'}),
+               cats={'systems': 'Системы', 'tasks': 'Лучи и задачи', 'bills': 'Счета', 'mail': 'Письма', 'due': 'Сроки', 'worktime': 'Учёт времени', 'cameras': 'Камеры', 'meetings': 'Встречи', 'chat': 'Командный чат', 'sites': 'Объекты', 'other': 'Прочее'}),
 }
 for _k, _v in W2.items():
     W[_k].update(_v)
@@ -441,6 +442,17 @@ def card(cfg, it, chat=False):
     return f'<div class="card" data-k="{k}" data-y="{escape(t["s_y"], True)}" data-n="{escape(t["s_n"], True)}">{txt}<div class="row">{btns}</div>{talk}</div>'
 
 
+def extra_cards(cfg, u):
+    """0.49: the card of the sites at the top of the tasks page. A fault in it never hides the tasks."""
+    out = ""
+    for mod in (ST,):
+        try:
+            out += mod.card(cfg, u)
+        except Exception as e:  # noqa: BLE001
+            print(f"channels_web: {mod.__name__} card — {str(e)[:80]}", file=sys.stderr)
+    return out
+
+
 def page(cfg, u, protect=""):
     t = L(cfg)
     items = C.feed(cfg, u["id"])
@@ -458,7 +470,7 @@ def page(cfg, u, protect=""):
               f'<button class="b p" data-t="pause">{t["pause"]}</button><button class="b w" data-t="end">{t["end"]}</button></div>'
               f'<div class="muted" id="tmsg" style="margin-top:8px">{t["geo"]}</div></div>')
     inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + audio_block(cfg, u) + tm
-             + (boss_block(cfg) if u.get("manager") else "") + (TC.card_link(cfg, u) if chat else "")
+             + (boss_block(cfg) if u.get("manager") else "") + (TC.card_link(cfg, u) if chat else "") + extra_cards(cfg, u)
              + f'<h2>{t["waiting"]} · {len(open_)}</h2>' + (f'<div class="muted" style="margin:-2px 0 8px">{t["swipe"]}</div>' if open_ else "")
              + ("".join(card(cfg, i, chat) for i in open_) or f'<div class="card muted">{t["none"]}</div>')
              + (f'<h2>{t["msgs"]}</h2>' + "".join(card(cfg, i) for i in info[:10]) if info else "")
@@ -627,6 +639,7 @@ def make_handler(cfg):
                 if method != "GET" or not boss or not TC.local(self):
                     return self._send(404, "not found", "text/plain")
                 to = "/m/chat" if boss["id"] in TC.people(cfg) else "/m"
+                to = {"tasks": "/m", "sites": "/m/site"}.get(self._q().get("p") or "", to)   # 0.49
                 return self._send(200, f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={to}"><a href="{to}">FLOKTRON</a>',
                                   extra={"Set-Cookie": f"fk_k={boss['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict"})
             u = self._who()
@@ -650,7 +663,7 @@ def make_handler(cfg):
                     return self._send(200, shell(cfg, PK.TEXT.get(C.lang_of(cfg), PK.TEXT["en"])["h"], pk.lock_inner(u)),
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if path != "/m/manifest.webmanifest":
-                    return self._send(403, "locked", "text/plain")
+                    return TC.locked(self, method)        # 0.49: a link → the sign-in screen /m, anything else → 403
             else:
                 self._pk_cookie = pk.refresh(self, u)
             if pk.required and PG.tunnel(self) and pk.rp()[0] and not pk.enabled(u["id"]):
@@ -659,11 +672,15 @@ def make_handler(cfg):
                     return self._send(200, shell(cfg, PK.TEXT.get(C.lang_of(cfg), PK.TEXT["en"])["h"], pk.page_block(u)),
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if path != "/m/manifest.webmanifest":
-                    return self._send(403, "locked", "text/plain")
+                    return TC.locked(self, method)        # 0.49: a link → the sign-in screen /m, anything else → 403
             if path == "/m/chat" or path.startswith("/m/chat/"):     # 0.44: the team chat (scripts/team_chat.py)
                 if not TC.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
                 return TC.handle(self, cfg, u, method, path, pk, shell, PG.tunnel(self))
+            if path == "/m/site" or path.startswith("/m/site/"):     # 0.49: sites — the archive and the passport (scripts/sites.py)
+                if not ST.enabled(cfg):
+                    return self._send(404, "not found", "text/plain")
+                return ST.handle(self, cfg, u, method, path, pk, shell, PG.tunnel(self))
             if method == "GET" and path.startswith("/m/audio/"):
                 return self._audio(u, path[len("/m/audio/"):])
             if method == "GET" and path == "/m/manifest.webmanifest":
