@@ -387,13 +387,17 @@ def check_mac(rep, home=None):
     elif not unknown:
         rep.add(OK, AREA, "Every program that starts by itself is signed", "by Apple or by a named developer")
     if scripts:
-        rep.add(WARN, AREA, f"{len(scripts)} start-up entr(y/ies) run a script", "; ".join(
-            f"{n} → {home_path(s) if s != 'inline' else 'a command written inside the entry'}" for n, s in scripts[:15])
-            + ". A script has no signature — know each one; unknown → STOP",
-            "open the entry in ~/Library/LaunchAgents (or /Library/…) and look at what it runs; remove what you do not know")
-        _fingerprints(rep, [s for _, s in scripts[:15] if s != "inline"])
+        by_script = {}
+        for n, sc_ in scripts:
+            by_script.setdefault(sc_, []).append(n)
+        lines = [f"{home_path(sc_) if sc_ != 'inline' else 'a command written inside the entry'} ← "
+                 + (", ".join(ns) if len(ns) <= 3 else f"{ns[0]} and {len(ns) - 1} more") for sc_, ns in by_script.items()]
+        rep.add(WARN, AREA, f"Start-up entries run {len(by_script)} script(s)", "; ".join(lines[:15])
+                + ". A script has no signature — know each one; unknown → STOP",
+                "open the entry in ~/Library/LaunchAgents (or /Library/…) and look at what it runs; remove what you do not know")
+        _fingerprints(rep, [sc_ for sc_ in list(by_script)[:15] if sc_ != "inline"])
     if own:
-        rep.add(INFO, AREA, f"{len(own)} start-up entr(y/ies) run FLOKTRON itself", "scripts inside this FLOKTRON folder")
+        rep.add(INFO, AREA, f"{len(own)} start-up entries run FLOKTRON itself", "scripts inside this FLOKTRON folder")
     # 4. management profile
     code, out = run(["profiles", "status", "-type", "enrollment"])
     if code == 0 and re.search(r"MDM enrollment:\s*Yes", out, re.I):
