@@ -14,11 +14,14 @@ how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND
 |---|---|
 | Conversations | the whole team · one per crew or department · private (two people) · about a task («💬 Write about this task» on a task card) |
 | Messages | text, a reply to a message, photos (jpg, png) and pdf, forwarding, «delete for everyone» |
+| 🎤 Voice messages | while the message field is empty the send button is a microphone: press, speak (up to 2 minutes), press again — a player appears in the conversation. No speech recognition, nothing leaves the company's computer; in a private conversation the recording is encrypted on the phone |
+| ❓ Needs an answer | mark your message in a work conversation as a question: it waits for the person above you. They answer, press «Solved» or «Pass up ↑»; no answer in 30 working minutes → it goes up one level by itself |
+| 🔔 Notifications | a counter in the page title and on the app icon; each person's own settings — which conversations, quiet hours, «quiet» for an hour or a day, whose messages; a system notification on the person's own device when the app is closed |
 | Reactions and emoji | six reactions under a message (👍 ✅ ❤️ 😂 🙏 ❗) with a counter, one per person; an emoji panel next to the message field for the office computer. System emoji only — nothing is loaded from outside. In a private conversation a reaction is encrypted like a message |
 | 🔴 Urgent | a red button next to the message field: an urgent message for one person — up and down your own chain, or to and from the manager. They get a push «Urgent», a red banner on their page and a «Seen» button. No «Seen» in 5 minutes → a reminder in their channel; 5 more → the person above them is told (never the text) |
 | «Make it a task» | any work message → a task with ✅ / ⛔ for the chosen person, with a due day; the message shows «in progress / done» |
 | Private conversations | end-to-end encrypted only: the keys are made on the two phones and never leave them |
-| On the phone | the same page as tasks; push says only «New message» |
+| On the phone | the same page as tasks; a push is one fixed line such as «New message» — never a name or a text |
 | On the office computer | a «💬 Team chat» block on the dashboard: conversation titles and counters, never the text; one click opens the chat |
 
 ## Who sees what
@@ -90,6 +93,60 @@ channels:
     urgent: {enabled: true, ping_min: 5, up_min: 5, per_day: 3}    # these are the defaults; enabled: false removes the button
 ```
 
+## Needs an answer
+
+For a question that must not sink in the conversation: «which tile goes into the second bathroom?»
+
+1. In a work conversation press ❓ next to the message field, write the question, send. (The button is there when
+   someone above you sees this conversation; a private conversation needs no mark — only the two of you are in it.)
+2. The question goes to the first person above you in `reports_to` who sees the conversation. They get one line in
+   their channel («Pēteris is waiting for your answer…», never the text), a push and an amber banner on their page.
+3. They reply to the message — that closes the question — or press «Solved», or «Pass up ↑» when it is not their level.
+   You can press «Withdraw the question» yourself.
+4. No answer in `wait_min` minutes of working time → the question goes up one level by itself, up to the manager.
+   The clock stands still in the evening and on a day off, so a question asked on Friday evening is not «overdue» on
+   Monday at 07:00.
+
+Everyone in the conversation sees the line under the message: «❓ Waiting for an answer: Jānis · since 12:01», then
+«✓ solved · Marta 12:20». A question is not an urgent message: it respects the other person's «quiet».
+
+```yaml
+channels:
+  chat:
+    questions: {enabled: true, wait_min: 30, from_hour: 7, to_hour: 19, days: [0, 1, 2, 3, 4, 5], per_day: 10}
+    # the defaults; days: 0 = Monday; enabled: false removes the button
+```
+
+## Notifications
+
+**The counter.** New messages, urgent messages and questions waiting for you are one number: in the page title and,
+when the page is installed as an app (a phone's home screen, a computer's dock or taskbar), on its icon.
+
+**Each person's own settings** — «🔔 Notifications» at the top of the chat:
+
+| Setting | What it does |
+|---|---|
+| Quiet | for 1 hour, until the end of the day, or until you turn it off: no notifications, the counter does not grow |
+| Quiet hours | every day from … to … (for example 20:00–07:00) |
+| Conversations | untick one — it stays in the list, but no longer notifies you |
+| Whose messages (not for workers) | for example only the people in charge: the workers' talk with the crew leader stops ringing for a head of department, but stays in the conversation |
+
+🔴 Urgent comes through quiet, quiet hours and every filter. A muted conversation still shows what is addressed to
+you. The manager's dashboard shows how many urgent messages and questions are still open — numbers only.
+
+**Notifications on the device.** Without them a closed app stays silent. On the settings page press «Turn on
+notifications on this device» and allow them; «Test» sends a signal to this very device. On a phone the page must be
+opened from its icon on the home screen. What is worth knowing:
+
+- The signal has to pass through the delivery service of the device's own browser — there is no other way to wake a
+  closed app. It is sealed for the device (`scripts/web_push.py`, standard library only): the service sees that a
+  signal went to this device, not what is in it.
+- Inside the signal: the kind (a message, a question, urgent), the number for the icon and one fixed line such as
+  «New in the team chat». Never a name, never the text of a message.
+- An ordinary signal — at most one a minute per person; urgent — at once. A person with device notifications gets
+  them instead of the ntfy push of their channel, not both.
+- Up to 5 devices per person. `device_push: false` turns it off for the whole company.
+
 ## From outside — only with sign-in protection
 
 From the internet the chat opens only for a person who has turned on sign-in protection on their page (Face ID, a
@@ -123,7 +180,8 @@ and the way through the tunnel; it does not protect against someone who changes 
 
 ## Files
 
-Only photos (jpg, png) and pdf; the type is read from the content, never from the name. Location and other hidden
+Only photos (jpg, png), pdf and voice messages recorded on the page; the type is read from the content, never from
+the name. A voice message is up to 2 minutes and lives as long as a text message (`keep_days`), not as long as a photo. Location and other hidden
 fields are cut out of a photo before it is saved. A file is given only to a person who sees its conversation.
 The phone shrinks a large photo before sending. Disk: about 1 GB for 10 people over 90 days (an estimate for a
 team that sends site photos every day).

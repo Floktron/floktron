@@ -353,6 +353,10 @@ def collect(cfg, data=DATA, now=None):
         D["chat"] = None
     if D["chat"] and D["chat"]["total"]:
         D["attention"].append(dict(cat="chat", lvl="wait", text=f'{D["chat"]["L"]["title"]} · {D["chat"]["total"]} {D["chat"]["L"]["new"]}', act=""))
+    if D["chat"] and (D["chat"].get("urgent") or D["chat"].get("questions")):      # 0.48: open urgent messages and questions — numbers only
+        c = D["chat"]
+        D["attention"].append(dict(cat="chat", lvl="bad" if c["urgent"] else "wait", act="", text=c["L"]["title"]
+                                   + (f' · 🔴 {c["L"]["urgent"]}: {c["urgent"]}' if c["urgent"] else "") + (f' · ❓ {c["L"]["ask"]}: {c["questions"]}' if c["questions"] else "")))
     # site cameras (config cameras:, frames from scripts/cameras.py snap — docs/CAMERAS.md)
     D["cameras"] = None
     if (cfg.get("cameras") or {}).get("enabled"):

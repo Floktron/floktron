@@ -4,6 +4,40 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.48.0 — 29.11.2026 · team chat: notifications, «needs an answer», voice messages
+The team chat got what a working day asks for first: to notice a message when the app is closed, to not be rung by
+every conversation, to get an answer to a question, and to say a thing instead of typing it. All of it worked in the
+operating company first; here it is in the open version. [TEAM_CHAT](docs/TEAM_CHAT.md), [DATA_AND_LOGS](docs/DATA_AND_LOGS.md).
+- **A counter** — new messages, urgent messages and questions waiting for you are one number in the page title and on
+  the app icon (a phone's home screen, a computer's dock or taskbar).
+- **Each person's own settings**, «🔔 Notifications» at the top of the chat: «quiet» for an hour, until the end of the
+  day or until turned off; quiet hours every day; which conversations notify; for people in charge — whose messages
+  notify in work conversations (a head of department is no longer rung by every line between workers and their crew
+  leader). 🔴 Urgent comes through all of it.
+- **❓ Needs an answer** — mark your message in a work conversation as a question. It goes to the first person above
+  you who sees the conversation: one line in their channel (never the text), a push, an amber banner. They reply,
+  press «Solved» or «Pass up ↑». No answer in 30 minutes of working time → it goes up one level by itself, up to the
+  manager; the clock stands still in the evening and on a day off (`channels.chat.questions`).
+- **Notifications on the device** — a system notification and the number on the icon when the app is closed. Each
+  person turns it on themselves, on their own device, and can send a test. The signal is sealed for the device and
+  carries a kind, a number and one fixed line — never a name, never message text. It passes through the delivery
+  service of the device's own browser (there is no other way to wake a closed app); only those services are accepted
+  as an address. New `scripts/web_push.py`: the sender's signature and the sealing are written with the standard
+  library only and checked against published test vectors — no new package. `channels.chat.device_push: false` turns
+  it off for the whole company. A person with device notifications gets them instead of the ntfy push, not both.
+- **🎤 Voice messages** — while the message field is empty the send button is a microphone: press, speak (up to
+  2 minutes), press again; a player appears in the conversation. No speech recognition and no outside service: the
+  recording goes from the page to the company's computer and lives as long as a text message. In a private
+  conversation it is encrypted on the phone like any private file. An urgent message or a question can now be a
+  photo or a voice message, not only text.
+- The manager's dashboard counts open urgent messages and questions in «Needs attention» — numbers only.
+- Three new tables (`prefs`, `question`, `push`) — every one is in the statement [DATA_AND_LOGS](docs/DATA_AND_LOGS.md)
+  with its test; [TRANSPARENCY](docs/TRANSPARENCY.md) names the new outside address. Nothing about a question, a
+  setting or a signal is written to the log.
+- Texts in EN / LV / RU. 11 new tests (fictional company); 383 tests. Checked in a browser: recording and playing a
+  voice message (a work and a private conversation), a question and «Solved», the settings page, the notification.
+- Run numbers recounted: 983 runs 08.11–29.11.2026, 28 failed (2.8 %).
+
 ## 0.47.0 — 29.11.2026 · work time that survives a sleeping computer and a lost connection
 An outside review of work time and site cameras was checked against the code line by line. Two of its remarks were
 already covered (the evening «Still at work?» question exists since 0.36; one optional location point at «Start»),

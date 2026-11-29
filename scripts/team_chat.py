@@ -14,6 +14,12 @@ Private writing: to and from the boss — anyone; others — up and down their o
 Messages:        text, a reply to a message, «delete for everyone», photos (jpg / png) and pdf — the type is read from
                  the content, location and other hidden fields are cut out of photos; forwarding; «make it a task»
                  (the person gets a task with ✅ / ⛔ in their channel, the message shows its status).
+                 0.48: voice messages (the 🎤 button, up to 2 minutes, a player in the conversation; no speech
+                 recognition, nothing leaves this computer); «❓ needs an answer» — a question in a work conversation
+                 waits for the person above and goes up the chain by itself after 30 working minutes.
+Notifications:   0.48 — a counter on the page title and the app icon; each person's own settings (which conversations,
+                 quiet hours, «quiet» for an hour or a day, whose messages); a system notification on the person's own
+                 device when the app is closed (scripts/web_push.py) — a signal with no text and no names.
 Private = end-to-end encrypted only. Keys (ECDH P-256, WebCrypto) are made on each device and never leave it; this
                  computer keeps the devices' public keys and sealed envelopes (AES-GCM 256 per message, the message
                  key wrapped for every device of the two people: ephemeral ECDH → HKDF-SHA256). Plain text into a
@@ -25,7 +31,7 @@ Storage:         one SQLite file + a files folder in channels.chat.dir (default 
                  with files file_days (90), private ones dm_days (7; the two people choose 1 / 7 / 30). The deletion
                  journal keeps who / when / how many — never the text — for log_days (365).
 Nothing is logged: this module writes no log line about a message, a file, a forward or a deletion, reads no
-                 browser name and stores no address. Push says only «New message». What is kept and for how long:
+                 browser name and stores no address. A push carries one fixed line, never a name or a text. What is kept and for how long:
                  docs/DATA_AND_LOGS.md — every line of it is checked in tests/test_team_chat.py.
 
     python3 scripts/team_chat.py            who takes part, roles, the chain up, where the data is
@@ -48,6 +54,7 @@ from html import escape
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import channels as C  # noqa: E402
+import web_push as WP  # noqa: E402
 
 ROLES = ("boss", "head", "lead", "worker")
 FID_RX = re.compile(r"^[0-9a-f]{32}$")
@@ -57,7 +64,9 @@ TASK_RX = re.compile(r"^[a-z]{1,10}:[\w\-.]{1,60}$")
 DEV_RX = re.compile(r"^[0-9a-f]{16}$")
 B64_RX = re.compile(r"^[A-Za-z0-9_\-]+={0,2}$")
 TTL_CHOICES = (1, 7, 30)
-MIMES = {"image/jpeg": ".jpg", "image/png": ".png", "application/pdf": ".pdf"}
+MIMES = {"image/jpeg": ".jpg", "image/png": ".png", "application/pdf": ".pdf", "audio/mp4": ".m4a", "audio/webm": ".webm", "audio/ogg": ".ogg"}
+VOICE_MB = 4          # a voice message: up to 2 minutes; more is refused
+NOT_VOICE = (b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1", b"avif", b"avis", b"qt  ")   # pictures and films in the same container
 PNG_KEEP = {b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS", b"gAMA", b"cHRM", b"sRGB", b"iCCP", b"pHYs", b"sBIT"}
 _L = threading.RLock()
 _RATE = {}            # (folder, person) → [send times]
@@ -182,6 +191,119 @@ TEXT = {
 }
 
 
+# 0.48 — notifications, «needs an answer», notifications on the device, voice messages
+TEXT_48 = {
+    "en": (dict(
+        bad_type="only photos (jpg, png), pdf and voice messages", voice_long="the voice message is too long — up to 2 minutes",
+        quiet_bad="quiet hours: «from» and «to» must be different hours from 0 to 23",
+        q_off="questions are turned off", q_dm="in a private conversation only the two of you see the question — no mark is needed",
+        q_top="there is no one above you in this conversation", q_dup="already marked", q_limit="no more than {n} questions a day", q_none="no such question",
+        q_last="there is no one above you — decide yourself or answer",
+        q_note="❓ {n} is waiting for your answer in the team chat, conversation «{c}».",
+        q_auto="❓ A question from {n} has had no answer for {m} min ({w} did not answer).", q_passed="❓ {w} passed a question from {n} on to you.",
+        q_conv=" Conversation «{c}» in the team chat.", q_wait="❓ Waiting for an answer: {n} · since {t}", q_via=" · passed on from: {n}",
+        q_withdrawn="✓ question withdrawn {t}", q_solved="✓ solved · {n} {t}", q_banner="❓ Waiting for your answer: {n} · {t} — open",
+        q_push="❓ Your answer is awaited in the team chat", wp_m="💬 New in the team chat", wp_t="🔔 Test: notifications work on this device",
+        wp_off="notifications on the device are not available", wp_browser="this browser cannot receive notifications",
+        wp_key="the device key was not accepted", wp_none="notifications are not turned on on this device yet",
+        ask="Needs an answer", notif="🔔 Notifications", quiet="Quiet", quiet_on="On now", quiet_off="Off now", sil_1h="For 1 hour",
+        sil_day="Until the end of the day", sil_on="Until I turn it off", sil_off="Turn quiet off",
+        quiet_note="While quiet is on, no notifications come and the counter does not grow. 🔴 Urgent always comes through.",
+        quiet_until=" until {t}", quiet_forever=" — until you turn it off", quiet_hours=" (quiet hours {a}:00–{b}:00)",
+        quiet_card="🔕 Quiet is on{t} — only 🔴 Urgent comes through.", tune2="Set up", qh="Quiet hours", qh_from="every day from", qh_to="to",
+        convs_h="Conversations", convs_note="Untick a conversation — it stays in the list, but no longer notifies you.",
+        from_h="Whose messages notify you in work conversations",
+        from_note="For example, leave only the people in charge — the workers' talk with the crew leader stops ringing, but stays in the conversation.",
+        from_dm="This does not touch private conversations: only the two people get notifications about them.",
+        dev_h="Notifications on this device", dev_btn="Turn on notifications on this device", dev_test="Test",
+        dev_note="When the app is closed, the device shows «FLOKTRON» and a number on the icon. The signal carries no text and no names — only «something new».",
+        muted="notifications off"),
+        dict(ask="❓ Needs an answer → ", ask_arm=". Write the question and send.", ask_ok="Question sent ❓",
+             ask_fail="The message went out, but the «needs an answer» mark was not set", solved="Solved", withdraw="Withdraw the question", pass_up="Pass up ↑",
+             rec="● Recording ", rec_max=" · up to 2:00", no_rec="Voice recording is not available on this device",
+             no_mic="No access to the microphone — allow it for FLOKTRON in the settings", rec_dropped="Recording erased",
+             rec_short="Too short — not sent", rec_long="The voice message is too long — up to 2 minutes", rec_bad="the recording was not recognised",
+             voice="🎤 voice message", voice_fail="🎤 voice message — did not load, reload the page", rec_title="Record a voice message", send="Send",
+             saved="Saved", dev_no="Notifications are not available here. On a phone, open FLOKTRON from its icon on the home screen (Share → Add to Home Screen); on a computer — as an installed app.",
+             dev_ok="On for this device ✓", dev_denied="Notifications are blocked in the device settings: Settings → Notifications → FLOKTRON → allow.",
+             dev_fail="Could not turn them on", dev_retry=". Try again.", dev_hint="Press the button and allow notifications.", dev_wait="Turning on…",
+             test_sent="Sent — minimise the app, the signal comes in a few seconds", bad_type="only photos (jpg, png), pdf and voice messages")),
+    "lv": (dict(
+        bad_type="tikai foto (jpg, png), pdf un balss ziņas", voice_long="balss ziņa ir pārāk gara — līdz 2 minūtēm",
+        quiet_bad="klusās stundas: «no» un «līdz» — dažādas stundas no 0 līdz 23",
+        q_off="jautājumi ir izslēgti", q_dm="privātā sarunā jautājumu redzat tikai jūs divi — atzīme nav vajadzīga",
+        q_top="šajā sarunā virs jums neviena nav", q_dup="jau atzīmēts", q_limit="ne vairāk kā {n} jautājumi diennaktī", q_none="tāda jautājuma nav",
+        q_last="virs jums neviena nav — izlemiet paši vai atbildiet",
+        q_note="❓ {n} gaida jūsu atbildi sarakstē, saruna «{c}».",
+        q_auto="❓ Jautājums no {n} bez atbildes jau {m} min ({w} neatbildēja).", q_passed="❓ {w} nodeva jums jautājumu no {n}.",
+        q_conv=" Saruna «{c}» sarakstē.", q_wait="❓ Gaida atbildi: {n} · kopš {t}", q_via=" · nodots no: {n}",
+        q_withdrawn="✓ jautājums noņemts {t}", q_solved="✓ atrisināts · {n} {t}", q_banner="❓ Gaida jūsu atbildi: {n} · {t} — atvērt",
+        q_push="❓ Sarakstē gaida jūsu atbildi", wp_m="💬 Jaunums sarakstē", wp_t="🔔 Pārbaude: paziņojumi šajā ierīcē darbojas",
+        wp_off="paziņojumi ierīcē nav pieejami", wp_browser="šī pārlūkprogramma paziņojumus nesaņem",
+        wp_key="ierīces atslēga netika pieņemta", wp_none="šajā ierīcē paziņojumi vēl nav ieslēgti",
+        ask="Vajadzīga atbilde", notif="🔔 Paziņojumi", quiet="Klusums", quiet_on="Tagad ieslēgts", quiet_off="Tagad izslēgts", sil_1h="Uz 1 stundu",
+        sil_day="Līdz dienas beigām", sil_on="Kamēr neizslēgšu", sil_off="Izslēgt klusumu",
+        quiet_note="Klusumā paziņojumi nenāk un skaitītājs neaug. 🔴 Steidzami pienāk vienmēr.",
+        quiet_until=" līdz {t}", quiet_forever=" — kamēr neizslēgsiet", quiet_hours=" (klusās stundas {a}:00–{b}:00)",
+        quiet_card="🔕 Klusums ir ieslēgts{t} — pienāk tikai 🔴 Steidzami.", tune2="Iestatīt", qh="Klusās stundas", qh_from="katru dienu no", qh_to="līdz",
+        convs_h="Sarunas", convs_note="Noņemiet ķeksīti — saruna paliks sarakstā, bet par to vairs neziņos.",
+        from_h="No kā ziņot darba sarunās",
+        from_note="Piemēram, atstājiet tikai vadītājus — darbinieku sarakste ar brigadieri vairs nezvanīs, bet paliks sarunā.",
+        from_dm="Privātās sarunas tas neskar: paziņojumus par tām saņem tikai abi sarunas dalībnieki.",
+        dev_h="Paziņojumi šajā ierīcē", dev_btn="Ieslēgt paziņojumus šajā ierīcē", dev_test="Pārbaudīt",
+        dev_note="Kad lietotne ir aizvērta, ierīce parādīs «FLOKTRON» un skaitli uz ikonas. Signālā nav ne teksta, ne vārdu — tikai «ir jaunums».",
+        muted="paziņojumi izslēgti"),
+        dict(ask="❓ Vajadzīga atbilde → ", ask_arm=". Uzrakstiet jautājumu un nosūtiet.", ask_ok="Jautājums nosūtīts ❓",
+             ask_fail="Ziņa aizgāja, bet atzīme «vajadzīga atbilde» netika uzlikta", solved="Atrisināts", withdraw="Noņemt jautājumu", pass_up="Nodot augstāk ↑",
+             rec="● Ieraksts ", rec_max=" · līdz 2:00", no_rec="Šajā ierīcē balss ieraksts nav pieejams",
+             no_mic="Nav piekļuves mikrofonam — atļaujiet to FLOKTRON iestatījumos", rec_dropped="Ieraksts izdzēsts",
+             rec_short="Pārāk īss — ieraksts nav nosūtīts", rec_long="Balss ziņa ir pārāk gara — līdz 2 minūtēm", rec_bad="ieraksts nav atpazīts",
+             voice="🎤 balss ziņa", voice_fail="🎤 balss ziņa — neielādējās, pārlādējiet lapu", rec_title="Ierakstīt balss ziņu", send="Nosūtīt",
+             saved="Saglabāts", dev_no="Šeit paziņojumi nav pieejami. Tālrunī atveriet FLOKTRON no ikonas sākuma ekrānā (Kopīgot → Pievienot sākuma ekrānam), datorā — kā instalētu lietotni.",
+             dev_ok="Ieslēgti šajā ierīcē ✓", dev_denied="Paziņojumi ir aizliegti ierīces iestatījumos: Iestatījumi → Paziņojumi → FLOKTRON → atļaut.",
+             dev_fail="Neizdevās ieslēgt", dev_retry=". Mēģiniet vēlreiz.", dev_hint="Nospiediet pogu un atļaujiet paziņojumus.", dev_wait="Ieslēdzu…",
+             test_sent="Nosūtīts — samaziniet lietotni, signāls pienāks pēc dažām sekundēm", bad_type="tikai foto (jpg, png), pdf un balss ziņas")),
+    "ru": (dict(
+        bad_type="можно только фото (jpg, png), pdf и голосовое", voice_long="голосовое слишком длинное — до 2 минут",
+        quiet_bad="тихие часы: с и до — разные часы от 0 до 23",
+        q_off="вопросы выключены", q_dm="в личном разговоре вопрос видите только вы двое — пометка не нужна",
+        q_top="выше вас в этом разговоре никого нет", q_dup="уже отмечено", q_limit="не больше {n} вопросов в сутки", q_none="нет такого вопроса",
+        q_last="выше вас никого нет — решите сами или ответьте",
+        q_note="❓ {n} ждёт вашего ответа в переписке, разговор «{c}».",
+        q_auto="❓ Вопрос от {n} без ответа {m} мин ({w} не ответил).", q_passed="❓ {w} передал вам вопрос от {n}.",
+        q_conv=" Разговор «{c}» в переписке.", q_wait="❓ Ждёт ответа: {n} · с {t}", q_via=" · передано от: {n}",
+        q_withdrawn="✓ вопрос снят {t}", q_solved="✓ решено · {n} {t}", q_banner="❓ Ждёт вашего ответа: {n} · {t} — открыть",
+        q_push="❓ Ждут вашего ответа в переписке", wp_m="💬 Новое в переписке", wp_t="🔔 Проверка: уведомления на этом устройстве работают",
+        wp_off="уведомления на устройство недоступны", wp_browser="этот браузер не подходит для уведомлений",
+        wp_key="ключ устройства не принят", wp_none="на этом устройстве уведомления ещё не включены",
+        ask="Нужен ответ", notif="🔔 Уведомления", quiet="Тишина", quiet_on="Сейчас включена", quiet_off="Сейчас выключена", sil_1h="На 1 час",
+        sil_day="До конца дня", sil_on="Пока не выключу", sil_off="Выключить тишину",
+        quiet_note="В тишине не приходят уведомления и не растёт счётчик. 🔴 Срочно приходит всегда.",
+        quiet_until=" до {t}", quiet_forever=" — пока не выключите", quiet_hours=" (тихие часы {a}:00–{b}:00)",
+        quiet_card="🔕 Тишина включена{t} — приходит только 🔴 Срочно.", tune2="Настроить", qh="Тихие часы", qh_from="каждый день с", qh_to="до",
+        convs_h="Разговоры", convs_note="Снимите галочку — разговор останется в списке, но уведомлять о нём не будет.",
+        from_h="От кого уведомлять в рабочих разговорах",
+        from_note="Например, оставьте только руководителей — переписка работников с бригадиром перестанет звенеть, но останется в разговоре.",
+        from_dm="Личные разговоры это не затрагивает: уведомления о них получают только двое.",
+        dev_h="Уведомления на этом устройстве", dev_btn="Включить уведомления на этом устройстве", dev_test="Проверить",
+        dev_note="Когда приложение закрыто, устройство покажет «FLOKTRON» и число на значке. В сигнале нет ни текста, ни имён — только «пришло новое».",
+        muted="уведомления выключены"),
+        dict(ask="❓ Нужен ответ → ", ask_arm=". Напишите вопрос и отправьте.", ask_ok="Вопрос отправлен ❓",
+             ask_fail="Сообщение ушло, но пометка «нужен ответ» не поставилась", solved="Решено", withdraw="Снять вопрос", pass_up="Передать выше ↑",
+             rec="● Запись ", rec_max=" · до 2:00", no_rec="На этом устройстве запись голоса недоступна",
+             no_mic="Нет доступа к микрофону — разрешите его для FLOKTRON в настройках", rec_dropped="Запись стёрта",
+             rec_short="Слишком коротко — запись не отправлена", rec_long="Голосовое слишком длинное — до 2 минут", rec_bad="запись не распознана",
+             voice="🎤 голосовое", voice_fail="🎤 голосовое — не загрузилось, обновите страницу", rec_title="Записать голосовое", send="Отправить",
+             saved="Сохранено", dev_no="Здесь уведомления недоступны. На телефоне откройте FLOKTRON со значка на главном экране (Поделиться → На экран «Домой»), на компьютере — как установленное приложение.",
+             dev_ok="Включены на этом устройстве ✓", dev_denied="Уведомления запрещены в настройках устройства: Настройки → Уведомления → FLOKTRON → разрешить.",
+             dev_fail="Не получилось включить", dev_retry=". Попробуйте ещё раз.", dev_hint="Нажмите кнопку и разрешите уведомления.", dev_wait="Включаю…",
+             test_sent="Отправлено — сверните приложение, сигнал придёт через несколько секунд", bad_type="можно только фото (jpg, png), pdf и голосовое")),
+}
+for _k, (_top, _js) in TEXT_48.items():
+    TEXT[_k].update(_top)
+    TEXT[_k]["js"].update(_js)
+
+
 def tx(cfg):
     return TEXT.get(C.lang_of(cfg)) or TEXT["en"]
 
@@ -250,6 +372,9 @@ CREATE INDEX IF NOT EXISTS task_msg ON task(msg);
 CREATE TABLE IF NOT EXISTS dkey(uid TEXT, dev TEXT, pub TEXT, label TEXT, created REAL, PRIMARY KEY(uid, dev));
 CREATE TABLE IF NOT EXISTS react(msg INTEGER, uid TEXT, e TEXT, ts REAL, PRIMARY KEY(msg, uid));
 CREATE TABLE IF NOT EXISTS urgent(msg INTEGER PRIMARY KEY, who TEXT, by TEXT, ts REAL, step INTEGER, next REAL, seen REAL, up TEXT);
+CREATE TABLE IF NOT EXISTS prefs(uid TEXT PRIMARY KEY, j TEXT);
+CREATE TABLE IF NOT EXISTS question(msg INTEGER PRIMARY KEY, by TEXT, who TEXT, ts REAL, next REAL, up TEXT, done REAL, done_by TEXT);
+CREATE TABLE IF NOT EXISTS push(ep TEXT PRIMARY KEY, uid TEXT, p TEXT, a TEXT, ts REAL);
 """)
     if new:
         try:
@@ -281,6 +406,7 @@ def _drop(cfg, con, ids):
         con.execute(f"DELETE FROM att WHERE msg IN ({q})", part)   # nosec B608
         con.execute(f"DELETE FROM react WHERE msg IN ({q})", part)   # nosec B608
         con.execute(f"DELETE FROM urgent WHERE msg IN ({q})", part)   # nosec B608
+        con.execute(f"DELETE FROM question WHERE msg IN ({q})", part)   # nosec B608
         con.execute(f"DELETE FROM msg WHERE id IN ({q})", part)    # nosec B608
     return len(ids)
 
@@ -446,7 +572,7 @@ def list_for(cfg, pid):
     with _L:
         con = _db(cfg)
         try:
-            out = []
+            out, pf = [], _prefs(con, pid)
             for r in con.execute("SELECT * FROM conv").fetchall():
                 cv = dict(r)
                 if not can_see(cfg, pid, cv, P):
@@ -459,7 +585,8 @@ def list_for(cfg, pid):
                 line = ""
                 if last:
                     line = _name(cfg, last["uid"]) + ": " + (t["enc_last"] if cv["kind"] == "dm" else (last["text"][:80] or "📎"))
-                out.append({"id": cv["id"], "kind": cv["kind"], "title": title_for(cfg, cv, pid), "unread": unread,
+                n = unread if not pf else _n_unread(con, pid, cv, seen[0] if seen else 0, pf, P)     # 0.48: by the person's own settings
+                out.append({"id": cv["id"], "kind": cv["kind"], "title": title_for(cfg, cv, pid), "unread": unread, "n": n, "mute": cv["id"] in (pf.get("mute") or []),
                             "ts": last["ts"] if last else cv["created"], "last": line})
             out.sort(key=lambda x: (x["kind"] != "all", -x["ts"]))
             return out
@@ -468,8 +595,9 @@ def list_for(cfg, pid):
 
 
 def unread_total(cfg, pid):
+    """How many new ones — by the person's own settings (muted conversations and filtered roles are not counted)."""
     try:
-        return sum(x["unread"] for x in list_for(cfg, pid))
+        return sum(x["n"] for x in list_for(cfg, pid))
     except (sqlite3.Error, OSError):
         return 0
 
@@ -523,13 +651,15 @@ def post(cfg, pid, cid, text, reply_to=None):
     with _L:
         con = _db(cfg)
         try:
-            mid = con.execute("INSERT INTO msg(conv,uid,ts,text,reply_to) VALUES(?,?,?,?,?)", (cid, pid, time.time(), body, _reply_id(con, cid, reply_to))).lastrowid
+            rt = _reply_id(con, cid, reply_to)
+            mid = con.execute("INSERT INTO msg(conv,uid,ts,text,reply_to) VALUES(?,?,?,?,?)", (cid, pid, time.time(), body, rt)).lastrowid
             con.execute("INSERT OR REPLACE INTO seen(uid,conv,last) VALUES(?,?,?)", (pid, cid, mid))
         finally:
             con.close()
     for r in members(cfg, cv):
         if r != pid:
-            _push(cfg, r, cid)
+            _push(cfg, r, cid, by=pid)
+    _answered(cfg, pid, rt)
     return mid, ""
 
 
@@ -589,13 +719,19 @@ def alive_ids(cfg, pid, cid, ids):
 
 # ---------------------------------------------------------------- files, forwarding, a task from a message
 def sniff(data):
-    """The type comes from the content, never from the name. Only jpg / png / pdf."""
+    """The type comes from the content, never from the name. Only jpg / png / pdf and a voice recording (0.48)."""
     if data[:3] == b"\xff\xd8\xff":
         return "image/jpeg"
     if data[:8] == b"\x89PNG\r\n\x1a\n":
         return "image/png"
     if data[:5] == b"%PDF-":
         return "application/pdf"
+    if data[4:8] == b"ftyp" and data[8:12] not in NOT_VOICE:
+        return "audio/mp4"
+    if data[:4] == b"\x1a\x45\xdf\xa3":
+        return "audio/webm"
+    if data[:4] == b"OggS":
+        return "audio/ogg"
     return ""
 
 
@@ -659,6 +795,8 @@ def upload(cfg, pid, cid, data, name, caption, env=None):
     mime = sniff(data)
     if not mime:
         return None, t["bad_type"]
+    if mime.startswith("audio/") and len(data) > VOICE_MB * 1048576:
+        return None, t["voice_long"]
     data = strip_jpeg(data) if mime == "image/jpeg" else strip_png(data) if mime == "image/png" else data
     if not _rate_ok(cfg, pid, s["per_min"]):
         return None, t["too_often"]
@@ -673,7 +811,7 @@ def upload(cfg, pid, cid, data, name, caption, env=None):
             con.close()
     for r in members(cfg, cv):
         if r != pid:
-            _push(cfg, r, cid)
+            _push(cfg, r, cid, by=pid)
     return mid, ""
 
 
@@ -736,7 +874,7 @@ def forward(cfg, pid, mid, to_cid):
             con.close()
     for x in members(cfg, dst):
         if x != pid:
-            _push(cfg, x, to_cid)
+            _push(cfg, x, to_cid, by=pid)
     return nid, ""
 
 
@@ -922,7 +1060,7 @@ def _e2e_store(cfg, pid, cv, env, data=None, reply_to=None):
             con.execute("INSERT OR REPLACE INTO seen(uid,conv,last) VALUES(?,?,?)", (pid, cv["id"], mid))
         finally:
             con.close()
-    _push(cfg, other, cv["id"])
+    _push(cfg, other, cv["id"], by=pid)
     return mid, ""
 
 
@@ -1152,12 +1290,17 @@ def urgent_open(cfg, pid):
 
 def _banner(cfg, pid):
     t = tx(cfg)
-    return "".join(f'<a href="/m/chat/c?id={escape(x["cid"], True)}" style="display:block;text-decoration:none;background:#dc2626;color:#fff;font-weight:700;'
-                   f'border-radius:12px;padding:12px 14px;margin:8px 0">{escape(t["urg_banner"].format(n=x["from"], t=x["t"]))}</a>' for x in urgent_open(cfg, pid))
+    def a(x, color, line):
+        return (f'<a href="/m/chat/c?id={escape(x["cid"], True)}" style="display:block;text-decoration:none;background:{color};color:#fff;font-weight:700;'
+                f'border-radius:12px;padding:12px 14px;margin:8px 0">{escape(t[line].format(n=x["from"], t=x["t"]))}</a>')
+    return ("".join(a(x, "#dc2626", "urg_banner") for x in urgent_open(cfg, pid))
+            + "".join(a(x, "#b45309", "q_banner") for x in question_open(cfg, pid)))             # 0.48: questions waiting for my answer
 
 
 def _push_urgent(cfg, pid):
     """A push «Urgent» — no name, no text, high priority; not held back by the pause of ordinary pushes."""
+    if _wpush(cfg, pid, "u"):                                 # 0.48: the person's own device — through «quiet» too
+        return
     u = C.people(cfg).get(pid)
     if not u or not u["push"]:
         return
@@ -1168,10 +1311,11 @@ def _push_urgent(cfg, pid):
         threading.Thread(target=C.push, args=(cfg, u, "", None, body), daemon=True).start()
 
 
-def _notify(cfg, who, text):
-    """One line without buttons to the person's feed and channel (a summary letter, or Telegram for the manager) plus the urgent push."""
+def _notify(cfg, who, text, kind="u"):
+    """One line without buttons to the person's feed and channel (a summary letter, or Telegram for the manager) plus a push:
+    urgent (kind u) or, for a question (kind v), an ordinary one that respects the person's «quiet»."""
     u = C.people(cfg).get(who)
-    if not u:
+    if not u or (kind == "v" and quiet(cfg, who)):
         return
     p = C.paths(cfg)
     C._append(p["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": who, "text": text[:3900], "buttons": []})
@@ -1182,7 +1326,10 @@ def _notify(cfg, who, text):
             import task_notice
             task_notice._telegram(cfg, text, [])
         threading.Thread(target=go, daemon=True).start()
-    _push_urgent(cfg, who)
+    if kind == "u":
+        _push_urgent(cfg, who)
+    else:
+        _signal(cfg, who, tx(cfg)["q_push"])
 
 
 def tick(cfg, now=None):
@@ -1230,7 +1377,7 @@ _TICK = {}
 
 
 def start_ticker(cfg, every=30):
-    """A background thread of the page: checks urgent messages every 30 s. One per data folder; not started in tests (cfg["_outbox"])."""
+    """A background thread of the page: checks urgent messages and questions every 30 s. One per data folder; not started in tests (cfg["_outbox"])."""
     k = home(cfg)
     with _L:
         if not enabled(cfg) or cfg.get("_outbox") or _TICK.get(k):
@@ -1242,10 +1389,495 @@ def start_ticker(cfg, every=30):
             time.sleep(every)
             try:
                 tick(cfg)
+                qtick(cfg)
             except Exception:  # noqa: BLE001  # nosec B110 — the next round tries again; nothing about a message is logged
                 pass
     threading.Thread(target=loop, daemon=True).start()
     return True
+
+
+# ---------------------------------------------------------------- notifications: each person's own settings (0.48)
+ROLE_KEYS = ("worker", "lead", "head", "boss")
+
+
+def _prefs(con, pid):
+    r = con.execute("SELECT j FROM prefs WHERE uid=?", (pid,)).fetchone()
+    try:
+        d = json.loads(r[0]) if r else {}
+    except ValueError:
+        d = {}
+    return d if isinstance(d, dict) else {}
+
+
+def prefs(cfg, pid):
+    """A person's notification settings: mute — conversations that do not notify; q — quiet hours [from, to];
+    roles — whose messages notify in work conversations (no key — everyone's); sil — «quiet» until this time (0 — off)."""
+    with _L:
+        con = _db(cfg)
+        try:
+            return _prefs(con, pid)
+        finally:
+            con.close()
+
+
+def quiet(cfg, pid, now=None, pf=None):
+    """Is it quiet for this person right now (the button or the quiet hours)? An urgent message comes through anyway."""
+    pf = prefs(cfg, pid) if pf is None else pf
+    now = now or time.time()
+    try:
+        if float(pf.get("sil") or 0) > now:
+            return True
+    except (TypeError, ValueError):
+        pass
+    q = pf.get("q")
+    if isinstance(q, list) and len(q) == 2 and q[0] != q[1]:
+        h = datetime.datetime.fromtimestamp(now).hour
+        return (q[0] <= h < q[1]) if q[0] < q[1] else (h >= q[0] or h < q[1])
+    return False
+
+
+def quiet_txt(cfg, pid):
+    t, pf = tx(cfg), prefs(cfg, pid)
+    sil = float(pf.get("sil") or 0)
+    if sil > time.time():
+        return t["quiet_forever"] if sil > time.time() + 300 * 86400 else t["quiet_until"].format(t=_hm(sil))
+    q = pf.get("q")
+    return t["quiet_hours"].format(a=q[0], b=q[1]) if isinstance(q, list) and len(q) == 2 else ""
+
+
+def _role_ok(pf, cv, by, P):
+    """The «from whom» filter — work conversations only; a private one always concerns the two."""
+    rs = pf.get("roles")
+    if cv["kind"] == "dm" or not isinstance(rs, list) or not by:
+        return True
+    return (P.get(by) or {}).get("role", "worker") in rs
+
+
+def wants(cfg, pid, cid, by=None, now=None):
+    """Should this person get an ordinary notification about a message in conversation cid written by «by»?"""
+    pf = prefs(cfg, pid)
+    if cid in (pf.get("mute") or []) or quiet(cfg, pid, now, pf):
+        return False
+    cv = conv(cfg, cid)
+    return True if not cv else _role_ok(pf, cv, by, people(cfg))
+
+
+def _n_unread(con, pid, cv, last, pf, P):
+    if cv["id"] in (pf.get("mute") or []):
+        return 0
+    return sum(r[1] for r in con.execute("SELECT uid, COUNT(*) FROM msg WHERE conv=? AND id>? AND uid<>? GROUP BY uid", (cv["id"], last, pid)).fetchall()
+               if _role_ok(pf, cv, r[0], P))
+
+
+def set_prefs(cfg, pid, d):
+    """Save one's own settings. d: {mute: {conversation: true|false}}, {q: [from, to] | None}, {roles: […]}, {sil: "1h" | "day" | "on" | "off"}."""
+    t, P = tx(cfg), people(cfg)
+    if pid not in P:
+        return t["no_access"]
+    with _L:
+        con = _db(cfg)
+        try:
+            pf = _prefs(con, pid)
+            if isinstance(d.get("mute"), dict):
+                m = set(pf.get("mute") or [])
+                for cid, off in d["mute"].items():
+                    if not CID_RX.match(str(cid)):
+                        continue
+                    r = con.execute("SELECT * FROM conv WHERE id=?", (cid,)).fetchone()
+                    if not r or not can_see(cfg, pid, dict(r), P):
+                        continue
+                    (m.add if off else m.discard)(cid)
+                pf["mute"] = sorted(m)
+            if "q" in d:
+                q = d["q"]
+                if q is None:
+                    pf.pop("q", None)
+                elif isinstance(q, list) and len(q) == 2 and all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 23 for x in q) and q[0] != q[1]:
+                    pf["q"] = q
+                else:
+                    return t["quiet_bad"]
+            if "roles" in d:
+                rs = [x for x in ROLE_KEYS if isinstance(d["roles"], list) and x in d["roles"]]
+                if len(rs) == len(ROLE_KEYS):
+                    pf.pop("roles", None)
+                else:
+                    pf["roles"] = rs
+            if "sil" in d:
+                day = datetime.datetime.combine(datetime.date.today() + datetime.timedelta(days=1), datetime.time()).timestamp()
+                pf["sil"] = {"1h": time.time() + 3600, "day": day, "on": time.time() + 3650 * 86400}.get(str(d["sil"]), 0)
+            con.execute("INSERT OR REPLACE INTO prefs(uid, j) VALUES(?,?)", (pid, json.dumps(pf, ensure_ascii=False)))
+        finally:
+            con.close()
+    return ""
+
+
+# ---------------------------------------------------------------- «needs an answer»: a question in a work conversation (0.48)
+def qcfg(cfg):
+    """Questions: channels.chat.questions — on with the chat unless enabled: false. The wait counts working time only."""
+    s = (C.ccfg(cfg).get("chat") or {}).get("questions")
+    s = s if isinstance(s, dict) else {}
+
+    def num(k, d, lo, hi):
+        try:
+            return min(hi, max(lo, int(s.get(k) if s.get(k) is not None else d)))
+        except (TypeError, ValueError):
+            return d
+    days = [d for d in (s.get("days") if isinstance(s.get("days"), list) else []) if isinstance(d, int) and 0 <= d <= 6] or [0, 1, 2, 3, 4, 5]
+    return {"on": s.get("enabled") is not False, "wait": num("wait_min", 30, 1, 10 ** 5), "h0": num("from_hour", 7, 0, 23), "h1": num("to_hour", 19, 1, 24),
+            "days": days, "per_day": num("per_day", 10, 1, 10 ** 5)}
+
+
+def _work(ts, v):
+    d = datetime.datetime.fromtimestamp(ts)
+    return d.weekday() in v["days"] and v["h0"] <= d.hour < v["h1"]
+
+
+def _due(ts, v):
+    """When «wait» minutes of WORKING time have passed since ts (the clock stands still in the evening and on a day off)."""
+    d = datetime.datetime.fromtimestamp(ts)
+    for _ in range(10):
+        if _work(d.timestamp(), v):
+            break
+        start = d.replace(hour=v["h0"], minute=0, second=0, microsecond=0)
+        d = start if (d < start and d.weekday() in v["days"]) else (start + datetime.timedelta(days=1))
+    return d.timestamp() + v["wait"] * 60
+
+
+def _above(cfg, pid, cv, skip=(), P=None):
+    """The next person up the chain who takes part in the chat and sees this conversation."""
+    P = P if P is not None else people(cfg)
+    return next((i for i in chain(cfg, pid, P) if i not in skip and can_see(cfg, i, cv, P)), None)
+
+
+def ask_to(cfg, pid, cv):
+    """Who a question from this conversation goes to: [id, first name] or None (a private conversation, no one above, off)."""
+    if not qcfg(cfg)["on"] or cv["kind"] == "dm":
+        return None
+    w = _above(cfg, pid, cv)
+    return [w, _name(cfg, w)] if w else None
+
+
+def _signal(cfg, pid, text):
+    """A push with one fixed line at normal priority: the device notification if the person turned it on, otherwise the push of their channel."""
+    if _wpush(cfg, pid, "v"):
+        return
+    u = C.people(cfg).get(pid)
+    if not u or not u["push"]:
+        return
+    out = cfg.get("_outbox")
+    if out:
+        C.push(cfg, u, "", out, text=text)
+    else:
+        threading.Thread(target=C.push, args=(cfg, u, "", None, "", text), daemon=True).start()
+
+
+def ask(cfg, pid, mid):
+    """Mark one's OWN message in a work conversation as a question that waits for the answer of the person above."""
+    t, v, now = tx(cfg), qcfg(cfg), time.time()
+    if not v["on"]:
+        return t["q_off"]
+    with _L:
+        con = _db(cfg)
+        try:
+            r = con.execute("SELECT conv, uid, kind FROM msg WHERE id=?", (int(mid),)).fetchone()
+            if not r or r["uid"] != pid or r["kind"] == "sys":
+                return t["no_msg"]
+            cv = dict(con.execute("SELECT * FROM conv WHERE id=?", (r["conv"],)).fetchone())
+            if cv["kind"] == "dm":
+                return t["q_dm"]
+            if not can_see(cfg, pid, cv):
+                return t["no_access"]
+            who = _above(cfg, pid, cv)
+            if not who:
+                return t["q_top"]
+            if con.execute("SELECT 1 FROM question WHERE msg=?", (int(mid),)).fetchone():
+                return t["q_dup"]
+            if con.execute("SELECT COUNT(*) FROM question WHERE by=? AND ts>?", (pid, now - 86400)).fetchone()[0] >= v["per_day"]:
+                return t["q_limit"].format(n=v["per_day"])
+            con.execute("INSERT INTO question(msg,by,who,ts,next,up,done,done_by) VALUES(?,?,?,?,?,'',NULL,'')", (int(mid), pid, who, now, _due(now, v)))
+        finally:
+            con.close()
+    _notify(cfg, who, t["q_note"].format(n=_name(cfg, pid), c=title_for(cfg, cv, who)), "v")
+    return ""
+
+
+def _may_close(cfg, pid, r, P):
+    return pid == r["by"] or pid == r["who"] or pid in chain(cfg, r["by"], P) or is_boss(P.get(pid))
+
+
+def answer(cfg, pid, mid):
+    """«Solved» (the person who answers, or anyone above) or «Withdraw the question» (its author)."""
+    P = people(cfg)
+    with _L:
+        con = _db(cfg)
+        try:
+            r = con.execute("SELECT * FROM question WHERE msg=? AND done IS NULL", (int(mid),)).fetchone()
+            if not r or pid not in P or not _may_close(cfg, pid, r, P):
+                return tx(cfg)["q_none"]
+            con.execute("UPDATE question SET done=?, done_by=? WHERE msg=?", (time.time(), pid, int(mid)))
+        finally:
+            con.close()
+    return ""
+
+
+def _answered(cfg, pid, reply_to):
+    """A reply to the question itself from the person who answers, or from anyone above, closes the question."""
+    if not reply_to:
+        return
+    P = people(cfg)
+    with _L:
+        con = _db(cfg)
+        try:
+            r = con.execute("SELECT * FROM question WHERE msg=? AND done IS NULL", (int(reply_to),)).fetchone()
+            if r and pid != r["by"] and _may_close(cfg, pid, r, P):
+                con.execute("UPDATE question SET done=?, done_by=? WHERE msg=?", (time.time(), pid, int(reply_to)))
+        finally:
+            con.close()
+
+
+def _raise(cfg, con, r, now, auto):
+    """The question goes to the next person above. → their id, or None (no one above)."""
+    t = tx(cfg)
+    cv = dict(con.execute("SELECT * FROM conv WHERE id=?", (r["conv"],)).fetchone())
+    done = [i for i in (r["up"] or "").split(",") if i]
+    nxt = _above(cfg, r["who"], cv, skip=set(done) | {r["by"], r["who"]})
+    if not nxt:
+        return None
+    con.execute("UPDATE question SET who=?, up=?, next=? WHERE msg=?", (nxt, ",".join(done + [r["who"]]), _due(now, qcfg(cfg)), r["msg"]))
+    line = (t["q_auto"].format(n=_name(cfg, r["by"]), m=int((now - r["ts"]) / 60), w=_name(cfg, r["who"])) if auto
+            else t["q_passed"].format(w=_name(cfg, r["who"]), n=_name(cfg, r["by"])))
+    _notify(cfg, nxt, line + t["q_conv"].format(c=title_for(cfg, cv, nxt)), "v")
+    return nxt
+
+
+def pass_up(cfg, pid, mid):
+    """«Pass up» — pressed by the person the question is with right now: not their level."""
+    t = tx(cfg)
+    with _L:
+        con = _db(cfg)
+        try:
+            r = con.execute("SELECT q.*, m.conv FROM question q JOIN msg m ON m.id=q.msg WHERE q.msg=? AND q.done IS NULL", (int(mid),)).fetchone()
+            if not r or r["who"] != pid:
+                return t["q_none"]
+            return "" if _raise(cfg, con, dict(r), time.time(), False) else t["q_last"]
+        finally:
+            con.close()
+
+
+def qtick(cfg, now=None):
+    """A question with no answer for «wait» minutes of working time goes up one level by itself (up to the manager). → how many went up."""
+    v = qcfg(cfg)
+    now = now or time.time()
+    if not enabled(cfg) or not v["on"]:
+        return 0
+    n = 0
+    with _L:
+        con = _db(cfg)
+        try:
+            rows = [dict(x) for x in con.execute("SELECT q.*, m.conv FROM question q JOIN msg m ON m.id=q.msg WHERE q.done IS NULL AND q.next<=?", (now,))]
+            for r in rows:
+                if not _work(now, v):
+                    con.execute("UPDATE question SET next=? WHERE msg=?", (_due(now, v), r["msg"]))
+                    continue
+                if con.execute("UPDATE question SET next=? WHERE msg=? AND next<=? AND done IS NULL", (now + 3600, r["msg"], now)).rowcount != 1:
+                    continue
+                if _raise(cfg, con, r, now, True):
+                    n += 1
+                else:
+                    con.execute("UPDATE question SET next=? WHERE msg=?", (now + 3650 * 86400, r["msg"]))      # no one above — it waits with the top person
+        finally:
+            con.close()
+    return n
+
+
+def question_state(cfg, pid, cid):
+    """For the page: {message id: {"st": a status line, "done", "ok": may close, "up": may pass up, "mine": I asked}} — never the text."""
+    cv = conv(cfg, cid)
+    P = people(cfg)
+    if not cv or cv["kind"] == "dm" or not can_see(cfg, pid, cv, P):
+        return {}
+    t = tx(cfg)
+    with _L:
+        con = _db(cfg)
+        try:
+            rows = [dict(r) for r in con.execute("SELECT q.* FROM question q JOIN msg m ON m.id=q.msg WHERE m.conv=?", (cid,))]
+        finally:
+            con.close()
+    out = {}
+    for r in rows:
+        if r["done"]:
+            st = t["q_withdrawn"].format(t=_hm(r["done"])) if r["done_by"] == r["by"] else t["q_solved"].format(n=_name(cfg, r["done_by"]), t=_hm(r["done"]))
+            out[str(r["msg"])] = {"st": st, "done": True, "ok": False, "up": False, "mine": False}
+            continue
+        up = [i for i in (r["up"] or "").split(",") if i]
+        st = t["q_wait"].format(n=_name(cfg, r["who"]), t=_hm(r["ts"])) + (t["q_via"].format(n=", ".join(_name(cfg, i) for i in up)) if up else "")
+        out[str(r["msg"])] = {"st": st, "done": False, "ok": _may_close(cfg, pid, r, P), "mine": pid == r["by"],
+                              "up": pid == r["who"] and bool(_above(cfg, r["who"], cv, skip=set(up) | {r["by"], r["who"]}, P=P))}
+    return out
+
+
+def question_open(cfg, pid):
+    """Questions waiting for MY answer: [{"mid", "cid", "from", "t"}]."""
+    with _L:
+        con = _db(cfg)
+        try:
+            rows = con.execute("SELECT q.msg, q.by, q.ts, m.conv FROM question q JOIN msg m ON m.id=q.msg WHERE q.who=? AND q.done IS NULL ORDER BY q.ts", (pid,)).fetchall()
+        finally:
+            con.close()
+    return [{"mid": r["msg"], "cid": r["conv"], "from": _name(cfg, r["by"]), "t": _hm(r["ts"])} for r in rows]
+
+
+def watch(cfg, pid):
+    """For a person in charge: what is still open in the conversations they see (other people's private ones — never).
+    {"urgent": urgent messages without «Seen», "questions": questions without an answer, "rows": [...]} — never the text."""
+    P = people(cfg)
+    with _L:
+        con = _db(cfg)
+        try:
+            rows = [dict(r) for r in con.execute("SELECT s.msg, s.by, s.who, s.ts, m.conv, 'u' AS k FROM urgent s JOIN msg m ON m.id=s.msg WHERE s.seen IS NULL")]
+            rows += [dict(r) for r in con.execute("SELECT q.msg, q.by, q.who, q.ts, m.conv, 'q' AS k FROM question q JOIN msg m ON m.id=q.msg WHERE q.done IS NULL")]
+            cvs = {r["id"]: dict(r) for r in con.execute("SELECT * FROM conv")}
+            mute = _prefs(con, pid).get("mute") or []
+        finally:
+            con.close()
+    out = []
+    for r in sorted(rows, key=lambda x: x["ts"]):
+        cv = cvs.get(r["conv"])
+        if not cv or not can_see(cfg, pid, cv, P):
+            continue
+        if cv["id"] in mute and r["who"] != pid:                 # a muted conversation — other people's matters in it are not shown
+            continue
+        if cv["kind"] == "dm" and pid not in (r["by"], r["who"]):
+            continue
+        out.append({"cid": cv["id"], "title": title_for(cfg, cv, pid), "kind": r["k"], "from": _name(cfg, r["by"]), "to": _name(cfg, r["who"]),
+                    "t": _hm(r["ts"]), "me": r["who"] == pid})
+    return {"urgent": sum(1 for x in out if x["kind"] == "u"), "questions": sum(1 for x in out if x["kind"] == "q"), "rows": out}
+
+
+def counts(cfg, pid):
+    """Numbers for the app icon and the page title: new — new messages (by the person's settings), u — urgent for me, q — questions for me."""
+    u, q, qt = len(urgent_open(cfg, pid)), len(question_open(cfg, pid)), quiet(cfg, pid)
+    n = 0 if qt else unread_total(cfg, pid)
+    return {"n": n + u + (0 if qt else q), "new": n, "u": u, "q": q, "quiet": qt}
+
+
+# ---------------------------------------------------------------- notifications on the device (0.48, scripts/web_push.py)
+_WPT = {}             # (folder, person) → time of the last ordinary signal
+
+
+def push_on(cfg):
+    """channels.chat.device_push — on with the chat unless false. A person still turns it on themselves, on their own device."""
+    return (C.ccfg(cfg).get("chat") or {}).get("device_push") is not False
+
+
+def _wkey(cfg):
+    """The sender's key — one per installation, next to the base (mode 0600). → (private hex, public base64url)."""
+    p = os.path.join(home(cfg), "push_key.json")
+    with _L:
+        try:
+            with open(p, encoding="utf-8") as f:
+                d = json.load(f)
+            return d["priv"], d["pub"]
+        except (OSError, ValueError, KeyError):
+            pass
+        priv, pub = WP.keypair()
+        os.makedirs(home(cfg), mode=0o700, exist_ok=True)
+        fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump({"priv": priv, "pub": pub, "made": time.strftime("%Y-%m-%d")}, f)
+        return priv, pub
+
+
+def push_sub(cfg, pid, d):
+    """A device subscribed: the address of its delivery service and the device's two keys. Known services only; 5 devices per person."""
+    t = tx(cfg)
+    if not push_on(cfg) or pid not in people(cfg):
+        return t["wp_off"]
+    ep, p, a = str(d.get("ep") or ""), str(d.get("p") or ""), str(d.get("a") or "")
+    if not WP.allowed(ep):
+        return t["wp_browser"]
+    try:
+        WP.point(WP.ub64(p))
+        if len(WP.ub64(a)) != 16:
+            raise ValueError
+    except ValueError:
+        return t["wp_key"]
+    with _L:
+        con = _db(cfg)
+        try:
+            con.execute("INSERT OR REPLACE INTO push(ep,uid,p,a,ts) VALUES(?,?,?,?,?)", (ep, pid, p, a, time.time()))
+            for (e,) in con.execute("SELECT ep FROM push WHERE uid=? ORDER BY ts DESC LIMIT -1 OFFSET 5", (pid,)).fetchall():
+                con.execute("DELETE FROM push WHERE ep=?", (e,))
+        finally:
+            con.close()
+    return ""
+
+
+def push_unsub(cfg, pid, ep):
+    with _L:
+        con = _db(cfg)
+        try:
+            con.execute("DELETE FROM push WHERE ep=? AND uid=?", (str(ep or ""), pid))
+        finally:
+            con.close()
+    return ""
+
+
+def push_count(cfg, pid):
+    with _L:
+        con = _db(cfg)
+        try:
+            return con.execute("SELECT COUNT(*) FROM push WHERE uid=?", (pid,)).fetchone()[0]
+        finally:
+            con.close()
+
+
+def _wpush(cfg, pid, kind):
+    """A signal to the person's devices: the kind (m — a message, v — a question, u — urgent, t — a test), the number for the
+    app icon and one fixed line. Never a name, never message text. Ordinary ones — at most one a minute per person. → how many devices."""
+    if not push_on(cfg):
+        return 0
+    t, now = tx(cfg), time.time()
+    with _L:
+        con = _db(cfg)
+        try:
+            subs = [dict(r) for r in con.execute("SELECT ep, p, a FROM push WHERE uid=?", (pid,))]
+        finally:
+            con.close()
+        if not subs:
+            return 0
+        if kind == "m":
+            if now - _WPT.get((home(cfg), pid), 0) < 60:
+                return len(subs)
+            _WPT[(home(cfg), pid)] = now
+    try:
+        n = counts(cfg, pid)["n"]
+    except (sqlite3.Error, OSError):
+        n = 0
+    body = {"m": t["wp_m"], "v": t["q_push"], "u": t["urg_push"], "t": t["wp_t"]}.get(kind, t["wp_m"])
+    pl = {"k": kind, "n": n, "b": body}
+    urg = "high" if kind in ("u", "t") else "normal"
+    pub = (C.ccfg(cfg)["web"].get("public_url") or "").rstrip("/")
+    pub = pub if pub.startswith("https:") else ""
+    if pub:                                                   # a phone that shows the line by itself reads it from here
+        pl.update({"web_push": 8030, "notification": {"title": "FLOKTRON", "body": body, "navigate": pub + "/m/chat", "app_badge": str(n)}})
+    out = cfg.get("_outbox")
+    if out:
+        for x in subs:
+            C._append(os.path.join(out, "web_push.jsonl"), {"url": x["ep"], "urgency": urg, "payload": pl})
+        return len(subs)
+    key = _wkey(cfg)
+
+    def go():
+        for x in subs:
+            try:
+                code = WP.send(x["ep"], x["p"], x["a"], pl, key[0], pub, urg, 3600 if kind != "t" else 120)
+                if code in (404, 410):                            # the device unsubscribed
+                    push_unsub(cfg, pid, x["ep"])
+            except Exception:  # noqa: BLE001  # nosec B110 — a signal that did not go is not retried and nothing about it is logged
+                pass
+    threading.Thread(target=go, daemon=True).start()
+    return len(subs)
 
 
 def delete(cfg, pid, mid):
@@ -1295,7 +1927,7 @@ def purge(cfg, force=False):
     with _L:
         con = _db(cfg)
         try:
-            old = [x[0] for x in con.execute("SELECT id FROM msg WHERE ts<? AND (id NOT IN (SELECT msg FROM att) OR ts<?)", (lim, flim)).fetchall()]
+            old = [x[0] for x in con.execute("SELECT id FROM msg WHERE ts<? AND (id NOT IN (SELECT msg FROM att WHERE mime NOT LIKE 'audio/%') OR ts<?)", (lim, flim)).fetchall()]
             for cv in con.execute("SELECT id, ttl FROM conv WHERE kind='dm'").fetchall():        # private — their own time
                 dl = now - (cv["ttl"] or s["dm_days"]) * 86400
                 old += [x[0] for x in con.execute("SELECT id FROM msg WHERE conv=? AND ts<? AND ts>=?", (cv["id"], dl, lim)).fetchall()]
@@ -1318,8 +1950,11 @@ def purge(cfg, force=False):
     return n
 
 
-def _push(cfg, pid, cid):
-    """«New message» — nothing else: no name, no text (channels.push with an empty word)."""
+def _push(cfg, pid, cid, by=None):
+    """«New message» — nothing else: no name, no text. 0.48: by the person's own settings; to their own device if they turned
+    that on (scripts/web_push.py), otherwise the push of their channel (channels.push with an empty word)."""
+    if not wants(cfg, pid, cid, by) or _wpush(cfg, pid, "m"):
+        return
     u = C.people(cfg).get(pid)
     if not u or not u["push"]:
         return
@@ -1343,9 +1978,9 @@ def dash(cfg):
     if not b:
         return None
     lst = list_for(cfg, b)
-    t = tx(cfg)
-    return {"person": b, "total": sum(x["unread"] for x in lst), "people": len(P), "port": int(C.ccfg(cfg)["web"]["port"]),
-            "L": {"title": t["card"], "open": t["d_open"], "none": t["d_none"], "note": t["d_note"], "new": t["new"]},
+    t, w = tx(cfg), watch(cfg, b)
+    return {"person": b, "total": sum(x["n"] for x in lst), "people": len(P), "urgent": w["urgent"], "questions": w["questions"], "quiet": quiet(cfg, b), "port": int(C.ccfg(cfg)["web"]["port"]),
+            "L": {"title": t["card"], "open": t["d_open"], "none": t["d_none"], "note": t["d_note"], "new": t["new"], "urgent": t["urgent"], "ask": t["ask"]},
             "rows": [{"id": x["id"], "title": x["title"], "unread": x["unread"], "kind": x["kind"],
                       "when": datetime.datetime.fromtimestamp(x["ts"]).strftime("%d.%m %H:%M")} for x in lst[:8]]}
 
@@ -1376,7 +2011,7 @@ def _origin_ok(h):
 
 def _csp(nonce):
     return {"Content-Security-Policy": f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' blob:; "
-                                       "connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"}
+                                       "connect-src 'self'; media-src blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"}
 
 
 def _js(v):
@@ -1407,7 +2042,15 @@ CSS = """.cv{display:block;text-decoration:none;color:var(--ink)}.cv .u{float:ri
 .rk{display:none;gap:2px;margin-top:5px;flex-wrap:wrap}.rk button{border:0;background:none;font-size:22px;padding:2px 5px;cursor:pointer}
 #em{border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:20px;padding:0 8px}#ep{display:none;flex-wrap:wrap;gap:2px;margin-bottom:6px;max-height:128px;overflow:auto}#ep button{border:0;background:none;font-size:24px;padding:3px 6px;cursor:pointer}
 .m.urg{border:2px solid #dc2626}.ur{display:none;font-size:13px;font-weight:700;color:#dc2626;margin-top:5px}.m.me .ur{color:#fecaca}.ur button{margin-left:8px;border:0;border-radius:999px;background:#dc2626;color:#fff;font-size:14px;font-weight:700;padding:5px 14px}#ug{border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:18px;padding:0 8px}#bar.ug #ug{background:#dc2626;border-color:#dc2626}#bar.ug #tx{border:2px solid #dc2626}#ugl{display:none;font-size:13px;font-weight:700;color:#dc2626;margin-bottom:6px}#bar.ug #ugl{display:block}
-.pp{display:flex;flex-wrap:wrap;gap:6px}.pp button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:14px}"""
+.pp{display:flex;flex-wrap:wrap;gap:6px}.pp button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:14px}
+.vp{display:none;margin-top:6px;font-size:14px;font-weight:700;color:#b45309}.m.me .vp{color:#fcd34d}.vp button{margin-left:8px;border:0;border-radius:999px;background:#b45309;color:#fff;font-weight:700;font-size:14px;padding:5px 12px}.vp button.g{background:#4A9928}
+.m.vq{box-shadow:0 0 0 2px #f59e0b}#bar.vq #tx{box-shadow:0 0 0 2px #f59e0b}#bar.vq #ugl{display:block;color:#b45309}#vq{border:1px solid var(--line);background:var(--card);border-radius:12px}#bar.vq #vq{background:#f59e0b;border-color:#f59e0b}
+#bar .r{gap:6px}#at,#em,#ug,#vq{font-size:17px;padding:0;min-width:0;width:38px;flex:none}#sd{padding:0 13px}
+.cv .mu{float:right;margin-left:6px;opacity:.6}h2 .nl{float:right;font-size:14px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--acc);text-decoration:none}
+.ns label{display:block;padding:7px 0}.ns .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.ns .row button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font-weight:600}.ns select{font-size:16px;padding:6px;border-radius:8px}
+.m .vo{margin:4px 0}.m .vo audio{display:block;width:240px;max-width:100%;height:40px}.m .vo span{font-size:12px;opacity:.75}
+#rcl{display:none;align-items:center;gap:10px;font-weight:700;color:#dc2626;margin-bottom:6px}#bar.rc #rcl{display:flex}#bar.rc #tx,#bar.rc #at,#bar.rc #em,#bar.rc #ug,#bar.rc #vq{display:none}#bar.rc .r{justify-content:flex-end}#bar.rc #sd{min-height:44px;padding:0 26px;font-size:18px}
+#rcx{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;margin-left:auto}"""
 
 JS_COMMON = """var U=%s,T=%s;function post(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':U},body:JSON.stringify(d)}).then(function(r){return r.json()})}
 function msg(t){var m=document.getElementById('msg');m.textContent=t;m.style.display='flex';clearTimeout(window._mt);window._mt=setTimeout(function(){m.style.display='none'},2500)}
@@ -1439,6 +2082,37 @@ return kek(m.priv,w.e,id).then(function(kk){return S.decrypt({name:'AES-GCM',iv:
 function openFile(env,K,buf){return S.decrypt({name:'AES-GCM',iv:ub(env.fi)},K,buf)}
 return {ensure:ensure,seal:seal,open:open,openFile:openFile,b64:b64,ok:!!(window.crypto&&crypto.subtle&&window.indexedDB)}})();"""
 
+# 0.48: the counter on the app icon (a phone's home screen, a computer's dock or taskbar) and in the page title
+BADGE_JS = r"""window.fkBadge=function(n){try{document.title=(n?'('+n+') ':'')+document.title.replace(/^\(\d+\) /,'');if(navigator.setAppBadge){if(n)navigator.setAppBadge(n).catch(function(){});else navigator.clearAppBadge().catch(function(){})}}catch(e){}};
+function fkPoll(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(r&&r.ok)fkBadge(r.n)}).catch(function(){})}
+"""
+BADGE_POLL = "fkPoll();setInterval(fkPoll,30000);"
+
+# 0.48: this device asks its own browser for a notification address and hands it to this computer (scripts/web_push.py)
+PUSH_JS = """function fkPush(ask){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!window.Notification)return Promise.resolve('no');
+function ub(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var r=atob(s),b=new Uint8Array(r.length);for(var i=0;i<r.length;i++)b[i]=r.charCodeAt(i);return b}
+function go(){if(Notification.permission!=='granted')return 'denied';
+return navigator.serviceWorker.register('/m/sw.js?v=2',{scope:'/m'}).catch(function(){}).then(function(){return navigator.serviceWorker.ready}).then(function(reg){try{reg.update().catch(function(){})}catch(e){}return reg.pushManager.getSubscription().then(function(s){if(s)return s;
+return fetch('/m/chat/push/key',{cache:'no-store',headers:{'X-Floktron-Key':U}}).then(function(r){return r.json()}).then(function(k){if(!k.ok)throw 0;return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub(k.key)})})})})
+.then(function(s){var j=s.toJSON();return post('/m/chat/push/sub',{ep:j.endpoint,p:j.keys.p256dh,a:j.keys.auth})}).then(function(r){return r.ok?'ok':(r.err||'err')})}
+return (ask?Notification.requestPermission().then(go):Promise.resolve().then(go)).catch(function(e){return 'err'})}
+"""
+
+PREFS_JS = """function save(d){post('/m/chat/prefs',d).then(function(r){if(r.ok){msg(T.saved);fkPoll()}else msg(r.err)}).catch(function(){msg(T.offline)})}
+document.querySelectorAll('button[data-sil]').forEach(function(b){b.onclick=function(){post('/m/chat/prefs',{sil:b.getAttribute('data-sil')}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}});
+function qsave(){var on=document.getElementById('qon').checked;save({q:on?[+document.getElementById('q0').value,+document.getElementById('q1').value]:null})}
+['qon','q0','q1'].forEach(function(i){document.getElementById(i).onchange=qsave});
+document.querySelectorAll('input[data-cv]').forEach(function(x){x.onchange=function(){var m={};m[x.getAttribute('data-cv')]=!x.checked;save({mute:m})}});
+document.querySelectorAll('input[data-role]').forEach(function(x){x.onchange=function(){save({roles:[].filter.call(document.querySelectorAll('input[data-role]'),function(y){return y.checked}).map(function(y){return y.getAttribute('data-role')})})}});
+var bs=document.getElementById('bs'),bon=document.getElementById('bon'),bts=document.getElementById('bts');
+function bst(r){if(!bs)return;if(r==='no'||!window.Notification||!('PushManager' in window)){bs.textContent=T.dev_no;bon.style.display='none';return}
+if(r==='ok'){bs.textContent=T.dev_ok;bon.style.display='none';bts.style.display='';return}
+if(Notification.permission==='denied'){bs.textContent=T.dev_denied;return}
+bs.textContent=r&&r!=='denied'?(T.dev_fail+(r==='err'?'':': '+r)+T.dev_retry):T.dev_hint}
+if(bs){bon.onclick=function(){bs.textContent=T.dev_wait;fkPush(true).then(function(r){bst(r);fkPoll()})};
+bts.onclick=function(){post('/m/chat/push/test',{}).then(function(r){msg(r.ok?T.test_sent:r.err)}).catch(function(){msg(T.offline)})};
+bst();if(window.Notification&&Notification.permission==='granted')fkPush(false).then(bst)}"""
+
 LIST_JS = """if(E2E.ok)E2E.ensure().catch(function(){});
 document.querySelectorAll('button[data-to]').forEach(function(b){b.onclick=function(){post('/m/chat/open',{to:b.getAttribute('data-to')}).then(function(r){if(r.id)location.href='/m/chat/c?id='+r.id;else msg(r.err||T.no_access)})}});
 setInterval(function(){if(!document.hidden)location.reload()},30000);"""
@@ -1455,7 +2129,8 @@ document.getElementById('mdx').onclick=close;
 function TG(){return fetch('/m/chat/targets',KH).then(function(r){return r.json()})}
 function keys(id){return fetch('/m/chat/keys?id='+id,KH).then(function(r){return r.json()}).then(function(r){if(!r.ok)throw new Error(T.no_access);return r.keys})}
 function magic(b){var a=new Uint8Array(b.slice(0,8));if(a[0]===0xFF&&a[1]===0xD8)return 'image/jpeg';if(a[0]===0x89&&a[1]===0x50&&a[2]===0x4E&&a[3]===0x47)return 'image/png';
-if(a[0]===0x25&&a[1]===0x50&&a[2]===0x44&&a[3]===0x46)return 'application/pdf';return ''}
+if(a[0]===0x25&&a[1]===0x50&&a[2]===0x44&&a[3]===0x46)return 'application/pdf';
+if(a[4]===0x66&&a[5]===0x74&&a[6]===0x79&&a[7]===0x70)return 'audio/mp4';if(a[0]===0x1A&&a[1]===0x45&&a[2]===0xDF&&a[3]===0xA3)return 'audio/webm';if(a[0]===0x4F&&a[1]===0x67&&a[2]===0x67&&a[3]===0x53)return 'audio/ogg';return ''}
 function sealSend(id,obj,bytes,reply){return E2E.ensure().then(function(){return keys(id)}).then(function(ks){return E2E.seal(ks,obj,bytes)}).then(function(x){
 if(!x.blob)return post('/m/chat/send',{id:id,e2e:x.env,reply:reply});
 return fetch('/m/chat/up?id='+id,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Floktron-Key':U,'X-Env':E2E.b64(new TextEncoder().encode(JSON.stringify(x.env)))},body:x.blob}).then(function(r){return r.json()})})}
@@ -1469,7 +2144,11 @@ function task(m){TG().then(function(t){var it=[{head:T.assign_to}];t.people.forE
 function due(p){modal(T.due_for+p.name,[{label:T.today,go:function(){go('today')}},{label:T.tomorrow,go:function(){go('tomorrow')}},{label:T.no_due,go:function(){go('')}}]);
 function go(d){post('/m/chat/task',{mid:m.id,who:p.uid,due:d}).then(function(r){if(r.ok){msg(T.task_ok);load(true)}else msg(r.err)})}}
 modal(T.make_task,it)})}
-function showFile(d,a,url){var l=el('a','fa');l.href=url;l.target='_blank';l.rel='noopener';
+function showVoice(d,a,url){var v=el('div','vo'),au=document.createElement('audio');au.controls=true;au.preload='metadata';v.appendChild(au);
+var mt=(a.name||'').match(/voice_(\d+)-(\d\d)/);v.appendChild(el('span','',T.voice+(mt?' · '+mt[1]+':'+mt[2]:'')));d.insertBefore(v,d.querySelector('.tk,.ur,.vp,.rx,.rk,.f'));
+if(url.indexOf('blob:')===0){au.src=url;return}
+fetch(url,KH).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){au.src=URL.createObjectURL(new Blob([b],{type:a.mime}))}).catch(function(){v.lastChild.textContent=T.voice_fail})}
+function showFile(d,a,url){if(a.mime.indexOf('audio/')===0)return showVoice(d,a,url);var l=el('a','fa');l.href=url;l.target='_blank';l.rel='noopener';
 if(a.mime.indexOf('image/')===0){var i=el('img','im');i.src=url;i.alt=a.name;i.loading='lazy';l.appendChild(i)}else{l.textContent='📄 '+a.name+(a.size?' · '+kb(a.size):'');if(url.indexOf('blob:')===0)l.download=a.name}
 d.insertBefore(l,d.querySelector('.x,.tk'))}
 function add(m){if(document.getElementById('m'+m.id))return;
@@ -1484,7 +2163,7 @@ if(r.o.f){fw0.textContent=T.fwd+r.o.f;fw0.style.display=''}
 var a=(m.att||[])[0];if(a&&m.e2e.fi)return fetch('/m/chat/f/'+a.f,KH).then(function(q){return q.arrayBuffer()}).then(function(b){return E2E.openFile(m.e2e,r.K,b)}).then(function(pb){
 var mm=magic(pb);if(!mm){x.textContent+=T.hidden;return}showFile(d,{name:r.o.n||T.file,mime:mm,size:pb.byteLength},URL.createObjectURL(new Blob([pb],{type:mm})))})})
 .catch(function(){x.textContent=T.cant_open;x.style.opacity='.7'})}
-var ur=el('div','ur');ur.id='ur'+m.id;d.appendChild(ur);var rx=el('div','rx');rx.id='rx'+m.id;d.appendChild(rx);var rk=el('div','rk');RS.forEach(function(e){var b=el('button','',e);b.onclick=function(){rk.style.display='none';react(m.id,e)};rk.appendChild(b)});d.appendChild(rk);
+var ur=el('div','ur');ur.id='ur'+m.id;d.appendChild(ur);var vp=el('div','vp');vp.id='vp'+m.id;d.appendChild(vp);var rx=el('div','rx');rx.id='rx'+m.id;d.appendChild(rx);var rk=el('div','rk');RS.forEach(function(e){var b=el('button','',e);b.onclick=function(){rk.style.display='none';react(m.id,e)};rk.appendChild(b)});d.appendChild(rk);
 var f=el('div','f');f.appendChild(el('span','',m.t));var rb=el('button','','🙂');rb.title=T.react;rb.style.textDecoration='none';rb.onclick=function(){rk.style.display=rk.style.display==='flex'?'none':'flex'};f.appendChild(rb);
 var r=el('button','',T.reply);r.onclick=function(){rep=m.id;document.getElementById('rpt').textContent=T.reply_to+m.who+': '+(m.text||T.file).slice(0,60);document.getElementById('rp').style.display='block';tx.focus()};f.appendChild(r);
 if(!m.e2e){var fw=el('button','',T.forward);fw.onclick=function(){fwd(m)};f.appendChild(fw);var dk=el('button','',T.as_task);dk.onclick=function(){task(m)};f.appendChild(dk)}
@@ -1494,7 +2173,16 @@ var MY={},RXC={};
 function urAll(ur){Object.keys(ur).forEach(function(id){var b=document.getElementById('ur'+id),v=ur[id];if(!b)return;var sig=JSON.stringify(v);if(b.getAttribute('data-s')===sig)return;b.setAttribute('data-s',sig);
 b.textContent=T.urg+v.to+' · '+v.st;b.style.display='block';b.parentNode.classList.add('urg');
 if(v.me){var k=el('button','',T.urg_btn);k.onclick=function(){k.disabled=true;post('/m/chat/seen',{mid:+id}).then(function(r){if(r.ok)load(false);else{k.disabled=false;msg(r.err)}}).catch(function(){k.disabled=false;msg(T.offline)})};b.appendChild(k)}})}
-var urg=null;function arm(p){urg=p;var bar=document.getElementById('bar');if(p){bar.classList.add('ug');document.getElementById('ugl').textContent=T.urg+p[1]+T.urg_arm;tx.focus()}else bar.classList.remove('ug')}
+function vpAll(vp){[].forEach.call(box.querySelectorAll('.vp'),function(b){var id=b.id.slice(2),v=vp[id],sig=JSON.stringify(v||0);if(b.getAttribute('data-s')===sig)return;b.setAttribute('data-s',sig);
+if(!v){b.style.display='none';b.parentNode.classList.remove('vq');return}b.textContent=v.st;b.style.display='block';b.parentNode.classList.toggle('vq',!v.done);
+function bt(t,p,cls){var k=el('button',cls||'',t);k.onclick=function(){k.disabled=true;post(p,{mid:+id}).then(function(r){if(r.ok)load(false);else{k.disabled=false;msg(r.err)}}).catch(function(){k.disabled=false;msg(T.offline)})};b.appendChild(k)}
+if(v.ok)bt(v.mine?T.withdraw:T.solved,'/m/chat/answer','g');if(v.up)bt(T.pass_up,'/m/chat/pass')})}
+var ask=false;function armq(on){ask=on;var bar=document.getElementById('bar');if(on){arm(null);bar.classList.add('vq');document.getElementById('ugl').textContent=T.ask+VQ[1]+T.ask_arm;tx.focus()}else bar.classList.remove('vq')}
+var vqb=document.getElementById('vq');if(vqb)vqb.onclick=function(){armq(!ask)};
+function after(r,okText){if(urg&&r.id){var w=urg;arm(null);return post('/m/chat/urgent',{mid:r.id,who:w[0]}).then(function(q){msg(q.ok?T.urg_ok:q.err);load(true)}).catch(function(){msg(T.urg_fail);load(true)})}
+if(ask&&r.id){armq(false);return post('/m/chat/ask',{mid:r.id}).then(function(q){msg(q.ok?T.ask_ok:q.err);load(true)}).catch(function(){msg(T.ask_fail);load(true)})}
+if(okText)msg(okText);load(true)}
+var urg=null;function arm(p){urg=p;var bar=document.getElementById('bar');if(p){if(ask)armq(false);bar.classList.add('ug');document.getElementById('ugl').textContent=T.urg+p[1]+T.urg_arm;tx.focus()}else bar.classList.remove('ug')}
 var ugb=document.getElementById('ug');if(ugb)ugb.onclick=function(){if(urg){arm(null);return}if(UG.length===1){arm(UG[0]);return}modal(T.urg_whom,UG.map(function(p){return {label:'👤 '+p[1],go:function(){arm(p)}}}))};
 function draw(id,list,my){var b=document.getElementById('rx'+id);if(!b)return;MY[id]=my||'';var sig=JSON.stringify([list,my]);if(b.getAttribute('data-s')===sig)return;b.setAttribute('data-s',sig);b.textContent='';
 list.forEach(function(x){var c=el('button','rc'+(x[0]===my?' my':''),x[0]+(x[1]>1?' '+x[1]:''));if(x[2])c.title=x[2];c.onclick=function(){react(id,x[0])};b.appendChild(c)})}
@@ -1512,14 +2200,31 @@ function load(first){var ids=[].map.call(box.children,function(e){return e.getAt
 fetch('/m/chat/poll?id='+C+'&after='+last+'&have='+ids.join('.'),KH).then(function(r){return r.json()}).then(function(r){if(!r.ok)return;
 if(r.alive){var a={},w={};r.alive.forEach(function(i){a[i]=1});ids.forEach(function(i){w[i]=1});[].slice.call(box.children).forEach(function(e){var i=e.getAttribute('data-id');if(w[i]&&!a[i])e.remove()})}
 var nb=window.innerHeight+window.scrollY>=document.body.scrollHeight-80;r.m.forEach(add);
-if(r.rx)rxAll(r.rx);if(r.ur)urAll(r.ur);if(r.st)Object.keys(r.st).forEach(function(k){var t=document.getElementById('tk'+k);if(t){t.textContent=r.st[k];t.style.display='block'}});
+if(r.rx)rxAll(r.rx);if(r.ur)urAll(r.ur);if(r.vp)vpAll(r.vp);if(window.fkBadge&&r.n!=null)fkBadge(r.n);if(r.st)Object.keys(r.st).forEach(function(k){var t=document.getElementById('tk'+k);if(t){t.textContent=r.st[k];t.style.display='block'}});
 if((first||nb)&&r.m.length)setTimeout(function(){window.scrollTo(0,document.body.scrollHeight)},80)}).catch(function(){})}
 document.getElementById('rpx').onclick=function(){rep=null;document.getElementById('rp').style.display='none'};
 function sent(r){var b=document.getElementById('sd');b.disabled=false;if(r.ok){tx.value='';rep=null;document.getElementById('rp').style.display='none';
-if(urg&&r.id){var w=urg;arm(null);post('/m/chat/urgent',{mid:r.id,who:w[0]}).then(function(q){if(q.ok)msg(T.urg_ok);else msg(q.err);load(true)}).catch(function(){msg(T.urg_fail);load(true)})}else load(true)}else msg(r.err)}
+after(r,'')}else msg(r.err)}
 function send(){var t=tx.value.trim();if(!t)return;var b=document.getElementById('sd');b.disabled=true;
 (DM?sealSend(C,{t:t},null,rep):post('/m/chat/send',{id:C,text:t,reply:rep})).then(sent).catch(function(e){b.disabled=false;msg((e&&e.message)||T.offline)})}
-document.getElementById('sd').onclick=send;tx.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))send()});
+var sd=document.getElementById('sd'),bar=document.getElementById('bar'),rec=null,rch=[],rst=null,rt0=0,rti=null,rsec=0,rdrop=false;
+function rmime(){var c=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];for(var i=0;i<c.length;i++)if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(c[i]))return c[i];return ''}
+function rtick(){rsec=Math.floor((Date.now()-rt0)/1000);document.getElementById('rct').textContent=T.rec+Math.floor(rsec/60)+':'+('0'+rsec%60).slice(-2)+(rsec>=100?T.rec_max:'');if(rsec>=120)recStop(false)}
+function recStart(){if(!navigator.mediaDevices||!window.MediaRecorder){msg(T.no_rec);return}
+navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){rst=st;var mt=rmime();try{rec=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:32000}:{})}catch(e){rec=new MediaRecorder(st)}
+rch=[];rdrop=false;rec.ondataavailable=function(e){if(e.data&&e.data.size)rch.push(e.data)};rec.onstop=recDone;rec.start();rt0=Date.now();rsec=0;bar.classList.add('rc');rtick();rti=setInterval(rtick,250)})
+.catch(function(){msg(T.no_mic)})}
+function recStop(drop){if(!rec)return;rdrop=drop;clearInterval(rti);rsec=Math.max(rsec,Math.round((Date.now()-rt0)/1000));try{rec.stop()}catch(e){}try{rst.getTracks().forEach(function(t){t.stop()})}catch(e){}bar.classList.remove('rc')}
+function recDone(){var mt=((rec&&rec.mimeType)||'audio/mp4').split(';')[0],ch=rch;rec=null;rch=[];if(rdrop){msg(T.rec_dropped);return}
+var b=new Blob(ch,{type:mt});if(rsec<1||!b.size){msg(T.rec_short);return}if(b.size>VMAX){msg(T.rec_long);return}
+var name='voice_'+Math.floor(rsec/60)+'-'+('0'+rsec%60).slice(-2)+(/mp4/.test(mt)?'.m4a':/ogg/.test(mt)?'.ogg':'.webm');msg(DM?T.sending_enc:T.sending);
+(DM?b.arrayBuffer().then(function(buf){var mm=magic(buf);if(!mm)throw new Error(T.rec_bad);return sealSend(C,{t:'',n:name,m:mm},buf)})
+:fetch('/m/chat/up?id='+C,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Floktron-Key':U,'X-Name':encodeURIComponent(name),'X-Caption':''},body:b}).then(function(r){return r.json()}))
+.then(function(r){if(r.ok)after(r,DM?T.sent_enc:T.sent);else msg(r.err)}).catch(function(e){msg((e&&e.message)||T.offline)})}
+document.getElementById('rcx').onclick=function(){recStop(true)};
+function sdi(){var t=(rec||tx.value.trim())?'➤':'🎤';if(sd.textContent!==t){sd.textContent=t;sd.title=t==='🎤'?T.rec_title:T.send}}
+if(window.MediaRecorder&&navigator.mediaDevices){setInterval(sdi,250);sdi()}
+sd.onclick=function(){if(rec){recStop(false);return}if(!tx.value.trim()&&window.MediaRecorder&&navigator.mediaDevices){recStart();return}send()};tx.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))send()});
 tx.addEventListener('input',function(){tx.style.height='auto';tx.style.height=Math.min(140,tx.scrollHeight)+'px'});
 var ep=document.getElementById('ep');EM.forEach(function(e){var b=el('button','',e);b.onclick=function(){var a=tx.selectionStart==null?tx.value.length:tx.selectionStart,z=tx.selectionEnd==null?a:tx.selectionEnd;
 tx.value=tx.value.slice(0,a)+e+tx.value.slice(z);var p=a+e.length;tx.focus();tx.setSelectionRange(p,p)};ep.appendChild(b)});
@@ -1530,9 +2235,9 @@ im.onload=function(){var k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHe
 cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);cv.toBlob(function(b){ok(b||file)},'image/jpeg',0.85)};im.onerror=function(){URL.revokeObjectURL(url);ok(file)};im.src=url})}
 fi.onchange=function(){var file=fi.files[0];fi.value='';if(!file)return;msg(DM?T.sending_enc:T.sending);shrink(file).then(function(b){if(b.size>MAXB){msg(T.big);return}
 var name=(file.name||'photo').replace(/\.(heic|heif|png|jpeg)$/i,'')+(b.type==='image/jpeg'&&!/\.jpe?g$/i.test(file.name||'')?'.jpg':''),cap=tx.value.trim().slice(0,500);
-if(DM)return b.arrayBuffer().then(function(buf){var mm=magic(buf);if(!mm)throw new Error(T.bad_type);return sealSend(C,{t:cap,n:name,m:mm},buf)}).then(function(r){if(r.ok){tx.value='';msg(T.sent_enc);load(true)}else msg(r.err)});
+if(DM)return b.arrayBuffer().then(function(buf){var mm=magic(buf);if(!mm)throw new Error(T.bad_type);return sealSend(C,{t:cap,n:name,m:mm},buf)}).then(function(r){if(r.ok){tx.value='';after(r,T.sent_enc)}else msg(r.err)});
 return fetch('/m/chat/up?id='+C,{method:'POST',headers:{'Content-Type':b.type||'application/octet-stream','X-Floktron-Key':U,'X-Name':encodeURIComponent(name),'X-Caption':encodeURIComponent(cap)},body:b})
-.then(function(r){return r.json()}).then(function(r){if(r.ok){tx.value='';msg(T.sent);load(true)}else msg(r.err)})}).catch(function(e){msg((e&&e.message)||T.offline)})};
+.then(function(r){return r.json()}).then(function(r){if(r.ok){tx.value='';after(r,T.sent)}else msg(r.err)})}).catch(function(e){msg((e&&e.message)||T.offline)})};
 var cl=document.getElementById('clr');if(cl)cl.onclick=function(){if(!confirm(T.clear_q))return;post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})};
 var cf=document.getElementById('cfg');if(cf)cf.onclick=function(){function tt(n){return {label:T.del_in.replace('{n}',n),go:function(){post('/m/chat/ttl',{id:C,days:n}).then(function(r){if(r.ok){document.getElementById('ttl').textContent=n;load(false)}else msg(r.err)})}}}
 modal(T.dm_title,[tt(1),tt(7),tt(30),{label:T.clear_both,go:function(){if(confirm(T.clear_both_q))post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}}])};
@@ -1548,18 +2253,52 @@ def page_list(cfg, u, shell):
     nonce = secrets.token_urlsafe(12)
     P = people(cfg)
     rows = "".join(f'<a class="card cv" href="/m/chat/c?id={escape(x["id"], True)}">' + (f'<span class="u">{x["unread"]}</span>' if x["unread"] else "")
+                   + (f'<span class="mu" title="{escape(t["muted"], True)}">🔕</span>' if x["mute"] else "")
                    + f'<b>{escape(x["title"])}</b><div class="l">{escape(x["last"]) or t["empty"]}</div></a>' for x in list_for(cfg, pid))
     ppl = "".join(f'<button data-to="{escape(i, True)}">{escape(n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span></button>'
                   for i, n, r, tm in contacts(cfg, pid))
     tdm = team_dms(cfg, pid)
     inner = (f'<div class="top"><a href="/m">{t["back_tasks"]}</a><span class="muted">· {escape(first_name(u, pid))} · {t["roles"][P[pid]["role"]]}</span></div>'
-             f'<h2>{t["card"]}</h2>' + _banner(cfg, pid) + (rows or f'<div class="card muted">{t["none"]}</div>')
+             f'<h2>{t["card"]}<a class="nl" href="/m/chat/prefs">{t["notif"]}</a></h2>' + _banner(cfg, pid)
+             + (f'<div class="card muted">{escape(t["quiet_card"].format(t=quiet_txt(cfg, pid)))} <a href="/m/chat/prefs">{t["tune2"]}</a></div>' if quiet(cfg, pid) else "")
+             + (rows or f'<div class="card muted">{t["none"]}</div>')
              + (f'<h2>{t["write_dm"]}</h2><div class="card pp">{ppl}</div>' if ppl else "")
              + ((f'<h2>{t["team_dms"]}</h2><div class="card">' + "".join(
                  f'<div class="l2">{escape(x["a"])} ↔ {escape(x["b"])} <span class="muted">· {t["last"]} {escape(x["last"])} · {t["n7"]}: {x["n7"]}</span></div>' for x in tdm)
                  + f'<div class="muted" style="margin-top:6px">{t["team_dms_note"]}</div></div>') if tdm else "")
              + f'<div class="muted" style="margin-top:10px">{t["foot"].format(k=s["keep_days"], d=s["dm_days"])}</div>')
-    js = (JS_COMMON % (_js(u["key"]), _js(t["js"]))) + f"var UID={_js(pid)};" + E2E_JS + LIST_JS
+    js = (JS_COMMON % (_js(u["key"]), _js(t["js"]))) + f"var UID={_js(pid)};" + E2E_JS + LIST_JS + BADGE_JS + BADGE_POLL
+    if push_on(cfg):
+        js += PUSH_JS + "if(window.Notification&&Notification.permission==='granted')fkPush(false);"
+    return _page(cfg, shell, inner, nonce, js), nonce
+
+
+def page_prefs(cfg, u, shell):
+    """The page «🔔 Notifications» — one person's own settings."""
+    t, pid = tx(cfg), u["id"]
+    nonce = secrets.token_urlsafe(12)
+    pf = prefs(cfg, pid)
+    q = pf.get("q") if isinstance(pf.get("q"), list) and len(pf.get("q")) == 2 else None
+    rs = pf.get("roles") if isinstance(pf.get("roles"), list) else list(ROLE_KEYS)
+
+    def hrs(sel):
+        return "".join(f'<option value="{h}"{" selected" if h == sel else ""}>{h}:00</option>' for h in range(24))
+    sil = "".join(f'<button data-sil="{k}">{t["sil_" + k]}</button>' for k in ("1h", "day", "on", "off"))
+    inner = (f'<div class="top"><a href="/m/chat">{t["back_chat"]}</a><b>{t["notif"]}</b></div><div class="ns">'
+             f'<div class="card"><b>{t["quiet"]}</b><div class="muted">' + (t["quiet_on"] + escape(quiet_txt(cfg, pid)) if quiet(cfg, pid) else t["quiet_off"])
+             + f'</div><div class="row">{sil}</div><div class="muted">{t["quiet_note"]}</div></div>'
+             f'<div class="card"><b>{t["qh"]}</b><div class="row"><label style="padding:0"><input type="checkbox" id="qon"{" checked" if q else ""}> {t["qh_from"]}</label>'
+             f'<select id="q0">{hrs(q[0] if q else 20)}</select> {t["qh_to"]} <select id="q1">{hrs(q[1] if q else 7)}</select></div></div>'
+             f'<div class="card"><b>{t["convs_h"]}</b><div class="muted">{t["convs_note"]}</div>'
+             + "".join(f'<label><input type="checkbox" data-cv="{escape(x["id"], True)}"{"" if x["mute"] else " checked"}> {escape(x["title"])}</label>' for x in list_for(cfg, pid))
+             + "</div>"
+             + ((f'<div class="card"><b>{t["from_h"]}</b><div class="muted">{t["from_note"]}</div>'
+                 + "".join(f'<label><input type="checkbox" data-role="{k}"{" checked" if k in rs else ""}> {t["roles"][k]}</label>' for k in ROLE_KEYS)
+                 + f'<div class="muted">{t["from_dm"]}</div></div>') if people(cfg)[pid]["role"] != "worker" else "")
+             + ((f'<div class="card"><b>{t["dev_h"]}</b><div class="muted" id="bs"></div><div class="row"><button id="bon">{t["dev_btn"]}</button>'
+                 f'<button id="bts" style="display:none">{t["dev_test"]}</button></div><div class="muted">{t["dev_note"]}</div></div>') if push_on(cfg) else "")
+             + "</div>")
+    js = (JS_COMMON % (_js(u["key"]), _js(t["js"]))) + BADGE_JS + BADGE_POLL + (PUSH_JS if push_on(cfg) else "") + PREFS_JS
     return _page(cfg, shell, inner, nonce, js), nonce
 
 
@@ -1568,7 +2307,7 @@ def page_conv(cfg, u, cv, shell):
     nonce = secrets.token_urlsafe(12)
     dm = cv["kind"] == "dm"
     title = title_for(cfg, cv, pid)
-    ug = urgent_to(cfg, pid, cv)
+    ug, vq = urgent_to(cfg, pid, cv), ask_to(cfg, pid, cv)
     if dm:
         head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b>. <span class="e2">{t["e2e_head"]}</span> {t["del_after"]} <b id="ttl">{dm_ttl(cfg, cv)}</b> {t["days"]} · '
                 f'<button id="cfg" class="lb">{t["tune"]}</button></div>')
@@ -1577,14 +2316,17 @@ def page_conv(cfg, u, cv, shell):
         head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b> · {t["roles"][people(cfg)[pid]["role"]]}. {t["seen_by"]} {escape(who)}'
                 + (f' · <button id="clr" class="lb">{t["clear"]}</button>' if is_boss(people(cfg).get(pid)) else "") + "</div>")
     inner = (f'<div class="top"><a href="/m/chat">{t["back_chat"]}</a><b>{escape(title)}</b></div>' + head
-             + '<div id="ms"></div><div id="bar"><div id="ugl"></div><div id="rp"><span id="rpt"></span> <button id="rpx">✕</button></div><div id="ep"></div>'
+             + '<div id="ms"></div><div id="bar"><div id="ugl"></div>'
+             f'<div id="rcl"><span id="rct">{t["js"]["rec"]}0:00</span><button id="rcx">{t["cancel"]}</button></div>'
+             '<div id="rp"><span id="rpt"></span> <button id="rpx">✕</button></div><div id="ep"></div>'
              f'<div class="r"><button id="at" title="{escape(t["attach"], True)}">📎</button><input type="file" id="fi" accept="image/*,application/pdf" hidden>'
              f'<button id="em" title="{escape(t["emoji"], True)}">🙂</button>'
-             + (f'<button id="ug" title="{escape(t["urgent"], True)}">🔴</button>' if ug else "") +
+             + (f'<button id="ug" title="{escape(t["urgent"], True)}">🔴</button>' if ug else "")
+             + (f'<button id="vq" title="{escape(t["ask"], True)}">❓</button>' if vq else "") +
              f'<textarea id="tx" rows="1" maxlength="{s["max_len"]}" placeholder="{escape(t["ph"], True)}"></textarea><button id="sd">➤</button></div></div>'
              f'<div id="md"><div class="mb"><div id="mdt" class="mh"></div><div id="mdb"></div><button id="mdx" class="mx">{t["cancel"]}</button></div></div>')
     js = ((JS_COMMON % (_js(u["key"]), _js(t["js"])))
-          + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)};" + E2E_JS + CONV_JS)
+          + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)},VQ={_js(vq)},VMAX={VOICE_MB * 1048576};" + E2E_JS + CONV_JS + BADGE_JS)
     return _page(cfg, shell, inner, nonce, js), nonce
 
 
@@ -1601,7 +2343,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
     if pid not in people(cfg):
         return h._send(404, "not found", "text/plain")
     if tunnel and not pk.enabled(pid):                        # from outside — only with sign-in protection
-        if method == "GET" and path in ("/m/chat", "/m/chat/c"):
+        if method == "GET" and path in ("/m/chat", "/m/chat/c", "/m/chat/prefs"):
             return h._send(200, lock_page(cfg, shell))
         return h._send(403, "locked", "text/plain")
     q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query).items()}
@@ -1618,6 +2360,11 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
                 return h._send(404, "not found", "text/plain")
             body, n = page_conv(cfg, u, cv, shell)
             return h._send(200, body, extra={**_csp(n), **ck})
+        if path == "/m/chat/prefs":                               # 0.48: the person's own notification settings
+            body, n = page_prefs(cfg, u, shell)
+            return h._send(200, body, extra={**_csp(n), **ck})
+        if path == "/m/chat/n":                                   # 0.48: the counter for the app icon and the title — numbers only
+            return J(200, {"ok": True, **counts(cfg, pid)})
         if path.startswith("/m/chat/f/"):                         # a file — only for a person who sees its conversation
             r = file_get(cfg, pid, path.rsplit("/", 1)[-1])
             if not r:
@@ -1647,7 +2394,11 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
                 return h._send(400, "bad request", "text/plain")
             return h._send(302, "", "text/plain", {"Location": "/m/chat/c?id=" + cv["id"]})
         if not hk:
-            return h._send(403 if path in ("/m/chat/keys", "/m/chat/targets", "/m/chat/poll") else 404, "forbidden", "text/plain")
+            return h._send(403 if path in ("/m/chat/keys", "/m/chat/targets", "/m/chat/poll", "/m/chat/push/key") else 404, "forbidden", "text/plain")
+        if path == "/m/chat/push/key":                            # 0.48: the sender's public key, for the device's subscription
+            if not push_on(cfg):
+                return J(404, {"ok": False, "key": ""})
+            return J(200, {"ok": True, "key": _wkey(cfg)[1]})
         if path == "/m/chat/keys":
             ks = keys_for(cfg, pid, q.get("id"))
             return J(200 if ks is not None else 404, {"ok": ks is not None, "keys": ks or []})
@@ -1664,7 +2415,8 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
                     st = task_status(cfg, con, cid)
                 finally:
                     con.close()
-            return J(200, {"ok": True, "m": m, "alive": alive_ids(cfg, pid, cid, (q.get("have") or "").split(".")) + [x["id"] for x in m], "st": st, "rx": reactions(cfg, pid, cid), "ur": urgent_state(cfg, pid, cid)})
+            return J(200, {"ok": True, "m": m, "alive": alive_ids(cfg, pid, cid, (q.get("have") or "").split(".")) + [x["id"] for x in m], "st": st, "rx": reactions(cfg, pid, cid), "ur": urgent_state(cfg, pid, cid),
+                           "vp": question_state(cfg, pid, cid), "n": counts(cfg, pid)["n"]})
         return h._send(404, "not found", "text/plain")
     if method != "POST" or not hk or not _origin_ok(h):
         return h._send(403, "forbidden", "text/plain")
@@ -1715,6 +2467,21 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
     if path == "/m/chat/seen":
         err = urgent_seen(cfg, pid, num(d.get("mid"))) if num(d.get("mid")) else t["urg_none"]
         return J(200 if not err else 400, {"ok": not err, "err": err})
+    if path in ("/m/chat/ask", "/m/chat/answer", "/m/chat/pass"):       # 0.48: «needs an answer»
+        fn = {"/m/chat/ask": ask, "/m/chat/answer": answer, "/m/chat/pass": pass_up}[path]
+        err = fn(cfg, pid, num(d.get("mid"))) if num(d.get("mid")) else t["no_msg"]
+        return J(200 if not err else 400, {"ok": not err, "err": err})
+    if path in ("/m/chat/push/sub", "/m/chat/push/unsub", "/m/chat/push/test"):   # 0.48: this device for system notifications
+        if path.endswith("/sub"):
+            err = push_sub(cfg, pid, d)
+        elif path.endswith("/unsub"):
+            err = push_unsub(cfg, pid, d.get("ep"))
+        else:
+            err = "" if _wpush(cfg, pid, "t") else t["wp_none"]
+        return J(200 if not err else 400, {"ok": not err, "err": err})
+    if path == "/m/chat/prefs":                                       # 0.48: the person's own notification settings
+        err = set_prefs(cfg, pid, d)
+        return J(200 if not err else 400, {"ok": not err, "err": err, "quiet": quiet(cfg, pid)})
     if path == "/m/chat/react":
         err = react(cfg, pid, num(d.get("mid")), str(d.get("e") or ""), env=d.get("e2e")) if num(d.get("mid")) else t["no_msg"]
         return J(200 if not err else 400, {"ok": not err, "err": err})

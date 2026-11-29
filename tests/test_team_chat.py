@@ -19,6 +19,7 @@ import channels_web as CW  # noqa: E402
 import dashboard  # noqa: E402
 import page_guard as PG  # noqa: E402
 import team_chat as TC  # noqa: E402
+import web_push as WP  # noqa: E402
 
 HOST = "tasks.fictional.example"
 MARK = "TEST-MARK-TEXT-7731"
@@ -357,7 +358,7 @@ def test_reactions_leave_no_trace_and_have_a_limit(cfg, monkeypatch):
     src = inspect.getsource(TC.react) + inspect.getsource(TC.reactions)
     assert "_push(" not in src and ".log(" not in src and "print(" not in src                 # no push, no log line
     sent = []
-    monkeypatch.setattr(TC, "_push", lambda *a: sent.append(a))
+    monkeypatch.setattr(TC, "_push", lambda *a, **k: sent.append(a))
     tid = team_id(cfg)
     mid, _ = TC.post(cfg, "w1", tid, "x")
     sent.clear()
@@ -401,7 +402,7 @@ def test_statement_tables(cfg):
     names = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
     cols = {r[1] for r in con.execute("PRAGMA table_info(dellog)")}
     con.close()
-    assert names == {"conv", "msg", "seen", "dellog", "att", "task", "dkey", "react", "urgent"}
+    assert names == {"conv", "msg", "seen", "dellog", "att", "task", "dkey", "react", "urgent", "prefs", "question", "push"}
     assert cols == {"ts", "by", "conv", "n", "why"}                     # the deletion journal has no column for text
     assert sorted(os.listdir(TC.home(cfg))) in (["chat.db"], ["chat.db", "files"])
 
@@ -423,7 +424,8 @@ def test_statement_doc_matches_code(cfg):
         doc = f.read()
     s = TC.scfg({"channels": {"enabled": True, "chat": {"enabled": True}}})
     assert (s["keep_days"], s["file_days"], s["dm_days"], s["log_days"]) == (30, 90, 7, 365)
-    for word in ("30 days", "90 days", "7 days", "365 days", "`conv`", "`msg`", "`seen`", "`dellog`", "`att`", "`task`", "`dkey`", "`react`", "`urgent`", "New message"):
+    for word in ("30 days", "90 days", "7 days", "365 days", "`conv`", "`msg`", "`seen`", "`dellog`", "`att`", "`task`", "`dkey`", "`react`", "`urgent`", "`prefs`", "`question`", "`push`", "New message",
+                 "Your answer is awaited", "New in the team chat", "twelve tables"):
         assert word in doc, word
     low = doc.lower()
     for name in ("telegram", "whatsapp", "signal", "proton", "slack", "viber"):       # no comparisons with other services
@@ -468,6 +470,287 @@ def serve(c, monkeypatch):
         r = cn.getresponse()
         return r.status, r.read(), dict(r.getheaders())
     return srv, req
+
+
+# ------------------------------------------------------------------ 0.48: notifications, questions, device push, voice
+ALWAYS = {"questions": {"from_hour": 0, "to_hour": 24, "days": [0, 1, 2, 3, 4, 5, 6]}}
+M4A = b"\x00\x00\x00\x1cftypM4A \x00\x00\x00\x00M4A isom" + b"\x00" * 40
+
+
+def _wp(c):
+    try:
+        with open(os.path.join(c["_outbox"], "web_push.jsonl"), encoding="utf-8") as f:
+            return [json.loads(x) for x in f]
+    except OSError:
+        return []
+
+
+def _device(c, pid, n=1):
+    ep = f"https://fcm.googleapis.com/fcm/send/TEST-FICTIONAL-{pid}-{n}"
+    assert TC.push_sub(c, pid, {"ep": ep, "p": WP.keypair()[1], "a": WP.b64(bytes(16))}) == ""
+    return ep
+
+
+def test_notification_settings_mute_roles_quiet(cfg):
+    tid = team_id(cfg)
+    TC.post(cfg, "w1", tid, "one TEST")
+    TC.post(cfg, "w1", "all", "two TEST")
+    assert TC.counts(cfg, "head") == {"n": 2, "new": 2, "u": 0, "q": 0, "quiet": False}
+    assert TC.set_prefs(cfg, "head", {"mute": {tid: True, "t-000000000000": True, "bad": True}}) == ""
+    assert TC.prefs(cfg, "head")["mute"] == [tid]                           # only a conversation the person sees
+    row = next(x for x in TC.list_for(cfg, "head") if x["id"] == tid)
+    assert row["mute"] and row["unread"] == 1 and row["n"] == 0             # stays in the list, is not counted
+    assert TC.counts(cfg, "head")["n"] == 1 and not TC.wants(cfg, "head", tid, "w1") and TC.wants(cfg, "head", "all", "w1")
+    assert TC.set_prefs(cfg, "head", {"mute": {tid: False}, "roles": ["lead", "head", "boss"]}) == ""
+    assert TC.counts(cfg, "head")["n"] == 0 and not TC.wants(cfg, "head", "all", "w1") and TC.wants(cfg, "head", "all", "lead1")
+    TC.post(cfg, "lead1", tid, "three TEST")
+    assert TC.counts(cfg, "head")["n"] == 1
+    assert TC.set_prefs(cfg, "head", {"roles": list(TC.ROLE_KEYS)}) == "" and "roles" not in TC.prefs(cfg, "head")
+    assert TC.set_prefs(cfg, "head", {"q": [5, 5]}) != "" and TC.set_prefs(cfg, "head", {"q": [20, True]}) != ""
+    h = time.localtime().tm_hour
+    assert TC.set_prefs(cfg, "head", {"q": [h, (h + 1) % 24]}) == "" and TC.quiet(cfg, "head")
+    assert TC.counts(cfg, "head") == {"n": 0, "new": 0, "u": 0, "q": 0, "quiet": True}
+    assert TC.set_prefs(cfg, "head", {"q": None}) == "" and not TC.quiet(cfg, "head")
+    assert TC.set_prefs(cfg, "head", {"sil": "1h"}) == "" and TC.quiet(cfg, "head") and not TC.wants(cfg, "head", "all", "boss")
+    assert TC.set_prefs(cfg, "head", {"sil": "off"}) == "" and not TC.quiet(cfg, "head")
+    assert TC.set_prefs(cfg, "guest", {"sil": "1h"}) != ""                  # not in the chat
+    d = TC.dash(cfg)
+    assert d["urgent"] == 0 and d["questions"] == 0 and d["quiet"] is False
+
+
+def test_quiet_holds_ordinary_push_but_not_urgent(cfg):
+    tid = team_id(cfg)
+    TC.set_prefs(cfg, "w1", {"sil": "on"})
+    mid, _ = TC.post(cfg, "lead1", tid, "quiet TEST")
+    with open(os.path.join(cfg["_outbox"], "channels_push.jsonl"), encoding="utf-8") as f:
+        topics = [json.loads(x)["url"] for x in f]
+    assert not any(u.endswith(C.people(cfg)["w1"]["topic"]) for u in topics)       # w1 is quiet: nothing rang
+    assert any(u.endswith(C.people(cfg)["boss"]["topic"]) for u in topics)
+    assert TC.urgent(cfg, "lead1", mid, "w1") == ""
+    assert len(_pushes(cfg)) == 1 and TC.counts(cfg, "w1") == {"n": 1, "new": 0, "u": 1, "q": 0, "quiet": True}
+
+
+def test_question_goes_to_the_person_above_and_up(tmp_path):
+    c = make_cfg(tmp_path, **ALWAYS)
+    TC.sync(c)
+    tid = team_id(c)
+    assert TC.ask_to(c, "w1", TC.conv(c, tid)) == ["lead1", "Jānis"] and TC.ask_to(c, "boss", TC.conv(c, tid)) is None
+    mid, _ = TC.post(c, "w1", tid, MARK)
+    assert TC.ask(c, "lead1", mid) != "" and TC.ask(c, "w1", 999) != ""              # only one's own message
+    assert TC.ask(c, "w1", mid) == "" and TC.ask(c, "w1", mid) != ""                  # once
+    line = _feed(c, "lead1")[-1]["text"]
+    assert line.startswith("❓ Pēteris is waiting for your answer") and "Site TEST" in line and MARK not in line
+    assert [x["body"] for x in _pushes(c, "❓")] == ["❓ Your answer is awaited in the team chat"]
+    st = TC.question_state(c, "lead1", tid)[str(mid)]
+    assert st["st"].startswith("❓ Waiting for an answer: Jānis") and st["ok"] and st["up"] and not st["mine"] and not st["done"]
+    assert TC.question_state(c, "w1", tid)[str(mid)]["mine"] and not TC.question_state(c, "w1", tid)[str(mid)]["up"]
+    assert TC.question_open(c, "lead1")[0]["from"] == "Pēteris" and TC.counts(c, "lead1")["q"] == 1
+    assert TC.watch(c, "boss")["questions"] == 1 and MARK not in json.dumps(TC.watch(c, "boss"), ensure_ascii=False)
+    assert TC.pass_up(c, "head", mid) != "" and TC.pass_up(c, "lead1", mid) == ""     # only the person it is with
+    assert TC.question_open(c, "lead1") == [] and TC.question_open(c, "head")[0]["mid"] == mid
+    assert "Jānis passed a question from Pēteris on to you" in _feed(c, "head")[-1]["text"]
+    assert TC.qtick(c, time.time() + 60) == 0 and TC.qtick(c, time.time() + 31 * 60) == 1      # 30 working minutes → up by itself
+    assert TC.question_open(c, "boss")[0]["mid"] == mid and "Marta did not answer" in _feed(c, "boss")[-1]["text"]
+    assert TC.qtick(c, time.time() + 3 * 3600) == 0 and TC.pass_up(c, "boss", mid) != ""       # no one above the manager
+    assert "passed on from: Jānis, Marta" in TC.question_state(c, "w1", tid)[str(mid)]["st"]
+    TC.post(c, "boss", tid, "answer TEST", reply_to=mid)                               # a reply to the question closes it
+    st = TC.question_state(c, "w1", tid)[str(mid)]
+    assert st["done"] and st["st"].startswith("✓ solved · Anna") and TC.question_open(c, "boss") == []
+    con = db(c)
+    cols = {r[1] for r in con.execute("PRAGMA table_info(question)")}
+    con.close()
+    assert cols == {"msg", "by", "who", "ts", "next", "up", "done", "done_by"}        # no column for text
+
+
+def test_question_closing_limits_and_switch(tmp_path):
+    c = make_cfg(tmp_path, questions={"per_day": 2, "from_hour": 0, "to_hour": 24, "days": [0, 1, 2, 3, 4, 5, 6]})
+    TC.sync(c)
+    tid = team_id(c)
+    m1, _ = TC.post(c, "w1", tid, "q1 TEST")
+    m2, _ = TC.post(c, "w1", tid, "q2 TEST")
+    m3, _ = TC.post(c, "w1", tid, "q3 TEST")
+    assert TC.ask(c, "w1", m1) == "" and TC.ask(c, "w1", m2) == "" and "2" in TC.ask(c, "w1", m3)
+    assert TC.answer(c, "w2", m1) != ""                                    # a stranger to the question
+    assert TC.answer(c, "w1", m1) == "" and "withdrawn" in TC.question_state(c, "w1", tid)[str(m1)]["st"]
+    assert TC.answer(c, "head", m2) == "" and "solved · Marta" in TC.question_state(c, "w1", tid)[str(m2)]["st"]   # anyone above may close
+    TC.post(c, "w1", tid, "own reply TEST", reply_to=m1)
+    key(c, "w1")
+    key(c, "lead1", "0" * 15 + "2")
+    dm = TC.open_dm(c, "w1", "lead1")
+    pm, err = TC.post_e2e(c, "w1", dm["id"], envelope("w1/" + "0" * 15 + "1", "lead1/" + "0" * 15 + "2"))
+    assert pm and TC.ask(c, "w1", pm) != "" and TC.ask_to(c, "w1", dm) is None and TC.question_state(c, "w1", dm["id"]) == {}
+    TC.delete(c, "w1", m2)
+    con = db(c)
+    assert con.execute("SELECT COUNT(*) FROM question WHERE msg=?", (m2,)).fetchone()[0] == 0      # leaves with the message
+    con.close()
+    off = make_cfg(tmp_path / "off", questions={"enabled": False}) if (tmp_path / "off").mkdir() is None else None
+    TC.sync(off)
+    m, _ = TC.post(off, "w1", team_id(off), "x TEST")
+    assert TC.ask(off, "w1", m) != "" and TC.ask_to(off, "w1", TC.conv(off, team_id(off))) is None and TC.qtick(off) == 0
+
+
+def test_question_waits_for_working_time_only():
+    import datetime
+    v = TC.qcfg({"channels": {"enabled": True, "chat": {"enabled": True}}})
+    assert (v["wait"], v["h0"], v["h1"], v["days"], v["per_day"], v["on"]) == (30, 7, 19, [0, 1, 2, 3, 4, 5], 10, True)
+    sat = datetime.datetime(2026, 11, 28, 20, 0).timestamp()              # a Saturday evening → Monday 07:30
+    assert datetime.datetime.fromtimestamp(TC._due(sat, v)) == datetime.datetime(2026, 11, 30, 7, 30)
+    mon = datetime.datetime(2026, 11, 30, 10, 0).timestamp()
+    assert datetime.datetime.fromtimestamp(TC._due(mon, v)) == datetime.datetime(2026, 11, 30, 10, 30)
+    assert TC._work(mon, v) and not TC._work(sat, v)
+
+
+def test_web_push_crypto_matches_published_answers():
+    import hashlib
+    # AES-128-GCM, the published test cases 1 and 2 of the GCM specification
+    assert WP.aes_gcm(bytes(16), bytes(12), b"").hex() == "58e2fccefa7e3061367f1d57a4e7455a"
+    assert WP.aes_gcm(bytes(16), bytes(12), bytes(16)).hex() == "0388dace60b6a392f328c2b971b2fe78ab6e47d42cec13bdf53a67b21257bddf"
+    # P-256: the public key of the private key 1 is the base point; a signature verifies, a changed text does not
+    assert WP.pub_of("%064x" % 1) == WP.b64(WP._enc(WP._G))
+    priv, pub = WP.keypair()
+    sig = WP.sign(priv, b"TEST FICTIONAL")
+    assert len(sig) == 64 and WP.verify(pub, b"TEST FICTIONAL", sig) and not WP.verify(pub, b"TEST FICTIONAL.", sig)
+    # RFC 8291 with fixed keys: a known answer (checked once against an independent implementation)
+    ua = WP.b64(WP._enc(WP._mul(int("1234567890abcdef" * 4, 16), WP._G)))
+    body = WP.encrypt(b'{"k":"m","n":2}', ua, WP.b64(bytes(range(16))), _eph="fedcba0987654321" * 4, _salt=bytes(range(16, 32)))
+    assert len(body) == 118 and hashlib.sha256(body).hexdigest() == "75272e29e921cd26a0eaa56cb48d7a4ca2088a67b1bc07180adc4ccbd9aecc68"
+    with pytest.raises(ValueError):
+        WP.encrypt(b"x", WP.b64(b"\x04" + bytes(64)), WP.b64(bytes(16)))              # a point that is not on the curve
+    # who sends: a signed header; only known delivery services, https, port 443
+    hdr, sealed = WP.build("https://fcm.googleapis.com/fcm/send/TEST", ua, WP.b64(bytes(16)), {"k": "u", "n": 1}, priv, "https://" + HOST, "high")
+    tok = hdr["Authorization"].split("t=")[1].split(",")[0]
+    hp, cp, sg = tok.split(".")
+    claims = json.loads(WP.ub64(cp))
+    assert WP.verify(pub, (hp + "." + cp).encode(), WP.ub64(sg)) and claims["aud"] == "https://fcm.googleapis.com" and claims["sub"] == "https://" + HOST
+    assert hdr["Urgency"] == "high" and hdr["Content-Encoding"] == "aes128gcm" and b"TEST" not in sealed
+    for bad in ("https://evil.example/x", "http://fcm.googleapis.com/x", "https://fcm.googleapis.com.evil.example/x", "https://fcm.googleapis.com:8443/x",
+                "https://user@fcm.googleapis.com/x", "https://[", ""):
+        assert not WP.allowed(bad), bad
+        with pytest.raises(ValueError):
+            WP.build(bad, ua, WP.b64(bytes(16)), {}, priv)
+    assert WP.allowed("https://web.push.apple.com/TEST") and WP.allowed("https://updates.push.services.mozilla.com/wpush/v2/TEST")
+
+
+def test_device_notification_has_no_name_and_no_text(cfg):
+    tid = team_id(cfg)
+    assert TC.push_sub(cfg, "w1", {"ep": "https://evil.example/x", "p": WP.keypair()[1], "a": WP.b64(bytes(16))}) != ""
+    assert TC.push_sub(cfg, "w1", {"ep": "https://fcm.googleapis.com/x", "p": "AAAA", "a": WP.b64(bytes(16))}) != ""
+    assert TC.push_sub(cfg, "guest", {"ep": "https://fcm.googleapis.com/x", "p": WP.keypair()[1], "a": WP.b64(bytes(16))}) != ""
+    assert TC._wpush(cfg, "w1", "t") == 0                                   # nothing goes to a device that did not ask
+    for i in range(7):
+        _device(cfg, "w1", i)
+    assert TC.push_count(cfg, "w1") == 5                                    # five devices per person
+    TC.push_unsub(cfg, "w1", "https://fcm.googleapis.com/fcm/send/TEST-FICTIONAL-w1-6")
+    assert TC.push_count(cfg, "w1") == 4 and TC.push_unsub(cfg, "lead1", "https://fcm.googleapis.com/fcm/send/TEST-FICTIONAL-w1-5") == "" and TC.push_count(cfg, "w1") == 4
+    mid, _ = TC.post(cfg, "lead1", tid, MARK)
+    TC.post(cfg, "lead1", tid, MARK + " again")                             # at most one ordinary signal a minute
+    rows = _wp(cfg)
+    assert len(rows) == 4 and all(r["urgency"] == "normal" for r in rows)
+    p = rows[0]["payload"]
+    assert p["k"] == "m" and p["n"] == 1 and p["b"] == "💬 New in the team chat" and p["web_push"] == 8030
+    assert p["notification"] == {"title": "FLOKTRON", "body": "💬 New in the team chat", "navigate": f"https://{HOST}/m/chat", "app_badge": "1"}
+    with open(os.path.join(cfg["_outbox"], "channels_push.jsonl"), encoding="utf-8") as f:
+        assert not any(json.loads(x)["url"].endswith(C.people(cfg)["w1"]["topic"]) for x in f)     # the device took it — the other push stays silent
+    TC.set_prefs(cfg, "w1", {"sil": "on"})
+    assert TC.urgent(cfg, "lead1", mid, "w1") == ""                         # urgent — at once and through «quiet»
+    rows = _wp(cfg)[4:]
+    assert len(rows) == 4 and rows[0]["urgency"] == "high" and rows[0]["payload"]["k"] == "u" and rows[0]["payload"]["b"] == "🔴 Urgent — open the team chat"
+    assert _pushes(cfg) == []
+    blob = json.dumps(_wp(cfg), ensure_ascii=False)
+    assert MARK not in blob and "Jānis" not in blob and "Pēteris" not in blob and "Site TEST" not in blob
+    assert not os.path.exists(os.path.join(TC.home(cfg), "push_key.json"))  # the sender's key is made only when a device asks for it
+    priv, pub = TC._wkey(cfg)
+    assert TC._wkey(cfg) == (priv, pub) and WP.pub_of(priv) == pub
+    if os.name != "nt":
+        assert oct(os.stat(os.path.join(TC.home(cfg), "push_key.json")).st_mode & 0o777) == "0o600"
+    off = dict(cfg, channels=dict(cfg["channels"], chat=dict(cfg["channels"]["chat"], device_push=False)))
+    assert TC._wpush(off, "w1", "t") == 0 and TC.push_sub(off, "lead1", {"ep": "https://fcm.googleapis.com/x", "p": pub, "a": WP.b64(bytes(16))}) != ""
+
+
+def test_voice_message(cfg):
+    tid = team_id(cfg)
+    assert TC.sniff(M4A) == "audio/mp4" and TC.sniff(b"\x1a\x45\xdf\xa3" + b"\x00" * 20) == "audio/webm" and TC.sniff(b"OggS" + b"\x00" * 20) == "audio/ogg"
+    assert TC.sniff(b"\x00\x00\x00\x18ftypheic" + b"\x00" * 20) == "" and TC.sniff(b"\x00\x00\x00\x14ftypqt  " + b"\x00" * 20) == ""   # a picture or a film is not a voice message
+    mid, err = TC.upload(cfg, "w1", tid, M4A, "voice_0-07.m4a", "")
+    assert mid and not err
+    a = TC.messages(cfg, "lead1", tid)[-1]["att"][0]
+    assert a["mime"] == "audio/mp4" and a["name"] == "voice_0-07.m4a"
+    with open(TC.file_get(cfg, "lead1", a["f"])[0], "rb") as f:
+        assert f.read() == M4A
+    assert TC.file_get(cfg, "w2", a["f"]) is None                           # only who sees the conversation
+    big = M4A + b"\x00" * (TC.VOICE_MB * 1048576)
+    assert TC.upload(cfg, "w1", tid, big, "voice_9-59.m4a", "") == (None, "the voice message is too long — up to 2 minutes")
+    old = time.time() - 40 * 86400                                          # a voice message lives as long as a text one (30 days), a photo — 90
+    pid_, _ = TC.upload(cfg, "w1", tid, JPEG, "p.jpg", "")
+    con = db(cfg)
+    con.execute("UPDATE msg SET ts=? WHERE id IN (?,?)", (old, mid, pid_))
+    con.commit()
+    con.close()
+    assert TC.purge(cfg, force=True) == 1
+    left = [m["id"] for m in TC.messages(cfg, "lead1", tid)]
+    assert mid not in left and pid_ in left and not os.path.exists(os.path.join(TC.files_dir(cfg), a["f"]))
+
+
+def test_notifications_on_the_page(tmp_path, monkeypatch):
+    c = make_cfg(tmp_path, **ALWAYS)
+    TC.sync(c)
+    srv, req = serve(c, monkeypatch)
+    try:
+        tid = team_id(c)
+        st, body, h = req("GET", "/m/chat/c?id=" + tid)
+        html = body.decode()
+        assert st == 200 and 'id="vq"' in html and 'VQ=["lead1", "Jānis"]' in html and 'id="rcl"' in html and "MediaRecorder" in html
+        assert "media-src blob:" in h["Content-Security-Policy"] and "worker-src 'self'" in h["Content-Security-Policy"]
+        assert 'id="vq"' not in req("GET", "/m/chat/c?id=" + tid, who="boss")[1].decode()        # no one above the manager
+        mid = json.loads(req("POST", "/m/chat/send", body={"id": tid, "text": "question TEST"})[1])["id"]
+        assert req("POST", "/m/chat/ask", body={"mid": mid}, headers={"Origin": "https://evil.example"})[0] == 403
+        assert req("POST", "/m/chat/ask", who="lead1", body={"mid": mid})[0] == 400
+        assert req("POST", "/m/chat/ask", body={"mid": mid})[0] == 200
+        assert b"Waiting for your answer: P" in req("GET", "/m/chat", who="lead1")[1] and b"Waiting for your answer: P" in req("GET", "/m", who="lead1")[1]
+        st, body, _ = req("GET", "/m/chat/n", who="lead1")
+        assert st == 200 and json.loads(body) == {"ok": True, "n": 2, "new": 1, "u": 0, "q": 1, "quiet": False}
+        poll = json.loads(req("GET", f"/m/chat/poll?id={tid}&after=0", who="lead1", headers={"X": "1"})[1])
+        assert poll["vp"][str(mid)]["up"] and poll["n"] == 1
+        assert req("POST", "/m/chat/pass", body={"mid": mid})[0] == 400 and req("POST", "/m/chat/pass", who="lead1", body={"mid": mid})[0] == 200
+        assert req("POST", "/m/chat/answer", who="w2", body={"mid": mid})[0] == 400 and req("POST", "/m/chat/answer", who="head", body={"mid": mid})[0] == 200
+        st, body, h = req("GET", "/m/chat/prefs", who="head")
+        html = body.decode()
+        assert st == 200 and "🔔 Notifications" in html and 'data-role="worker"' in html and f'data-cv="{tid}"' in html and 'id="bon"' in html
+        assert 'data-role=' not in req("GET", "/m/chat/prefs")[1].decode()                       # a worker has no «from whom» filter
+        assert req("POST", "/m/chat/prefs", who="head", body={"sil": "1h"})[0] == 200
+        assert "Quiet is on" in req("GET", "/m/chat", who="head")[1].decode()
+        assert req("POST", "/m/chat/prefs", who="head", body={"q": [3, 3]})[0] == 400
+        assert req("GET", "/m/chat/push/key")[0] == 403                                           # the cookie alone is not enough
+        st, body, _ = req("GET", "/m/chat/push/key", headers={"X": "1"})
+        k = json.loads(body)["key"]
+        assert st == 200 and len(WP.ub64(k)) == 65 and WP.point(WP.ub64(k))
+        assert req("POST", "/m/chat/push/test", body={})[0] == 400                                # this device has not turned them on
+        sub = {"ep": "https://fcm.googleapis.com/fcm/send/TEST-FICTIONAL", "p": WP.keypair()[1], "a": WP.b64(bytes(16))}
+        assert req("POST", "/m/chat/push/sub", body=dict(sub, ep="https://evil.example/x"))[0] == 400
+        assert req("POST", "/m/chat/push/sub", body=sub)[0] == 200 and req("POST", "/m/chat/push/test", body={})[0] == 200
+        assert _wp(c)[-1]["payload"]["k"] == "t"
+        assert req("POST", "/m/chat/push/unsub", body={"ep": sub["ep"]})[0] == 200 and TC.push_count(c, "w1") == 0
+        st, body, h = req("GET", "/m/sw.js?v=2", who=None)
+        assert st == 200 and b"showNotification('FLOKTRON'" in body and h["Service-Worker-Allowed"] == "/m" and b"http" not in body
+        st, body, _ = req("POST", f"/m/chat/up?id={tid}", raw=M4A, headers={"Content-Type": "application/octet-stream", "X-Name": "voice_0-03.m4a"})
+        fid = TC.messages(c, "w1", tid)[-1]["att"][0]["f"]
+        st, body, h = req("GET", "/m/chat/f/" + fid)
+        assert st == 200 and h["Content-Type"] == "audio/mp4" and body == M4A and "sandbox" in h["Content-Security-Policy"]
+        assert req("GET", "/m/chat/prefs", who="guest")[0] == 404 and req("GET", "/m/chat/n", who="guest")[0] == 404
+    finally:
+        srv.shutdown()
+
+
+def test_notifications_leave_no_trace_in_logs():
+    with open(os.path.join(ROOT, "scripts", "team_chat.py"), encoding="utf-8") as f:
+        src = f.read()
+    for fn in ("def set_prefs(", "def ask(", "def answer(", "def pass_up(", "def qtick(", "def push_sub(", "def _wpush("):
+        body = src.split(fn, 1)[1].split("\ndef ", 1)[0]
+        assert "print(" not in body and ".log(" not in body and "logging" not in body, fn
+    with open(os.path.join(ROOT, "scripts", "web_push.py"), encoding="utf-8") as f:
+        wp = f.read()
+    assert "print(" not in wp and "logging" not in wp and "User-Agent" not in wp
+    assert set(re.findall(r'"([a-z0-9.\-]+\.(?:com|org|net))"', wp.split("HOSTS = (", 1)[1].split(")", 1)[0])) == set(WP.HOSTS)
 
 
 # ------------------------------------------------------------------ urgent (0.46)

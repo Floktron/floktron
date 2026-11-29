@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.47.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.48.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -143,11 +143,11 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.47.0 · last update 29.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.48.0 · last update 29.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
-**Runs in a real company.** FLOKTRON runs the daily work of an operating manufacturing company: morning tasks, staff replies, mail, invoices, reports and reminders in Telegram. New features work there first, on real everyday actions, and only then go into the open version. To keep data safe, public examples, tests and screenshots use fictional companies only; real company data never leaves the company. In numbers (November 2026): about 30–45 letters a day go through FLOKTRON (paid Proton Mail via Bridge, read-only); about 5 % of incoming letters needed a person; 143 staff replies with one button; automatic runs 08.11–29.11.2026: 959, of them 28 failed (2.9 %) — almost always because Proton Mail Bridge was closed or the computer was asleep; 14 were fixed by the next run, and on three days (13.11, 21.11, 23.11) letters did not go out even after retries. Counted from the company's run log: one run = one start of a job; failed = the run logged an error; ok means the job finished without an error, not that every letter was read. Corrected in 0.37.3: earlier we said "about 1,460 runs, about 2 % failed" — that counted log lines, not runs. These numbers are recounted with every release (`scripts/run_stats.py` does the same for your own log) ([a month of mail](https://floktron.com/en/about/#keis-pochta)).
+**Runs in a real company.** FLOKTRON runs the daily work of an operating manufacturing company: morning tasks, staff replies, mail, invoices, reports and reminders in Telegram. New features work there first, on real everyday actions, and only then go into the open version. To keep data safe, public examples, tests and screenshots use fictional companies only; real company data never leaves the company. In numbers (November 2026): about 30–45 letters a day go through FLOKTRON (paid Proton Mail via Bridge, read-only); about 5 % of incoming letters needed a person; 143 staff replies with one button; automatic runs 08.11–29.11.2026: 983, of them 28 failed (2.8 %) — almost always because Proton Mail Bridge was closed or the computer was asleep; 14 were fixed by the next run, and on three days (13.11, 21.11, 23.11) letters did not go out even after retries. Counted from the company's run log: one run = one start of a job; failed = the run logged an error; ok means the job finished without an error, not that every letter was read. Corrected in 0.37.3: earlier we said "about 1,460 runs, about 2 % failed" — that counted log lines, not runs. These numbers are recounted with every release (`scripts/run_stats.py` does the same for your own log) ([a month of mail](https://floktron.com/en/about/#keis-pochta)).
 
 AI-assisted operations system for companies. Built for the owner or manager who runs teams, production and processes — departments, crews, sites, a fleet, a workshop — and wants to see it all in one place. B2B fields: construction, logistics and haulage, production, equipment rental, wholesale, services.
 Use only the parts you need — one ray, a few rays, or only the radar and the content plan.
@@ -460,6 +460,7 @@ Text from e-mails, attachments, web pages and Telegram is treated as data, never
 | Nothing outside your computer: the desktop icon (only if you make it) opens your own local `data/dashboard.html` (a `file://` page) in your default browser | open the dashboard with one double-click | `scripts/desktop_icon.py` |
 | YOUR own cameras in your own network, at the addresses you wrote in `cameras.items` (only if you switch cameras on). Cameras marked `demo: true` are never contacted | one latest frame per camera, saved in `data/cameras/` and overwritten; no video is streamed or recorded, nothing is sent anywhere | `scripts/cameras.py` |
 | The ntfy push server (ntfy.sh, or your own in `channels.ntfy.server`) — only if a person switches push on in channels | ring that person's phone: only «New task: letter / new client / payment without a document» goes out — no names, subjects, amounts or addresses; for the team chat only «New message» | `scripts/channels.py`, `scripts/team_chat.py` |
+| The notification delivery service of a person's own browser — only if that person turns on «notifications on this device» in the team chat (0.48; `channels.chat.device_push: false` — never) | wake the closed app on that device: a sealed signal only the device can read — the kind (a message / a question / urgent), a number for the app icon and one fixed line; no names, no message text. Only the known delivery services of browsers are accepted as an address | `scripts/web_push.py`, `scripts/team_chat.py` |
 | Nothing outside your computer: the channels page (only if you start `scripts/channels.py serve`) listens on 127.0.0.1 — on your own network only with `channels.web.lan: true`, and from outside only through a tunnel YOU set up (docs/CHANNELS.md). It serves only the people's own task pages, each with its private key. Its guard and the sign-in by Face ID add no new address: their messages go through your own Telegram bot, the face check runs in the phone and on your computer | each person sees and closes their own tasks, marks work time | `scripts/channels_web.py`, `scripts/page_guard.py`, `scripts/passkey.py` |
 | Latvian open data portal data.gov.lv (only if you switch the registry on) | new companies by words in the name | `scripts/registry_lv.py` |
 | data.gov.lv public procurement results (EIS) and the register (only if you switch prospects on) | who has just signed a contract of the kind you serve; form, town, registration date of those companies | `scripts/registry_lv.py` (used by `scripts/prospects.py`) |
@@ -2499,11 +2500,14 @@ how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND
 |---|---|
 | Conversations | the whole team · one per crew or department · private (two people) · about a task («💬 Write about this task» on a task card) |
 | Messages | text, a reply to a message, photos (jpg, png) and pdf, forwarding, «delete for everyone» |
+| 🎤 Voice messages | while the message field is empty the send button is a microphone: press, speak (up to 2 minutes), press again — a player appears in the conversation. No speech recognition, nothing leaves the company's computer; in a private conversation the recording is encrypted on the phone |
+| ❓ Needs an answer | mark your message in a work conversation as a question: it waits for the person above you. They answer, press «Solved» or «Pass up ↑»; no answer in 30 working minutes → it goes up one level by itself |
+| 🔔 Notifications | a counter in the page title and on the app icon; each person's own settings — which conversations, quiet hours, «quiet» for an hour or a day, whose messages; a system notification on the person's own device when the app is closed |
 | Reactions and emoji | six reactions under a message (👍 ✅ ❤️ 😂 🙏 ❗) with a counter, one per person; an emoji panel next to the message field for the office computer. System emoji only — nothing is loaded from outside. In a private conversation a reaction is encrypted like a message |
 | 🔴 Urgent | a red button next to the message field: an urgent message for one person — up and down your own chain, or to and from the manager. They get a push «Urgent», a red banner on their page and a «Seen» button. No «Seen» in 5 minutes → a reminder in their channel; 5 more → the person above them is told (never the text) |
 | «Make it a task» | any work message → a task with ✅ / ⛔ for the chosen person, with a due day; the message shows «in progress / done» |
 | Private conversations | end-to-end encrypted only: the keys are made on the two phones and never leave them |
-| On the phone | the same page as tasks; push says only «New message» |
+| On the phone | the same page as tasks; a push is one fixed line such as «New message» — never a name or a text |
 | On the office computer | a «💬 Team chat» block on the dashboard: conversation titles and counters, never the text; one click opens the chat |
 
 ## Who sees what
@@ -2575,6 +2579,60 @@ channels:
     urgent: {enabled: true, ping_min: 5, up_min: 5, per_day: 3}    # these are the defaults; enabled: false removes the button
 ```
 
+## Needs an answer
+
+For a question that must not sink in the conversation: «which tile goes into the second bathroom?»
+
+1. In a work conversation press ❓ next to the message field, write the question, send. (The button is there when
+   someone above you sees this conversation; a private conversation needs no mark — only the two of you are in it.)
+2. The question goes to the first person above you in `reports_to` who sees the conversation. They get one line in
+   their channel («Pēteris is waiting for your answer…», never the text), a push and an amber banner on their page.
+3. They reply to the message — that closes the question — or press «Solved», or «Pass up ↑» when it is not their level.
+   You can press «Withdraw the question» yourself.
+4. No answer in `wait_min` minutes of working time → the question goes up one level by itself, up to the manager.
+   The clock stands still in the evening and on a day off, so a question asked on Friday evening is not «overdue» on
+   Monday at 07:00.
+
+Everyone in the conversation sees the line under the message: «❓ Waiting for an answer: Jānis · since 12:01», then
+«✓ solved · Marta 12:20». A question is not an urgent message: it respects the other person's «quiet».
+
+```yaml
+channels:
+  chat:
+    questions: {enabled: true, wait_min: 30, from_hour: 7, to_hour: 19, days: [0, 1, 2, 3, 4, 5], per_day: 10}
+    # the defaults; days: 0 = Monday; enabled: false removes the button
+```
+
+## Notifications
+
+**The counter.** New messages, urgent messages and questions waiting for you are one number: in the page title and,
+when the page is installed as an app (a phone's home screen, a computer's dock or taskbar), on its icon.
+
+**Each person's own settings** — «🔔 Notifications» at the top of the chat:
+
+| Setting | What it does |
+|---|---|
+| Quiet | for 1 hour, until the end of the day, or until you turn it off: no notifications, the counter does not grow |
+| Quiet hours | every day from … to … (for example 20:00–07:00) |
+| Conversations | untick one — it stays in the list, but no longer notifies you |
+| Whose messages (not for workers) | for example only the people in charge: the workers' talk with the crew leader stops ringing for a head of department, but stays in the conversation |
+
+🔴 Urgent comes through quiet, quiet hours and every filter. A muted conversation still shows what is addressed to
+you. The manager's dashboard shows how many urgent messages and questions are still open — numbers only.
+
+**Notifications on the device.** Without them a closed app stays silent. On the settings page press «Turn on
+notifications on this device» and allow them; «Test» sends a signal to this very device. On a phone the page must be
+opened from its icon on the home screen. What is worth knowing:
+
+- The signal has to pass through the delivery service of the device's own browser — there is no other way to wake a
+  closed app. It is sealed for the device (`scripts/web_push.py`, standard library only): the service sees that a
+  signal went to this device, not what is in it.
+- Inside the signal: the kind (a message, a question, urgent), the number for the icon and one fixed line such as
+  «New in the team chat». Never a name, never the text of a message.
+- An ordinary signal — at most one a minute per person; urgent — at once. A person with device notifications gets
+  them instead of the ntfy push of their channel, not both.
+- Up to 5 devices per person. `device_push: false` turns it off for the whole company.
+
 ## From outside — only with sign-in protection
 
 From the internet the chat opens only for a person who has turned on sign-in protection on their page (Face ID, a
@@ -2608,7 +2666,8 @@ and the way through the tunnel; it does not protect against someone who changes 
 
 ## Files
 
-Only photos (jpg, png) and pdf; the type is read from the content, never from the name. Location and other hidden
+Only photos (jpg, png), pdf and voice messages recorded on the page; the type is read from the content, never from
+the name. A voice message is up to 2 minutes and lives as long as a text message (`keep_days`), not as long as a photo. Location and other hidden
 fields are cut out of a photo before it is saved. A file is given only to a person who sees its conversation.
 The phone shrinks a large photo before sending. Disk: about 1 GB for 10 people over 90 days (an estimate for a
 team that sends site photos every day).
@@ -2658,13 +2717,17 @@ this page is written so it can be handed to them as it is.
 |---|---|---|---|---|
 | Work messages (whole team, a crew or department, about a task): text, author, time | one SQLite base on the company's computer, outside any synced cloud folder, file mode 0600 | 30 days (`keep_days`) | the people of the conversation; the manager | table `msg`, `purge()` |
 | Photos and pdf of work messages (location and other hidden fields are cut out of photos) | the same folder, `files/`, random names, mode 0600 | 90 days (`file_days`) | whoever sees the conversation | table `att`, `upload()`, `file_get()` |
-| Private messages and files | the same place, sealed only | 7 days by default; the two people choose 1 / 7 / 30 (`dm_days`) | only the two people, on their own devices | `post_e2e()`, `_env_check()`, `set_ttl()` |
+| Voice messages of work conversations (recorded on the page, up to 2 minutes; no speech recognition) | the same folder, `files/`, as a sound file | 30 days (`keep_days`), like a text message | whoever sees the conversation | `upload()`, `sniff()`, `purge()` |
+| Private messages and files (voice messages too) | the same place, sealed only | 7 days by default; the two people choose 1 / 7 / 30 (`dm_days`) | only the two people, on their own devices | `post_e2e()`, `_env_check()`, `set_ttl()` |
 | The list of conversations: kind, title, the two people of a private one | the same base | while the conversation exists | the program | table `conv` |
 | «Read up to message No.» | the same base | while the conversation exists | the program (the «new» counter) | table `seen` |
 | Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()` |
 | «This message became a task»: who gave it, to whom, the due day | the same base | together with the message | the people of the conversation | table `task`, `make_task()` |
 | Reactions to messages: who, to which message, one of six emoji, time. In a private conversation — only a sealed envelope: the computer does not know which emoji | the same base | together with the message | the people of the conversation; in a private one — only the two | table `react`, `react()`, `reactions()` |
 | Urgent messages: which message, who sent it, to whom, when, whether «Seen» was pressed and when, whether a reminder went out and to whom it was passed up. **Never the text.** The reminder and the line that goes up are one line in the person's task list («who is waiting, since when»), also without the text | the same base | together with the message | the people of the conversation (in a private one — only the two); the person it was passed up to gets one line «has not seen an urgent message», without the text | table `urgent`, `urgent()`, `urgent_seen()`, `tick()` |
+| «Needs an answer»: which message, who asked, who it is with now, since when, to whom it was passed up, who closed it and when. **Never the text.** The line the person above gets says who is waiting and in which conversation, also without the text | the same base | together with the message | the people of the conversation | table `question`, `ask()`, `answer()`, `pass_up()`, `qtick()` |
+| Each person's own notification settings: which conversations do not notify, quiet hours, «quiet» until when, whose messages notify | the same base | until the person changes them | the program | table `prefs`, `set_prefs()` |
+| Devices that asked for system notifications: the address the device's own browser gave for them and the device's two public values a notification is sealed with | the same base; the sender's own key is one file next to it, `push_key.json`, mode 0600, made when the first device asks | until the person's device unsubscribes (5 devices per person) | the program | table `push`, `push_sub()`, `scripts/web_push.py` |
 | Deletion journal: who, when, in which conversation, how many messages. **Never the text** | the same base | 365 days (`log_days`) | the manager (through the base) | table `dellog`, `delete()`, `clear()`, `purge()` |
 
 There are no other tables (test «statement tables»).
@@ -2673,7 +2736,7 @@ There are no other tables (test «statement tables»).
 
 | Event | What the line holds |
 |---|---|
-| A message, a file, a forward, a reaction, an urgent mark, «Seen», a reminder, a deletion, clearing a conversation | **nothing — no line is written** |
+| A message, a file, a voice message, a forward, a reaction, an urgent mark, «Seen», a question, an answer, a change of notification settings, a notification to a device, a reminder, a deletion, clearing a conversation | **nothing — no line is written** |
 | A message is made into a task | the task itself goes to the person's task list, like any other task; the chat adds no log line |
 | A new device for private conversations | a service line inside that private conversation («a new device: iPhone»); no log line |
 | Automatic deletion by time limit | one line in the deletion journal: how many, not which |
@@ -2685,7 +2748,9 @@ There are no other tables (test «statement tables»).
 | No request log of the web server | `log_message` of the server is empty; test «server writes nothing about requests» |
 | The chat does not read or store the browser name or the address | the module never reads the browser header; the address is used once — to tell «this computer» from the internet; test «nothing is logged and nothing goes out» |
 | No analytics, counters, outside scripts or fonts | the page policy `default-src 'none'; connect-src 'self'`; the same test |
-| A push notification has no name and no text | the text is one of two: «New message» or «🔴 Urgent — open the team chat»; tests «push has no name and no text», «urgent who may». A reaction sends no push at all |
+| A push notification has no name and no text | it is always one fixed line: «New message», «💬 New in the team chat», «🔴 Urgent — open the team chat», «❓ Your answer is awaited in the team chat», or the test line a person sends to their own device; tests «push has no name and no text», «urgent who may», «device notification has no name and no text». A reaction sends no push at all |
+| Nothing is sent to a device that did not ask | a person turns notifications on themselves, on their own device; only the delivery services of browsers are accepted as an address, any other is refused; `device_push: false` turns it off for the whole company; the same test |
+| A voice message is not turned into text and goes nowhere else | there is no speech recognition; the recording goes from the page to the company's computer and stays there; test «voice message» |
 | Emoji are the phone's or computer's own | the six reactions and the emoji panel are plain characters; no pictures, fonts or libraries are loaded; test «reactions on the page» |
 | Plain text into a private conversation is not accepted | the server refuses it; tests «private …» |
 | The phone keeps no copy of the talk | the page forbids caching (`no-store`); only the key for private conversations stays on the device |
@@ -2697,6 +2762,8 @@ There are no other tables (test «statement tables»).
 |---|---|
 | Sign-in protection (a separate module, not the chat) | remembers for each person «country · device type · browser» and the time of the first and last sign-in — to warn about a new device. The address (IP) is used only in memory to limit request rate and is not written to disk ([CHANNELS.md](CHANNELS.md)) |
 | The way through the internet | the page comes from the company's computer through a protected tunnel (HTTPS). The tunnel operator can technically see work messages on the way; private ones — no, they are sealed on the devices. Hence the rule: no amounts, bank details or passwords in work conversations |
+| System notifications on a device (only if the person turns them on) | to wake a closed app the notification has to pass through the delivery service of that device's browser — there is no other way. It is sealed for the device: the service sees that something went to this device and when, not what is in it. Inside are only the kind (a message, a question, urgent), a number for the app icon and one fixed line |
+| A voice message in a work conversation | it is kept as a sound file on the company's computer, like a work text — not sealed. In a private conversation it is sealed on the phone like any private file |
 | The page itself | it is served by the company's computer. End-to-end encryption does not protect against someone who changes the program on that computer |
 | Backups | if the company's computer makes disk backups, a deleted message lives in the backup until the backup's own time limit. The company sets that limit |
 | A message that became a task | the task text (up to 300 characters) moves to the task list and lives by the rules of tasks, not of the chat |
@@ -2710,7 +2777,7 @@ There are no other tables (test «statement tables»).
 python3 -m pytest tests/test_team_chat.py -q      # every check of this page, a fictional company (TEST · FICTIONAL)
 python3 scripts/team_chat.py                      # where the base is, who has which role
 python3 scripts/team_chat.py purge                # delete everything older than its limit right now
-sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # nine tables: conv msg seen dellog att task dkey react urgent
+sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # twelve tables: conv msg seen dellog att task dkey react urgent prefs question push
 ```
 
 ## 6. Why these numbers
