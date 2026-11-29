@@ -9,8 +9,9 @@ import os
 
 
 def fsync_file(path):
-    """Push a closed file's bytes to the disk."""
-    fd = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+    """Push a closed file's bytes to the disk. Windows flushes only a handle opened for writing."""
+    mode = os.O_RDWR if os.name == "nt" else os.O_RDONLY
+    fd = os.open(path, mode | getattr(os, "O_BINARY", 0))
     try:
         os.fsync(fd)
     finally:
@@ -34,6 +35,9 @@ def fsync_dir(path):
 
 def replace(tmp, path):
     """os.replace(tmp, path), durable: the new bytes are on the disk before the swap, the swap is on the disk after it."""
-    fsync_file(tmp)
+    try:
+        fsync_file(tmp)
+    except OSError:
+        pass  # a disk or system that refuses the flush: the save still happens, as before 0.53
     os.replace(tmp, path)
     fsync_dir(path)

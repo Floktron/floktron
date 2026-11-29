@@ -33,3 +33,14 @@ def test_no_script_swaps_a_file_without_flushing():
                         if re.search(r"\bos\.replace\(", line):
                             bad.append(f"{f}:{i}")
     assert not bad, bad
+
+
+def test_a_refused_flush_never_loses_the_save(tmp_path, monkeypatch):
+    """Windows CI 0.53: a flush on a read-only handle failed with EBADF and the file was not saved at all."""
+    def refuse(fd):
+        raise OSError(9, "Bad file descriptor")
+    monkeypatch.setattr(os, "fsync", refuse)
+    p, tmp = tmp_path / "state.json", tmp_path / "state.json.tmp"
+    tmp.write_text("new", encoding="utf-8")
+    durable.replace(str(tmp), str(p))
+    assert p.read_text(encoding="utf-8") == "new" and not tmp.exists()
