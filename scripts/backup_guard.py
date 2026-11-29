@@ -49,7 +49,8 @@ MAGIC = {
     ".gif": (b"GIF8",), ".sqlite": (b"SQLite format 3\x00",), ".db": (b"SQLite format 3\x00",),
 }
 TEXT = (".json", ".jsonl", ".md", ".txt", ".csv", ".yaml", ".yml", ".ics", ".html", ".htm", ".xml", ".log", ".svg")
-KNOWN = set(MAGIC) | set(TEXT) | {".m4a", ".mp3", ".mp4", ".mov", ".wav", ".ogg", ".webp", ".heic", ".bak"}
+KNOWN = set(MAGIC) | set(TEXT) | {".m4a", ".mp3", ".mp4", ".mov", ".wav", ".ogg", ".webp", ".heic", ".bak",
+                                     ".orig", ".rej", ".patch", ".diff", ".gz", ".tgz", ".tmp", ".part"}   # tools' own second extensions
 SKIP_TOP = {"move", "backups"}         # archives live there — they are checked by opening them, not by their bytes
 
 T = {
@@ -120,7 +121,7 @@ def file_problem(path, name):
     low = name.lower()
     ext = os.path.splitext(low)[1]
     inner = os.path.splitext(os.path.splitext(low)[0])[1]
-    if ext not in KNOWN and inner in KNOWN and inner not in (".bak",):
+    if ext not in KNOWN and inner in KNOWN and inner not in (".bak", ".tmp", ".part"):
         return "second extension"                     # report.xlsx.k3x9 — the usual mark of a renamed, scrambled file
     if ext not in MAGIC and ext not in TEXT:
         return ""

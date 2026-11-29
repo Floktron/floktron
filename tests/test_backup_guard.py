@@ -60,6 +60,8 @@ def test_file_types_are_recognised(tmp_path):
         assert BG.file_problem(str(tmp_path / n), n) == "", n
     for n in bad:
         assert BG.file_problem(str(tmp_path / n), n), n
+    (tmp_path / "README.md.orig").write_text("patch tool copy", encoding="utf-8")   # a tool's own second extension
+    assert BG.file_problem(str(tmp_path / "README.md.orig"), "README.md.orig") == ""
     (tmp_path / "song.m4a").write_bytes(os.urandom(300))   # media: no format promise, never a false alarm
     assert BG.file_problem(str(tmp_path / "song.m4a"), "song.m4a") == ""
 
