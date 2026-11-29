@@ -24,7 +24,7 @@ does not stream video and sends nothing anywhere.
 | Address in the config | Typical cameras | Needs |
 |---|---|---|
 | `snapshot: "http://192.168.1.20/snapshot.jpg"` | most IP cameras and recorders; the ONVIF snapshot address | nothing |
-| `snapshot: "rtsp://user:pass@192.168.1.21:554/stream2"` | any camera with an RTSP stream (Hikvision, Dahua, Axis, Reolink, Ubiquiti…) | `ffmpeg` installed (`brew install ffmpeg`, `winget install ffmpeg`, `apt install ffmpeg`). One frame is taken, then the connection closes |
+| `snapshot: "rtsp://user:pass@192.168.1.21:554/stream2"` | any IP camera or recorder with an RTSP stream — most makes on the market have one | `ffmpeg` installed (`brew install ffmpeg`, `winget install ffmpeg`, `apt install ffmpeg`). One frame is taken, then the connection closes |
 | `url: "https://…"` | a page or app to open the camera live | — |
 
 Use the **second (small) stream** of a camera for snapshots: it is lighter. Passwords stay in your config;
