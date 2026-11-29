@@ -61,6 +61,8 @@ CHECK = {"LV": (("Uzņēmumu reģistrs", "https://info.ur.gov.lv/"), ("Lursoft",
                 ("Firmas.lv", "https://www.firmas.lv/"))}
 UA = {"User-Agent": "FLOKTRON partners"}
 MAX_BODY = 20000
+DEADLINE = 30                                 # 0.52.1: seconds for the whole answer of a partner, not per read
+_EMBED = (ipaddress.ip_network("::/96"), ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("64:ff9b:1::/48"))
 _L = threading.RLock()
 
 TEXT = {
@@ -82,6 +84,7 @@ TEXT = {
         copy="Copy", copied="Copied", ok="Done", fail="Did not work", e_off="Partners are off (partners.enabled)",
         e_code="The code is not right or has expired", e_url="The partner's address must be https://", e_pub="Set channels.web.public_url first — the partner reads our card at that address",
         e_net="The partner's FLOKTRON did not answer", e_used="The code was already used or has expired", e_self="This is our own code",
+        claim="as the partner states it — not checked by us; check it yourself below", mismatch="the name differs from the open-data name",
         v_title="Company profile", v_until="This link closes by itself on {d}.", v_closed="This link is closed.", v_foot="Shown by the company's own FLOKTRON. Nothing here is a rating or an offer.",
         d={"title": "Partners and profile", "linked": "linked companies", "links": "open investor links", "codes": "codes waiting for a partner", "open": "open"}),
     "ru": dict(
@@ -102,6 +105,7 @@ TEXT = {
         copy="Копировать", copied="Скопировано", ok="Готово", fail="Не получилось", e_off="Партнёры выключены (partners.enabled)",
         e_code="Код неверный или устарел", e_url="Адрес партнёра должен быть https://", e_pub="Сначала задайте channels.web.public_url — по этому адресу партнёр читает нашу карточку",
         e_net="FLOKTRON партнёра не ответил", e_used="Код уже использован или устарел", e_self="Это наш собственный код",
+        claim="так указал сам партнёр — мы не проверяли; проверьте сами ниже", mismatch="название не совпадает с названием в открытых данных",
         v_title="Профиль компании", v_until="Ссылка закроется сама {d}.", v_closed="Ссылка закрыта.", v_foot="Показано собственным FLOKTRON компании. Это не рейтинг и не оферта.",
         d={"title": "Партнёры и профиль", "linked": "связанные фирмы", "links": "открытые ссылки для инвестора", "codes": "коды ждут партнёра", "open": "открыть"}),
     "lv": dict(
@@ -122,6 +126,7 @@ TEXT = {
         copy="Kopēt", copied="Nokopēts", ok="Gatavs", fail="Neizdevās", e_off="Partneri izslēgti (partners.enabled)",
         e_code="Kods nav pareizs vai novecojis", e_url="Partnera adresei jābūt https://", e_pub="Vispirms iestatiet channels.web.public_url — pa šo adresi partneris lasa mūsu kartīti",
         e_net="Partnera FLOKTRON neatbildēja", e_used="Kods jau izmantots vai novecojis", e_self="Tas ir mūsu pašu kods",
+        claim="kā norādījis pats partneris — mēs to nepārbaudījām; pārbaudiet paši zemāk", mismatch="nosaukums atšķiras no nosaukuma atvērtajos datos",
         v_title="Uzņēmuma profils", v_until="Saite aizvērsies pati {d}.", v_closed="Saite ir slēgta.", v_foot="Parāda uzņēmuma paša FLOKTRON. Tas nav reitings un nav piedāvājums.",
         d={"title": "Partneri un profils", "linked": "saistītie uzņēmumi", "links": "atvērtās saites investoram", "codes": "kodi gaida partneri", "open": "atvērt"}),
 }
@@ -317,6 +322,19 @@ def facts(cfg, source=None, today=None):
 
 
 # ---------------------------------------------------------------- network: only HTTPS, never to inner addresses
+def _global(ip):
+    """0.52.1: a global address — and for IPv6 that carries an IPv4 address inside (mapped, 6to4, Teredo, NAT64,
+    the old «compatible» form) the IPv4 address inside must be global too."""
+    if not ip.is_global:
+        return False
+    if ip.version == 6:
+        inner = [ip.ipv4_mapped, ip.sixtofour, (ip.teredo or (None, None))[1]]
+        if any(ip in n for n in _EMBED):
+            inner.append(ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF))
+        return all(x.is_global for x in inner if x is not None)
+    return True
+
+
 def _target(cfg, url):
     """→ (scheme, ip, port, host) or None. The address is resolved ONCE here and the connection goes to that
     very address (no second lookup between the check and the call). Only HTTPS to global addresses; plain HTTP only to
@@ -336,7 +354,7 @@ def _target(cfg, url):
     except OSError:
         return None
     ips = [ipaddress.ip_address(i[4][0].split("%")[0]) for i in infos]
-    if not ips or not (local or all(x.is_global for x in ips)):
+    if not ips or not (local or all(_global(x) for x in ips)):
         return None
     if u.path.strip("/") or u.query:
         return None                                       # the partner's address is a host only (channels.web.public_url)
@@ -377,7 +395,14 @@ def _call(cfg, method, url, path, token="", body=None):
     try:
         cn.request(method, paths[path], body=data, headers=h)
         r = cn.getresponse()
-        raw, st = r.read(MAX_BODY + 1), r.status
+        st, raw, end = r.status, b"", time.monotonic() + DEADLINE
+        while len(raw) <= MAX_BODY:                       # 0.52.1: a partner that drips bytes does not hold us longer
+            if time.monotonic() > end:
+                return 0, {}
+            b = r.read1(4096) if hasattr(r, "read1") else r.read(4096)
+            if not b:
+                break
+            raw += b
     except (OSError, ValueError, http.client.HTTPException):
         return 0, {}
     finally:
@@ -447,7 +472,7 @@ def accept(cfg, pid, code):
     st_code, r = _call(cfg, "POST", d["u"], "/p/accept",
                        body={"c": d["c"], "u": public_base(cfg), "t": ours, "card": our_card(cfg, linked_ticks(cfg))})
     tok = r.get("t") if isinstance(r.get("t"), str) else ""
-    if st_code != 200 or not r.get("ok") or not 30 <= len(tok) <= 100:
+    if st_code != 200 or not r.get("ok") or not re.match(r"^[\w\-]{30,100}$", tok):
         return "", t["e_used"] if st_code in (403, 404, 410) else t["e_net"]
     return _add_link(cfg, ours, tok, d["u"], r.get("card"), str(pid)), ""
 
@@ -524,7 +549,7 @@ def refresh(cfg, lid=None):
                 x.update(card=clean_card(r.get("card")), seen=_now())
                 res[ln["id"]] = "ok"
             elif code == 403:
-                x.update(state="gone", out="")
+                x.update(state="gone", out="", **{"in": ""})     # 0.52.1: they closed it — their key to us stops too
                 res[ln["id"]] = "gone"
             else:
                 res[ln["id"]] = "net"
@@ -621,7 +646,7 @@ def _years(reg, today=None):
         return None
 
 
-def open_html(cfg, o, t):
+def open_html(cfg, o, t, theirs=False, name=""):
     if not o:
         return f'<p class="muted">{escape(t["open_none"])}</p>'
     st = o.get("status", "")
@@ -630,7 +655,10 @@ def open_html(cfg, o, t):
     reg = (f'<span class="pc g">{escape(t["reg"])} {escape(o["registered"])}' + (f' · {escape(t["years"].format(n=y))}' if y is not None else "") + "</span>"
            if o.get("registered") else "")
     form = f'<span class="pc g">{escape(o["form"])}</span>' if o.get("form") else ""
-    return (f'<div>{chip}{reg}{form}</div><div class="muted">{escape(t["open_src"])} · {escape(t["asof"].format(d=o.get("date", "—")))}</div>')
+    src = f'<span class="pc w">⚠ {escape(t["claim"])}</span>' if theirs else escape(t["open_src"])   # 0.52.1: a partner's facts are its own words
+    diff = (f'<div><span class="pc w">⚠ {escape(t["mismatch"])}</span></div>'
+            if theirs and o.get("name") and name and o["name"].casefold().strip() != name.casefold().strip() else "")
+    return (f'<div>{chip}{reg}{form}</div>{diff}<div class="muted">{src} · {escape(t["asof"].format(d=o.get("date", "—")))}</div>')
 
 
 def score_html(cfg, o, t):
@@ -652,7 +680,8 @@ def plates_html(cfg, country, t):
     return f'<h3>{escape(t["check_h"])}</h3><p class="muted">{escape(t["check_sub"])}</p>{rows}'
 
 
-def card_html(cfg, card, t, plates=True):
+def card_html(cfg, card, t, plates=True, theirs=False):
+    """theirs=True: a linked company's card — everything in it, open-data facts too, is what that company says about itself."""
     dl = ""
     for k in FIELDS:
         if k in ("open", "name") or not card.get(k):
@@ -667,7 +696,8 @@ def card_html(cfg, card, t, plates=True):
     o = card.get("open")
     body = f'<div class="big">{escape(card.get("name") or "—")}</div><dl class="pf">{dl}</dl>'
     if o is not None or "open" in card:
-        body += f'<h3>{escape(t["open_h"])}</h3>' + open_html(cfg, o, t) + score_html(cfg, o, t)
+        body += (f'<h3>{escape(t["open_h"])}</h3>' + open_html(cfg, o, t, theirs, card.get("name") or "")
+                 + ("" if theirs else score_html(cfg, o, t)))          # 0.52.1: never a summary of what a partner says of itself
     if plates:
         body += plates_html(cfg, card.get("country") or "LV", t)
     return body
@@ -697,7 +727,7 @@ def page(cfg, u):
         state = (f'<span class="pc w">{escape(t["gone"])}</span>' if ln.get("state") == "gone" else
                  f'<span class="muted">{escape(t["seen"].format(d=_date(ln.get("seen") or ln["ts"])))}' + ("" if ln.get("url") else f' · {escape(t["nolink"])}') + "</span>")
         btn = (f'<button class="s n" data-op="refresh" data-id="{ln["id"]}">{escape(t["refresh"])}</button>' if ln.get("state") == "ok" and ln.get("url") else "")
-        links += (f'<div class="card">{card_html(cfg, c, t)}<div>{state}</div><div class="row">{btn}'
+        links += (f'<div class="card">{card_html(cfg, c, t, theirs=True)}<div>{state}</div><div class="row">{btn}'
                   f'<button class="s n" data-op="revoke" data-id="{ln["id"]}">{escape(t["close"])}</button></div></div>')
     now = _now()
     views = ""

@@ -163,7 +163,11 @@ Good to know:
 - the relay has speed limits it does not name; text, the audio summary and files up to 15 MB are what we tested;
 - the operator still sees which addresses connect and when — the same as any tunnel;
 - your own domain with HTTPS on your computer is also possible with your own small server in front (TCP/SNI pass-through)
-  — that is more work to keep; ask for it as a service if you need it.
+  — that is more work to keep; ask for it as a service if you need it. Such a server adds no visitor address, so set
+  `channels.web.tls_tunnel_forwarded: false`: the address a phone writes in its own header is then ignored, and the
+  guard counts all of outside as one address (0.52.1);
+- if a tunnel is pointed at the main `port` by mistake, the headers it adds (`X-Forwarded-For` and the like) still make
+  every request count as from outside (0.52.1) — but use the separate port, as above.
 
 ### Protection from outside: the guard and sign-in by Face ID
 

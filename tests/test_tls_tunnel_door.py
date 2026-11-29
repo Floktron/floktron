@@ -93,3 +93,31 @@ def test_server_header_names_no_python_version(doors):
     inner("/m?k=" + key, server=seen)
     outer("/m?k=" + key, host=HOST, server=seen)
     assert seen and all("Python" not in v for v in seen), seen
+
+
+def test_a_tunnel_pointed_at_the_main_port_still_counts_as_outside(doors):
+    """0.52.1: «never point the tunnel at the main port» — if it happens anyway, the proxy's own headers make it outside."""
+    cfg, key, inner, outer = doors
+    for h in ({"X-Forwarded-For": "203.0.113.5"}, {"X-Forwarded-Proto": "https"}, {"Forwarded": "for=203.0.113.5"},
+              {"X-Forwarded-Host": HOST}):
+        assert inner("/m/local", headers=h)[0] == 404, h
+        code, page = inner("/m?k=" + key, host=HOST, headers=h)
+        assert "TEST task FICTIONAL SIA" not in page, h
+
+
+def test_without_forwarded_address_the_phone_cannot_pick_one(doors, monkeypatch):
+    """0.52.1, channels.web.tls_tunnel_forwarded: false (a TCP pass-through adds no address): a header the phone sends
+    is ignored, so changing it does not get round the wrong-key limit."""
+    cfg, key, inner, outer = doors
+    seen = []
+    base = CW.make_handler(cfg)
+    monkeypatch.setattr(PG, "ip_of", lambda h, _o=PG.ip_of: seen.append(_o(h)) or _o(h))
+    for fwd, expect in ((True, "198.51.100.7"), (False, "outside")):
+        ext = CW.ThreadingHTTPServer(("127.0.0.1", 0), CW.external_handler(base, fwd))
+        threading.Thread(target=ext.serve_forever, daemon=True).start()
+        seen.clear()
+        cn = http.client.HTTPConnection("127.0.0.1", ext.server_address[1], timeout=10)
+        cn.request("GET", "/m?k=WRONG", headers={"Host": HOST, "X-Forwarded-For": "198.51.100.7"})
+        assert cn.getresponse().status == 403
+        ext.shutdown()
+        assert seen and set(seen) == {expect}, (fwd, seen)

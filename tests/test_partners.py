@@ -279,3 +279,98 @@ def test_dashboard_card(two):
     html = dashboard.render(D)
     assert 'id="partners"' in html and "Builder SIA · FICTIONAL" in html and "Investor TEST" in html and "/m/local?p=partners" in html
     assert PT.load(a.cfg)["links"][0]["out"] not in html and "/10" not in html
+
+
+# ------------------------------------------------------------------ 0.52.1: after the outside review of 0.52.0
+def test_partner_facts_are_their_own_words(tmp_path, two):
+    """A linked company's card — its «open-data» facts too — is what it says about itself: marked, never scored."""
+    a, b = two
+    src = tmp_path / "register.csv"
+    src.write_text(CSV, encoding="utf-8")
+    PT.facts(a.cfg, str(src))                                # A's own facts: «TEST Flīzes SIA · FICTIONAL»
+    b.cfg["partners"]["score"] = True
+    link_up(a, b)
+    body = b.req("GET", "/m/partners", "boss")[1].decode("utf-8")
+    t = PT.tx(b.cfg)
+    assert t["claim"] in body                                # the partner's facts are marked as its own words
+    assert t["mismatch"] in body                             # card name «Shop SIA» ≠ open-data name «TEST Flīzes SIA»
+    assert body.count("/10") == 0                            # no summary of a partner's own claims, even with the score on
+    own = a.req("GET", "/m/partners", "boss")[1].decode("utf-8")
+    assert t["claim"] not in own and PT.tx(a.cfg)["open_src"] in own   # our own facts keep their source line
+
+
+def test_keys_do_not_cross(two):
+    """A partner's key is not an investor link and the other way round; a wrong key closes nothing."""
+    a, b = two
+    link_up(a, b)
+    out = PT.load(b.cfg)["links"][0]["out"]
+    url, _ = PT.view_new(a.cfg, ["name"], 7, "Investor TEST")
+    vtok = url.rsplit("/", 1)[1]
+    assert a.req("GET", "/p/v/" + out)[0] == 410
+    assert a.req("GET", "/p/card", headers={"Authorization": "Bearer " + vtok})[0] == 403
+    assert a.req("POST", "/p/bye", body={}, headers={"Authorization": "Bearer " + vtok})[0] == 403
+    assert PT.load(a.cfg)["links"][0]["state"] == "ok"
+    assert a.req("GET", "/p/card", headers={"Authorization": "Bearer " + out})[0] == 200
+
+
+def test_partner_closed_it_and_said_nothing(two):
+    """The partner removed the link but its «bye» was lost: our next refresh sees 403 and closes it both ways."""
+    a, b = two
+    link_up(a, b)
+    a_reads_b = PT.load(a.cfg)["links"][0]["out"]
+    assert b.req("GET", "/p/card", headers={"Authorization": "Bearer " + a_reads_b})[0] == 200
+    st = PT.load(a.cfg)
+    b_reads_a = PT.load(b.cfg)["links"][0]["out"]
+    st["links"] = []                                         # A forgets the link without telling B
+    PT.save(a.cfg, st)
+    assert set(PT.refresh(b.cfg).values()) == {"gone"}
+    lb = PT.load(b.cfg)["links"][0]
+    assert lb["state"] == "gone" and lb["out"] == "" and lb["in"] == ""
+    assert b.req("GET", "/p/card", headers={"Authorization": "Bearer " + a_reads_b})[0] == 403
+    assert b_reads_a                                         # (B had a key to A; A's side no longer knows it)
+
+
+def test_inner_addresses_hidden_in_ipv6():
+    import ipaddress as ip
+    for x in ("64:ff9b::a00:1", "64:ff9b::7f00:1", "::ffff:10.0.0.1", "2002:a00:1::1", "::127.0.0.1", "::ffff:192.168.1.5",
+              "100.98.0.1", "fd00::1", "fe80::1"):
+        assert not PT._global(ip.ip_address(x)), x
+    for x in ("8.8.8.8", "2606:4700::1111", "64:ff9b::808:808"):
+        assert PT._global(ip.ip_address(x)), x
+
+
+def test_partner_answer_key_must_be_plain(two, monkeypatch):
+    a, b = two
+    code, _ = PT.invite(a.cfg)
+    monkeypatch.setattr(PT, "_call", lambda *x, **k: (200, {"ok": True, "t": "x" * 30 + "\r\nX-Evil: 1"}))
+    assert PT.accept(b.cfg, "boss", code) == ("", PT.tx(b.cfg)["e_net"])
+    assert PT.load(b.cfg)["links"] == []
+
+
+def test_a_partner_that_drips_bytes_is_cut(tmp_path, monkeypatch):
+    """No partner can hold our request longer than DEADLINE, however slowly it sends."""
+    import socket
+    import time as _t
+    c = make_cfg(tmp_path, "Slow", REG_A)
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+    port = srv.getsockname()[1]
+
+    def drip():
+        s, _ = srv.accept()
+        s.recv(4096)
+        s.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 15000\r\n\r\n")
+        try:
+            for _ in range(200):
+                s.sendall(b" ")
+                _t.sleep(0.05)
+        except OSError:
+            pass
+        s.close()
+    threading.Thread(target=drip, daemon=True).start()
+    monkeypatch.setattr(PT, "DEADLINE", 1)
+    t0 = _t.monotonic()
+    assert PT._call(c, "GET", f"http://127.0.0.1:{port}", "/p/card", token="x" * 40) == (0, {})
+    assert _t.monotonic() - t0 < 5
+    srv.close()

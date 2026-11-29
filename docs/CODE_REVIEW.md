@@ -4,6 +4,21 @@ FLOKTRON has no independent security audit yet (see [SECURITY.md](../SECURITY.md
 by AI assistants that read the public code of a release tag. Each point is checked in the code by us before anything is
 changed — a review is a lead, not a verdict. Points are listed with the file, what was confirmed and the fix.
 
+## Review of v0.52.0 (29.11.2026) → checked, made tighter in 0.52.1
+
+The review described 0.51 and 0.52 correctly and named where to look next. We looked there first.
+
+| # | Where to check | Checked in v0.52.0 | What was done in 0.52.1 | Test |
+|---|---|---|---|---|
+| 1 | `partners.py`: another company's data | **Not possible:** every key returns only our own ticked card; nothing of one partner is ever sent to another; a partner key and an investor link do not work for each other | a test for the keys not crossing | `test_keys_do_not_cross` |
+| 2 | `partners.py`: posing as a partner | **Partly.** The link is real, but the card is what the partner says about itself — its «open-data» facts too, and they were shown with the register's source line | the partner's facts are marked as its own words, a differing name is flagged, no summary 1–10 for them | `test_partner_facts_are_their_own_words` |
+| 3 | `partners.py`: an invitation used twice | **Not possible:** one use, 24 h, kept as SHA-256, marked used under a lock. A code works for whoever brings it first — written in PARTNERS | — | `test_code_is_one_use_and_expires` |
+| 4 | `partners.py`: a link closed on one side only | **Found:** when the partner's «bye» was lost, our side showed «closed» but the partner's key to us still worked | a «closed» answer closes the link both ways | `test_partner_closed_it_and_said_nothing` |
+| 5 | Network rules and redirects (in `partners.py`, not `run.py`) | HTTPS only, the address checked once and the connection made to that address, no redirects, 20 KB. **Found:** an IPv6 address with an inner IPv4 inside (NAT64) passed; a partner sending one byte at a time could hold a request for long; the partner's key was checked by length only | inner IPv4 inside IPv6 refused; 30 s for the whole answer; key letters and digits only | `test_inner_addresses_hidden_in_ipv6`, `test_a_partner_that_drips_bytes_is_cut`, `test_partner_answer_key_must_be_plain` |
+| 6 | `channels_web.py`: getting round outside sign-in with other paths | Paths are not rewritten; outside door only `/m…`, `/a`, `/p/…`; `/m/local` closed. **Found:** a tunnel pointed by mistake at the main port counted as local for the guard and sign-in protection (only Cloudflare's headers were read); behind a TCP pass-through the phone could pick its own address for the guard | any proxy header counts as outside; `tls_tunnel_forwarded: false` ignores the phone's address | `test_a_tunnel_pointed_at_the_main_port_still_counts_as_outside`, `test_without_forwarded_address_the_phone_cannot_pick_one` |
+| 7 | `docs/DATA_AND_LOGS.md` | The optional door was described; that partner cards pass the tunnel was not | one line in DATA_AND_LOGS and PARTNERS | — |
+| 8 | Beta status of the door | Agreed: optional, off by default; the company's own setup is the beta part | — | — |
+
 ## Review of v0.50.0 (29.11.2026) → written down in the docs, code changes planned
 
 | # | Point | Checked in v0.50.0 | What was done |
