@@ -616,7 +616,7 @@ def entry_file(cfg, pid, fid):
     f = _q(cfg, "SELECT f.*, e.site FROM efile f JOIN entry e ON e.id=f.entry WHERE f.fid=?", (fid,), one=True)
     if not f or not can_view(cfg, pid, site(cfg, f["site"])):
         return None
-    fp = os.path.join(files_dir(cfg), fid)
+    fp = os.path.join(files_dir(cfg), f["fid"])     # the name comes from the base, never from the request: the request only chooses a row
     return (fp, f["mime"]) if os.path.isfile(fp) else None
 
 
