@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.65: one gate for every letter (scripts/mail/send.py). TEST · FICTIONAL — no network, a fake mail server,
+"""0.66: one gate for every letter (scripts/mail/send.py). TEST · FICTIONAL — no network, a fake mail server,
 made-up addresses at example.com / example.org."""
 import json
 import os

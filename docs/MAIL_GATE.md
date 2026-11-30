@@ -1,6 +1,6 @@
 # One gate for every letter
 
-Since 0.65.0 · `scripts/mail/send.py` · settings: `config.yaml → mail`
+Since 0.66.0 · `scripts/mail/send.py` · settings: `config.yaml → mail`
 
 FLOKTRON has many parts that write letters: the morning message, reminders after an offer, the weekly summary,
 channels, the notice about a new version and others. All of them send through one place, and that place checks

@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.65.0 — 30.11.2026 · one gate for every letter: FLOKTRON writes only to addresses you entered or approved
+## 0.66.0 — 30.11.2026 · one gate for every letter: FLOKTRON writes only to addresses you entered or approved
 - **One gate** — `scripts/mail/send.py`, [docs/MAIL_GATE.md](docs/MAIL_GATE.md). Ten scripts write letters; each took
   the address from the settings by itself. Now the one place they all send through looks at every recipient (To, Cc,
   Bcc) before the letter leaves. Known: every address typed into `config.yaml`, the «Rays» sheet (ray and team lead),

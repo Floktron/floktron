@@ -19,7 +19,7 @@ and uses its own self-signed certificate. For Bridge the check is relaxed only w
 (Bridge → Settings → Advanced → Export TLS certificates) and set mail.tls_cert: "path/to/cert.pem": then exactly that
 certificate is accepted and nothing else. A Bridge address on another computer without mail.tls_cert is refused.
 
-One gate for every letter (0.65). Every script sends through Sender.send, and Sender.send looks at EVERY recipient
+One gate for every letter (0.66). Every script sends through Sender.send, and Sender.send looks at EVERY recipient
 (To, Cc, Bcc) before the letter leaves:
     known address   → the letter goes out. Known = every address the person typed into config.yaml, the addresses
                       in the «Rays» sheet of the base (ray and team lead), and addresses a person approved for this
