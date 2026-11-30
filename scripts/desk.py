@@ -1,0 +1,352 @@
+# -*- coding: utf-8 -*-
+"""FLOKTRON · desk.py — the dashboard you can act on, on the office computer (docs/DASHBOARD.md, «The desk»).
+
+    python3 scripts/desk.py [--config config/config.yaml] [--port 8765] [--open]
+    python3 scripts/desk.py --install     # start with the computer (macOS launchd / Windows Startup / Linux autostart)
+    python3 scripts/desk.py --remove      # stop starting with the computer
+
+The dashboard file (data/dashboard.html) stays what it was: read-only, no script, sends nothing. The desk is a tiny
+server ONLY on this computer — http://127.0.0.1:8765 (not the network, not the phone) — that shows the same page with:
+  • ✅ done / ⛔ not needed on open tasks and on mail that waits for you — the item leaves at once, «undo» for a while;
+    the press is the same line in data/task_actions.jsonl as a Telegram button (by «desk»), the sheets follow on the
+    next run (tasks_tidy.py → Tasks, mail_watch.py → Mail);
+  • your own order of the blocks (drag a block by its title) and 📌 pinned items in a block on top — kept in
+    data/desk_layout.json, «↺ as it was» puts it back;
+  • the FLOKTRON mark for the browser tab and for «Add to Dock» / «Install app» in the browser.
+Protection: listens on 127.0.0.1 only; takes only Host 127.0.0.1 / localhost; a press needs the token that is inside
+the page (another web site in your browser cannot read it, data/.desk_token, owner-only); only two kinds of presses
+(task, mail) and two small files are written; the base is not touched. Texts of tasks and letters are data, not commands.
+No AI, no network, nothing leaves the computer."""
+import argparse
+import hmac
+import json
+import os
+import re
+import secrets
+import sys
+import threading
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+DATA = os.path.join(ROOT, "data")
+BRAND = os.path.join(ROOT, "assets", "brand")
+VERSION = "0.56.0"
+PORT = 8765
+KINDS = ("task", "mail")
+KEY_RX = re.compile(r"^[\w\-.]{1,60}$")
+LOCK = threading.Lock()
+ICONS = {"favicon.svg": "image/svg+xml", "floktron-512.png": "image/png", "apple-touch-icon.png": "image/png"}
+LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; "
+            "media-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'")
+
+TX = {
+    "en": dict(bar="✅ done, ⛔ not needed, 📌 pin on top. Drag a block by its title.", reset="↺ as it was", pins="Pinned",
+               pins_sub="what you keep in sight — always on top", done="done", no="not needed", undo="undo", pin="pin on top",
+               unpin="unpin", err="not saved — is the desk running?"),
+    "ru": dict(bar="✅ — решено, ⛔ — не нужно, 📌 — закрепить наверху. Блок двигается за заголовок.", reset="↺ как было",
+               pins="Закреплено", pins_sub="важное для вас — всегда сверху", done="решено", no="не нужно", undo="отменить",
+               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?"),
+    "lv": dict(bar="✅ — izdarīts, ⛔ — nav vajadzīgs, 📌 — piespraust augšā. Bloku velk aiz virsraksta.", reset="↺ kā bija",
+               pins="Piesprausts", pins_sub="svarīgais — vienmēr augšā", done="izdarīts", no="nav vajadzīgs", undo="atsaukt",
+               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?"),
+}
+
+JS = r"""(function(){var b=document.body,t=b.getAttribute('data-desk');if(!t)return;b.classList.add('live');
+var X=JSON.parse((document.getElementById('desk-tx')||{}).textContent||'{}'),L=JSON.parse((document.getElementById('desk-layout')||{}).textContent||'{}');
+L.order=L.order||[];L.pins=L.pins||[];var grid=document.querySelector('.grid');if(!grid)return;
+function post(u,d){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Desk':t},body:JSON.stringify(d)}).then(function(r){if(!r.ok)throw 0;return r})}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e}
+function keyOf(li){var k=li.getAttribute('data-k');if(k)return k;var b=li.querySelector('.t b');return b?'x:'+b.textContent.trim().slice(0,90):''}
+/* pinned block on top */
+var pc=el('div','card w12');pc.setAttribute('data-c','pins');var h=el('h3',null,'📌 '+(X.pins||'Pinned'));var hs=el('span','sub',' · '+(X.pins_sub||''));h.appendChild(hs);
+var pu=el('ul','list');pc.appendChild(h);pc.appendChild(pu);grid.insertBefore(pc,grid.firstChild);
+function savePins(){post('/layout',L).catch(function(){alert(X.err)})}
+function drawPins(){pu.textContent='';var n=0;L.pins.forEach(function(k){var src=null;document.querySelectorAll('.grid [data-c]:not([data-c="pins"]) .list > li').forEach(function(li){if(keyOf(li)===k&&!src)src=li});
+ if(src&&!src.classList.contains('gone')){var c=src.cloneNode(true);c.querySelectorAll('.desk-btns').forEach(function(x){x.remove()});pu.appendChild(c);n++}});pc.style.display=n?'':'none'}
+/* buttons on every item: ✅ ⛔ only where the item has a key the sheets understand, 📌 everywhere */
+document.querySelectorAll('.grid [data-c] .list > li').forEach(function(li){if(li.classList.contains('empty'))return;var k=keyOf(li);if(!k)return;
+ var s=el('span','desk-btns');var kind=(li.getAttribute('data-k')||'').split(':')[0];
+ if(kind==='task'||kind==='mail'){var y=el('button',null,'✅'),n=el('button',null,'⛔');y.title=X.done;n.title=X.no;
+  y.onclick=function(){act(li,'y')};n.onclick=function(){act(li,'n')};s.appendChild(y);s.appendChild(n)}
+ var p=el('button','desk-pin'+(L.pins.indexOf(k)>=0?' on':''),'📌');p.title=L.pins.indexOf(k)>=0?X.unpin:X.pin;
+ p.onclick=function(){var i=L.pins.indexOf(k);if(i>=0){L.pins.splice(i,1);p.classList.remove('on');p.title=X.pin}else{L.pins.push(k);p.classList.add('on');p.title=X.unpin}drawPins();savePins()};
+ s.appendChild(p);li.appendChild(s)});
+function act(li,ans){var k=li.getAttribute('data-k');post('/act',{k:k,ans:ans}).then(function(){li.classList.add('gone');li.style.display='none';
+ var d=el('li','desk-done');d.textContent=(ans==='y'?'✅ ':'⛔ ')+(ans==='y'?X.done:X.no);var u=el('a',null,X.undo);d.appendChild(u);li.parentNode.insertBefore(d,li.nextSibling);
+ u.onclick=function(){post('/act',{k:k,ans:'u'}).then(function(){li.classList.remove('gone');li.style.display='';d.remove();drawPins()})};drawPins()}).catch(function(){alert(X.err)})}
+/* own order of the blocks: drag a block by its title */
+var cards=function(){return Array.prototype.slice.call(grid.querySelectorAll(':scope > [data-c]'))};
+if(L.order.length){var byc={};cards().forEach(function(c){byc[c.getAttribute('data-c')]=c});L.order.forEach(function(k){if(byc[k])grid.appendChild(byc[k])});
+ cards().forEach(function(c){if(L.order.indexOf(c.getAttribute('data-c'))<0)grid.appendChild(c)})}
+grid.insertBefore(pc,grid.firstChild);
+var drag=null;function reset(){if(drag){drag.classList.remove('dragging');drag.removeAttribute('draggable')}drag=null;cards().forEach(function(c){c.classList.remove('over')})}
+cards().forEach(function(c){if(c===pc)return;var hh=c.querySelector('h3')||c;hh.addEventListener('mousedown',function(){c.setAttribute('draggable','true')});
+ c.addEventListener('dragstart',function(e){drag=c;c.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('application/x-floktron',c.getAttribute('data-c'))});
+ c.addEventListener('dragover',function(e){if(!drag||drag===c)return;e.preventDefault();c.classList.add('over')});
+ c.addEventListener('dragleave',function(){c.classList.remove('over')});
+ c.addEventListener('drop',function(e){if(!drag||drag===c)return;e.preventDefault();var r=c.getBoundingClientRect();grid.insertBefore(drag,(e.clientY>r.top+r.height/2)?c.nextSibling:c);
+  L.order=cards().filter(function(x){return x!==pc}).map(function(x){return x.getAttribute('data-c')});reset();savePins()});
+ c.addEventListener('dragend',reset)});
+['mouseup','blur'].forEach(function(ev){window.addEventListener(ev,function(){if(drag)reset();else cards().forEach(function(c){c.removeAttribute('draggable')})})});
+var bar=el('p','desk-bar',X.bar||'');var rs=el('a',null,X.reset);rs.onclick=function(){L={order:[],pins:[]};post('/layout',L).then(function(){location.reload()})};bar.appendChild(rs);
+grid.parentNode.insertBefore(bar,grid);drawPins()})();"""
+
+
+def paths(data):
+    return dict(page=os.path.join(data, "dashboard.html"), token=os.path.join(data, ".desk_token"),
+                layout=os.path.join(data, "desk_layout.json"), actions=os.path.join(data, "task_actions.jsonl"))
+
+
+def token(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            t = f.read().strip()
+        if len(t) >= 32:
+            return t
+    except OSError:
+        pass
+    t = secrets.token_urlsafe(32)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(t)
+    return t
+
+
+def layout(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        return dict(order=[str(x) for x in d.get("order", [])][:60], pins=[str(x) for x in d.get("pins", [])][:30])
+    except (OSError, ValueError, AttributeError):
+        return dict(order=[], pins=[])
+
+
+def lang_of(html_text):
+    m = re.search(r'<html lang="(\w+)"', html_text)
+    return m.group(1) if m and m.group(1) in TX else "en"
+
+
+def jscript(obj):
+    return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c")
+
+
+def page(P, tok):
+    """The dashboard file with the live layer: token, texts, layout, the desk script, the mark; a CSP that lets only
+    our own script talk only to this desk."""
+    try:
+        with open(P["page"], encoding="utf-8") as f:
+            h = f.read()
+    except OSError:
+        return None
+    tx = TX[lang_of(h)]
+    h = re.sub(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">', f'<meta http-equiv="Content-Security-Policy" content="{LIVE_CSP}">', h, count=1)
+    h = re.sub(r'<link rel="icon"[^>]*>', '<link rel="icon" type="image/svg+xml" href="/icon/favicon.svg"><link rel="apple-touch-icon" href="/icon/apple-touch-icon.png">'
+               '<link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="FLOKTRON"><meta name="theme-color" content="#8B5CF6">', h, count=1)
+    h = h.replace("<body>", f'<body data-desk="{tok}">', 1)
+    h = h.replace("</main>", f'</main><script id="desk-tx" type="application/json">{jscript(tx)}</script>'
+                  f'<script id="desk-layout" type="application/json">{jscript(layout(P["layout"]))}</script><script src="/desk.js"></script>', 1)
+    return h
+
+
+def record(P, kind, key, ans):
+    import datetime
+    a = {"ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "chat": "desk", "by": "desk", "person": "manager",
+         "kind": kind, "key": key, "ans": ans}
+    with LOCK, open(P["actions"], "a", encoding="utf-8") as f:
+        f.write(json.dumps(a, ensure_ascii=False) + "\n")
+    return a
+
+
+def apple_icon():
+    """180×180 PNG for «Add to Dock» — made once from the 512 mark (Pillow if present, else the 512 one)."""
+    src = os.path.join(BRAND, "floktron-512.png")
+    try:
+        from PIL import Image
+        import io
+        b = io.BytesIO()
+        Image.open(src).convert("RGBA").resize((180, 180)).save(b, "PNG")
+        return b.getvalue()
+    except Exception:
+        with open(src, "rb") as f:
+            return f.read()
+
+
+MANIFEST = json.dumps({"name": "FLOKTRON", "short_name": "FLOKTRON", "start_url": "/", "display": "standalone",
+                       "background_color": "#f3f3f3", "theme_color": "#8B5CF6",
+                       "icons": [{"src": "/icon/floktron-512.png", "sizes": "512x512", "type": "image/png"},
+                                 {"src": "/icon/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}]})
+
+
+def make_handler(P, tok):
+    cache = {}
+
+    class H(BaseHTTPRequestHandler):
+        server_version = "FLOKTRON-desk"
+        sys_version = ""
+
+        def log_message(self, *a):
+            pass
+
+        def _send(self, code, body, ctype="text/html; charset=utf-8"):
+            b = body if isinstance(body, bytes) else body.encode("utf-8")
+            self.send_response(code)
+            for k, v in (("Content-Type", ctype), ("Content-Length", str(len(b))), ("Cache-Control", "no-store"),
+                         ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"), ("X-Frame-Options", "DENY")):
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(b)
+
+        def _ok(self):
+            host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
+            if host not in ("127.0.0.1", "localhost"):
+                return False
+            org = self.headers.get("Origin")
+            return not org or re.match(r"^http://(127\.0\.0\.1|localhost)(:\d+)?$", org) is not None
+
+        def do_GET(self):
+            if not self._ok():
+                return self._send(403, "forbidden", "text/plain")
+            path = self.path.split("?")[0]
+            if path in ("/", "/index.html"):
+                h = page(P, tok)
+                return self._send(200, h) if h else self._send(404, "no dashboard yet — python3 scripts/run.py dashboard", "text/plain")
+            if path == "/desk.js":
+                return self._send(200, JS, "text/javascript; charset=utf-8")
+            if path == "/ping":
+                return self._send(200, "floktron-desk", "text/plain")
+            if path == "/manifest.webmanifest":
+                return self._send(200, MANIFEST, "application/manifest+json")
+            if path in ("/favicon.ico", "/apple-touch-icon.png", "/icon/apple-touch-icon.png"):
+                if "apple" not in cache:
+                    cache["apple"] = apple_icon()
+                return self._send(200, cache["apple"], "image/png")
+            m = re.match(r"^/icon/([\w\-.]+)$", path)
+            if m and m.group(1) in ICONS and os.path.isfile(os.path.join(BRAND, m.group(1))):
+                with open(os.path.join(BRAND, m.group(1)), "rb") as f:
+                    return self._send(200, f.read(), ICONS[m.group(1)])
+            m = re.match(r"^/((?:[\w\-]+/)*pulse_[\w\-.]+\.(m4a|mp3))$", path)       # the audio summary player on the page
+            if m:
+                f_ = os.path.realpath(os.path.join(os.path.dirname(P["page"]), m.group(1)))
+                if f_.startswith(os.path.realpath(os.path.dirname(P["page"])) + os.sep) and os.path.isfile(f_):
+                    with open(f_, "rb") as f:
+                        return self._send(200, f.read(), "audio/mp4" if m.group(2) == "m4a" else "audio/mpeg")
+            return self._send(404, "not found", "text/plain")
+
+        def do_POST(self):
+            if not self._ok():
+                return self._send(403, "forbidden", "text/plain")
+            if self.path not in ("/act", "/layout"):
+                return self._send(404, "not found", "text/plain")
+            if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
+                return self._send(403, "bad token", "text/plain")
+            try:
+                d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 20000)).decode("utf-8"))
+                if not isinstance(d, dict):
+                    raise ValueError
+            except (ValueError, UnicodeDecodeError):
+                return self._send(400, "bad request", "text/plain")
+            if self.path == "/layout":
+                order, pins = d.get("order", []), d.get("pins", [])
+                ok_ = lambda xs, n, m: isinstance(xs, list) and len(xs) <= n and all(isinstance(x, str) and 0 < len(x) <= m for x in xs)  # noqa: E731
+                if not (ok_(order, 60, 40) and ok_(pins, 30, 100)):
+                    return self._send(400, "bad request", "text/plain")
+                with LOCK:
+                    tmp = P["layout"] + ".tmp"
+                    with open(tmp, "w", encoding="utf-8") as f:
+                        json.dump(dict(order=order, pins=pins), f, ensure_ascii=False)
+                    durable.replace(tmp, P["layout"])
+                return self._send(200, '{"ok": true}', "application/json")
+            kind, _, key = str(d.get("k", "")).partition(":")
+            ans = str(d.get("ans", ""))
+            if kind not in KINDS or not KEY_RX.match(key) or ans not in ("y", "n", "u"):
+                return self._send(400, "bad request", "text/plain")
+            record(P, kind, key, ans)
+            return self._send(200, '{"ok": true}', "application/json")
+
+    return H
+
+
+def alive(port=PORT, timeout=0.7):
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/ping", timeout=timeout) as r:
+            return r.read(20) == b"floktron-desk"
+    except Exception:
+        return False
+
+
+def serve(data=DATA, port=PORT):
+    P = paths(data)
+    os.makedirs(data, exist_ok=True)
+    tok = token(P["token"])
+    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(P, tok))
+    return srv
+
+
+def autostart(remove=False, home=None, system=None, python=sys.executable):
+    """Start the desk with the computer. Returns the file written / removed."""
+    import platform
+    home = home or os.path.expanduser("~")
+    system = system or platform.system()
+    me = os.path.join(HERE, "desk.py")
+    if system == "Darwin":
+        f = os.path.join(home, "Library", "LaunchAgents", "com.floktron.desk.plist")
+        body = (f'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+                f'<plist version="1.0"><dict><key>Label</key><string>com.floktron.desk</string><key>ProgramArguments</key><array>'
+                f'<string>/bin/zsh</string><string>-lc</string><string>exec "{python}" "{me}"</string></array>'
+                f'<key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ThrottleInterval</key><integer>30</integer></dict></plist>\n')
+    elif system == "Windows":
+        f = os.path.join(home, "AppData", "Roaming", "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "FLOKTRON desk.cmd")
+        body = f'@start "" /min "{python}" "{me}"\r\n'
+    else:
+        f = os.path.join(home, ".config", "autostart", "floktron-desk.desktop")
+        body = f'[Desktop Entry]\nType=Application\nName=FLOKTRON desk\nExec="{python}" "{me}"\nX-GNOME-Autostart-enabled=true\n'
+    if remove:
+        if os.path.exists(f):
+            os.remove(f)
+        return f
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    with open(f, "w", encoding="utf-8") as fh:
+        fh.write(body)
+    return f
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="FLOKTRON desk: the dashboard you can act on, only on this computer")
+    ap.add_argument("--data", default=DATA)
+    ap.add_argument("--port", type=int, default=PORT)
+    ap.add_argument("--open", action="store_true", help="open the desk in the browser")
+    ap.add_argument("--install", action="store_true", help="start the desk with the computer")
+    ap.add_argument("--remove", action="store_true", help="stop starting it with the computer")
+    a = ap.parse_args(argv)
+    if a.install or a.remove:
+        f = autostart(remove=a.remove)
+        print(("removed: " if a.remove else "written: ") + f + ("" if a.remove else "  — starts at the next sign-in; now: python3 scripts/desk.py"))
+        if a.install and sys.platform == "darwin":
+            print("macOS: launchctl load -w " + f + "   (or sign out and in)")
+        return 0
+    if alive(a.port):
+        print(f"desk already running: http://127.0.0.1:{a.port}")
+    else:
+        srv = serve(a.data, a.port)
+        print(f"FLOKTRON desk {VERSION}: http://127.0.0.1:{a.port}  (only this computer; Ctrl+C stops)")
+        if a.open:
+            import webbrowser
+            threading.Timer(0.5, webbrowser.open, (f"http://127.0.0.1:{a.port}/",)).start()
+        try:
+            srv.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        return 0
+    if a.open:
+        import webbrowser
+        webbrowser.open(f"http://127.0.0.1:{a.port}/")
+    return 0
+
+
+if __name__ == "__main__":
+    import utf8_console  # noqa: F401 — UTF-8 output on any console (Windows code pages)
+    sys.exit(main())
