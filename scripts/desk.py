@@ -56,13 +56,13 @@ LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; c
 TX = {
     "en": dict(bar="✅ done, ⛔ not needed, 📌 pin on top. On a block: 📌 also on Home, ⋯ hide or move. Drag a block by its title.", reset="↺ as it was", pins="Pinned",
                pins_sub="what you keep in sight — always on top", done="done", no="not needed", undo="undo", pin="pin on top",
-               unpin="unpin", err="not saved — is the desk running?", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="🔄 The bot restarts within a minute."),
+               unpin="unpin", err="not saved — is the desk running?", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min"),
     "ru": dict(bar="✅ — решено, ⛔ — не нужно, 📌 — закрепить наверху. У блока: 📌 — и на «Главном», ⋯ — скрыть или перенести. Блок двигается за заголовок.", reset="↺ как было",
                pins="Закреплено", pins_sub="важное для вас — всегда сверху", done="решено", no="не нужно", undo="отменить",
-               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="🔄 Бот перезапустится в течение минуты."),
+               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин"),
     "lv": dict(bar="✅ — izdarīts, ⛔ — nav vajadzīgs, 📌 — piespraust augšā. Blokam: 📌 — arī «Galvenajā», ⋯ — paslēpt vai pārnest. Bloku velk aiz virsraksta.", reset="↺ kā bija",
                pins="Piesprausts", pins_sub="svarīgais — vienmēr augšā", done="izdarīts", no="nav vajadzīgs", undo="atsaukt",
-               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="🔄 Bots pārstartēsies minūtes laikā."),
+               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min"),
 }
 
 JS = r"""(function(){var b=document.body,t=b.getAttribute('data-desk');if(!t)return;b.classList.add('live');
@@ -109,8 +109,8 @@ var top=document.querySelector('header .top'),upd=document.querySelector('header
 if(b.getAttribute('data-bot')==='1'&&top){var rb=el('button','desk-bot',X.bot||'🔄');rb.type='button';
  rb.style.cssText='margin-left:auto;margin-right:14px;align-self:center;background:#fff;color:#1A365D;border:0;border-radius:8px;padding:9px 16px;font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)';
  if(upd)upd.style.marginLeft='0';
- rb.onclick=function(){if(!confirm(X.bot_q||''))return;post('/bot',{do:'restart'}).then(function(){rb.textContent=X.bot_ok||'🔄';rb.disabled=true;rb.style.opacity='.8'}).catch(function(){alert(X.err)})};
- top.insertBefore(rb,upd||null)}
+ rb.onclick=function(){if(!confirm(X.bot_q||''))return;post('/bot',{do:'restart'}).then(function(){rb.textContent=X.bot_ok||'⏳';rb.disabled=true;rb.style.opacity='.8';setTimeout(function(){rb.textContent=X.bot||'🔄';rb.disabled=false;rb.style.opacity='1'},90000)}).catch(function(){alert(X.err)})};
+ top.insertBefore(rb,upd||null);rb.style.width=rb.offsetWidth+'px';rb.style.whiteSpace='nowrap'}   /* the label changes, the header does not move */
 grid.parentNode.insertBefore(bar,grid);drawPins();
 /* 0.63: the update line — ✕ on «new version», «remind tomorrow» on a security update (it stays until the update) */
 document.querySelectorAll('[data-upd]').forEach(function(u){var v=u.getAttribute('data-upd'),sec=u.getAttribute('data-upd-sec')==='1';
