@@ -3122,6 +3122,60 @@ python3 scripts/team_chat.py purge     # delete everything older than its time l
 ```
 
 
+===== FILE: docs/TEAM.md =====
+
+# Team — add a person from the desk
+
+A new person in the company used to mean writing them into `config.yaml` by hand. Since 0.65 the desk does it: a
+**«👥 Team»** button in the header of the desk (`scripts/desk.py`, only on the office computer, `http://127.0.0.1:8765`).
+
+## What it does
+
+| | |
+|---|---|
+| The list | everyone in the team: role and team, who they report to, contacts, how far they are connected — 📨 invite until … → 🔗 joined the bot, linked |
+| ➕ Add a person | name and surname, role (worker / team lead / head / accountant), team, reports to, phone, e-mail, Telegram @username, a note, work time yes / no, how long the bot invite works (7 days by default) |
+| After «Save» | the person gets their own page (`/m`) and a place in the team chat; a one-time invite to the Telegram bot is made; a **ready message** in Latvian, Russian or English with both links appears with a «📋 Copy» button |
+| ✏️ Change | the same form, filled in; an emptied phone or @username is removed |
+| ⏳ New invite | the old one expired and the person has not joined yet |
+| 🔗 New link | a lost phone or a link sent to the wrong place: a new page link; the old link and the notifications stop at once |
+| ✖ Take out | the page, the team chat and work time close at once; an unused invite is removed; messages and hours already in the log stay |
+
+**FLOKTRON sends nothing by itself.** The manager copies the message and sends it personally (a private chat, an SMS) —
+never to a group.
+
+## What only the person can do
+
+Two steps cannot be done for someone else, by design:
+
+1. **Open the invite and press Start.** A Telegram bot cannot write to a person first — not by phone number, not by
+   @username. The invite is one-time: the first person who opens it owns it; anyone else is refused and the manager is
+   told. After Start, the bot and the page are linked by themselves the next time the list is opened.
+2. **Turn on the sign-in protection** (Face ID, fingerprint or the phone's code) at the first visit to the page from
+   outside ([CHANNELS.md](CHANNELS.md)). The manager confirms the new device with one press.
+
+The invite counts in days (1–30, 7 by default). A link to the page has no expiry; it is protected by the sign-in on the
+phone and can be replaced with «🔗 New link» at any time.
+
+## Where it is kept
+
+- `data/team.json` (owner-only): the people added on the desk — name, role, team, reports to, phone, e-mail,
+  @username, note, work time, the invite code and its date. The previous version is kept as `data/team.json.bak`.
+- `data/team.log`: one line per change with the person's **id only** — never a phone, an e-mail or a name.
+- `config.yaml` is never rewritten. People written in `channels.people` there are shown in the list too; their details
+  are changed in `config.yaml`, and on the desk they get «✉️ Message» and «🔗 New link». The same id in both — the one in
+  `config.yaml` wins.
+
+Contacts are not shown on anyone's page and do not leave the computer. See [DATA_AND_LOGS.md](DATA_AND_LOGS.md).
+
+## Without the bot or the pages
+
+- `telegram.bot_username` empty → no invite; the message has only the page link.
+- `channels.enabled: false` → no pages; the list still works, the message has only the bot invite.
+
+From the command line: `python3 scripts/team.py list`.
+
+
 ===== FILE: docs/DATA_AND_LOGS.md =====
 
 # Team chat — what is kept, what is logged, and for how long
@@ -3227,9 +3281,15 @@ until which the conversation of their site is kept.
 
 The desk keeps the manager's notes (0.62, [DASHBOARD.md](DASHBOARD.md)) in `data/notes/`: `notes.json` — the notes in
 use (text, title, where it came from, the «To» of a draft, #tags, times), at most 500; `archive/<year>.jsonl` — notes not
-opened for 90 days and those moved by hand; «delete for good» writes a line that hides the note. Texts never go into
+opened for 90 days and those moved by hand; «🗑 delete» (0.65, on any note, in use or in the archive) removes the note
+and every line of it from these files — nothing of the text is kept. Texts never go into
 the dashboard file or anywhere else; only with `notes.translate: deepl` the text of one note goes to that service when
 the manager presses «Translate».
+
+People added on the desk with «👥 Team» (0.65, [TEAM.md](TEAM.md)) are in `data/team.json` (mode 0600): name, role,
+team, reports to, phone, e-mail, the @username for the bot, a note, work time yes / no, the invite code and its date; the
+previous version is `data/team.json.bak`. `data/team.log` has one line per change with the person's id only — never a
+phone, an e-mail or a name. «Take out» removes the person from `team.json`, from work time and the unused invite.
 
 If the company adds a connection ([CONNECTIONS.md](CONNECTIONS.md), none by default), `data/connections/` holds the
 white list with rights and answers (`connections.json`, mode 0600), the journal of exchanges (`journal.jsonl`: time,
@@ -3487,13 +3547,17 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   the bottom of its section — one click brings it back. Nothing is switched off by default; you choose what you keep
   in sight. Kept in `data/desk_layout.json` with the order; «↺ as it was» resets all of it. The map of blocks is
   `scripts/sections.py` (a new block that is not in it shows on Home). The plain file has no script, so it stays one page.
+- **👥 Team (0.65)** — a button in the header: the people, «➕ Add a person» (name, role, team, reports to, phone,
+  e-mail, @username), ✏️ change, a one-time bot invite and a ready message with both links to copy, 🔗 a new link,
+  ✖ take out. Nothing is sent by itself. [TEAM.md](TEAM.md).
 - **Notes (0.62)** — the block «🗒 Notes» (`scripts/notes.py`; section Mail and channels, 📌 brings it to Home).
   Paste text you copied from a letter, a web page or a photo (the phone reads the text in a photo; you copy it) and
   press ⌘/Ctrl Enter; mark where it came from; write a **draft letter** (To, text) and copy it or open it in your mail
   program; **#tags** become filters; **search** looks through the notes and the archive; 📌 keeps a note on top.
   Up to 5 000 characters a note — a longer paste becomes linked parts «1/2», «2/2». Kept apart from the work data in
   `data/notes/` (`notes.json`, at most 500 in use); a note not opened for 90 days moves to `data/notes/archive/<year>.jsonl`
-  by itself, search finds it there, one click brings it back, «delete for good» only from the archive. The texts are
+  by itself, search finds it there, one click brings it back; **🗑** (0.65) deletes a note for good — in use or in the
+  archive, after a question; the text is really removed from the files. The texts are
   never in the dashboard file and come only with the desk token, so the page stays fast however many notes there are.
   **Translate** a note or a draft (text typed in transliteration becomes Cyrillic with «Russian»): by default nothing
   leaves the computer — the text is copied with a request «translate into …»

@@ -89,6 +89,13 @@ def plural(n, lang):
 def ccfg(cfg):
     c = dict(cfg.get("channels") or {})
     c.setdefault("people", {})
+    try:                     # 0.65: people added on the desk («👥 Team», data/team.json); config.yaml wins on the same id
+        import team
+        extra = team.as_channel_people(cfg)
+    except Exception:  # noqa: BLE001 — a broken file never stops the channels
+        extra = {}
+    if extra:
+        c["people"] = {**extra, **{str(k): v for k, v in (c["people"] or {}).items()}}
     c["web"] = {"port": 8765, "public_url": "", "lan": False, **(c.get("web") or {})}
     c["ntfy"] = {"server": "https://ntfy.sh", **(c.get("ntfy") or {})}
     return c

@@ -113,3 +113,20 @@ def test_desk_notes_need_the_token_and_stay_out_of_the_file(tmp_path):
         srv.shutdown()
     assert "Call Demo SIA" not in (tmp_path / "dashboard.html").read_text(encoding="utf-8")
     assert os.path.exists(tmp_path / "notes" / "notes.json")
+
+
+def test_delete_for_good_in_use_and_archive(tmp_path):
+    """0.65: 🗑 — the text is really gone, from use and from the archive files."""
+    import notes as N
+    st = N.Store(str(tmp_path / "notes"))
+    a = st.add("TEST · FICTIONAL secret text one")[0]
+    b = st.add("TEST · FICTIONAL secret text two")[0]
+    st.delete(a["id"])
+    assert all(n["id"] != a["id"] for n in st.load())
+    assert "secret text one" not in open(st.file, encoding="utf-8").read()
+    st.archive(b["id"])
+    assert N.http(st, "POST", "/notes", {"op": "del", "id": b["id"]})[0] == 200
+    for fn in os.listdir(st.arch):
+        assert "secret text two" not in open(os.path.join(st.arch, fn), encoding="utf-8").read()
+    assert st.search(arch=True)["arch_n"] == 0
+    assert N.http(st, "POST", "/notes", {"op": "del", "id": b["id"]})[0] == 404
