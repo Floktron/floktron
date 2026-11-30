@@ -381,15 +381,15 @@ def payee_name(name):
 
 
 def find_payee(payees, x):
-    """The white-list entry of the document's supplier: by reg. no., then by name, then by a known account."""
+    """The white-list ENTRY to keep up to date (never the trust decision — that is trusted_payee): by reg. no., then by
+    the exact name without legal forms, then by a known account. Never by the beginning of a name."""
     k = payee_key(x)
     if k in payees:
         return k, payees[k]
     nm = payee_name(x.get("supplier"))
-    if len(nm) >= 3:
+    if not norm(x.get("reg")) and len(nm) >= 3:      # with a reg. no. only that number counts — no other entry by name
         for k2, e in payees.items():
-            other = payee_name(e.get("supplier") or k2.replace("NAME:", ""))
-            if other and (other == nm or (min(len(other), len(nm)) >= 4 and (other.startswith(nm) or nm.startswith(other)))):
+            if payee_name(e.get("supplier") or k2.replace("NAME:", "")) == nm:
                 return k2, e
     acc = iban_norm(x.get("iban"))
     if acc:
@@ -397,6 +397,46 @@ def find_payee(payees, x):
             if acc in (e.get("ibans") or []):
                 return k2, e
     return k, None
+
+
+def _first_word(name):
+    s = re.sub(r"\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b", " ", ascii_up(name))
+    w = [norm(x) for x in re.split(r"[^A-Z0-9]+", s) if x and x not in WEAK_WORDS]
+    return w[0] if w else ""
+
+
+def _reg_of(k, e):
+    return "" if k.startswith("NAME:") else k
+
+
+def trusted_payee(payees, x):
+    """0.58 (strict): is the document's supplier trusted? → (entry | None, why, hint).
+    Trust comes ONLY from the registration number on the document, or from an account on the document that you already
+    paid to / confirmed. A similar name is never trust — only a hint «looks like …» for the manager.
+    An account known for a supplier with ANOTHER reg. no. is never trust either (and is said in the hint)."""
+    reg, acc = norm(x.get("reg")), iban_norm(x.get("iban"))
+    if reg and reg in payees:
+        e = payees[reg]
+        return e, "reg", ""
+    if acc:
+        for k2, e in payees.items():
+            if acc in (e.get("ibans") or []):
+                other = _reg_of(k2, e)
+                if reg and other and other != reg:
+                    return None, "", f"the account belongs to «{e.get('supplier') or k2}» (another reg. no.) — check"
+                return e, "iban", ""
+    nm, hint = payee_name(x.get("supplier")), ""
+    if len(nm) >= 3:
+        for k2, e in payees.items():
+            other = payee_name(e.get("supplier") or k2.replace("NAME:", ""))
+            fw = _first_word(e.get("supplier") or k2.replace("NAME:", ""))
+            if other and (other == nm or (min(len(other), len(nm)) >= 4 and (other.startswith(nm) or nm.startswith(other)))
+                          or (len(fw) >= 4 and fw == _first_word(x.get("supplier")))):
+                hint = (f"looks like «{e.get('supplier') or k2}» on the white list, but the "
+                        + ("reg. no. differs" if reg and _reg_of(k2, e) else "reg. no. / account do not match")
+                        + " — check before you answer")
+                break
+    return None, "", hint
 
 
 def statement_payees(txns, payees, our_name=""):
@@ -433,22 +473,25 @@ def statement_payees(txns, payees, our_name=""):
 
 
 def whitelist(docs, tasks, payees):
-    """0.58: documents of suppliers that are not trusted → on hold, their tasks removed. → the held documents."""
+    """0.58: documents of suppliers that are not trusted → on hold, their tasks removed. → the held documents.
+    Strict: trusted by reg. no. or a known account only (trusted_payee); a similar name is only a hint."""
     held = []
     for x in docs:
         if x["type"] in ("delivery", "credit") or x.get("pay_method") == "card":
             continue
-        k, e = find_payee(payees, x)
-        if x.get("pay"):                       # we paid it — the supplier is real
-            if e is None or "trusted" not in e:
-                e = payees.setdefault(k, {"supplier": x["supplier"], "ibans": []})
+        if x.get("pay"):                       # we paid it — the supplier is real (its own reg. no. / name, never a look-alike)
+            k = payee_key(x)
+            e = payees.setdefault(k, {"supplier": x["supplier"], "ibans": []})
+            if "trusted" not in e:
                 e["trusted"], e["source"] = True, f"payment found in the statement ({x['number']})"
             continue
+        e, _why, hint = trusted_payee(payees, x)
         if e and e.get("trusted") is True:
             continue
         x["hold"] = True
         x["status"] = "On hold · new supplier — expected?" if not (e and e.get("trusted") is False) else "On hold · supplier marked «do not trust»"
-        x["comment"] = "; ".join(filter(None, [x["comment"], "the manager answers ✅ expected / ⛔ not ordered (desk, Telegram or "
+        x["comment"] = "; ".join(filter(None, [x["comment"], f"⚠ {hint}" if hint else "",
+                                                "the manager answers ✅ expected / ⛔ not ordered (desk, Telegram or "
                                                 f"python3 scripts/invoices.py --expected / --not-ordered <ID>)"]))
         for t in list(tasks):
             if t["doc"] is x:
@@ -484,9 +527,8 @@ def answer_hold(wb, inv_id, yes, payees, today, by="the manager"):
                        + " (the manager: expected)", "invoices → accounting", (due or today).isoformat(), "New", "", "", "", ""])
             old = str(r[h["Tasks"]].value or "")
             r[h["Tasks"]].value = ", ".join(filter(None, [old, tid]))
-        k, e = find_payee(payees, {"supplier": sup, "reg": r[h["Reg. / VAT no."]].value or ""})
-        e = e if e is not None else payees.setdefault(k, {"supplier": sup, "ibans": []})
-        e["trusted"], e["source"] = True, f"{by} ✅ {today:%d.%m} ({num})"
+        e = payees.setdefault(payee_key({"supplier": sup, "reg": r[h["Reg. / VAT no."]].value or ""}), {"supplier": sup, "ibans": []})
+        e["trusted"], e["source"] = True, f"{by} ✅ {today:%d.%m} ({num})"   # exactly this reg. no. — never a look-alike entry
         return f"{inv_id} ✅ expected"
     return ""
 
@@ -635,7 +677,9 @@ def hold_cli(a, cfg):
         e = e if e is not None else payees.setdefault(k, {"supplier": a.trust, "ibans": []})
         e["trusted"], e["source"] = True, f"--trust {today:%d.%m}"
         save_payees(path, payees)
-        print(f"Trusted: {e['supplier']} (in {path}). Its next documents go straight to accounting.")
+        print(f"Trusted: {e['supplier']} (in {path}). Its next documents go straight to accounting."
+              + ("" if re.search(r"\d", a.trust) else "\n  By name only: its documents are trusted when they carry an account you"
+                 " already paid to. Better: --trust <reg. no.> (a similar name is never trust)."))
         return 0
     import openpyxl
     sys.path.insert(0, HERE)

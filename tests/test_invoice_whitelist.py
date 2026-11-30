@@ -81,7 +81,7 @@ def test_card_payment_is_never_held(tmp_path):
 def test_trusted_by_hand_goes_straight_through(tmp_path):
     a = setup(tmp_path)
     base = ["--config", str(tmp_path / "cfg.yaml"), "--base", str(tmp_path / "floktron_base.xlsx")]
-    assert inv.main(base + ["--trust", "Musterchemie GmbH"]) == 0
+    assert inv.main(base + ["--trust", "DE000000000"]) == 0          # by reg. no. — the only way a name becomes trust
     assert inv.main(a + ["--test", "--apply"]) == 0
     assert not by_no(tmp_path)["2026-0457"]["Status"].startswith("On hold")
     assert by_no(tmp_path)["Д-0042"]["Status"].startswith("On hold")
@@ -105,6 +105,62 @@ def test_statement_counterparties():
     assert inv.find_payee(payees, {"supplier": "Once Only SIA", "reg": ""})[1].get("trusted") is None
     assert inv.find_payee(payees, {"supplier": "Card Shop", "reg": ""})[1] is None        # card purchases are not suppliers
     assert payees["LV40000000009"]["trusted"] is False                                    # a hand-set «do not trust» stays
+
+
+# ---- strict trust (Sergejs, 30.11): only the reg. no. or an account already paid to; a similar name is only a hint
+TRUSTED_IBAN = "LV54TEST0000000000077"
+
+
+def _doc(supplier, reg="", iban="", number="T-1"):
+    return dict(type="invoice", pay_method="bank", pay=None, status="To pay", comment="", supplier=supplier, reg=reg,
+                iban=iban, number=number)
+
+
+def _payees():
+    return {"LV40000000002": {"supplier": "SIA Demo Druka (TEST)", "ibans": [TRUSTED_IBAN], "trusted": True},
+            "NAME:PAIDTWICE": {"supplier": "Paid Twice SIA (TEST)", "ibans": ["LV97TEST0000000000011"], "trusted": True}}
+
+
+def test_same_name_other_reg_no_is_held_with_a_hint():
+    x = _doc("SIA Demo Druka (TEST)", reg="LV49999999999")
+    assert inv.whitelist([x], [], _payees()) == [x]
+    assert x["status"].startswith("On hold") and "looks like «SIA Demo Druka (TEST)»" in x["comment"] and "reg. no. differs" in x["comment"]
+
+
+def test_beginning_of_a_name_is_never_trust():
+    for name in ("Demo SIA (TEST)", "SIA Demo Druka Plus (TEST)"):        # prefix either way, no reg. no., no account
+        x = _doc(name)
+        assert inv.whitelist([x], [], _payees()) == [x], name
+        assert "looks like" in x["comment"]
+
+
+def test_known_account_with_another_reg_no_is_held():
+    x = _doc("SIA Cita Firma (TEST)", reg="LV48888888888", iban=TRUSTED_IBAN)
+    assert inv.whitelist([x], [], _payees()) == [x]
+    assert "the account belongs to «SIA Demo Druka (TEST)»" in x["comment"]
+
+
+def test_trusted_by_reg_no_or_by_an_account_already_paid_to():
+    a, b = _doc("Demo Druka", reg="LV 4000 0000 002"), _doc("Paid Twice", iban="LV97 TEST 0000 0000 0001 1")
+    assert inv.whitelist([a, b], [], _payees()) == []
+
+
+def test_paid_twice_by_name_alone_does_not_release_an_invoice_without_the_account():
+    x = _doc("Paid Twice SIA (TEST)", reg="LV47777777777")
+    assert inv.whitelist([x], [], _payees()) == [x] and "looks like" in x["comment"]
+
+
+def test_manager_yes_trusts_exactly_that_reg_no_not_a_look_alike(tmp_path):
+    payees = _payees()
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Invoices"
+    ws.append(["ID", "Supplier", "Reg. / VAT no.", "Document no.", "Total", "Due", "Status", "Tasks"])
+    ws.append(["TINV-0001", "SIA Demo Druka Plus (TEST)", "LV46666666666", "T-9", 10.0, None, "On hold · new supplier — expected?", ""])
+    import datetime as dt
+    assert inv.answer_hold(wb, "TINV-0001", True, payees, dt.date(2026, 11, 30)) == "TINV-0001 ✅ expected"
+    assert payees["LV46666666666"]["trusted"] is True
+    assert set(payees) == {"LV40000000002", "NAME:PAIDTWICE", "LV46666666666"}         # the look-alike entry is untouched
 
 
 def test_accountant_page_shows_only_let_through_invoices(tmp_path):

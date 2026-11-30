@@ -49,15 +49,21 @@ invoice goes anywhere.
 
 | Who | Becomes trusted when | Their invoice |
 |---|---|---|
-| A supplier you paid **by bank transfer 2+ times** (read from your statements; card purchases do not count) | at the next run of `invoices.py` | goes to accounting as before |
+| A supplier you paid **by bank transfer 2+ times** (read from your statements; card purchases do not count) | at the next run of `invoices.py` — for documents that carry **one of the accounts you paid to** | goes to accounting as before |
 | A supplier whose invoice is found **paid** in the statement | at once | goes to accounting as before |
-| A supplier the manager confirmed (✅ «expected», or `--trust "<reg. no. or name>"`) | at once | goes to accounting as before |
+| A supplier the manager confirmed (✅ «expected», or `--trust <reg. no.>`) | at once — for documents with **that reg. no.** | goes to accounting as before |
 | Anyone else | — | **On hold · new supplier — expected?** No task to pay, not in «Pass N documents to accounting», not on the accountant's page. On the dashboard / desk: 🆕 with ✅ expected / ⛔ not ordered; also `python3 scripts/invoices.py --expected <ID>` / `--not-ordered <ID>` |
 | A document paid by the **company card** (services, payment-gateway receipts) | — | never held: the money is already gone, the accountant needs it |
 
 ✅ expected → «To pay by …», a task to pay for the finance ray, the supplier is trusted from now on. ⛔ not ordered →
 «Closed · not ordered». A supplier set to `"trusted": false` by hand stays on hold every time. The white list never
 replaces the bank-account check above: a trusted supplier with a new account still gets the stop sign.
+**Strict matching.** A document is trusted only by its **registration number** or by an **account you already paid to
+or confirmed** — never by its name. A document whose name looks like a trusted supplier (the same name with another
+reg. no., the beginning of a name, the same first word) stays on hold with the comment «⚠ looks like «…» on the white
+list, but the reg. no. differs — check before you answer». An account known for one supplier on a document with another
+reg. no. stays on hold too («the account belongs to «…» (another reg. no.)»). `--trust "<name>"` without a number trusts
+only documents that carry an account you already paid to; use `--trust <reg. no.>`.
 Switch the white list off: `invoices: {whitelist: false}`.
 
 **The accountant's page (0.58).** A person with `accountant: true` in `channels.people` gets a card «🧾 Supplier
