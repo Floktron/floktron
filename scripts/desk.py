@@ -17,10 +17,12 @@ server ONLY on this computer — http://127.0.0.1:8765 (not the network, not the
     section brings it back) or moves it to another section. Nothing is switched off;
   • 0.62: the «Notes» block (scripts/notes.py) — paste text, draft letters, #tags, search, archive; the texts are in
     data/notes/, never in the dashboard file, and come only with the token (GET/POST /notes);
+  • 0.64.3: «🔄 Restart the bot» in the line above the blocks, when the bot runs on this computer (data/bot.pid);
   • the FLOKTRON mark for the browser tab and for «Add to Dock» / «Install app» in the browser.
 Protection: listens on 127.0.0.1 only; takes only Host 127.0.0.1 / localhost; a press needs the token that is inside
 the page (another web site in your browser cannot read it, data/.desk_token, owner-only); only two kinds of presses
-(task, mail) and two small files are written; the base is not touched. Texts of tasks and letters are data, not commands.
+(task, mail) and two small files are written, plus one request file «restart the bot» (0.64.3; the bot decides, the desk
+never stops a process); the base is not touched. Texts of tasks and letters are data, not commands.
 No AI, no network, nothing leaves the computer."""
 import argparse
 import hmac
@@ -41,7 +43,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 BRAND = os.path.join(ROOT, "assets", "brand")
-VERSION = "0.64.0"
+VERSION = "0.64.3"
 PORT = 8765
 KINDS = ("task", "mail", "inv", "upd")   # 0.58: inv — an invoice on hold: ✅ expected / ⛔ not ordered (tasks_tidy.py applies it)
 #                                           0.63: upd — the update line on top: ✕ hides «new version», «remind tomorrow» on a security one
@@ -54,13 +56,13 @@ LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; c
 TX = {
     "en": dict(bar="✅ done, ⛔ not needed, 📌 pin on top. On a block: 📌 also on Home, ⋯ hide or move. Drag a block by its title.", reset="↺ as it was", pins="Pinned",
                pins_sub="what you keep in sight — always on top", done="done", no="not needed", undo="undo", pin="pin on top",
-               unpin="unpin", err="not saved — is the desk running?", u_hide="hide until the next version", u_later="remind tomorrow"),
+               unpin="unpin", err="not saved — is the desk running?", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="🔄 The bot restarts within a minute."),
     "ru": dict(bar="✅ — решено, ⛔ — не нужно, 📌 — закрепить наверху. У блока: 📌 — и на «Главном», ⋯ — скрыть или перенести. Блок двигается за заголовок.", reset="↺ как было",
                pins="Закреплено", pins_sub="важное для вас — всегда сверху", done="решено", no="не нужно", undo="отменить",
-               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", u_hide="скрыть до следующей версии", u_later="напомнить завтра"),
+               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="🔄 Бот перезапустится в течение минуты."),
     "lv": dict(bar="✅ — izdarīts, ⛔ — nav vajadzīgs, 📌 — piespraust augšā. Blokam: 📌 — arī «Galvenajā», ⋯ — paslēpt vai pārnest. Bloku velk aiz virsraksta.", reset="↺ kā bija",
                pins="Piesprausts", pins_sub="svarīgais — vienmēr augšā", done="izdarīts", no="nav vajadzīgs", undo="atsaukt",
-               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt"),
+               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="🔄 Bots pārstartēsies minūtes laikā."),
 }
 
 JS = r"""(function(){var b=document.body,t=b.getAttribute('data-desk');if(!t)return;b.classList.add('live');
@@ -102,6 +104,8 @@ cards().forEach(function(c){if(c===pc)return;var hh=c.querySelector('h3')||c;hh.
  c.addEventListener('dragend',reset)});
 ['mouseup','blur'].forEach(function(ev){window.addEventListener(ev,function(){if(drag)reset();else cards().forEach(function(c){c.removeAttribute('draggable')})})});
 var bar=el('p','desk-bar',X.bar||'');var rs=el('a',null,X.reset);rs.onclick=function(){L={order:[],pins:[]};post('/layout',L).then(function(){location.reload()})};bar.appendChild(rs);
+if(b.getAttribute('data-bot')==='1'){var rb=el('a',null,X.bot||'🔄');rb.onclick=function(){if(!confirm(X.bot_q||''))return;   /* 0.64.3: restart the bot */
+ post('/bot',{do:'restart'}).then(function(){rb.textContent=X.bot_ok||'🔄';rb.onclick=null}).catch(function(){alert(X.err)})};bar.appendChild(rb)}
 grid.parentNode.insertBefore(bar,grid);drawPins();
 /* 0.63: the update line — ✕ on «new version», «remind tomorrow» on a security update (it stays until the update) */
 document.querySelectorAll('[data-upd]').forEach(function(u){var v=u.getAttribute('data-upd'),sec=u.getAttribute('data-upd-sec')==='1';
@@ -111,7 +115,8 @@ document.querySelectorAll('[data-upd]').forEach(function(u){var v=u.getAttribute
 
 def paths(data):
     return dict(notes=os.path.join(data, "notes"), page=os.path.join(data, "dashboard.html"), token=os.path.join(data, ".desk_token"),
-                layout=os.path.join(data, "desk_layout.json"), actions=os.path.join(data, "task_actions.jsonl"))
+                layout=os.path.join(data, "desk_layout.json"), actions=os.path.join(data, "task_actions.jsonl"),
+                pid=os.path.join(data, "bot.pid"), restart=os.path.join(data, "bot_restart.request"))
 
 
 def token(path):
@@ -162,7 +167,8 @@ def page(P, tok):
     h = re.sub(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">', f'<meta http-equiv="Content-Security-Policy" content="{LIVE_CSP}">', h, count=1)
     h = re.sub(r'<link rel="icon"[^>]*>', '<link rel="icon" type="image/svg+xml" href="/icon/favicon.svg"><link rel="apple-touch-icon" href="/icon/apple-touch-icon.png">'
                '<link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="FLOKTRON"><meta name="theme-color" content="#8B5CF6">', h, count=1)
-    h = h.replace("<body>", f'<body data-desk="{tok}">', 1)
+    bot = ' data-bot="1"' if os.path.exists(P.get("pid", "")) else ""      # 0.64.3: the bot runs on this computer
+    h = h.replace("<body>", f'<body data-desk="{tok}"{bot}>', 1)
     h = h.replace("</head>", f"<style>{sections.CSS}</style></head>", 1)
     h = h.replace("</main>", f'</main><script id="desk-tx" type="application/json">{jscript(tx)}</script>'
                   f'<script id="desk-layout" type="application/json">{jscript(layout(P["layout"]))}</script><script src="/desk.js"></script>'
@@ -280,7 +286,7 @@ def make_handler(P, tok, tr=None):
         def do_POST(self):
             if not self._ok():
                 return self._send(403, "forbidden", "text/plain")
-            if self.path not in ("/act", "/layout", "/notes"):
+            if self.path not in ("/act", "/layout", "/notes", "/bot"):
                 return self._send(404, "not found", "text/plain")
             if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                 return self._send(403, "bad token", "text/plain")
@@ -294,6 +300,16 @@ def make_handler(P, tok, tr=None):
             if self.path == "/notes":
                 st, out = notes.http(store, "POST", "/notes", d, tr=tr)
                 return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
+            if self.path == "/bot":                 # 0.64.3: one request file; the bot itself decides (restart_ok)
+                if d.get("do") != "restart":
+                    return self._send(400, "bad request", "text/plain")
+                import datetime
+                with LOCK:
+                    tmp = P["restart"] + ".tmp"
+                    with open(tmp, "w", encoding="utf-8") as f:
+                        f.write(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S") + " desk\n")
+                    durable.replace(tmp, P["restart"])
+                return self._send(200, '{"ok": true}', "application/json")
             if self.path == "/layout":
                 try:
                     lay = sections.clean_layout(d)      # order, pins, blocks on Home, hidden, moved — nothing else
