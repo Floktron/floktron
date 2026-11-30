@@ -4,6 +4,21 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.63.0 — 30.11.2026 · a security update does not get lost: the manager sees it until the update
+- **Security updates stand out** — `scripts/update_check.py`, [docs/UPDATES.md](docs/UPDATES.md). A release that closes
+  a security hole carries one line in its notes: `Security: critical|important — what, who, what to do; affects X–Y`.
+  Whether THIS copy is affected is worked out on this computer from the same once-a-day list of releases — nothing
+  more is sent, nothing is updated by itself.
+- **On the dashboard and the desk**: one line on top. A new version — grey, ✕ hides it until the next one. A security
+  update that concerns your version — amber (important) or red (critical), with «tell your AI assistant: update
+  FLOKTRON»; on the desk only «remind tomorrow» — it goes away after the update. After an update — one green line.
+  The same item is in «Needs attention» and, as a count, on the manager's own page. Only the manager sees it.
+- **Reminders until the update**: mail and bot every 3 days (important) or every day (critical); `/later` in the bot
+  pauses them for 7 days. `/version` also says when your version is affected.
+- **A check that does not work is shown**: no successful check for 7 days → a line in 🩺 System. Switched off by
+  `updates.check: false` → a grey line, not counted as a fault.
+- Tests: `tests/test_update_security.py` (12), fictional releases and companies only.
+
 ## 0.62.1 — 30.11.2026 · translate any note, also text typed in transliteration
 - **🌐 Translate on every note**, not only on letter drafts: text typed in transliteration («Privet, zavtra vstrecha…»)
   becomes Cyrillic with «→ Russian», or Latvian with «→ Latvian»; the answer is saved as a new note next to the original.

@@ -1,0 +1,9 @@
+[
+ {"tag_name": "v0.71.1", "name": "FLOKTRON 0.71.1 — TEST · FICTIONAL security fix", "draft": false, "prerelease": false,
+  "body": "## 0.71.1 — TEST · FICTIONAL (2026-12-20)\n\nSecurity: critical — the person page of Demo SIA could show a task to a person it was not for; update now; affects 0.70.0–0.71.0\n\n- Fixed: a task is shown only to its own person.\n- New test for it."},
+ {"tag_name": "v0.71.0", "name": "FLOKTRON 0.71.0 — TEST · FICTIONAL notes", "draft": false, "prerelease": false,
+  "body": "## 0.71.0\n- Notes for Demo SIA."},
+ {"tag_name": "v0.70.2", "name": "FLOKTRON 0.70.2 — TEST · FICTIONAL", "draft": false, "prerelease": false,
+  "body": "## 0.70.2\n\n**Security: important** — a letter preview kept a link; affects 0.68.0–0.70.1\n\n- Fixed: links in previews."},
+ {"tag_name": "v0.70.1", "name": "FLOKTRON 0.70.1", "draft": false, "prerelease": false, "body": "- older"}
+]

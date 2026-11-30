@@ -36,7 +36,7 @@ OKANS = {"Accepted", "Report", "Done"}
 BADANS = {"Question", "Cannot", "No answer"}
 
 T = {
-    "en": dict(b_unread="waiting to be read — ask your AI assistant: «read the invoices from mail» (prompts/50_invoices.md)", b_unread_n="waiting to be read", b_hold="new supplier — was this invoice expected? ✅ expected · ⛔ not ordered", b_hold_att="New supplier — invoice expected?", bills="Invoices → accounting", b_docs="documents", b_sum="EUR in invoices", b_paid="payment found in statement", b_topay="EUR to pay / check", none_bills="All invoices paid and checked", no_bills="No invoices yet — scripts/invoices.py adds them", title="control panel", upd="updated", all_ok="Everything works", notes="Works, with notes",
+    "en": dict(b_unread="waiting to be read — ask your AI assistant: «read the invoices from mail» (prompts/50_invoices.md)", b_unread_n="waiting to be read", b_hold="new supplier — was this invoice expected? ✅ expected · ⛔ not ordered", b_hold_att="New supplier — invoice expected?", bills="Invoices → accounting", b_docs="documents", b_sum="EUR in invoices", b_paid="payment found in statement", b_topay="EUR to pay / check", none_bills="All invoices paid and checked", no_bills="No invoices yet — scripts/invoices.py adds them", title="control panel", u_new="FLOKTRON {new} is out — you have {cur}", u_what="what is new", u_sec="Security update ({lvl}) in {fix}. Your version {cur} is affected: {text}", u_how="To update, tell your AI assistant: «update FLOKTRON».", u_lvl_important="important", u_lvl_critical="critical", u_done="Updated to FLOKTRON {cur}", u_name="Update check", u_stale="has not worked for {d} days", u_off="switched off", u_fix="see the releases: github.com/floktron/floktron/releases", upd="updated", all_ok="Everything works", notes="Works, with notes",
                check="Something to check", sub="{ok} of {n} systems fine · {a} item(s) need you", calm="Nothing needs your attention",
                att="Needs your attention", next="Coming up", rays="Rays — who confirmed today's tasks", tasks="Open tasks",
                answers="People's answers, 14 days", ok_l="confirmed / report", bad_l="question / no answer",
@@ -49,7 +49,7 @@ T = {
                test="test", foot="the page refreshes itself · your data stays on your computer", days="in {d} d.",
                today="today", tomorrow="tomorrow", late="overdue", due="due", waiting="waiting", nolet="no message yet",
                hidden="+ test tasks hidden: {n}", jobs=("Replies", "Morning message", "News slice", "Supply chain", "Content plan", "Backup"), fixbackup="backup password set? see docs/MOVE.md", open="open", fixlog="see data/run.log", fixbot="is the bot running?", fixmail="is the mail server reachable? see data/run.log", tasks_act="Tasks", inbox="Mail waits for you", i_need="wait for you", i_star="starred, no answer", i_week="messages in 7 days", i_all="in the register", none_inbox="Everything answered 👍", no_inbox="No mail register yet — scripts/mail_watch.py keeps it (docs/MAIL_WATCH.md)", i_rem="reminded", i_att="Mail waits", prosp="New customers: why now", none_prosp="No new prospects", no_prosp="Not switched on: scripts/prospects.py (docs/PROSPECTS.md)", p_new="new", p_top="priority 1"),
-    "ru": dict(b_unread="ждёт чтения — попросите ИИ-помощника: «прочитай счета из почты» (prompts/50_invoices.md)", b_unread_n="ждут чтения", b_hold="новый поставщик — ждали этот счёт? ✅ ждали · ⛔ не заказывали", b_hold_att="Новый поставщик — счёт ждали?", bills="Счета → бухгалтерия", b_docs="документов", b_sum="EUR по счетам", b_paid="оплата найдена в выписке", b_topay="EUR к оплате / проверить", none_bills="Все счета оплачены и сверены", no_bills="Счетов пока нет — их добавляет scripts/invoices.py", title="пульт управления", upd="обновлено", all_ok="Всё работает", notes="Работает, есть заметки",
+    "ru": dict(b_unread="ждёт чтения — попросите ИИ-помощника: «прочитай счета из почты» (prompts/50_invoices.md)", b_unread_n="ждут чтения", b_hold="новый поставщик — ждали этот счёт? ✅ ждали · ⛔ не заказывали", b_hold_att="Новый поставщик — счёт ждали?", bills="Счета → бухгалтерия", b_docs="документов", b_sum="EUR по счетам", b_paid="оплата найдена в выписке", b_topay="EUR к оплате / проверить", none_bills="Все счета оплачены и сверены", no_bills="Счетов пока нет — их добавляет scripts/invoices.py", title="пульт управления", u_new="Вышла FLOKTRON {new} — у вас {cur}", u_what="что нового", u_sec="Обновление безопасности ({lvl}) в версии {fix}. Ваша версия {cur} затронута: {text}", u_how="Чтобы обновить, скажите ИИ-помощнику: «обнови FLOKTRON».", u_lvl_important="важное", u_lvl_critical="критическое", u_done="Обновлено до FLOKTRON {cur}", u_name="Проверка обновлений", u_stale="не работает {d} дн.", u_off="выключена", u_fix="смотрите релизы: github.com/floktron/floktron/releases", upd="обновлено", all_ok="Всё работает", notes="Работает, есть заметки",
                check="Есть что проверить", sub="{ok} из {n} систем в порядке · {a} пункт(ов) требуют внимания",
                calm="Ничего не требует вашего внимания", att="Требует внимания", next="Ближайшее",
                rays="Лучи — кто подтвердил задачи", tasks="Открытые задачи", answers="Ответы людей за 14 дней",
@@ -63,7 +63,7 @@ T = {
                test="тест", foot="страница обновляется сама · данные только на вашем компьютере", days="через {d} дн.",
                today="сегодня", tomorrow="завтра", late="просрочено", due="срок", waiting="ждём ответ", nolet="писем нет",
                hidden="+ тестовых задач скрыто: {n}", jobs=("Сбор ответов", "Утренние письма", "Срез новостей", "Цепочка поставок", "Контент-план", "Резервная копия"), fixbackup="пароль бэкапа задан? см. docs/MOVE.md", open="открыто", fixlog="см. data/run.log", fixbot="бот запущен?", fixmail="почтовый сервер доступен? см. data/run.log", tasks_act="Задачи", inbox="Почта ждёт ответа", i_need="ждут вас", i_star="со ⭐ без ответа", i_week="писем за 7 дней", i_all="всего в реестре", none_inbox="Всё отвечено 👍", no_inbox="Реестра почты пока нет — его ведёт scripts/mail_watch.py (docs/MAIL_WATCH.md)", i_rem="напомнено", i_att="Письмо ждёт", prosp="Новые клиенты: почему сейчас", none_prosp="Новых кандидатов нет", no_prosp="Не включено: scripts/prospects.py (docs/PROSPECTS.md)", p_new="новых", p_top="приоритет 1"),
-    "lv": dict(b_unread="gaida nolasīšanu — palūdziet AI palīgam: «nolasi rēķinus no pasta» (prompts/50_invoices.md)", b_unread_n="gaida nolasīšanu", b_hold="jauns piegādātājs — vai šo rēķinu gaidījāt? ✅ gaidījām · ⛔ nepasūtījām", b_hold_att="Jauns piegādātājs — rēķinu gaidījāt?", bills="Rēķini → grāmatvedība", b_docs="dokumenti", b_sum="EUR rēķinos", b_paid="maksājums atrasts izrakstā", b_topay="EUR jāmaksā / jāpārbauda", none_bills="Visi rēķini apmaksāti un pārbaudīti", no_bills="Rēķinu vēl nav — tos pievieno scripts/invoices.py", title="vadības panelis", upd="atjaunots", all_ok="Viss strādā", notes="Strādā, ir piezīmes",
+    "lv": dict(b_unread="gaida nolasīšanu — palūdziet AI palīgam: «nolasi rēķinus no pasta» (prompts/50_invoices.md)", b_unread_n="gaida nolasīšanu", b_hold="jauns piegādātājs — vai šo rēķinu gaidījāt? ✅ gaidījām · ⛔ nepasūtījām", b_hold_att="Jauns piegādātājs — rēķinu gaidījāt?", bills="Rēķini → grāmatvedība", b_docs="dokumenti", b_sum="EUR rēķinos", b_paid="maksājums atrasts izrakstā", b_topay="EUR jāmaksā / jāpārbauda", none_bills="Visi rēķini apmaksāti un pārbaudīti", no_bills="Rēķinu vēl nav — tos pievieno scripts/invoices.py", title="vadības panelis", u_new="Iznākusi FLOKTRON {new} — jums ir {cur}", u_what="kas jauns", u_sec="Drošības atjauninājums ({lvl}) versijā {fix}. Jūsu versija {cur} ir skarta: {text}", u_how="Lai atjauninātu, sakiet MI palīgam: «atjaunini FLOKTRON».", u_lvl_important="svarīgs", u_lvl_critical="kritisks", u_done="Atjaunināts uz FLOKTRON {cur}", u_name="Atjauninājumu pārbaude", u_stale="nestrādā {d} dienas", u_off="izslēgta", u_fix="skatiet laidienus: github.com/floktron/floktron/releases", upd="atjaunots", all_ok="Viss strādā", notes="Strādā, ir piezīmes",
                check="Ir ko pārbaudīt", sub="{ok} no {n} sistēmām kārtībā · {a} punkti prasa uzmanību",
                calm="Nekas neprasa jūsu uzmanību", att="Prasa uzmanību", next="Tuvākais", rays="Virzieni — kas apstiprināja",
                tasks="Atvērtie uzdevumi", answers="Atbildes 14 dienās", ok_l="apstiprināja / atskaite", bad_l="jautājums / nav atbildes",
@@ -155,6 +155,64 @@ def pressed(cfg, data):
     return {k for k, v in last.items() if v in ("y", "n")}
 
 
+def update_info(cfg, data, today, L, pulse, cur=None):
+    """0.63: what the manager should know about FLOKTRON versions — worked out here from data/update_state.json
+    (scripts/update_check.py, once a day); nothing is fetched by the dashboard.
+    → {kind: critical|important|new|done, version, text} or None. The check itself goes to the 🩺 list."""
+    import update_check as uc
+    up = cfg.get("updates") or {}
+    if up.get("check", True) is False:
+        pulse.append(dict(name=L["u_name"], st="idle", note=L["u_off"], fix=""))
+        return None
+    try:
+        with open(os.path.join(data, "update_state.json"), encoding="utf-8") as f:
+            st = json.load(f)
+    except (OSError, ValueError):
+        return None
+    cur = cur or uc.local_version() or st.get("current") or ""
+    try:
+        days = (today - datetime.date.fromisoformat(str(st.get("checked")))).days
+    except ValueError:
+        days = None
+    if days is not None and days >= 7:
+        pulse.append(dict(name=L["u_name"], st="warn", note=L["u_stale"].format(d=days), fix=L["u_fix"]))
+    hidden = update_presses(cfg, data, today)
+    sec = st.get("security") or None
+    if sec and sec.get("level") in uc.LEVELS and uc.affected(sec, cur, sec.get("version")):
+        if hidden.get(sec["version"]) == "today":
+            return None
+        return dict(kind=sec["level"], version=sec["version"], text=L["u_sec"].format(
+            lvl=L["u_lvl_" + sec["level"]], fix=sec["version"], cur=cur, text=sec.get("text") or ""))
+    latest, was = str(st.get("latest") or ""), str(st.get("current") or "")
+    if uc.vtuple(cur) and uc.vtuple(was) and uc.vtuple(cur) > uc.vtuple(was):
+        return dict(kind="done", version=cur, text=L["u_done"].format(cur=cur))
+    if uc.vtuple(latest) and uc.vtuple(cur) and uc.vtuple(latest) > uc.vtuple(cur) and latest not in hidden:
+        return dict(kind="new", version=latest, text=L["u_new"].format(new=latest, cur=cur))
+    return None
+
+
+def update_presses(cfg, data, today):
+    """The desk's «✕» / «remind tomorrow» on the update line (kind «upd», key = the version) → {version: always|today}."""
+    name = (cfg.get("telegram") or {}).get("actions_file") or "task_actions.jsonl"
+    out = {}
+    try:
+        with open(os.path.join(data, name), encoding="utf-8") as f:
+            for line in f:
+                try:
+                    a = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(a, dict) and a.get("kind") == "upd" and a.get("ans") in ("n", "u"):
+                    k = str(a.get("key"))
+                    if a["ans"] == "u":
+                        out.pop(k, None)
+                    else:
+                        out[k] = "today" if str(a.get("ts", ""))[:10] == today.isoformat() else "before"
+    except OSError:
+        pass
+    return {k: ("today" if v == "today" else "always") for k, v in out.items()}
+
+
 def mail_key(mid):
     import task_notice
     return task_notice.key_of(mid)
@@ -237,8 +295,12 @@ def collect(cfg, data=DATA, now=None):
         ok = d_of(g(r, "Run")) == today and not g(r, "Failed")
         D["pulse"].append(dict(name="Telegram", st="ok" if ok else "warn", note=str(g(r, "Run"))[5:16],
                                fix="" if ok else L["fixbot"]))
+    D["update"] = update_info(cfg, data, today, L, D["pulse"])
+    if D["update"] and D["update"]["kind"] in ("important", "critical"):
+        D["attention"].insert(0, dict(cat="systems", lvl="bad" if D["update"]["kind"] == "critical" else "warn",
+                                      text=D["update"]["text"], act=L["u_how"]))
     for p in D["pulse"]:
-        if p["st"] != "ok":
+        if p["st"] not in ("ok", "idle"):       # idle: switched off by the person (0.63: the update check) — not a fault
             D["attention"].append(dict(cat="systems", lvl=p["st"], text=f"{p['name']}: {p['note']}", act=p["fix"]))
 
     # rays and tasks
@@ -489,7 +551,7 @@ def collect(cfg, data=DATA, now=None):
     if (cfg.get("meetings") or {}).get("enabled") or os.path.exists(meeting_links.out_path(data)):
         D["meetings"] = meeting_links.collect(cfg, data, now, D.get("lang", "en"))
         D["meetings"]["on"] = bool((cfg.get("meetings") or {}).get("enabled"))
-    D["score"] = dict(ok=sum(1 for p in D["pulse"] if p["st"] == "ok"), n=len(D["pulse"]))
+    D["score"] = dict(ok=sum(1 for p in D["pulse"] if p["st"] == "ok"), n=sum(1 for p in D["pulse"] if p["st"] != "idle"))
     D["attention"].sort(key=lambda a: {"bad": 0, "warn": 1}.get(a["lvl"], 2))
     if D["meetings"]:                     # a meeting within the hour and a trick link — always on top
         D["attention"][:0] = [dict(a, cat="meetings") for a in D["meetings"]["attention"]]
@@ -558,6 +620,10 @@ table.ct .num{text-align:right;white-space:nowrap}table.ct a{color:var(--main)}
 .desk-bar{display:none;font-size:12.5px;color:var(--mut);margin:0 0 10px}body.live .desk-bar{display:block}.desk-bar a{color:var(--acc);cursor:pointer;margin-left:6px}
 body.live .card>h3{cursor:grab}body.live .grid{grid-auto-flow:row dense}.card.dragging{opacity:.4}.card.over{outline:2px dashed var(--acc);outline-offset:2px}
 [data-c="pins"]{border:2px solid var(--okc)}
+.updbar{margin:0 0 12px;padding:8px 12px;border-radius:10px;font-size:14px;line-height:1.4;background:#e2e8f0;color:#1A365D}
+.updbar a{color:inherit;margin-left:6px}.updbar .u-how{display:inline-block;margin-left:4px}
+.updbar.u-important{background:#b7791f;color:#fff}.updbar.u-critical{background:#c53030;color:#fff}.updbar.u-done{background:#e6f4dc;color:#2f6b19}
+.updbar button{margin-left:8px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:6px;padding:1px 8px;cursor:pointer}
 @media (max-width:520px){.kpis{grid-template-columns:1fr 1fr}.rays{grid-template-columns:1fr 1fr;gap:8px}.list li{flex-wrap:wrap}.act{flex-basis:100%;padding-left:19px}}
 """
 
@@ -590,6 +656,29 @@ def meet_link(url):
 
 def link(url, text):
     return f'<a href="{esc(url)}" rel="noopener noreferrer">{esc(text)}</a>' if str(url).startswith("https://") else esc(text)
+
+
+def update_bar(D, L):
+    """0.63: one line on top — grey «a new version is out» (✕ hides it until the next one), amber/red «security update,
+    your version is affected» (only «remind tomorrow» on the desk; it goes away after the update), green «updated»."""
+    u = D.get("update")
+    if not u:
+        return ""
+    k = u["kind"]
+    icon = {"critical": "🔐", "important": "🔐", "new": "🆕", "done": "✅"}[k]
+    more = ""
+    if k in ("critical", "important"):
+        more = f' <span class="u-how">{esc(L["u_how"])}</span>'
+    if k in ("critical", "important", "new"):
+        more += f' <a href="{esc(update_check_page())}" target="_blank" rel="noopener noreferrer">{esc(L["u_what"])}</a>'
+    sec = ' data-upd-sec="1"' if k in ("critical", "important") else ""
+    attr = f' data-upd="{esc(u["version"])}"{sec}' if k != "done" else ""
+    return f'<div class="updbar u-{k}"{attr} role="status">{icon} <b>{esc(u["text"])}</b>{more}</div>'
+
+
+def update_check_page():
+    import update_check
+    return update_check.RELEASES_PAGE
 
 
 def render(D, colors=None):
@@ -780,7 +869,7 @@ def render(D, colors=None):
 <meta http-equiv="refresh" content="900"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; media-src 'self' file:; img-src 'self' data: file:">
 <link rel="icon" href="{FAVICON}"><title>FLOKTRON · {esc(D['org'])}</title><style>{css}</style></head><body>
 <header><div class="top"><div class="logo">{MARK}</div><div><h1>FLOKTRON · {L['title']}</h1><small>{esc(D['org'])}</small></div><div class="upd">{L['upd']}<br><b>{esc(D['updated'])}</b></div></div></header>
-<main><section class="hero">{ring}<div><h2>{head}</h2><p>{sub}</p><div class="chips">{chips}</div>{audio}</div></section><div class="grid">
+<main>{update_bar(D, L)}<section class="hero">{ring}<div><h2>{head}</h2><p>{sub}</p><div class="chips">{chips}</div>{audio}</div></section><div class="grid">
 <div data-c="att" class="card w8"><h3>⚡ {L['att']}</h3>{lst([li(a['lvl'], esc(a['text']), meet_link(a['link']) if a.get('link') else '', f'<span class=act>{esc(a["act"])}</span>' if a['act'] else '') for a in att[:8]], L['none_att'])}</div>
 <div data-c="next" class="card w4"><h3>📅 {L['next']}</h3>{nxt}</div>
 {f'<div data-c="meetings" class="card w12" id="meetings"><h3>🎥 {meeting_links.texts(D["lang"])["title"]}</h3>{meets_html}</div>' if meets_html else ''}

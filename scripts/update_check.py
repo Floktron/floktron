@@ -8,6 +8,13 @@ by e-mail (mail.manager_address) and, if the Telegram bot is on, in the bot (dat
 Only release news: what was fixed and added. No advertising, no support links. To update, tell your AI
 assistant "update FLOKTRON" (prompts/58_update.md — backup first, your settings and data stay).
 
+0.63: a release that closes a security hole carries one line in its notes:
+    Security: important — <what, who is affected, what to do>; affects 0.38.0–0.62.0
+(levels: critical / important). Whether THIS copy is affected is worked out here, on this computer — nothing more
+is sent. Affected → a reminder by mail and in the bot every 3 days (important) or every day (critical) until the
+update, and a banner on the manager's dashboard (scripts/dashboard.py). /later in the bot pauses the reminders for
+7 days (data/update_snooze.json). Nothing is ever updated by itself: the person updates.
+
 Switch it off: updates.check: false in config/config.yaml. See docs/UPDATES.md.
 
 Usage:
@@ -41,39 +48,57 @@ T = {
     "en": dict(subject="FLOKTRON {new} is out — you have {cur}", head="A newer FLOKTRON is out",
                intro="This computer runs FLOKTRON {cur}. Newer: {new}. What changed:",
                how='To update, tell your AI assistant: "update FLOKTRON". It makes a backup first; your settings and data stay.',
-               off="Only release news, at most one message per version. Switch off: updates.check: false in config.yaml."),
+               off="Only release news, at most one message per version. Switch off: updates.check: false in config.yaml.",
+               sec_subject="🔐 FLOKTRON {new}: security update — your {cur} is affected", sec_intro="Security update ({lvl}) in {fix}. Your version {cur} is affected: {text}",
+               lvl_important="important", lvl_critical="critical", later="Not now? In the bot: /later — the reminders pause for 7 days. They stop by themselves after the update."),
     "lv": dict(subject="Iznākusi FLOKTRON {new} — jums ir {cur}", head="Iznākusi jaunāka FLOKTRON versija",
                intro="Šajā datorā darbojas FLOKTRON {cur}. Jaunākā: {new}. Kas mainījies:",
                how='Lai atjauninātu, pasakiet savam MI asistentam: "atjaunini FLOKTRON". Vispirms tiek izveidota rezerves kopija; iestatījumi un dati paliek.',
-               off="Tikai ziņas par versijām, ne vairāk kā viena ziņa katrai versijai. Izslēgt: updates.check: false failā config.yaml."),
+               off="Tikai ziņas par versijām, ne vairāk kā viena ziņa katrai versijai. Izslēgt: updates.check: false failā config.yaml.",
+               sec_subject="🔐 FLOKTRON {new}: drošības atjauninājums — jūsu {cur} ir skarta", sec_intro="Drošības atjauninājums ({lvl}) versijā {fix}. Jūsu versija {cur} ir skarta: {text}",
+               lvl_important="svarīgs", lvl_critical="kritisks", later="Ne tagad? Botā: /later — atgādinājumi apstājas uz 7 dienām. Pēc atjaunināšanas tie beidzas paši."),
     "ru": dict(subject="Вышла FLOKTRON {new} — у вас {cur}", head="Вышла новая версия FLOKTRON",
                intro="На этом компьютере FLOKTRON {cur}. Новая: {new}. Что изменилось:",
                how="Чтобы обновить, скажите своему ИИ-ассистенту: «обнови FLOKTRON». Сначала он сделает резервную копию; настройки и данные останутся.",
-               off="Только новости версий, не больше одного сообщения на версию. Выключить: updates.check: false в config.yaml."),
+               off="Только новости версий, не больше одного сообщения на версию. Выключить: updates.check: false в config.yaml.",
+               sec_subject="🔐 FLOKTRON {new}: обновление безопасности — ваша {cur} затронута", sec_intro="Обновление безопасности ({lvl}) в версии {fix}. Ваша версия {cur} затронута: {text}",
+               lvl_important="важное", lvl_critical="критическое", later="Не сейчас? В боте: /later — напоминания замолчат на 7 дней. После обновления они прекратятся сами."),
     "de": dict(subject="FLOKTRON {new} ist da — Sie haben {cur}", head="Eine neuere FLOKTRON-Version ist da",
                intro="Auf diesem Computer läuft FLOKTRON {cur}. Neu: {new}. Was sich geändert hat:",
                how="Zum Aktualisieren sagen Sie Ihrem KI-Assistenten: „FLOKTRON aktualisieren“. Zuerst wird gesichert; Einstellungen und Daten bleiben.",
-               off="Nur Versionsnachrichten, höchstens eine pro Version. Abschalten: updates.check: false in config.yaml."),
+               off="Nur Versionsnachrichten, höchstens eine pro Version. Abschalten: updates.check: false in config.yaml.",
+               sec_subject="🔐 FLOKTRON {new}: Sicherheitsupdate — Ihre {cur} ist betroffen", sec_intro="Sicherheitsupdate ({lvl}) in {fix}. Ihre Version {cur} ist betroffen: {text}",
+               lvl_important="wichtig", lvl_critical="kritisch", later="Nicht jetzt? Im Bot: /later — die Erinnerungen pausieren 7 Tage. Nach dem Update enden sie von selbst."),
     "lt": dict(subject="Išleista FLOKTRON {new} — jūs turite {cur}", head="Išleista naujesnė FLOKTRON versija",
                intro="Šiame kompiuteryje veikia FLOKTRON {cur}. Naujesnė: {new}. Kas pasikeitė:",
                how="Norėdami atnaujinti, pasakykite savo DI asistentui: „atnaujink FLOKTRON“. Pirmiausia daroma atsarginė kopija; nustatymai ir duomenys lieka.",
-               off="Tik žinios apie versijas, ne daugiau kaip viena žinutė vienai versijai. Išjungti: updates.check: false faile config.yaml."),
+               off="Tik žinios apie versijas, ne daugiau kaip viena žinutė vienai versijai. Išjungti: updates.check: false faile config.yaml.",
+               sec_subject="🔐 FLOKTRON {new}: saugumo atnaujinimas — jūsų {cur} paveikta", sec_intro="Saugumo atnaujinimas ({lvl}) versijoje {fix}. Jūsų versija {cur} paveikta: {text}",
+               lvl_important="svarbus", lvl_critical="kritinis", later="Ne dabar? Bote: /later — priminimai sustoja 7 dienoms. Po atnaujinimo jie baigiasi patys."),
     "et": dict(subject="FLOKTRON {new} on väljas — teil on {cur}", head="Uuem FLOKTRON on väljas",
                intro="Selles arvutis töötab FLOKTRON {cur}. Uuem: {new}. Mis muutus:",
                how="Uuendamiseks öelge oma tehisintellekti assistendile: „uuenda FLOKTRON“. Kõigepealt tehakse varukoopia; seaded ja andmed jäävad.",
-               off="Ainult versiooniuudised, kõige rohkem üks sõnum versiooni kohta. Väljalülitamine: updates.check: false failis config.yaml."),
+               off="Ainult versiooniuudised, kõige rohkem üks sõnum versiooni kohta. Väljalülitamine: updates.check: false failis config.yaml.",
+               sec_subject="🔐 FLOKTRON {new}: turvauuendus — teie {cur} on mõjutatud", sec_intro="Turvauuendus ({lvl}) versioonis {fix}. Teie versioon {cur} on mõjutatud: {text}",
+               lvl_important="oluline", lvl_critical="kriitiline", later="Mitte praegu? Botis: /later — meeldetuletused peatuvad 7 päevaks. Pärast uuendamist lõpevad need ise."),
     "es": dict(subject="Ya está FLOKTRON {new} — usted tiene {cur}", head="Hay una versión más nueva de FLOKTRON",
                intro="Este ordenador usa FLOKTRON {cur}. Nueva: {new}. Qué ha cambiado:",
                how="Para actualizar, diga a su asistente de IA: «actualiza FLOKTRON». Primero hace una copia de seguridad; su configuración y sus datos se mantienen.",
-               off="Solo noticias de versiones, como máximo un mensaje por versión. Desactivar: updates.check: false en config.yaml."),
+               off="Solo noticias de versiones, como máximo un mensaje por versión. Desactivar: updates.check: false en config.yaml.",
+               sec_subject="🔐 FLOKTRON {new}: actualización de seguridad — su {cur} está afectada", sec_intro="Actualización de seguridad ({lvl}) en {fix}. Su versión {cur} está afectada: {text}",
+               lvl_important="importante", lvl_critical="crítica", later="¿Ahora no? En el bot: /later — los avisos se pausan 7 días. Tras actualizar terminan solos."),
     "it": dict(subject="È uscito FLOKTRON {new} — Lei ha {cur}", head="È uscita una versione più recente di FLOKTRON",
                intro="Su questo computer gira FLOKTRON {cur}. Nuova: {new}. Cosa è cambiato:",
                how="Per aggiornare, dica al Suo assistente IA: «aggiorna FLOKTRON». Prima viene fatto un backup; impostazioni e dati restano.",
-               off="Solo notizie sulle versioni, al massimo un messaggio per versione. Disattivare: updates.check: false in config.yaml."),
+               off="Solo notizie sulle versioni, al massimo un messaggio per versione. Disattivare: updates.check: false in config.yaml.",
+               sec_subject="🔐 FLOKTRON {new}: aggiornamento di sicurezza — la Sua {cur} è interessata", sec_intro="Aggiornamento di sicurezza ({lvl}) in {fix}. La Sua versione {cur} è interessata: {text}",
+               lvl_important="importante", lvl_critical="critico", later="Non ora? Nel bot: /later — i promemoria si fermano per 7 giorni. Dopo l’aggiornamento finiscono da soli."),
     "fr": dict(subject="FLOKTRON {new} est disponible — vous avez {cur}", head="Une version plus récente de FLOKTRON est disponible",
                intro="Cet ordinateur utilise FLOKTRON {cur}. Nouvelle : {new}. Ce qui a changé :",
                how="Pour mettre à jour, dites à votre assistant IA : « mets à jour FLOKTRON ». Une sauvegarde est faite d'abord ; vos réglages et vos données restent.",
-               off="Uniquement les nouvelles versions, au plus un message par version. Désactiver : updates.check: false dans config.yaml."),
+               off="Uniquement les nouvelles versions, au plus un message par version. Désactiver : updates.check: false dans config.yaml.",
+               sec_subject="🔐 FLOKTRON {new} : mise à jour de sécurité — votre {cur} est concernée", sec_intro="Mise à jour de sécurité ({lvl}) dans {fix}. Votre version {cur} est concernée : {text}",
+               lvl_important="importante", lvl_critical="critique", later="Pas maintenant ? Dans le bot : /later — les rappels s’arrêtent 7 jours. Après la mise à jour ils cessent d’eux-mêmes."),
 }
 
 # points about donations or partners are not release news — they never go into the message
@@ -81,6 +106,14 @@ NOT_NEWS = re.compile(r"support the project|donat|sponsor|funding|stripe|paypal|
 MAX_RELEASES = 5        # in one message: the newest five; the rest — one link
 MAX_POINTS = 3          # per release: the title + up to three points
 MAX_LEN = 220           # characters per point
+
+# 0.63: «Security: important — what, who, what to do; affects 0.38.0–0.62.0» — a plain line of the release notes
+SEC_RX = re.compile(r"^[ \t]*(?:[-*][ \t]+)?\**[ \t]*Security[ \t]*:?[ \t]*\**[ \t]*(critical|important)\b[ \t]*[—–:-]?[ \t]*(.*)$",
+                    re.I | re.M)
+AFF_RX = re.compile(r"[;,.]?\s*affects\s+v?(\d+\.\d+\.\d+)\s*(?:[–—-]|to|\.\.)\s*v?(\d+\.\d+\.\d+)\s*\.?\s*$", re.I)
+LEVELS = {"important": 1, "critical": 2}
+REMIND_DAYS = {"important": 3, "critical": 1}   # how often the bot and the mail remind while this copy is affected
+SNOOZE_DAYS = 7                                 # /later in the bot
 
 
 def vtuple(v):
@@ -150,6 +183,39 @@ def clean(s):
     return s if len(s) <= MAX_LEN else s[:MAX_LEN - 1].rstrip() + "…"
 
 
+def security(rel):
+    """The «Security:» line of a release → {level, text, lo, hi} or None. lo/hi — the affected versions, if given."""
+    m = SEC_RX.search(str(rel.get("body") or ""))
+    if not m:
+        return None
+    text, lo, hi = m.group(2), None, None
+    a = AFF_RX.search(text)
+    if a:
+        lo, hi, text = a.group(1), a.group(2), text[:a.start()]
+    return dict(level=m.group(1).lower(), text=clean(text.strip(" ;,—–-")), lo=lo, hi=hi)
+
+
+def affected(sec, current, fixed_in):
+    """Is this copy affected? Inside «affects lo–hi» if given; without a range — every version older than the fix."""
+    cur = vtuple(current)
+    if not sec or not cur:
+        return False
+    if sec.get("lo") and sec.get("hi") and vtuple(sec["lo"]) and vtuple(sec["hi"]):
+        return vtuple(sec["lo"]) <= cur <= vtuple(sec["hi"]) and (not vtuple(fixed_in) or cur < vtuple(fixed_in))
+    return bool(vtuple(fixed_in)) and cur < vtuple(fixed_in)
+
+
+def sec_status(news, current):
+    """Of the newer releases: the most serious security fix that concerns THIS copy → {level, version, text, lo, hi}."""
+    best = None
+    for n in news:
+        sec = n.get("security")
+        if sec and affected(sec, current, n["version"]):
+            if not best or LEVELS[sec["level"]] > LEVELS[best["level"]]:
+                best = dict(sec, version=n["version"])
+    return best
+
+
 def summarize(rel):
     """{version, title, points[]} from a GitHub release (its body is the CHANGELOG section)."""
     v = (rel.get("tag_name") or "").lstrip("v")
@@ -166,7 +232,7 @@ def summarize(rel):
             cur = None
     points = [clean(" ".join(p)) for p in points]
     points = [p for p in points if p and not NOT_NEWS.search(p)]
-    return dict(version=v, title=title, points=points[:MAX_POINTS])
+    return dict(version=v, title=title, points=points[:MAX_POINTS], security=security(rel))
 
 
 def newer_releases(releases, current):
@@ -181,30 +247,59 @@ def newer_releases(releases, current):
     return [s for _, s in sorted(out, key=lambda x: x[0], reverse=True)]
 
 
-def build(news, current, lang):
+def build(news, current, lang, sec=None):
     L = T.get(lang) or T["en"]
     new = news[0]["version"]
     shown = [n for n in news if not NOT_NEWS.search(n["title"])][:MAX_RELEASES]
-    lines = [L["intro"].format(cur=current, new=new), ""]
+    sec_line = (L["sec_intro"].format(lvl=L["lvl_" + sec["level"]], fix=sec["version"], cur=current, text=sec["text"])
+                if sec else "")
+    lines = ([sec_line, ""] if sec else []) + [L["intro"].format(cur=current, new=new), ""]
     for n in shown:
         lines.append(f"• {n['title']}")
         lines += [f"   – {p}" for p in n["points"]]
     if len(news) > MAX_RELEASES and len(shown) == MAX_RELEASES:
         lines.append(f"• … +{len(news) - len(shown)}: {RELEASES_PAGE}")
-    lines += ["", L["how"], RELEASES_PAGE, "", L["off"]]
+    lines += ["", L["how"], RELEASES_PAGE, ""] + ([L["later"]] if sec else []) + [L["off"]]
     text = "\n".join(lines)
     li = "".join(f"<li><b>{html.escape(n['title'])}</b>"
                  + ("<ul>" + "".join(f"<li>{html.escape(p)}</li>" for p in n["points"]) + "</ul>" if n["points"] else "")
                  + "</li>" for n in shown)
     more = (f'<li>… +{len(news) - len(shown)} — <a href="{RELEASES_PAGE}">{RELEASES_PAGE}</a></li>'
             if len(news) > MAX_RELEASES and len(shown) == MAX_RELEASES else "")
+    sec_html = (f'<p style="background:{"#c53030" if sec["level"] == "critical" else "#b7791f"};color:#fff;padding:8px 10px;'
+                f'border-radius:6px"><b>{html.escape(sec_line)}</b></p>' if sec else "")
     body = f"""<div style="font-family:Arial;max-width:640px;color:#1A365D">
 <div style="background:#1A365D;color:#fff;padding:12px 16px;border-radius:8px 8px 0 0"><b>{html.escape(L['head'])}</b><br>
 <small>{html.escape(current)} → {html.escape(new)}</small></div>
-<div style="background:#f3f3f3;padding:12px 16px"><p>{html.escape(L['intro'].format(cur=current, new=new))}</p><ul>{li}{more}</ul>
+<div style="background:#f3f3f3;padding:12px 16px">{sec_html}<p>{html.escape(L['intro'].format(cur=current, new=new))}</p><ul>{li}{more}</ul>
 <p>{html.escape(L['how'])}<br><a href="{RELEASES_PAGE}">{RELEASES_PAGE}</a></p>
-<p style="color:#717171;font-size:12px">{html.escape(L['off'])}</p></div></div>"""
-    return L["subject"].format(cur=current, new=new), text, body
+<p style="color:#717171;font-size:12px">{html.escape((L['later'] + ' ') if sec else '')}{html.escape(L['off'])}</p></div></div>"""
+    subject = (L["sec_subject"] if sec else L["subject"]).format(cur=current, new=new)
+    return subject, text, body
+
+
+def sec_due(state, sec, data, today):
+    """A security reminder is due every REMIND_DAYS[level] days, unless /later paused it for this version."""
+    sn = load_json(os.path.join(data, "update_snooze.json"), {}) or {}
+    if sn.get("version") == sec["version"] and str(sn.get("until") or "") >= today.isoformat():
+        return False
+    last = state.get("sec_reminded")
+    try:
+        return not last or (today - datetime.date.fromisoformat(last)).days >= REMIND_DAYS[sec["level"]]
+    except ValueError:
+        return True
+
+
+def snooze(data=None, days=SNOOZE_DAYS, today=None):
+    """/later in the bot: pause the security reminders for this version for 7 days. → the version or None."""
+    data = data or os.path.join(ROOT, "data")
+    st = load_json(os.path.join(data, "update_state.json"), {}) or {}
+    sec = st.get("security")
+    if not sec:
+        return None
+    until = (today or datetime.date.today()) + datetime.timedelta(days=days)
+    save_json(os.path.join(data, "update_snooze.json"), dict(version=sec["version"], until=until.isoformat()))
+    return sec["version"], until.isoformat()
 
 
 def load_json(p, default):
@@ -265,21 +360,25 @@ def main(argv=None):
         print(f"update check: GitHub not reachable ({type(e).__name__}) — next try tomorrow.")
         return 0
     news = newer_releases(releases, current)
+    sec = sec_status(news, current)
     if not a.dry:
-        state.update(checked=today, current=current, latest=(news[0]["version"] if news else current))
+        state.update(checked=today, current=current, latest=(news[0]["version"] if news else current),
+                     security=({k: sec[k] for k in ("level", "version", "text", "lo", "hi")} if sec else None))
     if not news:
         print(f"FLOKTRON {current} is the newest version.")
         if not a.dry:
             save_json(state_p, state)
         return 0
     new = news[0]["version"]
-    subject, text, body = build(news, current, lang)
+    subject, text, body = build(news, current, lang, sec)
     print(subject)
     print(text)
     if a.dry:
         return 0
-    if state.get("notified") == new:
-        print(f"the manager already knows about {new}.")
+    send_new = state.get("notified") != new
+    send_sec = bool(sec) and sec_due(state, sec, a.data, datetime.date.today())
+    if not send_new and not send_sec:
+        print(f"the manager already knows about {new}." + (" (security reminder not due yet)" if sec else ""))
         save_json(state_p, state)
         return 0
 
@@ -309,6 +408,8 @@ def main(argv=None):
             print(f"update mail not sent: {e}")
     if delivered:               # nothing reached the manager → try again tomorrow
         state["notified"] = new
+        if sec:
+            state["sec_reminded"] = today
     save_json(state_p, state)
     return 0
 
