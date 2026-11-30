@@ -15,6 +15,8 @@ server ONLY on this computer — http://127.0.0.1:8765 (not the network, not the
   • 0.61: sections as tabs (scripts/sections.py) — Home, Sites and people, Money and clients, Mail and channels,
     Market and news, System, Everything; 📌 on a block shows it on Home too, ⋯ hides it (a line at the bottom of the
     section brings it back) or moves it to another section. Nothing is switched off;
+  • 0.62: the «Notes» block (scripts/notes.py) — paste text, draft letters, #tags, search, archive; the texts are in
+    data/notes/, never in the dashboard file, and come only with the token (GET/POST /notes);
   • the FLOKTRON mark for the browser tab and for «Add to Dock» / «Install app» in the browser.
 Protection: listens on 127.0.0.1 only; takes only Host 127.0.0.1 / localhost; a press needs the token that is inside
 the page (another web site in your browser cannot read it, data/.desk_token, owner-only); only two kinds of presses
@@ -33,12 +35,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 import sections  # noqa: E402  (0.61: tabs over the blocks)
+import notes  # noqa: E402  (0.62: the «Notes» block)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 BRAND = os.path.join(ROOT, "assets", "brand")
-VERSION = "0.61.0"
+VERSION = "0.62.0"
 PORT = 8765
 KINDS = ("task", "mail", "inv")   # 0.58: inv — an invoice on hold: ✅ expected / ⛔ not ordered (tasks_tidy.py applies it)
 KEY_RX = re.compile(r"^[\w\-.]{1,60}$")
@@ -102,7 +105,7 @@ grid.parentNode.insertBefore(bar,grid);drawPins()})();"""
 
 
 def paths(data):
-    return dict(page=os.path.join(data, "dashboard.html"), token=os.path.join(data, ".desk_token"),
+    return dict(notes=os.path.join(data, "notes"), page=os.path.join(data, "dashboard.html"), token=os.path.join(data, ".desk_token"),
                 layout=os.path.join(data, "desk_layout.json"), actions=os.path.join(data, "task_actions.jsonl"))
 
 
@@ -158,7 +161,9 @@ def page(P, tok):
     h = h.replace("</head>", f"<style>{sections.CSS}</style></head>", 1)
     h = h.replace("</main>", f'</main><script id="desk-tx" type="application/json">{jscript(tx)}</script>'
                   f'<script id="desk-layout" type="application/json">{jscript(layout(P["layout"]))}</script><script src="/desk.js"></script>'
-                  f'{sections.page_bits(lang_of(h))}<script src="/sections.js"></script>', 1)
+                  f'{sections.page_bits(lang_of(h))}<script src="/sections.js"></script>'
+                  f'{notes.page_bits(lang_of(h))}<script src="/notes.js"></script>', 1)
+    h = h.replace("</head>", f"<style>{notes.CSS}</style></head>", 1)
     return h
 
 
@@ -191,8 +196,18 @@ MANIFEST = json.dumps({"name": "FLOKTRON", "short_name": "FLOKTRON", "start_url"
                                  {"src": "/icon/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}]})
 
 
-def make_handler(P, tok):
+def make_handler(P, tok, tr=None):
     cache = {}
+    store = notes.Store(P["notes"])
+    last = [None]
+
+    def tidy_due():
+        import datetime
+        today = datetime.date.today()
+        if last[0] != today:
+            last[0] = today
+            return True
+        return False
 
     class H(BaseHTTPRequestHandler):
         server_version = "FLOKTRON-desk"
@@ -226,6 +241,15 @@ def make_handler(P, tok):
                 return self._send(200, h) if h else self._send(404, "no dashboard yet — python3 scripts/run.py dashboard", "text/plain")
             if path == "/desk.js":
                 return self._send(200, JS, "text/javascript; charset=utf-8")
+            if path == "/notes.js":
+                return self._send(200, notes.JS, "text/javascript; charset=utf-8")
+            if path == "/notes":                    # the texts: only with the token, like a press
+                if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
+                    return self._send(403, "bad token", "text/plain")
+                if tidy_due():
+                    store.tidy()
+                st, d = notes.http(store, "GET", self.path, tr=tr)
+                return self._send(st, json.dumps(d, ensure_ascii=False), "application/json; charset=utf-8")
             if path == "/sections.js":
                 return self._send(200, sections.JS, "text/javascript; charset=utf-8")
             if path == "/ping":
@@ -251,16 +275,20 @@ def make_handler(P, tok):
         def do_POST(self):
             if not self._ok():
                 return self._send(403, "forbidden", "text/plain")
-            if self.path not in ("/act", "/layout"):
+            if self.path not in ("/act", "/layout", "/notes"):
                 return self._send(404, "not found", "text/plain")
             if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                 return self._send(403, "bad token", "text/plain")
             try:
-                d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 20000)).decode("utf-8"))
+                n = min(int(self.headers.get("Content-Length") or 0), 220000 if self.path == "/notes" else 20000)
+                d = json.loads(self.rfile.read(n).decode("utf-8"))
                 if not isinstance(d, dict):
                     raise ValueError
             except (ValueError, UnicodeDecodeError):
                 return self._send(400, "bad request", "text/plain")
+            if self.path == "/notes":
+                st, out = notes.http(store, "POST", "/notes", d, tr=tr)
+                return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
             if self.path == "/layout":
                 try:
                     lay = sections.clean_layout(d)      # order, pins, blocks on Home, hidden, moved — nothing else
@@ -293,11 +321,21 @@ def alive(port=PORT, timeout=0.7):
         return False
 
 
+def config():
+    """config.yaml → only what the desk needs (notes.translate). Missing file or no PyYAML → defaults."""
+    try:
+        import yaml
+        with open(os.path.join(ROOT, "config", "config.yaml"), encoding="utf-8") as f:
+            return yaml.safe_load(f) or {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def serve(data=DATA, port=PORT):
     P = paths(data)
     os.makedirs(data, exist_ok=True)
     tok = token(P["token"])
-    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(P, tok))
+    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(P, tok, notes.translator(config())))
     return srv
 
 

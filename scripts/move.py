@@ -65,7 +65,7 @@ MEDIA_EXT = (".m4a", ".mp3", ".wav", ".ogg", ".oga", ".opus", ".mp4", ".mov", ".
 # handover profile: what is personal about people
 PERSONAL_SHEETS = {"mail", "contacts", "receipts", "voice", "leads", "people"}
 PERSONAL_COLUMNS = re.compile(r"(e-?mail|phone|tel\.?|messenger|telegram|chat id|responsible|whatsapp|mobile)", re.I)
-PERSONAL_DIRS = {"replies", "letters", "audio", "voice", "mail"}
+PERSONAL_DIRS = {"replies", "letters", "audio", "voice", "mail", "notes"}   # 0.62: the manager's notes stay with the person
 PERSONAL_FILES = ["*leads*", "tg_*", "*.eml"]
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PHONE_RE = re.compile(r"^\+?[\d\s()-]{7,}$")
