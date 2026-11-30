@@ -26,6 +26,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOST = "tasks.fictional.example"
@@ -35,6 +36,7 @@ import datetime, json, os, sys
 sys.path.insert(0, sys.argv[1])
 import channels as C, channels_web as CW, page_guard as PG, passkey as PK, team_chat as TC
 base, mode, lines, workers = sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
+port, public = int(sys.argv[6]), sys.argv[7]
 PG.notify = lambda cfg, text, buttons=None: ""                      # no Telegram
 PK.Passkeys.enabled = lambda self, pid: True                       # TEST: everyone has signed in with Face ID
 PK.Passkeys.locked = lambda self, h, u: False
@@ -49,7 +51,7 @@ cfg = {"_path": os.path.join(base, "config.yaml"), "_outbox": os.path.join(base,
        "telegram": {"data_dir": data, "manager_chat_ids": ["111"]},
        "worktime": {"enabled": True, "file": os.path.join(data, "worktime.jsonl")},
        "channels": {"enabled": True, "people": people,
-                    "web": {"port": 0, "public_url": "https://" + "tasks.fictional.example", "guard": {} if mode == "tunnel" else {"enabled": False}, "passkey": {"required": False}},
+                    "web": {"port": 0, "public_url": public, "guard": {} if mode == "tunnel" else {"enabled": False}, "passkey": {"required": False}},
                     "chat": {"enabled": True, "dir": os.path.join(base, "chat")}}}
 os.makedirs(cfg["_outbox"], exist_ok=True); os.makedirs(data, exist_ok=True)
 TC.sync(cfg)
@@ -60,7 +62,7 @@ if lines:
         for n in range(lines):
             ts = (d0 + datetime.timedelta(seconds=n * 31536000 // lines)).strftime("%Y-%m-%d %H:%M")
             f.write(json.dumps({"ts": ts, "chat": "web", "by": "web", "person": f"w{n % workers}", "kind": "chat", "key": f"c-{n:010x}", "ans": "y"}) + "\n")
-srv = CW.server(cfg, port=0)
+srv = CW.server(cfg, port=port)
 conv = {p: ("t-" + TC._h("team|" + people[p]["team"])) if people[p].get("team") else "all" for p in P}
 with open(os.path.join(base, "info.json"), "w") as f:
     json.dump({"port": srv.server_address[1], "keys": {p: u["key"] for p, u in P.items()}, "conv": conv}, f)
@@ -69,12 +71,14 @@ srv.serve_forever()
 
 
 class Run:
-    def __init__(self, mode, lines, workers):
+    def __init__(self, mode, lines, workers, port=0, public_url="", url=""):
+        self.url = url.rstrip("/")
         self.base = tempfile.mkdtemp(prefix="floktron_load_TEST_")
         self.workers = workers
         with open(os.path.join(self.base, "server.py"), "w", encoding="utf-8") as f:
             f.write(SERVER)
-        self.proc = subprocess.Popen([sys.executable, os.path.join(self.base, "server.py"), HERE, self.base, mode, str(lines), str(workers)],
+        self.proc = subprocess.Popen([sys.executable, os.path.join(self.base, "server.py"), HERE, self.base, mode, str(lines), str(workers),
+                                      str(port), public_url or self.url or "https://" + HOST],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         info = os.path.join(self.base, "info.json")
         for _ in range(300):
@@ -98,7 +102,9 @@ class Run:
 
     def req(self, who, method, path, body=None, ip=None, tag=None):
         h = {"Host": HOST if ip else "127.0.0.1", "Cookie": "fk_k=" + self.info["keys"][who]}
-        if ip:
+        if self.url:                       # through a real tunnel: the tunnel adds its own headers, the address is this computer's
+            h["Host"] = urllib.parse.urlsplit(self.url).hostname
+        elif ip:
             h.update({"Cf-Ray": "load-test", "Cf-Connecting-Ip": ip})
         if method == "POST" or "/chat/" in path:
             h["X-Floktron-Key"] = self.info["keys"][who]
@@ -106,7 +112,8 @@ class Run:
             h["Content-Type"] = "application/json"
         t0 = time.perf_counter()
         try:
-            cn = http.client.HTTPConnection("127.0.0.1", self.info["port"], timeout=30)
+            cn = (http.client.HTTPSConnection(h["Host"], timeout=30) if self.url
+                  else http.client.HTTPConnection("127.0.0.1", self.info["port"], timeout=30))
             cn.request(method, path, body=json.dumps(body).encode() if body is not None else None, headers=h)
             r = cn.getresponse()
             r.read()
@@ -193,13 +200,38 @@ def scenario(name, seconds, workers):
     return t, f"{verdict} — refused {refused}, slowest p95 {p95} ms"
 
 
+def tunnel_run(a):
+    """The phones through a real test tunnel. Every phone comes from this computer's one address — like a crew on one
+    site Wi-Fi. Never point it at a real installation: the server here is the fictional one, on --port."""
+    if not a.port:
+        raise SystemExit("--url needs --port (the port the test tunnel points at)")
+    r = Run("tunnel", 0, a.workers, port=a.port, url=a.url)
+    try:
+        r.phones(a.seconds, lambda i: "tunnel", rush=True)
+        t = r.table()
+    finally:
+        r.close()
+    refused = sum(v["refused"] for v in t.values())
+    verdict = ("PASS" if refused == 0 else "FAIL") + f" — refused {refused}, slowest p95 {max(v['p95_ms'] for v in t.values())} ms"
+    print(json.dumps({"tunnel": {"verdict": verdict, "table": t}}, ensure_ascii=False, indent=1) if a.json else f"== tunnel ({a.url}): {verdict}")
+    if not a.json:
+        for k, v in t.items():
+            print(f"   {k:<44} {v['requests']:>5} req · ok {v['ok']:>5} · refused {v['refused']:>4} · p50 {v['p50_ms']:>5} ms · p95 {v['p95_ms']:>6} ms · codes {v['codes']}")
+    return 1 if refused else 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="FLOKTRON load test — fictional company, this computer only")
     ap.add_argument("--only", default="office,rush,phones,wifi,year,forge")
     ap.add_argument("--seconds", type=float, default=40)
     ap.add_argument("--workers", type=int, default=50)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--port", type=int, default=0, help="with --url: the fixed 127.0.0.1 port your test tunnel points at")
+    ap.add_argument("--url", default="", help="a test tunnel to --port (e.g. cloudflared tunnel --url http://127.0.0.1:PORT): "
+                                               "the phones go through it — the real tunnel, the guard with its defaults")
     a = ap.parse_args(argv)
+    if a.url:
+        return tunnel_run(a)
     res, bad = {}, 0
     for name in [x.strip() for x in a.only.split(",") if x.strip()]:
         t, verdict = scenario(name, a.seconds, a.workers)

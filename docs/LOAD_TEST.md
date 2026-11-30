@@ -67,6 +67,18 @@ The same test on a real company computer — Mac, Apple M5, 10 cores, 16 GB, mac
 | No limit on files | 300 MB a person a day; nothing taken when the disk would keep less than 5 GB | `channels.chat.day_mb`, `min_free_gb` |
 | A voice note transcribed inside the bot's only loop | its own queue (`--loop`) — buttons and «Start» are answered meanwhile | — |
 
+## Through a real tunnel
+
+A test tunnel of your own to a fixed port — never your real installation. The phones then come from this computer's
+one address, like a crew on one site Wi-Fi, and the tunnel adds its own headers:
+
+```bash
+cloudflared tunnel --url http://127.0.0.1:8799        # prints a temporary https://….trycloudflare.com address
+python3 scripts/load_test.py --port 8799 --url https://<that address> --seconds 30
+```
+
+Close the tunnel when it is done (Ctrl-C).
+
 ## Not covered here
 
 The real tunnel and a real phone network, the sign-in with Face ID (the test treats everyone as signed in), Telegram
