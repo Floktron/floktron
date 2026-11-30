@@ -2466,6 +2466,12 @@ Three buttons always stay under the message field:
 | **⏸ Pause** / **▶ Back** | a break; the pause is not counted as work |
 | **⏹ End** | the shift ends; the bot answers with today's hours |
 
+**Plain words work too (0.64.2).** A short message whose first word is *start / pause / back / done* — in Russian
+«начал / пауза / продолжил / закончил», in Latvian «sāku / pauze / turpinu / beidzu» — is understood. The bot never
+marks it by itself: it answers *"End the day at 15:44? ✅ Yes / ✖ No"*, and on ✅ the day keeps the time of the
+person's own message, not the time of the answer. A longer sentence («закончил плитку в ванной…»), a command, or a
+reply to a task is not a mark. A start in words has no location point — for the point, tap **▶ Start**.
+
 `/hours` shows my hours today, this week and this month. The morning task (mail or Telegram) stays as before: the
 person gets the task, then taps **▶ Start**.
 

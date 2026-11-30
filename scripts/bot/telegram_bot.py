@@ -588,6 +588,9 @@ class Bot:
             act = worktime.which_button(text)
             if act:
                 return self.wt_mark(chat_id, msg, act)
+            act = "" if msg.get("reply_to_message") else worktime.which_words(text)   # a reply to a task stays a task
+            if act:
+                return self.wt_ask(chat_id, msg, act)
             if text.split("@")[0] in ("/hours", "/who"):
                 return self.wt_info(chat_id, text.split("@")[0])
         if team and text in ("/start", "/menu", "/help") or (team and text.startswith("/start ")):
@@ -660,6 +663,7 @@ class Bot:
             lang = self.wt["company"].get("language", "en")
             st, _ = worktime.state_of(worktime.read(self.wt_path()), chat_id, datetime.datetime.now())
             tip = "\n\n" + worktime.texts(lang)["ask_geo"] if self.wt["worktime"].get("geo") else ""
+            tip = "\n\n" + worktime.texts(lang)["how"] + tip
             return self.send(chat_id, self.ttext["help"] + tip,
                              markup=worktime.keyboard(lang, self.wt["worktime"].get("geo"), st))
         return self.send(chat_id, self.ttext["help"])
@@ -737,6 +741,21 @@ class Bot:
                                   location=location, lang=lang, at=at)
         return self.send(chat_id, reply, markup=worktime.keyboard(lang, self.wt["worktime"].get("geo"), st))
 
+    def wt_ask(self, chat_id, msg, act):
+        """0.64.2: «закончил» written in words → «End the day at 15:44? ✅ / ✖», sent as a reply to that message:
+        the time recorded on ✅ is Telegram's date of the person's own message (it cannot be changed by the button)."""
+        import worktime
+        lang = self.wt["company"].get("language", "en")
+        try:
+            t = datetime.datetime.fromtimestamp(int(msg["date"])).strftime("%H:%M")
+        except (KeyError, TypeError, ValueError, OverflowError, OSError):
+            t = datetime.datetime.now().strftime("%H:%M")
+        p = {"chat_id": chat_id, "text": worktime.texts(lang)["ask_" + act].format(t=t),
+             "reply_markup": {"inline_keyboard": worktime.ask_buttons(lang, act)}}
+        if msg.get("message_id"):
+            p["reply_to_message_id"] = msg["message_id"]
+        return self.api.call("sendMessage", **p)
+
     def wt_info(self, chat_id, cmd):
         import worktime
         lang = self.wt["company"].get("language", "en")
@@ -777,8 +796,19 @@ class Bot:
         lang = self.wt["company"].get("language", "en")
         toast = ""
         if self.wt_on and str(chat_id) in self.team and not self.flood(chat_id):
-            if q.get("data") == "wt:end":
+            data = str(q.get("data") or "")
+            if data == "wt:end":
                 reply, _ = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, q.get("from") or {}), "end", lang=lang)
+            elif data.startswith("wt:ok:") and data[6:] in ("start", "pause", "back", "end"):
+                at = None            # 0.64.2: the time of the person's own words (the message this question answers)
+                try:
+                    at = datetime.datetime.fromtimestamp(int(q["message"]["reply_to_message"]["date"]))
+                except (KeyError, TypeError, ValueError, OverflowError, OSError):
+                    pass
+                reply, _ = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, q.get("from") or {}),
+                                         data[6:], lang=lang, at=at)
+            elif data == "wt:no":
+                reply = worktime.texts(lang)["no_done"]
             else:
                 reply = worktime.texts(lang)["keep"]
             try:   # the reminder turns into the answer, its buttons go away

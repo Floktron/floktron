@@ -25,6 +25,17 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   is in neither `config.yaml` nor the «Rays» sheet stops — add the address there, or run with `warn` for the first days.
 - Limit, honestly: the gate guards FLOKTRON's own scripts; an assistant with a terminal can send mail past FLOKTRON —
   only its own permissions limit that. Tests: `tests/test_mail_gate.py` (13).
+## 0.64.2 — 30.11.2026 · «закончил» in plain words: the bot understands, asks once, keeps the time of the words
+- **A first real test with a team member** — he started the day with the button, the computer with FLOKTRON was closed
+  for a while, and at the end he wrote «закончил» in his own words. The bot did not understand plain words (only the
+  button «⏹ End» or /out) and answered with the general help, so the person did not know how to end the day.
+- **Plain words are understood** — `scripts/worktime.py` `which_words()`: a short message (up to 40 characters, up to
+  4 words) whose first word is start / pause / back / done in English, Russian or Latvian. The bot answers with one
+  question — «End the day at 15:44? ✅ Yes / ✖ No» — as a reply to that message; on ✅ the day keeps the time of the
+  person's own message (Telegram's date of it, the button cannot change it), on ✖ nothing is marked. A longer
+  sentence, a command or a reply to a task is never a mark. `scripts/bot/telegram_bot.py` `wt_ask()`, `on_wt_button()`.
+- **The help says how to end the day** — the team's help in the bot now has one line: the three buttons, and that
+  plain words work too. [docs/WORKTIME.md](docs/WORKTIME.md). Tests: `tests/test_worktime.py` (3 new).
 
 ## 0.64.1 — 30.11.2026 · an outside review, checked line by line: a move archive cannot change the program
 Security: important — a hand-made move archive with a matching manifest could write over a script of FLOKTRON when the version matched (`move.py unpack`, own changes «custom/»); the move / backup buttons installed packages without the lock file and fingerprints; who: everyone who unpacked an archive they did not make themselves, or used the move buttons; affects 0.27.0–0.64.0
