@@ -25,7 +25,7 @@ import re
 import secrets
 import sys
 import threading
-import urllib.request
+import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
@@ -271,9 +271,12 @@ def make_handler(P, tok):
 
 
 def alive(port=PORT, timeout=0.7):
-    try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/ping", timeout=timeout) as r:
-            return r.read(20) == b"floktron-desk"
+    try:                                     # only 127.0.0.1, a fixed path — no URL from outside
+        c = http.client.HTTPConnection("127.0.0.1", int(port), timeout=timeout)
+        c.request("GET", "/ping", headers={"Host": f"127.0.0.1:{int(port)}"})
+        ok = c.getresponse().read(20) == b"floktron-desk"
+        c.close()
+        return ok
     except Exception:
         return False
 
