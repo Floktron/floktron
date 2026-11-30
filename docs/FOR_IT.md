@@ -54,6 +54,15 @@ encoded or hidden commands, never asks for administrator rights, never touches o
 never reads browser passwords or cookies, never uses the camera or microphone of the computer.
 Guarded by tests: `tests/test_good_neighbour.py`, `tests/test_precheck.py`, `tests/test_network.py`.
 
+## Phones
+
+People open their own tasks on `/m` — a web page (HTTPS) in the phone's browser, served by the FLOKTRON computer
+through a tunnel the company sets up, ideally on the company's own domain. No app from a store, nothing installed on
+the phone, no device management. The browser keeps a sign-in key and, if the person allows it, notifications and
+Face ID / fingerprint sign-in (WebAuthn; the biometric check never leaves the phone). Location only at the work-time
+start, and only if the company switched it on. On managed phones (MDM, work profile, per-app VPN, web filter): allow
+the page's address, or leave the person on Telegram / e-mail — your decision.
+
 ## Checking a release
 
 Get the code from the official repository at a release tag. Compare what you have with the tag (`git status`,

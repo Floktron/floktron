@@ -79,6 +79,27 @@ network cameras. It asks for no permission to watch the keyboard or the screen �
 4. **Not the same file → it is not ours.** STOP: no passwords on this computer, run step 0 from a clean start, change
    the passwords from another device.
 
+## Phones — the page for people (`/m`)
+
+The page people open on their phones is a web page in the phone's own browser — not an app from a store. It installs
+nothing on the phone and asks the phone's system for nothing in the background. The browser itself asks only when the
+person chooses: «notifications on this device» (team chat), location at the work-time start (only if your company
+switched it on, [WORKTIME](WORKTIME.md)), Face ID / fingerprint sign-in (the check stays in the phone). «Install app»
+only puts the page on the home screen.
+
+What a phone's protection may do, and what FLOKTRON does about it — the same rules as on the computer, nothing is
+worked around:
+
+| On the phone | What may happen | What you do |
+|---|---|---|
+| Security app with web protection, a filtering VPN or a DNS filter | it may warn about or block your page's address, especially a new or unusual one (a tunnel address) | use your own domain (for example `tasks.yourcompany.com`, [CHANNELS](CHANNELS.md)); if it is still blocked, the person (or IT) allows that one address in the app's own settings, or reports it to the app maker as a false block. Never «switch the protection off» |
+| Protection that inspects HTTPS on the phone (rare; it needs a certificate installed on the phone) | the page may not open, or the browser shows a certificate warning | do not tap through the warning; ask IT. FLOKTRON does not lower the security of the page |
+| Battery saver / «sleeping apps» | notifications from the page come late | the person allows the browser to run in the background — their choice |
+| **A work phone managed by the company** (management profile, work profile, managed browser, per-app VPN) | the page or its address may be blocked by the company's rules | that is the company's decision: only with its IT's approval. Give IT [FOR_IT](FOR_IT.md) — the page's address, that it is HTTPS only, what it stores in the browser. Never look for a way around it (another browser, a private profile) |
+
+If a person cannot open the page, the same tasks reach them by Telegram or e-mail — each person chooses their channel
+([CHANNELS](CHANNELS.md)).
+
 ## Other operating systems and server use
 
 On Linux there is usually no antivirus running all the time. Automatic runs are crontab lines that run this folder;
