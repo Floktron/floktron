@@ -41,9 +41,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 BRAND = os.path.join(ROOT, "assets", "brand")
-VERSION = "0.62.1"
+VERSION = "0.63.0"
 PORT = 8765
-KINDS = ("task", "mail", "inv")   # 0.58: inv — an invoice on hold: ✅ expected / ⛔ not ordered (tasks_tidy.py applies it)
+KINDS = ("task", "mail", "inv", "upd")   # 0.58: inv — an invoice on hold: ✅ expected / ⛔ not ordered (tasks_tidy.py applies it)
+#                                           0.63: upd — the update line on top: ✕ hides «new version», «remind tomorrow» on a security one
 KEY_RX = re.compile(r"^[\w\-.]{1,60}$")
 LOCK = threading.Lock()
 ICONS = {"favicon.svg": "image/svg+xml", "floktron-512.png": "image/png", "apple-touch-icon.png": "image/png"}
@@ -53,13 +54,13 @@ LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; c
 TX = {
     "en": dict(bar="✅ done, ⛔ not needed, 📌 pin on top. On a block: 📌 also on Home, ⋯ hide or move. Drag a block by its title.", reset="↺ as it was", pins="Pinned",
                pins_sub="what you keep in sight — always on top", done="done", no="not needed", undo="undo", pin="pin on top",
-               unpin="unpin", err="not saved — is the desk running?"),
+               unpin="unpin", err="not saved — is the desk running?", u_hide="hide until the next version", u_later="remind tomorrow"),
     "ru": dict(bar="✅ — решено, ⛔ — не нужно, 📌 — закрепить наверху. У блока: 📌 — и на «Главном», ⋯ — скрыть или перенести. Блок двигается за заголовок.", reset="↺ как было",
                pins="Закреплено", pins_sub="важное для вас — всегда сверху", done="решено", no="не нужно", undo="отменить",
-               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?"),
+               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", u_hide="скрыть до следующей версии", u_later="напомнить завтра"),
     "lv": dict(bar="✅ — izdarīts, ⛔ — nav vajadzīgs, 📌 — piespraust augšā. Blokam: 📌 — arī «Galvenajā», ⋯ — paslēpt vai pārnest. Bloku velk aiz virsraksta.", reset="↺ kā bija",
                pins="Piesprausts", pins_sub="svarīgais — vienmēr augšā", done="izdarīts", no="nav vajadzīgs", undo="atsaukt",
-               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?"),
+               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt"),
 }
 
 JS = r"""(function(){var b=document.body,t=b.getAttribute('data-desk');if(!t)return;b.classList.add('live');
@@ -101,7 +102,11 @@ cards().forEach(function(c){if(c===pc)return;var hh=c.querySelector('h3')||c;hh.
  c.addEventListener('dragend',reset)});
 ['mouseup','blur'].forEach(function(ev){window.addEventListener(ev,function(){if(drag)reset();else cards().forEach(function(c){c.removeAttribute('draggable')})})});
 var bar=el('p','desk-bar',X.bar||'');var rs=el('a',null,X.reset);rs.onclick=function(){L={order:[],pins:[]};post('/layout',L).then(function(){location.reload()})};bar.appendChild(rs);
-grid.parentNode.insertBefore(bar,grid);drawPins()})();"""
+grid.parentNode.insertBefore(bar,grid);drawPins();
+/* 0.63: the update line — ✕ on «new version», «remind tomorrow» on a security update (it stays until the update) */
+document.querySelectorAll('[data-upd]').forEach(function(u){var v=u.getAttribute('data-upd'),sec=u.getAttribute('data-upd-sec')==='1';
+ var x=el('button',null,sec?(X.u_later||'remind tomorrow'):'✕');x.title=sec?(X.u_later||''):(X.u_hide||'');
+ x.onclick=function(){post('/act',{k:'upd:'+v,ans:'n'}).then(function(){u.style.display='none'}).catch(function(){alert(X.err)})};u.appendChild(x)})})();"""
 
 
 def paths(data):

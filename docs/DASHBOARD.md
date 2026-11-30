@@ -60,6 +60,11 @@ A supply chain signal opens in both: the whole text, the sources, the link to th
 the same object over the 14 days before; «All measures» shows every price with the change for a day and 5 days.
 
 ## What you see
+
+**The line on top (0.63).** Above everything, at most one line about FLOKTRON itself: a new version is out (grey, ✕
+hides it until the next one); a security update that concerns YOUR version (amber or red — it stays until you update,
+on the desk only «remind tomorrow»); or «updated» (green, for a day). Worked out on this computer from the daily check
+of releases — see [UPDATES.md](UPDATES.md#security-updates-063).
 | Block | From |
 |---|---|
 | Ring N/M + chips — which parts work | `data/run.log` (last run and exit code of each job), Telegram channel watch |

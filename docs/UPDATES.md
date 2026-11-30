@@ -11,7 +11,32 @@ collecting your contact details**.
 | The message | If a release is newer than the version on your computer (the first `## X.Y.Z` of `CHANGELOG.md`), the manager gets **one** message per new version: by e-mail to `mail.manager_address` and, if the Telegram bot is on, in the bot to `telegram.manager_chat_ids`. It says: you have X, newer is Y, what was fixed and added (from the release notes), how to update. |
 | Only release news | No advertising, no newsletters, no support or partner links — never. At most one message per version. |
 | Offline | No internet or GitHub not answering → nothing happens, the morning run is not affected; the next try is tomorrow. |
-| In the bot | `/version` — your version, the newest one and when it was checked (managers only). |
+| In the bot | `/version` — your version, the newest one and when it was checked (managers only); 0.63: whether your version is affected by a security fix; `/later` pauses the security reminders for 7 days. |
+| On the dashboard | 0.63: one line on top — a new version (grey), a security update that concerns you (amber/red), «updated» (green). |
+
+## Security updates (0.63)
+A release that closes a security hole has one line in its notes (the CHANGELOG section of that version):
+
+    Security: critical — <what was wrong, who is affected, what to do>; affects 0.60.0–0.62.0
+
+| Level | When | What the manager sees while THIS copy is affected |
+|---|---|---|
+| `critical` | data could leak, or the hole is already used | red line on top of the dashboard and the desk; mail and bot **every day** |
+| `important` | everything else about protection | amber line; mail and bot **every 3 days** |
+
+- **Worked out here.** The same once-a-day list of releases; whether your version is inside «affects» is decided on
+  your computer. Without «affects» every version older than the fix counts as affected. Nothing more is sent.
+- **Nothing updates by itself.** You update: tell your AI assistant «update FLOKTRON» (below). The line and the
+  reminders stop by themselves when your version is no longer affected.
+- **Not now:** on the desk «remind tomorrow» hides the line for today; in the bot `/later` pauses the mail and bot
+  reminders for 7 days (`data/update_snooze.json`). The line comes back; the decision stays yours.
+- **Only the manager** sees it (dashboard, desk, the manager's chats in the bot, the count on the manager's own page).
+  People in the team cannot update, so they are not shown it.
+- **Silence is not «all fine»:** no successful check for 7 days → a warning in 🩺 System; switched off → a grey line.
+- A normal new version: one grey line («✕» hides it until the next version), one mail and one bot message — as before.
+
+For maintainers: put the `Security:` line in the CHANGELOG section of every release that fixes a vulnerability, with
+the level and the affected range; `tests/test_update_security.py` shows the forms that are read.
 
 ## Update
 Tell your AI assistant: **"update FLOKTRON"**. It follows `prompts/58_update.md`: first a backup of the whole setup
@@ -37,3 +62,5 @@ release, not who published it — a signature with the company's own offline key
 |---|---|
 | `data/update_state.json` | when it was checked, your version, the newest version, which version the manager was told about |
 | `data/update_notice.json` | the message for the bot; the bot sends it once and marks it `sent` |
+| `data/update_state.json` → `security` | 0.63: the security fix that concerns this copy (level, version, text, range) and `sec_reminded` — the last reminder |
+| `data/update_snooze.json` | 0.63: `/later` — the version and the date until which the reminders pause |

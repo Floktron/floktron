@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.62.1. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.63.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -146,7 +146,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.62.1 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.63.0 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -1000,6 +1000,7 @@ With `worktime.enabled` the team gets three buttons under the message field: ▶
 | Bot added to strange groups | spam, data collection | works only in private chats; `/setjoingroups` → Disable |
 | Someone pretends to be the manager | wants to see leads | manager commands work only from `manager_chat_ids` |
 | A manager wants to know the FLOKTRON version | `/version` | only from `manager_chat_ids`; a newer version is also told to them once by itself (docs/UPDATES.md) |
+| A manager wants to pause security-update reminders | `/later` | 0.63, only from `manager_chat_ids`: 7 days; the dashboard line stays; after the update they stop by themselves |
 | A manager wants to restart the bot (new settings in config.yaml) | `/restart` | only from `manager_chat_ids`, and only with `telegram.restart_ok: true` — set it only when the bot runs as a background service that starts it again (launchd KeepAlive, systemd `Restart=always`, a Windows task «restart on failure»); otherwise the bot would just stop. Voice notes in the queue are finished first; back in about 30 s |
 | Someone wants the company's backup | `/backup` | only from `manager_chat_ids`; the archive is made on the computer and never sent through Telegram (docs/MOVE.md) |
 | Harmful text in answers | a formula or link trap in Excel | every saved text is plain text; length limit; flood guard; old buttons ignored |
@@ -3478,6 +3479,11 @@ A supply chain signal opens in both: the whole text, the sources, the link to th
 the same object over the 14 days before; «All measures» shows every price with the change for a day and 5 days.
 
 ## What you see
+
+**The line on top (0.63).** Above everything, at most one line about FLOKTRON itself: a new version is out (grey, ✕
+hides it until the next one); a security update that concerns YOUR version (amber or red — it stays until you update,
+on the desk only «remind tomorrow»); or «updated» (green, for a day). Worked out on this computer from the daily check
+of releases — see [UPDATES.md](UPDATES.md#security-updates-063).
 | Block | From |
 |---|---|
 | Ring N/M + chips — which parts work | `data/run.log` (last run and exit code of each job), Telegram channel watch |
@@ -3724,7 +3730,32 @@ collecting your contact details**.
 | The message | If a release is newer than the version on your computer (the first `## X.Y.Z` of `CHANGELOG.md`), the manager gets **one** message per new version: by e-mail to `mail.manager_address` and, if the Telegram bot is on, in the bot to `telegram.manager_chat_ids`. It says: you have X, newer is Y, what was fixed and added (from the release notes), how to update. |
 | Only release news | No advertising, no newsletters, no support or partner links — never. At most one message per version. |
 | Offline | No internet or GitHub not answering → nothing happens, the morning run is not affected; the next try is tomorrow. |
-| In the bot | `/version` — your version, the newest one and when it was checked (managers only). |
+| In the bot | `/version` — your version, the newest one and when it was checked (managers only); 0.63: whether your version is affected by a security fix; `/later` pauses the security reminders for 7 days. |
+| On the dashboard | 0.63: one line on top — a new version (grey), a security update that concerns you (amber/red), «updated» (green). |
+
+## Security updates (0.63)
+A release that closes a security hole has one line in its notes (the CHANGELOG section of that version):
+
+    Security: critical — <what was wrong, who is affected, what to do>; affects 0.60.0–0.62.0
+
+| Level | When | What the manager sees while THIS copy is affected |
+|---|---|---|
+| `critical` | data could leak, or the hole is already used | red line on top of the dashboard and the desk; mail and bot **every day** |
+| `important` | everything else about protection | amber line; mail and bot **every 3 days** |
+
+- **Worked out here.** The same once-a-day list of releases; whether your version is inside «affects» is decided on
+  your computer. Without «affects» every version older than the fix counts as affected. Nothing more is sent.
+- **Nothing updates by itself.** You update: tell your AI assistant «update FLOKTRON» (below). The line and the
+  reminders stop by themselves when your version is no longer affected.
+- **Not now:** on the desk «remind tomorrow» hides the line for today; in the bot `/later` pauses the mail and bot
+  reminders for 7 days (`data/update_snooze.json`). The line comes back; the decision stays yours.
+- **Only the manager** sees it (dashboard, desk, the manager's chats in the bot, the count on the manager's own page).
+  People in the team cannot update, so they are not shown it.
+- **Silence is not «all fine»:** no successful check for 7 days → a warning in 🩺 System; switched off → a grey line.
+- A normal new version: one grey line («✕» hides it until the next version), one mail and one bot message — as before.
+
+For maintainers: put the `Security:` line in the CHANGELOG section of every release that fixes a vulnerability, with
+the level and the affected range; `tests/test_update_security.py` shows the forms that are read.
 
 ## Update
 Tell your AI assistant: **"update FLOKTRON"**. It follows `prompts/58_update.md`: first a backup of the whole setup
@@ -3750,6 +3781,8 @@ release, not who published it — a signature with the company's own offline key
 |---|---|
 | `data/update_state.json` | when it was checked, your version, the newest version, which version the manager was told about |
 | `data/update_notice.json` | the message for the bot; the bot sends it once and marks it `sent` |
+| `data/update_state.json` → `security` | 0.63: the security fix that concerns this copy (level, version, text, range) and `sec_reminded` — the last reminder |
+| `data/update_snooze.json` | 0.63: `/later` — the version and the date until which the reminders pause |
 
 
 ===== FILE: prompts/58_update.md =====

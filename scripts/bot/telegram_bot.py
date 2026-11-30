@@ -30,6 +30,7 @@ Manager commands (only from manager_chat_ids): /leads — last 10 leads · /funn
 /channels — watched channels; forward a post from a public channel to add it (telegram.channels_file) ·
 /backup — password-protected backup of the whole setup now, kept on the computer (docs/MOVE.md) ·
 /version — this FLOKTRON version and the newest one (docs/UPDATES.md); a new version is told to the managers once
+/later — 0.63: pause the security-update reminders for 7 days (they stop by themselves after the update)
 /words — radar keywords now searched · /addword <words> — add one · /delword <words> — pause one (docs/INDUSTRY_PACKS.md)
 Work time (worktime.enabled, docs/WORKTIME.md): the team gets three buttons — ▶ Start (one location point when worktime.geo) ·
 ⏸ Pause · ⏹ End; /hours — my hours · /who — who is at work now (managers)
@@ -89,6 +90,11 @@ TEAM_TEXT = {  # replies in the team's own chat — managers never get the clien
     "closed_y": "✅ Closed", "closed_n": "⛔ Not needed", "toast": "Saved ✅",
     "reply_closed": "✅ Closed with your comment.", "already": "ℹ️ This task is already closed.",
 }
+
+
+def update_check_affected(sec, cur):
+    import update_check
+    return update_check.affected(sec, cur, sec.get("version"))
 
 
 class BotError(Exception):
@@ -585,6 +591,8 @@ class Bot:
             return self.restart_cmd(chat_id)
         if str(chat_id) in self.managers and text == "/version":
             return self.version_info(chat_id)
+        if str(chat_id) in self.managers and text.split("@")[0] == "/later":
+            return self.update_later(chat_id)
         if str(chat_id) in self.managers and re.match(r"/(words|addword|delword)(@\w+)?(\s|$)", text):
             return self.keywords_cmd(chat_id, text)
         if str(chat_id) in self.managers and text in ("/leads", "/funnel", "/channels"):
@@ -933,7 +941,21 @@ class Bot:
         latest, checked = st.get("latest") or "—", st.get("checked") or "—"
         tail = ("\nNewer version available — tell your AI assistant: \"update FLOKTRON\"."
                 if latest not in ("—", cur) else "")
+        sec = st.get("security") or {}
+        if sec and update_check_affected(sec, cur):
+            tail = (f"\n🔐 Security update ({sec.get('level')}) in {sec.get('version')}: your {cur} is affected — "
+                    f"{sec.get('text', '')}" + tail)
         return self.send(chat_id, f"FLOKTRON {cur}\nNewest on GitHub: {latest} (checked {checked}){tail}")
+
+    def update_later(self, chat_id):
+        """/later (managers): the security reminders for the current fix pause for 7 days; the dashboard banner stays."""
+        import update_check
+        data = os.path.dirname(self.store.state_path)
+        r = update_check.snooze(data if os.path.exists(os.path.join(data, "update_state.json")) else DATA)
+        if not r:
+            return self.send(chat_id, "No security update is waiting — nothing to pause.")
+        return self.send(chat_id, f"⏸ Reminders about the security update {r[0]} pause until {r[1]}. "
+                                  "The dashboard still shows it. To update, tell your AI assistant: \"update FLOKTRON\".")
 
     def update_due(self):
         """Pass a new-version notice to the managers once (only release news; no links besides the releases page)."""
