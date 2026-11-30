@@ -25,8 +25,10 @@ data/partner_mail/ (copy + journal)                                         data
 
 ## How two companies find each other — by invitation only
 
-1. A makes a code: `python3 scripts/partner_mail.py invite --email info@partner.lv` → `FLK1-…`, **valid 7 days**
-   (`--days`, at most 14). Inside: A's address and a random secret for this pair. Nothing else.
+1. A makes a code: `python3 scripts/partner_mail.py invite --email info@partner.lv` → a code `FLK1-…`, **valid 7
+   days** (`--days`, at most 14). Inside: A's address and a random secret for this pair. Nothing else. The code is
+   written to `data/partner_mail/invites/PM-….txt` (owner-only), never printed or logged, and the file is removed
+   when the partner accepts.
 2. A gives the code to B any way: e-mail, Telegram, paper.
 3. B accepts: `python3 scripts/partner_mail.py accept FLK1-… --name "Partner SIA" --apply` — one signed «hello» letter
    goes to A. Or B simply ignores the code: after 7 days it is dead, nothing remains anywhere.

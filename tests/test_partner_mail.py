@@ -200,11 +200,17 @@ def test_off_by_default_and_demo(tmp_path, capsys):
     assert pm.main(base + ["list"]) == 0
     cfg.write_text("mail:\n  from: %s\npartner_mail:\n  enabled: true\n  key_store: file\n" % A_MAIL, encoding="utf-8")
     assert pm.main(base + ["invite", "--email", B_MAIL]) == 0
-    assert "FLK1-" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "FLK1-" not in out                                  # the code holds the secret: a file, never the terminal
+    inv = tmp_path / "partner_mail" / "invites"
+    (f,) = list(inv.iterdir())
+    assert f.read_text().startswith("FLK1-") and str(f) in out
+    if os.name == "posix":
+        assert (f.stat().st_mode & 0o777) == 0o600
     assert pm.main(base + ["verify"]) == 0
     assert pm.main(["demo"]) == 0
     out = capsys.readouterr().out
-    assert "same ✓" in out and "refused" in out and "FICTIONAL" in out
+    assert "same ✓" in out and "FLK1-A" not in out and "refused" in out and "FICTIONAL" in out
 
 
 def test_example_config_has_it_off():

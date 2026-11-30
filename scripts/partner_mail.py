@@ -352,6 +352,24 @@ def deliver(msg, data, cfg, apply):
     return p
 
 
+def invite_file(data, pid, code):
+    """The invitation code holds the pair secret: it goes to a file only the owner can read, never to a log."""
+    d = os.path.join(paths(data)["dir"], "invites")
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, pid + ".txt")
+    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="ascii") as f:
+        f.write(code + "\n")
+    return p
+
+
+def drop_invite_file(data, pid):
+    try:
+        os.remove(os.path.join(paths(data)["dir"], "invites", pid + ".txt"))
+    except OSError:
+        pass
+
+
 def archive(data, pid, direction, raw):
     sha = hashlib.sha256(raw).hexdigest()
     rel = os.path.join("archive", pid, f"{dt.datetime.now().strftime('%Y%m%d-%H%M%S')}-{direction}-{sha[:12]}.eml")
@@ -506,6 +524,7 @@ def ingest(raws, data, cfg, keys, today=None):
             p["status"], p["seq_in"] = "check", n
             rel, sha = archive(data, pid, "in", raw)
             journal(data, pid=pid, what="accepted", partner=fr, file=rel, sha256=sha)
+            drop_invite_file(data, pid)
             out.append(("hello", pid, f"{fr} accepted. Call them and compare: {p['digits']} → "
                                       f"python3 scripts/partner_mail.py confirm {pid} {p['digits']}"))
             continue
@@ -560,7 +579,7 @@ def demo(log=print):
         ka, kb = Keys(a, "file"), Keys(b, "file")
         log("TEST · FICTIONAL — two companies on this computer, letters passed as files, nothing is sent.\n")
         pid, code, exp = invite("info@test-flizes.example", 7, a, ca, ka)
-        log(f"A (contractor) invites B: code valid until {exp}\n  {code}\n")
+        log(f"A (contractor) invites B: code valid until {exp} (FLK1-…, {len(code)} characters; never shown in a log)\n")
         _, digits_b, hello = accept(code, "TEST Flīzes SIA", b, cb, kb)
         log(f"B accepts. B sees the digits: {digits_b}")
         for r in ingest([open(hello, "rb").read()], a, ca, ka):
@@ -622,8 +641,11 @@ def main(argv=None):
     try:
         if a.cmd == "invite":
             pid, code, exp = invite(a.email, a.days, a.data, cfg, keys, today)
-            print(f"{pid}: give this code to {clean_addr(a.email)} (any way — e-mail, Telegram, paper). Valid until {exp}:\n\n{code}\n\n"
-                  "They accept it in their FLOKTRON. Then you both compare 6 digits by phone and confirm.")
+            f = invite_file(a.data, pid, code)
+            print(f"{pid}: the code for {clean_addr(a.email)} (valid until {exp}) is in the file\n  {f}\n"
+                  "Open it, copy the code and give it to the partner any way (e-mail, Telegram, paper). It is not printed "
+                  "here, so it does not stay in the terminal history or a log. The file is removed when the partner accepts.\n"
+                  "Then you both compare 6 digits by phone and confirm.")
         elif a.cmd == "accept":
             pid, digits, where = accept(a.code, a.name, a.data, cfg, keys, a.apply, today)
             print(f"{pid}: accepted. The acceptance letter: {where}.\nCall the partner and compare: {digits}\n"
