@@ -40,6 +40,9 @@ FMT = "%Y-%m-%d %H:%M"
 
 TEXT = {
     "en": dict(start="▶ Start", pause="⏸ Pause", back="▶ Back", end="⏹ End",
+               ask_start="Mark the start of work at {t}? (without a location — for the location tap «▶ Start»)", ask_pause="Pause at {t}?",
+               ask_back="Back at work at {t}?", ask_end="End the day at {t}?", yes="✅ Yes", no="✖ No", no_done="👌 Nothing marked.",
+               how="⏱ Work time: tap the buttons below — «▶ Start» · «⏸ Pause» · «⏹ End». Plain words work too: «start», «pause», «done» — the bot asks to confirm.",
                started="✅ Work started · {t}{site}", paused="⏸ Pause · {t}", backed="▶ Back at work · {t}",
                ended="⏹ Day ended · {t} · {h} today", already="ℹ️ Already at work since {t}.", not_started="ℹ️ No start mark today — tap «▶ Start» first.",
                on_site=" · {site} ✓", off_site=" · {d} m from {site}", no_geo=" · no location",
@@ -58,6 +61,9 @@ TEXT = {
                flag_nogeo="started without location ({d})", flag_fix="corrected by manager {d}: {why}", flag_long="{h} in one day ({d})", flag_via="marked via {via} ({d})", flag_late="mark «{ev}» {t} arrived {m} min later ({d})",
                late_note="\n🕓 Tapped at {t} — it reached the computer {m} min later; the time of the tap is kept."),
     "ru": dict(start="▶ Начал работу", pause="⏸ Пауза", back="▶ Продолжил", end="⏹ Закончил",
+               ask_start="Отметить начало работы в {t}? (без места — для места нажми «▶ Начал работу»)", ask_pause="Пауза в {t}?",
+               ask_back="Снова на работе в {t}?", ask_end="Закончить день в {t}?", yes="✅ Да", no="✖ Нет", no_done="👌 Ничего не отмечено.",
+               how="⏱ Учёт времени: кнопки внизу — «▶ Начал работу» · «⏸ Пауза» · «⏹ Закончил». Можно и словами: «начал», «пауза», «закончил» — бот переспросит.",
                started="✅ Начало работы · {t}{site}", paused="⏸ Пауза · {t}", backed="▶ Снова на работе · {t}",
                ended="⏹ День закончен · {t} · сегодня {h}", already="ℹ️ Ты уже на работе с {t}.", not_started="ℹ️ Сегодня нет отметки начала — сначала «▶ Начал работу».",
                on_site=" · {site} ✓", off_site=" · {d} м от «{site}»", no_geo=" · без места",
@@ -76,6 +82,9 @@ TEXT = {
                flag_nogeo="начал без места ({d})", flag_fix="исправлено управляющим {d}: {why}", flag_long="{h} за один день ({d})", flag_via="отметка через {via} ({d})", flag_late="отметка «{ev}» {t} дошла на {m} мин позже ({d})",
                late_note="\n🕓 Нажато в {t} — до компьютера дошло на {m} мин позже; записано время нажатия."),
     "lv": dict(start="▶ Sāku darbu", pause="⏸ Pauze", back="▶ Turpinu", end="⏹ Beidzu",
+               ask_start="Atzīmēt darba sākumu {t}? (bez vietas — vietai spied «▶ Sāku darbu»)", ask_pause="Pauze {t}?",
+               ask_back="Atkal darbā {t}?", ask_end="Beigt dienu {t}?", yes="✅ Jā", no="✖ Nē", no_done="👌 Nekas nav atzīmēts.",
+               how="⏱ Darba laiks: pogas apakšā — «▶ Sāku darbu» · «⏸ Pauze» · «⏹ Beidzu». Var arī vārdos: «sāku», «pauze», «beidzu» — bots pārjautās.",
                started="✅ Darba sākums · {t}{site}", paused="⏸ Pauze · {t}", backed="▶ Atkal darbā · {t}",
                ended="⏹ Diena beigta · {t} · šodien {h}", already="ℹ️ Tu jau esi darbā kopš {t}.", not_started="ℹ️ Šodien nav sākuma atzīmes — vispirms «▶ Sāku darbu».",
                on_site=" · {site} ✓", off_site=" · {d} m no «{site}»", no_geo=" · bez vietas",
@@ -547,6 +556,44 @@ def which_button(text):
             if text == L[k]:
                 return k
     return {"/in": "start", "/start_work": "start", "/pause": "pause", "/back": "back", "/out": "end", "/end": "end"}.get(text.split("@")[0], "")
+
+
+# 0.64.2: a person writes the mark in plain words («закончил», «beidzu», «done») instead of tapping the button.
+# Only a SHORT message whose FIRST word is one of these counts, and the bot always asks «End the day at 15:44? Yes / No» —
+# «закончил плитку» must never end a day by itself. The time is the time of the message, not of the answer.
+WORDS = {
+    "start": ("начал", "начала", "начали", "начинаю", "пришел", "пришла", "приступил", "приступила",
+              "sāku", "saku", "esmu", "start", "started", "starting"),
+    "pause": ("пауза", "перерыв", "обед", "pauze", "pārtraukums", "partraukums", "pusdienas", "pause", "break", "lunch"),
+    "back": ("продолжил", "продолжила", "продолжаю", "вернулся", "вернулась", "turpinu", "atpakaļ", "atpakal", "back", "resume", "resumed"),
+    "end": ("закончил", "закончила", "закончили", "заканчиваю", "кончил", "кончила", "конец", "ушел", "ушла", "всё", "все",
+            "beidzu", "pabeidzu", "beigas", "done", "finished", "end", "stop", "off"),
+}
+WORDS_MAX = 40       # characters; a longer message is a message, not a mark
+
+
+def which_words(text):
+    """Plain words → 'start' | 'pause' | 'back' | 'end' | ''. Case, «ё», emoji and punctuation do not matter."""
+    t = (text or "").strip().lower().replace("ё", "е")
+    if not t or len(t) > WORDS_MAX or t.startswith("/"):
+        return ""
+    words = re.findall(r"[^\W\d_]+", t)
+    if not words or len(words) > 4:
+        return ""
+    for act, ws in WORDS.items():
+        if words[0] in ws:
+            if act == "end" and words[0] in ("всё", "все") and len(words) > 1:
+                return ""                           # «всё понял», «все на месте» — not an end
+            if act == "start" and words[0] == "esmu" and "darbā" not in words and "darba" not in words:
+                return ""                           # LV «esmu darbā» only
+            return act
+    return ""
+
+
+def ask_buttons(lang, act):
+    """The question under «End the day at 15:44?»: ✅ yes (callback wt:ok:<act>) · ✖ no (wt:no)."""
+    L = texts(lang)
+    return [[{"text": L["yes"], "callback_data": f"wt:ok:{act}"}, {"text": L["no"], "callback_data": "wt:no"}]]
 
 
 LATE_MIN = 3          # a mark that reached the computer this many minutes after the tap is kept with the tap's time + a flag
