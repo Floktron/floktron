@@ -17,7 +17,11 @@ decide what the service may see, and it does not make what comes back true. That
   * off in one command, with the list of everything this service has received — for the letter asking it to
     delete the data.
 
-What a service sends back is NOT read by this version (0.60: quarantine and check against our own rows).
+What a service sends back (0.60) is UNTRUSTED input: `answer` reads the files it put into
+data/connections/in/<CN-id>/ and puts every line into a QUARANTINE — nothing reaches the base until the manager
+presses ✅. A line about an invoice this service never received, an unknown column, a changed amount, number or
+date, and above all a changed supplier, registration number or bank account is shown as such; bank details from an
+answer can never be accepted (as since 0.53: call the supplier, then `invoices.py --iban-ok`).
 No network, no AI, standard library (+ openpyxl, already used by FLOKTRON, to read the base).
 
 Usage (on the company computer — whoever runs it is the manager):
@@ -31,6 +35,10 @@ Usage (on the company computer — whoever runs it is the manager):
     python3 scripts/connections.py off CN-0001                        # stops it; prints what it ever received
     python3 scripts/connections.py verify                             # is the journal whole?
     python3 scripts/connections.py journal [--from 2026-01-01] [--to 2026-12-31] [--out journal.csv]
+    python3 scripts/connections.py grant CN-0001 invoices --answers   # 0.60: it may also send answers back
+    python3 scripts/connections.py answer CN-0001 [--apply]           # read its answers into the quarantine
+    python3 scripts/connections.py quarantine                         # what waits for you
+    python3 scripts/connections.py accept Q-0001 | reject Q-0001
 """
 import argparse
 import csv
@@ -38,6 +46,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import unicodedata
@@ -93,7 +102,7 @@ DEFAULT_DAYS = 90
 def paths(data=DATA):
     base = os.path.join(data, "connections")
     return dict(dir=base, list=os.path.join(base, "connections.json"), journal=os.path.join(base, "journal.jsonl"),
-                out=os.path.join(base, "out"))
+                out=os.path.join(base, "out"), inbox=os.path.join(base, "in"), quarantine=os.path.join(base, "quarantine.json"))
 
 
 def load(data=DATA):
@@ -245,10 +254,17 @@ def grant(a, data=DATA):
     bad = [x for x in fields if x not in allowed]
     if bad:
         raise SystemExit(f"{a.area}: unknown fields {', '.join(bad)}; possible: {', '.join(allowed)}")
-    c.setdefault("grants", {})[a.area] = {"fields": fields, "months": max(1, min(int(a.months), 24)), "action": "read"}
+    answers = bool(getattr(a, "answers", False))
+    if answers and a.area != "invoices":
+        raise SystemExit("answers are taken only about invoices (0.60)")
+    if a.area == "invoices" and "id" not in fields:
+        fields = ["id"] + fields                # an answer can only point at an invoice by our ID
+    act = "read+answers" if answers else "read"
+    c.setdefault("grants", {})[a.area] = {"fields": fields, "months": max(1, min(int(a.months), 24)), "action": act}
     save(conns, data)
-    journal(data, conn=a.id, dir="admin", what=f"grant {a.area}", note=f"read: {','.join(fields)}; last {a.months} month(s)")
-    print(f"{a.id}: {a.area} — read: {', '.join(fields)} · last {a.months} month(s). ({AREAS[a.area]['note']})")
+    journal(data, conn=a.id, dir="admin", what=f"grant {a.area}", note=f"{act}: {','.join(fields)}; last {a.months} month(s)")
+    print(f"{a.id}: {a.area} — {act}: {', '.join(fields)} · last {a.months} month(s). ({AREAS[a.area]['note']})"
+          + ("\n  Answers go to the quarantine; nothing reaches your base without your ✅." if answers else ""))
 
 
 def revoke(a, data=DATA):
@@ -407,6 +423,11 @@ def export(a, data=DATA, cfg=None):
                 dst = os.path.join(out, "pdf", name)
                 shutil.copyfile(src, dst)
                 manifest["files"].append(dict(name=f"pdf/{name}", sha256=_sha_file(dst)))
+    for area, head, rows, files in parts:
+        if area == "invoices" and "id" in head:
+            k = head.index("id")
+            c["sent"] = sorted(set(c.get("sent") or []) | {r[k] for r in rows if r[k]})[-5000:]
+    save(conns, data)
     mp = os.path.join(out, "manifest.json")
     with open(mp, "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=1)
@@ -415,6 +436,233 @@ def export(a, data=DATA, cfg=None):
             folder=os.path.relpath(out, data).replace(os.sep, "/"))
     print(f"{a.id}: package ready — {out}\n  {total} row(s), manifest sha256 {pkg}. Hand over this folder only.")
     return out
+
+
+# ---------------------------------------------------------------- answers back: the quarantine (0.60)
+
+ANSWER_MAX_BYTES = 2 * 1024 * 1024
+ANSWER_MAX_ROWS = 5000
+# what an answer may PROPOSE (the manager accepts or rejects each line)
+PROPOSE = {"paid_on": "date", "booked": "yes/no", "booking_ref": "text", "vat_note": "text", "note": "text"}
+# what an answer may REPEAT to show which invoice it means — must equal our row, otherwise it is shown as a mismatch
+REPEAT = {"number": "Document no.", "date": "Date", "total": "Total"}
+# what an answer may NEVER change — a different value is a STOP line that cannot be accepted
+NEVER = {"supplier": "Supplier", "reg": "Reg. / VAT no.", "iban": None}
+ALLOWED_COLS = {"id"} | set(PROPOSE) | set(REPEAT) | set(NEVER)
+
+
+def qload(data=DATA):
+    try:
+        with open(paths(data)["quarantine"], encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def qsave(items, data=DATA):
+    p = paths(data)["quarantine"]
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(items, f, ensure_ascii=False, indent=1)
+    durable.replace(tmp, p)
+
+
+def _key(v):
+    """The same key as invoices.norm: letters and digits only, upper case."""
+    import unicodedata
+    s = unicodedata.normalize("NFKD", str(v or "")).encode("ascii", "ignore").decode()
+    return re.sub(r"[^A-Z0-9]", "", s.upper())
+
+
+def _clean(v, n=200):
+    return " ".join(str(v if v is not None else "").split())[:n]
+
+
+def _read_answer(path):
+    """→ list of dict rows (only text). Raises ValueError with the reason to refuse the whole file."""
+    if os.path.getsize(path) > ANSWER_MAX_BYTES:
+        raise ValueError("larger than 2 MB")
+    low = path.lower()
+    if low.endswith(".json"):
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        rows = d.get("rows") if isinstance(d, dict) else d
+        if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+            raise ValueError("JSON must be a list of rows (or {\"rows\": [...]})")
+    elif low.endswith(".csv"):
+        with open(path, encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f))
+    else:
+        raise ValueError("only .csv or .json")
+    if len(rows) > ANSWER_MAX_ROWS:
+        raise ValueError(f"more than {ANSWER_MAX_ROWS} rows")
+    cols = {str(k).strip().lower() for r in rows for k in r if k is not None}
+    bad = sorted(cols - ALLOWED_COLS)
+    if bad:
+        raise ValueError("unknown columns " + ", ".join(bad[:8]) + " — only " + ", ".join(sorted(ALLOWED_COLS)))
+    return [{str(k).strip().lower(): _clean(v) for k, v in r.items() if k is not None} for r in rows]
+
+
+def _ours(cfg, data):
+    import invoices_page
+    _, base = invoices_page.paths(cfg, data)
+    return {str(d.get("ID")): d for d in invoices_page.rows(base)}, base
+
+
+def _same(field, ours, theirs):
+    if field == "total":
+        try:
+            return abs(float(str(ours).replace(",", ".")) - float(str(theirs).replace(",", "."))) < 0.005
+        except ValueError:
+            return False
+    if field == "date":
+        return str(ours)[:10] == str(theirs)[:10]
+    norm = lambda s: re.sub(r"[\s\-/._]", "", str(s)).upper()  # noqa: E731
+    return norm(ours) == norm(theirs)
+
+
+def check_answer(cid, c, rows, ours, payee_ibans):
+    """Every line → quarantine items (dicts without q/state). Nothing is changed here."""
+    items, sent = [], set(c.get("sent") or [])
+    for n, r in enumerate(rows, 1):
+        rid = r.get("id", "")
+        base = dict(conn=cid, inv=rid, line=n)
+        if not rid or rid not in sent or rid not in ours:
+            items.append(dict(base, kind="foreign", field="id", ours="", theirs=rid,
+                              why="this service never received an invoice with this ID from you"))
+            continue
+        row = ours[rid]
+        for f, col in REPEAT.items():
+            if r.get(f) and not _same(f, row.get(col), r[f]):
+                items.append(dict(base, kind="mismatch", field=f, ours=_clean(row.get(col)), theirs=r[f],
+                                  why="differs from your own row — your row stays as it is"))
+        for f, col in NEVER.items():
+            if not r.get(f):
+                continue
+            if f == "iban":
+                known = (payee_ibans.get(_key(row.get("Reg. / VAT no.")))
+                         or payee_ibans.get("NAME:" + _key(row.get("Supplier"))) or [])
+                if not r[f] or _key(r[f]) not in known:
+                    items.append(dict(base, kind="stop", field=f, ours="(known accounts)", theirs=r[f][:6] + "…",
+                                      why="a bank account from an answer is never taken — call the supplier on a number you already have"))
+            elif not _same(f, row.get(col), r[f]):
+                items.append(dict(base, kind="stop", field=f, ours=_clean(row.get(col)), theirs=r[f],
+                                  why="supplier data from an answer is never taken"))
+        for f, kind in PROPOSE.items():
+            v = r.get(f)
+            if not v:
+                continue
+            if kind == "date" and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+                items.append(dict(base, kind="mismatch", field=f, ours="", theirs=v, why="not a date YYYY-MM-DD"))
+                continue
+            if kind == "yes/no" and v.lower() not in ("yes", "no", "true", "false", "1", "0"):
+                items.append(dict(base, kind="mismatch", field=f, ours="", theirs=v, why="not yes / no"))
+                continue
+            items.append(dict(base, kind="proposal", field=f, ours="", theirs=v,
+                              why="proposed by the service — ✅ writes it to your row, ⛔ drops it"))
+    return items
+
+
+def answer(a, data=DATA, cfg=None):
+    conns, today = load(data), today_of(a)
+    c = conns.get(a.id)
+    if not c:
+        raise SystemExit(f"{a.id}: not on the white list — its answers are not read")
+    if state(c, today) != "active" or (c.get("grants") or {}).get("invoices", {}).get("action") != "read+answers":
+        raise SystemExit(f"{a.id}: not allowed to send answers (grant {a.id} invoices --answers) or not active")
+    cfg = cfg if cfg is not None else _cfg(a.config)
+    folder = os.path.join(paths(data)["inbox"], a.id)
+    files = sorted(f for f in os.listdir(folder) if not f.startswith(".")) if os.path.isdir(folder) else []
+    if not files:
+        print(f"{a.id}: no answers in {folder}")
+        return []
+    seen = {r.get("sha256") for r in read_journal(data) if r.get("conn") == a.id and r.get("dir") == "in"}
+    ours, _ = _ours(cfg, data)
+    import invoices
+    inv = cfg.get("invoices") or {}
+    pp = inv.get("payees") or os.path.join(data, "invoices", "payees.json")
+    payee_ibans = {k: [_key(i) for i in e.get("ibans") or []] for k, e in invoices.load_payees(pp).items()}
+    q = qload(data)
+    nq = max([int(x["q"].split("-")[1]) for x in q] or [0])
+    new = []
+    for fn in files:
+        p = os.path.join(folder, fn)
+        h = _sha_file(p)
+        if h in seen:
+            print(f"  = {fn}: already read (same SHA-256) — skipped")
+            continue
+        try:
+            rows = _read_answer(p)
+        except (ValueError, UnicodeDecodeError, csv.Error) as e:
+            print(f"  ⛔ {fn}: refused — {e}")
+            if a.apply:
+                journal(data, conn=a.id, dir="in", what="answer refused", note=f"{fn}: {e}"[:200], rows=0, sha256=h)
+            continue
+        items = check_answer(a.id, c, rows, ours, payee_ibans)
+        kinds = {k: sum(1 for x in items if x["kind"] == k) for k in ("proposal", "mismatch", "stop", "foreign")}
+        print(f"  {fn}: {len(rows)} line(s) → " + ", ".join(f"{k} {v}" for k, v in kinds.items() if v))
+        for x in items:
+            nq += 1
+            new.append(dict(x, q=f"Q-{nq:04d}", state="wait", file=fn, sha256=h, ts=now_iso()))
+        if a.apply:
+            journal(data, conn=a.id, dir="in", what="answer to quarantine", note=fn[:80], rows=len(rows), sha256=h)
+    for x in new:
+        print(f"    {x['q']} {x['kind']:8} {x['inv']} {x['field']}: {x['ours'] or '—'} → {x['theirs']} · {x['why']}")
+    if not a.apply:
+        print(f"Dry run: {len(new)} line(s) would wait in the quarantine. Nothing written; add --apply.")
+        return new
+    qsave(q + new, data)
+    print(f"{len(new)} line(s) wait for you: `connections.py quarantine`, then accept / reject.")
+    return new
+
+
+def quarantine(a, data=DATA):
+    items = [x for x in qload(data) if x.get("state") == "wait"]
+    if not items:
+        print("Quarantine is empty.")
+    for x in items:
+        print(f"{x['q']}  {x['conn']}  {x['kind']:8} {x['inv']} {x['field']}: {x['ours'] or '—'} → {x['theirs']}  ({x['why']})")
+
+
+def _apply_to_base(base, x, today):
+    import openpyxl
+    import safe_xlsx  # noqa: F401 — text from outside never becomes a formula
+    wb = openpyxl.load_workbook(base)
+    ws = wb["Invoices"]
+    h = {str(c.value): i for i, c in enumerate(ws[1]) if c.value}
+    for r in ws.iter_rows(min_row=2):
+        if str(r[h["ID"]].value) != x["inv"]:
+            continue
+        note = f"{x['conn']} {x['field']}: {x['theirs']} (✅ {today:%d.%m.%Y})"
+        if x["field"] == "paid_on" and not str(r[h["Status"]].value or "").startswith("Paid"):
+            d = x["theirs"]
+            r[h["Status"]].value = f"Paid {d[8:10]}.{d[5:7]}.{d[:4]} · reported by {x['conn']}, confirmed by the manager"
+        old = str(r[h["Comment"]].value or "")
+        r[h["Comment"]].value = "; ".join(filter(None, [old, note]))[:1000]
+        wb.save(base)
+        return True
+    return False
+
+
+def decide_q(a, data=DATA, yes=True, cfg=None):
+    q, today = qload(data), today_of(a)
+    x = next((i for i in q if i["q"] == a.q), None)
+    if not x or x.get("state") != "wait":
+        raise SystemExit(f"{a.q}: not waiting in the quarantine")
+    if yes and x["kind"] != "proposal":
+        raise SystemExit(f"{a.q}: a «{x['kind']}» line cannot be accepted — {x['why']}. Reject it"
+                         + (" and, if the account is really new, call the supplier and use invoices.py --iban-ok" if x["field"] == "iban" else ""))
+    if yes:
+        cfg = cfg if cfg is not None else _cfg(a.config)
+        _, base = _ours(cfg, data)
+        if not _apply_to_base(base, x, today):
+            raise SystemExit(f"{a.q}: invoice {x['inv']} is no longer in the base — nothing written")
+    x["state"], x["decided"] = ("accepted" if yes else "rejected"), now_iso()
+    qsave(q, data)
+    journal(data, conn=x["conn"], dir="in", what=("✅ " if yes else "⛔ ") + x["q"], note=f"{x['inv']} {x['field']}", rows=1)
+    print(f"{a.q}: {'accepted — written to your row' if yes else 'rejected — nothing written'}.")
 
 
 # ---------------------------------------------------------------- views
@@ -449,11 +697,11 @@ def journal_out(a, data=DATA):
 
 
 TX = {"en": dict(title="Connections", until="until {d}", soon="ends in {n} d", exp="term ended", off="off", none="no rights",
-                 broken="journal changed afterwards", rights="rights"),
+                 broken="journal changed afterwards", rights="rights", q="from services: waiting for you", q_stop="STOP lines (bank or supplier data)"),
       "ru": dict(title="Подключения", until="до {d}", soon="кончается через {n} дн.", exp="срок кончился", off="отключено",
-                 none="без прав", broken="журнал правили задним числом", rights="права"),
+                 none="без прав", broken="журнал правили задним числом", rights="права", q="от сервисов: на проверке", q_stop="СТОП-строки (реквизиты или данные поставщика)"),
       "lv": dict(title="Pieslēgumi", until="līdz {d}", soon="beidzas pēc {n} d.", exp="termiņš beidzies", off="atslēgts",
-                 none="bez tiesībām", broken="žurnāls labots ar atpakaļejošu datumu", rights="tiesības")}
+                 none="bez tiesībām", broken="žurnāls labots ar atpakaļejošu datumu", rights="tiesības", q="no servisiem: gaida pārbaudi", q_stop="STOP rindas (rekvizīti vai piegādātāja dati)")}
 
 
 def dash(cfg, data=DATA, today=None):
@@ -470,7 +718,8 @@ def dash(cfg, data=DATA, today=None):
         rows.append(dict(id=cid, name=c.get("name", ""), state=st, left=left, until=c.get("until", ""),
                          areas=sorted((c.get("grants") or {}).keys()), warn=len(warnings(c))))
     ok, _ = verify(data)
-    return dict(L=L, rows=rows, journal_ok=ok)
+    wait = [x for x in qload(data) if x.get("state") == "wait"]
+    return dict(L=L, rows=rows, journal_ok=ok, q_wait=len(wait), q_stop=sum(1 for x in wait if x["kind"] == "stop"))
 
 
 def main(argv=None):
@@ -494,6 +743,7 @@ def main(argv=None):
     s.add_argument("area")
     s.add_argument("--fields", default="")
     s.add_argument("--months", type=int, default=2)
+    s.add_argument("--answers", action="store_true", help="0.60: it may send answers back (they go to the quarantine)")
     s = sub.add_parser("revoke")
     s.add_argument("id")
     s.add_argument("area")
@@ -505,6 +755,13 @@ def main(argv=None):
     s = sub.add_parser("export")
     s.add_argument("id")
     s.add_argument("--apply", action="store_true")
+    s = sub.add_parser("answer")
+    s.add_argument("id")
+    s.add_argument("--apply", action="store_true")
+    sub.add_parser("quarantine")
+    for k in ("accept", "reject"):
+        s = sub.add_parser(k)
+        s.add_argument("q")
     sub.add_parser("list")
     sub.add_parser("verify")
     sub.add_parser("questions")
@@ -524,6 +781,13 @@ def main(argv=None):
     fn = dict(grant=grant, revoke=revoke, renew=renew, off=off, list=listing, journal=journal_out)
     if a.cmd == "export":
         return export(a, a.data)
+    if a.cmd == "answer":
+        answer(a, a.data)
+        return 0
+    if a.cmd == "quarantine":
+        return quarantine(a, a.data)
+    if a.cmd in ("accept", "reject"):
+        return decide_q(a, a.data, yes=a.cmd == "accept")
     if a.cmd == "verify":
         ok, msg = verify(a.data)
         print(("✅ " if ok else "⛔ ") + msg)

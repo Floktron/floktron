@@ -50,7 +50,7 @@ the same object over the 14 days before; «All measures» shows every price with
 | Partners and profile — our open-data facts with their date, the names of linked companies and the date of their card, open investor links (until, opened N×); never a key | `scripts/partners.py` ([PARTNERS](PARTNERS.md)) |
 | Open tasks · answers for 14 days | Tasks, Receipts |
 | Voice reports · audio summary player | `voice_reports.xlsx`, `pulse_*.m4a` ([VOICE](VOICE.md)) |
-| Connections — name, term, areas given; never data or keys | `scripts/connections.py` ([CONNECTIONS](CONNECTIONS.md)) |
+| Connections — name, term, areas given, answer lines waiting (0.60); never data or keys | `scripts/connections.py` ([CONNECTIONS](CONNECTIONS.md)) |
 | Invoices → accounting | sheet Invoices ([INVOICES](INVOICES.md)) |
 | Mail waits for you — waiting for you, starred without an answer, messages in 7 days, up to 10 rows | sheet Mail ([MAIL_WATCH](MAIL_WATCH.md)); a confirm / reply older than a day also goes to *Needs your attention* |
 | New customers: why now — new prospects, priority 1, up to 6 rows with the reason and the town | sheet Prospects in the radar base ([PROSPECTS](PROSPECTS.md)) |

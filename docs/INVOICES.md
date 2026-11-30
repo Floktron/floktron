@@ -75,6 +75,24 @@ by its row ID, never by a path from the request.
 **Invoices nobody has read yet** (saved from mail, no record in the extraction file) are listed on the dashboard card
 as «waiting to be read» until your AI assistant reads them (`prompts/50_invoices.md`).
 
+## E-invoices (XML) — read without AI (0.60)
+
+More and more suppliers send an invoice as XML (European standard EN 16931: UBL 2.1 *Invoice* / *CreditNote* or
+UN/CEFACT *CrossIndustryInvoice*); in Latvia structured e-invoices between companies become mandatory from 01.01.2028.
+Such a file already holds supplier, registration number, numbers, dates, amounts and the bank account, so:
+
+```
+python3 scripts/einvoice.py            # dry run: every *.xml under invoices.folder
+python3 scripts/einvoice.py --apply    # adds one record per e-invoice to data/invoices/extraction.json
+python3 scripts/invoices.py            # then the usual check
+```
+
+It is read carefully, because it comes from outside like any letter: a file with a DOCTYPE or ENTITY is refused
+(no external entities), at most 2 MB, only known fields are taken as short plain text, amounts must be numbers, a file
+without supplier, number, date or total is refused and listed. Nothing in it is opened or followed. And XML is **not
+more true than a PDF**: the bank account goes through the same checks (0.53: a new or different account → STOP),
+an unknown supplier is held (0.58).
+
 ## Folders (all inside your own `data/`, never in git)
 
 ```

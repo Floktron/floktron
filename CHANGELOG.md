@@ -4,6 +4,24 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.60.0 — 30.11.2026 · answers from a service: a quarantine; e-invoices (XML) without AI
+- **Answers back go to a quarantine** — `scripts/connections.py`, [docs/CONNECTIONS.md](docs/CONNECTIONS.md). A program
+  may send answers only with its own right (`grant CN-0001 invoices --answers`; invoices only). Its file
+  (`data/connections/in/CN-0001/`, CSV or JSON, ≤ 2 MB, ≤ 5000 lines, only known columns) is checked line by line
+  against **your** rows: an ID it never received → *foreign*; number, date or total different → *mismatch*, your row
+  stays; supplier, registration number or a bank account not already known → **STOP**, cannot be accepted;
+  `paid_on`, `booked`, `booking_ref`, `vat_note`, `note` → *proposal*. Nothing reaches your base without your ✅
+  (`accept Q-…`); ⛔ (`reject`) drops it. `paid_on` accepted sets «Paid <date> · reported by …, confirmed by the
+  manager» only on a row not already paid. The same file twice is read once (SHA-256); every answer, refusal, ✅ and ⛔
+  is in the journal (direction `in`). The package now always carries the column `id` and remembers which invoices
+  left.
+- **E-invoices (XML)** — `scripts/einvoice.py`, [docs/INVOICES.md](docs/INVOICES.md). EN 16931 UBL 2.1
+  (Invoice, CreditNote) and CII are read without AI into `extraction.json`, then `invoices.py` checks them as usual (a new
+  account → STOP, an unknown supplier → on hold). A DOCTYPE / ENTITY is refused, 2 MB at most, only known fields as
+  short text. In Latvia structured B2B e-invoices become mandatory from 01.01.2028.
+- **Dashboard**: «Needs attention» and the card «🔌 Connections» show how many answer lines wait and how many are STOP.
+- Tests: `tests/test_connections.py` (+9), `tests/test_einvoice.py` (12), fictional companies only.
+
 ## 0.59.0 — 30.11.2026 · connections: an outside accounting program sees only what you give it
 - **Connections** — `scripts/connections.py`, [docs/CONNECTIONS.md](docs/CONNECTIONS.md). An outside accounting
   program, an invoice-reading service or an assistant's connector gets data only if it is on the white list

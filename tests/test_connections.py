@@ -171,3 +171,151 @@ def test_warnings_and_dashboard(tmp_path):
     d = cn.dash({"company": {"language": "ru"}}, str(tmp_path), today=dt.date(2026, 11, 22))
     assert d["rows"][0]["state"] == "active" and d["rows"][0]["areas"] == [] and d["journal_ok"]
     assert d["L"]["title"] == "Подключения"
+
+
+# ---------------------------------------------------------------- 0.60: answers back go to the quarantine
+
+def sent_ids(tmp):
+    return cn.load(str(tmp))["CN-0001"]["sent"]
+
+
+def answering(tmp, base, answers=True):
+    cid = add(base)
+    cn.main(base + ["grant", cid, "invoices", "--fields", "id,supplier,number,date,total", "--months", "12"]
+            + (["--answers"] if answers else []))
+    cn.main(base + ["export", cid, "--apply"])
+    return cid
+
+
+def drop(tmp, name, text):
+    d = tmp / "connections" / "in" / "CN-0001"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / name).write_text(text, encoding="utf-8")
+
+
+def base_row(tmp, base, rid):
+    import invoices_page
+    cfg = cn._cfg(base[base.index("--config") + 1])
+    _, b = invoices_page.paths(cfg, str(tmp))
+    return next(r for r in invoices_page.rows(b) if str(r.get("ID")) == rid)
+
+
+def test_answers_need_their_own_right(tmp_path):
+    base = company(tmp_path)
+    cid = answering(tmp_path, base, answers=False)
+    with pytest.raises(SystemExit, match="not allowed to send answers"):
+        cn.main(base + ["answer", cid, "--apply"])
+    with pytest.raises(SystemExit, match="only about invoices"):
+        cn.main(base + ["grant", cid, "statements", "--answers"])
+    with pytest.raises(SystemExit, match="not on the white list"):
+        cn.main(base + ["answer", "CN-0042"])
+
+
+def test_package_remembers_what_was_sent(tmp_path):
+    base = company(tmp_path)
+    answering(tmp_path, base)
+    ids = sent_ids(tmp_path)
+    assert ids and all(str(i).strip() for i in ids)
+    head = read_csv(package(tmp_path) / "invoices.csv")[0]
+    assert head[0] == "id"                                        # an answer points at an invoice by our ID
+
+
+def test_answer_lines_are_sorted_and_nothing_is_written(tmp_path):
+    base = company(tmp_path)
+    cid = answering(tmp_path, base)
+    rid = sent_ids(tmp_path)[0]
+    row = base_row(tmp_path, base, rid)
+    drop(tmp_path, "a1.csv",
+         "id,number,total,supplier,iban,paid_on,booked\n"
+         f"{rid},{row['Document no.']},999.99,Other Name SIA,LV00FAKE0000000000001,2026-11-21,yes\n"
+         "INV-NOT-OURS,,,,,2026-11-21,\n")
+    before = (tmp_path / "floktron_base.xlsx").read_bytes()
+    cn.main(base + ["answer", cid])                                 # dry run
+    assert not (tmp_path / "connections" / "quarantine.json").exists()
+    cn.main(base + ["answer", cid, "--apply"])
+    q = cn.qload(str(tmp_path))
+    kinds = {(x["kind"], x["field"]) for x in q}
+    assert ("foreign", "id") in kinds                               # never sent to this service
+    assert ("mismatch", "total") in kinds                           # differs from our row
+    assert ("stop", "supplier") in kinds and ("stop", "iban") in kinds
+    assert ("proposal", "paid_on") in kinds and ("proposal", "booked") in kinds
+    assert ("mismatch", "number") not in kinds                      # the same number is fine
+    assert all(x["state"] == "wait" for x in q)
+    assert (tmp_path / "floktron_base.xlsx").read_bytes() == before   # the base is untouched until ✅
+    stop = next(x for x in q if x["field"] == "iban")
+    assert "FAKE" not in stop["theirs"]                             # the account is not shown whole
+    last = cn.read_journal(str(tmp_path))[-1]
+    assert last["dir"] == "in" and last["what"] == "answer to quarantine" and last["rows"] == 2
+    # the same file again is skipped by its SHA-256
+    cn.main(base + ["answer", cid, "--apply"])
+    assert len(cn.qload(str(tmp_path))) == len(q)
+    d = cn.dash({"company": {"language": "en"}}, str(tmp_path))
+    assert d["q_wait"] == len(q) and d["q_stop"] == 2
+
+
+def test_stop_cannot_be_accepted_proposal_can(tmp_path):
+    base = company(tmp_path)
+    cid = answering(tmp_path, base)
+    ids = sent_ids(tmp_path)
+    rid = next(i for i in ids if not str(base_row(tmp_path, base, i)["Status"]).startswith("Paid"))
+    drop(tmp_path, "a2.json", json.dumps({"rows": [{"id": rid, "reg": "LV99999999999", "paid_on": "2026-11-21",
+                                                    "note": "=HYPERLINK(\"http://x\")"}]}))
+    cn.main(base + ["answer", cid, "--apply"])
+    q = cn.qload(str(tmp_path))
+    stop = next(x for x in q if x["kind"] == "stop")
+    with pytest.raises(SystemExit, match="cannot be accepted"):
+        cn.main(base + ["accept", stop["q"]])
+    cn.main(base + ["reject", stop["q"]])
+    paid = next(x for x in q if x["field"] == "paid_on")
+    cn.main(base + ["accept", paid["q"]])
+    row = base_row(tmp_path, base, rid)
+    assert str(row["Status"]).startswith("Paid 21.11.2026") and "confirmed by the manager" in str(row["Status"])
+    assert "CN-0001 paid_on" in str(row["Comment"])
+    note = next(x for x in cn.qload(str(tmp_path)) if x["field"] == "note")
+    cn.main(base + ["accept", note["q"]])
+    import openpyxl
+    ws = openpyxl.load_workbook(tmp_path / "floktron_base.xlsx")["Invoices"]
+    h = {str(c.value): i for i, c in enumerate(ws[1]) if c.value}
+    cell = next(r[h["Comment"]] for r in ws.iter_rows(min_row=2) if str(r[h["ID"]].value) == rid)
+    assert cell.data_type != "f"                                    # a formula from outside stays text
+    with pytest.raises(SystemExit, match="not waiting"):
+        cn.main(base + ["accept", paid["q"]])
+    # an invoice already «Paid» in your base keeps its status — the service only adds a note
+    done = ids[0] if ids[0] != rid else ids[1]
+    old_status = base_row(tmp_path, base, done)["Status"]
+    assert str(old_status).startswith("Paid")
+    drop(tmp_path, "a3.csv", f"id,paid_on\n{done},2026-11-21\n")
+    cn.main(base + ["answer", cid, "--apply"])
+    cn.main(base + ["accept", next(x for x in cn.qload(str(tmp_path)) if x["inv"] == done)["q"]])
+    assert base_row(tmp_path, base, done)["Status"] == old_status
+    states = {x["q"]: x["state"] for x in cn.qload(str(tmp_path))}
+    assert states[stop["q"]] == "rejected" and states[paid["q"]] == "accepted"
+    whats = [r["what"] for r in cn.read_journal(str(tmp_path)) if r.get("dir") == "in"]
+    assert "⛔ " + stop["q"] in whats and "✅ " + paid["q"] in whats
+    assert cn.verify(str(tmp_path))[0]
+
+
+@pytest.mark.parametrize("name,text,why", [
+    ("x.csv", "id,email\nA,b@c\n", "unknown columns"),
+    ("x.json", json.dumps({"rows": "nope"}), "list of rows"),
+    ("x.txt", "hello", "only .csv or .json"),
+    ("x.csv", "id,paid_on\n" + "A,2026-11-21\n" * 5001, "more than 5000"),
+])
+def test_bad_answer_files_are_refused_whole(tmp_path, capsys, name, text, why):
+    base = company(tmp_path)
+    cid = answering(tmp_path, base)
+    drop(tmp_path, name, text)
+    capsys.readouterr()
+    cn.main(base + ["answer", cid, "--apply"])
+    assert why in capsys.readouterr().out
+    assert cn.qload(str(tmp_path)) == []
+    assert cn.read_journal(str(tmp_path))[-1]["what"] == "answer refused"
+
+
+def test_bad_values_are_not_proposals(tmp_path):
+    base = company(tmp_path)
+    cid = answering(tmp_path, base)
+    rid = sent_ids(tmp_path)[0]
+    drop(tmp_path, "a3.csv", f"id,paid_on,booked\n{rid},21.11.2026,maybe\n")
+    cn.main(base + ["answer", cid, "--apply"])
+    assert {x["kind"] for x in cn.qload(str(tmp_path))} == {"mismatch"}

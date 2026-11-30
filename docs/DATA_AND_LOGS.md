@@ -101,7 +101,8 @@ until which the conversation of their site is kept.
 
 If the company adds a connection ([CONNECTIONS.md](CONNECTIONS.md), none by default), `data/connections/` holds the
 white list with rights and answers (`connections.json`, mode 0600), the journal of exchanges (`journal.jsonl`: time,
-connection, what, rows, SHA-256 — never the data itself) and the packages made for each program (`out/`). Nothing is
+connection, what, rows, SHA-256 — never the data itself), the packages made for each program (`out/`), the answer
+files a program sent back (`in/`) and the lines waiting for your ✅ / ⛔ (`quarantine.json`, 0.60). Nothing is
 sent anywhere by FLOKTRON; delete a package folder once it is handed over if you do not want to keep a copy.
 
 If the company turns on partners ([PARTNERS.md](PARTNERS.md), off by default), one file `partners.json` (mode 0600,
