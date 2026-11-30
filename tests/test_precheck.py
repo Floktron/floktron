@@ -44,7 +44,7 @@ def test_powershell_snippets_only_read():
     snippets = re.findall(r"ps_json\(\s*((?:\"[^\"]*\"\s*)+)\)", SRC)
     assert len(snippets) >= 4
     allowed = {"Get-MpThreatDetection", "Get-MpComputerStatus", "Get-Process", "Get-ItemProperty", "Get-CimInstance",
-               "Get-ScheduledTask", "Get-AuthenticodeSignature", "Get-Date", "Select-Object", "Where-Object",
+               "Get-ScheduledTask", "Get-AppLockerPolicy", "Get-AuthenticodeSignature", "Get-Date", "Select-Object", "Where-Object",
                "ForEach-Object", "ConvertTo-Json", "Test-Path"}
     for s in snippets:
         for verb in re.findall(r"\b([A-Z][a-z]+-[A-Za-z]+)\b", s):
@@ -176,7 +176,7 @@ def test_before_keys_mode_stops_and_saves_locally(tmp_path, monkeypatch, capsys)
     monkeypatch.setattr(sc, "run", lambda cmd, timeout=15: (None, ""))
     monkeypatch.setattr(sc.platform, "system", lambda: "Linux")
     monkeypatch.setattr(pc.os.path, "expanduser", lambda p: str(home))
-    monkeypatch.setattr(pc, "run", lambda cmd, timeout=20: (0, "bash\n/usr/local/bin/rustdesk\npython3\n"))
+    monkeypatch.setattr(pc, "run", lambda cmd, timeout=20, stdin=None: (0, "bash\n/usr/local/bin/rustdesk\npython3\n"))
     monkeypatch.setattr(sys, "argv", ["security_check.py", "--before-keys"])
     assert sc.main() == 2
     out = capsys.readouterr().out

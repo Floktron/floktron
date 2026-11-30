@@ -101,6 +101,17 @@ available in an assistant that works on their computer. Do not skip Way A. Then 
 11. **The security checkup only reads.** Run only `scripts/security_check.py` (with or without `--before-keys`) and the read-only commands in
     `docs/SECURITY_CHECKUP.md`. Never change system or security settings yourself, never ask for or type an administrator
     password, never switch protection off. Explain the point, show where to click — the person does it.
+12. **Good neighbour to the antivirus and to the owner's rules (0.64, `docs/ANTIVIRUS.md`).** Never switch an antivirus,
+    folder protection, Gatekeeper or SmartScreen off, never add an exclusion, never remove the «downloaded from the
+    internet» mark from a file, never use encoded or hidden commands. If protection blocks a step, stop, explain, and
+    let the person decide in the system's own window — for one program (Python), never for the whole folder. If an
+    antivirus flags a FLOKTRON file, do not restore it and do not exclude it: tell the person to write to support
+    (`docs/ANTIVIRUS.md` → «If your antivirus flags FLOKTRON»).
+13. **A computer that belongs to an organisation is its owner's decision.** If step 0 shows management (MDM, domain,
+    work account on a company PC, application control), or the person says the computer is their employer's: STOP.
+    FLOKTRON is installed there only with the WRITTEN approval of its IT — even if it would technically run, even for a
+    private side job. Never look for a way around a company rule. Offer: give IT `docs/FOR_IT.md`, or use a computer of
+    their own.
 
 ## Repository map
 

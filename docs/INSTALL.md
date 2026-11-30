@@ -9,12 +9,14 @@ The computer must stay on. For "no computer at all" see the end of this page.
 ## Mac
 1. Open the FLOKTRON folder → `scripts/install` → double-click **install_mac.command**.
 2. Type `on` and press Enter.
-3. First time only: System Settings → Privacy & Security → **Full Disk Access** → add **Python**
-   (and Terminal) if the FLOKTRON folder is in iCloud or Documents. Without it macOS blocks the runs silently.
+3. Best: keep the FLOKTRON folder outside iCloud Drive, Documents, Desktop and Downloads (for example `~/FLOKTRON`) —
+   then no permission is needed. If it is inside them: System Settings → Privacy & Security → **Full Disk Access** →
+   add **Python** (and Terminal) yourself. Without it macOS blocks the runs silently ([ANTIVIRUS](ANTIVIRUS.md)).
 4. Switch off: double-click again and type `off`.
 
 ## Windows
-1. Install Python from python.org (tick **Add python.exe to PATH**).
+1. Install Python from python.org (tick **Add python.exe to PATH**). Keep the FLOKTRON folder outside Documents,
+   Desktop and OneDrive (for example `C:\FLOKTRON`) — then folder protection against ransomware needs no exception.
 2. `scripts/install/install_windows.ps1` → right-click → **Run with PowerShell**.
 3. Switch off: `powershell -File scripts\install\install_windows.ps1 off`.
 
@@ -22,6 +24,11 @@ The computer must stay on. For "no computer at all" see the end of this page.
 ```
 sh scripts/install/install_linux.sh on     # off — to switch off
 ```
+
+## What is in start-up, and your antivirus
+`python3 scripts/autostart.py` lists everything FLOKTRON put into start-up (all named FLOKTRON / floktron);
+`--remove` removes it. FLOKTRON never switches protection off and never adds exclusions — what may appear and why:
+[ANTIVIRUS](ANTIVIRUS.md). A computer that belongs to a company: only with its IT's written approval ([FOR_IT](FOR_IT.md)).
 
 ## Check that it works
 ```

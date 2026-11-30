@@ -53,7 +53,7 @@ Section **0. Before any password** looks at what such a program needs:
 | Who may watch keys, the screen, other apps | Input Monitoring, Screen Recording, Accessibility (read only if the terminal already has Full Disk Access — otherwise you open the three lists with the person) | — (see the next rows) | — |
 | Remote-access programs — running now / installed | ✓ | ✓ | running |
 | Programs that start by themselves — with a developer signature? | LaunchAgents / LaunchDaemons, `codesign` | start-up apps, scheduled tasks, `Get-AuthenticodeSignature` | — |
-| Managed by an organisation | `profiles status` | `dsregcmd /status` | — |
+| Managed by an organisation — ❌ STOP until the person confirms the IT's written approval (`--it-approved`, 0.64; [FOR_IT](FOR_IT.md)) | `profiles status` | `dsregcmd /status`; application control (read-only `Get-CimInstance` DeviceGuard, `Get-AppLockerPolicy -Effective`) | — |
 | Browser extensions (names only) | ✓ | ✓ | ✓ |
 | New programs and scripts in Downloads, Desktop, Documents (last 30 days) | ✓ | ✓ (+ Temp) | ✓ |
 | What the built-in antivirus found | runs by itself, nothing to read | threats of the last 30 days, age of the last quick scan | — |

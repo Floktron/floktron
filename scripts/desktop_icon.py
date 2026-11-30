@@ -109,7 +109,7 @@ def install(home=None, system=None, run=subprocess.run):
         return [mac_app(desk)]
     if system.startswith("win"):
         ps, lnk = windows_ps(desk)
-        run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], check=True)
+        run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], check=True)   # 0.64: no "-ExecutionPolicy Bypass" — it is not needed for -Command text
         return [lnk]
     apps = home / ".local" / "share" / "applications"
     apps.mkdir(parents=True, exist_ok=True)

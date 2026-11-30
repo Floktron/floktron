@@ -15,7 +15,6 @@ their fingerprint (SHA-256), and the PERSON looks it up by hand in a public data
 A fingerprint search does not upload the file. "Not found" there means "unknown", not "safe".
 No check can prove that a computer is clean — this one finds the known and the clearly suspicious.
 """
-import base64
 import datetime
 import hashlib
 import json
@@ -24,6 +23,7 @@ import plistlib
 import re
 import sqlite3
 import subprocess
+import sys
 
 OK, WARN, BAD, UNK, INFO = "✅", "⚠️", "❌", "❔", "ℹ️"
 AREA = "0. Before any password"
@@ -60,12 +60,17 @@ FINGERPRINT_HOWTO = ("Look each fingerprint up by hand: paste it into the search
                      "and remove it. Not found → unknown, not safe: decide by where it came from.")
 
 
-def run(cmd, timeout=20):
+# 0.64: every command this check starts, word for word — printed at the end of the report (nothing hidden)
+COMMANDS_RUN = []
+
+
+def run(cmd, timeout=20, stdin=None):
     name = os.path.basename(cmd[0]).lower().removesuffix(".exe")
     if name not in READ_ONLY_COMMANDS:
         raise ValueError(f"not a read-only command: {name}")
+    COMMANDS_RUN.append(" ".join(cmd) + (f"  <<< {stdin.strip()}" if stdin else ""))
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout)
+        r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout, input=stdin)
         return r.returncode, (r.stdout or "") + (r.stderr or "")
     except (OSError, subprocess.SubprocessError):
         return None, ""
@@ -73,9 +78,10 @@ def run(cmd, timeout=20):
 
 def ps_json(script):
     """Run a read-only PowerShell snippet that ends in ConvertTo-Json; returns a list of dicts ([] on any failure)."""
-    # -EncodedCommand: the snippet reaches PowerShell exactly as written (quotes survive the Windows command line)
-    enc = base64.b64encode(("$ProgressPreference='SilentlyContinue'; " + script).encode("utf-16-le")).decode("ascii")
-    code, out = run(["powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand", enc], timeout=60)
+    # 0.64: the snippet goes to PowerShell as plain text on its standard input ("-Command -"): quotes survive the
+    # Windows command line, and anyone (you, your antivirus, your IT) can read exactly what ran. Never -EncodedCommand.
+    code, out = run(["powershell", "-NoProfile", "-NonInteractive", "-Command", "-"], timeout=60,
+                    stdin="$ProgressPreference='SilentlyContinue'; " + script + "\n")
     if code != 0 or not out.strip():
         return []
     try:
@@ -285,6 +291,27 @@ def firefox_extensions(profiles_root):
     return sorted(names, key=str.lower)
 
 
+# 0.64: a computer that belongs to an organisation (management, domain, application control) is not ours to decide on.
+# FLOKTRON never works around such rules, even where it would technically run. Only the owner's IT can say yes.
+IT_HOWTO = ("FLOKTRON is not installed here without the WRITTEN approval of the computer's owner (their IT) — even if it "
+            "would technically run, and even for a private side job. Give IT the page docs/FOR_IT.md (what FLOKTRON does, "
+            "what it starts, which addresses it uses, licence, fingerprints of the release). With their approval in "
+            "writing: python3 scripts/security_check.py --before-keys --it-approved. Without it: use a computer of your own")
+
+
+def it_approved(argv=None):
+    return "--it-approved" in (sys.argv if argv is None else argv)
+
+
+def managed(rep, what, explain):
+    """One row for a computer under an organisation's control: ❌ STOP, or ℹ️ when the person confirmed IT approval."""
+    if it_approved():
+        rep.add(INFO, AREA, what + " — IT approval confirmed by the person", explain,
+                "keep the written approval; follow the IT rules (docs/FOR_IT.md)")
+    else:
+        rep.add(BAD, AREA, what, explain + " — its rules come first", IT_HOWTO)
+
+
 def verdict(rows):
     """One line for the top of the report: may passwords be typed now?"""
     mine = [r for r in rows if r["area"] == AREA]
@@ -296,6 +323,17 @@ def verdict(rows):
                 "program named there is known and wanted. Anything unknown → treat it as ❌.")
     return ("GO", "✅ Nothing known or clearly suspicious found. You may continue — still use app passwords, "
             "never your main password, and type keys only into the system keychain prompts.")
+
+
+def app_control(dg, al):
+    """WDAC (user-mode code integrity enforced = 2) or AppLocker with any rules → True. Pure, tested."""
+    for d in dg or []:
+        if isinstance(d, dict) and d.get("UsermodeCodeIntegrityPolicyEnforcementStatus") == 2:
+            return True
+    for a in al or []:
+        if isinstance(a, dict) and isinstance(a.get("n"), int) and a["n"] > 0:
+            return True
+    return False
 
 
 # ---------- checks ----------
@@ -401,8 +439,8 @@ def check_mac(rep, home=None):
     # 4. management profile
     code, out = run(["profiles", "status", "-type", "enrollment"])
     if code == 0 and re.search(r"MDM enrollment:\s*Yes", out, re.I):
-        rep.add(UNK, AREA, "This Mac is managed (MDM enrollment)", "an organisation can install apps and settings on it",
-                "fine on a company Mac set up by your own IT; on a private Mac or unknown organisation → STOP and ask")
+        managed(rep, "This Mac is managed by an organisation (MDM enrollment)",
+                "an organisation installs apps and settings on it")
     elif code == 0 and "MDM enrollment" in out:
         rep.add(OK, AREA, "Not managed by any organisation", "no remote management profile")
     else:
@@ -474,12 +512,24 @@ def check_windows(rep, home=None):
         rep.add(UNK, AREA, "Start-up programs and tasks", "could not read them", "Task Manager → Startup apps; Task Scheduler")
     # 4. work or school account / management
     code, out = run(["dsregcmd", "/status"])
-    if code == 0 and re.search(r"(AzureAdJoined|WorkplaceJoined|EnterpriseJoined)\s*:\s*YES", out, re.I):
-        rep.add(UNK, AREA, "This PC is joined to an organisation", "it can receive apps and settings from it",
-                "fine on a company PC set up by your own IT; on a private PC or unknown organisation → STOP and ask "
-                "(Settings → Accounts → Access work or school)")
+    if code == 0 and re.search(r"(AzureAdJoined|DomainJoined|EnterpriseJoined)\s*:\s*YES", out, re.I):
+        managed(rep, "This PC is joined to an organisation (domain / work account)",
+                "the organisation installs apps and sets rules on it")
+    elif code == 0 and re.search(r"WorkplaceJoined\s*:\s*YES", out, re.I):
+        rep.add(UNK, AREA, "A work or school account is added to this PC", "the organisation may set rules for it",
+                "a private PC with a work e-mail account is fine; if the PC itself belongs to the company → ask its IT "
+                "first (Settings → Accounts → Access work or school)")
     elif code == 0:
         rep.add(OK, AREA, "Not joined to any organisation", "no work or school management")
+    # 4b. application control: only programs the owner allowed may run (0.64)
+    dg = ps_json("Get-CimInstance -Namespace root/Microsoft/Windows/DeviceGuard -ClassName Win32_DeviceGuard "
+                 "-ErrorAction SilentlyContinue | Select-Object CodeIntegrityPolicyEnforcementStatus,"
+                 "UsermodeCodeIntegrityPolicyEnforcementStatus | ConvertTo-Json -Compress")
+    al = ps_json("Get-AppLockerPolicy -Effective -ErrorAction SilentlyContinue | ForEach-Object {@{n=($_.RuleCollections | "
+                 "Where-Object {$_.Count -gt 0}).Count}} | ConvertTo-Json -Compress")
+    if app_control(dg, al):
+        managed(rep, "Application control is on (only programs the owner allowed may run)",
+                "this is how a company keeps unknown programs off its computers")
     # 5. browser extensions, fresh programs
     local = os.environ.get("LOCALAPPDATA", os.path.join(home, "AppData", "Local"))
     roaming = os.environ.get("APPDATA", os.path.join(home, "AppData", "Roaming"))

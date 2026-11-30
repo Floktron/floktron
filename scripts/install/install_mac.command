@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/../.." || exit 1
 ROOT="$PWD"; LA="$HOME/Library/LaunchAgents"; U=$(id -u)
 PY=$(command -v python3); [[ -z "$PY" ]] && { echo "python3 not found — install it from python.org"; read; exit 1; }
-"$PY" -c "import openpyxl, yaml" 2>/dev/null || "$PY" -m pip install --user -q openpyxl pyyaml
+"$PY" -c "import openpyxl, yaml" 2>/dev/null || "$PY" -m pip install --user -q --require-hashes -r requirements-lock.txt
 ID=$("$PY" -c "import hashlib,sys;print(hashlib.md5(sys.argv[1].encode()).hexdigest()[:6])" "$ROOT")
 for f in "$LA"/floktron.$ID.*.plist(N); do launchctl bootout gui/$U "$f" 2>/dev/null; rm -f "$f"; done
 echo "FLOKTRON in: $ROOT"

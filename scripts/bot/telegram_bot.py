@@ -194,6 +194,29 @@ def say(text, lang, fields=None):
     return re.sub(r"\{(\w+)\}", lambda m: str(fields.get(m.group(1), "")), str(text or ""))
 
 
+def write_pid(data_dir):
+    """0.64: data/bot.pid — so a restart stops exactly THIS bot (by its number), never «every process with a similar
+    name». Removed when the bot leaves normally."""
+    import atexit
+    p = os.path.join(data_dir, "bot.pid")
+    try:
+        os.makedirs(data_dir, exist_ok=True)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(str(os.getpid()))
+    except OSError:
+        return None
+
+    def _gone():
+        try:
+            with open(p, encoding="utf-8") as f:
+                if f.read().strip() == str(os.getpid()):
+                    os.remove(p)
+        except OSError:
+            pass
+    atexit.register(_gone)
+    return p
+
+
 # ---------------------------------------------------------------- Telegram API
 class Api:
     def __init__(self, token, timeout=60):
@@ -1150,7 +1173,9 @@ class Bot:
                 ups = self.api.call("getUpdates", offset=self.store.state["offset"], timeout=timeout,
                                     allowed_updates=["message", "callback_query"])
             except (BotError, OSError) as e:
-                print(f"{now_str()} getUpdates: {e}")
+                import neighbour
+                h = neighbour.tls_hint(str(e))
+                print(f"{now_str()} getUpdates: {e}" + (f"\n  hint: {h}" if h else ""))
                 if once:
                     return
                 time.sleep(15)
@@ -1220,7 +1245,11 @@ def main():
         sys.stdout = secret_store.RedactingStream(sys.stdout, api.token)
         sys.stderr = secret_store.RedactingStream(sys.stderr, api.token)
         if a.check:
-            me = api.call("getMe")
+            try:
+                me = api.call("getMe")
+            except OSError as e:          # 0.64: no network, or protection in the middle — say which, in one sentence
+                import neighbour
+                sys.exit(f"Cannot reach Telegram — {e}. " + (neighbour.tls_hint(str(e)) or "Check the internet connection."))
             print(f"OK — bot @{me.get('username')} ({me.get('first_name')}). Managers: {cfg.get('manager_chat_ids') or 'none yet'}")
             return
         data_dir = os.path.expanduser(cfg.get("data_dir") or DATA)
@@ -1230,6 +1259,8 @@ def main():
         if cfg.get("channels_file") and not os.path.isabs(os.path.expanduser(cfg["channels_file"])):
             cfg["channels_file"] = os.path.join(os.path.dirname(os.path.abspath(a.config)), cfg["channels_file"])
         cfg["_config_path"] = os.path.abspath(a.config)
+        if not a.once:
+            write_pid(data_dir)
         print(f"{now_str()} bot running — data in {data_dir}. Channel watch at {cfg.get('watch_times') or 'off'}. Stop: Ctrl+C")
         Bot(api, flow, cfg, Store(data_dir=data_dir, leads_file=leads)).poll(once=a.once)
     except BotError as e:
