@@ -4,6 +4,18 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.61.0 — 30.11.2026 · the dashboard in sections: Home and a few directions, you pin what you need
+- **Sections** — `scripts/sections.py`, [docs/DASHBOARD.md](docs/DASHBOARD.md) («The desk»). On the desk the blocks are
+  grouped into tabs: Home · Sites and people · Money and clients · Mail and channels · Market and news · System ·
+  Everything. A tab shows how many items wait there. On a block: 📌 — show it on Home too (it stays in its section);
+  ⋯ — hide it (a line at the bottom of the section brings it back) or move it to another section, or back.
+  Nothing is switched off by default — only order and grouping. Mail and messengers are a section of their own:
+  they are a means, not one department's.
+- The choice is kept in `data/desk_layout.json` next to the order and pinned items (`wpins`, `hidden`, `sec`); only known
+  sections and short block keys are accepted, anything else is dropped; a layout file from 0.56–0.60 is read as before.
+  «↺ as it was» resets it all. The plain file `data/dashboard.html` is unchanged: no script, one page.
+- Tests: `tests/test_desk.py` (+2), fictional companies only.
+
 ## 0.60.0 — 30.11.2026 · answers from a service: a quarantine; e-invoices (XML) without AI
 - **Answers back go to a quarantine** — `scripts/connections.py`, [docs/CONNECTIONS.md](docs/CONNECTIONS.md). A program
   may send answers only with its own right (`grant CN-0001 invoices --answers`; invoices only). Its file

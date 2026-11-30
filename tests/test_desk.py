@@ -100,6 +100,51 @@ def test_desk_serves_live_page_and_rejects_strangers(tmp_path):
     assert lines == [dict(lines[0], kind="task", key="T1", ans="y", by="desk")]
 
 
+def test_sections_tabs_and_their_layout(tmp_path):
+    """0.61: tabs over the blocks; 📌 a block on Home, hide, move — kept with the layout, nothing else is written."""
+    import re
+    import sections
+    built(tmp_path)
+    h = (tmp_path / "dashboard.html").read_text(encoding="utf-8")
+    keys = [k for k in re.findall(r'data-c="(\w+)"', h) if k != "pins"]
+    assert keys and all(k in sections.MAP for k in keys), [k for k in keys if k not in sections.MAP]   # no block lost
+    assert set(sections.MAP.values()) <= set(sections.SECS) and sections.SECS[0] == "home"
+    for lang in ("en", "ru", "lv"):
+        c = sections.config(lang)
+        assert [s["id"] for s in c["secs"]] == sections.SECS and all(c["tx"].values())
+    assert "</script" not in sections.JS.lower()
+    srv, port = start(tmp_path)
+    try:
+        tok = (tmp_path / ".desk_token").read_text().strip()
+        H = {"X-Floktron-Desk": tok}
+        body = req(port, "GET", "/")[1]
+        assert 'id="dash-sections"' in body and '<script src="/sections.js"></script>' in body and ".sectabs" in body
+        assert body.index('src="/desk.js"') < body.index('src="/sections.js"')          # the desk shares its layout first
+        st, js = req(port, "GET", "/sections.js")
+        assert st == 200 and "__dashL" in js
+        L = {"order": ["chain"], "pins": [], "wpins": ["chain"], "hidden": ["answers"], "sec": {"bills": "mail"}}
+        assert req(port, "POST", "/layout", L, H)[0] == 200
+        assert json.loads((tmp_path / "desk_layout.json").read_text(encoding="utf-8")) == L
+        assert '"hidden": ["answers"]' in req(port, "GET", "/")[1]
+        assert req(port, "POST", "/layout", dict(L, sec={"bills": "nowhere"}), H)[0] == 400          # only known sections
+        assert req(port, "POST", "/layout", dict(L, sec=["bills"]), H)[0] == 400
+        assert req(port, "POST", "/layout", dict(L, hidden=["x" * 41]), H)[0] == 400
+        assert req(port, "POST", "/layout", dict(L, extra="<b>"), H)[0] == 200
+        assert "extra" not in (tmp_path / "desk_layout.json").read_text(encoding="utf-8")
+        assert req(port, "POST", "/layout", {"order": [], "pins": []}, H)[0] == 200                    # «as it was» still works
+        assert json.loads((tmp_path / "desk_layout.json").read_text(encoding="utf-8"))["wpins"] == []
+    finally:
+        srv.shutdown()
+
+
+def test_old_layout_file_is_still_read(tmp_path):
+    f = tmp_path / "desk_layout.json"
+    f.write_text(json.dumps({"order": ["tasks"], "pins": ["task:T1"]}), encoding="utf-8")
+    assert desk.layout(str(f)) == {"order": ["tasks"], "pins": ["task:T1"], "wpins": [], "hidden": [], "sec": {}}
+    f.write_text(json.dumps({"order": ["tasks"], "pins": [], "sec": {"tasks": "nowhere"}}), encoding="utf-8")
+    assert desk.layout(str(f)) == {"order": ["tasks"], "pins": []}
+
+
 def test_press_hides_at_once_and_tidy_closes_the_task(tmp_path):
     built(tmp_path)
     P = desk.paths(str(tmp_path))

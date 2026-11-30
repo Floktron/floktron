@@ -12,6 +12,9 @@ server ONLY on this computer — http://127.0.0.1:8765 (not the network, not the
     next run (tasks_tidy.py → Tasks, mail_watch.py → Mail);
   • your own order of the blocks (drag a block by its title) and 📌 pinned items in a block on top — kept in
     data/desk_layout.json, «↺ as it was» puts it back;
+  • 0.61: sections as tabs (scripts/sections.py) — Home, Sites and people, Money and clients, Mail and channels,
+    Market and news, System, Everything; 📌 on a block shows it on Home too, ⋯ hides it (a line at the bottom of the
+    section brings it back) or moves it to another section. Nothing is switched off;
   • the FLOKTRON mark for the browser tab and for «Add to Dock» / «Install app» in the browser.
 Protection: listens on 127.0.0.1 only; takes only Host 127.0.0.1 / localhost; a press needs the token that is inside
 the page (another web site in your browser cannot read it, data/.desk_token, owner-only); only two kinds of presses
@@ -29,12 +32,13 @@ import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
+import sections  # noqa: E402  (0.61: tabs over the blocks)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 BRAND = os.path.join(ROOT, "assets", "brand")
-VERSION = "0.56.0"
+VERSION = "0.61.0"
 PORT = 8765
 KINDS = ("task", "mail", "inv")   # 0.58: inv — an invoice on hold: ✅ expected / ⛔ not ordered (tasks_tidy.py applies it)
 KEY_RX = re.compile(r"^[\w\-.]{1,60}$")
@@ -44,13 +48,13 @@ LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; c
             "media-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'")
 
 TX = {
-    "en": dict(bar="✅ done, ⛔ not needed, 📌 pin on top. Drag a block by its title.", reset="↺ as it was", pins="Pinned",
+    "en": dict(bar="✅ done, ⛔ not needed, 📌 pin on top. On a block: 📌 also on Home, ⋯ hide or move. Drag a block by its title.", reset="↺ as it was", pins="Pinned",
                pins_sub="what you keep in sight — always on top", done="done", no="not needed", undo="undo", pin="pin on top",
                unpin="unpin", err="not saved — is the desk running?"),
-    "ru": dict(bar="✅ — решено, ⛔ — не нужно, 📌 — закрепить наверху. Блок двигается за заголовок.", reset="↺ как было",
+    "ru": dict(bar="✅ — решено, ⛔ — не нужно, 📌 — закрепить наверху. У блока: 📌 — и на «Главном», ⋯ — скрыть или перенести. Блок двигается за заголовок.", reset="↺ как было",
                pins="Закреплено", pins_sub="важное для вас — всегда сверху", done="решено", no="не нужно", undo="отменить",
                pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?"),
-    "lv": dict(bar="✅ — izdarīts, ⛔ — nav vajadzīgs, 📌 — piespraust augšā. Bloku velk aiz virsraksta.", reset="↺ kā bija",
+    "lv": dict(bar="✅ — izdarīts, ⛔ — nav vajadzīgs, 📌 — piespraust augšā. Blokam: 📌 — arī «Galvenajā», ⋯ — paslēpt vai pārnest. Bloku velk aiz virsraksta.", reset="↺ kā bija",
                pins="Piesprausts", pins_sub="svarīgais — vienmēr augšā", done="izdarīts", no="nav vajadzīgs", undo="atsaukt",
                pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?"),
 }
@@ -58,6 +62,7 @@ TX = {
 JS = r"""(function(){var b=document.body,t=b.getAttribute('data-desk');if(!t)return;b.classList.add('live');
 var X=JSON.parse((document.getElementById('desk-tx')||{}).textContent||'{}'),L=JSON.parse((document.getElementById('desk-layout')||{}).textContent||'{}');
 L.order=L.order||[];L.pins=L.pins||[];var grid=document.querySelector('.grid');if(!grid)return;
+window.__dashL=L;window.__dashSave=function(){savePins()};   /* 0.61: the sections script (/sections.js) keeps its choice in the same layout */
 function post(u,d){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Desk':t},body:JSON.stringify(d)}).then(function(r){if(!r.ok)throw 0;return r})}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e}
 function keyOf(li){var k=li.getAttribute('data-k');if(k)return k;var b=li.querySelector('.t b');return b?'x:'+b.textContent.trim().slice(0,90):''}
@@ -120,7 +125,10 @@ def layout(path):
     try:
         with open(path, encoding="utf-8") as f:
             d = json.load(f)
-        return dict(order=[str(x) for x in d.get("order", [])][:60], pins=[str(x) for x in d.get("pins", [])][:30])
+        try:
+            return sections.clean_layout(d)
+        except ValueError:          # a file from before 0.61 or a hand edit: keep what is still good
+            return dict(order=[str(x) for x in d.get("order", [])][:60], pins=[str(x) for x in d.get("pins", [])][:30])
     except (OSError, ValueError, AttributeError):
         return dict(order=[], pins=[])
 
@@ -147,8 +155,10 @@ def page(P, tok):
     h = re.sub(r'<link rel="icon"[^>]*>', '<link rel="icon" type="image/svg+xml" href="/icon/favicon.svg"><link rel="apple-touch-icon" href="/icon/apple-touch-icon.png">'
                '<link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="FLOKTRON"><meta name="theme-color" content="#8B5CF6">', h, count=1)
     h = h.replace("<body>", f'<body data-desk="{tok}">', 1)
+    h = h.replace("</head>", f"<style>{sections.CSS}</style></head>", 1)
     h = h.replace("</main>", f'</main><script id="desk-tx" type="application/json">{jscript(tx)}</script>'
-                  f'<script id="desk-layout" type="application/json">{jscript(layout(P["layout"]))}</script><script src="/desk.js"></script>', 1)
+                  f'<script id="desk-layout" type="application/json">{jscript(layout(P["layout"]))}</script><script src="/desk.js"></script>'
+                  f'{sections.page_bits(lang_of(h))}<script src="/sections.js"></script>', 1)
     return h
 
 
@@ -216,6 +226,8 @@ def make_handler(P, tok):
                 return self._send(200, h) if h else self._send(404, "no dashboard yet — python3 scripts/run.py dashboard", "text/plain")
             if path == "/desk.js":
                 return self._send(200, JS, "text/javascript; charset=utf-8")
+            if path == "/sections.js":
+                return self._send(200, sections.JS, "text/javascript; charset=utf-8")
             if path == "/ping":
                 return self._send(200, "floktron-desk", "text/plain")
             if path == "/manifest.webmanifest":
@@ -250,14 +262,14 @@ def make_handler(P, tok):
             except (ValueError, UnicodeDecodeError):
                 return self._send(400, "bad request", "text/plain")
             if self.path == "/layout":
-                order, pins = d.get("order", []), d.get("pins", [])
-                ok_ = lambda xs, n, m: isinstance(xs, list) and len(xs) <= n and all(isinstance(x, str) and 0 < len(x) <= m for x in xs)  # noqa: E731
-                if not (ok_(order, 60, 40) and ok_(pins, 30, 100)):
+                try:
+                    lay = sections.clean_layout(d)      # order, pins, blocks on Home, hidden, moved — nothing else
+                except ValueError:
                     return self._send(400, "bad request", "text/plain")
                 with LOCK:
                     tmp = P["layout"] + ".tmp"
                     with open(tmp, "w", encoding="utf-8") as f:
-                        json.dump(dict(order=order, pins=pins), f, ensure_ascii=False)
+                        json.dump(lay, f, ensure_ascii=False)
                     durable.replace(tmp, P["layout"])
                 return self._send(200, '{"ok": true}', "application/json")
             kind, _, key = str(d.get("k", "")).partition(":")
