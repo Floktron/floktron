@@ -78,6 +78,9 @@ def test_http_and_translation_switch(tmp_path):
     assert notes.http(st, "POST", "/notes", {"op": "translate", "id": nid, "lang": "xx"}, lambda t, l: t)[0] == 400
     s, d = notes.http(st, "POST", "/notes", {"op": "translate", "id": nid, "lang": "lv"}, lambda t, l: "LV: " + t)
     assert s == 200 and st.search("LV: Hello")["notes"][0]["kind"] == "draft"
+    plain = notes.http(st, "POST", "/notes", {"op": "add", "x": "Dobryj den (TEST)"})[1]["ids"][0]            # a plain note too
+    assert notes.http(st, "POST", "/notes", {"op": "translate", "id": plain, "lang": "ru"}, lambda t, l: "Добрый день (TEST)")[0] == 200
+    assert st.search("Добрый день")["notes"][0]["kind"] == "note"
 
     def broken(t, l):
         raise OSError("no network")

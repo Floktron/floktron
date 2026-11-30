@@ -102,7 +102,7 @@ until which the conversation of their site is kept.
 The desk keeps the manager's notes (0.62, [DASHBOARD.md](DASHBOARD.md)) in `data/notes/`: `notes.json` — the notes in
 use (text, title, where it came from, the «To» of a draft, #tags, times), at most 500; `archive/<year>.jsonl` — notes not
 opened for 90 days and those moved by hand; «delete for good» writes a line that hides the note. Texts never go into
-the dashboard file or anywhere else; only with `notes.translate: deepl` the text of one draft goes to that service when
+the dashboard file or anywhere else; only with `notes.translate: deepl` the text of one note goes to that service when
 the manager presses «Translate».
 
 If the company adds a connection ([CONNECTIONS.md](CONNECTIONS.md), none by default), `data/connections/` holds the
