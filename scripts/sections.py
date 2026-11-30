@@ -1,0 +1,172 @@
+# -*- coding: utf-8 -*-
+"""FLOKTRON · sections.py — sections of the manager's dashboard (docs/DASHBOARD.md, «Sections»).
+
+The blocks of the dashboard are grouped into a few sections shown as tabs: Home, Sites and people, Money and clients,
+Mail and channels, Market and news, System, and «Everything» (all blocks on one page, as before).
+Nothing is switched off: a block lives in one section; on the desk the manager can
+  • 📌 a block — it shows on «Home» too and stays in its own section;
+  • ⋯ hide a block — it folds into a line «Hidden: …» at the bottom of its section, one click brings it back;
+  • ⋯ move a block to another section, or back.
+The choice is kept with the desk layout (data/desk_layout.json: wpins, hidden, sec). «↺ as it was» resets it all.
+No AI, no network, only the page itself."""
+
+
+SECS = ["home", "obj", "fin", "mail", "mon", "sys"]
+ICONS = {"home": "🏠", "obj": "🏗", "fin": "💶", "mail": "✉️", "mon": "📡", "sys": "⚙"}
+NAMES = {
+    "ru": {"home": "Главное", "obj": "Объекты и люди", "fin": "Финансы и клиенты", "mail": "Почта и каналы", "mon": "Рынок и новости", "sys": "Система"},
+    "lv": {"home": "Galvenais", "obj": "Objekti un cilvēki", "fin": "Finanses un klienti", "mail": "Pasts un kanāli", "mon": "Tirgus un ziņas", "sys": "Sistēma"},
+    "en": {"home": "Home", "obj": "Sites and people", "fin": "Money and clients", "mail": "Mail and channels", "mon": "Market and news", "sys": "System"},
+}
+MAP = {
+    # home: what needs you now
+    "att": "home", "cal": "home", "next": "home", "kpis": "home",
+    # sites and people: production, the crews, their time and talk
+    "svyaz": "obj", "chat": "obj", "nedelya": "obj", "sites": "obj", "cameras": "obj", "worktime": "obj", "work": "obj",
+    "rays": "obj", "tasks": "obj", "answers": "obj", "voice": "obj",
+    # money and clients
+    "bills": "fin", "offers": "fin", "prosp": "fin", "connections": "fin", "partners": "fin",
+    # mail and channels — the means, not one department's
+    "inbox": "mail", "stars": "mail", "important": "mail", "mail": "mail", "meetings": "mail",
+    # market and news
+    "radar": "mon", "chain": "mon", "posts": "mon", "opps": "mon",
+    "sys": "sys",
+}
+TX = {
+    "ru": dict(all="Всё", hide="Скрыть блок", show="вернуть на место", hidden="Скрыто", pin="Показывать и на «Главном»",
+               unpin="Убрать с «Главного»", move="Перенести в раздел", back="Вернуть в свой раздел", more="Блок: скрыть, перенести",
+               empty="В этом разделе сейчас ничего нет."),
+    "lv": dict(all="Viss", hide="Paslēpt bloku", show="atgriezt", hidden="Paslēpts", pin="Rādīt arī «Galvenajā»",
+               unpin="Noņemt no «Galvenā»", move="Pārnest uz sadaļu", back="Atgriezt savā sadaļā", more="Bloks: paslēpt, pārnest",
+               empty="Šajā sadaļā pašlaik nekā nav."),
+    "en": dict(all="Everything", hide="Hide the block", show="bring it back", hidden="Hidden", pin="Show on «Home» too",
+               unpin="Remove from «Home»", move="Move to section", back="Back to its own section", more="Block: hide, move",
+               empty="Nothing in this section right now."),
+}
+BLOCK_NAMES = {"ru": {"kpis": "Цифры дня"}, "lv": {"kpis": "Dienas skaitļi"}, "en": {"kpis": "Today in numbers"}}
+
+
+def config(lang="en"):
+    lang = lang if lang in NAMES else "en"
+    return {"secs": [{"id": s, "ic": ICONS[s], "name": NAMES[lang][s]} for s in SECS], "map": MAP, "tx": TX[lang],
+            "names": BLOCK_NAMES[lang]}
+
+
+def clean_layout(d, nmax=60):
+    """The layout as the desk keeps it: order, pinned items, pinned blocks, hidden blocks, moved blocks. Anything else is dropped."""
+    ok = lambda xs, n, m: isinstance(xs, list) and len(xs) <= n and all(isinstance(x, str) and 0 < len(x) <= m for x in xs)  # noqa: E731
+    order, pins = d.get("order", []), d.get("pins", [])
+    wpins, hidden, sec = d.get("wpins", []), d.get("hidden", []), d.get("sec", {})
+    if not (ok(order, nmax, 40) and ok(pins, 30, 100) and ok(wpins, nmax, 40) and ok(hidden, nmax, 40)):
+        raise ValueError("bad layout")
+    if not (isinstance(sec, dict) and len(sec) <= nmax and all(isinstance(k, str) and 0 < len(k) <= 40 and v in SECS for k, v in sec.items())):
+        raise ValueError("bad layout")
+    return dict(order=order, pins=pins, wpins=wpins, hidden=hidden, sec=sec)
+
+
+# the script (plain ES5, no libraries): reads #dash-sections, shares the layout with the desk script
+JS = r"""/* Sections of the manager's dashboard: tabs over the same blocks (.grid > .card[data-c]).
+   Nothing is switched off: a block lives in one section, 📌 also shows it on «Home», «hide» folds it into a line
+   at the bottom of its section (one click brings it back), «Everything» shows all blocks on one page.
+   Config: JSON in the element #dash-sections — {secs:[{id,ic,name}],map:{block:section},names:{},tx:{}}
+   Layout (shared with the desk / pult script): window.__dashL = {order,pins,wpins,hidden,sec}, window.__dashSave().
+   Without them (plain file) the tabs work read-only with the default layout. */
+(function(){
+var cfg=document.getElementById('dash-sections');if(!cfg)return;
+var C;try{C=JSON.parse(cfg.textContent||'{}')}catch(e){return}
+var grid=document.querySelector('.grid');if(!grid||!C.secs)return;
+var live=!!window.__dashSave,L=window.__dashL||{};L.wpins=L.wpins||[];L.hidden=L.hidden||[];L.sec=L.sec||{};
+var T=C.tx||{},HOME=C.secs[0].id,ALL='all',ids=C.secs.map(function(s){return s.id});
+function save(){if(live)window.__dashSave()}
+function key(c){return c.getAttribute('data-c')}
+function cards(){return Array.prototype.slice.call(grid.querySelectorAll(':scope>.card[data-c]')).filter(function(c){return key(c)!=='pins'})}
+function secOf(c){var k=key(c),s=L.sec[k]||C.map[k];return ids.indexOf(s)>=0?s:HOME}
+function has(a,k){return a.indexOf(k)>=0}
+function drop(a,k){var i=a.indexOf(k);if(i>=0)a.splice(i,1)}
+function name(c){var n=(C.names||{})[key(c)];if(n)return n;var h=c.querySelector('h3');if(!h)return key(c);h=h.cloneNode(true);
+ Array.prototype.forEach.call(h.querySelectorAll('.n,.grip,.wbtn,.sub'),function(x){x.remove()});return h.textContent.replace(/\s+/g,' ').trim()}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var cur=HOME;try{var m=(location.hash.match(/^#s=(\w+)/)||[])[1]||localStorage.getItem('dash-sec');if(m&&(m===ALL||has(ids,m)))cur=m}catch(e){}
+/* the tab row takes the place of the long menu */
+var bar=el('div','sectabs');bar.setAttribute('role','tablist');
+C.secs.concat([{id:ALL,ic:'▤',name:T.all||'All'}]).forEach(function(s){var b=el('button','sectab');b.type='button';b.setAttribute('data-s',s.id);b.setAttribute('role','tab');
+ b.appendChild(el('span','si',s.ic));b.appendChild(el('span','sn',s.name));var bd=el('i','bd','');bd.style.display='none';b.appendChild(bd);b.onclick=function(){go(s.id,true)};bar.appendChild(b)});
+var nav=document.querySelector('main>nav')||document.querySelector('nav');if(nav)nav.classList.add('sec-off');
+var hero=document.querySelector('section.hero'),pins=grid.querySelector(':scope>[data-c="pins"]'),desk=document.querySelector('.desk-bar,.livebar');
+grid.parentNode.insertBefore(bar,(hero&&hero.parentNode===grid.parentNode)?hero:grid);
+var foot=el('div','sechid');grid.parentNode.insertBefore(foot,grid.nextSibling);
+var empty=el('p','secempty',T.empty||'');grid.parentNode.insertBefore(empty,foot);
+function vis(c,t){var k=key(c);if(has(L.hidden,k))return false;return t===ALL||secOf(c)===t||(t===HOME&&has(L.wpins,k))}
+function badges(){C.secs.forEach(function(s){var n=0;cards().forEach(function(c){if(secOf(c)===s.id&&!has(L.hidden,key(c)))n+=c.querySelectorAll('li:not(.gone) .dot.bad,li:not(.gone) .dot.warn').length});
+ var b=bar.querySelector('[data-s="'+s.id+'"] .bd');b.textContent=n?String(n):'';b.style.display=n?'':'none'})}
+function apply(){var shown=0;cards().forEach(function(c){var v=vis(c,cur);c.classList.toggle('sec-off',!v);if(v)shown++;c.classList.toggle('wpinned',has(L.wpins,key(c))&&secOf(c)!==HOME);
+  var p=c.querySelector('.wpin');if(p){var on=has(L.wpins,key(c));p.classList.toggle('on',on);p.title=on?(T.unpin||''):(T.pin||'')}});
+ if(pins)pins.classList.toggle('sec-off',!(cur===HOME||cur===ALL));if(hero)hero.classList.toggle('sec-off',!(cur===HOME||cur===ALL));
+ Array.prototype.forEach.call(bar.querySelectorAll('.sectab'),function(b){var on=b.getAttribute('data-s')===cur;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false')});
+ empty.style.display=shown?'none':'';
+ foot.textContent='';var hid=cards().filter(function(c){return has(L.hidden,key(c))&&(cur===ALL||secOf(c)===cur)});
+ if(hid.length){foot.appendChild(el('span',null,(T.hidden||'Hidden')+': '));hid.forEach(function(c,i){var a=el('a',null,name(c));a.title=T.show||'';
+  a.onclick=function(){drop(L.hidden,key(c));apply();save()};if(i)foot.appendChild(document.createTextNode(' · '));foot.appendChild(a)})}
+ foot.style.display=hid.length?'':'none';badges()}
+function go(s,user){cur=s;try{localStorage.setItem('dash-sec',s)}catch(e){}
+ if(user&&history.replaceState)history.replaceState(null,'','#s='+s);apply();if(user)bar.scrollIntoView({block:'nearest'})}
+/* a link to a block (#bills, #cal …) opens its section first */
+function follow(id){var c=document.getElementById(id);if(!c)return false;var card=c.closest?c.closest('.card[data-c]'):null;if(!card||key(card)==='pins')return false;
+ if(!vis(card,cur))go(has(L.hidden,key(card))?ALL:(has(L.wpins,key(card))&&cur===HOME?HOME:secOf(card)),false);
+ if(has(L.hidden,key(card))){drop(L.hidden,key(card));apply();save()}setTimeout(function(){card.scrollIntoView({behavior:'smooth',block:'start'})},30);return true}
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=a.getAttribute('href').slice(1);
+ if(/^s=/.test(id)){e.preventDefault();go(id.slice(2),true);return}if(follow(id))e.preventDefault()});
+/* the block's own buttons — only on the desk (they are saved there) */
+var menu=null;function closeMenu(){if(menu){menu.remove();menu=null}}
+document.addEventListener('click',function(e){if(menu&&!menu.contains(e.target)&&!(e.target.closest&&e.target.closest('.wmore')))closeMenu()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMenu()});
+if(live)cards().forEach(function(c){var h=c.querySelector('h3');var w=el('span','wbtn');var k=key(c);
+ if((C.map[k]||HOME)!==HOME||L.sec[k]){var p=el('button','wpin','📌');p.type='button';p.onclick=function(e){e.stopPropagation();if(has(L.wpins,k))drop(L.wpins,k);else L.wpins.push(k);apply();save()};w.appendChild(p)}
+ var mo=el('button','wmore','⋯');mo.type='button';mo.title=T.more||'';w.appendChild(mo);
+ mo.onclick=function(e){e.stopPropagation();if(menu){var was=menu.k;closeMenu();if(was===k)return}menu=el('div','wmenu');menu.k=k;
+  function item(t,f){var b=el('button',null,t);b.type='button';b.onclick=function(){f();closeMenu();apply();save()};menu.appendChild(b)}
+  item('🙈 '+(T.hide||'Hide'),function(){L.hidden.push(k);drop(L.wpins,k)});
+  if(secOf(c)!==HOME)item((has(L.wpins,k)?'📍 '+(T.unpin||''):'📌 '+(T.pin||'')),function(){if(has(L.wpins,k))drop(L.wpins,k);else L.wpins.push(k)});
+  menu.appendChild(el('div','wml',(T.move||'Move to')+':'));
+  C.secs.forEach(function(s){if(s.id===secOf(c))return;item(s.ic+' '+s.name,function(){if(s.id===(C.map[k]||HOME))delete L.sec[k];else L.sec[k]=s.id;drop(L.wpins,k)})});
+  if(L.sec[k])item('↩ '+(T.back||'Back'),function(){delete L.sec[k]});
+  document.body.appendChild(menu);var r=mo.getBoundingClientRect();menu.style.top=(window.scrollY+r.bottom+4)+'px';
+  menu.style.left=Math.max(8,Math.min(window.scrollX+r.right-menu.offsetWidth,window.scrollX+document.documentElement.clientWidth-menu.offsetWidth-8))+'px'};
+ if(h)h.appendChild(w);else{w.classList.add('float');c.insertBefore(w,c.firstChild)}});
+/* ✅ / ⛔ change the counts */
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.btns button,.desk-btns button'))setTimeout(badges,600)});
+window.addEventListener('hashchange',function(){var id=location.hash.slice(1);if(/^s=/.test(id))go(id.slice(2),false);else follow(id)});
+document.body.classList.add('has-sections');apply();
+var h0=location.hash.slice(1);if(h0&&!/^s=/.test(h0))follow(h0);
+})();
+"""
+
+CSS = """
+/* sections: tabs over the blocks */
+h3 .n~.wbtn{margin-left:4px}
+.sec-off{display:none!important}
+.sectabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px;padding:2px;position:sticky;top:0;z-index:5}
+.sectabs::-webkit-scrollbar{display:none}
+.sectab{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:12px;padding:8px 12px;font:600 14px/1.1 inherit;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px rgba(16,32,64,.12)}
+.sectab:hover{border-color:#8B5CF6}.sectab.on{background:#8B5CF6;border-color:#8B5CF6;color:#fff}
+.sectab .bd{font-style:normal;font-size:11.5px;font-weight:700;min-width:18px;padding:2px 6px;border-radius:9px;background:#d69e2e;color:#fff;text-align:center}
+.sectab.on .bd{background:#fff;color:#8B5CF6}
+.sechid{font-size:12.5px;color:var(--mut);margin:12px 2px 0}.sechid a{color:#8B5CF6;cursor:pointer;text-decoration:underline}
+.secempty{color:var(--mut);font-size:14px;margin:8px 2px}
+.wbtn{margin-left:auto;display:inline-flex;gap:2px;flex:none;padding-left:8px}.wbtn.float{float:right;position:relative;z-index:2}
+.card>h3{display:flex;align-items:center;gap:6px}
+.wbtn button{border:0;background:none;font-size:14px;line-height:1;padding:4px 6px;border-radius:8px;cursor:pointer;color:var(--mut);opacity:.45}
+.wbtn button:hover,.wbtn .wpin.on{opacity:1;background:var(--bg)}
+.card.wpinned{box-shadow:inset 3px 0 0 #8B5CF6}
+.wmenu{position:absolute;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;min-width:220px;display:flex;flex-direction:column}
+.wmenu button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;font:14px inherit;font-family:inherit;color:inherit;cursor:pointer}.wmenu button:hover{background:var(--bg)}
+.wml{font-size:11.5px;color:var(--mut);padding:8px 10px 2px;border-top:1px solid var(--line);margin-top:4px}
+@media (max-width:520px){.sectab{padding:7px 10px;font-size:13.5px}.sectab .sn{max-width:120px;overflow:hidden;text-overflow:ellipsis}}
+"""
+
+
+def page_bits(lang="en"):
+    """The config element + the script, to put before </body> (after the desk script)."""
+    import json
+    c = json.dumps(config(lang), ensure_ascii=False).replace("<", "\\u003c")
+    return f'<script id="dash-sections" type="application/json">{c}</script>'

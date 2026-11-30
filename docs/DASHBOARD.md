@@ -22,6 +22,15 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   Done / Cancelled on the next run, `mail_watch.py` closes the letter; the page itself hides pressed items at once.
 - **Own order** — drag a block by its title; **📌** — pin any item into the block on top. Kept in `data/desk_layout.json`;
   «↺ as it was» resets.
+- **Sections (0.61)** — the blocks are grouped into tabs, so you do not look through one long page:
+  🏠 Home (needs attention, coming up, numbers, your pins) · 🏗 Sites and people (team chat, sites, cameras, work time,
+  rays, tasks, voice) · 💶 Money and clients (invoices, new clients, connections, partners) · ✉️ Mail and channels
+  (mail, meetings) · 📡 Market and news (radar, supply chain, posts) · ⚙ System · ▤ Everything (all blocks on one page,
+  as before). The number on a tab is how many items there wait for you. On every block: **📌** — show it on Home too
+  (it stays in its own section); **⋯** — hide it or move it to another section. A hidden block is a line «Hidden: …» at
+  the bottom of its section — one click brings it back. Nothing is switched off by default; you choose what you keep
+  in sight. Kept in `data/desk_layout.json` with the order; «↺ as it was» resets all of it. The map of blocks is
+  `scripts/sections.py` (a new block that is not in it shows on Home). The plain file has no script, so it stays one page.
 - **In the Dock / taskbar with the FLOKTRON mark**: Safari → File → Add to Dock; Chrome / Edge → Install app.
   The desktop icon (above) opens the desk when it runs.
 - **Start with the computer**: `python3 scripts/desk.py --install` (macOS LaunchAgent, Windows Startup, Linux autostart);

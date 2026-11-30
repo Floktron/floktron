@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.60.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.61.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -146,7 +146,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.60.0 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.61.0 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -3433,6 +3433,15 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   Done / Cancelled on the next run, `mail_watch.py` closes the letter; the page itself hides pressed items at once.
 - **Own order** — drag a block by its title; **📌** — pin any item into the block on top. Kept in `data/desk_layout.json`;
   «↺ as it was» resets.
+- **Sections (0.61)** — the blocks are grouped into tabs, so you do not look through one long page:
+  🏠 Home (needs attention, coming up, numbers, your pins) · 🏗 Sites and people (team chat, sites, cameras, work time,
+  rays, tasks, voice) · 💶 Money and clients (invoices, new clients, connections, partners) · ✉️ Mail and channels
+  (mail, meetings) · 📡 Market and news (radar, supply chain, posts) · ⚙ System · ▤ Everything (all blocks on one page,
+  as before). The number on a tab is how many items there wait for you. On every block: **📌** — show it on Home too
+  (it stays in its own section); **⋯** — hide it or move it to another section. A hidden block is a line «Hidden: …» at
+  the bottom of its section — one click brings it back. Nothing is switched off by default; you choose what you keep
+  in sight. Kept in `data/desk_layout.json` with the order; «↺ as it was» resets all of it. The map of blocks is
+  `scripts/sections.py` (a new block that is not in it shows on Home). The plain file has no script, so it stays one page.
 - **In the Dock / taskbar with the FLOKTRON mark**: Safari → File → Add to Dock; Chrome / Edge → Install app.
   The desktop icon (above) opens the desk when it runs.
 - **Start with the computer**: `python3 scripts/desk.py --install` (macOS LaunchAgent, Windows Startup, Linux autostart);
