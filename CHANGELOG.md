@@ -4,6 +4,30 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.59.0 — 30.11.2026 · connections: an outside accounting program sees only what you give it
+- **Connections** — `scripts/connections.py`, [docs/CONNECTIONS.md](docs/CONNECTIONS.md). An outside accounting
+  program, an invoice-reading service or an assistant's connector gets data only if it is on the white list
+  (`data/connections/connections.json`) and only what the manager granted: area (`invoices`, `statements`,
+  `payees`), fields, months — read only, **nothing by default**. A safe channel protects the way, not what the
+  program may see or what it sends back; these rules hold whatever the channel.
+- **A package, not an open door.** `export CN-0001` (dry run; `--apply` writes) makes a folder with CSV files, the
+  ticked PDFs and `manifest.json` with the SHA-256 of every file. Invoices «On hold», «not ordered» and test rows never
+  leave (the same rows the accountant's page hides); bank accounts of suppliers only if `iban` is ticked; statement
+  lines only of your own account. Text never becomes a spreadsheet formula.
+- **A term** — 90 days by default, `renew` to go on; `off` takes every right back and lists everything the program
+  has ever received, for the letter asking it to delete the data.
+- **A journal with a chain of fingerprints** — `data/connections/journal.jsonl`: every right given or taken back,
+  every package (rows, SHA-256), every refusal. `verify` finds a line removed or changed afterwards; the dashboard
+  shows it. `journal --out` gives the lines for a period to a tax office, an auditor or an investor.
+- **8 questions before a connection** (register, where the data is kept, a data processing agreement, two-factor
+  sign-in, limits on their side, incidents, deletion, an independent check) kept with the connection; warnings for data
+  outside the EU, no agreement, a country on the EU restrictive-measures watch list. Informed choice, not a ban.
+- **Dashboard** card «🔌 Connections» (name, term, areas — never data or keys); «Needs attention» when a term ends in
+  ≤ 14 days, has ended with rights still given, or the journal changed.
+- Not yet: reading answers back with a quarantine, e-invoices XML (0.60); fetching over the network — not before a
+  legal review.
+- Tests: `tests/test_connections.py` (11, fictional companies).
+
 ## 0.58.0 — 30.11.2026 · invoices you did not expect wait for you
 Moved here from the operating company, where it runs since 30.11.2026.
 - **The supplier white list.** `data/invoices/payees.json` now also says who is trusted: suppliers you paid by bank

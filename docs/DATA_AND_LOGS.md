@@ -99,6 +99,11 @@ until which the conversation of their site is kept.
 
 ## 4b. Partners and the company profile (0.51)
 
+If the company adds a connection ([CONNECTIONS.md](CONNECTIONS.md), none by default), `data/connections/` holds the
+white list with rights and answers (`connections.json`, mode 0600), the journal of exchanges (`journal.jsonl`: time,
+connection, what, rows, SHA-256 — never the data itself) and the packages made for each program (`out/`). Nothing is
+sent anywhere by FLOKTRON; delete a package folder once it is handed over if you do not want to keep a copy.
+
 If the company turns on partners ([PARTNERS.md](PARTNERS.md), off by default), one file `partners.json` (mode 0600,
 default `~/.floktron/partners`) keeps the business card of each linked company as it was last read, the keys (those
 others use to read us — only as SHA-256), investor links (SHA-256, the ticks, the closing date, how many times
