@@ -595,7 +595,7 @@ def run(cfg, base, sources, now, state_path, outbox=None, dry=False, test=False,
     due = []
     # presses ✅ / ⛔ in Telegram (data/task_actions.jsonl, written by the bot) → this sheet
     import task_notice
-    acts, st["tg_offset"] = task_notice.read_actions(task_notice.actions_path(cfg), st.get("tg_offset", 0), "mail")
+    acts, st["tg_offset"] = task_notice.read_actions(task_notice.actions_path(cfg), st.get("tg_offset", 0), "mail", cfg=cfg)
     by_key = {task_notice.key_of(m): r for m, r in rows.items()} if acts else {}
     for a in acts:
         r = by_key.get(str(a["key"]))

@@ -66,6 +66,11 @@ channels:
     dm_days: 7               # private conversations (the two people can choose 1 / 7 / 30)
     log_days: 365            # the deletion journal: who / when / how many — never the text
     max_mb: 15               # one file
+    day_mb: 300              # 0.55.2: files one person sends in a day
+    min_free_gb: 5           # 0.55.2: no file is taken when the disk would keep less
+    conv_per_min: 60         # 0.55.2: messages a minute in one conversation (per_min, 20, is per person)
+    urgent: {per_day: 3, to_day: 15}       # sent by one person / received by one person a day
+    questions: {per_day: 10, to_day: 40}   # the same for «needs an answer»
     dir: ""                  # where the base lives; default ~/.floktron/team_chat — keep it OUTSIDE synced cloud folders
   people:
     anna:  {name: "Anna",  manager: true, chat: true}

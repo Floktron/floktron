@@ -121,7 +121,7 @@ def test_its_me_and_service_buttons(web):
 def test_limits_and_wrong_keys(tmp_path, monkeypatch):
     sent = []
     monkeypatch.setattr(PG, "notify", lambda cfg, text, buttons=None: sent.append(text) or "")
-    cfg = make_cfg(tmp_path, per_ip_min=5, flood_alert=4)
+    cfg = make_cfg(tmp_path, per_ip_min=5, per_person_min=5, flood_alert=4)
     srv = CW.server(cfg, port=0)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
@@ -134,10 +134,12 @@ def test_limits_and_wrong_keys(tmp_path, monkeypatch):
         return cn.getresponse().status
     try:
         assert [get("/m?k=" + k(cfg), "198.51.100.1") for _ in range(6)] == [200] * 5 + [429]
-        assert get("/m?k=" + k(cfg), "198.51.100.2") == 200                          # another address is not touched
+        assert get("/m?k=" + k(cfg, "site1"), "198.51.100.1") == 200                 # 0.55.2: another person on the same Wi-Fi is not touched
+        assert get("/m?k=" + k(cfg), "198.51.100.2") == 429                          # the limit follows the person, not the address
         assert all(get("/m?k=" + k(cfg), "x", outside=False) == 200 for _ in range(10))   # this computer: no limits
         assert sum(get("/m?k=" + k(cfg), "198.51.100.1") == 429 for _ in range(4)) == 4
         assert any("stream of requests" in s for s in sent)
+        assert any("valid links" in s for s in sent)                                 # 0.55.2: the manager is told they are own people
         assert [get("/m?k=wrong", "198.51.100.3") for _ in range(4)] == [403] * 4
         g = srv.RequestHandlerClass.guard
         g.g["bad_key_max"] = 3

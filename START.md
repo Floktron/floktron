@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.55.1. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.55.2. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -146,7 +146,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.55.1 · last update 29.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.55.2 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -467,10 +467,19 @@ Remove passwords and personal data from anything you send. Please do not open a 
 **What is out of scope.**
 - Anyone else's FLOKTRON installation, computer, mailbox, bot or page. Test only what is yours.
 - Social engineering of people, phishing, and physical access.
-- Denial of service, flooding, load tests and automated mass scanning.
+- Denial of service, flooding, load tests and automated mass scanning of anyone else's installation or of floktron.com.
+  On your own copy, run [`scripts/load_test.py`](docs/LOAD_TEST.md) first — what it already measures is listed below.
 - Services FLOKTRON connects to (mail providers, Telegram, tunnel operators, browsers) — please report those to their
   owners. If FLOKTRON uses such a service in an unsafe way, that is in scope.
 - If you reach real personal data by mistake: stop, do not keep or share it, and tell us.
+
+**Already checked — please look beyond these.** A company of 50 workers + 5 managers (fictional) on one computer,
+[docs/LOAD_TEST.md](docs/LOAD_TEST.md), 0.55.2: the whole crew tapping «Start» in the same second, a crew on one site
+Wi-Fi behind one address, everyone with the team chat open, a year of presses in the journal, a worker «pressing» the
+manager's decision from their own page, many urgent messages and questions to one person, a flood in one conversation,
+files filling the disk, slow connections that send nothing, a queue of voice notes in the bot. Each has a limit or a
+fix and an automatic test (`tests/test_load.py`); the limits are settings, not secrets. A way around one of them is
+in scope and welcome — a report that only repeats a measured limit is not new.
 
 **What we do.**
 | Step | When |
@@ -2529,8 +2538,10 @@ link never sees them.
 
 **The guard** (`scripts/page_guard.py`, on by default; off: `channels.web.guard.enabled: false`):
 
-- **Limits** — requests a minute from one address (`per_ip_min`, 240) and from everyone together (`all_min`, 900),
-  requests at the same time (`concurrent`, 12). An iPhone playing the audio summary makes dozens of requests a minute,
+- **Limits** — requests a minute from one person (`per_person_min`, 240 — a request with a valid page key, so a whole
+  crew on one site Wi-Fi is not one «address»), from one address for requests without a valid key (`per_ip_min`, 240),
+  from everyone together (at least `all_per_person` 40 × the number of people, never less than `all_min` 900),
+  requests at the same time (`concurrent`, 12; a burst waits up to `wait_s` 3 s for a slot). 0.55.2, [LOAD_TEST.md](LOAD_TEST.md). An iPhone playing the audio summary makes dozens of requests a minute,
   so the limits leave room for that. A wrong key `bad_key_max` (10) times in 10 minutes from one address → that address
   waits `ban_min` (60) minutes, even with a right key. The audio is sent from disk in small pieces, never the whole file
   in memory.
@@ -2569,7 +2580,7 @@ no audio.
 ```yaml
 channels:
   web:
-    guard: {enabled: true, per_ip_min: 240, all_min: 900, concurrent: 12, bad_key_max: 10, ban_min: 60,
+    guard: {enabled: true, per_person_min: 240, per_ip_min: 240, all_min: 900, all_per_person: 40, concurrent: 12, wait_s: 3, bad_key_max: 10, ban_min: 60,
             flood_alert: 300, key_days: 90, new_device: true}
     passkey: {idle_min: 10, hours: 12}
 ```
@@ -2689,6 +2700,11 @@ channels:
     dm_days: 7               # private conversations (the two people can choose 1 / 7 / 30)
     log_days: 365            # the deletion journal: who / when / how many — never the text
     max_mb: 15               # one file
+    day_mb: 300              # 0.55.2: files one person sends in a day
+    min_free_gb: 5           # 0.55.2: no file is taken when the disk would keep less
+    conv_per_min: 60         # 0.55.2: messages a minute in one conversation (per_min, 20, is per person)
+    urgent: {per_day: 3, to_day: 15}       # sent by one person / received by one person a day
+    questions: {per_day: 10, to_day: 40}   # the same for «needs an answer»
     dir: ""                  # where the base lives; default ~/.floktron/team_chat — keep it OUTSIDE synced cloud folders
   people:
     anna:  {name: "Anna",  manager: true, chat: true}

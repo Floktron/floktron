@@ -4,7 +4,9 @@
 
 Works only for requests that come through the tunnel (Cloudflare adds Cf-Ray / Cf-Connecting-Ip). This computer
 (127.0.0.1) and the office network are never limited.
-  • limits: requests a minute from one address and from everyone together, requests at the same time; a wrong key
+  • limits: requests a minute from one person (a request with a valid page key — 0.55.2: so a whole crew on one site
+    Wi-Fi or one mobile network is not one «address»), from one address (requests without a valid key), from everyone
+    together (at least all_per_person × the number of people — 0.55.2), requests at the same time; a wrong key
     10 times in 10 minutes from one address → that address waits an hour;
   • a new «country · device» (Cf-Ipcountry + phone/browser type, no IP stored) opens a person's page → a Telegram
     message to the manager, past the page: «🔒 Not me — close» (a new link for that person, the old one stops at once,
@@ -44,6 +46,8 @@ TEXT = {
            "out_done": "🔒 FLOKTRON: signed out everywhere — the old links are dead.",
            "flood": "⚠️ FLOKTRON: a stream of requests to the page ({n}+ refused in 10 min). The bot, mail and the rest work "
                     "separately — this does not touch them. Not expected? Close the page.",
+           "flood_own": "Of them {m} of {n} came with your own people's valid links — likely many people at once or one phone "
+                        "stuck refreshing, not an outsider. Closing the page closes it for your whole team.",
            "key_soon": "🔄 FLOKTRON: in {d} days the page link of «{name}» changes by itself. Easier now — tap, the new link comes here.",
            "key_auto": "🔄 FLOKTRON: the page link is {d} days old — changed it.", "key_new": "🔄 FLOKTRON: the link is changed."},
     "lv": {"new_dev": "🔔 FLOKTRON: lapu «{name}» atvēra no jaunas ierīces.\n{dev}, valsts {cc}, {at}.\n"
@@ -61,6 +65,8 @@ TEXT = {
            "out_done": "🔒 FLOKTRON: iziets visur — vecās saites vairs nedarbojas.",
            "flood": "⚠️ FLOKTRON: uz lapu nāk pieprasījumu plūsma ({n}+ atteikti 10 min laikā). Bots, pasts un pārējais strādā "
                     "atsevišķi — tos tas neskar. Negaidījāt? Aizveriet lapu.",
+           "flood_own": "No tiem {m} no {n} nāca ar jūsu cilvēku derīgām saitēm — visticamāk daudzi vienlaikus vai viens tālrunis "
+                        "bez apstājas atsvaidzina, nevis svešs. Aizverot lapu, tā aizveras visai komandai.",
            "key_soon": "🔄 FLOKTRON: pēc {d} dienām «{name}» lapas saite mainīsies pati. Ērtāk tagad — nospiediet, jaunā saite atnāks šeit.",
            "key_auto": "🔄 FLOKTRON: lapas saitei {d} dienas — nomainīju.", "key_new": "🔄 FLOKTRON: saite nomainīta."},
     "ru": {"new_dev": "🔔 FLOKTRON: страницу «{name}» открыли с нового устройства.\n{dev}, страна {cc}, {at}.\n"
@@ -78,10 +84,12 @@ TEXT = {
            "out_done": "🔒 FLOKTRON: вышли везде — старые ссылки больше не работают.",
            "flood": "⚠️ FLOKTRON: на страницу идёт поток запросов ({n}+ отклонено за 10 мин). Бот, почта и остальное работают "
                     "отдельно — их это не задевает. Не ждали такого? Закройте страницу.",
+           "flood_own": "Из них {m} из {n} пришли с верными ссылками ваших же людей — скорее много людей сразу или один телефон "
+                        "без остановки обновляет страницу, а не посторонний. Закрыв страницу, вы закроете её всей команде.",
            "key_soon": "🔄 FLOKTRON: через {d} дн. ссылка на страницу «{name}» сменится сама. Удобнее сейчас — нажмите, новую пришлю сюда.",
            "key_auto": "🔄 FLOKTRON: ссылке на страницу {d} дней — сменил её.", "key_new": "🔄 FLOKTRON: ссылка сменена."},
 }
-DEFAULTS = {"enabled": True, "per_ip_min": 240, "all_min": 900, "concurrent": 12, "bad_key_max": 10, "ban_min": 60,
+DEFAULTS = {"enabled": True, "per_ip_min": 240, "per_person_min": 240, "all_min": 900, "all_per_person": 40, "concurrent": 12, "wait_s": 3, "bad_key_max": 10, "ban_min": 60,
             "flood_alert": 300, "key_days": 90, "new_device": True}
 NEW_DEV_REPEAT = 6 * 3600     # the same new device — one message in 6 h at most
 
@@ -150,7 +158,7 @@ class Guard:
         self.path = os.path.join(C.data_dir(cfg), "page_guard.json")
         self.lock = threading.RLock()
         self.sem = threading.BoundedSemaphore(int(self.g["concurrent"]))
-        self.hits, self.all, self.bad, self.ban, self.rej = {}, [], {}, {}, []
+        self.hits, self.all, self.bad, self.ban, self.rej, self.rej_own = {}, [], {}, {}, [], []
         self.st, self.mt = None, None
         self.passkeys = None          # set by channels_web (scripts/passkey.py) — gets its «pk» presses from here
         self._watching = False
@@ -390,25 +398,34 @@ class Guard:
             print(f"page guard: presses not read ({str(e)[:60]})")
         now, ip, alert, res = time.time(), ip_of(h), False, None
         g = self.g
+        who = self._person(h)
+        bucket, cap = (("p:" + who, int(g["per_person_min"])) if who else (ip, int(g["per_ip_min"])))
+        total = max(int(g["all_min"]), int(g["all_per_person"]) * max(1, self._n_people()))
         with self.lock:
             if self.load().get("closed"):
                 res = (403, "closed")
             elif self.ban.get(ip, 0) > now:
                 res = (429, "too many requests")
             else:
-                lst = self.hits.setdefault(ip, [])
+                lst = self.hits.setdefault(bucket, [])
                 self._trim(lst, 60, now)
                 self._trim(self.all, 60, now)
-                if len(lst) >= int(g["per_ip_min"]) or len(self.all) >= int(g["all_min"]):
+                if len(lst) >= cap or len(self.all) >= total:
                     res = (429, "too many requests")
                 else:
                     lst.append(now)
                     self.all.append(now)
-            if res is None and not self.sem.acquire(blocking=False):
-                res = (503, "busy")
+        if res is None and not self.sem.acquire(timeout=float(g.get("wait_s", 3))):
+            # 0.55.2: a burst (the whole crew taps «Start» at 08:00) waits up to wait_s seconds for a free slot instead of
+            # an instant «busy»; the slot is still held outside the lock, so the others are not blocked meanwhile
+            res = (503, "busy")
+        with self.lock:
             if res and res[0] != 403:
                 self.rej.append(now)
                 self._trim(self.rej, 600, now)
+                if who:
+                    self.rej_own.append(now)
+                self._trim(self.rej_own, 600, now)
                 st = self.load()
                 if len(self.rej) >= int(g["flood_alert"]) and now - (st.get("flood_at") or 0) > 3600:
                     st["flood_at"] = now
@@ -420,8 +437,26 @@ class Guard:
             h._guard_slot = True
         if alert:
             t = self.t()
-            self.say(t["flood"].format(n=g["flood_alert"]), [(t["close"], "fk:guard:close:y"), (t["leave"], "fk:guard:close:n")])
+            own = len(self.rej_own)
+            text = t["flood"].format(n=g["flood_alert"]) + ("\n" + t["flood_own"].format(m=own, n=len(self.rej)) if own else "")
+            self.say(text, [(t["close"], "fk:guard:close:y"), (t["leave"], "fk:guard:close:n")])
         return res
+
+    def _person(self, h):
+        """0.55.2: the id of the person whose valid page key the request carries, or '' (the same places channels_web reads)."""
+        key = h.headers.get("X-Floktron-Key") or ""
+        if not key:
+            m = re.search(r"[?&]k=([\w\-]{1,200})", h.path or "") or re.search(r"(?:^|;\s*)fk_k=([\w\-]+)", h.headers.get("Cookie") or "")
+            key = m.group(1) if m else ""
+        m = re.match(r"[A-Za-z0-9_\-]{1,200}", key)
+        u = C.by_key(self.cfg, m.group(0)) if m else None
+        return u["id"] if u else ""
+
+    def _n_people(self):
+        try:
+            return len((C.ccfg(self.cfg).get("people") or {}))
+        except Exception:  # noqa: BLE001
+            return 1
 
     def leave(self, h):
         if getattr(h, "_guard_slot", False):

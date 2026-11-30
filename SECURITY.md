@@ -139,10 +139,19 @@ Remove passwords and personal data from anything you send. Please do not open a 
 **What is out of scope.**
 - Anyone else's FLOKTRON installation, computer, mailbox, bot or page. Test only what is yours.
 - Social engineering of people, phishing, and physical access.
-- Denial of service, flooding, load tests and automated mass scanning.
+- Denial of service, flooding, load tests and automated mass scanning of anyone else's installation or of floktron.com.
+  On your own copy, run [`scripts/load_test.py`](docs/LOAD_TEST.md) first — what it already measures is listed below.
 - Services FLOKTRON connects to (mail providers, Telegram, tunnel operators, browsers) — please report those to their
   owners. If FLOKTRON uses such a service in an unsafe way, that is in scope.
 - If you reach real personal data by mistake: stop, do not keep or share it, and tell us.
+
+**Already checked — please look beyond these.** A company of 50 workers + 5 managers (fictional) on one computer,
+[docs/LOAD_TEST.md](docs/LOAD_TEST.md), 0.55.2: the whole crew tapping «Start» in the same second, a crew on one site
+Wi-Fi behind one address, everyone with the team chat open, a year of presses in the journal, a worker «pressing» the
+manager's decision from their own page, many urgent messages and questions to one person, a flood in one conversation,
+files filling the disk, slow connections that send nothing, a queue of voice notes in the bot. Each has a limit or a
+fix and an automatic test (`tests/test_load.py`); the limits are settings, not secrets. A way around one of them is
+in scope and welcome — a report that only repeats a measured limit is not new.
 
 **What we do.**
 | Step | When |

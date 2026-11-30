@@ -705,7 +705,7 @@ def run(cfg, a):
     col = {h: n for n, h in enumerate(HEAD)}
     # presses in Telegram (✅ Found / ⛔ Not needed, data/task_actions.jsonl) → column "Status"
     import task_notice
-    acts, st["tg_offset"] = task_notice.read_actions(task_notice.actions_path(cfg), st.get("tg_offset", 0), "gw")
+    acts, st["tg_offset"] = task_notice.read_actions(task_notice.actions_path(cfg), st.get("tg_offset", 0), "gw", cfg=cfg)
     by_id = {str(r[col["ID"]].value): r for r in ws.iter_rows(min_row=2) if r[col["ID"]].value} if acts else {}
     for x in acts:
         r = by_id.get(str(x["key"]))

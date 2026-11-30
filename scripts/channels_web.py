@@ -571,6 +571,7 @@ def make_handler(cfg):
 
     class H(BaseHTTPRequestHandler):
         server_version = "FLOKTRON-channels"
+        timeout = 30                      # 0.55.2: a connection that sends nothing for 30 s is closed (it held a thread for ever)
         sys_version = ""                  # 0.52: no Python version in the Server header
         _pk_cookie = ""
 
@@ -710,6 +711,8 @@ def make_handler(cfg):
                 ans = str(d.get("ans", ""))
                 if not KIND_RX.match(kind) or not KEY_RX.match(key) or ans not in ("y", "n", "u"):
                     return self._send(400, "bad request", "text/plain")
+                if not C.own_press(cfg, u["id"], kind, key):     # 0.55.2: only a task from this person's own feed
+                    return self._send(403, json.dumps({"ok": False, "error": "not your task"}), "application/json")
                 C.record(cfg, kind, key, ans, "web", u["id"])
                 return self._send(200, json.dumps({"ok": True}), "application/json")
             if path == "/m/chan":
@@ -786,9 +789,16 @@ def make_handler(cfg):
     return H
 
 
+class Server(ThreadingHTTPServer):
+    """0.55.2: room for 128 connections waiting to be accepted (the default 5 dropped ~1 in 3 when 50 people tapped
+    «Start» in the same second)."""
+    request_queue_size = 128
+    daemon_threads = True
+
+
 def server(cfg, port=None):
     w = C.ccfg(cfg)["web"]
-    return ThreadingHTTPServer(("0.0.0.0" if w.get("lan") else "127.0.0.1", int(port if port is not None else w["port"])), make_handler(cfg))  # nosec B104 — only with channels.web.lan
+    return Server(("0.0.0.0" if w.get("lan") else "127.0.0.1", int(port if port is not None else w["port"])), make_handler(cfg))  # nosec B104 — only with channels.web.lan
 
 
 # 0.52 (beta, optional): a second door for a tunnel that ends TLS on this computer (Tailscale Funnel, docs/CHANNELS.md).
@@ -832,7 +842,7 @@ def external_server(cfg, handler):
     if not port:
         return None
     fwd = C.ccfg(cfg)["web"].get("tls_tunnel_forwarded") is not False
-    return ThreadingHTTPServer(("127.0.0.1", port), external_handler(handler, fwd))
+    return Server(("127.0.0.1", port), external_handler(handler, fwd))
 
 
 def serve(cfg):

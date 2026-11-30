@@ -50,6 +50,7 @@ sys.path.insert(0, HERE)
 CHANNELS = ("telegram", "web", "email")
 ACT_RX = re.compile(r"FLOKTRON-ACT\s+([a-z]{1,10}):([\w\-.]{1,60}):([ynu])\s+([\w\-]{1,30})\s+([0-9a-f]{16})")
 LOCK = threading.Lock()
+_ANS_LOCK = threading.Lock()
 
 TEXT = {
     "en": {"names": {"telegram": "Telegram", "web": "This page", "email": "E-mail"}, "new": "New task: {w}", "msg": "New message",
@@ -259,12 +260,32 @@ def record(cfg, kind, key, ans, by, pid, comment="", **extra):
     return a
 
 
+_ANS = {}       # 0.55.2: path → [inode, offset, {(kind, key): press}] — only new lines are read
+
+
 def answered(cfg):
-    """{(kind, key): last press} — the last press wins, «u» = undone."""
-    out = {}
+    """{(kind, key): last press} — the last press wins, «u» = undone.
+    0.55.2: the journal is read once; later calls read only the lines added since (a year of a 50-person team —
+    ~180 000 lines — was read in full on every page refresh). The dict is shared: callers only read it."""
+    path = paths(cfg)["actions"]
     try:
-        with open(paths(cfg)["actions"], encoding="utf-8", errors="replace") as f:
-            for line in f:
+        stt = os.stat(path)
+    except OSError:
+        return {}
+    with _ANS_LOCK:
+        c = _ANS.get(path)
+        if not c or c[0] != (stt.st_ino, stt.st_dev) or stt.st_size < c[1]:
+            c = _ANS[path] = [(stt.st_ino, stt.st_dev), 0, {}]
+        if stt.st_size > c[1]:
+            try:
+                with open(path, "rb") as f:
+                    f.seek(c[1])
+                    raw = f.read(stt.st_size - c[1])
+            except OSError:
+                return c[2]
+            end = raw.rfind(b"\n") + 1          # a half-written last line waits for the next call
+            out = c[2]
+            for line in raw[:end].decode("utf-8", "replace").splitlines():
                 try:
                     a = json.loads(line)
                 except ValueError:
@@ -275,9 +296,8 @@ def answered(cfg):
                         out.pop(k, None)
                     elif a.get("ans") in ("y", "n"):
                         out[k] = a
-    except OSError:
-        pass
-    return out
+            c[1] += end
+        return c[2]
 
 
 def _append(path, obj):
@@ -286,26 +306,58 @@ def _append(path, obj):
         f.write(json.dumps(obj, ensure_ascii=False) + "\n")
 
 
-def feed(cfg, pid, days=14):
-    """The person's messages of the last N days, newest first; each with closed = last press or None."""
+_FEED = {}      # 0.55.2: path → [inode, offset, [items of the last FEED_DAYS days]]
+FEED_DAYS = 31
+
+
+def _feed_items(cfg, days):
+    """All feed lines newer than `days` days — read once, then only the new lines (a long feed was read in full per page)."""
+    path = paths(cfg)["feed"]
     since = (datetime.datetime.now() - datetime.timedelta(days=days)).strftime("%Y-%m-%d %H:%M")
-    ans = answered(cfg)
-    items = []
+    keep = (datetime.datetime.now() - datetime.timedelta(days=max(days, FEED_DAYS))).strftime("%Y-%m-%d %H:%M")
     try:
-        with open(paths(cfg)["feed"], encoding="utf-8", errors="replace") as f:
-            for line in f:
+        stt = os.stat(path)
+    except OSError:
+        return []
+    with _ANS_LOCK:
+        c = _FEED.get(path)
+        if days > FEED_DAYS or not c or c[0] != (stt.st_ino, stt.st_dev) or stt.st_size < c[1]:
+            c = [(stt.st_ino, stt.st_dev), 0, []]
+            if days <= FEED_DAYS:
+                _FEED[path] = c
+        if stt.st_size > c[1]:
+            try:
+                with open(path, "rb") as f:
+                    f.seek(c[1])
+                    raw = f.read(stt.st_size - c[1])
+            except OSError:
+                raw = b""
+            end = raw.rfind(b"\n") + 1
+            for line in raw[:end].decode("utf-8", "replace").splitlines():
                 try:
                     it = json.loads(line)
                 except ValueError:
                     continue
-                if it.get("person") != pid or str(it.get("ts", "")) < since:
-                    continue
-                b = [parse(d) for _, d in it.get("buttons") or []]
-                b = [x for x in b if x]
-                it["closed"] = ans.get((b[0][0], b[0][1])) if b else None
-                items.append(it)
-    except OSError:
-        pass
+                if isinstance(it, dict) and str(it.get("ts", "")) >= keep:
+                    c[2].append(it)
+            c[1] += end
+        if c[2] and str(c[2][0].get("ts", "")) < keep:
+            c[2] = [x for x in c[2] if str(x.get("ts", "")) >= keep]
+        return [x for x in c[2] if str(x.get("ts", "")) >= since]
+
+
+def feed(cfg, pid, days=14):
+    """The person's messages of the last N days, newest first; each with closed = last press or None."""
+    ans = answered(cfg)
+    items = []
+    for it in _feed_items(cfg, days):
+        if it.get("person") != pid:
+            continue
+        it = dict(it)
+        b = [parse(d) for _, d in it.get("buttons") or []]
+        b = [x for x in b if x]
+        it["closed"] = ans.get((b[0][0], b[0][1])) if b else None
+        items.append(it)
     seen, out = set(), []
     for it in reversed(items):               # the same task sent twice → once
         k = tuple(it["buttons"][0]) if it.get("buttons") else it.get("id")
@@ -313,6 +365,12 @@ def feed(cfg, pid, days=14):
             seen.add(k)
             out.append(it)
     return out
+
+
+def own_press(cfg, pid, kind, key):
+    """0.55.2: a press from the page counts only for a task that is in this person's own feed. Before, any person with a
+    page link could «press» any key — a worker could close the manager's decision on a lead (keys P-0001… go in order)."""
+    return any((parse(d) or ())[:2] == (kind, key) for it in feed(cfg, pid, days=FEED_DAYS) for _, d in (it.get("buttons") or []))
 
 
 # ---------------------------------------------------------------- push (ntfy)

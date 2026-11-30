@@ -287,7 +287,7 @@ def test_telegram_one_message_per_letter_and_press_closes(world, tmp_path):
     tg.mkdir()
     p = tmp_path / "cfg_tg.yaml"
     p.write_text(CFG.replace("LANG", "ru").replace("notify: mail", "notify: telegram").replace("INBOX", (tmp_path / "inbox").as_posix())
-                 .replace("EXTR", (tmp_path / "extraction.json").as_posix()) + f"telegram: {{enabled: true, data_dir: '{tg}'}}\n", encoding="utf-8")
+                 .replace("EXTR", (tmp_path / "extraction.json").as_posix()) + f"telegram: {{enabled: true, data_dir: '{tg}', manager_chat_ids: [111]}}\n", encoding="utf-8")
     out = tmp_path / "out_tg"
     args = ["--config", str(p), "--base", str(world["base"]), "--mail-folder", os.path.join(world["tmp"], "mail"),
             "--outbox", str(out), "--now", "2026-11-23 10:00", "--test"]
@@ -300,7 +300,7 @@ def test_telegram_one_message_per_letter_and_press_closes(world, tmp_path):
     assert yes["text"] == "✅ Ответил" and no["text"] == "⛔ Не нужно" and len(yes["callback_data"].encode()) <= 64
     # the bot writes the press; the next run closes the row
     _, kind, key, _ = no["callback_data"].split(":")
-    (tg / "task_actions.jsonl").write_text(json.dumps({"ts": "2026-11-23 10:31", "kind": kind, "key": key, "ans": "n"}) + "\n", encoding="utf-8")
+    (tg / "task_actions.jsonl").write_text(json.dumps({"ts": "2026-11-23 10:31", "chat": "111", "kind": kind, "key": key, "ans": "n"}) + "\n", encoding="utf-8")
     assert mw.main(args[:-2] + ["2026-11-23 10:40", "--test"]) == 0
     wb = openpyxl.load_workbook(world["base"])
     row = {r[5]: dict(zip(mw.HEAD, r)) for r in wb["Mail"].iter_rows(min_row=2, values_only=True)}["Angebot"]

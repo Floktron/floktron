@@ -4,6 +4,32 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.55.2 — 30.11.2026 · a company of 50 people
+A load test of a fictional company — 50 workers in three crews plus five managers — found where the person page and
+the team chat gave way, and one hole: a worker could «press» the manager's decision. All fixed; the test ships with
+FLOKTRON — [docs/LOAD_TEST.md](docs/LOAD_TEST.md), `python3 scripts/load_test.py`.
+- **A press only on your own task.** The page took a press for any key, and the leads / gateways / mail sheets did not
+  look at who pressed; lead numbers go in order (P-0001…). Now the page takes only a task from the person's own feed,
+  and these sheets take only the manager's Telegram or a person who gets these tasks.
+- **A crew on one site Wi-Fi is not one address.** The guard counted requests per address: 50 phones behind one
+  Wi-Fi got 89 % refused, every «Start» refused. Now a request with a valid page key counts for that person
+  (`per_person_min` 240); the address limit stays for requests without one.
+- **The total grows with the team** — at least 40 a minute per person (`all_per_person`); with the chat open on
+  55 phones, 21 % of requests from outside were refused before. A burst waits up to 3 s for a free slot (`wait_s`).
+- **The «stream of requests» message says how many came with your own people's links** — so the manager does not
+  close the page for the whole team because of a busy morning.
+- **A year of presses is no longer read on every refresh.** The journal and the feed are read once, then only the new
+  lines: with 180 000 presses the chat answered in 12 s and a message took up to 27 s; now 23 ms.
+- **50 people tapping «Start» in the same second** — 14 connections were reset (the server kept 5 waiting); now 128.
+  A connection that sends nothing is closed after 30 s.
+- **Limits per receiver**: urgent messages 15 a day to one person (`urgent.to_day`), open questions 40
+  (`questions.to_day`); one conversation 60 messages a minute (`conv_per_min`); a Telegram line to the manager once a
+  minute at most, the next one says how many were held back.
+- **Files**: 300 MB a person a day (`day_mb`); nothing is taken when the disk would keep less than 5 GB
+  (`min_free_gb`) — a full disk stops mail and backups too.
+- **Voice notes in their own queue** (`--loop`): the bot answers buttons and «Start» while it transcribes.
+- SECURITY.md «Already checked» — what the load test covers, so reviewers look beyond it.
+- New tests `tests/test_load.py` (9); 464 in all.
 ## 0.55.1 — 29.11.2026 · how to report a vulnerability
 A free vulnerability disclosure programme, written out in [SECURITY.md «Report a vulnerability»](SECURITY.md#report-a-vulnerability).
 No code changes.
