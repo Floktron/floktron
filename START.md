@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.64.1. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.64.2. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -157,7 +157,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.64.1 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.64.2 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -2471,6 +2471,12 @@ Three buttons always stay under the message field:
 | **▶ Start** | the shift starts. With `worktime.geo: true` the phone asks once to share its location **at this moment**: one point is kept, nothing during the day |
 | **⏸ Pause** / **▶ Back** | a break; the pause is not counted as work |
 | **⏹ End** | the shift ends; the bot answers with today's hours |
+
+**Plain words work too (0.64.2).** A short message whose first word is *start / pause / back / done* — in Russian
+«начал / пауза / продолжил / закончил», in Latvian «sāku / pauze / turpinu / beidzu» — is understood. The bot never
+marks it by itself: it answers *"End the day at 15:44? ✅ Yes / ✖ No"*, and on ✅ the day keeps the time of the
+person's own message, not the time of the answer. A longer sentence («закончил плитку в ванной…»), a command, or a
+reply to a task is not a mark. A start in words has no location point — for the point, tap **▶ Start**.
 
 `/hours` shows my hours today, this week and this month. The morning task (mail or Telegram) stays as before: the
 person gets the task, then taps **▶ Start**.

@@ -296,3 +296,44 @@ def test_late_mark_is_shown_to_the_manager(tmp_path):
     wt.mark(cfg, str(p), "1", "Anna (TEST)", "start", now=T(2026, 11, 26, 9, 30), at=T(2026, 11, 26, 7, 45))
     c = wt.collect(cfg, str(tmp_path), T(2026, 11, 26, 10, 0))
     assert any("arrived 105 min later" in f["text"] for f in c["flags"])
+
+
+def test_plain_words_are_understood_but_never_too_much():
+    """0.64.2: «закончил» in words is a mark (after a question); a sentence, a command, a long text is not."""
+    assert wt.which_words("закончил") == "end" and wt.which_words("Закончил!") == "end" and wt.which_words("ЗАКОНЧИЛА 👍") == "end"
+    assert wt.which_words("beidzu") == "end" and wt.which_words("Done.") == "end" and wt.which_words("всё") == "end"
+    assert wt.which_words("начал") == "start" and wt.which_words("esmu darbā") == "start" and wt.which_words("пауза") == "pause"
+    assert wt.which_words("продолжил") == "back" and wt.which_words("перерыв на обед") == "pause"
+    for t in ("привет", "всё понял", "esmu mājās", "/end", "", "закончил плитку в ванной на втором этаже, завтра затирка"):
+        assert wt.which_words(t) == "", t
+
+
+def test_bot_words_ask_first_then_record_the_time_of_the_words(bot):
+    """Igor's case (TEST): started, the computer slept, he wrote «закончил» → a question with ✅ / ✖, the day ends at
+    the time of HIS message, not at the time of the answer; ✖ records nothing; a reply to a task stays a task."""
+    b, api, tmp = bot
+    started = T.now() - datetime.timedelta(hours=5)
+    put(tmp / "worktime.jsonl", "1", "start", started.strftime(wt.FMT))
+    words_at = T.now() - datetime.timedelta(minutes=30)
+    b.handle(msg(1, "закончил", message_id=50, date=int(words_at.timestamp())))
+    m, p = api.sent[-1]
+    assert m == "sendMessage" and p["text"].startswith("Закончить день в " + words_at.strftime("%H:%M"))
+    assert p["reply_to_message_id"] == 50 and p["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == "wt:ok:end"
+    assert [json.loads(x)["ev"] for x in open(tmp / "worktime.jsonl", encoding="utf-8")] == ["start"]   # nothing yet
+    q = {"chat": {"id": 1}, "message_id": 51, "text": p["text"], "reply_to_message": {"message_id": 50, "date": int(words_at.timestamp())}}
+    b.handle({"update_id": 4, "callback_query": {"id": "q", "data": "wt:no", "from": {"id": 1}, "message": q}})
+    assert any(m == "editMessageText" and "Ничего не отмечено" in p["text"] for m, p in api.sent)
+    assert len(open(tmp / "worktime.jsonl", encoding="utf-8").readlines()) == 1
+    b.handle({"update_id": 5, "callback_query": {"id": "q2", "data": "wt:ok:end", "from": {"id": 1}, "message": q}})
+    assert any(m == "editMessageText" and "День закончен" in p["text"] for m, p in api.sent)
+    last = json.loads(open(tmp / "worktime.jsonl", encoding="utf-8").readlines()[-1])
+    assert last["ev"] == "end" and last["ts"] == words_at.strftime(wt.FMT)
+    n = len(api.sent)
+    b.handle(msg(1, "закончил", reply_to_message={"message_id": 9, "text": "a task"}))
+    assert not any("Закончить день" in p.get("text", "") for m, p in api.sent[n:])
+
+
+def test_help_says_how_to_end_the_day(bot):
+    b, api, tmp = bot
+    b.handle(msg(1, "/help"))
+    assert "«⏹ Закончил»" in api.sent[-1][1]["text"] and "словами" in api.sent[-1][1]["text"]
