@@ -156,7 +156,7 @@ def people(cfg):
                         "backup": [x for x in (b.get("backup") or ["web", "email"]) if x in CHANNELS],
                         "email": b.get("email") or "", "push": bool(s.get("push", b.get("push", False))),
                         "tasks": b.get("tasks", True) is not False, "time": bool(b.get("time")), "manager": b.get("manager") is True, "audio": b.get("audio") is True,
-                        "worktime_who": str(b.get("worktime_who") or pid), "key": s["key"], "topic": s["topic"]}
+                        "worktime_who": str(b.get("worktime_who") or pid), "tg_chat": str(b.get("tg_chat") or ""), "key": s["key"], "topic": s["topic"]}
         if changed:
             _write_json(p["state"], st)
     return out

@@ -217,6 +217,7 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
   flow: "bot_flow.yaml"         # the dialog, next to this config (copy config/bot_flow.example.yaml)
   manager_chat_ids: []          # who gets new leads and may use /leads /funnel — write /id to the bot to see yours
   team_chat_ids: []             # more team members: like managers, never the client dialog; tasks with ✅ / ⛔
+  restart_ok: false             # 0.57 — true only when the bot runs as a background service that starts it again: /restart for the manager
   team_texts: {}                # your own words for the team chat: help, closed_y, closed_n, toast, reply_closed, already
   data_dir: ""                  # empty = data/ of FLOKTRON; relative paths start at this config file
   leads_file: ""                # empty = <data_dir>/floktron_leads.xlsx
@@ -226,6 +227,7 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
   voice:                        # optional: voice reports + audio summary (docs/VOICE.md); local by default
     enabled: false
     users: {}                   # chat id: "L5 Logistics" — who may send voice reports
+    accept_team: false          # 0.57 — true: voice reports from everyone in the team, also people who joined with an invite; no restart
     accept_unknown: false
     max_seconds: 300
     stt_engine: auto            # auto = local faster-whisper; or elevenlabs (your key)
@@ -286,6 +288,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
     log_days: 365               # the deletion journal: who / when / how many — never the text
     urgent: {enabled: true, ping_min: 5, up_min: 5, per_day: 3}   # 0.46 — 🔴 an urgent message for one person: «Seen», a reminder, then the person above
     questions: {enabled: true, wait_min: 30, from_hour: 7, to_hour: 19, days: [0, 1, 2, 3, 4, 5], per_day: 10}
+    opened_wait_min: 120        # 0.57 — a task from the chat not opened in this many minutes of working time → the dashboard says so
                                 # 0.48 — ❓ «needs an answer» in a work conversation: no answer for wait_min WORKING minutes
                                 #   (from_hour–to_hour, days: 0 = Monday) → it goes up one level by itself
     device_push: true           # 0.48 — a system notification on a person's own device (each person turns it on themselves):

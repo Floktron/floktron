@@ -4,6 +4,22 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.57.0 — 30.11.2026 · a new person in 10–15 minutes, opened and seen, a call in Telegram
+Found while a real tester joined a running company: the invite, the page and the hours worked at once, but voice
+reports waited for a restart of the bot — and the restart hit just as the person was signing in.
+- **Voice reports from the whole team, no restart** — `telegram.voice.accept_team: true`: everyone in the team, also
+  people who joined with an invite link, may send voice reports; the bot follows the team while it runs. Off by default.
+- **`/restart` for the manager** — only `manager_chat_ids`, only with `telegram.restart_ok: true` (the bot runs as a
+  background service that starts it again). Voice notes in the queue are finished first, the command is not taken
+  twice, back in about 30 s with the settings read again. Off by default.
+- **Opened and seen** — a task from the team chat shows «⏳ not opened → 👁 opened 10:20 → ✅ done»; under a message in a
+  work conversation «👁 seen: …» / «👁 seen by all»; private conversations show nothing. A task not opened within 2 h of
+  working time is one line on the dashboard. New table `opened` (task key, person, time — no text, 90 days),
+  [docs/DATA_AND_LOGS.md](docs/DATA_AND_LOGS.md).
+- **Call in Telegram, by the person's own choice** — off for everyone; switched on in «🔔 Notifications». One line from
+  the bot without text, names or links; at most once in 90 s; quiet hours apply. [docs/TEAM_CHAT.md](docs/TEAM_CHAT.md).
+- Tests: `tests/test_voice_team_restart.py`, `tests/test_chat_seen_call.py` (fictional people).
+
 ## 0.56.0 — 30.11.2026 · the desk: act on the dashboard
 The dashboard file stays what it was — read-only, no script, sends nothing. New: `scripts/desk.py`, a tiny server only
 on the office computer (http://127.0.0.1:8765), shows the same page you can act on. Moved here from the operating company

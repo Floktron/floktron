@@ -581,6 +581,8 @@ class Bot:
             return self.send_pulse(force=True, only=chat_id)
         if str(chat_id) in self.managers and text == "/backup":
             return self.backup_now(chat_id)
+        if str(chat_id) in self.managers and text.split("@")[0] == "/restart":
+            return self.restart_cmd(chat_id)
         if str(chat_id) in self.managers and text == "/version":
             return self.version_info(chat_id)
         if str(chat_id) in self.managers and re.match(r"/(words|addword|delword)(@\w+)?(\s|$)", text):
@@ -610,6 +612,15 @@ class Bot:
     # ---- the team's tasks: one message = one task, buttons ✅ / ⛔, reply with text = ✅ with a comment
     def actions_file(self):
         return os.path.join(os.path.dirname(self.store.state_path), self.cfg.get("actions_file") or "task_actions.jsonl")
+
+    def restart_cmd(self, chat_id):
+        """Manager only, and only with telegram.restart_ok: true (the bot runs as a background service that starts it again,
+        e.g. launchd KeepAlive / systemd Restart=always). The bot leaves after this batch's offset is saved — /restart is not
+        delivered twice."""
+        if not self.cfg.get("restart_ok"):
+            return self.send(chat_id, "ℹ️ /restart is off: the bot is not set up as a background service (telegram.restart_ok).")
+        self._restart_req = True
+        return self.send(chat_id, "🔄 Restarting — back in about 30 seconds. Settings (config.yaml) are read again.")
 
     def team_help(self, chat_id):
         self.store.state["sessions"].pop(str(chat_id), None)   # an unfinished client dialog of a team member — gone
@@ -965,7 +976,7 @@ class Bot:
         vc = self.vcfg()
         if not vc.get("enabled"):
             return self.send(chat_id, self.vtext("off"))
-        users = {str(k): str(v) for k, v in (vc.get("users") or {}).items()}
+        users = self.voice_users(vc)
         is_mgr = str(chat_id) in self.managers
         if str(chat_id) not in users and not is_mgr and not vc.get("accept_unknown"):
             return self.send(chat_id, self.vtext("not_team"))
@@ -998,9 +1009,20 @@ class Bot:
             threading.Thread(target=work, daemon=True).start()
         return self._vq
 
+    def voice_users(self, vc=None):
+        """chat id → label. voice.users from config (read at start) + with voice.accept_team: true everyone in the team,
+        including people who joined with an invite link — they follow refresh_team(), so a new person needs no restart."""
+        vc = vc if vc is not None else self.vcfg()
+        users = {str(k): str(v) for k, v in (vc.get("users") or {}).items()}
+        if vc.get("accept_team"):
+            people = (self.wt.get("worktime") or {}).get("people") or {}
+            for cid in self.team - self.managers:
+                users.setdefault(str(cid), str(people.get(cid) or people.get(str(cid)) or "team"))
+        return users
+
     def _voice_job(self, chat_id, user, msg):
         vc = self.vcfg()
-        users = {str(k): str(v) for k, v in (vc.get("users") or {}).items()}
+        users = self.voice_users(vc)
         is_mgr = str(chat_id) in self.managers
         media = msg.get("voice") or msg.get("audio") or msg.get("video_note") or {}
         vdir = os.path.join(os.path.dirname(self.store.state_path), "voice")
@@ -1121,6 +1143,15 @@ class Bot:
             self.store.save_state()
             if once:
                 return
+            if getattr(self, "_restart_req", False):
+                vq = getattr(self, "_vq", None)
+                for _ in range(120):                      # voice notes in the queue are finished first (≤ 2 min)
+                    if vq is None or vq.empty():
+                        break
+                    time.sleep(1)
+                print(f"{now_str()} /restart from the manager — the service starts the bot again")
+                sys.stdout.flush()
+                os._exit(0)
 
 
 def main():

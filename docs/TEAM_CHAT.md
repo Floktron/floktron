@@ -161,6 +161,25 @@ opened from its icon on the home screen. What is worth knowing:
   them instead of the ntfy push of their channel, not both.
 - Up to 5 devices per person. `device_push: false` turns it off for the whole company.
 
+## Opened and seen (0.57)
+- **A task from the chat** shows its way to whoever gave it: «⏳ not opened» → «👁 opened 10:20» → «✅ done» / «⛔ not
+  needed». «Opened» is the first time the person's page showed them the task among the open ones. Kept: the task key,
+  the person and that time — no text — for 90 days (table `opened`).
+- **Work conversations** (whole team, a crew, about a task): under a message «👁 seen: Anna, Jānis» or «👁 seen by all»,
+  from the same «read up to» mark that counts new messages. **Private conversations show nothing** — the two decide
+  themselves when to look and when to answer.
+- A task not opened within `channels.chat.opened_wait_min` (120) minutes of working time (the hours of «Needs an
+  answer») is one line on the office dashboard: how many and whose first names. «Not opened» is a hint for the manager,
+  not a breach.
+
+## Call in Telegram — by the person's own choice (0.57)
+When the page hangs or is closed, the bot can call: one line «💬 New in the team chat — open FLOKTRON on your phone»
+(also «❓ your answer is awaited», «🔴 urgent», «📌 a new task»). **No message text, no names, no amounts, no links.**
+- Off for everyone. The person switches it on in «🔔 Notifications» → «Call in Telegram».
+- Only when the bot knows the person: `channels.people.<id>.tg_chat`, or the chat of someone who joined with an invite
+  (`worktime_who`). Without it the card says to open the invite and press Start.
+- Ordinary messages at most once in 90 s; quiet and quiet hours apply (urgent comes through, like the device signal).
+
 ## From outside — only with sign-in protection
 
 From the internet the chat opens only for a person who has turned on sign-in protection on their page (Face ID, a

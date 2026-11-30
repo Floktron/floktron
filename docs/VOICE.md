@@ -28,6 +28,7 @@ Nothing goes to the cloud unless you set `stt_engine` / `tts_engine` to `elevenl
   voice:
     enabled: true
     users: {}                 # chat id of a team member: "L5 Logistics" — they write /id to the bot, you add the line
+    accept_team: false        # true: everyone in the team may send voice reports, also people who joined with an invite
     accept_unknown: false     # strangers get "please write as text"
     max_seconds: 300
     stt_engine: auto          # auto = local; or elevenlabs
@@ -41,6 +42,13 @@ Nothing goes to the cloud unless you set `stt_engine` / `tts_engine` to `elevenl
 ```
 4. Restart the bot. Send it a voice message — it answers with the text. Write `/pulse` to hear today's summary.
 
+
+### A new person without a restart (0.57)
+`users` is read when the bot starts, so each new line needs a restart. With `accept_team: true` the bot also takes
+voice reports from everyone in the team — `manager_chat_ids`, `team_chat_ids` and people who joined with an invite link
+(docs/WORKTIME.md). Someone opens the invite, presses Start, and the next voice note is taken — no restart; the report
+is signed with the name from the invite. Strangers still get nothing. A label of your own (`"L5 Logistics"`) still
+comes from `users`.
 ## How the morning summary text should be written (for your AI run)
 For the ear, not the eye: 180–260 words (≈ 1.5–2 minutes), short sentences, no links, emoji, tables or codes
 ("L5" → "ray five, logistics"). Order: greeting with the date → is everything working → today → yesterday →

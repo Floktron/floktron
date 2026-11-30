@@ -90,7 +90,11 @@ TEXT = {
         peer_not_ready="this person has never opened the team chat on their device — a private encrypted message cannot be sent to them yet. Write to the crew conversation or «Whole team»", ttl_bad="1, 7 or 30 days", no_msg="no such message", no_react="no such reaction", emoji="Emoji",
         task_from="📌 Task from {n}", due=" · due {w} {d}", due_s=" · due {d}", today="today", tomorrow="tomorrow", see_file="see the file",
         files="📎 files: {n} — in the team chat", discuss="💬 Discuss — «Write about this task»", yes="✅ Done", no="⛔ Not needed",
-        assigned="📌 Given to: {n}", st_y="✅ done", st_n="⛔ not needed", st_w="⏳ in progress",
+        assigned="📌 Given to: {n}", st_y="✅ done", st_n="⛔ not needed", st_w="⏳ in progress", st_new="⏳ not opened", st_open="👁 opened {t}", seen_all="👁 seen by all", seen_who="👁 seen: {n}",
+        tg_h="Call in Telegram", tg_lbl="send «new in the team chat» to my Telegram", tg_need="So that the bot can call you in Telegram, open the invite from your manager and press Start.",
+        tg_note="One line from the bot — no text, no names, no links: only a reminder to open FLOKTRON. Ordinary ones at most once in 90 seconds; quiet and quiet hours apply.",
+        tg_no="the bot does not know you yet: open the invite in Telegram and press Start", tg_m="💬 New in the team chat", tg_v="❓ Your answer is awaited in the team chat",
+        tg_u="🔴 Urgent — you are awaited in the team chat", tg_d="📌 A new task for you", tg_tail=" — open FLOKTRON on your phone.", d_late="task not opened for 2 h",
         new_dev="🔐 {n}: a new device ({l})", ttl_set="⏱ {n}: messages are deleted after {d} d.", auto="older than {d} d.",
         title="Team chat", back_tasks="← Tasks", none="No conversations yet.", write_dm="Write privately",
         team_dms="🔒 Private conversations in the team", team_dms_note="The content is encrypted on their phones — you only see that a conversation is going on.",
@@ -128,7 +132,11 @@ TEXT = {
         peer_not_ready="šis cilvēks vēl ne reizi nav atvēris saraksti savā ierīcē — privātu šifrētu ziņu viņam pagaidām nosūtīt nevar. Rakstiet brigādes sarunā vai «Visa komanda»", ttl_bad="1, 7 vai 30 dienas", no_msg="tādas ziņas nav", no_react="tādas reakcijas nav", emoji="Emocijzīmes",
         task_from="📌 Uzdevums no {n}", due=" · termiņš {w} {d}", due_s=" · termiņš {d}", today="šodien", tomorrow="rīt", see_file="sk. failu",
         files="📎 faili: {n} — komandas sarakstē", discuss="💬 Apspriest — «Rakstīt par šo uzdevumu»", yes="✅ Izdarīts", no="⛔ Nav vajadzīgs",
-        assigned="📌 Uzdots: {n}", st_y="✅ izdarīts", st_n="⛔ nav vajadzīgs", st_w="⏳ darbā",
+        assigned="📌 Uzdots: {n}", st_y="✅ izdarīts", st_n="⛔ nav vajadzīgs", st_w="⏳ darbā", st_new="⏳ nav atvērts", st_open="👁 atvēra {t}", seen_all="👁 redzēja visi", seen_who="👁 redzēja: {n}",
+        tg_h="Saukt Telegram", tg_lbl="sūtīt «jauns sarunās» uz manu Telegram", tg_need="Lai bots varētu jūs saukt Telegram, atveriet vadītāja ielūgumu un nospiediet Start.",
+        tg_note="Viena rinda no bota — bez teksta, vārdiem un saitēm: tikai atgādinājums atvērt FLOKTRON. Parastās — ne biežāk kā reizi 90 sekundēs; klusums un klusās stundas darbojas.",
+        tg_no="bots jūs vēl nepazīst: atveriet ielūgumu Telegram un nospiediet Start", tg_m="💬 Jauns sarunās", tg_v="❓ Sarunās gaida jūsu atbildi",
+        tg_u="🔴 Steidzami — jūs gaida sarunās", tg_d="📌 Jums jauns uzdevums", tg_tail=" — atveriet FLOKTRON telefonā.", d_late="uzdevums nav atvērts 2 h",
         new_dev="🔐 {n}: jauna ierīce ({l})", ttl_set="⏱ {n}: ziņas tiek dzēstas pēc {d} d.", auto="vecāks par {d} d.",
         title="Komandas sarakste", back_tasks="← Uzdevumi", none="Sarunu vēl nav.", write_dm="Rakstīt privāti",
         team_dms="🔒 Privātās sarunas komandā", team_dms_note="Saturs ir šifrēts viņu tālruņos — redzams tikai tas, ka saruna notiek.",
@@ -166,7 +174,11 @@ TEXT = {
         peer_not_ready="этот человек ещё ни разу не открывал переписку на своём устройстве — личное зашифрованное ему пока не отправить. Напишите в разговор бригады или «Вся команда»", ttl_bad="1, 7 или 30 дней", no_msg="нет такого сообщения", no_react="такой реакции нет", emoji="Смайлики",
         task_from="📌 Дело от {n}", due=" · срок {w} {d}", due_s=" · срок {d}", today="сегодня", tomorrow="завтра", see_file="см. файл",
         files="📎 файлов: {n} — в переписке", discuss="💬 Обсудить — «Написать по делу»", yes="✅ Сделано", no="⛔ Не нужно",
-        assigned="📌 Поручено: {n}", st_y="✅ сделано", st_n="⛔ не нужно", st_w="⏳ в работе",
+        assigned="📌 Поручено: {n}", st_y="✅ сделано", st_n="⛔ не нужно", st_w="⏳ в работе", st_new="⏳ не открыто", st_open="👁 открыл {t}", seen_all="👁 видели все", seen_who="👁 видели: {n}",
+        tg_h="Зов в Telegram", tg_lbl="присылать в Telegram «новое во «Связи»»", tg_need="Чтобы бот мог звать вас в Telegram, откройте приглашение от руководителя и нажмите Start.",
+        tg_note="Одна строка от бота — без текста, имён и ссылок: просто напоминание открыть FLOKTRON. Обычное — не чаще раза в 90 секунд; тишина и тихие часы действуют.",
+        tg_no="бот вас ещё не знает: откройте приглашение в Telegram и нажмите Start", tg_m="💬 Новое во «Связи»", tg_v="❓ Ждут вашего ответа во «Связи»",
+        tg_u="🔴 Срочно — вас ждут во «Связи»", tg_d="📌 Вам новое дело", tg_tail=" — откройте FLOKTRON на телефоне.", d_late="дело не открыто 2 ч",
         new_dev="🔐 {n}: новое устройство ({l})", ttl_set="⏱ {n}: сообщения удаляются через {d} дн.", auto="старше {d} дн.",
         title="Переписка команды", back_tasks="← Дела", none="Разговоров пока нет.", write_dm="Написать лично",
         team_dms="🔒 Личные разговоры команды", team_dms_note="Содержание зашифровано на их телефонах — видно только, что разговор идёт.",
@@ -369,6 +381,7 @@ CREATE TABLE IF NOT EXISTS msg(id INTEGER PRIMARY KEY AUTOINCREMENT, conv TEXT R
                                uid TEXT, ts REAL, text TEXT, reply_to INTEGER, kind TEXT DEFAULT 'text', fwd TEXT);
 CREATE INDEX IF NOT EXISTS msg_conv ON msg(conv, id);
 CREATE TABLE IF NOT EXISTS seen(uid TEXT, conv TEXT, last INTEGER, PRIMARY KEY(uid, conv));
+CREATE TABLE IF NOT EXISTS opened(k TEXT, uid TEXT, ts REAL, PRIMARY KEY(k, uid));
 CREATE TABLE IF NOT EXISTS dellog(ts REAL, by TEXT, conv TEXT, n INTEGER, why TEXT);
 CREATE TABLE IF NOT EXISTS att(fid TEXT PRIMARY KEY, msg INTEGER, name TEXT, mime TEXT, size INTEGER);
 CREATE INDEX IF NOT EXISTS att_msg ON att(msg);
@@ -970,6 +983,8 @@ def make_task(cfg, pid, mid, who, due):
     text = (t["task_from"].format(n=first_name(P[pid], pid)) + when + "\n" + ((r["text"] or "")[:300] or t["see_file"])
             + ("\n" + t["files"].format(n=natt) if natt else "") + "\n" + t["discuss"])
     _send_task(cfg, who, text, key)
+    if not quiet(cfg, who):
+        tg_call(cfg, who, "d")           # 0.57
     post(cfg, pid, cv["id"], t["assigned"].format(n=first_name(P[who], who)) + when, reply_to=mid)
     return key, ""
 
@@ -982,11 +997,119 @@ def task_status(cfg, con, cid):
     t, ans, out = tx(cfg), C.answered(cfg), {}
     for k in rows:
         a = ans.get(("chat", k["key"])) or {}
-        st = {"y": t["st_y"], "n": t["st_n"]}.get(a.get("ans"), t["st_w"])
+        st = {"y": t["st_y"], "n": t["st_n"]}.get(a.get("ans"))
+        if not st:   # 0.57: did the person open the task on their page?
+            o = con.execute("SELECT ts FROM opened WHERE k=? AND uid=?", ("chat:" + k["key"], k["who"])).fetchone()
+            st = t["st_open"].format(t=_hm(o[0])) if o else t["st_new"]
         when = f" {str(a['ts'])[11:16]}" if a.get("ans") in ("y", "n") and a.get("ts") else ""
         line = f"📌 {_name(cfg, k['who'])}" + (t["due_s"].format(d=f"{k['due'][8:10]}.{k['due'][5:7]}") if k["due"] else "") + f" · {st}{when}"
         out[k["msg"]] = (out[k["msg"]] + "\n" if k["msg"] in out else "") + line
     return out
+
+
+def mark_opened(cfg, pid, items):
+    """0.57: the person page showed these open tasks — the first time of each is kept (k = kind:key, no text, 90 days)."""
+    ks = []
+    for it in items or []:
+        b = C.parse((it.get("buttons") or [[None, ""]])[0][1])
+        if b:
+            ks.append(f"{b[0]}:{b[1]}")
+    if not ks:
+        return 0
+    with _L:
+        con = _db(cfg)
+        try:
+            now = time.time()
+            con.execute("DELETE FROM opened WHERE ts<?", (now - 90 * 86400,))
+            return sum(con.execute("INSERT OR IGNORE INTO opened(k,uid,ts) VALUES(?,?,?)", (k, pid, now)).rowcount for k in ks)
+        finally:
+            con.close()
+
+
+def seen_state(cfg, pid, cid, last_n=30):
+    """0.57: {message id: «👁 seen: Anna, Jānis» | «👁 seen by all»} — WORK conversations only (never a private one)."""
+    P = people(cfg)
+    cv = conv(cfg, cid)
+    if not cv or cv["kind"] == "dm" or not can_see(cfg, pid, cv, P):
+        return {}
+    t, mem = tx(cfg), [m for m in members(cfg, cv) if m in P]
+    with _L:
+        con = _db(cfg)
+        try:
+            seen = {r["uid"]: r["last"] for r in con.execute("SELECT uid, last FROM seen WHERE conv=?", (cid,))}
+            rows = con.execute("SELECT id, uid FROM msg WHERE conv=? AND kind<>'sys' ORDER BY id DESC LIMIT ?", (cid, last_n)).fetchall()
+        finally:
+            con.close()
+    out = {}
+    for r in rows:
+        others = [m for m in mem if m != r["uid"]]
+        who = [m for m in others if seen.get(m, 0) >= r["id"]]
+        if who:
+            out[str(r["id"])] = t["seen_all"] if len(who) == len(others) and len(others) > 1 else \
+                t["seen_who"].format(n=", ".join(_name(cfg, m) for m in who[:6]) + (f" +{len(who) - 6}" if len(who) > 6 else ""))
+    return out
+
+
+def not_opened(cfg, now=None):
+    """0.57: tasks from the chat the person has not opened within channels.chat.opened_wait_min (120) minutes of working time."""
+    now = now or time.time()
+    v = dict(qcfg(cfg))
+    v["wait"] = int((C.ccfg(cfg).get("chat") or {}).get("opened_wait_min") or 120)
+    ans = C.answered(cfg)
+    with _L:
+        con = _db(cfg)
+        try:
+            rows = [dict(r) for r in con.execute("SELECT t.key, t.who, t.created FROM task t LEFT JOIN opened o "
+                                                 "ON o.k='chat:'||t.key AND o.uid=t.who WHERE o.k IS NULL")]
+        finally:
+            con.close()
+    late = [r for r in rows if ("chat", r["key"]) not in ans and _due(r["created"], v) <= now]
+    return {"n": len(late), "who": sorted({_name(cfg, r["who"]) for r in late})}
+
+
+def tg_chat(u):
+    """0.57: the person's chat with the bot — channels.people.<id>.tg_chat, or a numeric worktime_who (joined with an invite)."""
+    for x in ((u or {}).get("tg_chat"), (u or {}).get("worktime_who")):
+        if x and str(x).lstrip("-").isdigit():
+            return str(x)
+    return ""
+
+
+_TGC = {}
+TG_SEND = None   # tests put a function here: (cfg, chat, text) → "" | error
+
+
+def _tg_send(cfg, chat, text):
+    if TG_SEND:
+        return TG_SEND(cfg, chat, text)
+    tg = cfg.get("telegram") or {}
+    try:
+        from bot.telegram_bot import Api, token_from
+        Api(token_from(tg), timeout=20).call("sendMessage", chat_id=chat, text=text[:300], disable_web_page_preview=True, protect_content=True)
+        return ""
+    except Exception as e:  # noqa: BLE001
+        return f"Telegram: {str(e)[:80]}"
+
+
+def tg_call(cfg, pid, kind, now=None):
+    """0.57: one line to the person's Telegram, only when they switched «Call in Telegram» on themselves. No text, no names,
+    no links. Ordinary ones at most once in 90 s per person; questions, urgent and tasks — once in 20 s."""
+    t = tx(cfg)
+    if ("tg_" + kind) not in t:
+        return ""
+    chat = tg_chat(people(cfg).get(pid))
+    if not chat or not prefs(cfg, pid).get("tg"):
+        return ""
+    now = now or time.time()
+    with _L:
+        if now - _TGC.get((home(cfg), pid, kind), 0) < (90 if kind == "m" else 20):
+            return ""
+        _TGC[(home(cfg), pid, kind)] = now
+    text = t["tg_" + kind] + t["tg_tail"]
+    if TG_SEND:
+        return _tg_send(cfg, chat, text) or "ok"
+    threading.Thread(target=lambda: _tg_send(cfg, chat, text), daemon=True).start()
+    return "ok"
 
 
 def task_conv(cfg, key):
@@ -1584,6 +1707,13 @@ def set_prefs(cfg, pid, d):
                     pf.pop("roles", None)
                 else:
                     pf["roles"] = rs
+            if "tg" in d:                    # 0.57: «Call in Telegram» — only when the bot knows the person
+                if d["tg"] and not tg_chat(P.get(pid)):
+                    return t["tg_no"]
+                if d["tg"]:
+                    pf["tg"] = True
+                else:
+                    pf.pop("tg", None)
             if "sil" in d:
                 day = datetime.datetime.combine(datetime.date.today() + datetime.timedelta(days=1), datetime.time()).timestamp()
                 pf["sil"] = {"1h": time.time() + 3600, "day": day, "on": time.time() + 3650 * 86400}.get(str(d["sil"]), 0)
@@ -1920,6 +2050,8 @@ def push_count(cfg, pid):
 def _wpush(cfg, pid, kind):
     """A signal to the person's devices: the kind (m — a message, v — a question, u — urgent, t — a test), the number for the
     app icon and one fixed line. Never a name, never message text. Ordinary ones — at most one a minute per person. → how many devices."""
+    if kind in ("m", "v", "u"):
+        tg_call(cfg, pid, kind)          # 0.57: the same moment and the same quiet rules as the device signal
     if not push_on(cfg):
         return 0
     t, now = tx(cfg), time.time()
@@ -2072,8 +2204,10 @@ def dash(cfg):
         return None
     lst = list_for(cfg, b)
     t, w = tx(cfg), watch(cfg, b)
+    no = not_opened(cfg)
     return {"person": b, "total": sum(x["n"] for x in lst), "people": len(P), "urgent": w["urgent"], "questions": w["questions"], "quiet": quiet(cfg, b), "port": int(C.ccfg(cfg)["web"]["port"]),
-            "L": {"title": t["card"], "open": t["d_open"], "none": t["d_none"], "note": t["d_note"], "new": t["new"], "urgent": t["urgent"], "ask": t["ask"]},
+            "late": no["n"], "late_who": no["who"],
+            "L": {"late": t["d_late"], "title": t["card"], "open": t["d_open"], "none": t["d_none"], "note": t["d_note"], "new": t["new"], "urgent": t["urgent"], "ask": t["ask"]},
             "rows": [{"id": x["id"], "title": x["title"], "unread": x["unread"], "kind": x["kind"],
                       "when": datetime.datetime.fromtimestamp(x["ts"]).strftime("%d.%m %H:%M")} for x in lst[:8]]}
 
@@ -2126,7 +2260,7 @@ CSS = """.cv{display:block;text-decoration:none;color:var(--ink)}.cv .u{float:ri
 #bar .r{display:flex;gap:8px}#tx{flex:1;min-height:44px;max-height:140px;border:1px solid var(--line);border-radius:12px;padding:10px;font:16px/1.35 inherit;background:var(--card);color:var(--ink);resize:none}
 #sd{border:0;border-radius:12px;background:var(--ok);color:#fff;font-size:16px;font-weight:700;padding:0 16px}
 .m img.im{display:block;max-width:100%;max-height:340px;border-radius:10px;margin:4px 0}.m a.fa{color:inherit;display:block;font-weight:600;margin:4px 0}
-.tk{font-size:13px;font-weight:600;margin-top:5px;white-space:pre-line;color:var(--ok)}.m.me .tk{color:#bfe6a8}
+.sn{font-size:11px;opacity:.65;margin-top:3px}.tk{font-size:13px;font-weight:600;margin-top:5px;white-space:pre-line;color:var(--ok)}.m.me .tk{color:#bfe6a8}
 #at{border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:20px;padding:0 10px}
 #md{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:9}#md .mb{background:var(--bg);width:100%;max-height:75vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
 .mh{font-weight:700;margin-bottom:8px}.mi{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:11px 12px;margin:6px 0;font-size:15px}
@@ -2226,6 +2360,7 @@ PREFS_JS = """function save(d){post('/m/chat/prefs',d).then(function(r){if(r.ok)
 document.querySelectorAll('button[data-sil]').forEach(function(b){b.onclick=function(){post('/m/chat/prefs',{sil:b.getAttribute('data-sil')}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}});
 function qsave(){var on=document.getElementById('qon').checked;save({q:on?[+document.getElementById('q0').value,+document.getElementById('q1').value]:null})}
 ['qon','q0','q1'].forEach(function(i){document.getElementById(i).onchange=qsave});
+var tgz=document.getElementById('tgz');if(tgz)tgz.onchange=function(){save({tg:tgz.checked})};
 document.querySelectorAll('input[data-cv]').forEach(function(x){x.onchange=function(){var m={};m[x.getAttribute('data-cv')]=!x.checked;save({mute:m})}});
 document.querySelectorAll('input[data-role]').forEach(function(x){x.onchange=function(){save({roles:[].filter.call(document.querySelectorAll('input[data-role]'),function(y){return y.checked}).map(function(y){return y.getAttribute('data-role')})})}});
 var bs=document.getElementById('bs'),bon=document.getElementById('bon'),bts=document.getElementById('bts');
@@ -2281,7 +2416,7 @@ var d=el('div','m'+(m.me?' me':''));d.id='m'+m.id;d.setAttribute('data-id',m.id)
 d.appendChild(el('div','w',m.who+(m.role?' · '+m.role:'')));var fw0=el('div','q');fw0.style.display='none';d.appendChild(fw0);if(m.fwd){fw0.textContent=T.fwd+m.fwd;fw0.style.display=''}if(m.q)d.appendChild(el('div','q',m.q));
 var x=el('div','x',m.text||'');d.appendChild(x);if(!m.text&&!m.e2e)x.style.display='none';
 if(!m.e2e)(m.att||[]).forEach(function(a){showFile(d,a,'/m/chat/f/'+a.f)});
-var tk=el('div','tk',m.task||'');tk.id='tk'+m.id;if(!m.task)tk.style.display='none';d.appendChild(tk);
+var tk=el('div','tk',m.task||'');tk.id='tk'+m.id;if(!m.task)tk.style.display='none';d.appendChild(tk);var sn=el('div','sn','');sn.id='sn'+m.id;sn.style.display='none';d.appendChild(sn);
 if(m.e2e){x.textContent='🔒 …';E2E.open(m.e2e).then(function(r){x.textContent=r.o.t||'';if(!r.o.t)x.style.display='none';m.text=r.o.t||'';
 if(r.o.f){fw0.textContent=T.fwd+r.o.f;fw0.style.display=''}
 var a=(m.att||[])[0];if(a&&m.e2e.fi)return fetch('/m/chat/f/'+a.f,KH).then(function(q){return q.arrayBuffer()}).then(function(b){return E2E.openFile(m.e2e,r.K,b)}).then(function(pb){
@@ -2324,7 +2459,7 @@ function load(first){var ids=[].map.call(box.children,function(e){return e.getAt
 fetch('/m/chat/poll?id='+C+'&after='+last+'&have='+ids.join('.'),KH).then(function(r){return r.json()}).then(function(r){if(!r.ok)return;
 if(r.alive){var a={},w={};r.alive.forEach(function(i){a[i]=1});ids.forEach(function(i){w[i]=1});[].slice.call(box.children).forEach(function(e){var i=e.getAttribute('data-id');if(w[i]&&!a[i])e.remove()})}
 var nb=window.innerHeight+window.scrollY>=document.body.scrollHeight-80;r.m.forEach(add);
-if(r.rx)rxAll(r.rx);if(r.ur)urAll(r.ur);if(r.vp)vpAll(r.vp);if(window.fkBadge&&r.n!=null)fkBadge(r.n);if(r.st)Object.keys(r.st).forEach(function(k){var t=document.getElementById('tk'+k);if(t){t.textContent=r.st[k];t.style.display='block'}});
+if(r.rx)rxAll(r.rx);if(r.ur)urAll(r.ur);if(r.sn)Object.keys(r.sn).forEach(function(k){var t=document.getElementById('sn'+k);if(t){t.textContent=r.sn[k];t.style.display='block'}});if(r.vp)vpAll(r.vp);if(window.fkBadge&&r.n!=null)fkBadge(r.n);if(r.st)Object.keys(r.st).forEach(function(k){var t=document.getElementById('tk'+k);if(t){t.textContent=r.st[k];t.style.display='block'}});
 if((first||nb)&&r.m.length)setTimeout(function(){window.scrollTo(0,document.body.scrollHeight)},80)}).catch(function(){})}
 document.getElementById('rpx').onclick=function(){rep=null;document.getElementById('rp').style.display='none'};
 function sent(r){var b=document.getElementById('sd');b.disabled=false;if(r.ok){tx.value='';rep=null;document.getElementById('rp').style.display='none';
@@ -2419,6 +2554,8 @@ def page_prefs(cfg, u, shell):
              + ((f'<div class="card"><b>{t["from_h"]}</b><div class="muted">{t["from_note"]}</div>'
                  + "".join(f'<label><input type="checkbox" data-role="{k}"{" checked" if k in rs else ""}> {t["roles"][k]}</label>' for k in ROLE_KEYS)
                  + f'<div class="muted">{t["from_dm"]}</div></div>') if people(cfg)[pid]["role"] != "worker" else "")
+             + (f'<div class="card"><b>{t["tg_h"]}</b><label><input type="checkbox" id="tgz"{" checked" if prefs(cfg, pid).get("tg") else ""}> {t["tg_lbl"]}</label>'
+                f'<div class="muted">{t["tg_note"]}</div></div>' if tg_chat(people(cfg)[pid]) else f'<div class="card muted"><b>{t["tg_h"]}</b><br>{t["tg_need"]}</div>')
              + ((f'<div class="card"><b>{t["dev_h"]}</b><div class="muted" id="bs"></div><div class="row"><button id="bon">{t["dev_btn"]}</button>'
                  f'<button id="bts" style="display:none">{t["dev_test"]}</button></div><div class="muted">{t["dev_note"]}</div></div>') if push_on(cfg) else "")
              + "</div>")
@@ -2549,7 +2686,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
                 finally:
                     con.close()
             return J(200, {"ok": True, "m": m, "alive": alive_ids(cfg, pid, cid, (q.get("have") or "").split(".")) + [x["id"] for x in m], "st": st, "rx": reactions(cfg, pid, cid), "ur": urgent_state(cfg, pid, cid),
-                           "vp": question_state(cfg, pid, cid), "n": counts(cfg, pid)["n"]})
+                           "vp": question_state(cfg, pid, cid), "sn": seen_state(cfg, pid, cid), "n": counts(cfg, pid)["n"]})
         return h._send(404, "not found", "text/plain")
     if method != "POST" or not hk or not _origin_ok(h):
         return h._send(403, "forbidden", "text/plain")
