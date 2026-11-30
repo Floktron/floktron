@@ -73,7 +73,7 @@ def test_report_is_saved_locally_only(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(sc, "DATA", str(tmp_path))
     monkeypatch.setattr(sc, "run", lambda cmd, timeout=15: (None, ""))
     import precheck
-    monkeypatch.setattr(precheck, "run", lambda cmd, timeout=20: (None, ""))
+    monkeypatch.setattr(precheck, "run", lambda cmd, timeout=20, stdin=None: (None, ""))
     monkeypatch.setattr(precheck.os.path, "expanduser", lambda p: str(tmp_path / "home"))
     assert sc.main() == 0
     files = os.listdir(tmp_path)

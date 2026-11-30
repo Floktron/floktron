@@ -176,7 +176,7 @@ def test_before_keys_mode_stops_and_saves_locally(tmp_path, monkeypatch, capsys)
     monkeypatch.setattr(sc, "run", lambda cmd, timeout=15: (None, ""))
     monkeypatch.setattr(sc.platform, "system", lambda: "Linux")
     monkeypatch.setattr(pc.os.path, "expanduser", lambda p: str(home))
-    monkeypatch.setattr(pc, "run", lambda cmd, timeout=20: (0, "bash\n/usr/local/bin/rustdesk\npython3\n"))
+    monkeypatch.setattr(pc, "run", lambda cmd, timeout=20, stdin=None: (0, "bash\n/usr/local/bin/rustdesk\npython3\n"))
     monkeypatch.setattr(sys, "argv", ["security_check.py", "--before-keys"])
     assert sc.main() == 2
     out = capsys.readouterr().out
