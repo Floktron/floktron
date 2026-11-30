@@ -471,6 +471,11 @@ def collect(cfg, data=DATA, now=None):
                 D["attention"].append(dict(cat="connections", lvl="wait", act="", text=f'{cx["L"]["title"]}: {x["name"]} — {cx["L"]["exp"]}'))
             elif x["state"] == "active" and x["left"] is not None and x["left"] <= 14:
                 D["attention"].append(dict(cat="connections", lvl="wait", act="", text=f'{cx["L"]["title"]}: {x["name"]} — {cx["L"]["soon"].format(n=x["left"])}'))
+        if cx.get("q_wait"):                              # 0.60: answers from services wait in the quarantine
+            D["attention"].append(dict(cat="connections", lvl="bad" if cx.get("q_stop") else "wait", act="",
+                                       text=f'{cx["L"]["title"]}: {cx["L"]["q"]} — {cx["q_wait"]}'
+                                       + (f' · {cx["L"]["q_stop"]}: {cx["q_stop"]}' if cx.get("q_stop") else "")
+                                       + ' — python3 scripts/connections.py quarantine'))
     if D["sites"] and D["sites"]["wait"]:
         D["attention"].append(dict(cat="sites", lvl="wait", text=f'{D["sites"]["L"]["title"]}: {D["sites"]["L"]["wait"]} — {D["sites"]["wait"]}', act=""))
     # site cameras (config cameras:, frames from scripts/cameras.py snap — docs/CAMERAS.md)
@@ -700,7 +705,9 @@ def render(D, colors=None):
                             esc(x["name"]),
                             esc(" · ".join(v for v in (CL["off"] if x["state"] == "off" else CL["exp"] if x["state"] == "expired" else CL["until"].format(d=x["until"]),
                                                       (CL["rights"] + ": " + ", ".join(x["areas"])) if x["areas"] else CL["none"]) if v)))
-                         for x in cx["rows"][:12]], "—")
+                         for x in cx["rows"][:12]]
+                        + ([li("bad" if cx.get("q_stop") else "wait", esc(CL["q"]), esc(str(cx["q_wait"])
+                               + (f' · {CL["q_stop"]}: {cx["q_stop"]}' if cx.get("q_stop") else "")))] if cx.get("q_wait") else []), "—")
     cm = D.get("cameras")
     cams_html = ""
     if cm:
