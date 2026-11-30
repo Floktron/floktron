@@ -4,6 +4,22 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.64.1 — 30.11.2026 · an outside review, checked line by line: a move archive cannot change the program
+Security: important — a hand-made move archive with a matching manifest could write over a script of FLOKTRON when the version matched (`move.py unpack`, own changes «custom/»); the move / backup buttons installed packages without the lock file and fingerprints; who: everyone who unpacked an archive they did not make themselves, or used the move buttons; affects 0.27.0–0.64.0
+- **A move archive changes only prompts and roles** — `scripts/move.py`: own changes in an archive may only be text
+  files in `prompts/` and `agents/`; an archive that tries to write anywhere else is refused as a whole, nothing is
+  written. Packing skips other files there with a note. [docs/MOVE.md](docs/MOVE.md) says the limit plainly: the
+  manifest proves the files are intact, not who made the archive. Tests: `tests/test_move.py`.
+- **«It imports» is not «it is the right version»** — the installers compare every installed package with the lock
+  file (`scripts/install/deps_ok.py`, standard library) and install from it with `--require-hashes` on any difference.
+  The move / backup buttons (Mac, Linux, Windows) now install from `requirements-lock.txt` +
+  `requirements-move-lock.txt` with fingerprints too — 0.64.0 said «installers», but these three were missed.
+  Tests: `tests/test_deps_ok.py`.
+- **A checked update sees new files too** — `update_check.py --verify` also stops on new files in `scripts/`,
+  `agents/`, `prompts/`, `templates/`, at the top of the folder, or any new `.py` file (a stray module next to the
+  scripts is imported instead of the real package; a new instruction file at the top would be read by an assistant).
+  Tests: `tests/test_update_verify.py`.
+
 ## 0.64.0 — 30.11.2026 · a good neighbour: FLOKTRON lives next to your antivirus and your company's rules
 Security: important — the Linux installer wrote the new crontab through a temporary file with a fixed name in the shared /tmp (another local user could interfere), and the installers took packages without their fingerprint check; who: everyone who switched automatic runs on, mostly Linux computers with several users; what to do: update, then run the installer once more (`on`); affects 0.8.2–0.63.0
 - **Nothing hidden from your antivirus** — step 0 sends its read-only PowerShell lines as plain text (`-Command -`),

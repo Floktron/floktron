@@ -45,9 +45,13 @@ Tell your AI assistant: **"update FLOKTRON"**. It follows `prompts/58_update.md`
 
 **A checked update (0.53).** In a git copy, after `git pull`, the assistant runs
 `python3 scripts/update_check.py --verify`: it compares this folder with the release commit on GitHub and checks that
-GitHub verified that commit's signature. Not the same → stop, nothing runs. Packages install with
+GitHub verified that commit's signature. Not the same → stop, nothing runs. Since 0.64.1 it also stops on NEW files
+in `scripts/`, `agents/`, `prompts/`, `templates/`, at the top of the folder, or any new `.py` file — a stray module
+next to the scripts would be loaded instead of the real package. Your data and `config.yaml` are not looked at. Packages install with
 `pip install --require-hashes -r requirements-lock.txt`: each one is pinned to one version and checked by SHA-256, so a
-package swapped on the index does not install. Limit, honestly: both checks prove that you got the published
+package swapped on the index does not install. Since 0.64.1 the installers also compare the VERSION of every package
+already on the computer with the lock file (`scripts/install/deps_ok.py`) — «it imports» is not enough — and the
+move / backup buttons install from `requirements-move-lock.txt` with fingerprints too. Limit, honestly: both checks prove that you got the published
 release, not who published it — a signature with the company's own offline key is planned.
 
 ## Switch it off, or follow releases yourself

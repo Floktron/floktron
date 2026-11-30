@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/../.." || exit 1
 ROOT="$PWD"
 PY=$(command -v python3); [[ -z "$PY" ]] && { echo "python3 not found — install it from python.org"; read; exit 1; }
-"$PY" -c "import openpyxl, yaml, pyzipper" 2>/dev/null || "$PY" -m pip install --user -q openpyxl pyyaml pyzipper
+"$PY" scripts/install/deps_ok.py requirements-lock.txt requirements-move-lock.txt >/dev/null || "$PY" -m pip install --user -q --require-hashes -r requirements-lock.txt -r requirements-move-lock.txt
 echo "FLOKTRON in: $ROOT"
 echo "  1  Pack everything for a move (to another computer or AI assistant)"
 echo "  2  Unpack a move archive here"

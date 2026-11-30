@@ -146,6 +146,26 @@ def fetch_commit(ref, timeout=20):
         return json.loads(r.read().decode("utf-8"))
 
 
+CODE_TOPS = ("scripts/", "agents/", "prompts/", "templates/", "tests/", ".github/")
+
+
+def foreign_files(porcelain):
+    """0.64.1: paths from `git status --porcelain --untracked-files=all` that make this copy NOT the release:
+    any changed tracked file, and any NEW file in a code folder or any new .py / .pth anywhere. Before, new files
+    were not looked at — and a stray scripts/yaml.py would be imported instead of the real package.
+    Ignored files (data/, config/config.yaml) never appear here; a company's own new file in config/ is fine."""
+    out = []
+    for line in str(porcelain or "").splitlines():
+        if len(line) < 4:
+            continue
+        code, path = line[:2], line[3:].strip().strip('"')
+        if code != "??":
+            out.append(path)
+        elif path.startswith(CODE_TOPS) or path.lower().endswith((".py", ".pth")) or "/" not in path.rstrip("/"):
+            out.append(path)
+    return out
+
+
 def verify(root=ROOT, commit=None, head=None):
     """0.53, after `git pull`: is this folder exactly the release commit, and is that commit signed and verified on
     GitHub? → (ok, line). It checks that the copy here is the published release — not who had the account."""
@@ -158,9 +178,11 @@ def verify(root=ROOT, commit=None, head=None):
         import subprocess
         r = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True, text=True, timeout=30)
         head = r.stdout.strip()
-        d = subprocess.run(["git", "-C", root, "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True, timeout=60)
-        if d.stdout.strip():
-            return False, "files of FLOKTRON differ from the release here (git status) — show them to the person first"
+        d = subprocess.run(["git", "-C", root, "status", "--porcelain", "--untracked-files=all"], capture_output=True, text=True, timeout=60)
+        bad = foreign_files(d.stdout)
+        if bad:
+            return False, ("files of FLOKTRON differ from the release here (git status: " + ", ".join(bad[:3])
+                           + (" …" if len(bad) > 3 else "") + ") — show them to the person first")
     try:
         c = commit if commit is not None else fetch_commit("v" + ver)
     except Exception as e:  # noqa: BLE001

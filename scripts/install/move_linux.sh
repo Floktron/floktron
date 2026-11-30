@@ -2,7 +2,7 @@
 # FLOKTRON · move and backup on Linux:  sh scripts/install/move_linux.sh   (docs/MOVE.md)
 cd "$(dirname "$0")/../.." || exit 1
 PY=$(command -v python3) || { echo "python3 not found"; exit 1; }
-"$PY" -c "import openpyxl, yaml, pyzipper" 2>/dev/null || "$PY" -m pip install --user -q openpyxl pyyaml pyzipper
+"$PY" scripts/install/deps_ok.py requirements-lock.txt requirements-move-lock.txt >/dev/null || "$PY" -m pip install --user -q --require-hashes -r requirements-lock.txt -r requirements-move-lock.txt
 echo "1 pack · 2 unpack · 3 check · 4 backup now · 5 pack for a new manager (handover)"
 printf "Choose 1-5: "; read ans
 case "$ans" in
