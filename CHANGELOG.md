@@ -4,6 +4,25 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.58.0 — 30.11.2026 · invoices you did not expect wait for you
+Moved here from the operating company, where it runs since 30.11.2026.
+- **The supplier white list.** `data/invoices/payees.json` now also says who is trusted: suppliers you paid by bank
+  transfer 2+ times (read from your statements; card purchases do not count), suppliers whose invoice is found paid,
+  and those the manager confirmed. An invoice from anyone else is **On hold · new supplier — expected?**: no task to
+  pay, not in «Pass N documents to accounting», not on the accountant's page. The manager answers ✅ expected /
+  ⛔ not ordered on the desk / dashboard (or `invoices.py --expected / --not-ordered <ID>`, `--trust <reg. no. or name>`).
+  Documents paid by the company card are never held. `invoices: {whitelist: false}` switches it off.
+  **Strict:** trusted only by the registration number or an account already paid to / confirmed — never by name. A
+  look-alike name (other reg. no., beginning of a name, same first word) stays on hold with «⚠ looks like … — check»;
+  a known account on a document with another reg. no. stays on hold too.
+  [docs/INVOICES.md](docs/INVOICES.md#the-supplier-white-list-058)
+- **The accountant's page** `/m/invoices`: a person with `accountant: true` sees only the invoices the manager let
+  through, with the document — no mail, no team chat. Read-only; a document is found by its row ID, never by a path.
+- **Invoices from mail nobody has read yet** are listed on the dashboard card «waiting to be read».
+- **mail_watch:** an invoice is recognised from the text too («Pielikumā nosūtu rēķinu», «attached … invoice») when a
+  PDF is attached — also with a typo in the subject; «lūdzu, nosūtiet / atsūtiet / atbildiet …» is a reply awaited.
+- Tests: `tests/test_invoice_whitelist.py` (14, fictional companies, 6 of them on look-alike suppliers), +1 in `tests/test_mail_watch.py`.
+
 ## 0.57.0 — 30.11.2026 · a new person in 10–15 minutes, opened and seen, a call in Telegram
 Found while a real tester joined a running company: the invite, the page and the hours worked at once, but voice
 reports waited for a restart of the bot — and the restart hit just as the person was signing in.

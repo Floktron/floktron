@@ -69,13 +69,16 @@ FOLDERS = {"proton_bridge": (["INBOX"], ['"Sent"']), "gmail": (["INBOX"], ['"[Gm
 CLOSED = ("closed", "done", "answered", "slēgt", "atbildēt", "закрыт", "отвечено", "erledigt", "suletud", "uždaryt")
 
 # ---------------------------------------------------------------- words (order matters)
-RX_INVOICE = r"rēķin|rekin|invoice|rechnung|factur|faktur|arve\b|ettemaksuarve|sąskait|счет|счёт|proforma|avansa|pavadzīm"
+RX_INVOICE = r"rēķin|rekin|re[kķ]i[sš]n|invoice|rechnung|factur|faktur|arve\b|ettemaksuarve|sąskait|счет|счёт|proforma|avansa|pavadzīm"
+# 0.58: an invoice named only in the text — a PDF is attached AND "attached / pielikumā / anbei" stands next to "invoice"
+RX_INVOICE_BODY = (r"(pielikum|pievienot|attached|attachment|please\s+find|anbei|im\s+anhang|во\s+вложении|прилага)[^\n]{0,80}(" + RX_INVOICE + r")"
+                   r"|(" + RX_INVOICE + r")[^\n]{0,40}(pielikum|attached|во\s+вложении)")
 RX = [
     ("Confirm", r"lūdz(am|u)?\s+(\S+\s+){0,3}apstiprin|apstipriniet|apstiprināt\s+(dalību|reģistr|e-?pasta|saņemšan)"
                 r"|e-?pasta\s+adreses\s+apstiprin|please\s+confirm|confirm\s+(your|the|receipt|attendance|participation|registration|e-?mail)"
                 r"|kindly\s+confirm|rsvp|verify\s+your\s+(e-?mail|account|address)|подтверд(ите|ить)\s|просим\s+подтвердить"
                 r"|bitte\s+(best[äa]tigen|bestätigen\s+sie)|palun\s+kinnita|prašome\s+patvirtinti"),
-    ("Reply awaited", r"lūdz(am|u)?\s+(sniegt|atbildēt|informēt|iesniegt|atsūtīt|nosūtīt|precizēt|norādīt)|gaidām\s+(\S+\s+)?atbild"
+    ("Reply awaited", r"lūdz(am|u)?,?\s+(sniegt|atbildēt|informēt|iesniegt|atsūtīt|nosūtīt|precizēt|norādīt|sniedziet|atbildiet|informējiet|iesniedziet|atsūtiet|nosūtiet|precizējiet|norādiet)|gaidām\s+(\S+\s+)?atbild"
                       r"|lūgums\s+(sniegt|atbildēt|iesniegt)|please\s+(reply|respond|let\s+(me|us)\s+know|advise|send|provide|submit)"
                       r"|(look\s+forward\s+to|awaiting)\s+(hearing|your\s+(reply|response|answer|feedback))|could\s+you\s+(please\s+)?(send|confirm|provide|let)"
                       r"|просим\s+(ответить|сообщить|предоставить|прислать|направить)|жд[её]м\s+(вашего\s+|ваш\s+)?ответ|сообщите,?\s+пожалуйста"
@@ -232,7 +235,8 @@ def classify(subject, own, msg, addr, pdfs, outgoing, own_addrs, system):
     if SERVICE_CONFIRM.search(subject + " " + own[:600]):
         return "Service confirmation"   # "verify your e-mail" from a service is never a task
     s = (subject + "\n" + own[:2500]).lower()
-    if pdfs and (re.search(RX_INVOICE, subject.lower()) or any(re.search(RX_INVOICE, f.lower()) for f in pdfs)):
+    if pdfs and (re.search(RX_INVOICE, subject.lower()) or any(re.search(RX_INVOICE, f.lower()) for f in pdfs)
+                 or re.search(RX_INVOICE_BODY, own[:1500].lower())):   # 0.58: «Pielikumā nosūtu rēķinu» with a typo in the subject
         return "Invoice"
     if AUTO_REPLY.match(subject) or msg.get("X-Autoreply") or (msg.get("Auto-Submitted", "") or "").lower() == "auto-replied":
         return "Auto-reply"
