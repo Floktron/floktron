@@ -325,6 +325,10 @@ partners:                       # 0.51 — partners and the company profile: lin
   score: false                  # the summary 1–10 of open data — OFF until the legal check; off = not computed, not shown
   dir: ""                       # default ~/.floktron/partners — keep it outside synced cloud folders
 
+partner_mail:                   # 0.67 — TEST: letters between partner companies, signed and kept here (docs/PARTNER_MAIL.md)
+  enabled: false                # off = nothing is read or sent; letters go as ordinary mail from YOUR own mailbox
+  key_store: system             # the pair secrets: system store (Keychain / Credential Manager / Secret Service)
+
 notes:                     # the «Notes» block of the desk (docs/DASHBOARD.md); texts in data/notes/, only on this computer
   translate: ""            # "" = off (default): «Translate» copies the draft with a request for your AI assistant.
                            # "deepl" = the draft text goes to DeepL; key: python3 scripts/secret_store.py set FLOKTRON_DEEPL

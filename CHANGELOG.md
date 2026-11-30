@@ -4,6 +4,26 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.67.0 — 30.11.2026 · partner letters (TEST): orders between two companies, signed and kept by each
+- **Letters between partner companies** — a manager asked: «a contractor orders from a supplier; both use FLOKTRON —
+  can the request, the offer, the order and the confirmation be kept as a proof, without any server of ours?» Now
+  `scripts/partner_mail.py` (**off by default**, `partner_mail.enabled`): the letters stay ordinary e-mail from each
+  company's own mailbox, with its own logo; FLOKTRON only signs, checks and keeps. There is no FLOKTRON server and no
+  catalogue of companies.
+- **Only by invitation**: `invite` makes a code `FLK1-…` valid 7 days (the inviter's address and a pair secret, nothing
+  else); `accept` sends one signed «hello»; both screens show the same 6 digits, the two people compare them by phone
+  and `confirm`. An expired, damaged, own or used code is refused.
+- **Every letter is signed** (header `X-FLOKTRON-Partner`, HMAC-SHA256 with the pair key over sender, receiver, date,
+  Message-ID, subject, kind, running number and every part, attachments too). A changed, forged, replayed or foreign
+  letter is refused and journalled. Per partner: which kinds to keep (request, offer, order, confirm, other), pause, off.
+- **Kept only on your computer**: `data/partner_mail/` — the letters (.eml), a journal chained by SHA-256 (the two
+  companies' journals list the same letters with the same fingerprints), `verify` finds a changed line or letter. The
+  pair secret is in the system store. Honest limit: both partners hold the same key — between the two of them the mail
+  servers' records count; whether it is enough for the tax office is a question to the lawyer.
+  [docs/PARTNER_MAIL.md](docs/PARTNER_MAIL.md).
+- `python3 scripts/partner_mail.py demo` — two fictional companies on one computer, no mail. Tests:
+  `tests/test_partner_mail.py` (11, TEST · FICTIONAL).
+
 ## 0.65.0 — 30.11.2026 · a new person in a minute: «👥 Team» on the desk; a deleted note is really gone
 - **Add a person from the desk** — the first real assistant joined a company, and the manager asked: «how do I add her
   from the dashboard? I don't see it». Until now a person meant writing `config.yaml` by hand. Now a **«👥 Team»**

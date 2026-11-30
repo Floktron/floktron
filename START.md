@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.65.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.67.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -157,7 +157,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.65.0 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.67.0 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -177,6 +177,8 @@ A Telegram bot asks your customers a few questions and hands you ready leads; a 
 **Connections — an outside accounting program sees only what you give it**: a program or service gets data only from the white list and only what the manager ticked (area, fields, months, read only; nothing by default), as a package with fingerprints, for a term. Every exchange is in a journal that shows a line changed afterwards; «off» lists everything the program ever received. Answers it sends back wait in a quarantine, checked against your own rows — a changed bank account or supplier can never be accepted; nothing reaches your base without your ✅. E-invoices (XML, EN 16931) are read without AI and checked like any other invoice. ([CONNECTIONS](docs/CONNECTIONS.md))
 
 **Partners and the company profile — linked companies, a link for an investor**: each company keeps its own FLOKTRON, with no central server. An invitation code that works once links two companies, and each sees only the fields the other ticked. Either side closes the access at once. An investor gets a page that closes by itself. Facts come only from official open data, with their date; company portals appear only as a «check it yourself» link. ([PARTNERS](docs/PARTNERS.md))
+
+**Partner letters (TEST, off by default)**: two companies that both use FLOKTRON exchange requests, offers, orders and confirmations as ordinary e-mail from their own mailboxes. Each letter carries a signature over the text and the attachments; the partner's FLOKTRON checks it and keeps a copy and a chained journal on its own computer. Partners connect only by an invitation code valid 7 days and compare 6 digits by phone; per partner: which kinds to keep, pause, off. No FLOKTRON server, nothing goes to anyone else. Try it without mail: `python3 scripts/partner_mail.py demo` ([PARTNER_MAIL](docs/PARTNER_MAIL.md))
 **Online meetings — join from the dashboard**: a Zoom, Microsoft Teams or Google Meet meeting from your calendar or from an invitation letter shows on the dashboard with its official link in full, exactly as in the letter — one click opens the browser or the app; the meeting ID and passcode are there too, and a meeting within the hour goes to the top of «Needs your attention». Only official meeting addresses are shown; a link whose text says Zoom but leads elsewhere becomes a red warning. Mail is only read; nothing goes through FLOKTRON ([MEETINGS](docs/MEETINGS.md)).
 **Site cameras on the dashboard — security, not watching people**: gate, yard, warehouse — is each camera online, its latest frame and a button to open it live in the camera's own app; a camera that went quiet goes to «Needs your attention». One frame per camera is kept on your computer and overwritten: no recording, no video through anyone's server, no face recognition ([CAMERAS](docs/CAMERAS.md)).
 Your team can **report by voice** — the bot turns a voice message into text on your own computer; the manager gets a **morning audio summary** to listen to in the car ([VOICE](docs/VOICE.md)).
@@ -3303,6 +3305,14 @@ opened) and our open-data facts with their date. No person's data and no message
 from the file at once; the partner's key stops working. The cards travel through the tunnel of each company, as the task
 page does: where HTTPS ends at the tunnel operator, the operator can technically see them on the way.
 
+If the company turns on partner letters ([PARTNER_MAIL.md](PARTNER_MAIL.md), 0.67, a test, off by default),
+`data/partner_mail/` holds `partners.json` (0600: partner address, name, status, ticks, running numbers — never the
+pair secret, which is in the system store), the letters as sent and received (`archive/PM-…/*.eml`), the journal
+(`journal.jsonl`: time, pair, kind, number, subject up to 120 characters, file, SHA-256, each line chained to the one
+before) and the letters of a dry run (`outbox/`). The letters travel as ordinary e-mail through the company's own
+mailbox; nothing goes to FLOKTRON or SIA KOAGU ELEMENT. `python3 scripts/partner_mail.py verify` checks the chain and
+every archived letter.
+
 ## 5. Check it yourself
 
 ```
@@ -3509,6 +3519,87 @@ No message text and no person's data are stored.
 
 Ratings inside a community, points for years of work and partner reviews are planned. Reviews would only be allowed
 for a real order. None of this is built yet.
+
+
+===== FILE: docs/PARTNER_MAIL.md =====
+
+# Partner letters — business letters between two FLOKTRON companies (TEST, 0.67)
+
+**Off by default.** `config.yaml → partner_mail: {enabled: true}`. Until the legal answers (questions 44–47 to the
+company's lawyer) this is a test feature: try it with a fictional partner first (`python3 scripts/partner_mail.py demo`).
+
+## What it is for
+
+A general contractor orders tiles from a supplier; both use FLOKTRON. The request, the offer, the order and the
+confirmation are ordinary e-mails — but each company wants a proof later: *this exact letter came from that partner,
+on that day, unchanged*, and a list of all such letters kept in order. Partner letters give exactly that, and nothing
+more.
+
+## How the letters travel — there is no FLOKTRON server
+
+```
+Company A computer                                        Company B computer
+FLOKTRON A ── signs ──► A's own mailbox (A's provider) ──► internet mail ──► B's mailbox ──► FLOKTRON B checks, keeps
+     │                                                                                              │
+data/partner_mail/ (copy + journal)                                         data/partner_mail/ (copy + journal)
+```
+
+- Each letter goes **from the company's own address, through the company's own mail service**, with its own logo and
+  signature — exactly as a letter written by hand. FLOKTRON delivers nothing itself and has no catalogue of companies.
+- Neither FLOKTRON (the project) nor SIA KOAGU ELEMENT sees, receives or stores any of these letters.
+
+## How two companies find each other — by invitation only
+
+1. A makes a code: `python3 scripts/partner_mail.py invite --email info@partner.lv` → `FLK1-…`, **valid 7 days**
+   (`--days`, at most 14). Inside: A's address and a random secret for this pair. Nothing else.
+2. A gives the code to B any way: e-mail, Telegram, paper.
+3. B accepts: `python3 scripts/partner_mail.py accept FLK1-… --name "Partner SIA" --apply` — one signed «hello» letter
+   goes to A. Or B simply ignores the code: after 7 days it is dead, nothing remains anywhere.
+4. A reads its mail (`read --apply`). **Both screens now show the same 6 digits.** The two people call each other and
+   compare them, then both `confirm PM-… 123456`. If someone copied the code on the way, the digits would differ —
+   then do not confirm; make a new invitation.
+
+## The settings of each partner
+
+`set PM-… --accept yes|no --kinds order,confirm --pause --resume --off`
+
+| Setting | What happens |
+|---|---|
+| accept: yes (default) | signed letters of the chosen kinds are checked, kept and journalled |
+| kinds | request, offer, order, confirm, other — others stay ordinary mail («skipped» in the journal) |
+| pause | letters are not taken, nothing can be sent; resume later |
+| off | the pair is ended on this side; the partner's letters are ordinary mail again |
+
+## What is checked in every letter
+
+The header `X-FLOKTRON-Partner: v=1; p=PM-…; k=order; n=12; sig=…` is an HMAC-SHA256 with the pair key over: the
+sender, the receiver, the date, the Message-ID, the subject, the kind, a running number and **every part of the letter,
+attachments too**. The receiving FLOKTRON refuses and journals:
+
+- a changed text, subject or attachment (signature does not match),
+- a letter from another address than the partner's,
+- a letter already read (the running number is not new — a replay),
+- a letter for a pair it does not know (ignored).
+
+A signed letter says nothing about whether the order is wise — only that it came unchanged from the partner's FLOKTRON.
+
+## What is kept, and where — only on your computer
+
+`data/partner_mail/`: `partners.json` (0600: address, name, status, ticks, running numbers — never the secret),
+`archive/PM-…/*.eml` (the letters as sent / received), `journal.jsonl` (time, pair, kind, number, subject up to 120
+characters, file, SHA-256, chained: each line holds the fingerprint of the line before), `outbox/` (letters of a dry
+run without `--apply`). The pair secret is in the system store (Keychain, Credential Manager, Secret Service);
+`key_store: file` is only for tests and the demo. `python3 scripts/partner_mail.py verify` finds a changed or removed
+journal line and a changed or missing archived letter. Both companies' journals list the same letters with the same
+SHA-256.
+
+## Honest limits
+
+- Both partners hold the same pair key. To anyone outside, the signature proves «from this pair, unchanged»; between
+  the two partners themselves, the mail servers' records and both archives count. Whether this is enough for the tax
+  office or a court is a question to the lawyer (44–47).
+- The letters are ordinary e-mail: they are as private as the two mail services make them.
+- Partner letters are separate from [PARTNERS.md](PARTNERS.md) (0.51: profile cards over the task-page tunnel).
 
 
 ===== FILE: docs/DASHBOARD.md =====
