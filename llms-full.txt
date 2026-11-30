@@ -2407,6 +2407,9 @@ always shows everything — whichever channel delivered it.
    - `channel` — the starting choice; the person switches it on their page later.
    - `email` — needed for the e-mail channel (summary letters go through your own mail server, `mail:` in config).
    - `tasks: false` — this person gets no tasks (e.g. a worker who only marks work time).
+     Nothing is switched off for anyone by default: whoever is listed without `tasks: false` gets the tasks and may
+     answer them. Since 0.55.2 a press counts only for a task in that person's own feed — so give tasks only to whom
+     you want deciding, and the rest use only what they need (chat, work time…).
    - `time: true` + `worktime_who` — work-time buttons on the page; `worktime_who` is the same id as in
      `worktime.people` (the Telegram chat id or the name) — marks go to the same log and the same hours ([WORKTIME](WORKTIME.md)).
    - `backup: [web, email]` — the backup list (default).
