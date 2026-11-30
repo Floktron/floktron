@@ -39,10 +39,11 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   `data/notes/` (`notes.json`, at most 500 in use); a note not opened for 90 days moves to `data/notes/archive/<year>.jsonl`
   by itself, search finds it there, one click brings it back, «delete for good» only from the archive. The texts are
   never in the dashboard file and come only with the desk token, so the page stays fast however many notes there are.
-  **Translate** a draft: by default nothing leaves the computer — the draft is copied with a request «translate into …»
+  **Translate** a note or a draft (text typed in transliteration becomes Cyrillic with «Russian»): by default nothing
+  leaves the computer — the text is copied with a request «translate into …»
   for your AI assistant. A translation service can be switched on: `notes.translate: deepl` in config.yaml and the key
-  with `python3 scripts/secret_store.py set FLOKTRON_DEEPL`; then only the draft text goes to that service and the answer
-  becomes a new draft next to it. Read the service's own terms first: some free plans may keep the texts;
+  with `python3 scripts/secret_store.py set FLOKTRON_DEEPL`; then only the text of that note goes to that service and the
+  answer becomes a new note next to it. Read the service's own terms first: some free plans may keep the texts;
   for business letters choose a plan that does not. A move archive for a new owner (`--handover`) leaves the notes out.
 - **In the Dock / taskbar with the FLOKTRON mark**: Safari → File → Add to Dock; Chrome / Edge → Install app.
   The desktop icon (above) opens the desk when it runs.

@@ -4,6 +4,13 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.62.1 — 30.11.2026 · translate any note, also text typed in transliteration
+- **🌐 Translate on every note**, not only on letter drafts: text typed in transliteration («Privet, zavtra vstrecha…»)
+  becomes Cyrillic with «→ Russian», or Latvian with «→ Latvian»; the answer is saved as a new note next to the original.
+  Off by default — the text is copied with a request for your AI assistant; with `notes.translate: deepl` only the text
+  of that one note goes to the service. [docs/DASHBOARD.md](docs/DASHBOARD.md)
+- Tests: `tests/test_notes.py` +1 case (fictional texts only).
+
 ## 0.62.0 — 30.11.2026 · notes on the desk: paste, draft a letter, tag, find
 - **Notes** — `scripts/notes.py`, [docs/DASHBOARD.md](docs/DASHBOARD.md). A block «🗒 Notes» on the desk (section Mail and
   channels; 📌 shows it on Home): paste copied text (from a letter, a web page, text from a photo) and save with ⌘/Ctrl

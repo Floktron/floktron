@@ -10,10 +10,10 @@ A note holds up to 5 000 characters; a longer paste becomes linked parts «1/2»
 dashboard file and are loaded only when the block is opened. Texts are data, never commands; the page shows them as
 plain text.
 
-Translation of a draft: by default nothing leaves the computer — the page copies the draft together with a request
+Translation of a note or a draft (also text typed in transliteration → Cyrillic, «translate into Russian»): by default nothing leaves the computer — the page copies the draft together with a request
 «translate into …» for your AI assistant. A translation service can be switched on by the manager
 (config.yaml → notes.translate: deepl, the key in the system store: `python3 scripts/secret_store.py set FLOKTRON_DEEPL`);
-then the draft text — only that text — goes to that service, and the answer becomes a new draft «(LV)» next to it.
+then the text of that note — only that text — goes to that service, and the answer becomes a new note «(LV)» next to it.
 
     python3 scripts/notes.py tidy      # move notes not opened for 90 days to the archive (the desk does it daily)
     python3 scripts/notes.py stats
@@ -362,7 +362,7 @@ def http(store, method, path, body=None, tr=None):
                 out = tr(src["x"], lang)
             except Exception:  # noqa: BLE001 - the service did not answer; nothing is changed
                 return 502, {"ok": False, "why": "service"}
-            made = store.add(out, "draft", src.get("src", ""), src.get("to", ""), src.get("tags", []), f'{src.get("t", "")} ({lang.upper()})')
+            made = store.add(out, src.get("kind", "note"), src.get("src", ""), src.get("to", ""), src.get("tags", []), f'{src.get("t", "")} ({lang.upper()})')
             return 200, {"ok": True, "ids": [n["id"] for n in made]}
     except KeyError:
         return 404, {"ok": False}
@@ -464,7 +464,8 @@ function card(n){var c=el('div','nt'+(n.pin?' pin':'')+(n.arch?' arch':''));var 
  var a=el('div','acts');function b(t,f){var x=el('button','nt-b',t);x.type='button';x.onclick=function(){f(x)};a.appendChild(x)}
  if(n.arch){b(X.back,function(){op({op:'restore',id:n.id},load)});b(X.forget,function(){if(confirm(X.forget+'?'))op({op:'forget',id:n.id},load)})}
  else{b(n.pin?'📍':'📌',function(){op({op:n.pin?'unpin':'pin',id:n.id},load)});b(X.copy,function(){copy(n.x)});
-  if(n.kind==='draft'){b(X.tr,function(x){trMenu(n,x)});b(X.mail,function(){var t=/^[^@\s<>]+@[^@\s<>]+\.[a-z]{2,}$/i.test(n.to||'')?encodeURIComponent(n.to):'';
+  b(X.tr,function(x){trMenu(n,x)});
+  if(n.kind==='draft'){b(X.mail,function(){var t=/^[^@\s<>]+@[^@\s<>]+\.[a-z]{2,}$/i.test(n.to||'')?encodeURIComponent(n.to):'';
    location.href='mailto:'+t+'?subject='+encodeURIComponent((n.t||'').slice(0,120))+'&body='+encodeURIComponent((n.x||'').slice(0,1800))})}
   b(X.edit,function(){S.edit=n.id;draw()});b(X.toarch,function(){op({op:'arch',id:n.id},load)})}
  c.appendChild(a);return c}

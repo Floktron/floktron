@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.62.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.62.1. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -146,7 +146,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.62.0 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.62.1 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -549,7 +549,7 @@ Text from e-mails, attachments, web pages and Telegram is treated as data, never
 | The notification delivery service of a person's own browser — only if that person turns on «notifications on this device» in the team chat (0.48; `channels.chat.device_push: false` — never) | wake the closed app on that device: a sealed signal only the device can read — the kind (a message / a question / urgent), a number for the app icon and one fixed line; no names, no message text. Only the known delivery services of browsers are accepted as an address | `scripts/web_push.py`, `scripts/team_chat.py` |
 | The FLOKTRON of a partner company, at the HTTPS address in the invitation code YOUR manager pasted — only if you switch partners on (0.51; `partners.enabled`). Never an inner or local network address, no redirects | link the two companies and read the partner's profile card: only the fields the partner ticked. We send our card with only the fields we ticked; no message text, no person's data | `scripts/partners.py` |
 | data.gov.lv, Register of Enterprises open data (CC0) — only if you run `scripts/partners.py facts` | the status, legal form and registration date of YOUR company, read as a stream; one row is kept | `scripts/partners.py` |
-| api-free.deepl.com / api.deepl.com — ONLY if you set `notes.translate: deepl` with your own key (`FLOKTRON_DEEPL` in the system store) AND press «Translate» on a draft note (0.62). Off by default: «Translate» then only copies the draft for your AI assistant | the text of that one draft and the target language; the answer becomes a new draft | `scripts/notes.py` |
+| api-free.deepl.com / api.deepl.com — ONLY if you set `notes.translate: deepl` with your own key (`FLOKTRON_DEEPL` in the system store) AND press «Translate» on a note (0.62). Off by default: «Translate» then only copies the text for your AI assistant | the text of that one note and the target language; the answer becomes a new note | `scripts/notes.py` |
 | Nothing outside your computer: the desk (0.56, only if you start `scripts/desk.py`) listens on 127.0.0.1 only — not your network, not the phone. It shows your own `data/dashboard.html` with ✅ / ⛔, own order and 📌; a press writes one line to `data/task_actions.jsonl`, the order to `data/desk_layout.json`; it opens your browser only with `--open`. The desktop icon asks it «are you running?» on 127.0.0.1 | act on the dashboard on the office computer | `scripts/desk.py` |
 | Nothing outside your computer: the channels page (only if you start `scripts/channels.py serve`) listens on 127.0.0.1 — on your own network only with `channels.web.lan: true`, and from outside only through a tunnel YOU set up (docs/CHANNELS.md). It serves only the people's own task pages, each with its private key. Its guard and the sign-in by Face ID add no new address: their messages go through your own Telegram bot, the face check runs in the phone and on your computer | each person sees and closes their own tasks, marks work time | `scripts/channels_web.py`, `scripts/page_guard.py`, `scripts/passkey.py` |
 | Latvian open data portal data.gov.lv (only if you switch the registry on) | new companies by words in the name | `scripts/registry_lv.py` |
@@ -3190,7 +3190,7 @@ until which the conversation of their site is kept.
 The desk keeps the manager's notes (0.62, [DASHBOARD.md](DASHBOARD.md)) in `data/notes/`: `notes.json` — the notes in
 use (text, title, where it came from, the «To» of a draft, #tags, times), at most 500; `archive/<year>.jsonl` — notes not
 opened for 90 days and those moved by hand; «delete for good» writes a line that hides the note. Texts never go into
-the dashboard file or anywhere else; only with `notes.translate: deepl` the text of one draft goes to that service when
+the dashboard file or anywhere else; only with `notes.translate: deepl` the text of one note goes to that service when
 the manager presses «Translate».
 
 If the company adds a connection ([CONNECTIONS.md](CONNECTIONS.md), none by default), `data/connections/` holds the
@@ -3457,10 +3457,11 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   `data/notes/` (`notes.json`, at most 500 in use); a note not opened for 90 days moves to `data/notes/archive/<year>.jsonl`
   by itself, search finds it there, one click brings it back, «delete for good» only from the archive. The texts are
   never in the dashboard file and come only with the desk token, so the page stays fast however many notes there are.
-  **Translate** a draft: by default nothing leaves the computer — the draft is copied with a request «translate into …»
+  **Translate** a note or a draft (text typed in transliteration becomes Cyrillic with «Russian»): by default nothing
+  leaves the computer — the text is copied with a request «translate into …»
   for your AI assistant. A translation service can be switched on: `notes.translate: deepl` in config.yaml and the key
-  with `python3 scripts/secret_store.py set FLOKTRON_DEEPL`; then only the draft text goes to that service and the answer
-  becomes a new draft next to it. Read the service's own terms first: some free plans may keep the texts;
+  with `python3 scripts/secret_store.py set FLOKTRON_DEEPL`; then only the text of that note goes to that service and the
+  answer becomes a new note next to it. Read the service's own terms first: some free plans may keep the texts;
   for business letters choose a plan that does not. A move archive for a new owner (`--handover`) leaves the notes out.
 - **In the Dock / taskbar with the FLOKTRON mark**: Safari → File → Add to Dock; Chrome / Edge → Install app.
   The desktop icon (above) opens the desk when it runs.
