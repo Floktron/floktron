@@ -249,12 +249,43 @@ class Store:
             self.save(notes)
         self._to_archive(out + [dict(a, gone=True)])          # the archive line is marked «back in use»
 
-    def forget(self, nid):
-        """Delete for good — only a note already in the archive."""
-        a = next((n for n in self.archived() if n["id"] == nid), None)
-        if not a:
+    def delete(self, nid):
+        """0.65: delete for good — a note in use or in the archive (🗑 on every note, asks first).
+        The text is really gone — removed from notes.json and every line of it from the archive files, nothing kept."""
+        found = False
+        with LOCK:
+            notes = self.load()
+            if any(n["id"] == nid for n in notes):
+                self.save([n for n in notes if n["id"] != nid])
+                found = True
+            if os.path.isdir(self.arch):
+                for fn in sorted(os.listdir(self.arch)):
+                    if not re.match(r"^\d{4}\.jsonl$", fn):
+                        continue
+                    path = os.path.join(self.arch, fn)
+                    with open(path, encoding="utf-8") as f:
+                        lines = f.readlines()
+                    keep = []
+                    for line in lines:
+                        try:
+                            same = json.loads(line).get("id") == nid
+                        except (ValueError, AttributeError):
+                            same = False
+                        if same:
+                            found = True
+                        else:
+                            keep.append(line)
+                    if len(keep) != len(lines):
+                        tmp = path + ".tmp"
+                        with open(tmp, "w", encoding="utf-8") as f:
+                            f.writelines(keep)
+                        durable.replace(tmp, path)
+        if not found:
             raise KeyError(nid)
-        self._to_archive([{"id": nid, "ts_c": a.get("ts_c"), "gone": True}])
+
+    def forget(self, nid):
+        """Delete for good — a note in the archive (0.65: the text is really removed, see delete)."""
+        self.delete(nid)
 
     def tidy(self, days=ARCHIVE_DAYS, today=None):
         today = today or datetime.datetime.now()
@@ -346,8 +377,8 @@ def http(store, method, path, body=None, tr=None):
         if op == "restore":
             store.restore(nid)
             return 200, {"ok": True}
-        if op == "forget":
-            store.forget(nid)
+        if op in ("forget", "del"):
+            store.delete(nid)
             return 200, {"ok": True}
         if op == "translate":
             lang = str(body.get("lang", ""))
@@ -374,7 +405,7 @@ def http(store, method, path, body=None, tr=None):
 TX = {
     "en": dict(title="Notes", ph="Paste copied text or start writing… (⌘/Ctrl Enter — save)", add="＋ Note", draft="✉️ Draft letter",
                to="To (name or e-mail)", search="🔍 Search notes and the archive", arch="🗄 Archive", all="All", copy="📋 Copy",
-               edit="✏️ Edit", save="Save", cancel="Cancel", toarch="🗄 To archive", back="↩ Back", forget="Delete for good",
+               edit="✏️ Edit", save="Save", cancel="Cancel", toarch="🗄 To archive", back="↩ Back", forget="Delete for good", delete="🗑 Delete", del_ask="Delete this note for good? It cannot be brought back.",
                mail="✉️ Open in mail", tr="🌐 Translate", tr_ai="copied with a request for your AI assistant — paste it there",
                tr_done="translation added as a new draft", tr_err="the translation service did not answer — nothing changed",
                copied="copied", src={"": "—", "mail": "from a letter", "site": "from a web page", "photo": "text from a photo", "call": "from a call", "other": "other"},
@@ -385,7 +416,7 @@ TX = {
                err="not saved — is the desk running?", langs={"lv": "Latvian", "en": "English", "ru": "Russian", "de": "German", "lt": "Lithuanian", "et": "Estonian", "es": "Spanish", "it": "Italian", "fr": "French", "pl": "Polish"}),
     "ru": dict(title="Заметки", ph="Вставьте скопированный текст или начните писать… (⌘/Ctrl Enter — сохранить)", add="＋ Заметка", draft="✉️ Черновик письма",
                to="Кому (имя или e-mail)", search="🔍 Поиск по заметкам и архиву", arch="🗄 Архив", all="Все", copy="📋 Копировать",
-               edit="✏️ Изменить", save="Сохранить", cancel="Отмена", toarch="🗄 В архив", back="↩ Вернуть", forget="Удалить насовсем",
+               edit="✏️ Изменить", save="Сохранить", cancel="Отмена", toarch="🗄 В архив", back="↩ Вернуть", forget="Удалить насовсем", delete="🗑 Удалить", del_ask="Удалить заметку насовсем? Вернуть будет нельзя.",
                mail="✉️ Открыть в почте", tr="🌐 Перевести", tr_ai="скопировано с просьбой для ИИ-помощника — вставьте ему",
                tr_done="перевод добавлен новым черновиком", tr_err="служба перевода не ответила — ничего не изменилось",
                copied="скопировано", src={"": "—", "mail": "из письма", "site": "с сайта", "photo": "текст с фото", "call": "со звонка", "other": "другое"},
@@ -396,7 +427,7 @@ TX = {
                err="не сохранилось — пульт запущен?", langs={"lv": "латышский", "en": "английский", "ru": "русский", "de": "немецкий", "lt": "литовский", "et": "эстонский", "es": "испанский", "it": "итальянский", "fr": "французский", "pl": "польский"}),
     "lv": dict(title="Piezīmes", ph="Ielīmējiet nokopētu tekstu vai sāciet rakstīt… (⌘/Ctrl Enter — saglabāt)", add="＋ Piezīme", draft="✉️ Vēstules melnraksts",
                to="Kam (vārds vai e-pasts)", search="🔍 Meklēt piezīmēs un arhīvā", arch="🗄 Arhīvs", all="Visas", copy="📋 Kopēt",
-               edit="✏️ Labot", save="Saglabāt", cancel="Atcelt", toarch="🗄 Uz arhīvu", back="↩ Atgriezt", forget="Dzēst pavisam",
+               edit="✏️ Labot", save="Saglabāt", cancel="Atcelt", toarch="🗄 Uz arhīvu", back="↩ Atgriezt", forget="Dzēst pavisam", delete="🗑 Dzēst", del_ask="Dzēst piezīmi pavisam? To nevarēs atjaunot.",
                mail="✉️ Atvērt pastā", tr="🌐 Tulkot", tr_ai="nokopēts ar lūgumu AI palīgam — ielīmējiet tam",
                tr_done="tulkojums pievienots kā jauns melnraksts", tr_err="tulkošanas serviss neatbildēja — nekas nav mainīts",
                copied="nokopēts", src={"": "—", "mail": "no vēstules", "site": "no vietnes", "photo": "teksts no foto", "call": "no zvana", "other": "cits"},
@@ -462,12 +493,12 @@ function card(n){var c=el('div','nt'+(n.pin?' pin':'')+(n.arch?' arch':''));var 
   s.onclick=function(){op({op:'edit',id:n.id,x:e.value},function(){S.edit=null;load()})};k.onclick=function(){S.edit=null;draw()};a.appendChild(s);a.appendChild(k);c.appendChild(a);return c}
  var p=el('p','nt-x',n.x||'');p.onclick=function(){p.classList.toggle('open');if(!n.arch)api('POST',{op:'open',id:n.id})};c.appendChild(p);
  var a=el('div','acts');function b(t,f){var x=el('button','nt-b',t);x.type='button';x.onclick=function(){f(x)};a.appendChild(x)}
- if(n.arch){b(X.back,function(){op({op:'restore',id:n.id},load)});b(X.forget,function(){if(confirm(X.forget+'?'))op({op:'forget',id:n.id},load)})}
+ if(n.arch){b(X.back,function(){op({op:'restore',id:n.id},load)});b(X.forget,function(){if(confirm(X.del_ask||X.forget+'?'))op({op:'del',id:n.id},load)})}
  else{b(n.pin?'📍':'📌',function(){op({op:n.pin?'unpin':'pin',id:n.id},load)});b(X.copy,function(){copy(n.x)});
   b(X.tr,function(x){trMenu(n,x)});
   if(n.kind==='draft'){b(X.mail,function(){var t=/^[^@\s<>]+@[^@\s<>]+\.[a-z]{2,}$/i.test(n.to||'')?encodeURIComponent(n.to):'';
    location.href='mailto:'+t+'?subject='+encodeURIComponent((n.t||'').slice(0,120))+'&body='+encodeURIComponent((n.x||'').slice(0,1800))})}
-  b(X.edit,function(){S.edit=n.id;draw()});b(X.toarch,function(){op({op:'arch',id:n.id},load)})}
+  b(X.edit,function(){S.edit=n.id;draw()});b(X.toarch,function(){op({op:'arch',id:n.id},load)});b(X.delete||'🗑',function(){if(confirm(X.del_ask||'?'))op({op:'del',id:n.id},load)})}
  c.appendChild(a);return c}
 function draw(){if(!D)return;tags.textContent='';var all=el('a','nt-tag'+(S.tag?'':' on'),X.all+' '+D.active);all.onclick=function(){S.tag='';load()};tags.appendChild(all);
  Object.keys(D.tags||{}).forEach(function(t){var a=el('a','nt-tag'+(S.tag===t?' on':''),'#'+t+' '+D.tags[t]);a.onclick=function(){S.tag=S.tag===t?'':t;load()};tags.appendChild(a)});
