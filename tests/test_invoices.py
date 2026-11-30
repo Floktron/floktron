@@ -26,6 +26,7 @@ def args(tmp, statements="statements_csv", extraction=None, *extra):
 
 def base(tmp):
     shutil.copy(os.path.join(ROOT, "templates", "floktron_base_empty.xlsx"), tmp / "floktron_base.xlsx")
+    (tmp / "none.yaml").write_text("invoices: {whitelist: false}\n", encoding="utf-8")   # 0.58: white list is tested in test_invoice_whitelist.py
 
 
 def rows(tmp, sheet):

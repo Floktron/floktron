@@ -38,6 +38,7 @@ import page_guard as PG  # noqa: E402
 import passkey as PK  # noqa: E402
 import sites as ST  # noqa: E402
 import partners as PT  # noqa: E402
+import invoices_page as IP  # noqa: E402  (0.58: supplier invoices for the accountant)
 import team_chat as TC  # noqa: E402
 
 KEY_RX = re.compile(r"^[\w\-.]{1,60}$")
@@ -448,9 +449,9 @@ def card(cfg, it, chat=False):
 def extra_cards(cfg, u):
     """0.49: the card of the sites at the top of the tasks page (0.51: and of the partners). A fault in it never hides the tasks."""
     out = ""
-    for mod in (ST, PT):
+    for mod in (ST, PT, IP):
         try:
-            out += mod.card(cfg, u)
+            out += mod.card(cfg, u, C.data_dir(cfg)) if mod is IP else mod.card(cfg, u)
         except Exception as e:  # noqa: BLE001
             print(f"channels_web: {mod.__name__} card — {str(e)[:80]}", file=sys.stderr)
     return out
@@ -697,6 +698,9 @@ def make_handler(cfg):
                 if not PT.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
                 return PT.handle(self, cfg, u, method, path, pk, shell, PG.tunnel(self))
+            if path == "/m/invoices" or path.startswith("/m/invoices/"):   # 0.58: supplier invoices for the accountant (scripts/invoices_page.py)
+                code, body, ctype, extra = IP.handle(self, cfg, u, method, path, shell, C.data_dir(cfg), lambda m: print(m, file=sys.stderr))
+                return self._send(code, body, ctype, extra)
             if method == "GET" and path.startswith("/m/audio/"):
                 return self._audio(u, path[len("/m/audio/"):])
             if method == "GET" and path == "/m/manifest.webmanifest":

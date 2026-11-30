@@ -169,6 +169,38 @@ def desk_presses(path):
     return {k: v for k, v in last.items() if v in ("y", "n")}
 
 
+def invoice_presses(path):
+    """0.58: the last press per invoice ID on hold (kind «inv»: ✅ expected / ⛔ not ordered; «u» undoes)."""
+    import json
+    last = {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    a = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(a, dict) and a.get("kind") == "inv" and a.get("ans") in ("y", "n", "u"):
+                    last[str(a.get("key"))] = a["ans"]
+    except OSError:
+        pass
+    return {k: v for k, v in last.items() if v in ("y", "n")}
+
+
+def apply_invoice_presses(wb, cfg, base, presses, day):
+    """0.58: answers to invoices on hold → invoices.answer_hold (the sheet, a task to pay, the white list)."""
+    if not presses or "Invoices" not in wb.sheetnames:
+        return []
+    import invoices
+    icfg = cfg.get("invoices") or {}
+    path = icfg.get("payees") or os.path.join(os.path.dirname(os.path.abspath(base)), "invoices", "payees.json")
+    payees = invoices.load_payees(path)
+    out = [m for m in (invoices.answer_hold(wb, k, v == "y", payees, day) for k, v in presses.items()) if m]
+    if out:
+        invoices.save_payees(path, payees)
+    return out
+
+
 def run(wb, cfg, day, now=None, presses=None):
     now = now or datetime.datetime.now()
     res = dict(test=[], done=[], archive=[], desk=[])
@@ -234,10 +266,14 @@ def main(argv=None):
     wb = openpyxl.load_workbook(a.base)
     day = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
     import task_notice
-    res = run(wb, cfg, day, presses=desk_presses(os.path.join(os.path.dirname(os.path.abspath(a.base)), os.path.basename(task_notice.actions_path(cfg)))))
+    actions = os.path.join(os.path.dirname(os.path.abspath(a.base)), os.path.basename(task_notice.actions_path(cfg)))
+    res = run(wb, cfg, day, presses=desk_presses(actions))
+    res["inv"] = [] if a.dry else apply_invoice_presses(wb, cfg, a.base, invoice_presses(actions), day)   # 0.58
+    for m in res["inv"]:
+        print(f"  🧾 {m}")
     for tid, why in res["done"]:
         print(f"  ✔ {tid}: {why}")
-    summary = f"tasks_tidy {VERSION}: test removed {len(res['test'])}, event happened {len(res['done'])}, archived {len(res['archive'])}, desk ✅/⛔ {len(res['desk'])}"
+    summary = f"tasks_tidy {VERSION}: test removed {len(res['test'])}, event happened {len(res['done'])}, archived {len(res['archive'])}, desk ✅/⛔ {len(res['desk'])}, invoices on hold answered {len(res.get('inv', []))}"
     print(summary + (" (dry — nothing written)" if a.dry else ""))
     if not a.dry and any(res.values()):
         if "Run_log" in wb.sheetnames:

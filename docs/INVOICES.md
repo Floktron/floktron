@@ -41,6 +41,34 @@ python3 scripts/invoices.py --folder tests/fixtures/invoices/docs --extraction t
 | An account on the document that fails the IBAN check digits (a typo or a made-up account) | comment `⚠ … fails the IBAN check digits` | the same check task |
 | The first invoice of a supplier with an account | comment `first account of this supplier` — remembered in `data/invoices/payees.json` | — |
 
+## The supplier white list (0.58)
+
+An invoice can arrive for something you did not order — a printer you asked for a quote, a company that hopes you will
+just pay. FLOKTRON keeps a white list of suppliers in `data/invoices/payees.json` and asks the manager before such an
+invoice goes anywhere.
+
+| Who | Becomes trusted when | Their invoice |
+|---|---|---|
+| A supplier you paid **by bank transfer 2+ times** (read from your statements; card purchases do not count) | at the next run of `invoices.py` | goes to accounting as before |
+| A supplier whose invoice is found **paid** in the statement | at once | goes to accounting as before |
+| A supplier the manager confirmed (✅ «expected», or `--trust "<reg. no. or name>"`) | at once | goes to accounting as before |
+| Anyone else | — | **On hold · new supplier — expected?** No task to pay, not in «Pass N documents to accounting», not on the accountant's page. On the dashboard / desk: 🆕 with ✅ expected / ⛔ not ordered; also `python3 scripts/invoices.py --expected <ID>` / `--not-ordered <ID>` |
+| A document paid by the **company card** (services, payment-gateway receipts) | — | never held: the money is already gone, the accountant needs it |
+
+✅ expected → «To pay by …», a task to pay for the finance ray, the supplier is trusted from now on. ⛔ not ordered →
+«Closed · not ordered». A supplier set to `"trusted": false` by hand stays on hold every time. The white list never
+replaces the bank-account check above: a trusted supplier with a new account still gets the stop sign.
+Switch the white list off: `invoices: {whitelist: false}`.
+
+**The accountant's page (0.58).** A person with `accountant: true` in `channels.people` gets a card «🧾 Supplier
+invoices» on their own page (`/m/invoices`): the invoices the manager let through, with amounts, dates, status, the
+payment found in the statement and the document itself. Not the mailbox, not the team chat — whether the accountant
+also gets mail access is the company's own decision, outside FLOKTRON. The page only reads; a document is looked up
+by its row ID, never by a path from the request.
+
+**Invoices nobody has read yet** (saved from mail, no record in the extraction file) are listed on the dashboard card
+as «waiting to be read» until your AI assistant reads them (`prompts/50_invoices.md`).
+
 ## Folders (all inside your own `data/`, never in git)
 
 ```
@@ -63,6 +91,7 @@ invoices:
   our_iban: "LV00BANK0000000000000"   # your company account in the statements
   our_vat: "LV00000000000"            # your VAT number; its country is "home" for the VAT check
   ray: L7                             # who gets the tasks (finance)
+  whitelist: true                     # 0.58: invoices of new suppliers wait for the manager's ✅ / ⛔ (false = off)
 ```
 
 ## Rules

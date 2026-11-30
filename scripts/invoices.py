@@ -25,6 +25,12 @@ Two steps, like everywhere in FLOKTRON:
            not found in the statement         -> "check the payment"
            foreign VAT charged / reverse charge -> one task for the accountant (ESTIMATE, to confirm)
          plus one hand-over task: "pass N documents to accounting".
+0.58 — the supplier white list (invoices/payees.json, «trusted»): a document from a supplier that is not trusted
+and not found paid is put ON HOLD — no task to pay, not in the hand-over to accounting, not on the accountant's page —
+until the manager answers «expected» (✅) or «not ordered» (⛔) on the desk / dashboard, in Telegram or with
+--expected / --not-ordered <ID>. Trusted = paid by bank transfer 2+ times in your statements, paid once and found,
+or confirmed by the manager (--trust). Documents paid by the company card are never held (the money is already gone).
+Switch off with invoices: {whitelist: false}.
 Dry run by default (prints only). --apply writes the sheet "Invoices" and rows in "Tasks" of data/floktron_base.xlsx.
 Nothing is paid, sent or deleted. Your bank login is never needed: you download the statement yourself.
 
@@ -368,6 +374,123 @@ def save_payees(path, payees):
     durable.replace(tmp, path)
 
 
+def payee_name(name):
+    """«Demo Druka, SIA» / «SIA "Demo Druka"» / «DEMO DRUKA SIA LV00TEST…» → DEMODRUKA: the name without legal forms and accounts."""
+    s = re.sub(r"\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b", " ", ascii_up(name))
+    return norm(" ".join(w for w in re.split(r"[^A-Z0-9]+", s) if w and w not in WEAK_WORDS))
+
+
+def find_payee(payees, x):
+    """The white-list entry of the document's supplier: by reg. no., then by name, then by a known account."""
+    k = payee_key(x)
+    if k in payees:
+        return k, payees[k]
+    nm = payee_name(x.get("supplier"))
+    if len(nm) >= 3:
+        for k2, e in payees.items():
+            other = payee_name(e.get("supplier") or k2.replace("NAME:", ""))
+            if other and (other == nm or (min(len(other), len(nm)) >= 4 and (other.startswith(nm) or nm.startswith(other)))):
+                return k2, e
+    acc = iban_norm(x.get("iban"))
+    if acc:
+        for k2, e in payees.items():
+            if acc in (e.get("ibans") or []):
+                return k2, e
+    return k, None
+
+
+def statement_payees(txns, payees, our_name=""):
+    """0.58: counterparties of OUTGOING payments in the statements → the white list. 2+ payments = trusted.
+    Card purchases (code CTX) are not suppliers to trust. A person's own hand-set entry is never overridden."""
+    seen = {}
+    own = payee_name(our_name)
+    for t in txns:
+        if t.get("code") == "CTX":
+            continue
+        nm = payee_name(t.get("cp"))
+        if len(nm) < 3 or (own and nm == own):
+            continue
+        e = seen.setdefault(nm, {"supplier": re.sub(r"\s*\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b.*$", "", str(t.get("cp") or "")).strip()[:60], "n": 0, "ibans": set()})
+        e["n"] += 1
+        m = re.search(r"\b([A-Z]{2}\d{2}[A-Z0-9]{10,30})\b", str(t.get("cp") or "").upper())
+        if m and iban_ok(m.group(1)):
+            e["ibans"].add(m.group(1))
+    changed = 0
+    for nm, v in seen.items():
+        k, e = find_payee(payees, {"supplier": v["supplier"], "reg": ""})
+        if e is None:
+            e = payees.setdefault("NAME:" + nm, {"supplier": v["supplier"], "ibans": []})
+            changed += 1
+        e["paid"] = max(int(e.get("paid") or 0), v["n"])
+        for acc in sorted(v["ibans"]):
+            if acc not in e.setdefault("ibans", []):
+                e["ibans"].append(acc)
+                changed += 1
+        if "trusted" not in e and v["n"] >= 2:
+            e["trusted"], e["source"] = True, f"paid {v['n']} times (bank statement)"
+            changed += 1
+    return changed
+
+
+def whitelist(docs, tasks, payees):
+    """0.58: documents of suppliers that are not trusted → on hold, their tasks removed. → the held documents."""
+    held = []
+    for x in docs:
+        if x["type"] in ("delivery", "credit") or x.get("pay_method") == "card":
+            continue
+        k, e = find_payee(payees, x)
+        if x.get("pay"):                       # we paid it — the supplier is real
+            if e is None or "trusted" not in e:
+                e = payees.setdefault(k, {"supplier": x["supplier"], "ibans": []})
+                e["trusted"], e["source"] = True, f"payment found in the statement ({x['number']})"
+            continue
+        if e and e.get("trusted") is True:
+            continue
+        x["hold"] = True
+        x["status"] = "On hold · new supplier — expected?" if not (e and e.get("trusted") is False) else "On hold · supplier marked «do not trust»"
+        x["comment"] = "; ".join(filter(None, [x["comment"], "the manager answers ✅ expected / ⛔ not ordered (desk, Telegram or "
+                                                f"python3 scripts/invoices.py --expected / --not-ordered <ID>)"]))
+        for t in list(tasks):
+            if t["doc"] is x:
+                tasks.remove(t)
+            elif isinstance(t["doc"], list) and x in t["doc"]:
+                t["doc"] = [z for z in t["doc"] if z is not x]
+                if not t["doc"]:
+                    tasks.remove(t)
+        held.append(x)
+    return held
+
+
+def answer_hold(wb, inv_id, yes, payees, today, by="the manager"):
+    """✅ expected → «To pay by …» + a task to pay + the supplier becomes trusted; ⛔ → «Closed · not ordered».
+    Only rows that are on hold. → a short line for the log, or '' if there is nothing to do."""
+    if "Invoices" not in wb.sheetnames:
+        return ""
+    ws = wb["Invoices"]
+    h = {str(c.value): i for i, c in enumerate(ws[1]) if c.value}
+    for r in ws.iter_rows(min_row=2):
+        if str(r[h["ID"]].value) != str(inv_id) or not str(r[h["Status"]].value or "").startswith("On hold"):
+            continue
+        sup, num, tot = r[h["Supplier"]].value, r[h["Document no."]].value, float(r[h["Total"]].value or 0)
+        if not yes:
+            r[h["Status"]].value = f"Closed · not ordered ({by} ⛔ {today:%d.%m})"
+            return f"{inv_id} ⛔ not ordered"
+        due = to_date(r[h["Due"]].value)
+        r[h["Status"]].value = (f"To pay by {fmt(due)}" if due and due >= today else "Check the payment") + f" · expected ({by} ✅)"
+        if "Tasks" in wb.sheetnames:
+            wt = wb["Tasks"]
+            tid = f"I{today:%Y%m%d}-H{wt.max_row:03d}"
+            wt.append([tid, today.isoformat(), "L7", f"Pay {sup} no. {num}: {money(tot)} EUR" + (f" by {fmt(due)}" if due else "")
+                       + " (the manager: expected)", "invoices → accounting", (due or today).isoformat(), "New", "", "", "", ""])
+            old = str(r[h["Tasks"]].value or "")
+            r[h["Tasks"]].value = ", ".join(filter(None, [old, tid]))
+        k, e = find_payee(payees, {"supplier": sup, "reg": r[h["Reg. / VAT no."]].value or ""})
+        e = e if e is not None else payees.setdefault(k, {"supplier": sup, "ibans": []})
+        e["trusted"], e["source"] = True, f"{by} ✅ {today:%d.%m} ({num})"
+        return f"{inv_id} ✅ expected"
+    return ""
+
+
 def check_payees(docs, tasks, payees, today):
     """The account on each document against the accounts this supplier was paid to before.
     A NEW account for a known supplier is the classic swapped invoice: the task to pay gets a stop sign and one more
@@ -501,10 +624,49 @@ def iban_confirm(a, cfg):
     return 0
 
 
+def hold_cli(a, cfg):
+    """--expected / --not-ordered <ID>, --trust <reg. no. or name>: the manager's answer from the command line."""
+    base = a.base or os.path.join(DATA, "floktron_base.xlsx")
+    path = cfg.get("payees") or os.path.join(os.path.dirname(os.path.abspath(base)), "invoices", "payees.json")
+    payees = load_payees(path)
+    today = d(a.today) if a.today else dt.date.today()
+    if a.trust:
+        k, e = find_payee(payees, {"supplier": a.trust, "reg": a.trust if re.search(r"\d", a.trust) else ""})
+        e = e if e is not None else payees.setdefault(k, {"supplier": a.trust, "ibans": []})
+        e["trusted"], e["source"] = True, f"--trust {today:%d.%m}"
+        save_payees(path, payees)
+        print(f"Trusted: {e['supplier']} (in {path}). Its next documents go straight to accounting.")
+        return 0
+    import openpyxl
+    sys.path.insert(0, HERE)
+    import safe_xlsx  # noqa: F401
+    from runlock import RunLock
+    lock = RunLock(os.path.join(os.path.dirname(os.path.abspath(base)), ".floktron.lock"))
+    if not lock.acquire():
+        print("Another FLOKTRON run is writing the base right now — try again in a few minutes.")
+        return 2
+    try:
+        wb = openpyxl.load_workbook(base)
+        msg = answer_hold(wb, a.expected or a.not_ordered, bool(a.expected), payees, today)
+        if not msg:
+            print("No document on hold with this ID — nothing changed")
+            return 1
+        tmp = base + ".tmp"
+        wb.save(tmp)
+        durable.replace(tmp, base)
+        save_payees(path, payees)
+        print(msg)
+        return 0
+    finally:
+        lock.release()
+
+
 def run(a):
     cfg = load_cfg(a.config)
     if getattr(a, "iban_ok", None):
         return iban_confirm(a, cfg)
+    if getattr(a, "expected", None) or getattr(a, "not_ordered", None) or getattr(a, "trust", None):
+        return hold_cli(a, cfg)
     inv = os.path.join(DATA, "invoices")
     folder = a.folder or cfg.get("folder") or os.path.join(inv, "inbox")
     extraction = a.extraction or cfg.get("extraction") or os.path.join(inv, "extraction.json")
@@ -585,20 +747,25 @@ def run(a):
     payees_path = cfg.get("payees") or os.path.join(os.path.dirname(os.path.abspath(base)), "invoices", "payees.json")
     payees = load_payees(payees_path)
     first_seen = check_payees(new, tasks, payees, today)
+    held, wl = [], cfg.get("whitelist", True) is not False
+    if wl:
+        statement_payees(txns, payees, cfg.get("our_name") or "")
+        held = whitelist(new, tasks, payees)
 
     pre, tpre = ("TINV", "TI") if a.test else ("INV", "I")
     seq = max_id + 1   # after the highest ID in the sheet: deleted rows never make an ID come back
     for x in sorted(new, key=lambda z: z["date"]):
         x["id"] = f"{pre}-{seq:04d}"
         seq += 1
-    if new:
-        fin = [x for x in new if x["type"] not in ("delivery",)]
+    hand = [x for x in new if not x.get("hold")]   # 0.58: held documents do not go to accounting yet
+    if hand:
+        fin = [x for x in hand if x["type"] not in ("delivery",)]
         tot = sum(x["total"] for x in fin if not x.get("closed_by") and x["type"] != "credit")
         paid = sum(1 for x in fin if x["status"].startswith(("Paid", "Closed")))
-        dates = [d(x["date"]) for x in new]
-        tasks.append(dict(doc=new, due=workday(today, 3), text=(
-            f"Pass {len(new)} supplier documents ({fmt(min(dates))}–{fmt(max(dates))}) to accounting, {money(tot)} EUR; "
-            f"payment found in the statement: {paid} of {len(fin)}. Sheet 'Invoices', {min(x['id'] for x in new)}…{max(x['id'] for x in new)}")))
+        dates = [d(x["date"]) for x in hand]
+        tasks.append(dict(doc=hand, due=workday(today, 3), text=(
+            f"Pass {len(hand)} supplier documents ({fmt(min(dates))}–{fmt(max(dates))}) to accounting, {money(tot)} EUR; "
+            f"payment found in the statement: {paid} of {len(fin)}. Sheet 'Invoices', {min(x['id'] for x in hand)}…{max(x['id'] for x in hand)}")))
     stamp = today.strftime("%Y%m%d")
     for i, t in enumerate(tasks, 1):
         t["id"] = f"{tpre}{stamp}-{i:02d}"
@@ -620,6 +787,8 @@ def run(a):
         p = x.get("pay")
         print(f"  {x['id']} {x['date']} {x['supplier'][:30]:30} {TYPES[x['type']][:15]:15} {x['number']:13} {x['total']:9.2f}  {x['status']}"
               + (f"  [{p['how']}]" if p else ""))
+    if held:
+        print(f"On hold — new suppliers, the manager answers first ({len(held)}): " + ", ".join(f"{x['id']} {x['supplier'][:30]}" for x in held))
     print(f"Tasks for {ray}: {len(tasks)}")
     for t in tasks:
         print(f"  {t['id']} due {fmt(t['due'])}: {t['text']}")
@@ -641,9 +810,9 @@ def run(a):
         return 2
     try:
         code = _write(a, wb, base, new, tasks, today, ray)
-        if first_seen:
-            for k, v in first_seen.items():
-                payees.setdefault(k, {"supplier": v["supplier"], "ibans": []})["ibans"] += [i for i in v["ibans"] if i not in payees[k]["ibans"]]
+        for k, v in first_seen.items():
+            payees.setdefault(k, {"supplier": v["supplier"], "ibans": []})["ibans"] += [i for i in v["ibans"] if i not in payees[k]["ibans"]]
+        if first_seen or wl:
             save_payees(payees_path, payees)
         return code
     finally:
@@ -691,6 +860,9 @@ def main(argv=None):
     ap.add_argument("--report")
     ap.add_argument("--iban-ok", nargs=2, metavar=("REG_OR_NAME", "IBAN"),
                     help="0.53: a person confirmed a supplier's new account by a phone number they already had")
+    ap.add_argument("--expected", metavar="ID", help="0.58: a document on hold was expected — to pay, supplier trusted")
+    ap.add_argument("--not-ordered", metavar="ID", help="0.58: a document on hold was not ordered — closed")
+    ap.add_argument("--trust", metavar="REG_OR_NAME", help="0.58: put a supplier on the white list")
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--test", action="store_true")
     return run(ap.parse_args(argv))

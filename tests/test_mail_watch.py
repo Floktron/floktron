@@ -305,3 +305,14 @@ def test_telegram_one_message_per_letter_and_press_closes(world, tmp_path):
     wb = openpyxl.load_workbook(world["base"])
     row = {r[5]: dict(zip(mw.HEAD, r)) for r in wb["Mail"].iter_rows(min_row=2, values_only=True)}["Angebot"]
     assert row["Status"] == "Closed · not needed" and "Telegram" in row["Comment"]
+
+
+def test_invoice_named_only_in_the_text():
+    """0.58: a fictional printer writes «REKISN # 1» (typo) and attaches «1.pdf» — the text says what it is."""
+    ctx = dict(system=mw.re.compile("FLOKTRON#"))
+    m = mw.email.message.Message()
+    body = "Labdien! Paldies par pasūtījumu! Pielikumā nosūtu rēķinu. Kad veiciet apmaksu, lūdzu, nosūtiet maksājuma uzdevumu."
+    assert mw.classify("REKISN # 1", body, m, "print@test-druka.example", ["1.pdf"], False, set(), ctx["system"]) == "Invoice"
+    assert mw.classify("Pasūtījums", "Lūdzu, nosūtiet maksājuma uzdevumu.", m, "print@test-druka.example", [], False, set(), ctx["system"]) == "Reply awaited"
+    assert mw.classify("Piedāvājums", "Pielikumā nosūtu piedāvājumu.", m, "a@test.example", ["offer.pdf"], False, set(), ctx["system"]) != "Invoice"
+    assert mw.classify("Sveiki", "Rēķinu apmaksāsim nākamnedēļ.", m, "a@test.example", ["plan.pdf"], False, set(), ctx["system"]) != "Invoice"

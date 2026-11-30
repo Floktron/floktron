@@ -111,6 +111,7 @@ invoices:                  # optional: supplier invoices → accounting (docs/IN
   our_iban: ""             # your company account as printed in bank statements, e.g. LV00BANK0000000000000
   our_vat: ""              # your VAT number; its country is "home" for the VAT check
   ray: L7                  # who gets the tasks (finance)
+  whitelist: true          # 0.58: invoices of suppliers you never paid wait for the manager: ✅ expected / ⛔ not ordered (docs/INVOICES.md)
 
 snapshot:                  # optional: company snapshot → PDF + JSON (docs/SNAPSHOT.md, prompts/51_snapshot.md)
   facts: data/snapshot/facts.json

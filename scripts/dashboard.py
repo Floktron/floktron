@@ -35,7 +35,7 @@ OKANS = {"Accepted", "Report", "Done"}
 BADANS = {"Question", "Cannot", "No answer"}
 
 T = {
-    "en": dict(bills="Invoices → accounting", b_docs="documents", b_sum="EUR in invoices", b_paid="payment found in statement", b_topay="EUR to pay / check", none_bills="All invoices paid and checked", no_bills="No invoices yet — scripts/invoices.py adds them", title="control panel", upd="updated", all_ok="Everything works", notes="Works, with notes",
+    "en": dict(b_unread="waiting to be read — ask your AI assistant: «read the invoices from mail» (prompts/50_invoices.md)", b_unread_n="waiting to be read", b_hold="new supplier — was this invoice expected? ✅ expected · ⛔ not ordered", b_hold_att="New supplier — invoice expected?", bills="Invoices → accounting", b_docs="documents", b_sum="EUR in invoices", b_paid="payment found in statement", b_topay="EUR to pay / check", none_bills="All invoices paid and checked", no_bills="No invoices yet — scripts/invoices.py adds them", title="control panel", upd="updated", all_ok="Everything works", notes="Works, with notes",
                check="Something to check", sub="{ok} of {n} systems fine · {a} item(s) need you", calm="Nothing needs your attention",
                att="Needs your attention", next="Coming up", rays="Rays — who confirmed today's tasks", tasks="Open tasks",
                answers="People's answers, 14 days", ok_l="confirmed / report", bad_l="question / no answer",
@@ -48,7 +48,7 @@ T = {
                test="test", foot="the page refreshes itself · your data stays on your computer", days="in {d} d.",
                today="today", tomorrow="tomorrow", late="overdue", due="due", waiting="waiting", nolet="no message yet",
                hidden="+ test tasks hidden: {n}", jobs=("Replies", "Morning message", "News slice", "Supply chain", "Content plan", "Backup"), fixbackup="backup password set? see docs/MOVE.md", open="open", fixlog="see data/run.log", fixbot="is the bot running?", fixmail="is the mail server reachable? see data/run.log", tasks_act="Tasks", inbox="Mail waits for you", i_need="wait for you", i_star="starred, no answer", i_week="messages in 7 days", i_all="in the register", none_inbox="Everything answered 👍", no_inbox="No mail register yet — scripts/mail_watch.py keeps it (docs/MAIL_WATCH.md)", i_rem="reminded", i_att="Mail waits", prosp="New customers: why now", none_prosp="No new prospects", no_prosp="Not switched on: scripts/prospects.py (docs/PROSPECTS.md)", p_new="new", p_top="priority 1"),
-    "ru": dict(bills="Счета → бухгалтерия", b_docs="документов", b_sum="EUR по счетам", b_paid="оплата найдена в выписке", b_topay="EUR к оплате / проверить", none_bills="Все счета оплачены и сверены", no_bills="Счетов пока нет — их добавляет scripts/invoices.py", title="пульт управления", upd="обновлено", all_ok="Всё работает", notes="Работает, есть заметки",
+    "ru": dict(b_unread="ждёт чтения — попросите ИИ-помощника: «прочитай счета из почты» (prompts/50_invoices.md)", b_unread_n="ждут чтения", b_hold="новый поставщик — ждали этот счёт? ✅ ждали · ⛔ не заказывали", b_hold_att="Новый поставщик — счёт ждали?", bills="Счета → бухгалтерия", b_docs="документов", b_sum="EUR по счетам", b_paid="оплата найдена в выписке", b_topay="EUR к оплате / проверить", none_bills="Все счета оплачены и сверены", no_bills="Счетов пока нет — их добавляет scripts/invoices.py", title="пульт управления", upd="обновлено", all_ok="Всё работает", notes="Работает, есть заметки",
                check="Есть что проверить", sub="{ok} из {n} систем в порядке · {a} пункт(ов) требуют внимания",
                calm="Ничего не требует вашего внимания", att="Требует внимания", next="Ближайшее",
                rays="Лучи — кто подтвердил задачи", tasks="Открытые задачи", answers="Ответы людей за 14 дней",
@@ -62,7 +62,7 @@ T = {
                test="тест", foot="страница обновляется сама · данные только на вашем компьютере", days="через {d} дн.",
                today="сегодня", tomorrow="завтра", late="просрочено", due="срок", waiting="ждём ответ", nolet="писем нет",
                hidden="+ тестовых задач скрыто: {n}", jobs=("Сбор ответов", "Утренние письма", "Срез новостей", "Цепочка поставок", "Контент-план", "Резервная копия"), fixbackup="пароль бэкапа задан? см. docs/MOVE.md", open="открыто", fixlog="см. data/run.log", fixbot="бот запущен?", fixmail="почтовый сервер доступен? см. data/run.log", tasks_act="Задачи", inbox="Почта ждёт ответа", i_need="ждут вас", i_star="со ⭐ без ответа", i_week="писем за 7 дней", i_all="всего в реестре", none_inbox="Всё отвечено 👍", no_inbox="Реестра почты пока нет — его ведёт scripts/mail_watch.py (docs/MAIL_WATCH.md)", i_rem="напомнено", i_att="Письмо ждёт", prosp="Новые клиенты: почему сейчас", none_prosp="Новых кандидатов нет", no_prosp="Не включено: scripts/prospects.py (docs/PROSPECTS.md)", p_new="новых", p_top="приоритет 1"),
-    "lv": dict(bills="Rēķini → grāmatvedība", b_docs="dokumenti", b_sum="EUR rēķinos", b_paid="maksājums atrasts izrakstā", b_topay="EUR jāmaksā / jāpārbauda", none_bills="Visi rēķini apmaksāti un pārbaudīti", no_bills="Rēķinu vēl nav — tos pievieno scripts/invoices.py", title="vadības panelis", upd="atjaunots", all_ok="Viss strādā", notes="Strādā, ir piezīmes",
+    "lv": dict(b_unread="gaida nolasīšanu — palūdziet AI palīgam: «nolasi rēķinus no pasta» (prompts/50_invoices.md)", b_unread_n="gaida nolasīšanu", b_hold="jauns piegādātājs — vai šo rēķinu gaidījāt? ✅ gaidījām · ⛔ nepasūtījām", b_hold_att="Jauns piegādātājs — rēķinu gaidījāt?", bills="Rēķini → grāmatvedība", b_docs="dokumenti", b_sum="EUR rēķinos", b_paid="maksājums atrasts izrakstā", b_topay="EUR jāmaksā / jāpārbauda", none_bills="Visi rēķini apmaksāti un pārbaudīti", no_bills="Rēķinu vēl nav — tos pievieno scripts/invoices.py", title="vadības panelis", upd="atjaunots", all_ok="Viss strādā", notes="Strādā, ir piezīmes",
                check="Ir ko pārbaudīt", sub="{ok} no {n} sistēmām kārtībā · {a} punkti prasa uzmanību",
                calm="Nekas neprasa jūsu uzmanību", att="Prasa uzmanību", next="Tuvākais", rays="Virzieni — kas apstiprināja",
                tasks="Atvērtie uzdevumi", answers="Atbildes 14 dienās", ok_l="apstiprināja / atskaite", bad_l="jautājums / nav atbildes",
@@ -132,7 +132,7 @@ def g(row, *names):
     return ""
 
 
-DESK_KINDS = ("task", "mail")   # 0.56: what the desk (scripts/desk.py) and the buttons hide at once
+DESK_KINDS = ("task", "mail", "inv")   # 0.56: what the desk (scripts/desk.py) and the buttons hide at once; 0.58: inv — invoices on hold
 
 
 def pressed(cfg, data):
@@ -291,11 +291,29 @@ def collect(cfg, data=DATA, now=None):
         B["sum"] += 0 if st.startswith("Closed") else tot
         B["paid"] += st.startswith(("Paid", "Closed"))
         B["topay"] += tot if st.startswith(("To pay", "Not found")) else 0
+        if st.startswith("On hold"):          # 0.58: the supplier white list — the manager answers first
+            if ("inv", str(g(r, "ID"))) in acted:
+                continue
+            B["items"].append(dict(lvl="warn", test=is_test, k=f'inv:{g(r, "ID")}', text=f'🆕 {g(r, "Supplier")} · {typ} {g(r, "Document no.")} · {tot:.2f} EUR', sub=L["b_hold"]))
+            if not is_test:
+                D["attention"].append(dict(cat="bills", lvl="warn", text=f'{L["b_hold_att"]} {g(r, "Supplier")} {g(r, "Document no.")} · {tot:.2f} EUR', act=""))
+            continue
         if not st.startswith(("Paid", "Closed")) or "no final invoice" in st:
             lvl = "bad" if st.startswith("Not found") else "warn" if "no final invoice" in st else "wait"
             B["items"].append(dict(lvl=lvl, test=is_test, text=f'{g(r, "Supplier")} · {typ} {g(r, "Document no.")} · {tot:.2f} EUR', sub=st))
             if lvl == "bad" and not is_test:
                 D["attention"].append(dict(cat="bills", lvl="warn", text=f'{L["bills"]}: {g(r, "Supplier")} {g(r, "Document no.")} — {st}', act=""))
+    # 0.58: invoices saved from mail that nobody has read yet — visible here, not only in one message
+    try:
+        import mail_watch
+        icfg = cfg.get("invoices") or {}
+        iroot = os.path.join(data, "invoices")
+        unread, _ = mail_watch.unread_invoices(os.path.abspath(icfg.get("folder") or os.path.join(iroot, "inbox")),
+                                               os.path.abspath(icfg.get("extraction") or os.path.join(iroot, "extraction.json")))
+    except Exception:
+        unread = []
+    B["unread"] = len(unread)
+    B["items"] += [dict(lvl="wait", test=False, text=f"📄 {u[:80]}", sub=L["b_unread"]) for u in unread[:5]]
     B["items"].sort(key=lambda x: {"bad": 0, "warn": 1}.get(x["lvl"], 2))
     D["bills"] = B
 
@@ -589,12 +607,13 @@ def render(D, colors=None):
     kp = "".join(f'<div class="kpi"><b>{v}</b><span>{esc(t)}</span></div>' for v, t in
                  ((k["open"], L["k_open"]), (k["done"], L["k_done"]), (k.get("sig", 0), L["k_sig"]), (k.get("leads", 0), L["k_leads"])))
     bl = D.get("bills") or dict(n=0)
-    if bl["n"]:
+    if bl["n"] or bl.get("unread"):
         kb = "".join(f'<div class="kpi"><b>{v}</b><span>{esc(t)}</span></div>' for v, t in (
             (bl["n"], L["b_docs"] + (f' ({L["test"]}: {bl["test"]})' if bl["test"] else "")), (f'{bl["sum"]:,.2f}'.replace(",", " "), L["b_sum"]),
-            (f'{bl["paid"]}/{bl["fin"]}', L["b_paid"]), (f'{bl["topay"]:,.2f}'.replace(",", " "), L["b_topay"])))
+            (f'{bl["paid"]}/{bl["fin"]}', L["b_paid"]), (f'{bl["topay"]:,.2f}'.replace(",", " "), L["b_topay"]))
+            + (((bl["unread"], L["b_unread_n"]),) if bl.get("unread") else ()))
         bills = f'<div class="kpis" style="margin-bottom:10px">{kb}</div>' + lst(
-            [li(x["lvl"], esc(x["text"]), esc(x["sub"]), f'<span class="tag idle">{L["test"]}</span>' if x["test"] else "") for x in bl["items"][:8]], L["none_bills"])
+            [li(x["lvl"], esc(x["text"]), esc(x["sub"]), f'<span class="tag idle">{L["test"]}</span>' if x["test"] else "", x.get("k", "")) for x in bl["items"][:8]], L["none_bills"])
     else:
         bills = lst([], L["no_bills"])
     mb = D.get("inbox") or dict(n=0)
