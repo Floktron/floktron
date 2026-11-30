@@ -56,6 +56,12 @@ def hint(mail_cfg):
 
 def with_hint(message, mail_cfg):
     h = hint(mail_cfg)
+    try:                                   # 0.64: a certificate refused → most often an antivirus mail / HTTPS shield
+        import neighbour
+        t = neighbour.tls_hint(message)
+    except ImportError:
+        t = ""
+    h = " ".join(x for x in (h, t) if x)
     return f"{message}. {h}" if h else message
 
 

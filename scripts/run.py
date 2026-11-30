@@ -135,6 +135,10 @@ def main():
             r = subprocess.run([sys.executable, os.path.join(HERE, JOBS[job][0])] + JOBS[job][1:] + sys.argv[2:],
                                cwd=ROOT, stdout=f, stderr=subprocess.STDOUT)
             f.write(f"--- exit {r.returncode}\n")
+            if r.returncode:            # 0.64: blocked by protection? one plain «hint:» line (docs/ANTIVIRUS.md)
+                f.flush()
+                import neighbour
+                neighbour.log_hint(LOG)
             if job == "collect":        # mail watch rides along every 30 minutes (does nothing while mail_watch.enabled is false)
                 f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} mail\n")
                 f.flush()

@@ -89,6 +89,12 @@ independent audit. Outside code reviews (so far by AI assistants reading a relea
 FLOKTRON connects only to your mail server, the news feeds in your radar and (optionally) the Latvian open data portal.
 It sends nothing to the authors. Full list and how to check: [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md); guarded by `tests/test_network.py`.
 
+**A good neighbour to your antivirus (0.64).** FLOKTRON never switches protection off, never adds exclusions, never
+removes the «downloaded» mark, never uses encoded or hidden commands; step 0 prints every command it ran; everything
+in start-up is named FLOKTRON (`scripts/autostart.py`). A computer managed by an organisation: only with its IT's
+written approval — step 0 stops otherwise. Guarded by `tests/test_good_neighbour.py`.
+[docs/ANTIVIRUS.md](docs/ANTIVIRUS.md) · for IT departments: [docs/FOR_IT.md](docs/FOR_IT.md).
+
 ## What FLOKTRON cannot protect against
 
 - A computer or server that is already infected, or a mailbox whose password is stolen. The checkup at the end of setup

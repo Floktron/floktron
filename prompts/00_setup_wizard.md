@@ -36,22 +36,32 @@ Rules of the path:
    before anything else. Then say which mode you are in:
    **A** — you can run commands on the person's computer or server: you do the steps and ask before each change.
    **B** — chat only: you give one step at a time, the person does it and pastes back the result (never a password).
-2. Agree on the FLOKTRON folder (e.g. `~/FLOKTRON`) and work only inside it. Ask for nothing outside it.
+2. **Whose computer is it?** Ask first: *"Is this your own computer, or does it belong to your employer / a company?"*
+   A company computer → FLOKTRON goes there only with the **written** approval of its IT (`AGENTS.md`, rule 13). Without
+   it: STOP and offer a computer of their own; give IT `docs/FOR_IT.md`. Never look for a way around a company rule.
+3. Agree on the FLOKTRON folder and work only inside it. Ask for nothing outside it. Suggest a place **outside** iCloud
+   Drive, Documents, Desktop, Downloads and OneDrive — `~/FLOKTRON` (Mac, Linux) or `C:\FLOKTRON` (Windows): there the
+   system's privacy and folder protection need no extra permission (`docs/ANTIVIRUS.md`). Check with
+   `python3 scripts/neighbour.py`. Never switch protection off or add exclusions (`AGENTS.md`, rule 12).
    Say now what waits at the end: a security checkup of their computer — so they know it is part of the setup.
-3. Ask: **test** (15 minutes, test addresses, `docs/GMAIL_TEST.md`) or **real company setup**? For a first look
+4. Ask: **test** (15 minutes, test addresses, `docs/GMAIL_TEST.md`) or **real company setup**? For a first look
    always suggest the test.
-4. Check the basics: Python 3.10+ (`python3 --version`), then `pip install -r requirements.txt` — ask first.
-5. **Capacity check and breath** (`docs/BREATH.md`): run `python3 scripts/capacity_check.py` (mode A) or have the person
+5. Check the basics: Python 3.10+ (`python3 --version`), then `pip install -r requirements.txt` — ask first.
+6. **Capacity check and breath** (`docs/BREATH.md`): run `python3 scripts/capacity_check.py` (mode A) or have the person
    run it and paste the text (mode B). It only reads the system, cores, memory, free disk and Python. Go through ❌ and ⚠️.
    Then explain *breath* in their words: the routine (news slices, monitoring, mail, invoices, documents, dashboard) runs
    on this computer; you, the assistant, read one short summary and spend your work on judgement — less AI work, data stays here.
-6. **Which AI role first?** Show `agents/README.md`: the AI secretary (mail, calendar, documents, follow-ups, invoices)
+7. **Which AI role first?** Show `agents/README.md`: the AI secretary (mail, calendar, documents, follow-ups, invoices)
    or the AI operations director (rays, escalation, radar, supply chain, dashboard). Each role lists its wizard steps
    (`agents/<role>/role.yaml → wizard_steps`); follow only those, or the whole path.
-7. **Check before any password — never skipped** (`docs/SECURITY_CHECKUP.md`, «Step 0»). Passwords, app passwords and the
+8. **Check before any password — never skipped** (`docs/SECURITY_CHECKUP.md`, «Step 0»). Passwords, app passwords and the
    bot token come in the next steps. Say why first: *"If a program already watches your keyboard or screen, it would get
    them before anything else sees it — so we look first."* Run `python3 scripts/security_check.py --before-keys`
    (mode A), or have the person run it and paste the text (mode B). It only reads, uses no network, starts no scan.
+   Say before it runs: *"your antivirus may notice these reads — that is FLOKTRON; do not switch it off"*. The report
+   ends with every command it started, word for word.
+   - **A computer under an organisation's control** (management profile, domain, application control) shows ❌: STOP —
+     unless the person has the IT's written approval; then `--before-keys --it-approved` (rule 13).
    - Go through section 0 first: permissions to watch keys / screen / other apps, remote-access programs, unsigned
      programs that start by themselves, new programs in Downloads, management profiles, browser extensions, what the
      built-in antivirus found. The person says for each name whether they know and want it.

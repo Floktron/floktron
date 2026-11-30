@@ -10,6 +10,9 @@ An AI assistant can do these steps when you say: *"Switch off and remove FLOKTRO
 | Windows | `powershell -File scripts\install\install_windows.ps1 off` — removes the tasks in Task Scheduler → folder `FLOKTRON` |
 | Linux | `sh scripts/install/install_linux.sh off` — removes the FLOKTRON lines from `crontab` |
 
+Or everything at once, on any system: `python3 scripts/autostart.py --remove` (0.64) — it lists all FLOKTRON start-up
+entries (automatic runs, the desk) and removes them after you type yes.
+
 Check: Mac `launchctl list | grep floktron` · Windows Task Scheduler → `FLOKTRON` folder empty · Linux `crontab -l` — nothing found means it is off.
 
 ## 2. Remove the mail access

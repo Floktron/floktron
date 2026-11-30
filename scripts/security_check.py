@@ -49,11 +49,16 @@ READ_ONLY_COMMANDS = {
 }
 
 
+# 0.64: every command this check starts, word for word — printed at the end of the report (nothing hidden)
+COMMANDS_RUN = []
+
+
 def run(cmd, timeout=15):
     """Run one read-only command (list of arguments, no shell). Returns (exit code, stdout+stderr) or (None, '')."""
     name = os.path.basename(cmd[0])
     if name.lower().removesuffix(".exe") not in READ_ONLY_COMMANDS:
         raise ValueError(f"not a read-only command: {name}")
+    COMMANDS_RUN.append(" ".join(cmd))
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout)
         return r.returncode, (r.stdout or "") + (r.stderr or "")
@@ -515,11 +520,25 @@ A paid antivirus can be added on top at any time — this check is the base it s
 """
 
 
+def commands_text(cmds, limit=80):
+    """0.64: the commands this check started, word for word — so you, your antivirus or your IT can see each one."""
+    if not cmds:
+        return ""
+    seen = list(dict.fromkeys(cmds))
+    lines = [c if len(c) <= 300 else c[:297] + "..." for c in seen[:limit]]
+    more = f"\n  … and {len(seen) - limit} more" if len(seen) > limit else ""
+    return ("\nCommands this check started (all only read; your antivirus may notice them — this is FLOKTRON):\n  "
+            + "\n  ".join(lines) + more + "\n")
+
+
 def main():
     import precheck
     manual = "--manual" in sys.argv
     before = "--before-keys" in sys.argv
     system = platform.system()
+    print("FLOKTRON is now READING the settings of this computer: protection status, what starts by itself, remote "
+          "access, programs, browser extension names. It changes nothing and sends nothing. Your antivirus may notice "
+          "these reads — that is FLOKTRON; do not switch the antivirus off. The full list of commands is at the end.\n", file=sys.stderr)
     rep = Report()
     if not before:
         check_floktron(rep)
@@ -542,6 +561,7 @@ def main():
              "it started no scan.\nNo check can prove a computer is clean: it finds the known and the clearly suspicious.\n"
              "Fix ❌ first, then ⚠️. Run it again afterwards: python3 scripts/security_check.py"
              + (" --before-keys" if before else "") + "\n")
+    text += commands_text(precheck.COMMANDS_RUN + COMMANDS_RUN)
     text += MANUAL if manual else "\nThe checklist of what no script can see: python3 scripts/security_check.py --manual\n"
     print(text)
     os.makedirs(DATA, exist_ok=True)

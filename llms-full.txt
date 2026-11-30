@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.63.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.64.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -117,6 +117,17 @@ available in an assistant that works on their computer. Do not skip Way A. Then 
 11. **The security checkup only reads.** Run only `scripts/security_check.py` (with or without `--before-keys`) and the read-only commands in
     `docs/SECURITY_CHECKUP.md`. Never change system or security settings yourself, never ask for or type an administrator
     password, never switch protection off. Explain the point, show where to click — the person does it.
+12. **Good neighbour to the antivirus and to the owner's rules (0.64, `docs/ANTIVIRUS.md`).** Never switch an antivirus,
+    folder protection, Gatekeeper or SmartScreen off, never add an exclusion, never remove the «downloaded from the
+    internet» mark from a file, never use encoded or hidden commands. If protection blocks a step, stop, explain, and
+    let the person decide in the system's own window — for one program (Python), never for the whole folder. If an
+    antivirus flags a FLOKTRON file, do not restore it and do not exclude it: tell the person to write to support
+    (`docs/ANTIVIRUS.md` → «If your antivirus flags FLOKTRON»).
+13. **A computer that belongs to an organisation is its owner's decision.** If step 0 shows management (MDM, domain,
+    work account on a company PC, application control), or the person says the computer is their employer's: STOP.
+    FLOKTRON is installed there only with the WRITTEN approval of its IT — even if it would technically run, even for a
+    private side job. Never look for a way around a company rule. Offer: give IT `docs/FOR_IT.md`, or use a computer of
+    their own.
 
 ## Repository map
 
@@ -139,7 +150,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.63.0 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.64.0 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -184,6 +195,9 @@ the screen, no password is typed there yet ([Step 0](docs/SECURITY_CHECKUP.md#st
 checks disk encryption, firewall, updates, open network doors, passwords and backups, explains every point in plain words
 and shows where to click — you make each change. At the end the system works and is protected with what your computer
 already has; your own antivirus can be added on top ([SECURITY_CHECKUP](docs/SECURITY_CHECKUP.md)).
+**A good neighbour to your antivirus** — FLOKTRON never switches protection off, adds no exclusions, hides no commands;
+everything it puts into start-up is named FLOKTRON and removed in one step. A company computer: only with its IT's
+written approval — step 0 stops otherwise ([ANTIVIRUS](docs/ANTIVIRUS.md), [for IT departments](docs/FOR_IT.md)).
 
 **Try it in the browser first:** [floktron.com/demo](https://floktron.com/demo/) — a demo of the phone page (manager, crew leader, worker) with a fictional company: tasks with swipes, team chat, documents, the morning audio summary, a day report. Nothing is installed and nothing is sent anywhere: it is a web page, its state stays in your browser and clears itself after 7 days. It is not FLOKTRON itself — the real one runs on your own computer.
 
@@ -412,6 +426,12 @@ independent audit. Outside code reviews (so far by AI assistants reading a relea
 FLOKTRON connects only to your mail server, the news feeds in your radar and (optionally) the Latvian open data portal.
 It sends nothing to the authors. Full list and how to check: [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md); guarded by `tests/test_network.py`.
 
+**A good neighbour to your antivirus (0.64).** FLOKTRON never switches protection off, never adds exclusions, never
+removes the «downloaded» mark, never uses encoded or hidden commands; step 0 prints every command it ran; everything
+in start-up is named FLOKTRON (`scripts/autostart.py`). A computer managed by an organisation: only with its IT's
+written approval — step 0 stops otherwise. Guarded by `tests/test_good_neighbour.py`.
+[docs/ANTIVIRUS.md](docs/ANTIVIRUS.md) · for IT departments: [docs/FOR_IT.md](docs/FOR_IT.md).
+
 ## What FLOKTRON cannot protect against
 
 - A computer or server that is already infected, or a mailbox whose password is stolen. The checkup at the end of setup
@@ -565,7 +585,7 @@ in any other file, or if the model download is missing from this list.
   package `keyring` if you installed it — they read and save only the bot token, under the name in `telegram.keychain_service`); for voice (only if you switch it on) `scripts/voice.py` starts the system speech tools `say` and `afconvert` (Mac)
   or `espeak-ng` / `ffmpeg` (Linux) — the local speech model itself runs inside Python; the security checkup starts only the system's own read-only settings tools
   (the list `READ_ONLY_COMMANDS` in `scripts/security_check.py` and, for step 0 before any password, in `scripts/precheck.py` — `ps`, `codesign`, `profiles`, `dsregcmd` and read-only PowerShell `Get-…` lines; both guarded by tests) and connects to nothing — a suspicious file is shown only as its fingerprint (SHA-256) for you to look up by hand, never uploaded; the capacity
-  check (`scripts/capacity_check.py`) starts only `sysctl -n hw.memsize` on a Mac to read the memory size. `scripts/desktop_icon.py` starts PowerShell once on Windows, only when you make the desktop icon, to save the shortcut. `scripts/cameras.py` starts `ffmpeg` (only if you list an `rtsp://` camera) to take one frame from YOUR camera. `scripts/backup_guard.py` (0.54) starts only the system's eject command — `diskutil eject` (Mac), `umount` (Linux) or one PowerShell line (Windows) — for the backup disk it has just written and checked.
+  check (`scripts/capacity_check.py`) starts only `sysctl -n hw.memsize` on a Mac to read the memory size. `scripts/desktop_icon.py` starts PowerShell once on Windows, only when you make the desktop icon, to save the shortcut. `scripts/cameras.py` starts `ffmpeg` (only if you list an `rtsp://` camera) to take one frame from YOUR camera. `scripts/backup_guard.py` (0.54) starts only the system's eject command — `diskutil eject` (Mac), `umount` (Linux) or one PowerShell line (Windows) — for the backup disk it has just written and checked. `scripts/autostart.py` (0.64) starts only `schtasks /Query` / `crontab -l` to LIST what FLOKTRON put into start-up, and — only when you run it with `--remove` and type yes — `schtasks /Delete`, `launchctl bootout` or `crontab -` for those FLOKTRON entries. Step 0 sends its read-only PowerShell lines as plain text (0.64), never encoded, and prints every command it started at the end of its report.
 
 ## Check it yourself
 1. Ask your AI assistant: *"Read all files in scripts/ and tell me every place where FLOKTRON connects to the internet
@@ -616,22 +636,32 @@ Rules of the path:
    before anything else. Then say which mode you are in:
    **A** — you can run commands on the person's computer or server: you do the steps and ask before each change.
    **B** — chat only: you give one step at a time, the person does it and pastes back the result (never a password).
-2. Agree on the FLOKTRON folder (e.g. `~/FLOKTRON`) and work only inside it. Ask for nothing outside it.
+2. **Whose computer is it?** Ask first: *"Is this your own computer, or does it belong to your employer / a company?"*
+   A company computer → FLOKTRON goes there only with the **written** approval of its IT (`AGENTS.md`, rule 13). Without
+   it: STOP and offer a computer of their own; give IT `docs/FOR_IT.md`. Never look for a way around a company rule.
+3. Agree on the FLOKTRON folder and work only inside it. Ask for nothing outside it. Suggest a place **outside** iCloud
+   Drive, Documents, Desktop, Downloads and OneDrive — `~/FLOKTRON` (Mac, Linux) or `C:\FLOKTRON` (Windows): there the
+   system's privacy and folder protection need no extra permission (`docs/ANTIVIRUS.md`). Check with
+   `python3 scripts/neighbour.py`. Never switch protection off or add exclusions (`AGENTS.md`, rule 12).
    Say now what waits at the end: a security checkup of their computer — so they know it is part of the setup.
-3. Ask: **test** (15 minutes, test addresses, `docs/GMAIL_TEST.md`) or **real company setup**? For a first look
+4. Ask: **test** (15 minutes, test addresses, `docs/GMAIL_TEST.md`) or **real company setup**? For a first look
    always suggest the test.
-4. Check the basics: Python 3.10+ (`python3 --version`), then `pip install -r requirements.txt` — ask first.
-5. **Capacity check and breath** (`docs/BREATH.md`): run `python3 scripts/capacity_check.py` (mode A) or have the person
+5. Check the basics: Python 3.10+ (`python3 --version`), then `pip install -r requirements.txt` — ask first.
+6. **Capacity check and breath** (`docs/BREATH.md`): run `python3 scripts/capacity_check.py` (mode A) or have the person
    run it and paste the text (mode B). It only reads the system, cores, memory, free disk and Python. Go through ❌ and ⚠️.
    Then explain *breath* in their words: the routine (news slices, monitoring, mail, invoices, documents, dashboard) runs
    on this computer; you, the assistant, read one short summary and spend your work on judgement — less AI work, data stays here.
-6. **Which AI role first?** Show `agents/README.md`: the AI secretary (mail, calendar, documents, follow-ups, invoices)
+7. **Which AI role first?** Show `agents/README.md`: the AI secretary (mail, calendar, documents, follow-ups, invoices)
    or the AI operations director (rays, escalation, radar, supply chain, dashboard). Each role lists its wizard steps
    (`agents/<role>/role.yaml → wizard_steps`); follow only those, or the whole path.
-7. **Check before any password — never skipped** (`docs/SECURITY_CHECKUP.md`, «Step 0»). Passwords, app passwords and the
+8. **Check before any password — never skipped** (`docs/SECURITY_CHECKUP.md`, «Step 0»). Passwords, app passwords and the
    bot token come in the next steps. Say why first: *"If a program already watches your keyboard or screen, it would get
    them before anything else sees it — so we look first."* Run `python3 scripts/security_check.py --before-keys`
    (mode A), or have the person run it and paste the text (mode B). It only reads, uses no network, starts no scan.
+   Say before it runs: *"your antivirus may notice these reads — that is FLOKTRON; do not switch it off"*. The report
+   ends with every command it started, word for word.
+   - **A computer under an organisation's control** (management profile, domain, application control) shows ❌: STOP —
+     unless the person has the IT's written approval; then `--before-keys --it-approved` (rule 13).
    - Go through section 0 first: permissions to watch keys / screen / other apps, remote-access programs, unsigned
      programs that start by themselves, new programs in Downloads, management profiles, browser extensions, what the
      built-in antivirus found. The person says for each name whether they know and want it.
@@ -3851,12 +3881,14 @@ The computer must stay on. For "no computer at all" see the end of this page.
 ## Mac
 1. Open the FLOKTRON folder → `scripts/install` → double-click **install_mac.command**.
 2. Type `on` and press Enter.
-3. First time only: System Settings → Privacy & Security → **Full Disk Access** → add **Python**
-   (and Terminal) if the FLOKTRON folder is in iCloud or Documents. Without it macOS blocks the runs silently.
+3. Best: keep the FLOKTRON folder outside iCloud Drive, Documents, Desktop and Downloads (for example `~/FLOKTRON`) —
+   then no permission is needed. If it is inside them: System Settings → Privacy & Security → **Full Disk Access** →
+   add **Python** (and Terminal) yourself. Without it macOS blocks the runs silently ([ANTIVIRUS](ANTIVIRUS.md)).
 4. Switch off: double-click again and type `off`.
 
 ## Windows
-1. Install Python from python.org (tick **Add python.exe to PATH**).
+1. Install Python from python.org (tick **Add python.exe to PATH**). Keep the FLOKTRON folder outside Documents,
+   Desktop and OneDrive (for example `C:\FLOKTRON`) — then folder protection against ransomware needs no exception.
 2. `scripts/install/install_windows.ps1` → right-click → **Run with PowerShell**.
 3. Switch off: `powershell -File scripts\install\install_windows.ps1 off`.
 
@@ -3864,6 +3896,11 @@ The computer must stay on. For "no computer at all" see the end of this page.
 ```
 sh scripts/install/install_linux.sh on     # off — to switch off
 ```
+
+## What is in start-up, and your antivirus
+`python3 scripts/autostart.py` lists everything FLOKTRON put into start-up (all named FLOKTRON / floktron);
+`--remove` removes it. FLOKTRON never switches protection off and never adds exclusions — what may appear and why:
+[ANTIVIRUS](ANTIVIRUS.md). A computer that belongs to a company: only with its IT's written approval ([FOR_IT](FOR_IT.md)).
 
 ## Check that it works
 ```
@@ -3972,7 +4009,7 @@ Section **0. Before any password** looks at what such a program needs:
 | Who may watch keys, the screen, other apps | Input Monitoring, Screen Recording, Accessibility (read only if the terminal already has Full Disk Access — otherwise you open the three lists with the person) | — (see the next rows) | — |
 | Remote-access programs — running now / installed | ✓ | ✓ | running |
 | Programs that start by themselves — with a developer signature? | LaunchAgents / LaunchDaemons, `codesign` | start-up apps, scheduled tasks, `Get-AuthenticodeSignature` | — |
-| Managed by an organisation | `profiles status` | `dsregcmd /status` | — |
+| Managed by an organisation — ❌ STOP until the person confirms the IT's written approval (`--it-approved`, 0.64; [FOR_IT](FOR_IT.md)) | `profiles status` | `dsregcmd /status`; application control (read-only `Get-CimInstance` DeviceGuard, `Get-AppLockerPolicy -Effective`) | — |
 | Browser extensions (names only) | ✓ | ✓ | ✓ |
 | New programs and scripts in Downloads, Desktop, Documents (last 30 days) | ✓ | ✓ (+ Temp) | ✓ |
 | What the built-in antivirus found | runs by itself, nothing to read | threats of the last 30 days, age of the last quick scan | — |
@@ -4079,6 +4116,9 @@ An AI assistant can do these steps when you say: *"Switch off and remove FLOKTRO
 | Mac | `scripts/install` → double-click **install_mac.command** → type `off`. This removes the `floktron.*` entries from `~/Library/LaunchAgents` |
 | Windows | `powershell -File scripts\install\install_windows.ps1 off` — removes the tasks in Task Scheduler → folder `FLOKTRON` |
 | Linux | `sh scripts/install/install_linux.sh off` — removes the FLOKTRON lines from `crontab` |
+
+Or everything at once, on any system: `python3 scripts/autostart.py --remove` (0.64) — it lists all FLOKTRON start-up
+entries (automatic runs, the desk) and removes them after you type yes.
 
 Check: Mac `launchctl list | grep floktron` · Windows Task Scheduler → `FLOKTRON` folder empty · Linux `crontab -l` — nothing found means it is off.
 

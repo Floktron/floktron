@@ -4,6 +4,32 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.64.0 — 30.11.2026 · a good neighbour: FLOKTRON lives next to your antivirus and your company's rules
+Security: important — the Linux installer wrote the new crontab through a temporary file with a fixed name in the shared /tmp (another local user could interfere), and the installers took packages without their fingerprint check; who: everyone who switched automatic runs on, mostly Linux computers with several users; what to do: update, then run the installer once more (`on`); affects 0.8.2–0.63.0
+- **Nothing hidden from your antivirus** — step 0 sends its read-only PowerShell lines as plain text (`-Command -`),
+  never encoded (`scripts/precheck.py`); the desktop icon no longer passes `-ExecutionPolicy Bypass`
+  (`scripts/desktop_icon.py`) — it was not needed. Before it reads, the check says so; at the end it prints every
+  command it started, word for word (`scripts/security_check.py`).
+- **A computer that belongs to an organisation is its owner's decision** — step 0 stops with ❌ on a managed Mac
+  (MDM), a PC joined to a domain or work organisation, or with application control on (WDAC / AppLocker, read only).
+  FLOKTRON goes there only with the IT's written approval: `--before-keys --it-approved`. A page for IT:
+  [docs/FOR_IT.md](docs/FOR_IT.md) — what runs, where it shows, which addresses, licence, how to check the release.
+  `AGENTS.md` rules 12–13; the setup wizard asks «whose computer is it?» first.
+- **Everything in start-up in one list** — `python3 scripts/autostart.py` lists what FLOKTRON put into start-up
+  (launchd `floktron.*`, Task Scheduler `\FLOKTRON\`, crontab, the desk); `--remove` removes it.
+- **When protection stops FLOKTRON, one plain sentence** — `scripts/neighbour.py`: a refused certificate (an antivirus
+  or proxy inspecting HTTPS / mail) and a refused write (Windows folder protection, macOS privacy) get a «hint:» line in
+  `data/run.log`, in the bot check and in mail errors — with the way out you choose yourself, never «switch it off».
+  `python3 scripts/neighbour.py` also says if the FLOKTRON folder sits in a protected place.
+- **The folder outside protected places** — the wizard and [INSTALL](docs/INSTALL.md) suggest `~/FLOKTRON` /
+  `C:\FLOKTRON`: no Full Disk Access on a Mac, no exception in Windows folder protection.
+- **Installers**: packages only from `requirements-lock.txt` with `--require-hashes`; the Linux installer writes crontab
+  through a pipe (no temporary file); a new bot token stops exactly the running bot by `data/bot.pid`, not every
+  process with a similar name.
+- New page [docs/ANTIVIRUS.md](docs/ANTIVIRUS.md): the eight rules, the windows you may see and why, what to do if your
+  antivirus flags FLOKTRON (leave it in quarantine, write to support; we compare the fingerprint and report a false
+  detection to the maker). Tests: `tests/test_good_neighbour.py`.
+
 ## 0.63.0 — 30.11.2026 · a security update does not get lost: the manager sees it until the update
 - **Security updates stand out** — `scripts/update_check.py`, [docs/UPDATES.md](docs/UPDATES.md). A release that closes
   a security hole carries one line in its notes: `Security: critical|important — what, who, what to do; affects X–Y`.

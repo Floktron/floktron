@@ -44,7 +44,7 @@ def test_powershell_snippets_only_read():
     snippets = re.findall(r"ps_json\(\s*((?:\"[^\"]*\"\s*)+)\)", SRC)
     assert len(snippets) >= 4
     allowed = {"Get-MpThreatDetection", "Get-MpComputerStatus", "Get-Process", "Get-ItemProperty", "Get-CimInstance",
-               "Get-ScheduledTask", "Get-AuthenticodeSignature", "Get-Date", "Select-Object", "Where-Object",
+               "Get-ScheduledTask", "Get-AppLockerPolicy", "Get-AuthenticodeSignature", "Get-Date", "Select-Object", "Where-Object",
                "ForEach-Object", "ConvertTo-Json", "Test-Path"}
     for s in snippets:
         for verb in re.findall(r"\b([A-Z][a-z]+-[A-Za-z]+)\b", s):
