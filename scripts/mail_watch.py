@@ -479,7 +479,7 @@ def notify(cfg, wcfg, text, subject, outbox, log):
         m["Date"] = formatdate(localtime=True)
         m["Message-ID"] = make_msgid(domain=(m["From"] or "floktron.local").split("@")[-1])
         m.set_content(text)
-        with Sender(mcfg) as s:
+        with Sender(mcfg, cfg) as s:
             s.send(m)
     except Exception as e:  # noqa: BLE001
         return f"mail: {e}"[:120]

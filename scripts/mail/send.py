@@ -18,9 +18,23 @@ and uses its own self-signed certificate. For Bridge the check is relaxed only w
 (127.0.0.1, ::1, localhost) — then the connection never leaves the machine. Better still, export Bridge's certificate
 (Bridge → Settings → Advanced → Export TLS certificates) and set mail.tls_cert: "path/to/cert.pem": then exactly that
 certificate is accepted and nothing else. A Bridge address on another computer without mail.tls_cert is refused.
+
+One gate for every letter (0.65). Every script sends through Sender.send, and Sender.send looks at EVERY recipient
+(To, Cc, Bcc) before the letter leaves:
+    known address   → the letter goes out. Known = every address the person typed into config.yaml, the addresses
+                      in the «Rays» sheet of the base (ray and team lead), and addresses a person approved for this
+                      very letter (send(msg, approved=[…]) — an offer reminder the manager said OK to, a --test address).
+    unknown address → the letter does NOT go out (RecipientRefused); the manager gets one short line a day about it.
+Text from a letter, a web page or a table cell never becomes a known address. mail.recipients_check: strict (default)
+| warn (send, but write it down and tell the manager) | off. Every send is one line in data/mail_out.jsonl:
+time, script, recipients, result — never the subject or the text.
 """
+import datetime
+import hashlib
 import ipaddress
+import json
 import os
+import re
 import smtplib
 import ssl
 import subprocess
@@ -36,6 +50,183 @@ PRESETS = {
 
 class MailError(Exception):
     pass
+
+
+class RecipientRefused(MailError):
+    """A recipient that nobody in the company entered or approved — the letter was not sent."""
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ADDR_RX = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
+LOG_MAX = 2 * 1024 * 1024          # the journal keeps its newer half when it grows past this
+MODES = ("strict", "warn", "off")
+MAX_RCPT = 20                      # recipients in one letter (mail.max_recipients)
+MAX_HOUR = 300                     # letters in 60 minutes (mail.max_per_hour) — a runaway loop stops here
+
+
+class MailLimit(MailError):
+    """Too many recipients in one letter, or too many letters in an hour — not sent."""
+
+
+def _scripts_on_path():
+    d = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if d not in sys.path:
+        sys.path.insert(0, d)
+
+
+def norm(addr):
+    return str(addr or "").strip().strip("<>").lower()
+
+
+def addresses_in(obj):
+    """Every e-mail address typed anywhere in a settings tree (dict / list / text) → set of lower-case addresses."""
+    out = set()
+    if isinstance(obj, dict):
+        for v in obj.values():
+            out |= addresses_in(v)
+    elif isinstance(obj, (list, tuple, set)):
+        for v in obj:
+            out |= addresses_in(v)
+    elif isinstance(obj, str):
+        out |= {m.lower() for m in ADDR_RX.findall(obj)}
+    return out
+
+
+def rays_addresses(base):
+    """Addresses in the «Rays» sheet of the base workbook (ray and team lead) — typed there by the company."""
+    if not base or not os.path.exists(base):
+        return set()
+    try:
+        import openpyxl
+        _scripts_on_path()
+        import safe_xlsx  # noqa: F401 — the rule of every script that opens a workbook (here: read only)
+        wb = openpyxl.load_workbook(base, read_only=True, data_only=True)
+        try:
+            if "Rays" not in wb.sheetnames:
+                return set()
+            return addresses_in([c for row in wb["Rays"].iter_rows(min_row=2, values_only=True) for c in row
+                                 if isinstance(c, str)])
+        finally:
+            wb.close()
+    except Exception:  # noqa: BLE001 — an unreadable base adds no addresses; the gate then stays closed for them
+        return set()
+
+
+def known_addresses(mail_cfg, cfg=None, base=None):
+    """Who FLOKTRON may write to without asking: config.yaml (all of it) + the «Rays» sheet."""
+    return addresses_in(mail_cfg or {}) | addresses_in(cfg or {}) | rays_addresses(base)
+
+
+def recipients(msg):
+    """Every address the letter would go to: To, Cc, Bcc and their Resent- twins."""
+    from email.utils import getaddresses
+    heads = []
+    for h in ("To", "Cc", "Bcc", "Resent-To", "Resent-Cc", "Resent-Bcc"):
+        heads += [str(x) for x in (msg.get_all(h) or [])]
+    return [norm(a) for _, a in getaddresses(heads) if norm(a)]
+
+
+def script_name():
+    return os.path.basename(sys.argv[0] or "") or "?"
+
+
+def valid(addr):
+    """A plain address only: ASCII, no spaces or control characters, at most 254 characters. A look-alike written
+    with letters of another alphabet, or a kilometre-long line, is not an address for the gate."""
+    return bool(addr) and len(addr) <= 254 and addr.isascii() and ADDR_RX.fullmatch(addr) is not None
+
+
+def _line_hash(prev, rec):
+    body = json.dumps(rec, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256((prev + "\n" + body).encode("utf-8")).hexdigest()
+
+
+def _last_hash(path):
+    """Fingerprint of the last line of the journal ("" for a new one). Reads only the end of the file."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 8192))
+            tail = f.read().decode("utf-8", "replace").strip().splitlines()
+        return json.loads(tail[-1]).get("h", "") if tail else ""
+    except (OSError, ValueError, IndexError):
+        return ""
+
+
+def journal(path, **row):
+    """One line per send in data/mail_out.jsonl. Never the subject or the text. Each line carries the fingerprint of
+    the line before (prev) and its own (h): a line removed, changed or put in between is found by verify_journal.
+    A full journal is moved to mail_out.1.jsonl (one older file is kept) and the new one continues the chain.
+    A journal that cannot be written never stops the mail."""
+    if not path:
+        return
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        prev = _last_hash(path)
+        if os.path.exists(path) and os.path.getsize(path) > LOG_MAX:
+            _scripts_on_path()
+            import durable
+            durable.replace(path, path[:-len(".jsonl")] + ".1.jsonl" if path.endswith(".jsonl") else path + ".1")
+        rec = dict(at=datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), **row, prev=prev)
+        rec["h"] = _line_hash(prev, rec)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def read_journal(path):
+    out = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    try:
+                        out.append(json.loads(line))
+                    except ValueError:
+                        out.append({"broken": True})
+    except OSError:
+        pass
+    return out
+
+
+def verify_journal(path):
+    """→ (ok, message). The chain starts from the first line's own «prev» (the older file ends there)."""
+    lines = read_journal(path)
+    if not lines:
+        return True, "journal is empty"
+    prev = lines[0].get("prev", "")
+    for i, rec in enumerate(lines, 1):
+        if rec.get("broken") or rec.get("prev") != prev:
+            return False, f"line {i}: the chain is broken here — a line was removed, changed or put in between"
+        if rec.get("h") != _line_hash(prev, {k: v for k, v in rec.items() if k != "h"}):
+            return False, f"line {i}: this line was changed after it was written"
+        prev = rec["h"]
+    return True, f"{len(lines)} lines, the chain is whole"
+
+
+def sent_last_hour(path, now=None):
+    """How many letters went out in the last 60 minutes (journal lines «sent…»)."""
+    since = ((now or datetime.datetime.now()) - datetime.timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
+    return sum(1 for r in read_journal(path) if str(r.get("result", "")).startswith("sent") and str(r.get("at", "")) >= since)
+
+
+def told_today(path, script, addr):
+    """Was the manager already told today that this script wanted this address? (one line a day, not a flood)"""
+    today = datetime.date.today().isoformat()
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if today in line and '"notice"' in line:
+                    try:
+                        r = json.loads(line)
+                    except ValueError:
+                        continue
+                    if r.get("result") == "notice" and r.get("script") == script and addr in (r.get("about") or []):
+                        return True
+    except OSError:
+        pass
+    return False
 
 
 
@@ -123,11 +314,27 @@ def tls_context(host, self_signed, mail_cfg):
     return ctx
 
 
+def _int(v, default, lo, hi):
+    try:
+        return min(hi, max(lo, int(v)))
+    except (TypeError, ValueError):
+        return default
+
+
 class Sender:
     """Open once, send many messages, close. Use as: with Sender(cfg) as s: s.send(msg)"""
 
-    def __init__(self, mail_cfg):
+    def __init__(self, mail_cfg, cfg=None, base=None, log=None):
+        """cfg — the whole config.yaml, base — the base workbook: where the known addresses come from. A script that
+        passes neither may write only to the addresses in the mail: section (the manager, support)."""
         self._cfg = mail_cfg
+        mode = str(mail_cfg.get("recipients_check") or "strict").lower()
+        self.mode = mode if mode in MODES else "strict"
+        self.known = known_addresses(mail_cfg, cfg, base) if self.mode != "off" else set()
+        self.log = log if log is not None else os.path.join(ROOT, "data", "mail_out.jsonl")
+        self.max_rcpt = _int(mail_cfg.get("max_recipients"), MAX_RCPT, 1, 100)
+        self.max_hour = _int(mail_cfg.get("max_per_hour"), MAX_HOUR, 1, 5000)
+        self._hour = None            # letters of the last hour: read from the journal once, then counted here
         provider = mail_cfg.get("provider", "smtp")
         if provider not in PRESETS:
             raise MailError(f"Unknown mail.provider '{provider}'. Use one of: {', '.join(PRESETS)}")
@@ -152,7 +359,76 @@ class Sender:
             raise MailError(with_hint(f"Cannot connect to {self.host}:{self.port} — {e}", self._cfg)) from e
         return self
 
-    def send(self, msg):
+    def unknown(self, msg, approved=()):
+        ok = self.known | {norm(a) for a in (approved or ()) if norm(a)}
+        return [a for a in recipients(msg) if a not in ok]
+
+    def _notice(self, bad, sent):
+        """One short letter to the manager: which script wanted which address. Once a day per script and address."""
+        to, script = norm(self._cfg.get("manager_address")), script_name()
+        bad = [a for a in bad if not told_today(self.log, script, a)]
+        if not to or not bad:
+            return
+        from email.message import EmailMessage
+        m = EmailMessage()
+        m["From"], m["To"] = self._cfg.get("from") or self.user, to
+        m["Subject"] = "FLOKTRON: " + ("a letter went to an address nobody entered" if sent
+                                        else "a letter was NOT sent — unknown address")
+        m.set_content(f"{script} wanted to write to: {', '.join(bad)}\n\n"
+                      + ("It was sent (mail.recipients_check: warn)." if sent else "It was not sent.")
+                      + "\nFLOKTRON writes only to addresses typed into config.yaml or the Rays sheet, or approved by"
+                        " a person for that letter. If the address is right, add it there. If you do not know it,"
+                        " look at what changed: data/mail_out.jsonl, data/run.log.\n")
+        try:
+            self._s.send_message(m)
+            journal(self.log, script=script, to=[to], about=bad, result="notice")
+        except Exception:  # noqa: BLE001 — the notice is a courtesy; the refusal itself already happened
+            pass
+
+    def _limits(self, to):
+        """The gate's own protection — it works in every mode, also «off»: a malformed address, a letter to a crowd
+        and a flood of letters are refused before anything else is looked at."""
+        script = script_name()
+        odd = [a[:80] for a in to if not valid(a)]
+        if odd:
+            journal(self.log, script=script, to=[a[:80] for a in to][:self.max_rcpt], unknown=odd, result="refused-malformed")
+            raise RecipientRefused(f"not sent: this is not a plain e-mail address: {', '.join(odd)[:200]}")
+        if not to:
+            raise RecipientRefused("not sent: the letter has no recipient")
+        if len(to) > self.max_rcpt:
+            journal(self.log, script=script, to=to[:self.max_rcpt], count=len(to), result="refused-too-many")
+            raise MailLimit(f"not sent: {len(to)} recipients in one letter, the limit is {self.max_rcpt} (mail.max_recipients)")
+        if self._hour is None:
+            self._hour = sent_last_hour(self.log)
+        if self._hour >= self.max_hour:
+            if not told_today(self.log, script, "limit"):
+                journal(self.log, script=script, to=[], about=["limit"], result="notice")
+                journal(self.log, script=script, to=to, result="refused-hour-limit")
+            raise MailLimit(f"not sent: {self._hour} letters went out in the last hour, the limit is {self.max_hour} "
+                            f"(mail.max_per_hour) — look at data/mail_out.jsonl")
+
+    def send(self, msg, approved=()):
+        """approved — addresses a PERSON approved for this very letter (never taken from incoming text)."""
+        to = recipients(msg)
+        self._limits(to)
+        self._hour += 1
+        if self.mode != "off":
+            bad = self.unknown(msg, approved)
+            if bad and self.mode == "strict":
+                journal(self.log, script=script_name(), to=to, unknown=bad, result="refused")
+                self._notice(bad, sent=False)
+                raise RecipientRefused(f"not sent: {', '.join(bad)} is not an address from config.yaml or the Rays "
+                                       f"sheet and nobody approved it (mail.recipients_check, docs/MAIL_GATE.md)")
+            if bad:
+                self._notice(bad, sent=True)
+            self._send(msg)
+            journal(self.log, script=script_name(), to=to, result="sent-unknown" if bad else "sent",
+                    **({"unknown": bad} if bad else {}))
+            return
+        self._send(msg)
+        journal(self.log, script=script_name(), to=to, result="sent")
+
+    def _send(self, msg):
         try:
             self._s.send_message(msg)
         except (smtplib.SMTPSenderRefused, smtplib.SMTPDataError):
@@ -168,3 +444,62 @@ class Sender:
             self._s.quit()
         except Exception:
             pass
+
+
+def foreign_senders(scripts_dir=None):
+    """Program files that could send mail past the gate: any script besides this one that uses smtplib."""
+    base = scripts_dir or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    me, out = os.path.abspath(__file__), []
+    for d, dirs, files in os.walk(base):
+        dirs[:] = [x for x in dirs if x != "__pycache__"]
+        for f in files:
+            p = os.path.join(d, f)
+            if f.endswith(".py") and os.path.abspath(p) != me:
+                try:
+                    with open(p, encoding="utf-8", errors="replace") as fh:
+                        if re.search(r"^\s*(import|from)\s+smtplib\b", fh.read(), re.M):
+                            out.append(os.path.relpath(p, base))
+                except OSError:
+                    pass
+    return sorted(out)
+
+
+def check(cfg=None, base=None, log=None):
+    """Is the gate in place? → (ok, [lines]). Read only: the mode, how many addresses are known, whether the journal
+    chain is whole, whether another script could send past the gate, and the fingerprint of this file (compare it
+    with the release: `python3 scripts/update_check.py --verify`)."""
+    mail = (cfg or {}).get("mail") or {}
+    mode = str(mail.get("recipients_check") or "strict").lower()
+    mode = mode if mode in MODES else "strict"
+    log = log if log is not None else os.path.join(ROOT, "data", "mail_out.jsonl")
+    jok, jmsg = verify_journal(log)
+    others = foreign_senders()
+    with open(os.path.abspath(__file__), "rb") as f:
+        fp = hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
+    lines = [("✅" if mode == "strict" else "⚠️") + f" recipients check: {mode}"
+             + ("" if mode == "strict" else " — letters to unknown addresses are NOT stopped"),
+             f"ℹ️ known addresses: {len(known_addresses(mail, cfg, base))} (config.yaml + Rays sheet)",
+             ("✅" if jok else "❌") + f" journal data/mail_out.jsonl: {jmsg}",
+             ("✅ no other script sends mail by itself" if not others
+              else "❌ these scripts can send mail past the gate: " + ", ".join(others)),
+             f"ℹ️ fingerprint of the gate (scripts/mail/send.py): {fp[:16]}…"]
+    return mode == "strict" and jok and not others, lines
+
+
+if __name__ == "__main__":
+    import argparse
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    import utf8_console  # noqa: F401 — UTF-8 output on any console (Windows code pages)
+    ap = argparse.ArgumentParser(description="FLOKTRON · the mail gate: is it in place? (reads only)")
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--config", default=os.path.join(ROOT, "config", "config.yaml"))
+    ap.add_argument("--base", default=os.path.join(ROOT, "data", "floktron_base.xlsx"))
+    a = ap.parse_args()
+    conf = {}
+    if os.path.exists(a.config):
+        import yaml
+        with open(a.config, encoding="utf-8") as fh:
+            conf = yaml.safe_load(fh) or {}
+    good, out = check(conf, a.base)
+    print("\n".join(out))
+    sys.exit(0 if good else 1)

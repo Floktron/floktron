@@ -276,7 +276,7 @@ class Out:
     def __init__(self, cfg, outbox, now):
         self.cfg, self.outbox, self.now, self.sender = cfg, outbox, now, None
 
-    def send(self, msg, tag):
+    def send(self, msg, tag, approved=()):
         if self.outbox:
             os.makedirs(self.outbox, exist_ok=True)
             with open(os.path.join(self.outbox, f"{self.now:%Y-%m-%d_%H%M}_{tag}.eml"), "wb") as f:
@@ -284,8 +284,8 @@ class Out:
             return
         from mail.send import Sender
         if self.sender is None:
-            self.sender = Sender(self.cfg.get("mail", {})).__enter__()
-        self.sender.send(msg)
+            self.sender = Sender(self.cfg.get("mail", {}), self.cfg).__enter__()
+        self.sender.send(msg, approved=approved)
 
     def close(self):
         if self.sender is not None:
@@ -407,7 +407,8 @@ def run(cfg, base, mails, now, outbox=None, dry=False, test=False, log=print):
                 if dry:
                     log(f"would send to {to}: {get(r, 'Code')}")
                     continue
-                out.send(msg, f"{get(r, 'Code')}_to_buyer")
+                # the buyer's address: where our own offer went, and the manager said OK to this reminder
+                out.send(msg, f"{get(r, 'Code')}_to_buyer", approved=[to])
                 put(r, "Status", "Sent")
                 put(r, "Sent to buyer", f"{now:%Y-%m-%d %H:%M}")
                 put(r, "Message-ID", msg["Message-ID"])
