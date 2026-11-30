@@ -972,6 +972,37 @@ class Bot:
         media = msg.get("voice") or msg.get("audio") or msg.get("video_note") or {}
         if int(media.get("duration") or 0) > int(vc.get("max_seconds", 300)):
             return self.send(chat_id, f"⚠️ Max {int(vc.get('max_seconds', 300)) // 60} min per message — please split it.")
+        if getattr(self, "voice_async", False):          # 0.55.2: --loop — transcription in its own queue, the bot keeps answering
+            import queue
+            try:
+                return self._voice_queue().put_nowait((chat_id, user, msg))
+            except queue.Full:
+                return self.send(chat_id, "⏳ Too many voice notes are waiting — please send this one a bit later.")
+        return self._voice_job(chat_id, user, msg)
+
+    def _voice_queue(self):
+        """One background worker, one voice note at a time (the computer's processor is the limit anyway). Before, 50 voice
+        notes at the end of the day kept the whole bot silent — «Start» / «End» and task buttons waited behind them."""
+        if getattr(self, "_vq", None) is None:
+            import queue
+            import threading
+            self._vq = queue.Queue(maxsize=500)
+
+            def work():
+                while True:
+                    job = self._vq.get()
+                    try:
+                        self._voice_job(*job)
+                    except Exception as e:  # noqa: BLE001 — one bad note must not stop the queue
+                        print(f"{now_str()} voice: {str(e)[:120]}")
+            threading.Thread(target=work, daemon=True).start()
+        return self._vq
+
+    def _voice_job(self, chat_id, user, msg):
+        vc = self.vcfg()
+        users = {str(k): str(v) for k, v in (vc.get("users") or {}).items()}
+        is_mgr = str(chat_id) in self.managers
+        media = msg.get("voice") or msg.get("audio") or msg.get("video_note") or {}
         vdir = os.path.join(os.path.dirname(self.store.state_path), "voice")
         os.makedirs(vdir, exist_ok=True)
         ext = ".oga" if msg.get("voice") else ".mp4" if msg.get("video_note") else ".m4a"
@@ -1080,6 +1111,7 @@ class Bot:
                     return
                 time.sleep(15)
                 continue
+            self.voice_async = not once
             for u in ups or []:
                 self.store.state["offset"] = u["update_id"] + 1
                 try:

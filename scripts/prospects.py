@@ -335,7 +335,7 @@ def run(cfg, radar, eis, reg_src, now, outbox=None, dry=False, test=False, no_no
 
     # presses in Telegram (✅ Add / ⛔ Not a fit, data/task_actions.jsonl) → column "Decision", handled right below
     import task_notice
-    acts, off = task_notice.read_actions(task_notice.actions_path(cfg), st.get("tg_offset", 0), "prospect")
+    acts, off = task_notice.read_actions(task_notice.actions_path(cfg), st.get("tg_offset", 0), "prospect", cfg=cfg)
     by_id = {str(r[H["ID"]].value): r for r in mine.values()}
     for a in acts:
         r = by_id.get(str(a["key"]))

@@ -143,8 +143,21 @@ def info(cfg, text, outbox=None):
     return _deliver(cfg, text, None, outbox)
 
 
-def read_actions(path, offset=0, kind=None):
-    """New presses after byte offset → (list of dicts, new offset). A half-written last line waits for the next run."""
+def trusted(cfg, a):
+    """0.55.2: a press that may change the manager's sheets (leads, gateways, mail): in a manager's Telegram chat, or on
+    the page / in a signed letter of a person who gets these tasks (channels.people.<id>.tasks). The page itself now takes
+    only a task from the person's own feed (channels.own_press); this is the second lock."""
+    if str(a.get("chat")) in {str(x) for x in ((cfg.get("telegram") or {}).get("manager_chat_ids") or [])}:
+        return True
+    if a.get("by") in ("web", "email"):
+        import channels
+        return bool((channels.people(cfg).get(str(a.get("person"))) or {}).get("tasks"))
+    return False
+
+
+def read_actions(path, offset=0, kind=None, cfg=None):
+    """New presses after byte offset → (list of dicts, new offset). A half-written last line waits for the next run.
+    cfg given (0.55.2) → only the manager's presses (trusted)."""
     if not path or not os.path.exists(path):
         return [], 0
     if offset > os.path.getsize(path):
@@ -159,7 +172,8 @@ def read_actions(path, offset=0, kind=None):
             a = json.loads(line)
         except ValueError:
             continue
-        if isinstance(a, dict) and a.get("key") and a.get("ans") in ("y", "n") and (kind is None or a.get("kind") == kind):
+        if isinstance(a, dict) and a.get("key") and a.get("ans") in ("y", "n") and (kind is None or a.get("kind") == kind) \
+                and (cfg is None or trusted(cfg, a)):
             out.append(a)
     return out, offset + end
 

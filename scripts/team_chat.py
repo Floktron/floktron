@@ -81,7 +81,8 @@ TEXT = {
         roles={"boss": "Manager", "head": "Head of department", "lead": "Crew leader", "worker": "Worker", "acct": "Accountant"},
         all="Whole team", empty="nothing yet", enc_last="🔒 encrypted", enc_msg="🔒 message", deleted="message deleted", file="file",
         device="device", no_access="no access", dm_plain="private conversations are encrypted only (reload the page)", empty_msg="empty message",
-        too_often="too often — wait a minute", empty_file="empty file", too_big="the file is larger than {mb} MB", bad_type="only photos (jpg, png) and pdf",
+        too_often="too often — wait a minute", conv_busy="this conversation is very busy right now — wait a minute", day_full="you have sent {mb} MB of files today — the limit; try tomorrow or ask the manager", disk_full="the computer has little free space — files are not taken until it is freed",
+        urg_full="{n} already has {k} urgent messages today — write an ordinary message or call", q_full="{n} already has {k} open questions today — wait for an answer or ask in the conversation", empty_file="empty file", too_big="the file is larger than {mb} MB", bad_type="only photos (jpg, png) and pdf",
         fwd_dm="into a private conversation the page forwards by itself, encrypted", gone="the message is already deleted",
         fwd_e2e="an encrypted private message is not forwarded", no_assign="a task cannot be given to this person",
         task_e2e="a task is not made from an encrypted private message", task_dup="already given to this person", bad_key="wrong key",
@@ -118,7 +119,8 @@ TEXT = {
         roles={"boss": "Vadītājs", "head": "Nodaļas vadītājs", "lead": "Brigadieris", "worker": "Darbinieks", "acct": "Grāmatvedis"},
         all="Visa komanda", empty="vēl tukšs", enc_last="🔒 šifrēts", enc_msg="🔒 ziņa", deleted="ziņa dzēsta", file="fails",
         device="ierīce", no_access="nav piekļuves", dm_plain="privātās sarunas — tikai šifrētas (pārlādējiet lapu)", empty_msg="tukša ziņa",
-        too_often="pārāk bieži — uzgaidiet minūti", empty_file="tukšs fails", too_big="fails lielāks par {mb} MB", bad_type="tikai foto (jpg, png) un pdf",
+        too_often="pārāk bieži — uzgaidiet minūti", conv_busy="šajā sarunā šobrīd ļoti daudz ziņu — uzgaidiet minūti", day_full="šodien nosūtīti {mb} MB failu — tas ir limits; mēģiniet rīt vai jautājiet vadītājam", disk_full="datorā maz brīvas vietas — faili netiek pieņemti, kamēr vieta nav atbrīvota",
+        urg_full="{n} šodien jau ir {k} steidzamas ziņas — uzrakstiet parastu ziņu vai piezvaniet", q_full="{n} šodien jau ir {k} atvērti jautājumi — pagaidiet atbildi vai jautājiet sarunā", empty_file="tukšs fails", too_big="fails lielāks par {mb} MB", bad_type="tikai foto (jpg, png) un pdf",
         fwd_dm="uz privāto sarunu lapa pārsūta pati, šifrēti", gone="ziņa jau dzēsta",
         fwd_e2e="šifrētu privāto ziņu nepārsūta", no_assign="šim cilvēkam uzdevumu dot nevar",
         task_e2e="no šifrētas privātās ziņas uzdevumu neveido", task_dup="šim cilvēkam jau uzdots", bad_key="nepareiza atslēga",
@@ -155,7 +157,8 @@ TEXT = {
         roles={"boss": "Управляющий", "head": "Руководитель отдела", "lead": "Бригадир", "worker": "Работник", "acct": "Бухгалтер"},
         all="Вся команда", empty="пока пусто", enc_last="🔒 зашифровано", enc_msg="🔒 сообщение", deleted="сообщение удалено", file="файл",
         device="устройство", no_access="нет доступа", dm_plain="личные — только с шифрованием (обновите страницу)", empty_msg="пустое сообщение",
-        too_often="слишком часто — подождите минуту", empty_file="пустой файл", too_big="файл больше {mb} МБ", bad_type="можно только фото (jpg, png) и pdf",
+        too_often="слишком часто — подождите минуту", conv_busy="в этом разговоре сейчас очень много сообщений — подождите минуту", day_full="сегодня вы уже отправили {mb} МБ файлов — это предел; попробуйте завтра или спросите управляющего", disk_full="на компьютере мало свободного места — файлы не принимаются, пока его не освободят",
+        urg_full="у {n} сегодня уже {k} срочных — напишите обычное сообщение или позвоните", q_full="у {n} сегодня уже {k} открытых вопросов — дождитесь ответа или спросите в разговоре", empty_file="пустой файл", too_big="файл больше {mb} МБ", bad_type="можно только фото (jpg, png) и pdf",
         fwd_dm="в личный страница пересылает сама, с шифрованием", gone="сообщение уже удалено",
         fwd_e2e="зашифрованное личное не пересылается", no_assign="этому человеку поручить нельзя",
         task_e2e="из личного зашифрованного дело не делается", task_dup="уже поручено этому человеку", bad_key="неверный ключ",
@@ -319,7 +322,8 @@ def scfg(cfg):
             v = d
         return v if v > 0 else d
     return {"enabled": s.get("enabled") is True, "keep_days": num("keep_days", 30), "file_days": num("file_days", 90), "dm_days": num("dm_days", 7),
-            "log_days": num("log_days", 365), "max_len": num("max_len", 2000), "per_min": num("per_min", 20), "max_mb": num("max_mb", 15.0, float)}
+            "log_days": num("log_days", 365), "max_len": num("max_len", 2000), "per_min": num("per_min", 20), "max_mb": num("max_mb", 15.0, float),
+            "conv_per_min": num("conv_per_min", 60), "day_mb": num("day_mb", 300.0, float), "min_free_gb": num("min_free_gb", 5.0, float)}
 
 
 def ucfg(cfg):
@@ -332,7 +336,8 @@ def ucfg(cfg):
             return max(1, int(s.get(k) or d))
         except (TypeError, ValueError):
             return d
-    return {"on": s.get("enabled") is not False, "ping": num("ping_min", 5), "up": num("up_min", 5), "per_day": num("per_day", 3)}
+    return {"on": s.get("enabled") is not False, "ping": num("ping_min", 5), "up": num("up_min", 5), "per_day": num("per_day", 3),
+            "to_day": num("to_day", 15)}
 
 
 def enabled(cfg):
@@ -659,6 +664,8 @@ def post(cfg, pid, cid, text, reply_to=None):
         return None, t["empty_msg"]
     if not _rate_ok(cfg, pid, s["per_min"]):
         return None, t["too_often"]
+    if not _rate_ok(cfg, "conv:" + cid, s["conv_per_min"]):        # 0.55.2: a whole crew writing at once does not drown a conversation
+        return None, t["conv_busy"]
     with _L:
         con = _db(cfg)
         try:
@@ -790,11 +797,36 @@ def _safe_name(cfg, name, mime):
     return base if base.lower().endswith(ext) or (mime == "image/jpeg" and base.lower().endswith(".jpeg")) else base + ext
 
 
+def _room(cfg, pid, n):
+    """'' or why a file of n bytes is not taken: the person's files today (all conversations, sealed ones too) would pass
+    channels.chat.day_mb, or the disk would keep less than min_free_gb. Before, 50 people × 20 files × 15 MB a minute could
+    fill the disk — and then mail, backups and everything else on the computer stop too."""
+    s, t = scfg(cfg), tx(cfg)
+    try:
+        import shutil
+        os.makedirs(home(cfg), mode=0o700, exist_ok=True)
+        if shutil.disk_usage(home(cfg)).free - n < s["min_free_gb"] * 1024 ** 3:
+            return t["disk_full"]
+    except OSError:
+        pass
+    with _L:
+        con = _db(cfg)
+        try:
+            used = con.execute("SELECT COALESCE(SUM(a.size),0) FROM att a JOIN msg m ON a.msg=m.id WHERE m.uid=? AND m.ts>?",
+                               (pid, time.time() - 86400)).fetchone()[0]
+        finally:
+            con.close()
+    return t["day_full"].format(mb=f"{s['day_mb']:g}") if used + n > s["day_mb"] * 1048576 else ""
+
+
 def upload(cfg, pid, cid, data, name, caption, env=None):
     """A file into a conversation → (message id, '') or (None, the reason). Private — only sealed (env is the envelope)."""
     s, t, cv = scfg(cfg), tx(cfg), conv(cfg, cid)
     if not cv or not can_see(cfg, pid, cv):
         return None, t["no_access"]
+    room = _room(cfg, pid, len(data or b""))                 # 0.55.2: a daily amount per person and free space on the disk
+    if room:
+        return None, room
     if cv["kind"] == "dm" or env is not None:
         if cv["kind"] != "dm" or env is None:
             return None, t["dm_plain"]
@@ -1257,6 +1289,9 @@ def urgent(cfg, pid, mid, who):
                 return t["urg_dup"]
             if con.execute("SELECT COUNT(*) FROM urgent WHERE by=? AND ts>?", (pid, now - 86400)).fetchone()[0] >= u["per_day"]:
                 return t["urg_limit"].format(n=u["per_day"])
+            k = con.execute("SELECT COUNT(*) FROM urgent WHERE who=? AND ts>?", (who, now - 86400)).fetchone()[0]
+            if k >= u["to_day"]:                                  # 0.55.2: a limit per receiver too (50 × 3 = 150 a day to the manager)
+                return t["urg_full"].format(n=_name(cfg, who), k=k)
             con.execute("INSERT INTO urgent(msg,who,by,ts,step,next,seen,up) VALUES(?,?,?,?,0,?,NULL,'')", (int(mid), who, pid, now, now + u["ping"] * 60))
         finally:
             con.close()
@@ -1339,6 +1374,23 @@ def _push_urgent(cfg, pid):
         threading.Thread(target=C.push, args=(cfg, u, "", None, body), daemon=True).start()
 
 
+_TG = {}         # 0.55.2: who → [time of the last Telegram line, lines held back since]
+TG_GAP = 60
+
+
+def _tg_batch(who, text, now=None):
+    """One Telegram line to a person a minute at most (Telegram takes about one message a second into one chat and the
+    rest is lost). The lines in between are counted and named in the next one. → the line to send or ''."""
+    now = now or time.time()
+    with _L:
+        last, held = _TG.get(who, [0, 0])
+        if now - last < TG_GAP:
+            _TG[who] = [last, held + 1]
+            return ""
+        _TG[who] = [now, 0]
+    return text + (f"\n(+{held} …)" if held else "")
+
+
 def _notify(cfg, who, text, kind="u"):
     """One line without buttons to the person's feed and channel (a summary letter, or Telegram for the manager) plus a push:
     urgent (kind u) or, for a question (kind v), an ordinary one that respects the person's «quiet»."""
@@ -1350,10 +1402,12 @@ def _notify(cfg, who, text, kind="u"):
     if u["channel"] == "email" and u["email"]:
         C._append(p["queue"], {"person": who, "text": text[:3900], "buttons": []})
     if u["channel"] == "telegram" and u["manager"] and not cfg.get("_outbox"):
-        def go():
-            import task_notice
-            task_notice._telegram(cfg, text, [])
-        threading.Thread(target=go, daemon=True).start()
+        line = _tg_batch(who, text)
+        if line:
+            def go():
+                import task_notice
+                task_notice._telegram(cfg, line, [])
+            threading.Thread(target=go, daemon=True).start()
     if kind == "u":
         _push_urgent(cfg, who)
     else:
@@ -1552,7 +1606,7 @@ def qcfg(cfg):
             return d
     days = [d for d in (s.get("days") if isinstance(s.get("days"), list) else []) if isinstance(d, int) and 0 <= d <= 6] or [0, 1, 2, 3, 4, 5]
     return {"on": s.get("enabled") is not False, "wait": num("wait_min", 30, 1, 10 ** 5), "h0": num("from_hour", 7, 0, 23), "h1": num("to_hour", 19, 1, 24),
-            "days": days, "per_day": num("per_day", 10, 1, 10 ** 5)}
+            "days": days, "per_day": num("per_day", 10, 1, 10 ** 5), "to_day": num("to_day", 40, 1, 10 ** 5)}
 
 
 def _work(ts, v):
@@ -1622,6 +1676,9 @@ def ask(cfg, pid, mid):
                 return t["q_dup"]
             if con.execute("SELECT COUNT(*) FROM question WHERE by=? AND ts>?", (pid, now - 86400)).fetchone()[0] >= v["per_day"]:
                 return t["q_limit"].format(n=v["per_day"])
+            k = con.execute("SELECT COUNT(*) FROM question WHERE who=? AND ts>? AND done IS NULL", (who, now - 86400)).fetchone()[0]
+            if k >= v["to_day"]:                                  # 0.55.2: a limit per receiver too
+                return t["q_full"].format(n=_name(cfg, who), k=k)
             con.execute("INSERT INTO question(msg,by,who,ts,next,up,done,done_by) VALUES(?,?,?,?,?,'',NULL,'')", (int(mid), pid, who, now, _due(now, v)))
         finally:
             con.close()

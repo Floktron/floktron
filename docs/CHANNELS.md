@@ -54,6 +54,9 @@ always shows everything — whichever channel delivered it.
    - `channel` — the starting choice; the person switches it on their page later.
    - `email` — needed for the e-mail channel (summary letters go through your own mail server, `mail:` in config).
    - `tasks: false` — this person gets no tasks (e.g. a worker who only marks work time).
+     Nothing is switched off for anyone by default: whoever is listed without `tasks: false` gets the tasks and may
+     answer them. Since 0.55.2 a press counts only for a task in that person's own feed — so give tasks only to whom
+     you want deciding, and the rest use only what they need (chat, work time…).
    - `time: true` + `worktime_who` — work-time buttons on the page; `worktime_who` is the same id as in
      `worktime.people` (the Telegram chat id or the name) — marks go to the same log and the same hours ([WORKTIME](WORKTIME.md)).
    - `backup: [web, email]` — the backup list (default).
@@ -178,8 +181,10 @@ link never sees them.
 
 **The guard** (`scripts/page_guard.py`, on by default; off: `channels.web.guard.enabled: false`):
 
-- **Limits** — requests a minute from one address (`per_ip_min`, 240) and from everyone together (`all_min`, 900),
-  requests at the same time (`concurrent`, 12). An iPhone playing the audio summary makes dozens of requests a minute,
+- **Limits** — requests a minute from one person (`per_person_min`, 240 — a request with a valid page key, so a whole
+  crew on one site Wi-Fi is not one «address»), from one address for requests without a valid key (`per_ip_min`, 240),
+  from everyone together (at least `all_per_person` 40 × the number of people, never less than `all_min` 900),
+  requests at the same time (`concurrent`, 12; a burst waits up to `wait_s` 3 s for a slot). 0.55.2, [LOAD_TEST.md](LOAD_TEST.md). An iPhone playing the audio summary makes dozens of requests a minute,
   so the limits leave room for that. A wrong key `bad_key_max` (10) times in 10 minutes from one address → that address
   waits `ban_min` (60) minutes, even with a right key. The audio is sent from disk in small pieces, never the whole file
   in memory.
@@ -218,7 +223,7 @@ no audio.
 ```yaml
 channels:
   web:
-    guard: {enabled: true, per_ip_min: 240, all_min: 900, concurrent: 12, bad_key_max: 10, ban_min: 60,
+    guard: {enabled: true, per_person_min: 240, per_ip_min: 240, all_min: 900, all_per_person: 40, concurrent: 12, wait_s: 3, bad_key_max: 10, ban_min: 60,
             flood_alert: 300, key_days: 90, new_device: true}
     passkey: {idle_min: 10, hours: 12}
 ```
