@@ -455,6 +455,22 @@ def collect(cfg, data=DATA, now=None):
         D["partners"] = partners.dash(cfg)
     except Exception:  # noqa: BLE001 — the dashboard never falls because of the partners
         D["partners"] = None
+    # 0.59 — connections (scripts/connections.py): names, state and areas given — never data, never keys
+    D["connections"] = None
+    try:
+        import connections
+        D["connections"] = connections.dash(cfg, data)
+    except Exception:  # noqa: BLE001 — the dashboard never falls because of the connections
+        D["connections"] = None
+    if D["connections"]:
+        cx = D["connections"]
+        if not cx["journal_ok"]:
+            D["attention"].append(dict(cat="connections", lvl="bad", act="", text=f'{cx["L"]["title"]}: {cx["L"]["broken"]} — python3 scripts/connections.py verify'))
+        for x in cx["rows"]:
+            if x["state"] == "expired" and x["areas"]:
+                D["attention"].append(dict(cat="connections", lvl="wait", act="", text=f'{cx["L"]["title"]}: {x["name"]} — {cx["L"]["exp"]}'))
+            elif x["state"] == "active" and x["left"] is not None and x["left"] <= 14:
+                D["attention"].append(dict(cat="connections", lvl="wait", act="", text=f'{cx["L"]["title"]}: {x["name"]} — {cx["L"]["soon"].format(n=x["left"])}'))
     if D["sites"] and D["sites"]["wait"]:
         D["attention"].append(dict(cat="sites", lvl="wait", text=f'{D["sites"]["L"]["title"]}: {D["sites"]["L"]["wait"]} — {D["sites"]["wait"]}', act=""))
     # site cameras (config cameras:, frames from scripts/cameras.py snap — docs/CAMERAS.md)
@@ -677,6 +693,14 @@ def render(D, colors=None):
         partners_html = (lst(rows, "—") + f'<p class="sub">{esc(PL["linked"])}: {len([x for x in pd["rows"] if not x["gone"]])} · {esc(PL["links"])}: {len(pd["views"])}'
                          + (f' · {esc(PL["codes"])}: {pd["codes"]}' if pd["codes"] else "")
                          + f' · <a href="http://localhost:{pd["port"]}/m/local?p=partners">{esc(PL["open"])}</a></p>')
+    cx, conn_html = D.get("connections"), ""
+    if cx:                                               # 0.59: connections — who may read what, until when
+        CL = cx["L"]
+        conn_html = lst([li("idle" if x["state"] == "off" else "bad" if x["state"] == "expired" else "wait" if x["warn"] or not x["areas"] else "ok",
+                            esc(x["name"]),
+                            esc(" · ".join(v for v in (CL["off"] if x["state"] == "off" else CL["exp"] if x["state"] == "expired" else CL["until"].format(d=x["until"]),
+                                                      (CL["rights"] + ": " + ", ".join(x["areas"])) if x["areas"] else CL["none"]) if v)))
+                         for x in cx["rows"][:12]], "—")
     cm = D.get("cameras")
     cams_html = ""
     if cm:
@@ -757,6 +781,7 @@ def render(D, colors=None):
 {f'<div data-c="chat" class="card w12" id="chat"><h3>{esc(tch["L"]["title"])}</h3>{chat_html}</div>' if chat_html else ''}
 {f'<div data-c="work" class="card w12"><h3>⏱ {worktime.texts(D["lang"])["title"]}</h3>{work}</div>' if work else ''}
 {f'<div data-c="sites" class="card w12" id="sites"><h3>🏗 {esc(sd["L"]["title"])}</h3>{sites_html}</div>' if sites_html else ''}
+{f'<div data-c="connections" class="card w12" id="connections"><h3>🔌 {esc(cx["L"]["title"])}</h3>{conn_html}</div>' if conn_html else ''}
 {f'<div data-c="partners" class="card w12" id="partners"><h3>🤝 {esc(pd["L"]["title"])}</h3>{partners_html}</div>' if partners_html else ''}
 <div data-c="rays" class="card w12"><h3>🧭 {L['rays']}</h3><div class="rays">{rays}</div></div>
 <div data-c="tasks" class="card"><h3>✅ {L['tasks']}</h3>{lst([li('bad' if t['over'] else 'wait', esc(t['text']), esc(t['ray'] + ' · ' + t['st'] + (' · ' + L['due'] + ' ' + t['due'] if t['due'] else '')), '', 'task:' + t['id']) for t in D['tasks']], L['none_tasks'])}{f'<p class=sub>{L["hidden"].format(n=D["tasks_test"])}</p>' if D['tasks_test'] else ''}</div>
