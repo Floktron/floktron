@@ -44,7 +44,7 @@ T = {
                k_open="open tasks", k_done="accepted / done", k_sig="signals in 7 days", k_leads="Telegram leads",
                none_att="✅ All quiet — get on with the work.", none_next="No deadlines ahead", none_tasks="No open tasks",
                none_voice="None yet. A team member sends a voice message to your bot — the text appears here.",
-               none_posts="No posts planned today", none_sig="No new signals", none_chain="No notable changes",
+               none_posts="No posts planned today", none_sig="No new signals", none_chain="No notable changes", z_more="details", z_less="hide", z_open="open the news", z_search="more news on this, 7 days", z_src="Sources", z_before="Before ({id}, 14 days)", z_none="No signals on this in the 14 days before.", z_all="All measures ({n})", z_obj="Object", z_val="Value", z_dd="Δ day", z_d5="Δ 5 days", z_note="Prices are a reference (public market data), not a purchase price.",
                test="test", foot="the page refreshes itself · your data stays on your computer", days="in {d} d.",
                today="today", tomorrow="tomorrow", late="overdue", due="due", waiting="waiting", nolet="no message yet",
                hidden="+ test tasks hidden: {n}", jobs=("Replies", "Morning message", "News slice", "Supply chain", "Content plan", "Backup"), fixbackup="backup password set? see docs/MOVE.md", open="open", fixlog="see data/run.log", fixbot="is the bot running?", fixmail="is the mail server reachable? see data/run.log", tasks_act="Tasks", inbox="Mail waits for you", i_need="wait for you", i_star="starred, no answer", i_week="messages in 7 days", i_all="in the register", none_inbox="Everything answered 👍", no_inbox="No mail register yet — scripts/mail_watch.py keeps it (docs/MAIL_WATCH.md)", i_rem="reminded", i_att="Mail waits", prosp="New customers: why now", none_prosp="No new prospects", no_prosp="Not switched on: scripts/prospects.py (docs/PROSPECTS.md)", p_new="new", p_top="priority 1"),
@@ -58,7 +58,7 @@ T = {
                k_sig="сигналов за 7 дн.", k_leads="лидов из Telegram", none_att="✅ Всё спокойно — можно заниматься делом.",
                none_next="Сроков впереди нет", none_tasks="Открытых задач нет",
                none_voice="Пока нет. Сотрудник отправляет голосовое боту — здесь появится текст.",
-               none_posts="Сегодня по плану постов нет", none_sig="Новых сигналов нет", none_chain="Без заметных изменений",
+               none_posts="Сегодня по плану постов нет", none_sig="Новых сигналов нет", none_chain="Без заметных изменений", z_more="подробнее", z_less="свернуть", z_open="открыть новость", z_search="ещё новости по теме за 7 дн.", z_src="Источники", z_before="Раньше ({id}, 14 дн.)", z_none="За 14 дней до этого сигналов по объекту не было.", z_all="Все показатели ({n})", z_obj="Объект", z_val="Значение", z_dd="Δ день", z_d5="Δ 5 дн.", z_note="Цены — ориентир (публичные биржевые данные), не цена закупки.",
                test="тест", foot="страница обновляется сама · данные только на вашем компьютере", days="через {d} дн.",
                today="сегодня", tomorrow="завтра", late="просрочено", due="срок", waiting="ждём ответ", nolet="писем нет",
                hidden="+ тестовых задач скрыто: {n}", jobs=("Сбор ответов", "Утренние письма", "Срез новостей", "Цепочка поставок", "Контент-план", "Резервная копия"), fixbackup="пароль бэкапа задан? см. docs/MOVE.md", open="открыто", fixlog="см. data/run.log", fixbot="бот запущен?", fixmail="почтовый сервер доступен? см. data/run.log", tasks_act="Задачи", inbox="Почта ждёт ответа", i_need="ждут вас", i_star="со ⭐ без ответа", i_week="писем за 7 дней", i_all="всего в реестре", none_inbox="Всё отвечено 👍", no_inbox="Реестра почты пока нет — его ведёт scripts/mail_watch.py (docs/MAIL_WATCH.md)", i_rem="напомнено", i_att="Письмо ждёт", prosp="Новые клиенты: почему сейчас", none_prosp="Новых кандидатов нет", no_prosp="Не включено: scripts/prospects.py (docs/PROSPECTS.md)", p_new="новых", p_top="приоритет 1"),
@@ -71,7 +71,7 @@ T = {
                k_open="atvērti uzdevumi", k_done="pieņemti / gatavi", k_sig="signāli 7 dienās", k_leads="Telegram pieteikumi",
                none_att="✅ Viss mierīgi.", none_next="Termiņu nav", none_tasks="Atvērtu uzdevumu nav",
                none_voice="Vēl nav. Darbinieks sūta balss ziņu botam — šeit parādīsies teksts.", none_posts="Šodien ierakstu nav",
-               none_sig="Jaunu signālu nav", none_chain="Būtisku izmaiņu nav", test="tests",
+               none_sig="Jaunu signālu nav", none_chain="Būtisku izmaiņu nav", z_more="sīkāk", z_less="paslēpt", z_open="atvērt ziņu", z_search="vairāk ziņu par šo, 7 dienas", z_src="Avoti", z_before="Iepriekš ({id}, 14 dienas)", z_none="14 dienās pirms tam signālu par šo nebija.", z_all="Visi rādītāji ({n})", z_obj="Objekts", z_val="Vērtība", z_dd="Δ diena", z_d5="Δ 5 dienas", z_note="Cenas — orientieris (publiski biržas dati), nevis iepirkuma cena.", test="tests",
                foot="lapa atjaunojas pati · dati paliek jūsu datorā", days="pēc {d} d.", today="šodien", tomorrow="rīt",
                late="nokavēts", due="termiņš", waiting="gaidām", nolet="vēstuļu nav", hidden="+ testa uzdevumi paslēpti: {n}", jobs=("Atbilžu vākšana", "Rīta vēstules", "Ziņu apskats", "Piegādes ķēde", "Satura plāns", "Rezerves kopija"), fixbackup="vai rezerves kopijas parole iestatīta? skat. docs/MOVE.md", open="atvērti", fixlog="skat. data/run.log", fixbot="vai bots strādā?", fixmail="vai pasta serveris pieejams? skat. data/run.log", tasks_act="Uzdevumi", inbox="Pasts gaida atbildi", i_need="gaida jūs", i_star="ar ⭐ bez atbildes", i_week="vēstules 7 dienās", i_all="reģistrā kopā", none_inbox="Uz visu atbildēts 👍", no_inbox="Pasta reģistra vēl nav — to ved scripts/mail_watch.py (docs/MAIL_WATCH.md)", i_rem="atgādināts", i_att="Vēstule gaida", prosp="Jauni klienti: kāpēc tieši tagad", none_prosp="Jaunu kandidātu nav", no_prosp="Nav ieslēgts: scripts/prospects.py (docs/PROSPECTS.md)", p_new="jauni", p_top="1. prioritāte"),
 }
@@ -130,6 +130,54 @@ def g(row, *names):
         if row.get(n) not in (None, ""):
             return row[n]
     return ""
+
+
+DESK_KINDS = ("task", "mail")   # 0.56: what the desk (scripts/desk.py) and the buttons hide at once
+
+
+def pressed(cfg, data):
+    """0.56: the last press per (kind, key) from the presses journal (Telegram, the person page, the desk).
+    «u» undoes. A task or a letter pressed ✅ / ⛔ leaves the dashboard right away — the sheet follows on the next run."""
+    name = (cfg.get("telegram") or {}).get("actions_file") or "task_actions.jsonl"
+    last = {}
+    try:
+        with open(os.path.join(data, name), encoding="utf-8") as f:
+            for line in f:
+                try:
+                    a = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(a, dict) and a.get("kind") in DESK_KINDS and a.get("ans") in ("y", "n", "u"):
+                    last[(a["kind"], str(a.get("key")))] = a["ans"]
+    except OSError:
+        pass
+    return {k for k, v in last.items() if v in ("y", "n")}
+
+
+def mail_key(mid):
+    import task_notice
+    return task_notice.key_of(mid)
+
+
+def human_url(u):
+    """0.56: a link a person can open — Google News RSS → the news page, Yahoo chart API → the quote page."""
+    u = str(u or "").strip()
+    if not u.startswith(("http://", "https://")):
+        return ""
+    u = u.replace("news.google.com/rss/articles/", "news.google.com/articles/").replace("news.google.com/rss/search", "news.google.com/search")
+    m = re.match(r"https://query\d\.finance\.yahoo\.com/v8/finance/chart/([^/?#]+)", u)
+    return f"https://finance.yahoo.com/quote/{m.group(1)}" if m else ("" if "/finance/chart/" in u else u)
+
+
+def news_search(obj, urls=()):
+    """«More news on this, 7 days»: the query of the object's own news search if it has one, else its name."""
+    from urllib.parse import quote, urlparse, parse_qs
+    for u in urls:
+        if "news.google.com" in str(u) and "search" in str(u):
+            q = re.sub(r"\s*when:\w+", "", parse_qs(urlparse(str(u)).query).get("q", [""])[0]).strip()
+            if q:
+                return "https://news.google.com/search?q=" + quote(q + " when:7d")
+    return "https://news.google.com/search?q=" + quote(f'"{obj}" when:7d')
 
 
 def load_cfg(path):
@@ -215,9 +263,10 @@ def collect(cfg, data=DATA, now=None):
             D["attention"].append(dict(cat="tasks", lvl="warn", text=f"{rid} {g(r, 'Ray')}: {L['late']} {len(over)}", act=L["tasks_act"]))
         if st == "warn" and not test:
             D["attention"].append(dict(cat="tasks", lvl="warn", text=f"{rid} {g(r, 'Responsible')}: «{tr(lang, a[0])}»", act=""))
+    acted = pressed(cfg, data)
     openall = [t for t in tasks if str(g(t, "Status")) not in DONE]
     D["kpi"] = dict(open=len(openall), done=sum(1 for t in tasks if str(g(t, "Status")) in ("Done", "Accepted")))
-    real = [t for t in openall if not str(g(t, "Task")).upper().startswith("TEST")]
+    real = [t for t in openall if not str(g(t, "Task")).upper().startswith("TEST") and ("task", str(g(t, "Task ID"))) not in acted]
     D["tasks"] = [dict(id=str(g(t, "Task ID")), ray=str(g(t, "Ray")), text=str(g(t, "Task"))[:110], st=tr(lang, g(t, "Status")),
                        due=(d_of(g(t, "Due")).strftime("%d.%m") if d_of(g(t, "Due")) else ""),
                        over=bool(d_of(g(t, "Due")) and d_of(g(t, "Due")) < today))
@@ -269,13 +318,16 @@ def collect(cfg, data=DATA, now=None):
         if dd and dd < today - datetime.timedelta(days=21):
             continue
         is_test = str(g(r, "Comment")).upper().startswith("TEST")
+        mk = mail_key(g(r, "Message-ID"))
+        if ("mail", mk) in acted:
+            continue
         MB["need"] += 1
         MB["star"] += star
         who = str(g(r, "Organisation") or g(r, "From / To"))
         lvl = "bad" if need in ("confirm", "reply") else "warn" if need else "wait"
         if need.startswith("deadline: "):
             need = {"ru": "срок", "lv": "termiņš"}.get(lang, "deadline") + need[8:]
-        MB["items"].append(dict(lvl=lvl, test=is_test, d=str(g(r, "Date")), text=f'{"⭐ " if star and need else ""}{tr(lang, need or "starred, waiting")} · {who[:40]}',
+        MB["items"].append(dict(lvl=lvl, test=is_test, k="mail:" + mk, d=str(g(r, "Date")), text=f'{"⭐ " if star and need else ""}{tr(lang, need or "starred, waiting")} · {who[:40]}',
                                 sub=f'«{str(g(r, "Subject"))[:90]}» · {dd.strftime("%d.%m") if dd else ""} {str(g(r, "Date"))[11:16]}' + (f' · {L["i_rem"]} {g(r, "Reminded")}' if g(r, "Reminded") else "")))
         if lvl == "bad" and not is_test and dd and dd <= today - datetime.timedelta(days=1):
             D["attention"].append(dict(cat="mail", lvl="warn", text=f'{L["i_att"]}: {tr(lang, need)} — {who[:30]}: «{str(g(r, "Subject"))[:50]}»', act=""))
@@ -320,8 +372,18 @@ def collect(cfg, data=DATA, now=None):
     st_of = lambda x: str(g(x, "Status"))  # noqa: E731
     D["chain"] = dict(date=lastd.strftime("%d.%m") if lastd else "", g=sum("🟢" in st_of(x) for x in cl), y=sum("🟡" in st_of(x) for x in cl),
                       r=sum("🔴" in st_of(x) for x in cl),
-                      alerts=[dict(obj=str(g(x, "Object", "Name")), st=st_of(x), text=str(g(x, "Event / news", "Event", "Note"))[:90])
-                              for x in cl if st_of(x) in ("🟡", "🔴")][:3])
+                      alerts=[dict(obj=str(g(x, "Object", "Name")), st=st_of(x), text=str(g(x, "Event / news", "Event", "Note"))[:90],
+                                   full=str(g(x, "Event / news", "Event", "Note")), url=human_url(g(x, "URL")), src=str(g(x, "Data status") or ""),
+                                   id=str(g(x, "ID")),
+                                   more=news_search(str(g(x, "Object", "Name")), [g(h, "URL") for h in sc if str(g(h, "ID")) == str(g(x, "ID"))][::-1]),
+                                   hist=[dict(d=d_of(g(h, "Date")).strftime("%d.%m"), st=st_of(h), text=str(g(h, "Event / news", "Event", "Note")), url=human_url(g(h, "URL")))
+                                         for h in sorted((h for h in sc if str(g(h, "ID")) == str(g(x, "ID")) and str(g(h, "Measure")) == str(g(x, "Measure"))
+                                                          and d_of(g(h, "Date")) and lastd - datetime.timedelta(days=14) <= d_of(g(h, "Date")) < lastd),
+                                                         key=lambda h: d_of(g(h, "Date")), reverse=True)][:6])
+                              for x in cl if st_of(x) in ("🟡", "🔴")][:5],
+                      all=[dict(obj=str(g(x, "Object", "Name")), st=st_of(x) or "⚪", val=g(x, "Value"), unit=str(g(x, "Unit") or ""),
+                                dd=g(x, "Δ day %"), d5=g(x, "Δ 5 days %"), url=human_url(g(x, "URL")))
+                           for x in cl if str(g(x, "Measure")).lower() not in ("news", "page")])
 
     # content of the day
     D["posts"] = [dict(plat=str(g(p, "Platform")), text=f"{g(p, 'Time')} · {str(g(p, 'Hook'))[:90]}")
@@ -434,6 +496,25 @@ main{max-width:1180px;margin:-40px auto 40px;padding:0 14px}
 .meet{display:block;margin-top:3px;font:12.5px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--main);text-decoration:underline;word-break:break-all}
 .meet:hover{color:var(--acc)}.mwarn{display:block;margin-top:4px;font-size:12.5px;font-weight:600;color:var(--bad)}
 @media (prefers-color-scheme:dark){.meet{color:#9cc2f0}}
+/* 0.56: a supply chain signal opens (works in the file too, no script) */
+details.zoom summary{cursor:pointer;color:var(--mut);font-size:13.5px;list-style:none}details.zoom summary::-webkit-details-marker{display:none}
+details.zoom summary:after{content:" ▸ " attr(data-more);color:var(--acc);font-weight:600;white-space:nowrap}
+details.zoom[open]>summary{text-align:right}details.zoom[open]>summary span{display:none}details.zoom[open]>summary:after{content:"▾ " attr(data-less)}
+details.zoom[open]{background:var(--bg);border-radius:10px;padding:8px 10px;margin-top:4px}
+details.zoom p{margin:4px 0;font-size:13.5px;line-height:1.45}details.zoom .src{color:var(--mut);font-size:12.5px}
+details.zoom .lnk a{margin-right:14px;color:var(--main);font-weight:600}details.zoom ul.hist{margin:2px 0 0;padding-left:16px;font-size:12.5px;color:var(--mut)}
+details.zoom ul.hist li{display:list-item;padding:2px 0;border:0}
+details.zoom.all{margin-top:8px}details.zoom.all summary:after{content:" ▸"}details.zoom.all[open]>summary{text-align:left}details.zoom.all[open]>summary:after{content:" ▾"}
+table.ct{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}table.ct td,table.ct th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+table.ct .num{text-align:right;white-space:nowrap}table.ct a{color:var(--main)}
+/* 0.56: the desk (scripts/desk.py) — buttons, pins, own order; nothing of it shows in the plain file */
+.desk-btns{display:none;gap:4px;flex:none;margin-left:6px}body.live .desk-btns{display:inline-flex}
+.desk-btns button{border:1px solid var(--line);background:var(--card);border-radius:9px;font-size:15px;line-height:1;padding:6px 8px;cursor:pointer}
+.desk-btns button:hover{background:var(--bg)}.desk-pin{opacity:.35}.desk-pin.on,.desk-pin:hover{opacity:1}
+.desk-done{font-size:12.5px;color:var(--okc);font-weight:600;margin-left:6px}.desk-done a{color:var(--mut);font-weight:500;margin-left:6px;cursor:pointer;text-decoration:underline}
+.desk-bar{display:none;font-size:12.5px;color:var(--mut);margin:0 0 10px}body.live .desk-bar{display:block}.desk-bar a{color:var(--acc);cursor:pointer;margin-left:6px}
+body.live .card>h3{cursor:grab}body.live .grid{grid-auto-flow:row dense}.card.dragging{opacity:.4}.card.over{outline:2px dashed var(--acc);outline-offset:2px}
+[data-c="pins"]{border:2px solid var(--okc)}
 @media (max-width:520px){.kpis{grid-template-columns:1fr 1fr}.rays{grid-template-columns:1fr 1fr;gap:8px}.list li{flex-wrap:wrap}.act{flex-basis:100%;padding-left:19px}}
 """
 
@@ -482,8 +563,8 @@ def render(D, colors=None):
     ring = (f'<div class="ring"><svg width="118" height="118" viewBox="0 0 118 118"><circle cx="59" cy="59" r="50" fill="none" stroke="var(--line)" stroke-width="11"/>'
             f'<circle cx="59" cy="59" r="50" fill="none" stroke="{col}" stroke-width="11" stroke-linecap="round" stroke-dasharray="{c*frac:.1f} {c:.1f}"/></svg><b>{ok}/{n}</b></div>')
 
-    def li(dot, title, sub_="", right=""):
-        return f'<li><span class="dot {dot}"></span><span class="t"><b>{title}</b>{f"<span class=sub>{sub_}</span>" if sub_ else ""}</span>{right}</li>'
+    def li(dot, title, sub_="", right="", k=""):
+        return f'<li{f" data-k={chr(34)}{esc(k)}{chr(34)}" if k else ""}><span class="dot {dot}"></span><span class="t"><b>{title}</b>{f"<span class=sub>{sub_}</span>" if sub_ else ""}</span>{right}</li>'
 
     def lst(items, empty):
         return f'<ul class="list">{"".join(items) or f"<li class=empty>{esc(empty)}</li>"}</ul>'
@@ -518,7 +599,7 @@ def render(D, colors=None):
         ki = "".join(f'<div class="kpi"><b>{v}</b><span>{esc(t)}</span></div>' for v, t in (
             (mb["need"], L["i_need"]), (mb["star"], L["i_star"]), (mb["week"], L["i_week"]), (mb["n"], L["i_all"])))
         inbox = f'<div class="kpis" style="margin-bottom:10px">{ki}</div>' + lst(
-            [li(x["lvl"], esc(x["text"]), esc(x["sub"]), f'<span class="tag idle">{L["test"]}</span>' if x["test"] else "") for x in mb["items"][:10]], L["none_inbox"])
+            [li(x["lvl"], esc(x["text"]), esc(x["sub"]), f'<span class="tag idle">{L["test"]}</span>' if x["test"] else "", x.get("k", "")) for x in mb["items"][:10]], L["none_inbox"])
     else:
         inbox = lst([], L["no_inbox"])
     pr_ = D.get("prospects") or dict(n=0)
@@ -613,10 +694,32 @@ def render(D, colors=None):
                     f'<span class="sub">{esc(sub_)}</span>{body}</span></li>')
         meets_html = lst([mline(x) for x in mt["items"][:10]], ML["none"] if mt.get("on") else ML["off"]) + \
             f'<p class="camnote">🛡 {esc(ML["rule"])}</p>'
+    def zoom(a):
+        """0.56: a supply chain signal opens — the whole text, the sources, the link, more news, 14 days of this object."""
+        go = lambda u, t: f'<a href="{esc(u)}" target="_blank" rel="noopener noreferrer">{esc(t)} ↗</a>' if u else ""  # noqa: E731
+        hist = "".join(f'<li><b>{esc(h["d"])} {esc(h["st"])}</b> {esc(h["text"])} {go(h["url"], "")}</li>' for h in a.get("hist", []))
+        full = a.get("full") or a["text"]
+        short = full if len(full) <= 110 else full[:105].rsplit(" ", 1)[0] + "…"
+        return (f'<li><span class="dot {"bad" if a["st"] == "🔴" else "warn"}"></span><span class="t"><b>{esc(a["obj"])}</b>'
+                f'<details class="zoom"><summary data-more="{esc(L["z_more"])}" data-less="{esc(L["z_less"])}"><span>{esc(short)}</span></summary>'
+                f'<p>{esc(full)}</p>' + (f'<p class="src">{L["z_src"]}: {esc(a["src"])}</p>' if a.get("src") else "")
+                + f'<p class="lnk">{go(a.get("url"), L["z_open"])}{go(a.get("more"), L["z_search"])}</p>'
+                + (f'<p class="src">{esc(L["z_before"].format(id=a.get("id", "")))}:</p><ul class="hist">{hist}</ul>' if hist else f'<p class="src">{L["z_none"]}</p>')
+                + '</details></span></li>')
+
+    def chain_all(rows):
+        if not rows:
+            return ""
+        pc = lambda v: f"{v:+.2f} %" if isinstance(v, (int, float)) else esc(v or "")  # noqa: E731
+        tr_ = "".join(f'<tr><td>{esc(r["st"])}</td><td>' + (f'<a href="{esc(r["url"])}" target="_blank" rel="noopener noreferrer">{esc(r["obj"])}</a>' if r["url"] else esc(r["obj"]))
+                      + f'</td><td class="num">{esc(r["val"])} {esc(r["unit"])}</td><td class="num">{pc(r["dd"])}</td><td class="num">{pc(r["d5"])}</td></tr>' for r in rows)
+        return (f'<details class="zoom all"><summary>{esc(L["z_all"].format(n=len(rows)))}</summary><table class="ct"><tr><th></th><th>{L["z_obj"]}</th>'
+                f'<th>{L["z_val"]}</th><th>{L["z_dd"]}</th><th>{L["z_d5"]}</th></tr>{tr_}</table><p class="src">{L["z_note"]}</p></details>')
+
     ch = D["chain"]
     chain = (f'<div class="chips" style="margin-bottom:8px"><span class="chip ok">🟢 {ch["g"]}</span><span class="chip warn">🟡 {ch["y"]}</span>'
              f'<span class="chip bad">🔴 {ch["r"]}</span><span class="sub">{esc(ch["date"])}</span></div>'
-             + lst([li("bad" if a["st"] == "🔴" else "warn", esc(a["obj"]), esc(a["text"])) for a in ch["alerts"]], L["none_chain"]))
+             + lst([zoom(a) for a in ch.get("alerts", [])], L["none_chain"]) + chain_all(ch.get("all") or []))
     nxt = lst([li("warn" if x["days"] <= 3 else "wait", link(x["url"], x["title"]),
                   L["today"] if x["days"] == 0 else L["tomorrow"] if x["days"] == 1 else L["days"].format(d=x["days"]) + " · " + x["t"]) for x in D["next"]], L["none_next"])
     return f"""<!DOCTYPE html><html lang="{D['lang']}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -624,26 +727,26 @@ def render(D, colors=None):
 <link rel="icon" href="{FAVICON}"><title>FLOKTRON · {esc(D['org'])}</title><style>{css}</style></head><body>
 <header><div class="top"><div class="logo">{MARK}</div><div><h1>FLOKTRON · {L['title']}</h1><small>{esc(D['org'])}</small></div><div class="upd">{L['upd']}<br><b>{esc(D['updated'])}</b></div></div></header>
 <main><section class="hero">{ring}<div><h2>{head}</h2><p>{sub}</p><div class="chips">{chips}</div>{audio}</div></section><div class="grid">
-<div class="card w8"><h3>⚡ {L['att']}</h3>{lst([li(a['lvl'], esc(a['text']), meet_link(a['link']) if a.get('link') else '', f'<span class=act>{esc(a["act"])}</span>' if a['act'] else '') for a in att[:8]], L['none_att'])}</div>
-<div class="card w4"><h3>📅 {L['next']}</h3>{nxt}</div>
-{f'<div class="card w12" id="meetings"><h3>🎥 {meeting_links.texts(D["lang"])["title"]}</h3>{meets_html}</div>' if meets_html else ''}
-<div class="card w12"><div class="kpis">{kp}</div></div>
-{f'<div class="card w12" id="cameras"><h3>📹 {cameras.texts(D["lang"])["title"]}</h3>{cams_html}</div>' if cams_html else ''}
-{f'<div class="card w12" id="chat"><h3>{esc(tch["L"]["title"])}</h3>{chat_html}</div>' if chat_html else ''}
-{f'<div class="card w12"><h3>⏱ {worktime.texts(D["lang"])["title"]}</h3>{work}</div>' if work else ''}
-{f'<div class="card w12" id="sites"><h3>🏗 {esc(sd["L"]["title"])}</h3>{sites_html}</div>' if sites_html else ''}
-{f'<div class="card w12" id="partners"><h3>🤝 {esc(pd["L"]["title"])}</h3>{partners_html}</div>' if partners_html else ''}
-<div class="card w12"><h3>🧭 {L['rays']}</h3><div class="rays">{rays}</div></div>
-<div class="card"><h3>✅ {L['tasks']}</h3>{lst([li('bad' if t['over'] else 'wait', esc(t['text']), esc(t['ray'] + ' · ' + t['st'] + (' · ' + L['due'] + ' ' + t['due'] if t['due'] else ''))) for t in D['tasks']], L['none_tasks'])}{f'<p class=sub>{L["hidden"].format(n=D["tasks_test"])}</p>' if D['tasks_test'] else ''}</div>
-<div class="card w12"><h3>🧾 {L['bills']}</h3>{bills}</div>
-<div class="card w12"><h3>📥 {L['inbox']}</h3>{inbox}</div>
-<div class="card w12"><h3>🔎 {L['prosp']}</h3>{prosp}</div>
-<div class="card"><h3>📊 {L['answers']}</h3><div class="bars">{bars}</div><div class="legend"><span><i style="background:var(--okc)"></i>{L['ok_l']}</span><span><i style="background:#d69e2e"></i>{L['bad_l']}</span></div></div>
-<div class="card"><h3>🎙 {L['voice']}</h3>{lst([li('wait' if v['new'] else 'idle', esc(v['who'] + ' · ' + v['d']), esc(v['text'])) for v in D['voice']], L['none_voice'])}</div>
-<div class="card"><h3>📣 {L['posts']}</h3>{lst([li('wait', esc(p['plat']), esc(p['text'])) for p in D['posts']], L['none_posts'])}</div>
-<div class="card"><h3>📡 {L['radar']}</h3>{lst([li('wait', link(s['url'], s['title']), esc(s['src'])) for s in D['signals']], L['none_sig'])}</div>
-<div class="card"><h3>🚚 {L['chain']}</h3>{chain}</div>
-<div class="card w12"><h3>🩺 {L['sys']}</h3>{lst([li(p['st'], esc(p['name']), esc(p['note']), f'<span class=act>{esc(p["fix"])}</span>' if p['fix'] else '') for p in D['pulse']], '—')}</div>
+<div data-c="att" class="card w8"><h3>⚡ {L['att']}</h3>{lst([li(a['lvl'], esc(a['text']), meet_link(a['link']) if a.get('link') else '', f'<span class=act>{esc(a["act"])}</span>' if a['act'] else '') for a in att[:8]], L['none_att'])}</div>
+<div data-c="next" class="card w4"><h3>📅 {L['next']}</h3>{nxt}</div>
+{f'<div data-c="meetings" class="card w12" id="meetings"><h3>🎥 {meeting_links.texts(D["lang"])["title"]}</h3>{meets_html}</div>' if meets_html else ''}
+<div data-c="kpis" class="card w12"><div class="kpis">{kp}</div></div>
+{f'<div data-c="cameras" class="card w12" id="cameras"><h3>📹 {cameras.texts(D["lang"])["title"]}</h3>{cams_html}</div>' if cams_html else ''}
+{f'<div data-c="chat" class="card w12" id="chat"><h3>{esc(tch["L"]["title"])}</h3>{chat_html}</div>' if chat_html else ''}
+{f'<div data-c="work" class="card w12"><h3>⏱ {worktime.texts(D["lang"])["title"]}</h3>{work}</div>' if work else ''}
+{f'<div data-c="sites" class="card w12" id="sites"><h3>🏗 {esc(sd["L"]["title"])}</h3>{sites_html}</div>' if sites_html else ''}
+{f'<div data-c="partners" class="card w12" id="partners"><h3>🤝 {esc(pd["L"]["title"])}</h3>{partners_html}</div>' if partners_html else ''}
+<div data-c="rays" class="card w12"><h3>🧭 {L['rays']}</h3><div class="rays">{rays}</div></div>
+<div data-c="tasks" class="card"><h3>✅ {L['tasks']}</h3>{lst([li('bad' if t['over'] else 'wait', esc(t['text']), esc(t['ray'] + ' · ' + t['st'] + (' · ' + L['due'] + ' ' + t['due'] if t['due'] else '')), '', 'task:' + t['id']) for t in D['tasks']], L['none_tasks'])}{f'<p class=sub>{L["hidden"].format(n=D["tasks_test"])}</p>' if D['tasks_test'] else ''}</div>
+<div data-c="bills" class="card w12"><h3>🧾 {L['bills']}</h3>{bills}</div>
+<div data-c="inbox" class="card w12"><h3>📥 {L['inbox']}</h3>{inbox}</div>
+<div data-c="prosp" class="card w12"><h3>🔎 {L['prosp']}</h3>{prosp}</div>
+<div data-c="answers" class="card"><h3>📊 {L['answers']}</h3><div class="bars">{bars}</div><div class="legend"><span><i style="background:var(--okc)"></i>{L['ok_l']}</span><span><i style="background:#d69e2e"></i>{L['bad_l']}</span></div></div>
+<div data-c="voice" class="card"><h3>🎙 {L['voice']}</h3>{lst([li('wait' if v['new'] else 'idle', esc(v['who'] + ' · ' + v['d']), esc(v['text'])) for v in D['voice']], L['none_voice'])}</div>
+<div data-c="posts" class="card"><h3>📣 {L['posts']}</h3>{lst([li('wait', esc(p['plat']), esc(p['text'])) for p in D['posts']], L['none_posts'])}</div>
+<div data-c="radar" class="card"><h3>📡 {L['radar']}</h3>{lst([li('wait', link(s['url'], s['title']), esc(s['src'])) for s in D['signals']], L['none_sig'])}</div>
+<div data-c="chain" class="card"><h3>🚚 {L['chain']}</h3>{chain}</div>
+<div data-c="sys" class="card w12"><h3>🩺 {L['sys']}</h3>{lst([li(p['st'], esc(p['name']), esc(p['note']), f'<span class=act>{esc(p["fix"])}</span>' if p['fix'] else '') for p in D['pulse']], '—')}</div>
 </div><footer>FLOKTRON · {L['foot']}</footer></main></body></html>"""
 
 

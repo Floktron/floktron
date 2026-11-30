@@ -4,6 +4,24 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.56.0 — 30.11.2026 · the desk: act on the dashboard
+The dashboard file stays what it was — read-only, no script, sends nothing. New: `scripts/desk.py`, a tiny server only
+on the office computer (http://127.0.0.1:8765), shows the same page you can act on. Moved here from the operating company
+after four days of daily use. [docs/DASHBOARD.md](docs/DASHBOARD.md#the-desk--act-on-the-dashboard)
+- **✅ done / ⛔ not needed** on open tasks and on mail that waits for you. The item leaves at once, «undo» stays next to
+  it. The press is the same line in `data/task_actions.jsonl` as a Telegram button (by «desk»); `tasks_tidy.py` closes
+  the task on the next run (Done / Cancelled), `mail_watch.py` closes the letter. Rebuilding the page hides pressed items.
+- **Your own order of the blocks** — drag a block by its title — and **📌 pinned items** in a block on top, «↺ as it
+  was» puts it back. Kept in `data/desk_layout.json`. A block let go outside the window never stays stuck.
+- **A supply chain signal opens** (also in the plain file, no script): the whole text, the sources, «open the news»,
+  «more news on this, 7 days», the same object over the 14 days before, and «All measures» with the change for a day
+  and 5 days. Google News RSS and the Yahoo chart API turn into pages a person can open.
+- **The FLOKTRON mark** for the tab and for «Add to Dock» (Safari) / «Install app» (Chrome, Edge) — the desk in the Dock
+  with its own icon. The desktop icon opens the desk when it runs, else the file as before.
+- **Protection**: 127.0.0.1 only; Host 127.0.0.1 / localhost only (no DNS rebinding); a press needs the token that is
+  inside the page (`data/.desk_token`, owner-only); a foreign Origin is refused; only kinds task and mail; our own script
+  only (`script-src 'self'`). `python3 scripts/desk.py --install` starts it with the computer (macOS / Windows / Linux).
+
 ## 0.55.2 — 30.11.2026 · a company of 50 people
 A load test of a fictional company — 50 workers in three crews plus five managers — found where the person page and
 the team chat gave way, and one hole: a worker could «press» the manager's decision. All fixed; the test ships with

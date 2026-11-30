@@ -50,7 +50,7 @@ def test_linux_entry(tmp_path):
 
 def test_open_builds_and_opens(tmp_path):
     seen = []
-    assert di.open_dashboard(data=tmp_path, opener=seen.append) == 0
+    assert di.open_dashboard(data=tmp_path, opener=seen.append, probe=lambda: False) == 0
     assert seen and seen[0].startswith("file://") and seen[0].endswith("dashboard.html")
     page = (tmp_path / "dashboard.html").read_text(encoding="utf-8")
     assert 'rel="icon"' in page and "#8B5CF6" in page

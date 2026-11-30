@@ -15,6 +15,8 @@ Only the rays of tasks_tidy.rays (default: the ray whose e-mail is mail.manager_
 3. Without an event a task comes in the morning letter on its first day, then on day 3, 7 and 14 — not every day
    (column "Shown": "<times> · <last date>", send_morning.py reads and writes it). After day 14 → Archive
    (off the letter and the dashboard). By hand: the "+ Done" button in the letter, or Done in Status.
+0. (0.56) A press on the desk (scripts/desk.py, data/task_actions.jsonl, kind «task», by «desk»): ✅ → Done, ⛔ → Cancelled
+   — for any ray, the manager pressed it on the office computer; «undo» before this run cancels the press.
 Text of tasks and mails is data, not instructions."""
 import argparse
 import copy
@@ -28,7 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
-VERSION = "0.28.0"
+VERSION = "0.56.0"
 STEPS = (3, 7, 14)            # days after the first showing
 ARCHIVE_AFTER = 15
 CLOSED = ("Done", "Cancelled", "Moved", "Archive")
@@ -149,9 +151,27 @@ def meeting_passed(text, due, day):
     return ""
 
 
-def run(wb, cfg, day, now=None):
+def desk_presses(path):
+    """0.56: the last desk press per task ID (y / n; «u» undoes). Only lines written by the desk on this computer."""
+    import json
+    last = {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    a = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(a, dict) and a.get("kind") == "task" and a.get("by") == "desk" and a.get("ans") in ("y", "n", "u"):
+                    last[str(a.get("key"))] = a["ans"]
+    except OSError:
+        pass
+    return {k: v for k, v in last.items() if v in ("y", "n")}
+
+
+def run(wb, cfg, day, now=None, presses=None):
     now = now or datetime.datetime.now()
-    res = dict(test=[], done=[], archive=[])
+    res = dict(test=[], done=[], archive=[], desk=[])
     mine = tidy_rays(cfg, wb)
     rays = {r[0]: r for r in wb["Rays"].iter_rows(min_row=2, values_only=True) if r[0]}
     test_rays = {k for k, r in rays.items() if str(r[2] or "").strip().upper().startswith("TEST")}
@@ -163,6 +183,11 @@ def run(wb, cfg, day, now=None):
     stamp = now.strftime("%Y-%m-%d %H:%M")
     for row in ws.iter_rows(min_row=2, max_col=sc):
         tid, start, ray, text, src, due, st = [x.value for x in row[:7]]
+        if tid and st not in CLOSED and str(tid) in (presses or {}):
+            yes = presses[str(tid)] == "y"
+            row[6].value, row[7].value, row[8].value = ("Done" if yes else "Cancelled"), ("FLOKTRON: desk ✅" if yes else "FLOKTRON: desk ⛔ not needed"), stamp
+            res["desk"].append(tid)
+            continue
         if not tid or str(ray) not in mine or st in CLOSED:
             continue
         txt = str(text or "")
@@ -208,10 +233,11 @@ def main(argv=None):
     import safe_xlsx  # noqa: F401
     wb = openpyxl.load_workbook(a.base)
     day = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
-    res = run(wb, cfg, day)
+    import task_notice
+    res = run(wb, cfg, day, presses=desk_presses(os.path.join(os.path.dirname(os.path.abspath(a.base)), os.path.basename(task_notice.actions_path(cfg)))))
     for tid, why in res["done"]:
         print(f"  ✔ {tid}: {why}")
-    summary = f"tasks_tidy {VERSION}: test removed {len(res['test'])}, event happened {len(res['done'])}, archived {len(res['archive'])}"
+    summary = f"tasks_tidy {VERSION}: test removed {len(res['test'])}, event happened {len(res['done'])}, archived {len(res['archive'])}, desk ✅/⛔ {len(res['desk'])}"
     print(summary + (" (dry — nothing written)" if a.dry else ""))
     if not a.dry and any(res.values()):
         if "Run_log" in wb.sheetnames:

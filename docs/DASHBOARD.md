@@ -15,6 +15,27 @@ rebuilt from the latest data and opens in your default browser. Nothing is downl
 rights. `--remove` takes the icon away; moved the FLOKTRON folder — run the script again. On a Mac, the first time only:
 if the Mac asks, right-click the icon → Open → Open. The page itself also shows the FLOKTRON mark in the browser tab.
 
+## The desk — act on the dashboard
+`python3 scripts/desk.py --open` (0.56) — the same page at **http://127.0.0.1:8765**, only on this computer, with:
+- **✅ done / ⛔ not needed** on open tasks and on mail that waits for you. The item leaves at once; «undo» next to it.
+  A press is one line in `data/task_actions.jsonl` (like a Telegram button, by «desk»): `tasks_tidy.py` sets the task
+  Done / Cancelled on the next run, `mail_watch.py` closes the letter; the page itself hides pressed items at once.
+- **Own order** — drag a block by its title; **📌** — pin any item into the block on top. Kept in `data/desk_layout.json`;
+  «↺ as it was» resets.
+- **In the Dock / taskbar with the FLOKTRON mark**: Safari → File → Add to Dock; Chrome / Edge → Install app.
+  The desktop icon (above) opens the desk when it runs.
+- **Start with the computer**: `python3 scripts/desk.py --install` (macOS LaunchAgent, Windows Startup, Linux autostart);
+  `--remove` stops it.
+
+What it does not do: it is not reachable from the network or the phone (for the phone — the person page,
+[CHANNELS](CHANNELS.md)); it does not write the base itself; no other presses than task and mail.
+Protection: Host and Origin checked, a press needs the token inside the page (`data/.desk_token`, owner-only), a strict
+Content-Security-Policy that lets only the desk's own script talk only to the desk. The plain file keeps its policy:
+no script at all.
+
+A supply chain signal opens in both: the whole text, the sources, the link to the news, «more news on this, 7 days»,
+the same object over the 14 days before; «All measures» shows every price with the change for a day and 5 days.
+
 ## What you see
 | Block | From |
 |---|---|

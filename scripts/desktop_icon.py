@@ -36,7 +36,7 @@ def desktop_dir(home=None, system=None):
     return home / "Desktop"
 
 
-def open_dashboard(data=None, opener=webbrowser.open):
+def open_dashboard(data=None, opener=webbrowser.open, probe=None):
     """Rebuild the dashboard (so the page is fresh) and open it in the default browser."""
     sys.path.insert(0, str(HERE))
     import dashboard
@@ -49,6 +49,13 @@ def open_dashboard(data=None, opener=webbrowser.open):
     if not page.exists():
         print(f"no dashboard yet: {page}")
         return 1
+    try:                                      # 0.56: the desk is running → open the page you can act on
+        import desk
+        if (probe or desk.alive)():
+            opener(f"http://127.0.0.1:{desk.PORT}/")
+            return 0
+    except Exception:
+        pass
     opener(page.resolve().as_uri())
     return 0
 
