@@ -4,10 +4,11 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.64.3 — 30.11.2026 · «🔄 Restart the bot» on the desk, next to the blocks
+## 0.64.3 — 30.11.2026 · «🔄 Restart the bot» on the desk, in the header where the eye finds it
 - **The manager looked for a restart button on the dashboard and did not find one** — until now the bot restarted only
   with `/restart` in Telegram (0.57). The desk (`scripts/desk.py`, http://127.0.0.1:8765, this computer only) now has
-  **🔄 Restart the bot** in the line above the blocks, shown only when the bot runs here (`data/bot.pid`). One
+  **🔄 Restart the bot** — a white button in the header next to «updated» (blue text on the dark header was hard to
+  find), shown only when the bot runs here (`data/bot.pid`). One
   confirmation; the desk writes one request file `data/bot_restart.request` (token required, like every press);
   the bot (`scripts/bot/telegram_bot.py` `restart_from_desk()`) takes it between two batches, removes it — one press is
   one restart — and restarts exactly like `/restart`: only with `telegram.restart_ok: true`, voice notes in the queue

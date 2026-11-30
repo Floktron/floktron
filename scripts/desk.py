@@ -17,7 +17,7 @@ server ONLY on this computer — http://127.0.0.1:8765 (not the network, not the
     section brings it back) or moves it to another section. Nothing is switched off;
   • 0.62: the «Notes» block (scripts/notes.py) — paste text, draft letters, #tags, search, archive; the texts are in
     data/notes/, never in the dashboard file, and come only with the token (GET/POST /notes);
-  • 0.64.3: «🔄 Restart the bot» in the line above the blocks, when the bot runs on this computer (data/bot.pid);
+  • 0.64.3: «🔄 Restart the bot» — a white button in the header next to «updated», when the bot runs on this computer (data/bot.pid);
   • the FLOKTRON mark for the browser tab and for «Add to Dock» / «Install app» in the browser.
 Protection: listens on 127.0.0.1 only; takes only Host 127.0.0.1 / localhost; a press needs the token that is inside
 the page (another web site in your browser cannot read it, data/.desk_token, owner-only); only two kinds of presses
@@ -104,8 +104,13 @@ cards().forEach(function(c){if(c===pc)return;var hh=c.querySelector('h3')||c;hh.
  c.addEventListener('dragend',reset)});
 ['mouseup','blur'].forEach(function(ev){window.addEventListener(ev,function(){if(drag)reset();else cards().forEach(function(c){c.removeAttribute('draggable')})})});
 var bar=el('p','desk-bar',X.bar||'');var rs=el('a',null,X.reset);rs.onclick=function(){L={order:[],pins:[]};post('/layout',L).then(function(){location.reload()})};bar.appendChild(rs);
-if(b.getAttribute('data-bot')==='1'){var rb=el('a',null,X.bot||'🔄');rb.onclick=function(){if(!confirm(X.bot_q||''))return;   /* 0.64.3: restart the bot */
- post('/bot',{do:'restart'}).then(function(){rb.textContent=X.bot_ok||'🔄';rb.onclick=null}).catch(function(){alert(X.err)})};bar.appendChild(rb)}
+/* 0.64.3: «Restart the bot» — a white button in the header next to «updated»: seen at once, not blue on dark blue */
+var top=document.querySelector('header .top'),upd=document.querySelector('header .upd');
+if(b.getAttribute('data-bot')==='1'&&top){var rb=el('button','desk-bot',X.bot||'🔄');rb.type='button';
+ rb.style.cssText='margin-left:auto;margin-right:14px;align-self:center;background:#fff;color:#1A365D;border:0;border-radius:8px;padding:9px 16px;font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)';
+ if(upd)upd.style.marginLeft='0';
+ rb.onclick=function(){if(!confirm(X.bot_q||''))return;post('/bot',{do:'restart'}).then(function(){rb.textContent=X.bot_ok||'🔄';rb.disabled=true;rb.style.opacity='.8'}).catch(function(){alert(X.err)})};
+ top.insertBefore(rb,upd||null)}
 grid.parentNode.insertBefore(bar,grid);drawPins();
 /* 0.63: the update line — ✕ on «new version», «remind tomorrow» on a security update (it stays until the update) */
 document.querySelectorAll('[data-upd]').forEach(function(u){var v=u.getAttribute('data-upd'),sec=u.getAttribute('data-upd-sec')==='1';
