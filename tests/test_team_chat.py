@@ -189,7 +189,7 @@ def test_make_task_and_status(cfg):
     assert k and not err and TC.make_task(cfg, "lead1", mid, "w1", "")[0] is None
     it = next(i for i in C.feed(cfg, "w1") if i.get("buttons"))
     assert "Task from Jānis" in it["text"] and "floor 2 TEST" in it["text"] and C.parse(it["buttons"][0][1])[:2] == ("chat", k)
-    assert "⏳ in progress" in TC.messages(cfg, "lead1", tid)[0]["task"]
+    assert "⏳ not opened" in TC.messages(cfg, "lead1", tid)[0]["task"]          # 0.57: was «⏳ in progress»
     C.record(cfg, "chat", k, "y", "web", "w1")
     assert "✅ done" in TC.messages(cfg, "lead1", tid)[0]["task"]
     assert TC.task_conv(cfg, k) == tid
@@ -402,7 +402,7 @@ def test_statement_tables(cfg):
     names = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
     cols = {r[1] for r in con.execute("PRAGMA table_info(dellog)")}
     con.close()
-    assert names == {"conv", "msg", "seen", "dellog", "att", "task", "dkey", "react", "urgent", "prefs", "question", "push"}
+    assert names == {"conv", "msg", "seen", "dellog", "att", "task", "dkey", "react", "urgent", "prefs", "question", "push", "opened"}
     assert cols == {"ts", "by", "conv", "n", "why"}                     # the deletion journal has no column for text
     assert sorted(os.listdir(TC.home(cfg))) in (["chat.db"], ["chat.db", "files"])
 
@@ -425,7 +425,7 @@ def test_statement_doc_matches_code(cfg):
     s = TC.scfg({"channels": {"enabled": True, "chat": {"enabled": True}}})
     assert (s["keep_days"], s["file_days"], s["dm_days"], s["log_days"]) == (30, 90, 7, 365)
     for word in ("30 days", "90 days", "7 days", "365 days", "`conv`", "`msg`", "`seen`", "`dellog`", "`att`", "`task`", "`dkey`", "`react`", "`urgent`", "`prefs`", "`question`", "`push`", "New message",
-                 "Your answer is awaited", "New in the team chat", "twelve tables"):
+                 "Your answer is awaited", "New in the team chat", "thirteen tables", "`opened`"):
         assert word in doc, word
     low = doc.lower()
     for name in ("telegram", "whatsapp", "signal", "proton", "slack", "viber"):       # no comparisons with other services

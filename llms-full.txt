@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.56.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.57.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -139,7 +139,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON (working name)
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.56.0 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.57.0 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -990,6 +990,7 @@ With `worktime.enabled` the team gets three buttons under the message field: ▶
 | Bot added to strange groups | spam, data collection | works only in private chats; `/setjoingroups` → Disable |
 | Someone pretends to be the manager | wants to see leads | manager commands work only from `manager_chat_ids` |
 | A manager wants to know the FLOKTRON version | `/version` | only from `manager_chat_ids`; a newer version is also told to them once by itself (docs/UPDATES.md) |
+| A manager wants to restart the bot (new settings in config.yaml) | `/restart` | only from `manager_chat_ids`, and only with `telegram.restart_ok: true` — set it only when the bot runs as a background service that starts it again (launchd KeepAlive, systemd `Restart=always`, a Windows task «restart on failure»); otherwise the bot would just stop. Voice notes in the queue are finished first; back in about 30 s |
 | Someone wants the company's backup | `/backup` | only from `manager_chat_ids`; the archive is made on the computer and never sent through Telegram (docs/MOVE.md) |
 | Harmful text in answers | a formula or link trap in Excel | every saved text is plain text; length limit; flood guard; old buttons ignored |
 | Third-party bot builders | your leads on someone else's server | your own code, your own computer |
@@ -2184,6 +2185,7 @@ Nothing goes to the cloud unless you set `stt_engine` / `tts_engine` to `elevenl
   voice:
     enabled: true
     users: {}                 # chat id of a team member: "L5 Logistics" — they write /id to the bot, you add the line
+    accept_team: false        # true: everyone in the team may send voice reports, also people who joined with an invite
     accept_unknown: false     # strangers get "please write as text"
     max_seconds: 300
     stt_engine: auto          # auto = local; or elevenlabs
@@ -2197,6 +2199,13 @@ Nothing goes to the cloud unless you set `stt_engine` / `tts_engine` to `elevenl
 ```
 4. Restart the bot. Send it a voice message — it answers with the text. Write `/pulse` to hear today's summary.
 
+
+### A new person without a restart (0.57)
+`users` is read when the bot starts, so each new line needs a restart. With `accept_team: true` the bot also takes
+voice reports from everyone in the team — `manager_chat_ids`, `team_chat_ids` and people who joined with an invite link
+(docs/WORKTIME.md). Someone opens the invite, presses Start, and the next voice note is taken — no restart; the report
+is signed with the name from the invite. Strangers still get nothing. A label of your own (`"L5 Logistics"`) still
+comes from `users`.
 ## How the morning summary text should be written (for your AI run)
 For the ear, not the eye: 180–260 words (≈ 1.5–2 minutes), short sentences, no links, emoji, tables or codes
 ("L5" → "ray five, logistics"). Order: greeting with the date → is everything working → today → yesterday →
@@ -2792,6 +2801,25 @@ opened from its icon on the home screen. What is worth knowing:
   them instead of the ntfy push of their channel, not both.
 - Up to 5 devices per person. `device_push: false` turns it off for the whole company.
 
+## Opened and seen (0.57)
+- **A task from the chat** shows its way to whoever gave it: «⏳ not opened» → «👁 opened 10:20» → «✅ done» / «⛔ not
+  needed». «Opened» is the first time the person's page showed them the task among the open ones. Kept: the task key,
+  the person and that time — no text — for 90 days (table `opened`).
+- **Work conversations** (whole team, a crew, about a task): under a message «👁 seen: Anna, Jānis» or «👁 seen by all»,
+  from the same «read up to» mark that counts new messages. **Private conversations show nothing** — the two decide
+  themselves when to look and when to answer.
+- A task not opened within `channels.chat.opened_wait_min` (120) minutes of working time (the hours of «Needs an
+  answer») is one line on the office dashboard: how many and whose first names. «Not opened» is a hint for the manager,
+  not a breach.
+
+## Call in Telegram — by the person's own choice (0.57)
+When the page hangs or is closed, the bot can call: one line «💬 New in the team chat — open FLOKTRON on your phone»
+(also «❓ your answer is awaited», «🔴 urgent», «📌 a new task»). **No message text, no names, no amounts, no links.**
+- Off for everyone. The person switches it on in «🔔 Notifications» → «Call in Telegram».
+- Only when the bot knows the person: `channels.people.<id>.tg_chat`, or the chat of someone who joined with an invite
+  (`worktime_who`). Without it the card says to open the invite and press Start.
+- Ordinary messages at most once in 90 s; quiet and quiet hours apply (urgent comes through, like the device signal).
+
 ## From outside — only with sign-in protection
 
 From the internet the chat opens only for a person who has turned on sign-in protection on their page (Face ID, a
@@ -2893,7 +2921,8 @@ this page is written so it can be handed to them as it is.
 | Private messages and files (voice messages too) | the same place, sealed only | 7 days by default; the two people choose 1 / 7 / 30 (`dm_days`) | only the two people, on their own devices | `post_e2e()`, `_env_check()`, `set_ttl()` |
 | Strict mode of a private conversation | one flag on the conversation (on / off) and a service line saying who switched it | lives with the conversation | the two people | `set_strict()`; the blur and the signature are drawn on the device — `STRICT_JS` sends nothing |
 | The list of conversations: kind, title, the two people of a private one | the same base | while the conversation exists | the program | table `conv` |
-| «Read up to message No.» | the same base | while the conversation exists | the program (the «new» counter) | table `seen` |
+| «Read up to message No.» | the same base | while the conversation exists | the program (the «new» counter); since 0.57 in WORK conversations the members see «👁 seen: …» from the same mark — in private ones nobody | table `seen`, `seen_state()` |
+| «Opened the task» (0.57): the task key, who, when their page first showed it. No text | the same base | 90 days | whoever gave the task (in its status) and the office dashboard (number and first names — «not opened 2 h») | table `opened`, `mark_opened()`, `not_opened()` |
 | Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()` |
 | «This message became a task»: who gave it, to whom, the due day | the same base | together with the message | the people of the conversation | table `task`, `make_task()` |
 | Reactions to messages: who, to which message, one of six emoji, time. In a private conversation — only a sealed envelope: the computer does not know which emoji | the same base | together with the message | the people of the conversation; in a private one — only the two | table `react`, `react()`, `reactions()` |
@@ -2967,7 +2996,7 @@ page does: where HTTPS ends at the tunnel operator, the operator can technically
 python3 -m pytest tests/test_team_chat.py -q      # every check of this page, a fictional company (TEST · FICTIONAL)
 python3 scripts/team_chat.py                      # where the base is, who has which role
 python3 scripts/team_chat.py purge                # delete everything older than its limit right now
-sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # twelve tables: conv msg seen dellog att task dkey react urgent prefs question push
+sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # thirteen tables: conv msg seen dellog att task dkey react urgent prefs question push opened
 ```
 
 ## 6. Why these numbers

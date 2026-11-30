@@ -37,7 +37,8 @@ this page is written so it can be handed to them as it is.
 | Private messages and files (voice messages too) | the same place, sealed only | 7 days by default; the two people choose 1 / 7 / 30 (`dm_days`) | only the two people, on their own devices | `post_e2e()`, `_env_check()`, `set_ttl()` |
 | Strict mode of a private conversation | one flag on the conversation (on / off) and a service line saying who switched it | lives with the conversation | the two people | `set_strict()`; the blur and the signature are drawn on the device — `STRICT_JS` sends nothing |
 | The list of conversations: kind, title, the two people of a private one | the same base | while the conversation exists | the program | table `conv` |
-| «Read up to message No.» | the same base | while the conversation exists | the program (the «new» counter) | table `seen` |
+| «Read up to message No.» | the same base | while the conversation exists | the program (the «new» counter); since 0.57 in WORK conversations the members see «👁 seen: …» from the same mark — in private ones nobody | table `seen`, `seen_state()` |
+| «Opened the task» (0.57): the task key, who, when their page first showed it. No text | the same base | 90 days | whoever gave the task (in its status) and the office dashboard (number and first names — «not opened 2 h») | table `opened`, `mark_opened()`, `not_opened()` |
 | Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()` |
 | «This message became a task»: who gave it, to whom, the due day | the same base | together with the message | the people of the conversation | table `task`, `make_task()` |
 | Reactions to messages: who, to which message, one of six emoji, time. In a private conversation — only a sealed envelope: the computer does not know which emoji | the same base | together with the message | the people of the conversation; in a private one — only the two | table `react`, `react()`, `reactions()` |
@@ -111,7 +112,7 @@ page does: where HTTPS ends at the tunnel operator, the operator can technically
 python3 -m pytest tests/test_team_chat.py -q      # every check of this page, a fictional company (TEST · FICTIONAL)
 python3 scripts/team_chat.py                      # where the base is, who has which role
 python3 scripts/team_chat.py purge                # delete everything older than its limit right now
-sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # twelve tables: conv msg seen dellog att task dkey react urgent prefs question push
+sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # thirteen tables: conv msg seen dellog att task dkey react urgent prefs question push opened
 ```
 
 ## 6. Why these numbers

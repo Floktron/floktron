@@ -420,6 +420,9 @@ def collect(cfg, data=DATA, now=None):
         c = D["chat"]
         D["attention"].append(dict(cat="chat", lvl="bad" if c["urgent"] else "wait", act="", text=c["L"]["title"]
                                    + (f' · 🔴 {c["L"]["urgent"]}: {c["urgent"]}' if c["urgent"] else "") + (f' · ❓ {c["L"]["ask"]}: {c["questions"]}' if c["questions"] else "")))
+    if D["chat"] and D["chat"].get("late"):        # 0.57: a task from the chat not opened for 2 h of working time — numbers and first names
+        c = D["chat"]
+        D["attention"].append(dict(cat="chat", lvl="wait", act="", text=f'{c["L"]["title"]} · {c["L"]["late"]}: {c["late"]} ({", ".join(c["late_who"])})'))
     # 0.49 — the sites (scripts/sites.py): names of sites, stages and counters only
     D["sites"] = None
     try:

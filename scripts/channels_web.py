@@ -461,6 +461,11 @@ def page(cfg, u, protect=""):
     items = C.feed(cfg, u["id"])
     since3 = (datetime.datetime.now() - datetime.timedelta(days=3)).strftime("%Y-%m-%d")
     open_ = [i for i in items if i.get("buttons") and not i.get("closed")]
+    try:      # 0.57: the first time an open task is shown = «opened» for whoever gave it in the team chat
+        if u["id"] in TC.people(cfg):
+            TC.mark_opened(cfg, u["id"], open_)
+    except Exception:  # noqa: BLE001 — never breaks the page
+        pass
     info = [i for i in items if not i.get("buttons") and str(i.get("ts", "")) >= since3]
     done = [i for i in items if i.get("closed")][:15]
     names = C.T(C.lang_of(cfg))["names"]
