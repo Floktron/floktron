@@ -1,0 +1,505 @@
+# -*- coding: utf-8 -*-
+"""FLOKTRON · team.py — «👥 Team» on the desk: add a person, change their details, invite them, take them out
+(docs/TEAM.md). 0.65.
+
+On the desk (scripts/desk.py, only this computer) a «👥 Team» button opens the list of people and «➕ Add a person»:
+name, role, team, who they report to, phone, e-mail, Telegram @username, a note, work time yes/no. «Save» →
+  • the person is kept in data/team.json (owner-only) and counts as one more channels.people entry (own page /m,
+    the team chat, work time if switched on) — config.yaml is never rewritten;
+  • a one-time invite to the Telegram bot (worktime.py invite: one person, N days) when telegram.bot_username is set;
+  • a ready message in LV / RU / EN with both links — the manager copies it and sends it personally. Nothing is
+    sent by FLOKTRON itself.
+Two things only the person can do, by design: open the invite and press Start (a Telegram bot cannot write first —
+not by phone number, not by @username) and turn on the sign-in protection on their own phone at the first visit.
+After Start, the bot and the page are linked by themselves (worktime_who) the next time the list is opened.
+People written in config.yaml channels.people are shown too; their details are changed in config.yaml, and on the
+desk they get «message» and «new link» only.
+
+Contacts (phone, e-mail, @username) stay in data/team.json on this computer: not in the log, not on other people's
+pages. The log line says only the person's id. Every change keeps the previous file as data/team.json.bak.
+
+    python3 scripts/team.py list      # who is in the team and how far they are connected
+"""
+import datetime
+import json
+import os
+import re
+import sys
+import threading
+import unicodedata
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import durable  # noqa: E402
+
+LOCK = threading.Lock()
+ROLES = ("worker", "lead", "head", "accountant")
+PID_RX = re.compile(r"^[a-z][a-z0-9_]{1,23}$")
+PHONE_RX = re.compile(r"^\+?\d{7,15}$")
+MAIL_RX = re.compile(r"^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,24}$")
+TG_RX = re.compile(r"^[A-Za-z][A-Za-z0-9_]{4,31}$")
+CYR = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+               "a b v g d e e zh z i y k l m n o p r s t u f h ts ch sh sch _ y _ e yu ya".split()))
+_CACHE = {}
+
+
+# ---------------------------------------------------------------- the file
+def path(cfg):
+    import task_notice
+    return os.path.join(task_notice.data_dir(cfg), "team.json")
+
+
+def load(cfg):
+    """{id: person} added on the desk. Cached by file time — channels.ccfg() reads it often."""
+    p = path(cfg)
+    try:
+        m = os.path.getmtime(p)
+    except OSError:
+        return {}
+    hit = _CACHE.get(p)
+    if hit and hit[0] == m:
+        return {k: dict(v) for k, v in hit[1].items()}
+    try:
+        with open(p, encoding="utf-8") as f:
+            d = json.load(f)
+        d = {str(k): v for k, v in (d.get("people") or {}).items() if PID_RX.match(str(k)) and isinstance(v, dict)}
+    except (OSError, ValueError, AttributeError):
+        d = {}
+    _CACHE[p] = (m, d)
+    return {k: dict(v) for k, v in d.items()}
+
+
+def save(cfg, people_):
+    p = path(cfg)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    if os.path.exists(p):
+        with open(p, "rb") as f:
+            old = f.read()
+        fd = os.open(p + ".bak", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(old)
+    tmp = p + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"v": 1, "people": people_}, f, ensure_ascii=False, indent=1)
+    durable.replace(tmp, p)
+    try:
+        os.chmod(p, 0o600)
+    except OSError:
+        pass
+    _CACHE.pop(p, None)
+
+
+def as_channel_people(cfg):
+    """team.json → the shape of config.yaml channels.people (used by channels.ccfg)."""
+    out = {}
+    for pid, u in load(cfg).items():
+        out[pid] = {"name": u.get("name") or pid, "channel": "web", "backup": [], "email": u.get("email") or "",
+                    "time": bool(u.get("time")), "chat": True, "role": u.get("role") if u.get("role") in ROLES[:3] else "worker",
+                    "team": u.get("team") or "", "reports_to": u.get("reports_to") or "", "accountant": u.get("role") == "accountant"}
+        if u.get("worktime_who"):
+            out[pid]["worktime_who"] = str(u["worktime_who"])
+            out[pid]["tg_chat"] = str(u["worktime_who"])
+    return out
+
+
+def log(cfg, msg):
+    import task_notice
+    try:
+        with open(os.path.join(task_notice.data_dir(cfg), "team.log"), "a", encoding="utf-8") as f:
+            f.write(datetime.datetime.now().strftime("%Y-%m-%d %H:%M") + " " + msg + "\n")
+    except OSError:
+        pass
+
+
+# ---------------------------------------------------------------- helpers
+def _txt(v, n):
+    v = "".join(ch for ch in str(v or "") if ch.isprintable()).strip()
+    return re.sub(r"\s+", " ", v)[:n]
+
+
+def make_id(name, taken):
+    first = name.split()[0].lower() if name.split() else ""
+    s = unicodedata.normalize("NFKD", first)
+    s = "".join(CYR.get(ch, ch) for ch in s if not unicodedata.combining(ch))
+    s = re.sub(r"[^a-z0-9]", "", s)[:16] or "person"
+    if not s[0].isalpha():
+        s = "p" + s
+    pid, n = s, 2
+    while pid in taken:
+        pid, n = f"{s}{n}", n + 1
+    return pid
+
+
+def wt_log(cfg):
+    import task_notice
+    import worktime
+    return worktime.events_path(cfg, task_notice.data_dir(cfg))
+
+
+def bot_name(cfg):
+    b = str((cfg.get("telegram") or {}).get("bot_username") or "").lstrip("@")
+    return b if re.match(r"^[A-Za-z0-9_]{3,40}$", b) else ""
+
+
+def chat_of(cfg, u):
+    import worktime
+    code = (u or {}).get("invite")
+    if not code:
+        return ""
+    used = worktime._read_json(worktime.used_path(wt_log(cfg)))
+    return str((used.get(code) or {}).get("chat") or "")
+
+
+def _all_people(cfg):
+    import channels as C
+    return C.ccfg(cfg)["people"] or {}
+
+
+# ---------------------------------------------------------------- what the desk shows
+def view(cfg, today=None):
+    import channels as C
+    today = today or datetime.date.today().isoformat()
+    mine = load(cfg)
+    linked = False
+    for pid, u in mine.items():          # Start pressed → link the bot and the page
+        cid = chat_of(cfg, u)
+        if cid and u.get("worktime_who") != cid:
+            u["worktime_who"] = cid
+            linked = True
+            log(cfg, f"{pid}: bot and page linked")
+    if linked:
+        with LOCK:
+            save(cfg, mine)
+    raw = _all_people(cfg)
+    out = []
+    for pid, b in raw.items():
+        pid = str(pid)
+        m = mine.get(pid)
+        boss = b.get("manager") is True or b.get("role") == "boss"
+        if m:
+            cid = m.get("worktime_who") or ""
+            if cid:
+                st = "linked"
+            elif m.get("invite") and (m.get("until") or "9") < today:
+                st = "expired"
+            elif m.get("invite"):
+                st = "invited"
+            else:
+                st = "none"
+        else:
+            st = "config"
+        role = "boss" if boss else ("accountant" if b.get("accountant") is True else (b.get("role") if b.get("role") in ROLES else "worker"))
+        out.append({"id": pid, "name": b.get("name") or pid, "role": role, "team": b.get("team") or "",
+                    "reports_to": b.get("reports_to") or "", "email": (m or b).get("email") or "",
+                    "phone": (m or {}).get("phone") or "", "tg": (m or {}).get("tg") or "", "note": (m or {}).get("note") or "",
+                    "time": bool((m or b).get("time")), "desk": bool(m), "status": st, "until": (m or {}).get("until") or ""})
+    return {"ok": True, "people": out, "bot": bool(bot_name(cfg)), "pages": C.enabled(cfg),
+            "public": bool(C.ccfg(cfg)["web"].get("public_url"))}
+
+
+# ---------------------------------------------------------------- the message for the person
+MSG = {
+    "lv": ("Sveiki, {first}! Pievienoju Tevi mūsu darba sistēmai FLOKTRON.",
+           "1) Telegram: atver saiti un nospied Start — {inv}\n   (vienai personai, derīga līdz {until}; nevienam nepārsūti)",
+           "{n}) Tava lapa (uzdevumi un sarakste): {page}\n   Pirmajā reizē telefons palūgs ieslēgt Face ID / pirksta nospiedumu vai kodu — tas ir normāli.",
+           "Ja kaut kas neatveras, uzraksti man."),
+    "ru": ("Привет, {first}! Подключаю тебя к нашей рабочей системе FLOKTRON.",
+           "1) Telegram: открой ссылку и нажми Start — {inv}\n   (для одного человека, действует до {until}; никому не пересылай)",
+           "{n}) Твоя страница (дела и переписка): {page}\n   В первый раз телефон попросит включить Face ID / отпечаток или код — это нормально.",
+           "Если что-то не открывается — напиши мне."),
+    "en": ("Hi {first}! I'm adding you to our work system FLOKTRON.",
+           "1) Telegram: open the link and press Start — {inv}\n   (for one person only, valid until {until}; please don't forward it)",
+           "{n}) Your page (tasks and team chat): {page}\n   The first time, your phone will ask to turn on Face ID / fingerprint or a code — that's expected.",
+           "If something doesn't open, just message me."),
+}
+
+
+def message(cfg, pid, lang="lv"):
+    import channels as C
+    L = MSG.get(lang) or MSG["lv"]
+    u = C.people(cfg).get(pid)
+    if not u:
+        return ""
+    m = load(cfg).get(pid) or {}
+    parts = [L[0].format(first=(u.get("name") or pid).split()[0])]
+    inv = bool(m.get("invite") and not m.get("worktime_who") and bot_name(cfg))
+    if inv:
+        until = ".".join(reversed(str(m.get("until") or "").split("-")))
+        parts.append(L[1].format(inv=f"https://t.me/{bot_name(cfg)}?start={m['invite']}", until=until))
+    if C.enabled(cfg):
+        parts.append(L[2].format(n=2 if inv else 1, page=C.page_link(cfg, u)))
+    parts.append(L[3])
+    return "\n\n".join(parts)
+
+
+# ---------------------------------------------------------------- add / change / invite / new link / take out
+def _check(d, raw, self_pid=None):
+    """→ (error, clean fields)."""
+    name = _txt(d.get("name"), 60)
+    if len(name) < 2:
+        return "name", None
+    if any(_txt((u or {}).get("name"), 60).lower() == name.lower() for k, u in raw.items() if str(k) != self_pid):
+        return "same_name", None
+    role = d.get("role") if d.get("role") in ROLES else "worker"
+    rep = str(d.get("reports_to") or "")
+    if rep and (rep not in raw or rep == self_pid):
+        return "reports_to", None
+    k, seen = rep, set()
+    while self_pid and k and k not in seen:               # nobody reports to their own report
+        if k == self_pid:
+            return "circle", None
+        seen.add(k)
+        k = str((raw.get(k) or {}).get("reports_to") or "")
+    phone = re.sub(r"[\s\-()]", "", str(d.get("phone") or ""))
+    if phone and not PHONE_RX.match(phone):
+        return "phone", None
+    email = _txt(d.get("email"), 120)
+    if email and not MAIL_RX.match(email):
+        return "email", None
+    tg = str(d.get("tg") or "").strip().lstrip("@")
+    if tg and not TG_RX.match(tg):
+        return "tg", None
+    return None, {"name": name, "role": role, "reports_to": rep, "phone": phone, "email": email, "tg": "@" + tg if tg else "",
+                  "team": _txt(d.get("team"), 40), "note": _txt(d.get("note"), 80), "time": bool(d.get("time"))}
+
+
+def _invite(cfg, u, days):
+    import worktime
+    code, until = worktime.new_invite(wt_log(cfg), u["name"], max(1, min(int(days or 7), 30)))
+    u["invite"], u["until"] = code, until
+
+
+def _boss(raw):
+    return next((str(k) for k, u in raw.items() if (u or {}).get("manager") is True or (u or {}).get("role") == "boss"), "")
+
+
+def op(cfg, d, lang="lv"):
+    """One press on the desk → (status, dict). The caller has checked host, origin and token."""
+    import channels as C
+    if not isinstance(d, dict):
+        return 400, {"ok": False, "error": "bad"}
+    o = str(d.get("op") or "")
+    lang = d.get("lang") if d.get("lang") in MSG else lang
+    with LOCK:
+        raw, mine = _all_people(cfg), load(cfg)
+        if o == "add":
+            d = dict(d, reports_to=d.get("reports_to") or _boss(raw))
+            err, f = _check(d, raw)
+            if err:
+                return 400, {"ok": False, "error": err}
+            pid = make_id(f["name"], set(map(str, raw)) | set(mine))
+            u = {k: v for k, v in f.items() if v not in ("", None)}
+            u["time"] = f["time"]
+            u["added"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+            if bot_name(cfg):
+                _invite(cfg, u, d.get("days") or 7)
+            mine[pid] = u
+            save(cfg, mine)
+            log(cfg, f"{pid}: added on the desk")
+        else:
+            pid = str(d.get("id") or "")
+            if pid not in raw:
+                return 404, {"ok": False, "error": "no_person"}
+            u = mine.get(pid)
+            if o in ("edit", "remove", "invite") and u is None:
+                return 400, {"ok": False, "error": "in_config"}
+            if o == "edit":
+                err, f = _check(d, raw, pid)
+                if err:
+                    return 400, {"ok": False, "error": err}
+                for k, v in f.items():
+                    if v in ("", None) and k != "time":
+                        u.pop(k, None)
+                    else:
+                        u[k] = v
+                save(cfg, mine)
+                log(cfg, f"{pid}: details changed on the desk")
+                return 200, {"ok": True}
+            if o == "invite":
+                if u.get("worktime_who") or chat_of(cfg, u):
+                    return 400, {"ok": False, "error": "joined"}
+                if not bot_name(cfg):
+                    return 400, {"ok": False, "error": "no_bot"}
+                _invite(cfg, u, d.get("days") or 7)
+                save(cfg, mine)
+                log(cfg, f"{pid}: new invite")
+            elif o == "newkey":
+                if not C.enabled(cfg):
+                    return 400, {"ok": False, "error": "pages_off"}
+                C.new_key(cfg, pid)
+                log(cfg, f"{pid}: new page link (the old one stopped working)")
+            elif o == "remove":
+                if any(str((x or {}).get("reports_to") or "") == pid for k, x in raw.items() if str(k) != pid):
+                    return 400, {"ok": False, "error": "has_reports"}
+                import worktime
+                cid, code = u.get("worktime_who") or chat_of(cfg, u), u.get("invite")
+                mine.pop(pid)
+                save(cfg, mine)
+                if cid:
+                    worktime.remove(wt_log(cfg), cid)
+                if code:
+                    ip = worktime.invites_path(wt_log(cfg))
+                    inv = worktime._read_json(ip)
+                    if code in inv:
+                        inv.pop(code)
+                        worktime._write_json(ip, inv)
+                log(cfg, f"{pid}: taken out of the team")
+                return 200, {"ok": True}
+            elif o != "message":
+                return 400, {"ok": False, "error": "bad"}
+    return 200, {"ok": True, "id": pid, "message": message(cfg, pid, lang)}
+
+
+def http(cfg, method, body=None, lang="lv"):
+    if method == "GET":
+        return 200, view(cfg)
+    return op(cfg, body, lang)
+
+
+# ---------------------------------------------------------------- the page bits (texts + script served as /team.js)
+TX = {
+    "en": dict(btn="👥 Team", title="👥 Team", add="➕ Add a person", new="➕ New person", save_add="Save and make an invite", save="Save",
+               cancel="Cancel", close="✕ Close", lang="message language", edit="✏️ Change", msg="✉️ Message", inv="⏳ New invite",
+               key="🔗 New link", rm="✖ Take out", copy="📋 Copy", copied="✅ Copied", saved="✅ Saved: ",
+               sub="Only on this computer. Contacts stay in data/team.json. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.",
+               h=["Person", "Role · team", "Contacts", "Connected", ""], f_name="Name and surname *", f_role="Role", f_team="Team / department",
+               f_rep="Reports to", f_phone="Phone", f_email="E-mail", f_tg="Telegram @username", f_note="Note (what they do)",
+               f_time="Work time", f_days="The bot invite works", no="no", yes="yes", days="{n} days",
+               roles={"boss": "manager", "worker": "worker", "lead": "team lead", "head": "head", "accountant": "accountant"},
+               st={"linked": "🔗 joined the bot, linked", "invited": "📨 invite until {d}", "expired": "⌛ invite expired", "none": "no invite",
+                   "config": "from config.yaml"},
+               m_new="Done. The message for the new person — copy it and send it personally:", m_key="New link — the old one no longer works. Send it to the person:",
+               m_msg="The message — copy it and send it personally to this person", sent="Nothing was sent by itself. Send it in a private chat (Telegram / SMS), not in a group.",
+               ask_key="Make a new personal link for «{n}»? The old link and notifications stop working at once.",
+               ask_rm="Take «{n}» out of the team? The page, the team chat and work time close at once. Messages and hours already in the log stay.",
+               pages_off="Personal pages are off (config.yaml → channels.enabled: false) — the message has only the bot invite.",
+               err={"name": "Write the name and surname", "same_name": "A person with this name is already here", "reports_to": "No such person to report to",
+                    "circle": "That makes a circle: this person is above them", "phone": "Phone: digits only, + allowed (7–15 digits)",
+                    "email": "The e-mail does not look right", "tg": "Telegram @username: latin letters, digits, _ (5–32)",
+                    "in_config": "This person is written in config.yaml — change them there", "joined": "Already joined the bot — no invite needed",
+                    "no_bot": "telegram.bot_username is empty in config.yaml", "has_reports": "People report to this person — give them another head first",
+                    "pages_off": "Personal pages are off", "no_person": "No such person", "bad": "Not saved", "net": "Not saved — is the desk running?"}),
+    "ru": dict(btn="👥 Команда", title="👥 Команда", add="➕ Добавить сотрудника", new="➕ Новый сотрудник", save_add="Сохранить и сделать приглашение", save="Сохранить",
+               cancel="Отмена", close="✕ Закрыть", lang="язык сообщения", edit="✏️ Изменить", msg="✉️ Сообщение", inv="⏳ Новое приглашение",
+               key="🔗 Новая ссылка", rm="✖ Убрать", copy="📋 Копировать", copied="✅ Скопировано", saved="✅ Сохранено: ",
+               sub="Только на этом компьютере. Контакты — только в data/team.json. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.",
+               h=["Человек", "Роль · бригада", "Контакты", "Подключение", ""], f_name="Имя и фамилия *", f_role="Роль", f_team="Бригада / отдел",
+               f_rep="Кому подчиняется", f_phone="Телефон", f_email="E-mail", f_tg="Telegram @ник", f_note="Заметка (что делает)",
+               f_time="Учёт рабочего времени", f_days="Приглашение в бот действует", no="нет", yes="да", days="{n} дн.",
+               roles={"boss": "управляющий", "worker": "работник", "lead": "бригадир", "head": "руководитель", "accountant": "бухгалтер"},
+               st={"linked": "🔗 вошёл(ла) в бот, связано", "invited": "📨 приглашение до {d}", "expired": "⌛ приглашение истекло", "none": "без приглашения",
+                   "config": "из config.yaml"},
+               m_new="Готово. Сообщение для нового человека — скопируйте и отправьте лично:", m_key="Новая ссылка — старая уже не работает. Отправьте человеку:",
+               m_msg="Сообщение — скопируйте и отправьте лично этому человеку", sent="Ничего не отправлено само. Отправьте в личный чат (Telegram / SMS), не в группу.",
+               ask_key="Сделать новую личную ссылку для «{n}»? Старая ссылка и уведомления сразу перестанут работать.",
+               ask_rm="Убрать «{n}» из команды? Страница, «Связь» и учёт времени закроются сразу. Переписка и часы в журнале останутся.",
+               pages_off="Личные страницы выключены (config.yaml → channels.enabled: false) — в сообщении только приглашение в бот.",
+               err={"name": "Нужно имя и фамилия", "same_name": "Человек с таким именем уже есть", "reports_to": "Нет такого руководителя",
+                    "circle": "Получается круг: этот руководитель подчиняется ему(ей)", "phone": "Телефон: только цифры, можно с + (7–15 цифр)",
+                    "email": "E-mail выглядит неверно", "tg": "Telegram @ник: латиница, цифры, _ (5–32 знака)",
+                    "in_config": "Этот человек записан в config.yaml — меняется там", "joined": "Уже вошёл(ла) в бот — приглашение не нужно",
+                    "no_bot": "В config.yaml пустой telegram.bot_username", "has_reports": "Ему(ей) подчиняются люди — сначала смените им руководителя",
+                    "pages_off": "Личные страницы выключены", "no_person": "Нет такого человека", "bad": "Не сохранилось", "net": "Не сохранилось — пульт запущен?"}),
+    "lv": dict(btn="👥 Komanda", title="👥 Komanda", add="➕ Pievienot darbinieku", new="➕ Jauns darbinieks", save_add="Saglabāt un izveidot ielūgumu", save="Saglabāt",
+               cancel="Atcelt", close="✕ Aizvērt", lang="ziņas valoda", edit="✏️ Labot", msg="✉️ Ziņa", inv="⏳ Jauns ielūgums",
+               key="🔗 Jauna saite", rm="✖ Izņemt", copy="📋 Kopēt", copied="✅ Nokopēts", saved="✅ Saglabāts: ",
+               sub="Tikai šajā datorā. Kontakti — tikai data/team.json. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.",
+               h=["Cilvēks", "Loma · brigāde", "Kontakti", "Pieslēgums", ""], f_name="Vārds un uzvārds *", f_role="Loma", f_team="Brigāde / nodaļa",
+               f_rep="Kam pakļauts", f_phone="Telefons", f_email="E-pasts", f_tg="Telegram @lietotājvārds", f_note="Piezīme (ko dara)",
+               f_time="Darba laika uzskaite", f_days="Ielūgums botā derīgs", no="nē", yes="jā", days="{n} d.",
+               roles={"boss": "vadītājs", "worker": "darbinieks", "lead": "brigadieris", "head": "vadītājs (nodaļa)", "accountant": "grāmatvedis"},
+               st={"linked": "🔗 pievienojies botam, sasaistīts", "invited": "📨 ielūgums līdz {d}", "expired": "⌛ ielūgums beidzies", "none": "bez ielūguma",
+                   "config": "no config.yaml"},
+               m_new="Gatavs. Ziņa jaunajam cilvēkam — nokopējiet un nosūtiet personīgi:", m_key="Jauna saite — vecā vairs nedarbojas. Nosūtiet cilvēkam:",
+               m_msg="Ziņa — nokopējiet un nosūtiet personīgi šim cilvēkam", sent="Nekas netika nosūtīts pats. Sūtiet privātā čatā (Telegram / SMS), ne grupā.",
+               ask_key="Izveidot jaunu personīgo saiti «{n}»? Vecā saite un paziņojumi uzreiz pārstās darboties.",
+               ask_rm="Izņemt «{n}» no komandas? Lapa, sarakste un darba laiks aizvērsies uzreiz. Ziņas un stundas žurnālā paliks.",
+               pages_off="Personīgās lapas izslēgtas (config.yaml → channels.enabled: false) — ziņā ir tikai ielūgums botā.",
+               err={"name": "Ierakstiet vārdu un uzvārdu", "same_name": "Cilvēks ar šādu vārdu jau ir", "reports_to": "Nav tāda vadītāja",
+                    "circle": "Sanāk aplis: šis vadītājs ir pakļauts viņam", "phone": "Telefons: tikai cipari, var ar + (7–15 cipari)",
+                    "email": "E-pasts izskatās nepareizs", "tg": "Telegram @lietotājvārds: latīņu burti, cipari, _ (5–32)",
+                    "in_config": "Šis cilvēks ir config.yaml — labo tur", "joined": "Jau pievienojies botam — ielūgums nav vajadzīgs",
+                    "no_bot": "config.yaml tukšs telegram.bot_username", "has_reports": "Viņam ir pakļauti cilvēki — vispirms nomainiet viņiem vadītāju",
+                    "pages_off": "Personīgās lapas izslēgtas", "no_person": "Nav tāda cilvēka", "bad": "Nesaglabājās", "net": "Nesaglabājās — vai pults darbojas?"}),
+}
+
+
+def page_bits(lang="en"):
+    c = json.dumps(TX.get(lang, TX["en"]), ensure_ascii=False).replace("<", "\\u003c")
+    return f'<script id="team-tx" type="application/json">{c}</script>'
+
+
+JS = r"""(function(){var b=document.body,tok=b.getAttribute('data-desk')||b.getAttribute('data-t'),top=document.querySelector('header .top'),upd=document.querySelector('header .upd');
+if(!tok||!top)return;var X={};try{X=JSON.parse(document.getElementById('team-tx').textContent)}catch(e){return}
+var HDR=window.__teamHdr||'X-Floktron-Desk',LANG=(document.documentElement.lang==='ru'||document.documentElement.lang==='en')?document.documentElement.lang:'lv',D0=null;
+function el(n,a,t){var e=document.createElement(n);if(a)for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e}
+function api(m,d){var h={'Content-Type':'application/json'};h[HDR]=tok;return fetch('/team',{method:m,headers:h,body:d?JSON.stringify(d):undefined}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||!j.ok)throw new Error((X.err||{})[j.error]||(X.err||{}).bad||'error');return j})},function(){throw new Error((X.err||{}).net||'error')})}
+var btn=el('button',{type:'button','class':'tm-btn'},X.btn);if(upd){top.insertBefore(btn,upd)}else top.appendChild(btn);
+var ov=el('div',{'class':'tm-ov'}),bx=el('div',{'class':'tm-bx'});ov.appendChild(bx);document.body.appendChild(ov);
+ov.addEventListener('click',function(e){if(e.target===ov)ov.style.display='none'});document.addEventListener('keydown',function(e){if(e.key==='Escape')ov.style.display='none'});
+function msgBox(text,title){var w=el('div',{'class':'tm-msg'});w.appendChild(el('div',{'class':'tm-b'},title||X.m_msg));var ta=el('textarea',{rows:'9'});ta.value=text;w.appendChild(ta);
+ var c=el('button',{type:'button','class':'tm-k p'},X.copy);c.onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){c.textContent=X.copied},function(){ta.select();try{document.execCommand('copy');c.textContent=X.copied}catch(e){}})};
+ w.appendChild(c);w.appendChild(el('div',{'class':'tm-s'},X.sent));return w}
+function stw(p){var s=(X.st||{})[p.status]||'';return s.replace('{d}',(p.until||'').split('-').reverse().slice(0,2).join('.'))}
+function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'});h.appendChild(el('h2',null,X.title));
+ var lg=el('select',{title:X.lang});[['lv','LV'],['ru','RU'],['en','EN']].forEach(function(x){var o=el('option',{value:x[0]},x[1]);if(x[0]===LANG)o.selected=true;lg.appendChild(o)});lg.onchange=function(){LANG=lg.value};
+ h.appendChild(el('span',{'class':'tm-s'},X.lang));h.appendChild(lg);var x=el('button',{type:'button','class':'tm-k'},X.close);x.onclick=function(){ov.style.display='none'};h.appendChild(x);bx.appendChild(h);
+ bx.appendChild(el('p',{'class':'tm-s'},X.sub));if(!d.pages)bx.appendChild(el('p',{'class':'tm-s tm-w'},X.pages_off));if(extra)bx.appendChild(extra);
+ var add=el('button',{type:'button','class':'tm-k p tm-big'},X.add);add.onclick=function(){form(null,null)};bx.appendChild(add);
+ var tb=el('table',{'class':'tm-t'}),tr=el('tr');X.h.forEach(function(s){tr.appendChild(el('th',null,s))});tb.appendChild(tr);var names={};d.people.forEach(function(p){names[p.id]=p.name});
+ d.people.forEach(function(p){var r=el('tr'),a=el('td');a.appendChild(el('div',{'class':'tm-b'},p.name));if(p.note)a.appendChild(el('div',{'class':'tm-s'},p.note));r.appendChild(a);
+  var c2=el('td');c2.appendChild(el('div',null,(X.roles[p.role]||p.role)+(p.team?' · '+p.team:'')));if(p.reports_to&&names[p.reports_to])c2.appendChild(el('div',{'class':'tm-s'},'→ '+names[p.reports_to]));r.appendChild(c2);
+  var c3=el('td',{'class':'tm-s'});[p.phone,p.email,p.tg].forEach(function(v){if(v)c3.appendChild(el('div',null,v))});r.appendChild(c3);r.appendChild(el('td',{'class':'tm-s'},p.role==='boss'?'':stw(p)));
+  var ac=el('td');function B(lbl,o,ask,title){var k=el('button',{type:'button','class':'tm-k'},lbl);k.onclick=function(){if(ask&&!confirm(ask.replace('{n}',p.name)))return;
+   api('POST',{op:o,id:p.id,lang:LANG}).then(function(j){if(o==='remove')return load();load(j.message?msgBox(j.message,o==='newkey'?X.m_key:X.m_msg):null)}).catch(function(e){alert(e.message)})};ac.appendChild(k)}
+  if(p.desk){var ed=el('button',{type:'button','class':'tm-k'},X.edit);ed.onclick=function(){var row=el('tr'),cell=el('td',{colspan:'5'});row.appendChild(cell);r.parentNode.insertBefore(row,r.nextSibling);form(p,cell)};ac.appendChild(ed)}
+  if(p.role!=='boss'){B(X.msg,'message');if(p.desk&&p.status!=='linked'&&d.bot)B(X.inv,'invite');if(d.pages)B(X.key,'newkey',X.ask_key);if(p.desk)B(X.rm,'remove',X.ask_rm)}
+  r.appendChild(ac);tb.appendChild(r)});bx.appendChild(tb)}
+function form(P,host){var old=bx.querySelector('.tm-f');if(old)old.remove();var f=el('div',{'class':'tm-f'});f.appendChild(el('div',{'class':'tm-b'},P?'✏️ '+P.name:X.new));var g=el('div',{'class':'tm-g'});f.appendChild(g);var F={};
+ function inp(k,l,a){var w=el('div');w.appendChild(el('label',null,l));var i=el('input',a||{});w.appendChild(i);g.appendChild(w);F[k]=i}
+ function sel(k,l,o,v){var w=el('div');w.appendChild(el('label',null,l));var s=el('select');o.forEach(function(x){var e=el('option',{value:x[0]},x[1]);if(x[0]===v)e.selected=true;s.appendChild(e)});w.appendChild(s);g.appendChild(w);F[k]=s}
+ inp('name',X.f_name,{maxlength:'60'});sel('role',X.f_role,['worker','lead','head','accountant'].map(function(k){return[k,X.roles[k]]}),'worker');inp('team',X.f_team,{maxlength:'40'});
+ sel('reports_to',X.f_rep,D0.people.filter(function(p){return!P||p.id!==P.id}).map(function(p){return[p.id,p.name]}),(D0.people.filter(function(p){return p.role==='boss'})[0]||{}).id);
+ inp('phone',X.f_phone,{maxlength:'20',inputmode:'tel',placeholder:'+371…'});inp('email',X.f_email,{maxlength:'120',type:'email'});inp('tg',X.f_tg,{maxlength:'33',placeholder:'@'});inp('note',X.f_note,{maxlength:'80'});
+ sel('time',X.f_time,[['0',X.no],['1',X.yes]],'0');if(!P&&D0.bot)sel('days',X.f_days,[2,7,14].map(function(n){return[String(n),X.days.replace('{n}',n)]}),'7');
+ if(P){['name','team','phone','email','tg','note'].forEach(function(k){F[k].value=P[k]||''});F.role.value=P.role;if(P.reports_to)F.reports_to.value=P.reports_to;F.time.value=P.time?'1':'0'}
+ var go=el('button',{type:'button','class':'tm-k p tm-big'},P?X.save:X.save_add),no=el('button',{type:'button','class':'tm-k'},X.cancel);no.onclick=function(){f.remove();if(host)host.parentNode.remove()};
+ go.onclick=function(){var q={op:P?'edit':'add',lang:LANG};if(P)q.id=P.id;for(var k in F)q[k]=F[k].value;q.time=q.time==='1';q.days=+q.days||7;go.disabled=true;
+  api('POST',q).then(function(j){if(P)return load(el('p',{'class':'tm-ok'},X.saved+q.name));load(msgBox(j.message,X.m_new))}).catch(function(e){go.disabled=false;alert(e.message)})};
+ f.appendChild(go);f.appendChild(no);(host||bx).appendChild(f);F.name.focus()}
+function load(extra){return api('GET').then(function(d){render(d,extra)}).catch(function(e){bx.textContent='';bx.appendChild(el('p',null,e.message))})}
+btn.onclick=function(){ov.style.display='block';load()}})();"""
+
+CSS = (".tm-btn{margin-left:auto;margin-right:12px;align-self:center;background:#fff;color:#1A365D;border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:600;"
+       "cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap}header .top .tm-btn+.upd{margin-left:0}"
+       ".tm-ov{display:none;position:fixed;inset:0;background:rgba(26,54,93,.55);z-index:9999;overflow:auto;padding:24px 12px}"
+       ".tm-bx{max-width:860px;margin:0 auto;background:#fff;color:#1A365D;border-radius:12px;padding:20px 22px;font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.3)}"
+       ".tm-h{display:flex;align-items:center;gap:10px}.tm-h h2{margin:0;font-size:21px;flex:1}.tm-s{font-size:13px;color:#717171}.tm-w{color:#a15c00}.tm-b{font-weight:600}"
+       ".tm-ok{color:#4A9928;font-weight:600}.tm-t{width:100%;border-collapse:collapse;margin-top:12px}.tm-t td,.tm-t th{padding:7px 8px;border-bottom:1px solid #e5e5e5;text-align:left;vertical-align:top}"
+       ".tm-t th{color:#717171;font-weight:600;font-size:13px}.tm-k{background:#f3f3f3;border:1px solid #d5d5d5;border-radius:7px;padding:5px 9px;margin:2px 3px 2px 0;cursor:pointer;font:inherit;font-size:13px}"
+       ".tm-k.p{background:#1A365D;color:#fff;border-color:#1A365D}.tm-big{font-size:15px;padding:8px 14px;margin-top:10px}"
+       ".tm-f{margin-top:14px;padding:14px;border:1px solid #d5d5d5;border-radius:10px;background:#fafafa}.tm-f label{display:block;margin:8px 0 3px;font-size:13px;color:#717171}"
+       ".tm-f input,.tm-f select{width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:7px;font:inherit}"
+       ".tm-g{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:600px){.tm-g{grid-template-columns:1fr}}"
+       ".tm-msg{margin:14px 0;padding:12px;border:2px solid #4A9928;border-radius:9px;background:#f6fbf3}"
+       ".tm-msg textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;border:1px solid #ccc;border-radius:7px;padding:8px;margin:6px 0}")
+
+
+def main(argv=None):
+    import channels as C
+    a = list(sys.argv[1:] if argv is None else argv)
+    cfgp = None
+    if "--config" in a:
+        i = a.index("--config")
+        cfgp = a[i + 1]
+        del a[i:i + 2]
+    cfg = C.load_cfg(cfgp)
+    for p in view(cfg)["people"]:
+        print(f'{p["id"]:12} {p["name"]:24} {p["role"]:10} {p["status"]}')
+    return 0
+
+
+if __name__ == "__main__":
+    import utf8_console  # noqa: F401
+    sys.exit(main())

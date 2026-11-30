@@ -1,0 +1,50 @@
+# Team — add a person from the desk
+
+A new person in the company used to mean writing them into `config.yaml` by hand. Since 0.65 the desk does it: a
+**«👥 Team»** button in the header of the desk (`scripts/desk.py`, only on the office computer, `http://127.0.0.1:8765`).
+
+## What it does
+
+| | |
+|---|---|
+| The list | everyone in the team: role and team, who they report to, contacts, how far they are connected — 📨 invite until … → 🔗 joined the bot, linked |
+| ➕ Add a person | name and surname, role (worker / team lead / head / accountant), team, reports to, phone, e-mail, Telegram @username, a note, work time yes / no, how long the bot invite works (7 days by default) |
+| After «Save» | the person gets their own page (`/m`) and a place in the team chat; a one-time invite to the Telegram bot is made; a **ready message** in Latvian, Russian or English with both links appears with a «📋 Copy» button |
+| ✏️ Change | the same form, filled in; an emptied phone or @username is removed |
+| ⏳ New invite | the old one expired and the person has not joined yet |
+| 🔗 New link | a lost phone or a link sent to the wrong place: a new page link; the old link and the notifications stop at once |
+| ✖ Take out | the page, the team chat and work time close at once; an unused invite is removed; messages and hours already in the log stay |
+
+**FLOKTRON sends nothing by itself.** The manager copies the message and sends it personally (a private chat, an SMS) —
+never to a group.
+
+## What only the person can do
+
+Two steps cannot be done for someone else, by design:
+
+1. **Open the invite and press Start.** A Telegram bot cannot write to a person first — not by phone number, not by
+   @username. The invite is one-time: the first person who opens it owns it; anyone else is refused and the manager is
+   told. After Start, the bot and the page are linked by themselves the next time the list is opened.
+2. **Turn on the sign-in protection** (Face ID, fingerprint or the phone's code) at the first visit to the page from
+   outside ([CHANNELS.md](CHANNELS.md)). The manager confirms the new device with one press.
+
+The invite counts in days (1–30, 7 by default). A link to the page has no expiry; it is protected by the sign-in on the
+phone and can be replaced with «🔗 New link» at any time.
+
+## Where it is kept
+
+- `data/team.json` (owner-only): the people added on the desk — name, role, team, reports to, phone, e-mail,
+  @username, note, work time, the invite code and its date. The previous version is kept as `data/team.json.bak`.
+- `data/team.log`: one line per change with the person's **id only** — never a phone, an e-mail or a name.
+- `config.yaml` is never rewritten. People written in `channels.people` there are shown in the list too; their details
+  are changed in `config.yaml`, and on the desk they get «✉️ Message» and «🔗 New link». The same id in both — the one in
+  `config.yaml` wins.
+
+Contacts are not shown on anyone's page and do not leave the computer. See [DATA_AND_LOGS.md](DATA_AND_LOGS.md).
+
+## Without the bot or the pages
+
+- `telegram.bot_username` empty → no invite; the message has only the page link.
+- `channels.enabled: false` → no pages; the list still works, the message has only the bot invite.
+
+From the command line: `python3 scripts/team.py list`.

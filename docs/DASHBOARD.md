@@ -31,13 +31,17 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   the bottom of its section — one click brings it back. Nothing is switched off by default; you choose what you keep
   in sight. Kept in `data/desk_layout.json` with the order; «↺ as it was» resets all of it. The map of blocks is
   `scripts/sections.py` (a new block that is not in it shows on Home). The plain file has no script, so it stays one page.
+- **👥 Team (0.65)** — a button in the header: the people, «➕ Add a person» (name, role, team, reports to, phone,
+  e-mail, @username), ✏️ change, a one-time bot invite and a ready message with both links to copy, 🔗 a new link,
+  ✖ take out. Nothing is sent by itself. [TEAM.md](TEAM.md).
 - **Notes (0.62)** — the block «🗒 Notes» (`scripts/notes.py`; section Mail and channels, 📌 brings it to Home).
   Paste text you copied from a letter, a web page or a photo (the phone reads the text in a photo; you copy it) and
   press ⌘/Ctrl Enter; mark where it came from; write a **draft letter** (To, text) and copy it or open it in your mail
   program; **#tags** become filters; **search** looks through the notes and the archive; 📌 keeps a note on top.
   Up to 5 000 characters a note — a longer paste becomes linked parts «1/2», «2/2». Kept apart from the work data in
   `data/notes/` (`notes.json`, at most 500 in use); a note not opened for 90 days moves to `data/notes/archive/<year>.jsonl`
-  by itself, search finds it there, one click brings it back, «delete for good» only from the archive. The texts are
+  by itself, search finds it there, one click brings it back; **🗑** (0.65) deletes a note for good — in use or in the
+  archive, after a question; the text is really removed from the files. The texts are
   never in the dashboard file and come only with the desk token, so the page stays fast however many notes there are.
   **Translate** a note or a draft (text typed in transliteration becomes Cyrillic with «Russian»): by default nothing
   leaves the computer — the text is copied with a request «translate into …»
@@ -45,7 +49,7 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   with `python3 scripts/secret_store.py set FLOKTRON_DEEPL`; then only the text of that note goes to that service and the
   answer becomes a new note next to it. Read the service's own terms first: some free plans may keep the texts;
   for business letters choose a plan that does not. A move archive for a new owner (`--handover`) leaves the notes out.
-- **🔄 Restart the bot** (0.64.3) — a white button in the header next to «updated», shown only when the Telegram bot runs on this computer
+- **🔄 Restart the bot** (0.65.1) — a white button in the header next to «updated», shown only when the Telegram bot runs on this computer
   (`data/bot.pid`). One confirmation, then the desk leaves one request file `data/bot_restart.request`; the bot takes it
   between two batches (within about a minute), finishes the voice notes in the queue and leaves, the service starts it
   again and it reads config.yaml anew — the same as `/restart` in Telegram, and also only with `telegram.restart_ok: true`

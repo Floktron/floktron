@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.64.3 — 30.11.2026 · «🔄 Restart the bot» on the desk, in the header where the eye finds it
+## 0.65.1 — 30.11.2026 · «🔄 Restart the bot» on the desk, in the header where the eye finds it
 - **The manager looked for a restart button on the dashboard and did not find one** — until now the bot restarted only
   with `/restart` in Telegram (0.57). The desk (`scripts/desk.py`, http://127.0.0.1:8765, this computer only) now has
   **🔄 Restart the bot** — a white button in the header next to «updated» (blue text on the dark header was hard to
@@ -14,6 +14,26 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   one restart — and restarts exactly like `/restart`: only with `telegram.restart_ok: true`, voice notes in the queue
   first, then the service starts it again. The desk never stops a process itself.
   [docs/DASHBOARD.md](docs/DASHBOARD.md), [docs/TELEGRAM.md](docs/TELEGRAM.md). Tests: `tests/test_desk.py` (1 new).
+
+## 0.65.0 — 30.11.2026 · a new person in a minute: «👥 Team» on the desk; a deleted note is really gone
+- **Add a person from the desk** — the first real assistant joined a company, and the manager asked: «how do I add her
+  from the dashboard? I don't see it». Until now a person meant writing `config.yaml` by hand. Now a **«👥 Team»**
+  button in the header of the desk (`scripts/team.py`, `scripts/desk.py` GET/POST `/team`, only with the desk token,
+  only on this computer): the list of people with how far each is connected (📨 invite until … → 🔗 joined the bot,
+  linked), **➕ Add a person** (name, role, team, reports to, phone, e-mail, Telegram @username, note, work time, how
+  long the invite works), **✏️ Change**, **⏳ New invite**, **🔗 New link**, **✖ Take out**. «Save» gives the person
+  their page and a place in the team chat, makes a one-time bot invite and a ready message in Latvian, Russian or
+  English with both links — the manager copies it and sends it personally; nothing is sent by itself. After the person
+  presses Start, the bot and the page are linked by themselves. People added here are kept in `data/team.json`
+  (owner-only) and count as `channels.people` entries; `config.yaml` is never rewritten, and a person written there
+  wins on the same id. The log line has only the person's id. [docs/TEAM.md](docs/TEAM.md).
+- **What only the person can do** is said on the screen: press Start in Telegram (a bot cannot write first) and turn on
+  the sign-in protection on their own phone.
+- **🗑 Delete a note** — every note has «🗑» next to «To archive», with a question first. Before, a note could only go
+  to the archive, and «delete for good» there only wrote a line that hid it — the text stayed in the archive file. Now
+  the note and every line of it are removed from `notes.json` and `archive/<year>.jsonl` (`notes.py` `Store.delete`,
+  `op: del`; the old `forget` does the same). [docs/DATA_AND_LOGS.md](docs/DATA_AND_LOGS.md).
+- Tests: `tests/test_team.py` (7, TEST · FICTIONAL), `tests/test_notes.py` (1 new).
 
 ## 0.64.2 — 30.11.2026 · «закончил» in plain words: the bot understands, asks once, keeps the time of the words
 - **A first real test with a team member** — he started the day with the button, the computer with FLOKTRON was closed
