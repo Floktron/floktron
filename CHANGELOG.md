@@ -28,7 +28,9 @@ Security: important — the Linux installer wrote the new crontab through a temp
   process with a similar name.
 - New page [docs/ANTIVIRUS.md](docs/ANTIVIRUS.md): the eight rules, the windows you may see and why, what to do if your
   antivirus flags FLOKTRON (leave it in quarantine, write to support; we compare the fingerprint and report a false
-  detection to the maker). Tests: `tests/test_good_neighbour.py`.
+  detection to the maker). Phones: the page `/m` is a web page, installs nothing on the phone; what a phone's web
+  protection, a filtering VPN or a company-managed phone may do — and that FLOKTRON works around none of it.
+  Tests: `tests/test_good_neighbour.py`.
 
 ## 0.63.0 — 30.11.2026 · a security update does not get lost: the manager sees it until the update
 - **Security updates stand out** — `scripts/update_check.py`, [docs/UPDATES.md](docs/UPDATES.md). A release that closes
