@@ -1,0 +1,64 @@
+name: mirror
+# Keeps a read-only copy of this repository on a second host and asks Software Heritage to archive it,
+# so the code and its history stay reachable if GitHub is unavailable.
+# Nothing here changes the code: it copies main and the release tags as they are.
+# Off until set up: repository variable MIRROR_URL (https://host/owner/repo.git, no password in it)
+# and secret MIRROR_TOKEN (a write token for that one repository only). Without them the job only prints a note.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  release:
+    types: [published]
+  schedule:
+    - cron: "40 4 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+jobs:
+  mirror:
+    if: github.repository == 'Floktron/floktron'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Copy main and release tags to the mirror
+        env:
+          MIRROR_URL: ${{ vars.MIRROR_URL }}
+          MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+        run: |
+          if [ -z "$MIRROR_URL" ] || [ -z "$MIRROR_TOKEN" ]; then
+            echo "::notice::Mirror is not set up (MIRROR_URL / MIRROR_TOKEN) - nothing copied."
+            exit 0
+          fi
+          case "$MIRROR_URL" in
+            https://*@*) echo "::error::MIRROR_URL must not contain a user or password"; exit 1 ;;
+            https://*) ;;
+            *) echo "::error::MIRROR_URL must start with https://"; exit 1 ;;
+          esac
+          git fetch --tags --force origin
+          # The token is used for this one command only: never written to .git/config; GitHub hides it in the log.
+          git push --force "https://oauth2:${MIRROR_TOKEN}@${MIRROR_URL#https://}" \
+            "refs/remotes/origin/main:refs/heads/main" "refs/tags/v*:refs/tags/v*"
+          echo "Mirror updated: main $(git rev-parse --short origin/main), $(git tag -l 'v*' | wc -l) release tags."
+  archive:
+    # Software Heritage (a public archive of source code) - a "save code now" request after each release and weekly.
+    # Anonymous, rate-limited; a refusal does not fail anything.
+    if: github.repository == 'Floktron/floktron' && (github.event_name == 'release' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask Software Heritage to archive this repository
+        continue-on-error: true
+        run: |
+          url="https://github.com/${GITHUB_REPOSITORY}"
+          code=$(curl -s -o swh.json -w '%{http_code}' -X POST \
+            "https://archive.softwareheritage.org/api/1/origin/save/git/url/${url}/")
+          echo "Software Heritage answered HTTP $code"
+          head -c 600 swh.json || true
