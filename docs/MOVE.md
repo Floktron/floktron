@@ -59,7 +59,10 @@ written, every text file in it is checked once more — one hit stops the run an
    twice), the capacity check, the security checkup, a test message to your own address.
 5. The company's own prompts and roles: same FLOKTRON version → put back in place (the shipped file is kept as
    `*.shipped`); a different version → kept in `data/move/restored_custom/`, the assistant compares and takes over
-   what the company changed. Nothing is overwritten silently.
+   what the company changed. Nothing is overwritten silently. Since 0.64.1 an archive may carry own changes ONLY as
+   text files in `prompts/` and `agents/` (.md, .txt, .yaml, .json); an archive that tries to write anywhere else
+   (a script, for example) is refused as a whole. Limit, honestly: the manifest shows that files were not damaged,
+   not who made the archive — unpack only an archive you made yourself or got from a person you trust.
 
 From Mac to Windows or Linux and back works the same: the schedule is stored as times, not as system entries.
 

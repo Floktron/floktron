@@ -464,6 +464,9 @@ def build(root=ROOT, profile="full", media=True, now=None):
                 continue
         files[rel] = raw
     for rel in changed_prompts(root, shipped_hashes(root)):
+        if not custom_path_ok("custom/" + rel):
+            skipped.append((rel, "not a text file — copy it by hand"))
+            continue
         files["custom/" + rel] = open(os.path.join(root, rel), "rb").read()
     needed = secrets_needed(cfg)
     manifest = dict(format=FORMAT, floktron_version=version(root), created=now.strftime("%Y-%m-%d %H:%M"),
@@ -572,6 +575,19 @@ def open_zip(path, password=None):
     return z
 
 
+CUSTOM_TOPS = ("prompts", "agents")   # the only own changes an archive may carry — never scripts/ or other program code
+
+
+def custom_path_ok(rel):
+    """0.64.1: «custom/…» in an archive may only be a text file in prompts/ or agents/. Before, unpack wrote any
+    custom/<path> over the live file when the version matched, so a hand-made archive could replace a script."""
+    if not rel.startswith("custom/"):
+        return True
+    parts = rel[len("custom/"):].split("/")
+    return (len(parts) >= 2 and parts[0] in CUSTOM_TOPS and all(parts)
+            and parts[-1].lower().endswith((".md", ".txt", ".yaml", ".yml", ".json")))
+
+
 def read_all(path, password=None):
     """{inner path: bytes} after the safety checks (no absolute paths, no '..', size limit)."""
     z = open_zip(path, password)
@@ -587,6 +603,8 @@ def read_all(path, password=None):
                 continue
             if n.startswith("/") or re.match(r"^[A-Za-z]:", n) or ".." in n.split("/") or not n.startswith(TOP + "/"):
                 raise MoveError(f"unsafe path in archive, stopped: {n}")
+            if not custom_path_ok(n[len(TOP) + 1:]):
+                raise MoveError(f"archive tries to change program files, stopped: {n}")
             total += i.file_size
             if total > MAX_TOTAL:
                 raise MoveError("archive unpacks to more than 20 GB — stopped")

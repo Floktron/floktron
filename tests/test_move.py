@@ -238,3 +238,34 @@ def test_archive_key_is_scrypt_and_old_archives_still_open(old, tmp_path):
         for k, v in move.read_all(path, PW).items():
             z.writestr(f"{move.TOP}/{k}", v)
     assert "MANIFEST.json" in move.read_all(str(legacy), PW)
+
+
+def test_archive_cannot_replace_program_code(old, tmp_path):
+    """0.64.1: a hand-made archive with a matching manifest must not write over scripts/ (or anything outside
+    prompts/ and agents/), even when the version matches — before, unpack wrote any custom/<path> in place."""
+    import hashlib
+    path, _ = move.pack(str(old), str(tmp_path / "out"), password=None)            # test only: no password
+    files = inner(path, "")
+    m = json.loads(files["MANIFEST.json"])
+    for evil_path in ("custom/scripts/run.py", "custom/prompts/x.py", "custom/README.md", "custom/templates/a.md"):
+        payload = b"print('TEST evil')\n"
+        mm = dict(m, files=m["files"] + [dict(path=evil_path, sha256=hashlib.sha256(payload).hexdigest(), size=len(payload))])
+        bad = tmp_path / f"evil_{abs(hash(evil_path))}.zip"
+        with zipfile.ZipFile(bad, "w") as z:
+            for k, v in files.items():
+                z.writestr(f"{move.TOP}/{k}", json.dumps(mm).encode() if k == "MANIFEST.json" else v)
+            z.writestr(f"{move.TOP}/{evil_path}", payload)
+        new = make_root(tmp_path, f"n_{abs(hash(evil_path))}")
+        (new / "scripts").mkdir()
+        (new / "scripts" / "run.py").write_text("# shipped\n", encoding="utf-8")
+        with pytest.raises(move.MoveError, match="program files"):
+            move.unpack(str(bad), None, str(new))
+        assert (new / "scripts" / "run.py").read_text(encoding="utf-8") == "# shipped\n"
+
+
+def test_custom_path_rule():
+    ok = move.custom_path_ok
+    assert ok("data/x.json") and ok("config/config.yaml")
+    assert ok("custom/prompts/50_invoices.md") and ok("custom/agents/secretary/role.yaml")
+    assert not ok("custom/scripts/run.py") and not ok("custom/prompts/evil.py") and not ok("custom/x.md")
+    assert not ok("custom/prompts//x.md") and not ok("custom/templates/a.md")
