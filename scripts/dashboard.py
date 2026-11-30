@@ -26,6 +26,7 @@ import cameras
 import meeting_links
 import worktime
 import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
+import notes  # noqa: E402  (0.62: the «Notes» block — only a frame here, texts come from the desk)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -800,6 +801,7 @@ def render(D, colors=None):
 <div data-c="posts" class="card"><h3>📣 {L['posts']}</h3>{lst([li('wait', esc(p['plat']), esc(p['text'])) for p in D['posts']], L['none_posts'])}</div>
 <div data-c="radar" class="card"><h3>📡 {L['radar']}</h3>{lst([li('wait', link(s['url'], s['title']), esc(s['src'])) for s in D['signals']], L['none_sig'])}</div>
 <div data-c="chain" class="card"><h3>🚚 {L['chain']}</h3>{chain}</div>
+{notes.card_html(D["lang"])}
 <div data-c="sys" class="card w12"><h3>🩺 {L['sys']}</h3>{lst([li(p['st'], esc(p['name']), esc(p['note']), f'<span class=act>{esc(p["fix"])}</span>' if p['fix'] else '') for p in D['pulse']], '—')}</div>
 </div><footer>FLOKTRON · {L['foot']}</footer></main></body></html>"""
 

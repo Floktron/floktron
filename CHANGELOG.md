@@ -4,6 +4,19 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.62.0 — 30.11.2026 · notes on the desk: paste, draft a letter, tag, find
+- **Notes** — `scripts/notes.py`, [docs/DASHBOARD.md](docs/DASHBOARD.md). A block «🗒 Notes» on the desk (section Mail and
+  channels; 📌 shows it on Home): paste copied text (from a letter, a web page, text from a photo) and save with ⌘/Ctrl
+  Enter; mark the source; draft letters with «To», copy or open in the mail program; #tags as filters; search through
+  the notes and the archive; 📌 a note on top. Up to 5 000 characters a note, a longer paste becomes linked parts.
+- **Stays fast and apart**: `data/notes/` only on this computer, never in the dashboard file, loaded only when the
+  block is opened and only with the desk token; at most 500 in use; not opened for 90 days → archive by year (search
+  finds it, one click brings it back). A handover move archive leaves the notes out.
+- **Translate a draft**: off by default — the draft is copied with a request for your AI assistant. With
+  `notes.translate: deepl` and a key in the system store (`FLOKTRON_DEEPL`) only the draft text goes to DeepL and the
+  answer becomes a new draft.
+- Tests: `tests/test_notes.py` (5), fictional companies only.
+
 ## 0.61.0 — 30.11.2026 · the dashboard in sections: Home and a few directions, you pin what you need
 - **Sections** — `scripts/sections.py`, [docs/DASHBOARD.md](docs/DASHBOARD.md) («The desk»). On the desk the blocks are
   grouped into tabs: Home · Sites and people · Money and clients · Mail and channels · Market and news · System ·

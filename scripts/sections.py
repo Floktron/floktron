@@ -27,7 +27,7 @@ MAP = {
     # money and clients
     "bills": "fin", "offers": "fin", "prosp": "fin", "connections": "fin", "partners": "fin",
     # mail and channels — the means, not one department's
-    "inbox": "mail", "stars": "mail", "important": "mail", "mail": "mail", "meetings": "mail",
+    "inbox": "mail", "notes": "mail", "stars": "mail", "important": "mail", "mail": "mail", "meetings": "mail",
     # market and news
     "radar": "mon", "chain": "mon", "posts": "mon", "opps": "mon",
     "sys": "sys",

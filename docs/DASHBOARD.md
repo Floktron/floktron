@@ -31,6 +31,19 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   the bottom of its section — one click brings it back. Nothing is switched off by default; you choose what you keep
   in sight. Kept in `data/desk_layout.json` with the order; «↺ as it was» resets all of it. The map of blocks is
   `scripts/sections.py` (a new block that is not in it shows on Home). The plain file has no script, so it stays one page.
+- **Notes (0.62)** — the block «🗒 Notes» (`scripts/notes.py`; section Mail and channels, 📌 brings it to Home).
+  Paste text you copied from a letter, a web page or a photo (the phone reads the text in a photo; you copy it) and
+  press ⌘/Ctrl Enter; mark where it came from; write a **draft letter** (To, text) and copy it or open it in your mail
+  program; **#tags** become filters; **search** looks through the notes and the archive; 📌 keeps a note on top.
+  Up to 5 000 characters a note — a longer paste becomes linked parts «1/2», «2/2». Kept apart from the work data in
+  `data/notes/` (`notes.json`, at most 500 in use); a note not opened for 90 days moves to `data/notes/archive/<year>.jsonl`
+  by itself, search finds it there, one click brings it back, «delete for good» only from the archive. The texts are
+  never in the dashboard file and come only with the desk token, so the page stays fast however many notes there are.
+  **Translate** a draft: by default nothing leaves the computer — the draft is copied with a request «translate into …»
+  for your AI assistant. A translation service can be switched on: `notes.translate: deepl` in config.yaml and the key
+  with `python3 scripts/secret_store.py set FLOKTRON_DEEPL`; then only the draft text goes to that service and the answer
+  becomes a new draft next to it. Read the service's own terms first: some free plans may keep the texts;
+  for business letters choose a plan that does not. A move archive for a new owner (`--handover`) leaves the notes out.
 - **In the Dock / taskbar with the FLOKTRON mark**: Safari → File → Add to Dock; Chrome / Edge → Install app.
   The desktop icon (above) opens the desk when it runs.
 - **Start with the computer**: `python3 scripts/desk.py --install` (macOS LaunchAgent, Windows Startup, Linux autostart);
