@@ -37,6 +37,18 @@ after difference is what matters.
 | `year` — 180 000 presses in the journal | chat p95 **12 s**, sending a message p95 **27 s** | chat p95 23 ms |
 | `forge` | **accepted** — the leads sheet took the worker's «No» as the manager's | refused (403) |
 
+The same test on a real company computer — Mac, Apple M5, 10 cores, 16 GB, macOS 27.2, Python 3.9, 30 s per scenario,
+30.11.2026 (the 0.55.1 run uses the same `load_test.py`):
+
+| Scenario | 0.55.1 | 0.55.2 |
+|---|---|---|
+| `office` | p95 46 ms, nothing refused | p95 43 ms, nothing refused |
+| `rush` | **32 of 50 «Start» refused** | 50 of 50, max 48 ms |
+| `phones` | **26 of 50 «Start» refused** | nothing refused, p95 51 ms |
+| `wifi` | **285 of 411 chat requests and all 50 «Start» refused** | nothing refused, p95 51 ms |
+| `year` | chat p95 **9.3 s**, page p50 2.6 s | chat p95 31 ms |
+| `forge` | **accepted** (200) | refused (403) |
+
 ## What changed in 0.55.2
 
 | Before | Now | Setting |
