@@ -101,9 +101,15 @@ until which the conversation of their site is kept.
 
 The desk keeps the manager's notes (0.62, [DASHBOARD.md](DASHBOARD.md)) in `data/notes/`: `notes.json` — the notes in
 use (text, title, where it came from, the «To» of a draft, #tags, times), at most 500; `archive/<year>.jsonl` — notes not
-opened for 90 days and those moved by hand; «delete for good» writes a line that hides the note. Texts never go into
+opened for 90 days and those moved by hand; «🗑 delete» (0.65, on any note, in use or in the archive) removes the note
+and every line of it from these files — nothing of the text is kept. Texts never go into
 the dashboard file or anywhere else; only with `notes.translate: deepl` the text of one note goes to that service when
 the manager presses «Translate».
+
+People added on the desk with «👥 Team» (0.65, [TEAM.md](TEAM.md)) are in `data/team.json` (mode 0600): name, role,
+team, reports to, phone, e-mail, the @username for the bot, a note, work time yes / no, the invite code and its date; the
+previous version is `data/team.json.bak`. `data/team.log` has one line per change with the person's id only — never a
+phone, an e-mail or a name. «Take out» removes the person from `team.json`, from work time and the unused invite.
 
 If the company adds a connection ([CONNECTIONS.md](CONNECTIONS.md), none by default), `data/connections/` holds the
 white list with rights and answers (`connections.json`, mode 0600), the journal of exchanges (`journal.jsonl`: time,
