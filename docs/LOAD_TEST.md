@@ -79,7 +79,22 @@ python3 scripts/load_test.py --port 8799 --url https://<that address> --seconds 
 
 Close the tunnel when it is done (Ctrl-C).
 
+Measured 30.11.2026 on the MacBook Air M5, 0.55.2, a Cloudflare quick tunnel (cloudflared 2026.11.2, signed by
+Cloudflare Inc.), 50 workers + 5 managers, fictional data:
+
+| Run | Chat poll p50 / p95 | Page /m p50 / p95 | Send p95 | «Start», 50 in one second | Refused |
+|---|---|---|---|---|---|
+| 30 s | 321 / 689 ms | 1046 / 2668 ms | 582 ms | 50 of 50 · p95 536 ms | 0 of 590 |
+| 60 s | 427 / 994 ms | 2945 / 4948 ms | 704 ms | 50 of 50 · p95 751 ms | 0 of 1070 |
+
+The guard refused nobody. The tunnel adds the round trip (~0.3–0.7 s per action); the full /m page is the slow part
+through it (locally under 15 ms) — page size and round trips, not refusals. A smaller first page is the next thing to
+look at if phone page load matters.
+
+If you check the download: the SHA-256 in Cloudflare's release notes is the one of the `cloudflared` file inside the
+archive, not of the `.tgz` — compare after unpacking, or check `codesign -dv` (Authority: Cloudflare Inc.).
+
 ## Not covered here
 
-The real tunnel and a real phone network, the sign-in with Face ID (the test treats everyone as signed in), Telegram
+A real phone network (the tunnel test above ran from one computer), the sign-in with Face ID (the test treats everyone as signed in), Telegram
 itself. The real computer — run the script on it; the numbers are its own.
