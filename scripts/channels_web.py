@@ -419,6 +419,18 @@ SW_JS = ("self.addEventListener('fetch',function(){});self.addEventListener('ins
          ".then(function(cs){for(var i=0;i<cs.length;i++){if('focus' in cs[i])return cs[i].focus()}return self.clients.openWindow('/m/chat')}))});")
 
 
+PAGE_CSP = ("default-src 'none'; script-src 'nonce-{n}'; style-src 'unsafe-inline'; img-src 'self' data: blob:; "
+            "media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; "
+            "form-action 'self'; frame-ancestors 'none'")
+
+
+def page_csp(b):
+    """0.6x: a second line behind the escaping. Every <script> our own code writes gets a fresh nonce; a script that
+    somehow got into the page without one (from a task text, a name) does not run, and nothing goes to another site."""
+    n = secrets.token_urlsafe(16)
+    return b.replace(b"<script>", f'<script nonce="{n}">'.encode("ascii")), PAGE_CSP.format(n=n)
+
+
 def shell(cfg, title, inner, head=""):
     return (f'<!DOCTYPE html><html lang="{escape(C.lang_of(cfg))}"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
@@ -586,6 +598,9 @@ def make_handler(cfg):
 
         def _send(self, code, body, ctype="text/html; charset=utf-8", extra=None):
             b = body if isinstance(body, bytes) else body.encode("utf-8")
+            if ctype.startswith("text/html") and not any(k.lower() == "content-security-policy" for k in (extra or {})):
+                b, csp = page_csp(b)                      # 0.6x: the task page and the sign-in page too, not only the chat
+                extra = {**(extra or {}), "Content-Security-Policy": csp}
             self.send_response(code)
             for k, v in [("Content-Type", ctype), ("Content-Length", str(len(b))), ("Cache-Control", "no-store"),
                          ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"), ("X-Frame-Options", "DENY")] + list((extra or {}).items()):
