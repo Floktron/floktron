@@ -1,0 +1,703 @@
+# -*- coding: utf-8 -*-
+"""FLOKTRON · partner_mail.py — letters between partner companies: invited, signed, kept on your own computer.
+
+TEST FEATURE (0.74), off by default: config.yaml → partner_mail.enabled: true.
+
+Two companies that both use FLOKTRON (a general contractor and a tile supplier, say) write business letters to each
+other — a request, an offer, an order, a confirmation — and each keeps a proof of what was sent and received.
+
+How it works — there is NO FLOKTRON server and no catalogue of companies:
+  * The letters travel as ORDINARY E-MAIL, from each company's own address, through each company's own mail service,
+    with its own logo and signature. FLOKTRON delivers nothing itself.
+  * Partners find each other by INVITATION, never by search. Company A makes a one-time code (valid 7 days) and gives
+    it to B any way it likes (e-mail, Telegram, paper). Inside the code: A's address and a secret for this pair —
+    nothing else. B accepts (or simply ignores it: after 7 days the code is dead and nothing remains).
+  * Accepting sends one signed «hello» letter to A. Both computers now show the same 6 digits: the two people compare
+    them by PHONE and confirm. Only then the pair is active. (If someone copied the code on the way, the digits would
+    not match.)
+  * Every partner letter carries a header X-FLOKTRON-Partner with a signature (HMAC-SHA256 over the sender, the
+    receiver, the date, the subject, the kind, a running number and every part of the letter, attachments too) made
+    with the pair key. The receiving FLOKTRON checks it: changed, forged, replayed or from another address → refused
+    and logged. A signed letter is never «more true» than it says: it proves it came unchanged from the partner's
+    FLOKTRON, not that the order is wise.
+  * Each company keeps its own copy (.eml), its SHA-256 and a journal with a chain of fingerprints
+    (data/partner_mail/) — the two archives match line by line. Nothing goes to SIA KOAGU ELEMENT or anyone else.
+  * Per partner: accept letters into the journal yes / no, which kinds (request, offer, order, confirm, other),
+    pause, off. Off = the partner's letters are ordinary mail again.
+Honest limit: both partners hold the same pair key, so the signature proves «from this pair, unchanged» to anyone
+outside; between the two partners themselves the mail servers' records and both archives count. Whether this is
+enough for the tax office or a court is a question to the lawyer (questions 44–47) — until the answer it is a test.
+
+Usage:
+    python3 scripts/partner_mail.py invite --email info@partner.lv [--days 7]
+    python3 scripts/partner_mail.py accept FLK1-… --name "Partner SIA" [--apply]   # sends the signed hello
+    python3 scripts/partner_mail.py read [--folder DIR] [--apply]                   # reads the mailbox (or .eml files)
+    python3 scripts/partner_mail.py confirm PM-0001 123456                          # after the phone call
+    python3 scripts/partner_mail.py send PM-0001 --kind order --subject "…" --body-file order.txt [--attach f.pdf] [--apply]
+    python3 scripts/partner_mail.py set PM-0001 [--accept yes|no] [--kinds order,confirm] [--pause|--resume|--off]
+    python3 scripts/partner_mail.py list
+    python3 scripts/partner_mail.py verify                                           # journal and archive whole?
+    python3 scripts/partner_mail.py demo                                             # two FICTIONAL companies, no mail
+Without --apply nothing is sent: the letter is written as .eml to data/partner_mail/outbox/ (a dry run, and the way
+the demo and the tests pass letters from one company to the other).
+"""
+import argparse
+import base64
+import datetime as dt
+import email
+import email.policy
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import shutil
+import sys
+import tempfile
+from email.message import EmailMessage
+from email.utils import formatdate, make_msgid, parseaddr
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import durable  # noqa: E402
+
+DATA = os.path.join(ROOT, "data")
+HEADER = "X-FLOKTRON-Partner"
+KINDS = ("request", "offer", "order", "confirm", "other")
+CODE_PREFIX = "FLK1-"
+MAX_RAW = 25 * 1024 * 1024          # a partner letter bigger than this is not read
+ADDR_RX = re.compile(r"^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,24}$")
+
+
+class PartnerError(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- files
+
+def paths(data=DATA):
+    base = os.path.join(data, "partner_mail")
+    return dict(dir=base, partners=os.path.join(base, "partners.json"), journal=os.path.join(base, "journal.jsonl"),
+                archive=os.path.join(base, "archive"), outbox=os.path.join(base, "outbox"),
+                keys=os.path.join(base, "keys.json"))
+
+
+def _load_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, type(default)) else default
+    except (OSError, ValueError):
+        return default
+
+
+def _save_json(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=1, sort_keys=True)
+    durable.replace(tmp, path)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def load(data=DATA):
+    return _load_json(paths(data)["partners"], {})
+
+
+def save(partners, data=DATA):
+    _save_json(paths(data)["partners"], partners)
+
+
+def now_iso():
+    return dt.datetime.now().replace(microsecond=0).isoformat()
+
+
+def clean_addr(a):
+    a = parseaddr(str(a or ""))[1].strip().lower()
+    return a if ADDR_RX.match(a) else ""
+
+
+# ---------------------------------------------------------------- the pair secret: system store, never config
+
+class Keys:
+    """The pair secrets. store='system' → the system store (Keychain, Credential Manager, Secret Service) via
+    secret_store.py; store='file' → data/partner_mail/keys.json, 0600 — ONLY for tests and the demo."""
+
+    def __init__(self, data=DATA, store="system"):
+        self.data, self.store = data, store
+
+    def _svc(self, pid):
+        return "FLOKTRON_PARTNER_" + pid
+
+    def put(self, pid, secret_hex):
+        if self.store == "file":
+            p = paths(self.data)["keys"]
+            d = _load_json(p, {})
+            d[pid] = secret_hex
+            _save_json(p, d)
+            return
+        import secret_store
+        err = secret_store.put(self._svc(pid), secret_hex)
+        if err:
+            raise PartnerError(f"the pair secret could not be kept in the system store: {err}")
+
+    def get(self, pid):
+        if self.store == "file":
+            return _load_json(paths(self.data)["keys"], {}).get(pid, "")
+        import secret_store
+        return secret_store.get(self._svc(pid))
+
+    def drop(self, pid):
+        if self.store == "file":
+            p = paths(self.data)["keys"]
+            d = _load_json(p, {})
+            if d.pop(pid, None) is not None:
+                _save_json(p, d)
+        # the system store keeps it; «off» makes the pair unusable anyway (status checked before every use)
+
+
+# ---------------------------------------------------------------- the journal: a chain of fingerprints
+
+def _line_hash(prev, entry):
+    body = json.dumps(entry, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256((prev + "\n" + body).encode("utf-8")).hexdigest()
+
+
+def read_journal(data=DATA):
+    out = []
+    try:
+        with open(paths(data)["journal"], encoding="utf-8") as f:
+            for n, line in enumerate(f, 1):
+                line = line.strip()
+                if line:
+                    try:
+                        out.append(json.loads(line))
+                    except ValueError:
+                        out.append({"_bad": n})
+    except OSError:
+        pass
+    return out
+
+
+def journal(data, **entry):
+    p = paths(data)
+    os.makedirs(p["dir"], exist_ok=True)
+    lines = read_journal(data)
+    prev = lines[-1].get("h", "") if lines else ""
+    rec = {"ts": entry.pop("ts", None) or now_iso(), **entry, "prev": prev}
+    rec["h"] = _line_hash(prev, {k: v for k, v in rec.items() if k != "h"})
+    with open(p["journal"], "a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False, sort_keys=True) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+    return rec
+
+
+def verify(data=DATA):
+    """→ (ok, message): the journal chain is whole and every archived letter still has its fingerprint."""
+    lines, prev = read_journal(data), ""
+    for n, rec in enumerate(lines, 1):
+        if "_bad" in rec:
+            return False, f"journal line {n}: not readable"
+        if rec.get("prev") != prev:
+            return False, f"journal line {n}: the line before it is not the one it was written after (removed or changed?)"
+        if rec.get("h") != _line_hash(prev, {k: v for k, v in rec.items() if k != "h"}):
+            return False, f"journal line {n}: changed after it was written"
+        prev = rec["h"]
+        f = rec.get("file")
+        if f:
+            fp = os.path.join(paths(data)["dir"], f)
+            try:
+                with open(fp, "rb") as fh:
+                    if hashlib.sha256(fh.read()).hexdigest() != rec.get("sha256"):
+                        return False, f"journal line {n}: the archived letter {f} was changed"
+            except OSError:
+                return False, f"journal line {n}: the archived letter {f} is missing"
+    return True, f"{len(lines)} lines, the chain is whole, every archived letter matches"
+
+
+# ---------------------------------------------------------------- the invitation code
+
+def _b32(b):
+    return base64.b32encode(b).decode("ascii").rstrip("=")
+
+
+def _unb32(s):
+    s = re.sub(r"[\s\-]", "", s.upper())
+    return base64.b32decode(s + "=" * (-len(s) % 8))
+
+
+def make_code(pid_bytes, secret, expires_day, inviter):
+    """FLK1-… : version 1 | pair id (6 bytes) | secret (32) | expiry (days since 1970, 4) | inviter address | check 4."""
+    days = (expires_day - dt.date(1970, 1, 1)).days
+    body = bytes([1]) + pid_bytes + secret + days.to_bytes(4, "big") + inviter.encode("ascii")
+    return CODE_PREFIX + _b32(body + hashlib.sha256(body).digest()[:4])
+
+
+def read_code(code, today=None):
+    """→ dict(pid, secret, expires, inviter). Raises PartnerError for a mistyped, foreign or expired code."""
+    code = (code or "").strip()
+    if not code.upper().startswith(CODE_PREFIX):
+        raise PartnerError("this is not a FLOKTRON partner code (it starts with FLK1-)")
+    try:
+        raw = _unb32(code[len(CODE_PREFIX):])
+    except (ValueError, base64.binascii.Error):
+        raise PartnerError("the code is damaged — copy it again, whole") from None
+    if len(raw) < 1 + 6 + 32 + 4 + 6 + 4 or raw[0] != 1:
+        raise PartnerError("the code is damaged — copy it again, whole")
+    body, chk = raw[:-4], raw[-4:]
+    if not hmac.compare_digest(hashlib.sha256(body).digest()[:4], chk):
+        raise PartnerError("the code is damaged — copy it again, whole")
+    pid = "PM-" + body[1:7].hex().upper()
+    secret = body[7:39]
+    expires = dt.date(1970, 1, 1) + dt.timedelta(days=int.from_bytes(body[39:43], "big"))
+    inviter = clean_addr(body[43:].decode("ascii", "replace"))
+    if not inviter:
+        raise PartnerError("the code is damaged — copy it again, whole")
+    if (today or dt.date.today()) > expires:
+        raise PartnerError(f"the code expired on {expires.isoformat()} — ask for a new one")
+    return dict(pid=pid, secret=secret, expires=expires, inviter=inviter)
+
+
+def pair_key(secret):
+    return hmac.new(secret, b"floktron-partner-v1", hashlib.sha256).digest()
+
+
+def check_digits(secret, pid, inviter, accepter):
+    """The 6 digits both people read to each other by phone."""
+    m = hmac.new(secret, f"check|{pid}|{inviter}|{accepter}".encode(), hashlib.sha256).digest()
+    return f"{int.from_bytes(m[:4], 'big') % 1000000:06d}"
+
+
+# ---------------------------------------------------------------- the signature of one letter
+
+def _parts_digest(msg):
+    h = hashlib.sha256()
+    for part in msg.walk():
+        if part.is_multipart():
+            continue
+        payload = part.get_payload(decode=True) or b""
+        if part.get_content_maintype() == "text":   # mail servers and files may store CRLF or LF: the same letter
+            payload = payload.replace(b"\r\n", b"\n").rstrip(b"\n")
+        h.update(str(part.get_content_type()).encode() + b"\0" + hashlib.sha256(payload).digest())
+    return h.hexdigest()
+
+
+def canonical(msg, pid, kind, seq):
+    fr = clean_addr(msg.get("From"))
+    to = clean_addr(msg.get("To"))
+    return "\n".join(["v1", pid, kind, str(seq), fr, to, str(msg.get("Date") or ""), str(msg.get("Message-ID") or ""),
+                      str(msg.get("Subject") or ""), _parts_digest(msg)]).encode("utf-8")
+
+
+def sign(msg, pid, key, kind, seq):
+    # signed as the receiver will read it: the letter as it goes on the wire, parsed back
+    wire = email.message_from_bytes(msg.as_bytes(policy=email.policy.SMTP), policy=email.policy.default)
+    sig = hmac.new(key, canonical(wire, pid, kind, seq), hashlib.sha256).hexdigest()
+    msg[HEADER] = f"v=1; p={pid}; k={kind}; n={seq}; sig={sig}"
+
+
+def parse_header(v):
+    d = {}
+    for kv in str(v or "").split(";"):
+        if "=" in kv:
+            k, val = kv.split("=", 1)
+            d[k.strip()] = val.strip()
+    return d
+
+
+def check(msg, key):
+    """→ (ok, header dict). The header itself is left out of what is signed."""
+    h = parse_header(msg.get(HEADER))
+    if h.get("v") != "1" or not h.get("p") or h.get("k") not in KINDS + ("hello",) or not str(h.get("n", "")).isdigit():
+        return False, h
+    want = hmac.new(key, canonical(msg, h["p"], h["k"], int(h["n"])), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(want, h.get("sig", "")), h
+
+
+# ---------------------------------------------------------------- sending (or writing .eml for a dry run)
+
+def _cfg(path):
+    try:
+        import yaml
+        with open(path, encoding="utf-8") as f:
+            return yaml.safe_load(f) or {}
+    except (OSError, ImportError):
+        return {}
+
+
+def our_address(cfg):
+    m = (cfg or {}).get("mail") or {}
+    return clean_addr(m.get("from") or m.get("user"))
+
+
+def deliver(msg, data, cfg, apply):
+    """--apply: through the company's own mailbox (mail/send.py). Without: data/partner_mail/outbox/<n>.eml."""
+    if apply:
+        from mail.send import Sender
+        # through the mail gate (0.66): the partner's address was typed by the manager (invite --email) or came in the
+        # code the manager pasted (accept) — a person approved it; never an address taken from an incoming letter
+        with Sender((cfg or {}).get("mail") or {}, cfg) as s:
+            s.send(msg, approved=[clean_addr(msg.get("To"))])
+        return "sent"
+    out = paths(data)["outbox"]
+    os.makedirs(out, exist_ok=True)
+    n = len([x for x in os.listdir(out) if x.endswith(".eml")]) + 1
+    p = os.path.join(out, f"{n:04d}.eml")
+    with open(p, "wb") as f:
+        f.write(msg.as_bytes(policy=email.policy.SMTP))
+    return p
+
+
+def invite_file(data, pid, code):
+    """The invitation code holds the pair secret: it goes to a file only the owner can read, never to a log."""
+    d = os.path.join(paths(data)["dir"], "invites")
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, pid + ".txt")
+    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="ascii") as f:
+        f.write(code + "\n")
+    return p
+
+
+def drop_invite_file(data, pid):
+    try:
+        os.remove(os.path.join(paths(data)["dir"], "invites", pid + ".txt"))
+    except OSError:
+        pass
+
+
+def archive(data, pid, direction, raw):
+    sha = hashlib.sha256(raw).hexdigest()
+    rel = os.path.join("archive", pid, f"{dt.datetime.now().strftime('%Y%m%d-%H%M%S')}-{direction}-{sha[:12]}.eml")
+    p = os.path.join(paths(data)["dir"], rel)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + ".tmp", "wb") as f:
+        f.write(raw)
+    durable.replace(p + ".tmp", p)
+    return rel.replace(os.sep, "/"), sha
+
+
+def new_letter(fr, to, subject, body, attach=()):
+    m = EmailMessage()
+    m["From"], m["To"], m["Subject"] = fr, to, subject
+    m["Date"] = formatdate(localtime=True)
+    m["Message-ID"] = make_msgid(domain=fr.split("@")[-1])
+    m.set_content(body)
+    for a in attach:
+        with open(a, "rb") as f:
+            m.add_attachment(f.read(), maintype="application", subtype="octet-stream", filename=os.path.basename(a))
+    return m
+
+
+# ---------------------------------------------------------------- commands
+
+def invite(email_to, days, data, cfg, keys, today=None):
+    me = our_address(cfg)
+    to = clean_addr(email_to)
+    if not me:
+        raise PartnerError("set mail.from (or mail.user) in config.yaml — the invitation carries your address")
+    if not to:
+        raise PartnerError("give the partner's e-mail address: --email info@partner.lv")
+    days = max(1, min(int(days or 7), 14))
+    pid_b, secret = secrets.token_bytes(6), secrets.token_bytes(32)
+    pid = "PM-" + pid_b.hex().upper()
+    exp = (today or dt.date.today()) + dt.timedelta(days=days)
+    keys.put(pid, secret.hex())
+    ps = load(data)
+    ps[pid] = dict(role="inviter", partner=to, name="", status="invited", expires=exp.isoformat(), accept=True,
+                   kinds=list(KINDS), seq_out=0, seq_in=0, created=now_iso())
+    save(ps, data)
+    journal(data, pid=pid, what="invite", partner=to, expires=exp.isoformat())
+    return pid, make_code(pid_b, secret, exp, me), exp
+
+
+def accept(code, name, data, cfg, keys, apply=False, today=None):
+    c = read_code(code, today)
+    me = our_address(cfg)
+    if not me:
+        raise PartnerError("set mail.from (or mail.user) in config.yaml first")
+    if c["inviter"] == me:
+        raise PartnerError("this is your own invitation — give it to the partner")
+    ps = load(data)
+    if c["pid"] in ps and ps[c["pid"]].get("status") != "invited":
+        raise PartnerError(f"this invitation was already used ({c['pid']})")
+    keys.put(c["pid"], c["secret"].hex())
+    digits = check_digits(c["secret"], c["pid"], c["inviter"], me)
+    ps[c["pid"]] = dict(role="accepter", partner=c["inviter"], name=name or "", status="check", digits=digits,
+                        accept=True, kinds=list(KINDS), seq_out=1, seq_in=0, created=now_iso())
+    save(ps, data)
+    m = new_letter(me, c["inviter"], "FLOKTRON partner letters — invitation accepted",
+                   f"{name or me} accepted your FLOKTRON partner invitation.\n\nCompare by phone: {digits}\n"
+                   "Then confirm in FLOKTRON: python3 scripts/partner_mail.py confirm " + c["pid"] + " <the 6 digits>\n")
+    sign(m, c["pid"], pair_key(c["secret"]), "hello", 1)
+    raw = m.as_bytes(policy=email.policy.SMTP)
+    rel, sha = archive(data, c["pid"], "out", raw)
+    where = deliver(m, data, cfg, apply)
+    journal(data, pid=c["pid"], what="accept", partner=c["inviter"], file=rel, sha256=sha)
+    return c["pid"], digits, where
+
+
+def confirm(pid, digits, data):
+    ps = load(data)
+    p = ps.get(pid)
+    if not p:
+        raise PartnerError(f"no partner {pid}")
+    if p.get("status") != "check":
+        raise PartnerError(f"{pid} is {p.get('status')}: nothing to confirm"
+                           + (" — wait for the partner's acceptance letter, then `read`" if p.get("status") == "invited" else ""))
+    if not hmac.compare_digest(str(digits).strip(), p.get("digits", "")):
+        journal(data, pid=pid, what="confirm-wrong")
+        raise PartnerError("the digits do not match — do NOT confirm; make a new invitation (someone may have copied the code)")
+    p["status"], p["confirmed"] = "active", now_iso()
+    save(ps, data)
+    journal(data, pid=pid, what="confirm", partner=p["partner"])
+    return p
+
+
+def send(pid, kind, subject, body, attach, data, cfg, keys, apply=False):
+    ps = load(data)
+    p = ps.get(pid)
+    if not p or p.get("status") != "active":
+        raise PartnerError(f"{pid}: not an active partner (status {p.get('status') if p else 'unknown'})")
+    if kind not in KINDS:
+        raise PartnerError(f"kind must be one of: {', '.join(KINDS)}")
+    secret = keys.get(pid)
+    if not secret:
+        raise PartnerError(f"{pid}: the pair secret is not in the store on this computer")
+    me = our_address(cfg)
+    p["seq_out"] = int(p.get("seq_out", 0)) + 1
+    m = new_letter(me, p["partner"], subject, body, attach)
+    sign(m, pid, pair_key(bytes.fromhex(secret)), kind, p["seq_out"])
+    raw = m.as_bytes(policy=email.policy.SMTP)
+    rel, sha = archive(data, pid, "out", raw)
+    where = deliver(m, data, cfg, apply)
+    save(ps, data)
+    journal(data, pid=pid, what="out", kind=kind, n=p["seq_out"], partner=p["partner"], subject=subject[:120],
+            file=rel, sha256=sha)
+    return rel, sha, where
+
+
+def ingest(raws, data, cfg, keys, today=None):
+    """Read letters; only those with the X-FLOKTRON-Partner header are looked at. → list of (result, pid, text)."""
+    me = our_address(cfg)
+    ps, out = load(data), []
+    for raw in raws:
+        if not raw or len(raw) > MAX_RAW:
+            continue
+        msg = email.message_from_bytes(raw, policy=email.policy.default)
+        if not msg.get(HEADER):
+            continue
+        h = parse_header(msg.get(HEADER))
+        pid = h.get("p", "")
+        p = ps.get(pid)
+        fr = clean_addr(msg.get("From"))
+        if not p:
+            out.append(("unknown", pid, f"a partner letter for an unknown pair {pid[:20]} from {fr} — ignored"))
+            continue
+        if fr != p["partner"] or (me and clean_addr(msg.get("To")) != me):
+            journal(data, pid=pid, what="refused", why="address", sender=fr)
+            out.append(("refused", pid, f"⚠ {pid}: the letter is from {fr}, not from the partner {p['partner']} — refused"))
+            continue
+        secret = keys.get(pid)
+        ok, h = check(msg, pair_key(bytes.fromhex(secret))) if secret else (False, h)
+        if not ok:
+            journal(data, pid=pid, what="refused", why="signature", sender=fr)
+            out.append(("refused", pid, f"⚠ {pid}: the signature does not match (changed or forged) — refused, check by phone"))
+            continue
+        n = int(h["n"])
+        if n <= int(p.get("seq_in", 0)):
+            out.append(("seen", pid, f"{pid}: letter n={n} was already read"))
+            continue
+        if h["k"] == "hello":
+            if p.get("role") != "inviter" or p.get("status") != "invited":
+                out.append(("seen", pid, f"{pid}: acceptance already handled"))
+                continue
+            if today and dt.date.fromisoformat(p["expires"]) < today:
+                journal(data, pid=pid, what="refused", why="expired", sender=fr)
+                out.append(("refused", pid, f"{pid}: the acceptance came after the invitation expired — make a new one"))
+                continue
+            p["digits"] = check_digits(bytes.fromhex(secret), pid, me, fr)
+            p["status"], p["seq_in"] = "check", n
+            rel, sha = archive(data, pid, "in", raw)
+            journal(data, pid=pid, what="accepted", partner=fr, file=rel, sha256=sha)
+            drop_invite_file(data, pid)
+            out.append(("hello", pid, f"{fr} accepted. Call them and compare: {p['digits']} → "
+                                      f"python3 scripts/partner_mail.py confirm {pid} {p['digits']}"))
+            continue
+        if p.get("status") != "active":
+            out.append(("held", pid, f"{pid}: a letter came, but the pair is {p.get('status')} — not taken"))
+            continue
+        if not p.get("accept", True) or h["k"] not in (p.get("kinds") or KINDS):
+            p["seq_in"] = n
+            journal(data, pid=pid, what="skipped", kind=h["k"], n=n)
+            out.append(("skipped", pid, f"{pid}: a {h['k']} letter — you chose not to keep this kind; it stays ordinary mail"))
+            continue
+        p["seq_in"] = n
+        rel, sha = archive(data, pid, "in", raw)
+        journal(data, pid=pid, what="in", kind=h["k"], n=n, partner=fr, subject=str(msg.get("Subject") or "")[:120],
+                file=rel, sha256=sha)
+        out.append(("in", pid, f"✓ {pid} {h['k']} n={n}: «{str(msg.get('Subject') or '')[:80]}» — signature ok, kept"))
+    save(ps, data)
+    return out
+
+
+def set_partner(pid, data, accept_=None, kinds=None, state=None):
+    ps = load(data)
+    p = ps.get(pid)
+    if not p:
+        raise PartnerError(f"no partner {pid}")
+    if accept_ is not None:
+        p["accept"] = accept_
+    if kinds is not None:
+        bad = [k for k in kinds if k not in KINDS]
+        if bad:
+            raise PartnerError(f"unknown kind {bad[0]}; kinds: {', '.join(KINDS)}")
+        p["kinds"] = kinds
+    if state == "pause" and p.get("status") == "active":
+        p["status"] = "paused"
+    elif state == "resume" and p.get("status") == "paused":
+        p["status"] = "active"
+    elif state == "off":
+        p["status"] = "off"
+    save(ps, data)
+    journal(data, pid=pid, what="set", accept=p.get("accept"), kinds=",".join(p.get("kinds") or []), status=p["status"])
+    return p
+
+
+# ---------------------------------------------------------------- the demo: two FICTIONAL companies, no mail at all
+
+def demo(log=print):
+    root = tempfile.mkdtemp(prefix="floktron_partner_demo_")
+    try:
+        a, b = os.path.join(root, "A"), os.path.join(root, "B")
+        ca = {"mail": {"from": "birojs@test-buvnieks.example"}}
+        cb = {"mail": {"from": "info@test-flizes.example"}}
+        ka, kb = Keys(a, "file"), Keys(b, "file")
+        log("TEST · FICTIONAL — two companies on this computer, letters passed as files, nothing is sent.\n")
+        pid, code, exp = invite("info@test-flizes.example", 7, a, ca, ka)
+        log(f"A (contractor) invites B: code valid until {exp} (FLK1-…, {len(code)} characters; never shown in a log)\n")
+        _, digits_b, hello = accept(code, "TEST Flīzes SIA", b, cb, kb)
+        log(f"B accepts. B sees the digits: {digits_b}")
+        for r in ingest([open(hello, "rb").read()], a, ca, ka):
+            log(f"A reads B's mail: {r[2]}")
+        digits_a = load(a)[pid]["digits"]
+        log(f"Phone call: A reads {digits_a}, B reads {digits_b} — {'same ✓' if digits_a == digits_b else 'DIFFERENT ✘'}")
+        confirm(pid, digits_a, a)
+        confirm(pid, digits_b, b)
+        log("Both confirmed. The pair is active.\n")
+        _, _, order = send(pid, "order", "Pasūtījums: flīzes 1000 m²", "Lūdzam piegādāt 1000 m² flīžu, objekts TEST.",
+                           (), a, ca, ka)
+        for r in ingest([open(order, "rb").read()], b, cb, kb):
+            log(f"B: {r[2]}")
+        _, _, conf = send(pid, "confirm", "Apstiprinām: 1000 m², piegāde 10.12", "Apstiprinām pasūtījumu.", (), b, cb, kb)
+        for r in ingest([open(conf, "rb").read()], a, ca, ka):
+            log(f"A: {r[2]}")
+        forged = open(order, "rb").read().replace("1000 m²".encode(), "9000 m²".encode())
+        for r in ingest([forged.replace(b"n=1;", b"n=5;")], b, cb, kb):
+            log(f"B, a changed copy of the order: {r[2]}")
+        for side, d in (("A", a), ("B", b)):
+            ok, msg = verify(d)
+            log(f"{side} journal: {'✓' if ok else '✘'} {msg}")
+        log("\nEach side keeps its own copies under data/partner_mail/ — nothing went anywhere else.")
+        return 0
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+# ---------------------------------------------------------------- command line
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="FLOKTRON partner letters (test feature, off by default)")
+    ap.add_argument("--config", default=os.path.join(ROOT, "config.yaml"))
+    ap.add_argument("--data", default=DATA)
+    ap.add_argument("--today", default=None)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("invite"); s.add_argument("--email", required=True); s.add_argument("--days", type=int, default=7)
+    s = sub.add_parser("accept"); s.add_argument("code"); s.add_argument("--name", default=""); s.add_argument("--apply", action="store_true")
+    s = sub.add_parser("read"); s.add_argument("--folder"); s.add_argument("--days", type=int, default=14); s.add_argument("--apply", action="store_true")
+    s = sub.add_parser("confirm"); s.add_argument("pid"); s.add_argument("digits")
+    s = sub.add_parser("send"); s.add_argument("pid"); s.add_argument("--kind", required=True, choices=KINDS)
+    s.add_argument("--subject", required=True); s.add_argument("--body-file", required=True); s.add_argument("--attach", action="append", default=[])
+    s.add_argument("--apply", action="store_true")
+    s = sub.add_parser("set"); s.add_argument("pid"); s.add_argument("--accept", choices=("yes", "no"))
+    s.add_argument("--kinds"); g = s.add_mutually_exclusive_group()
+    g.add_argument("--pause", action="store_true"); g.add_argument("--resume", action="store_true"); g.add_argument("--off", action="store_true")
+    sub.add_parser("list"); sub.add_parser("verify"); sub.add_parser("demo")
+    a = ap.parse_args(argv)
+    if a.cmd == "demo":
+        return demo()
+    cfg = _cfg(a.config)
+    pm = cfg.get("partner_mail") or {}
+    if a.cmd not in ("list", "verify") and not pm.get("enabled"):
+        print("Partner letters are a TEST feature and are off. Turn on: config.yaml → partner_mail: {enabled: true}. "
+              "Try first without mail: python3 scripts/partner_mail.py demo")
+        return 2
+    keys = Keys(a.data, pm.get("key_store") or "system")
+    today = dt.date.fromisoformat(a.today) if a.today else dt.date.today()
+    try:
+        if a.cmd == "invite":
+            pid, code, exp = invite(a.email, a.days, a.data, cfg, keys, today)
+            f = invite_file(a.data, pid, code)
+            print(f"{pid}: the code for {clean_addr(a.email)} (valid until {exp}) is in the file\n  {f}\n"
+                  "Open it, copy the code and give it to the partner any way (e-mail, Telegram, paper). It is not printed "
+                  "here, so it does not stay in the terminal history or a log. The file is removed when the partner accepts.\n"
+                  "Then you both compare 6 digits by phone and confirm.")
+        elif a.cmd == "accept":
+            pid, digits, where = accept(a.code, a.name, a.data, cfg, keys, a.apply, today)
+            print(f"{pid}: accepted. The acceptance letter: {where}.\nCall the partner and compare: {digits}\n"
+                  f"Then: python3 scripts/partner_mail.py confirm {pid} {digits}")
+        elif a.cmd == "read":
+            if a.folder:
+                raws = []
+                for n in sorted(os.listdir(a.folder)):
+                    if n.lower().endswith(".eml"):
+                        with open(os.path.join(a.folder, n), "rb") as f:
+                            raws.append(f.read())
+            else:
+                from mail.read import PRESETS, all_messages
+                mc = cfg.get("mail") or {}
+                folders = mc.get("imap_folders") or PRESETS.get(mc.get("provider", "smtp"), PRESETS["smtp"])["folders"]
+                raws = list(all_messages(mc, folders, days=a.days))
+            res = ingest(raws, a.data, cfg, keys, today)
+            for r in res:
+                print(r[2])
+            if not res:
+                print("No partner letters.")
+        elif a.cmd == "confirm":
+            p = confirm(a.pid, a.digits, a.data)
+            print(f"{a.pid}: confirmed — partner letters with {p['partner']} are on.")
+        elif a.cmd == "send":
+            with open(a.body_file, encoding="utf-8") as f:
+                body = f.read()
+            rel, sha, where = send(a.pid, a.kind, a.subject, body, a.attach, a.data, cfg, keys, a.apply)
+            print(f"{a.pid}: {a.kind} signed and kept ({rel}, SHA-256 {sha[:16]}…) → {where}")
+        elif a.cmd == "set":
+            st = "pause" if a.pause else "resume" if a.resume else "off" if a.off else None
+            p = set_partner(a.pid, a.data, None if a.accept is None else a.accept == "yes",
+                            [k.strip() for k in a.kinds.split(",") if k.strip()] if a.kinds else None, st)
+            print(f"{a.pid}: status {p['status']}, keep letters {'yes' if p['accept'] else 'no'}, kinds {', '.join(p['kinds'])}")
+        elif a.cmd == "list":
+            ps = load(a.data)
+            if not ps:
+                print("No partners yet.")
+            for pid, p in sorted(ps.items()):
+                print(f"{pid}  {p.get('status'):8}  {p.get('partner')}  {p.get('name') or ''}  "
+                      f"keep: {'yes' if p.get('accept', True) else 'no'}  kinds: {','.join(p.get('kinds') or [])}")
+        elif a.cmd == "verify":
+            ok, msg = verify(a.data)
+            print(("✓ " if ok else "✘ ") + msg)
+            return 0 if ok else 1
+    except PartnerError as e:
+        print(f"✘ {e}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

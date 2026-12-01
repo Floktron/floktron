@@ -1,0 +1,79 @@
+# Partner letters — business letters between two FLOKTRON companies (TEST, 0.74)
+
+**Off by default.** `config.yaml → partner_mail: {enabled: true}`. Until the legal answers (questions 44–47 to the
+company's lawyer) this is a test feature: try it with a fictional partner first (`python3 scripts/partner_mail.py demo`).
+
+## What it is for
+
+A general contractor orders tiles from a supplier; both use FLOKTRON. The request, the offer, the order and the
+confirmation are ordinary e-mails — but each company wants a proof later: *this exact letter came from that partner,
+on that day, unchanged*, and a list of all such letters kept in order. Partner letters give exactly that, and nothing
+more.
+
+## How the letters travel — there is no FLOKTRON server
+
+```
+Company A computer                                        Company B computer
+FLOKTRON A ── signs ──► A's own mailbox (A's provider) ──► internet mail ──► B's mailbox ──► FLOKTRON B checks, keeps
+     │                                                                                              │
+data/partner_mail/ (copy + journal)                                         data/partner_mail/ (copy + journal)
+```
+
+- Each letter goes **from the company's own address, through the company's own mail service**, with its own logo and
+  signature — exactly as a letter written by hand. FLOKTRON delivers nothing itself and has no catalogue of companies.
+- Neither FLOKTRON (the project) nor SIA KOAGU ELEMENT sees, receives or stores any of these letters.
+
+## How two companies find each other — by invitation only
+
+1. A makes a code: `python3 scripts/partner_mail.py invite --email info@partner.lv` → a code `FLK1-…`, **valid 7
+   days** (`--days`, at most 14). Inside: A's address and a random secret for this pair. Nothing else. The code is
+   written to `data/partner_mail/invites/PM-….txt` (owner-only), never printed or logged, and the file is removed
+   when the partner accepts.
+2. A gives the code to B any way: e-mail, Telegram, paper.
+3. B accepts: `python3 scripts/partner_mail.py accept FLK1-… --name "Partner SIA" --apply` — one signed «hello» letter
+   goes to A. Or B simply ignores the code: after 7 days it is dead, nothing remains anywhere.
+4. A reads its mail (`read --apply`). **Both screens now show the same 6 digits.** The two people call each other and
+   compare them, then both `confirm PM-… 123456`. If someone copied the code on the way, the digits would differ —
+   then do not confirm; make a new invitation.
+
+## The settings of each partner
+
+`set PM-… --accept yes|no --kinds order,confirm --pause --resume --off`
+
+| Setting | What happens |
+|---|---|
+| accept: yes (default) | signed letters of the chosen kinds are checked, kept and journalled |
+| kinds | request, offer, order, confirm, other — others stay ordinary mail («skipped» in the journal) |
+| pause | letters are not taken, nothing can be sent; resume later |
+| off | the pair is ended on this side; the partner's letters are ordinary mail again |
+
+## What is checked in every letter
+
+The header `X-FLOKTRON-Partner: v=1; p=PM-…; k=order; n=12; sig=…` is an HMAC-SHA256 with the pair key over: the
+sender, the receiver, the date, the Message-ID, the subject, the kind, a running number and **every part of the letter,
+attachments too**. The receiving FLOKTRON refuses and journals:
+
+- a changed text, subject or attachment (signature does not match),
+- a letter from another address than the partner's,
+- a letter already read (the running number is not new — a replay),
+- a letter for a pair it does not know (ignored).
+
+A signed letter says nothing about whether the order is wise — only that it came unchanged from the partner's FLOKTRON.
+
+## What is kept, and where — only on your computer
+
+`data/partner_mail/`: `partners.json` (0600: address, name, status, ticks, running numbers — never the secret),
+`archive/PM-…/*.eml` (the letters as sent / received), `journal.jsonl` (time, pair, kind, number, subject up to 120
+characters, file, SHA-256, chained: each line holds the fingerprint of the line before), `outbox/` (letters of a dry
+run without `--apply`). The pair secret is in the system store (Keychain, Credential Manager, Secret Service);
+`key_store: file` is only for tests and the demo. `python3 scripts/partner_mail.py verify` finds a changed or removed
+journal line and a changed or missing archived letter. Both companies' journals list the same letters with the same
+SHA-256.
+
+## Honest limits
+
+- Both partners hold the same pair key. To anyone outside, the signature proves «from this pair, unchanged»; between
+  the two partners themselves, the mail servers' records and both archives count. Whether this is enough for the tax
+  office or a court is a question to the lawyer (44–47).
+- The letters are ordinary e-mail: they are as private as the two mail services make them.
+- Partner letters are separate from [PARTNERS.md](PARTNERS.md) (0.51: profile cards over the task-page tunnel).
