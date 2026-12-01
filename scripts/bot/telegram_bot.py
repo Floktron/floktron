@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
 """FLOKTRON · bot/telegram_bot.py — Telegram bot: a configurable dialog (funnel) that turns chats into leads.
+Task buttons v1.1 (2026-11-27): every task message works on its own, in any order — the press is answered first
+(Telegram stops the spinner only on that answer), the task key comes only from callback_data, the message pressed
+is edited; a second press on a closed task answers «already closed» and writes nothing.
+Network v1.2 (2026-11-27): IPv4 first, at most 5 s to connect per address — a dead IPv6 route used to freeze every
+Telegram call for the whole timeout (60 s), so presses made meanwhile arrived too late («query is too old»).
 
 The dialog lives in a YAML file (config/bot_flow.yaml, example: config/bot_flow.example.yaml):
 steps with a text, buttons (choose → next step) or a typed answer (text / phone / email / number).
@@ -49,9 +54,11 @@ Security (0.38, docs/TELEGRAM.md «If the bot is taken over»):
 import argparse
 import datetime
 import hashlib
+import http.client
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -68,7 +75,9 @@ import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 API = "https://api.telegram.org/bot{token}/{method}"
 MAX_TEXT = 500            # longest typed answer we keep
+CLOSED_KEEP = 500         # closed task messages remembered in bot_state.json (a second press → «already closed»)
 MAX_PER_MINUTE = 30       # messages from one chat per minute; more are ignored (flood guard)
+SENDERS = 4               # 0.69.2: answers to presses sent in the background at once (Telegram allows ~30 a second)
 SOURCE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")   # Telegram deep-link payload rules
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,24}$")
 PHONE_RE = re.compile(r"^\+?[0-9 ()-]{7,20}$")
@@ -87,7 +96,8 @@ VOICE_TEXT = {  # replies to the person who sent a voice message (override in te
 TEAM_TEXT = {  # replies in the team's own chat — managers never get the client dialog (override in telegram.team_texts)
     "help": "This is your work chat. One message = one task: ✅ done · ⛔ not needed.\n"
             "Or reply to a task message with text — it closes with your comment.\n/pulse — audio summary · /client — try the client dialog",
-    "closed_y": "✅ Closed", "closed_n": "⛔ Not needed", "toast": "Saved ✅",
+    "closed_y": "✅ Closed", "closed_n": "⛔ Not needed", "toast": "Saved ✅", "toast_n": "Saved ⛔",
+    "toast_already": "ℹ️ Already closed",
     "reply_closed": "✅ Closed with your comment.", "already": "ℹ️ This task is already closed.",
 }
 
@@ -218,6 +228,38 @@ def write_pid(data_dir):
 
 
 # ---------------------------------------------------------------- Telegram API
+CONNECT_TIMEOUT = 5       # seconds per address; then the next address (IPv4 is tried first)
+SLOW_CALL = 5             # a Telegram call slower than this (not counting the long poll) goes to the log
+
+
+class _QuickConnection(http.client.HTTPSConnection):
+    """HTTPS that never hangs on one dead address: IPv4 first, short connect timeout, then the normal read timeout."""
+    def connect(self):
+        err = None
+        addrs = socket.getaddrinfo(self.host, self.port, 0, socket.SOCK_STREAM)
+        for fam, typ, proto, _, sa in sorted(addrs, key=lambda a: a[0] != socket.AF_INET):
+            sock = socket.socket(fam, typ, proto)
+            sock.settimeout(min(CONNECT_TIMEOUT, self.timeout or CONNECT_TIMEOUT))
+            try:
+                sock.connect(sa)
+            except OSError as e:
+                err = e
+                sock.close()
+                continue
+            sock.settimeout(self.timeout)
+            self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+            return
+        raise err or OSError(f"cannot connect to {self.host}")
+
+
+class _QuickHTTPS(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_QuickConnection, req, context=self._context)
+
+
+_urlopen = urllib.request.build_opener(_QuickHTTPS()).open
+
+
 class Api:
     def __init__(self, token, timeout=60):
         self.token, self.timeout = token, timeout
@@ -226,9 +268,13 @@ class Api:
         data = json.dumps(params).encode("utf-8")
         req = urllib.request.Request(API.format(token=self.token, method=method), data=data,
                                      headers={"Content-Type": "application/json"})
+        t0 = time.time()
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:  # nosec B310 - fixed https:// address
+            with _urlopen(req, timeout=self.timeout) as r:  # nosec B310 - fixed https:// address
                 out = json.loads(r.read(2_000_000).decode("utf-8"))
+            slow = time.time() - t0 - (params.get("timeout") or 0 if method == "getUpdates" else 0)
+            if slow > SLOW_CALL:
+                print(f"{datetime.datetime.now():%Y-%m-%d %H:%M:%S} slow Telegram call {method}: {time.time() - t0:.1f}s")
         except urllib.error.HTTPError as e:
             try:
                 out = json.loads(e.read(100_000).decode("utf-8"))
@@ -243,7 +289,7 @@ class Api:
         """Telegram file → local path (voice messages are small .oga files)."""
         info = self.call("getFile", file_id=file_id)
         url = "https://api.telegram.org/file/bot{}/{}".format(self.token, info["file_path"])
-        with urllib.request.urlopen(url, timeout=self.timeout) as r, open(dest, "wb") as f:  # nosec B310 - fixed https:// address
+        with _urlopen(url, timeout=self.timeout) as r, open(dest, "wb") as f:  # nosec B310 - fixed https:// address
             f.write(r.read(25_000_000))
         return dest
 
@@ -261,7 +307,7 @@ class Api:
         body += f"--{b}--\r\n".encode()
         req = urllib.request.Request(API.format(token=self.token, method=method), data=body,
                                      headers={"Content-Type": f"multipart/form-data; boundary={b}"})
-        with urllib.request.urlopen(req, timeout=max(self.timeout, 120)) as r:  # nosec B310 - fixed https:// address
+        with _urlopen(req, timeout=max(self.timeout, 120)) as r:  # nosec B310 - fixed https:// address
             out = json.loads(r.read(2_000_000).decode("utf-8"))
         if not out.get("ok"):
             raise BotError(f"{method}: {out.get('description', 'error')}")
@@ -441,7 +487,7 @@ class Bot:
         self.team = self.team_base | {str(k) for k in self.wt["worktime"]["people"]}
 
     # ---- sending
-    def send(self, chat_id, text, keyboard=None, contact_button=None, markup=None, protect=False):
+    def send(self, chat_id, text, keyboard=None, contact_button=None, markup=None, protect=False, later=False):
         p = {"chat_id": chat_id, "text": text[:4000], "disable_web_page_preview": True}
         if protect and self.protect:
             p["protect_content"] = True      # the message cannot be forwarded or saved
@@ -454,7 +500,42 @@ class Bot:
                                  "resize_keyboard": True, "one_time_keyboard": True}
         else:
             p["reply_markup"] = {"remove_keyboard": True}
+        if later:
+            return self.later("sendMessage", **p)
         return self.api.call("sendMessage", **p)
+
+    def later(self, method, **p):
+        """0.69.2: the answer to a press goes out from a few senders in the background, so the next press is handled at once.
+        Before, 250 people pressing «Start» at 08:00 waited for each other's answers from Telegram (the last ~2.5 min).
+        Without the running loop (tests, --once) — at once, as before. Errors are printed, never stop the bot."""
+        pool = getattr(self, "_pool", None)
+        if pool is None:
+            try:
+                return self.api.call(method, **p)
+            except BotError as e:
+                print(f"{now_str()} {method}: {e}")
+                return None
+        pool.submit(self._out, method, p)
+        return None
+
+    def _out(self, method, p):
+        for attempt in (0, 1):
+            try:
+                return self.api.call(method, **p)
+            except (BotError, OSError) as e:
+                m = re.search(r"retry after (\d+)", str(e))
+                if attempt == 0 and m:                    # Telegram: too many at once → wait as it asks, once
+                    time.sleep(min(int(m.group(1)), 30))
+                    continue
+                print(f"{now_str()} {method}: {e}")
+                return None
+
+    def senders(self, n=SENDERS):
+        """The background senders for answers to presses (started by poll(); the load test starts them itself)."""
+        if getattr(self, "_pool", None) is None and n:
+            import concurrent.futures
+            self._pool = concurrent.futures.ThreadPoolExecutor(max_workers=n, thread_name_prefix="tg-out")
+        return getattr(self, "_pool", None)
 
     def show(self, chat_id, sess):
         sid = sess["step"]
@@ -700,10 +781,8 @@ class Bot:
         return people.get(str(chat_id)) or ("@" + frm["username"] if frm.get("username") else str(frm.get("first_name") or chat_id))
 
     def _answer(self, q, text=""):
-        try:
-            self.api.call("answerCallbackQuery", callback_query_id=q["id"], text=text)
-        except (BotError, KeyError):
-            pass
+        if q.get("id") is not None:
+            self.later("answerCallbackQuery", callback_query_id=q["id"], text=text)
 
     def remove_cmd(self, chat_id, who):
         """/remove <chat id or name> (managers): out of the team and work time at once — e.g. a phone was lost."""
@@ -760,7 +839,7 @@ class Bot:
             pass
         reply, st = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, msg.get("from") or {}), act,
                                   location=location, lang=lang, at=at)
-        return self.send(chat_id, reply, markup=worktime.keyboard(lang, self.wt["worktime"].get("geo"), st))
+        return self.send(chat_id, reply, markup=worktime.keyboard(lang, self.wt["worktime"].get("geo"), st), later=True)
 
     def wt_ask(self, chat_id, msg, act):
         """0.64.2: «закончил» written in words → «End the day at 15:44? ✅ / ✖», sent as a reply to that message:
@@ -832,46 +911,85 @@ class Bot:
                 reply = worktime.texts(lang)["no_done"]
             else:
                 reply = worktime.texts(lang)["keep"]
-            try:   # the reminder turns into the answer, its buttons go away
-                self.api.call("editMessageText", chat_id=chat_id, message_id=q["message"]["message_id"],
-                              text=((q["message"].get("text") or "") + "\n\n" + reply)[:4000])
-            except (BotError, KeyError):
-                pass
+            if q["message"].get("message_id") is not None:   # the reminder turns into the answer, its buttons go away
+                self.later("editMessageText", chat_id=chat_id, message_id=q["message"]["message_id"],
+                           text=((q["message"].get("text") or "") + "\n\n" + reply)[:4000])
             toast = "✅"
+        self.later("answerCallbackQuery", callback_query_id=q["id"], text=toast)
+
+    @staticmethod
+    def parse_task(data):
+        parts = str(data).split(":")
+        return parts if len(parts) == 4 and parts[0] == "fk" and parts[3] in ("y", "n") else None
+
+    def task_closed(self, chat_id, msg):
+        """'' = still open; 'y' / 'n' = this very message was already closed (remembered, or the label is in its text)."""
+        done = self.store.state.get("closed_tasks") or {}
+        mid = f"{chat_id}:{msg.get('message_id')}"
+        if mid in done:
+            return done[mid]
+        text = msg.get("text") or ""
+        for k, a in (("closed_y", "y"), ("closed_n", "n")):
+            if f"\n\n{self.ttext[k]} · " in text:
+                return a
+        return ""
+
+    def mark_closed(self, chat_id, msg, ans):
+        done = self.store.state.setdefault("closed_tasks", {})
+        done[f"{chat_id}:{msg.get('message_id')}"] = ans
+        for k in list(done)[:-CLOSED_KEEP]:
+            done.pop(k, None)
+
+    def edit_quiet(self, method, **p):
+        if getattr(self, "_pool", None) is not None:      # 0.69.2: in the background, like the other answers to presses
+            self._pool.submit(self._edit_now, method, p)
+            return
+        self._edit_now(method, p)
+
+    def _edit_now(self, method, p):
         try:
-            self.api.call("answerCallbackQuery", callback_query_id=q["id"], text=toast)
-        except BotError:
-            pass
+            self.api.call(method, **p)
+        except (BotError, KeyError) as e:
+            if "not modified" not in str(e):          # same text / buttons already gone — nothing to do
+                print(f"{now_str()} task button: message not edited: {e}")
 
     def close_task(self, chat_id, msg, data, frm, comment=""):
-        parts = str(data).split(":")
-        if len(parts) != 4 or parts[0] != "fk" or parts[3] not in ("y", "n"):
-            return ""
+        """One task = the message pressed (or replied to): write the press, edit THAT message, remember it closed."""
+        parts = self.parse_task(data)
+        if not parts:
+            return False
         who = "@" + frm["username"] if frm.get("username") else str(frm.get("first_name") or chat_id)
         rec = {"ts": now_str(), "chat": str(chat_id), "by": who, "kind": parts[1], "key": parts[2], "ans": parts[3],
                "comment": re.sub(r"[\x00-\x1f]", " ", comment or "").strip()[:MAX_TEXT]}
         with open(self.actions_file(), "a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        self.mark_closed(chat_id, msg, parts[3])
         label = self.ttext["closed_y" if parts[3] == "y" else "closed_n"]
         text = (msg.get("text") or "").rstrip() + f"\n\n{label} · {datetime.datetime.now():%d.%m %H:%M}"
         if rec["comment"]:
             text += f"\n💬 {rec['comment'][:300]}"
-        try:   # no reply_markup → Telegram removes the buttons
-            self.api.call("editMessageText", chat_id=chat_id, message_id=msg["message_id"], text=text[:4000],
-                          disable_web_page_preview=True)
-        except (BotError, KeyError):
-            pass
-        return self.ttext["toast"]
+        if msg.get("message_id"):   # no reply_markup → Telegram removes the buttons
+            self.edit_quiet("editMessageText", chat_id=chat_id, message_id=msg["message_id"], text=text[:4000],
+                            disable_web_page_preview=True)
+        return True
 
     def on_task_button(self, q):
-        chat_id = q["message"]["chat"]["id"]
-        toast = ""
-        if str(chat_id) in self.team and not self.flood(chat_id):
-            toast = self.close_task(chat_id, q["message"], q.get("data", ""), q.get("from", {}))
-        try:
-            self.api.call("answerCallbackQuery", callback_query_id=q["id"], text=toast)
-        except BotError:
-            pass
+        msg = q["message"]
+        chat_id = msg["chat"]["id"]
+        data = str(q.get("data", ""))
+        parts = self.parse_task(data)
+        ok = str(chat_id) in self.team and not self.flood(chat_id) and parts is not None
+        done = self.task_closed(chat_id, msg) if ok else ""
+        toast = "" if not ok else self.ttext["toast_already"] if done else \
+            (self.ttext.get("toast_y") or self.ttext["toast"]) if parts[3] == "y" else self.ttext["toast_n"]
+        # answer FIRST: Telegram waits only a few seconds, then the button just spins (0.69.2: from the background senders)
+        self.later("answerCallbackQuery", callback_query_id=q["id"], text=toast)
+        if ok and not done:
+            self.close_task(chat_id, msg, data, q.get("from", {}))
+        elif ok and msg.get("reply_markup") and msg.get("message_id"):   # closed, but buttons left (an edit failed)
+            self.edit_quiet("editMessageReplyMarkup", chat_id=chat_id, message_id=msg["message_id"])
+        state = "ignored (not in team / flood / bad data)" if not ok else "already closed" if done else "saved"
+        print(f"{now_str()} task button {data} from {chat_id} msg {msg.get('message_id')}: {state}")
 
     def task_of(self, chat_id, rep):
         """callback_data of ✅ under the message the team member replied to ('' = not an open task)."""
@@ -898,6 +1016,8 @@ class Bot:
     def on_team_text(self, chat_id, msg, text):
         rep = msg.get("reply_to_message") or {}
         data = self.task_of(chat_id, rep) if rep else ""
+        if data and self.task_closed(chat_id, rep):
+            data = "closed"
         if data == "closed":
             return self.send(chat_id, self.ttext["already"])
         if data and text:
@@ -1173,7 +1293,7 @@ class Bot:
             import voice
             with open(txt, encoding="utf-8") as f:
                 voice.tts(f.read(), audio, lang=vc.get("tts_lang", "en"), engine=vc.get("tts_engine", "auto"),
-                          voice=vc.get("tts_voice"))
+                          voice=vc.get("tts_voice"), say_as=vc.get("say_as"))
         cap = "🎧 " + (vc.get("pulse_caption") or "Morning summary") + " · " + datetime.date.today().strftime("%d.%m")
         for m in ([str(only)] if only else self.managers):
             try:
@@ -1232,6 +1352,8 @@ class Bot:
                 time.sleep(15)
                 continue
             self.voice_async = not once
+            if not once:
+                self.senders()
             for u in ups or []:
                 self.store.state["offset"] = u["update_id"] + 1
                 try:

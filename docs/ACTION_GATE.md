@@ -1,6 +1,6 @@
 # A person's «yes» through another channel
 
-Since 0.70.0 · `scripts/action_gate.py` · settings: `config.yaml → actions`
+Since 0.72.0 · `scripts/action_gate.py` · settings: `config.yaml → actions`
 
 Some commands confirm something for the company: «this bank account is right», «this supplier is trusted», «take this
 answer of an outside service into the base», «give this program rights». A command line cannot know who typed it —

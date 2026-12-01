@@ -242,6 +242,7 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
     pulse_dir: "../data/audio"  # the morning run writes pulse_<date>.txt here; the bot reads it aloud
     tts_engine: auto            # auto = system voice; or elevenlabs
     tts_lang: en
+    say_as: {}                  # your own names said right, per language: {ru: {"Demo-Mix": "Демо-Микс"}}
 
 worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the bot, hours on the dashboard (docs/WORKTIME.md)
   enabled: false
@@ -328,6 +329,14 @@ partners:                       # 0.51 — partners and the company profile: lin
   investor: [name, reg_no, country, industry, region, since, open]               # default ticks of an investor link
   score: false                  # the summary 1–10 of open data — OFF until the legal check; off = not computed, not shown
   dir: ""                       # default ~/.floktron/partners — keep it outside synced cloud folders
+
+whatsapp_bridge:                # 0.70 — a message written in WhatsApp to the company's work number appears in the team chat
+  enabled: false                #   (docs/WHATSAPP_BRIDGE.md). One way, into the chat: FLOKTRON sends nothing to WhatsApp,
+  to: team                      #   reads no groups. team — the person's crew conversation; all — «Whole team»
+  every_sec: 10                 # how often this computer asks the provider (no webhook, no open address)
+  delete_at_provider: true      # delete a message at the provider right after it is carried over
+  numbers: {}                   # the number a person writes FROM → their id in channels.people, e.g. {"+37120000002": site1}
+                                #   a number not listed here is not accepted. Keys: secret_store.py set FLOKTRON_WA_SID / FLOKTRON_WA_TOKEN
 
 notes:                     # the «Notes» block of the desk (docs/DASHBOARD.md); texts in data/notes/, only on this computer
   translate: ""            # "" = off (default): «Translate» copies the draft with a request for your AI assistant.

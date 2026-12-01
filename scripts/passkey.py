@@ -90,7 +90,7 @@ def ecdsa_ok(q, data, sig):
     return x is not None and x[0] % _N == r
 
 
-# ---------------------------------------------------------------- 0.70: a «yes» for one action (scripts/action_gate.py)
+# ---------------------------------------------------------------- 0.72: a «yes» for one action (scripts/action_gate.py)
 def act_challenge(aid, fp, ans):
     """What the phone signs: this question, this exact action, this answer. A signature made for one action or for
     «No» can never be used for another action or for «Allow»."""

@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.70.0 — 01.12.2026 · a person's «yes» through another channel: a confirmation command asks the manager on the phone
+## 0.72.0 — 01.12.2026 · a person's «yes» through another channel: a confirmation command asks the manager on the phone
 - **Why** — an outside review asked four questions about AI agents. Three have an honest «it depends on the rights
   you gave the assistant» ([SECURITY.md](SECURITY.md), new section «four honest answers»: there is no AI inside
   FLOKTRON, the rules in `AGENTS.md` are instructions, not a lock). The fourth we could close ourselves: a command
@@ -23,6 +23,71 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   Saying «no» never waits; the desk on this computer works as before.
 - Limit, honestly: this stops a mistake and a fooled assistant. A program with the rights of your user account can
   still write to the files directly — that is found, not prevented. Tests: `tests/test_action_gate.py` (14).
+
+## 0.70.0 — 01.12.2026 · WhatsApp → team chat: a bridge for a team that is moving its work talk
+- **Work and private talk in one messenger get in each other's way** — a manager asked for a soft way over: people
+  still write in WhatsApp, as they are used to, but the work message lands where the work is. New
+  `scripts/whatsapp_bridge.py`: a message written to the company's **separate work number** appears in the team chat
+  as that person's ordinary work message, marked «📱 WhatsApp», in the conversation of their crew (`to: team`) or in
+  «Whole team» (`to: all`). From there the usual rules hold — who sees it, quiet hours, «needs an answer», «make it
+  a task» ([docs/WHATSAPP_BRIDGE.md](docs/WHATSAPP_BRIDGE.md)). Off by default (`whatsapp_bridge.enabled`).
+- **One way, into the chat.** The file has no sending code: no replies, no auto-answers, no mailings. It does not
+  read WhatsApp groups or anyone's other chats — only what was written to the connected number. A number that lives
+  in the WhatsApp app on a phone is not touched.
+- **Only numbers the manager listed** (`whatsapp_bridge.numbers`: number → person of the team chat). A message from
+  any other number is only counted — neither the number nor the text is kept; one number listed for two people is
+  accepted for nobody. Attachments are not carried («attachment not carried over»).
+- **No open door.** The company's computer asks the provider's API itself every 10 s (this version: Twilio, the
+  company's own account) — no webhook, no new address. The keys are in the system store (`FLOKTRON_WA_SID`,
+  `FLOKTRON_WA_TOKEN`). A carried message is deleted at the provider at once (`delete_at_provider: true`); the state
+  file keeps message ids only; nothing about a message goes to a log. Listed in
+  [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md).
+- Tried in an operating company on 01.12.2026 with the provider's test number. The terms of the platform, personal
+  data and labour rules are for the company that connects a number to check — the doc says so.
+  Tests: `tests/test_whatsapp_bridge.py` (9 new) — 698 in all.
+## 0.69.2 — 01.12.2026 · A company of 250 people: the team chat, tasks, work time and the bot keep up
+- **The load test now goes up to 250 people** — the upper end of a medium-sized company by the EU definition
+  (Recommendation 2003/361/EC: fewer than 250 employees). The 50-people test of 0.55.2 stays; the same fictional
+  company (TEST · FICTIONAL) is run at 50, 100, 150 and 250 with `--steps 50,100,150,250`.
+- **What the test found at 250 people (0.69.1):** with everyone's team chat open, a chat refresh waited ~10 s, messages
+  did not go out (30 s time-out), on one site Wi-Fi 1 549 requests of 2 672 were refused. The cause: every name shown
+  in the chat rebuilt the whole list of people from the files (≈200 times per refresh), and who sees a crew's
+  conversation was worked out person by person against every other person. Fixed — a refresh at 250 people takes
+  ~2 ms of work instead of ~214 ms:
+  - the people are built once and kept until `data/channels_state.json`, `data/team.json` or the people in
+    `config.yaml` change (a new page key is seen at once); one page request looks at them once;
+  - the page key is found by its fingerprint (one look, then the usual constant-time comparison);
+  - who is above each crew is worked out once per request for all crews;
+  - one connection to the chat base per request, and the tables are checked once per base, not on every open;
+  - the feed of tasks is split by person once per change, not on every page and every press;
+  - the work-time journal (`worktime.jsonl`) is read once, then only the new lines (a month of 250 people was read in
+    full on every «Start»).
+- **The Telegram bot answers presses from four background senders.** It still reads the presses one after another and
+  writes each at once (500 presses written in ~0.5 s), but the answers no longer wait for each other: with 150 ms to
+  Telegram, 250 «Start» + 250 ✅ in the same minute were all answered after ~28 s (before: ~113 s). Four, because
+  Telegram allows about 30 messages a second; «too many requests» is waited out once as Telegram asks.
+- **New scenarios in `scripts/load_test.py`:** `day` — a working day at once (team chat, «Start» in one second, 10
+  tasks each in the feed and ✅ on two, «Pause» / «End», crew leaders writing more, a Wi-Fi per crew, the guard on);
+  `bot` — the Telegram bot with a simulated Telegram. The phones now run in several processes (`--procs`), the
+  report shows the server's CPU and memory. [docs/LOAD_TEST.md](docs/LOAD_TEST.md). Tests: `tests/test_load.py` (7 new).
+
+## 0.69.1 — 01.12.2026 · Task buttons in the bot answer in any order; your own names for the voice
+- **A press on ✅ / ⛔ under an older task message sometimes did nothing — the button just kept spinning.** The bot
+  wrote the press down and edited the message first and answered Telegram last; when the network was slow, the answer
+  came too late («query is too old»). Now (`scripts/bot/telegram_bot.py`) the press is **answered first** («Saved ✅» /
+  «Saved ⛔»), then written down, and the message that was pressed is the one edited. Every task message works on its
+  own, in any order. A second press on a task that is already closed answers «ℹ️ Already closed» and writes nothing
+  (the last 500 closed messages are remembered in `bot_state.json`); buttons left under a closed message are removed.
+- **A dead IPv6 route no longer freezes the bot.** On some networks the IPv6 address of Telegram does not answer, and
+  every call waited for the whole timeout (60 s). The bot now tries IPv4 first and waits at most 5 s per address;
+  a Telegram call slower than 5 s is written to the bot's log («slow Telegram call»).
+- **Your own names said right in the audio summary — a setting, not a change in the code.** `telegram.voice.say_as`
+  in `config.yaml`: `{ru: {"Demo-Mix": "Демо-Микс"}}`, per language, on top of the built-in list; the same in
+  `data/voice_say_as.json` holds for every script that speaks ([docs/VOICE.md](docs/VOICE.md)). Before, the only way was to edit `scripts/voice.py`, and the next update
+  overwrote it.
+- Both fixes worked in an operating company since 27.11.2026 and were carried over by hand at every update; a
+  file-by-file comparison of that copy with the release found them. Tests: `tests/test_task_buttons.py` (3 new),
+  `tests/test_voice.py` (2 new) — 682 in all.
 
 ## 0.69.0 — 01.12.2026 · The header of the desk in groups: pinned buttons, «☰ Sections» and «⚙»
 - **The buttons in the header began to push each other around** — «👥 Team», two restarts, and more windows to come.

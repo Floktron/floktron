@@ -507,7 +507,7 @@ ACT_T = {"en": ("🔐 Waiting for your «yes»", "✅ Allow", "⛔ No", "Asked o
 
 
 def act_card(cfg, u):
-    """0.70: questions of scripts/action_gate.py for a manager — «Allow / No», each answer signed by the phone."""
+    """0.72: questions of scripts/action_gate.py for a manager — «Allow / No», each answer signed by the phone."""
     if not u.get("manager"):
         return ""
     try:
@@ -736,13 +736,14 @@ def make_handler(cfg):
         def _guarded(self, method):
             """0.43: first the guard (only requests from outside), then the page."""
             self._pk_cookie = ""
-            g = guard.enter(self)
-            if g:
-                return self._send(g[0], g[1], "text/plain")
-            try:
-                self._route(method)
-            finally:
-                guard.leave(self)
+            with C.request_scope():                       # 0.69.2: the guard and the page share one look at the people
+                g = guard.enter(self)
+                if g:
+                    return self._send(g[0], g[1], "text/plain")
+                try:
+                    self._route(method)
+                finally:
+                    guard.leave(self)
 
         def _route(self, method):
             path = urllib.parse.urlsplit(self.path).path
@@ -808,7 +809,7 @@ def make_handler(cfg):
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if path != "/m/manifest.webmanifest":
                     return TC.locked(self, method)        # 0.49: a link → the sign-in screen /m, anything else → 403
-            if path in ("/m/act/opts", "/m/act/answer"):      # 0.70: a manager's signed «yes / no» (scripts/action_gate.py)
+            if path in ("/m/act/opts", "/m/act/answer"):      # 0.72: a manager's signed «yes / no» (scripts/action_gate.py)
                 if method != "POST" or not self.headers.get("X-Floktron-Key"):
                     return self._send(403, "forbidden", "text/plain")
                 try:

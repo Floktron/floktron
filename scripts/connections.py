@@ -785,7 +785,7 @@ def main(argv=None):
             print(f"--{k.replace('_', '-')}: {q}")
         return None
     fn = dict(grant=grant, revoke=revoke, renew=renew, off=off, list=listing, journal=journal_out)
-    # 0.70: what gives something away or takes something in waits for the manager's «yes» on the phone
+    # 0.72: what gives something away or takes something in waits for the manager's «yes» on the phone
     # (scripts/action_gate.py) — the command line cannot know whether a person or an AI assistant typed it
     ask = {"grant": lambda: ("grant", f"{a.id}: {a.area} ({a.fields or 'default fields'}; {a.months} mo"
                                       + ("; may send answers" if a.answers else "") + ")",
