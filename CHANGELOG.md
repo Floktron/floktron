@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.69.0 — 01.12.2026 · partner letters (TEST): orders between two companies, signed and kept by each
+## 0.70.0 — 01.12.2026 · partner letters (TEST): orders between two companies, signed and kept by each
 - **Letters between partner companies** — a manager asked: «a contractor orders from a supplier; both use FLOKTRON —
   can the request, the offer, the order and the confirmation be kept as a proof, without any server of ours?» Now
   `scripts/partner_mail.py` (**off by default**, `partner_mail.enabled`): the letters stay ordinary e-mail from each
@@ -23,6 +23,25 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   [docs/PARTNER_MAIL.md](docs/PARTNER_MAIL.md).
 - `python3 scripts/partner_mail.py demo` — two fictional companies on one computer, no mail. Tests:
   `tests/test_partner_mail.py` (12, TEST · FICTIONAL). With `--apply` a letter goes through the mail gate (0.66) with only the partner's address approved.
+## 0.69.0 — 01.12.2026 · The header of the desk in groups: pinned buttons, «☰ Sections» and «⚙»
+- **The buttons in the header began to push each other around** — «👥 Team», two restarts, and more windows to come.
+  A manager asked for the order every program has: what belongs to the system sits in settings, the rest is grouped.
+  The header of the desk (`scripts/desk.py`, http://127.0.0.1:8765, this computer only) is now
+  `[logo] [pinned ☆ …] ····· [☰ Sections ▾] [⚙ ▾] updated` (`scripts/header.py`, new):
+  **pinned** — up to 5 buttons you use every day («👥 Team» to begin with), drag one onto another to swap them, drop
+  one on «☰ Sections» to take it out; **☰ Sections** — every window and every section tab of the page, ☆ pins it into
+  the header; **⚙** — «🔄 Restart the desk», «🔄 Restart the bot», the state (version, bot, when the dashboard was
+  built), «↺ The header as it was»; ⌘, / Ctrl , opens it where the browser lets the page have that key. In a narrow
+  window the pinned buttons that do not fit hide themselves (they stay in «☰ Sections») — the header is always one row.
+- **No new action, nothing of your own to run.** The menus only arrange the buttons that are already there: a row
+  presses the same button, with the same key of the page and the same question «Restart…?». A button with a link or
+  a command cannot be added.
+- **The header is kept in a file, not in the browser** — `data/desk_header.json`: two lists of button names (at most
+  5 pinned), checked before they are written; anything else is refused (POST `/header`, this computer only, the key
+  of the page required). The same header in every browser on the computer. The order kept by 0.68.3 in the browser
+  (`localStorage`) is not read any more — the header starts with «👥 Team» pinned; pin the rest with ☆.
+  [docs/DASHBOARD.md](docs/DASHBOARD.md). Tests: `tests/test_header.py` (4 new), `tests/test_desk.py`.
+
 ## 0.68.3 — 01.12.2026 · «🔄 Restart the bot» and «🔄 Restart the desk» in the header; one person in work time, bot or page
 - **The manager looked for a restart button on the dashboard and did not find one** — until now the bot restarted only
   with `/restart` in Telegram (0.57). The desk (`scripts/desk.py`, http://127.0.0.1:8765, this computer only) now has

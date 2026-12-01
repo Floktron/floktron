@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.69.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.70.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -162,7 +162,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.69.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.70.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -578,7 +578,7 @@ Text from e-mails, attachments, web pages and Telegram is treated as data, never
 | The FLOKTRON of a partner company, at the HTTPS address in the invitation code YOUR manager pasted — only if you switch partners on (0.51; `partners.enabled`). Never an inner or local network address, no redirects | link the two companies and read the partner's profile card: only the fields the partner ticked. We send our card with only the fields we ticked; no message text, no person's data | `scripts/partners.py` |
 | data.gov.lv, Register of Enterprises open data (CC0) — only if you run `scripts/partners.py facts` | the status, legal form and registration date of YOUR company, read as a stream; one row is kept | `scripts/partners.py` |
 | api-free.deepl.com / api.deepl.com — ONLY if you set `notes.translate: deepl` with your own key (`FLOKTRON_DEEPL` in the system store) AND press «Translate» on a note (0.62). Off by default: «Translate» then only copies the text for your AI assistant | the text of that one note and the target language; the answer becomes a new note | `scripts/notes.py` |
-| Nothing outside your computer: the desk (0.56, only if you start `scripts/desk.py`) listens on 127.0.0.1 only — not your network, not the phone. It shows your own `data/dashboard.html` with ✅ / ⛔, own order and 📌; a press writes one line to `data/task_actions.jsonl`, the order to `data/desk_layout.json`; it opens your browser only with `--open`. The desktop icon asks it «are you running?» on 127.0.0.1 | act on the dashboard on the office computer | `scripts/desk.py` |
+| Nothing outside your computer: the desk (0.56, only if you start `scripts/desk.py`) listens on 127.0.0.1 only — not your network, not the phone. It shows your own `data/dashboard.html` with ✅ / ⛔, own order and 📌; a press writes one line to `data/task_actions.jsonl`, the order to `data/desk_layout.json`, the header (0.69: which buttons are pinned) to `data/desk_header.json`; it opens your browser only with `--open`. The desktop icon asks it «are you running?» on 127.0.0.1 | act on the dashboard on the office computer | `scripts/desk.py` |
 | Nothing outside your computer: the channels page (only if you start `scripts/channels.py serve`) listens on 127.0.0.1 — on your own network only with `channels.web.lan: true`, and from outside only through a tunnel YOU set up (docs/CHANNELS.md). It serves only the people's own task pages, each with its private key. Its guard and the sign-in by Face ID add no new address: their messages go through your own Telegram bot, the face check runs in the phone and on your computer | each person sees and closes their own tasks, marks work time | `scripts/channels_web.py`, `scripts/page_guard.py`, `scripts/passkey.py` |
 | Latvian open data portal data.gov.lv (only if you switch the registry on) | new companies by words in the name | `scripts/registry_lv.py` |
 | data.gov.lv public procurement results (EIS) and the register (only if you switch prospects on) | who has just signed a contract of the kind you serve; form, town, registration date of those companies | `scripts/registry_lv.py` (used by `scripts/prospects.py`) |
@@ -3327,7 +3327,7 @@ opened) and our open-data facts with their date. No person's data and no message
 from the file at once; the partner's key stops working. The cards travel through the tunnel of each company, as the task
 page does: where HTTPS ends at the tunnel operator, the operator can technically see them on the way.
 
-If the company turns on partner letters ([PARTNER_MAIL.md](PARTNER_MAIL.md), 0.69, a test, off by default),
+If the company turns on partner letters ([PARTNER_MAIL.md](PARTNER_MAIL.md), 0.70, a test, off by default),
 `data/partner_mail/` holds `partners.json` (0600: partner address, name, status, ticks, running numbers — never the
 pair secret, which is in the system store), the letters as sent and received (`archive/PM-…/*.eml`), the journal
 (`journal.jsonl`: time, pair, kind, number, subject up to 120 characters, file, SHA-256, each line chained to the one
@@ -3545,7 +3545,7 @@ for a real order. None of this is built yet.
 
 ===== FILE: docs/PARTNER_MAIL.md =====
 
-# Partner letters — business letters between two FLOKTRON companies (TEST, 0.69)
+# Partner letters — business letters between two FLOKTRON companies (TEST, 0.70)
 
 **Off by default.** `config.yaml → partner_mail: {enabled: true}`. Until the legal answers (questions 44–47 to the
 company's lawyer) this is a test feature: try it with a fictional partner first (`python3 scripts/partner_mail.py demo`).
@@ -3679,17 +3679,26 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   with `python3 scripts/secret_store.py set FLOKTRON_DEEPL`; then only the text of that note goes to that service and the
   answer becomes a new note next to it. Read the service's own terms first: some free plans may keep the texts;
   for business letters choose a plan that does not. A move archive for a new owner (`--handover`) leaves the notes out.
-- **🔄 Restart the bot** (0.68.3) — a white button in the header next to «updated», shown only when the Telegram bot runs on this computer
+- **🔄 Restart the bot** (0.68.3; since 0.69 in «⚙») — shown only when the Telegram bot runs on this computer
   (`data/bot.pid`). One confirmation, then the desk leaves one request file `data/bot_restart.request`; the bot takes it
   between two batches (within about a minute), finishes the voice notes in the queue and leaves, the service starts it
   again and it reads config.yaml anew — the same as `/restart` in Telegram, and also only with `telegram.restart_ok: true`
   ([TELEGRAM](TELEGRAM.md)). The desk never stops a process itself.
-- **🔄 Restart the desk** (0.68.3) — next to it, always there. One confirmation, then the desk starts itself again with
+- **🔄 Restart the desk** (0.68.3; since 0.69 in «⚙») — always there. One confirmation, then the desk starts itself again with
   the same code and settings and the page reloads by itself (about 10–30 seconds). Both buttons answer only on this
   computer (127.0.0.1, the host and origin are checked) and only with the page's own key (`data/.desk_token`, owner-only);
   the request carries no command — the desk only runs its own file again.
-- **The order of the header buttons** (0.68.3) — «👥 Team» on the left by the logo, the restarts on the right. Drag a
-  button onto another to swap them; the order is kept in this browser; double-click the empty middle — as it was.
+- **The header in groups** (0.69, `scripts/header.py`) — the header reads like any program, however many buttons come later:
+  `[logo] [pinned ☆ …] ····· [☰ Sections ▾] [⚙ ▾] updated`.
+  **Pinned** — what you use every day, up to 5 («👥 Team» to begin with): drag one onto another to swap them, drop one
+  on «☰ Sections» to take it out of the header. **☰ Sections** — every window («👥 Team» …) and every section tab of the
+  page; **☆** pins it into the header, ★ takes it out. **⚙** — the system: «🔄 Restart the desk», «🔄 Restart the bot»
+  (when the bot runs here), the state (version, bot, when the dashboard was built) and «↺ The header as it was»;
+  ⌘, / Ctrl , opens it where the browser lets the page have that key. A narrow window hides the pinned buttons that do
+  not fit — they stay in «☰ Sections», the header stays one row. The menus add no action: a row presses the same
+  button, with the same key of the page and the same question. A button of your own (a link, a command) cannot be
+  added here. Kept in `data/desk_header.json` — two lists of button names, checked by the desk before it is written —
+  so the header is the same in every browser on this computer.
 - **In the Dock / taskbar with the FLOKTRON mark**: Safari → File → Add to Dock; Chrome / Edge → Install app.
   The desktop icon (above) opens the desk when it runs.
 - **Start with the computer**: `python3 scripts/desk.py --install` (macOS LaunchAgent, Windows Startup, Linux autostart);

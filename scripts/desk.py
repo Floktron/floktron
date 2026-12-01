@@ -19,7 +19,9 @@ server ONLY on this computer — http://127.0.0.1:8765 (not the network, not the
     data/notes/, never in the dashboard file, and come only with the token (GET/POST /notes);
   • 0.65: «👥 Team» in the header (scripts/team.py) — the people, «➕ Add a person», change details, a one-time bot
     invite and a ready message with both links, a new link, take a person out (GET/POST /team, only with the token);
-  • 0.68.3: «🔄 Restart the bot» — a white button in the header next to «updated», when the bot runs on this computer (data/bot.pid);
+  • 0.68.3: «🔄 Restart the bot» (when the bot runs on this computer, data/bot.pid) and «🔄 Restart the desk»;
+  • 0.69: the header in groups (scripts/header.py) — pinned buttons on the left, «☰ Sections» and «⚙» on the right;
+    the restarts live in «⚙»; kept in data/desk_header.json (POST /header, only with the token);
   • the FLOKTRON mark for the browser tab and for «Add to Dock» / «Install app» in the browser.
 Protection: listens on 127.0.0.1 only; takes only Host 127.0.0.1 / localhost; a press needs the token that is inside
 the page (another web site in your browser cannot read it, data/.desk_token, owner-only); only two kinds of presses
@@ -41,12 +43,13 @@ import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 import sections  # noqa: E402  (0.61: tabs over the blocks)
 import notes  # noqa: E402  (0.62: the «Notes» block)
 import team  # noqa: E402  (0.65: «👥 Team»)
+import header  # noqa: E402  (0.69: the header in groups — pinned, «☰ Sections», «⚙»)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 BRAND = os.path.join(ROOT, "assets", "brand")
-VERSION = "0.68.3"
+VERSION = "0.69.0"
 PORT = 8765
 KINDS = ("task", "mail", "inv", "upd")   # 0.58: inv — an invoice on hold: ✅ expected / ⛔ not ordered (tasks_tidy.py applies it)
 #                                           0.63: upd — the update line on top: ✕ hides «new version», «remind tomorrow» on a security one
@@ -59,13 +62,13 @@ LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; c
 TX = {
     "en": dict(bar="✅ done, ⛔ not needed, 📌 pin on top. On a block: 📌 also on Home, ⋯ hide or move. Drag a block by its title.", reset="↺ as it was", pins="Pinned",
                pins_sub="what you keep in sight — always on top", done="done", no="not needed", undo="undo", pin="pin on top",
-               unpin="unpin", err="not saved — is the desk running?", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min", desk="🔄 Restart the desk", desk_q="Restart the desk? The page reloads by itself in about 10–30 seconds.", desk_ok="⏳ Desk ~30 s", hdr="Drag a button onto another to swap them. Double-click here — the order as it was"),
+               unpin="unpin", err="not saved — is the desk running?", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min", desk="🔄 Restart the desk", desk_q="Restart the desk? The page reloads by itself in about 10–30 seconds.", desk_ok="⏳ Desk ~30 s"),
     "ru": dict(bar="✅ — решено, ⛔ — не нужно, 📌 — закрепить наверху. У блока: 📌 — и на «Главном», ⋯ — скрыть или перенести. Блок двигается за заголовок.", reset="↺ как было",
                pins="Закреплено", pins_sub="важное для вас — всегда сверху", done="решено", no="не нужно", undo="отменить",
-               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин", desk="🔄 Перезапустить пульт", desk_q="Перезапустить пульт? Страница обновится сама примерно через 10–30 секунд.", desk_ok="⏳ Пульт ~30 сек", hdr="Кнопку можно перетащить на другую — поменяются местами. Двойной щелчок здесь — порядок как было"),
+               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин", desk="🔄 Перезапустить пульт", desk_q="Перезапустить пульт? Страница обновится сама примерно через 10–30 секунд.", desk_ok="⏳ Пульт ~30 сек"),
     "lv": dict(bar="✅ — izdarīts, ⛔ — nav vajadzīgs, 📌 — piespraust augšā. Blokam: 📌 — arī «Galvenajā», ⋯ — paslēpt vai pārnest. Bloku velk aiz virsraksta.", reset="↺ kā bija",
                pins="Piesprausts", pins_sub="svarīgais — vienmēr augšā", done="izdarīts", no="nav vajadzīgs", undo="atsaukt",
-               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min", desk="🔄 Pārstartēt pulti", desk_q="Pārstartēt pulti? Lapa atjaunosies pati apmēram pēc 10–30 sekundēm.", desk_ok="⏳ Pults ~30 s", hdr="Pogu var pārvilkt uz citu — tās samainīsies vietām. Dubultklikšķis šeit — secība kā bija"),
+               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min", desk="🔄 Pārstartēt pulti", desk_q="Pārstartēt pulti? Lapa atjaunosies pati apmēram pēc 10–30 sekundēm.", desk_ok="⏳ Pults ~30 s"),
 }
 
 JS = r"""(function(){var b=document.body,t=b.getAttribute('data-desk');if(!t)return;b.classList.add('live');
@@ -121,18 +124,6 @@ if(top){var rd=el('button','desk-bot',X.desk||'🔄');rd.type='button';rd.setAtt
  rd.onclick=function(){if(!confirm(X.desk_q||''))return;post('/desk',{do:'restart'}).then(function(){rd.textContent=X.desk_ok||'⏳';rd.disabled=true;rd.style.opacity='.8';var n=0;
   setTimeout(function(){(function wait(){n++;fetch('/ping',{cache:'no-store'}).then(function(r){if(r.ok)location.reload();else throw 0}).catch(function(){if(n<90)setTimeout(wait,1000);else{rd.textContent=X.desk||'🔄';rd.disabled=false;rd.style.opacity='1'}})})()},2500)}).catch(function(){alert(X.err)})};
  top.insertBefore(rd,upd||null);rd.style.width=rd.offsetWidth+'px';rd.style.whiteSpace='nowrap'}
-/* 0.68.3: the header buttons — «👥 Team» on the left by the logo, the two restarts on the right; drag one onto another
-   to swap, onto the empty middle to move it to that side; the order is kept in this browser; double-click the middle → as it was */
-window.addEventListener('load',function(){try{var KEY='floktron.header.order',DEF=['team','sp','bot','desk'],M={},n=0;if(!top)return;
- [].forEach.call(top.children,function(x){if(x.tagName!=='BUTTON')return;var k=x.getAttribute('data-hk')||(x.classList.contains('tm-btn')?'team':'b'+(n++));x.setAttribute('data-hk',k);M[k]=x});
- if(!Object.keys(M).length)return;var sp=el('div','desk-sp');sp.setAttribute('data-hk','sp');sp.title=X.hdr||'';sp.style.cssText='flex:1;align-self:stretch;min-width:24px';M.sp=sp;
- function base(){var o=DEF.filter(function(k){return M[k]});Object.keys(M).forEach(function(k){if(o.indexOf(k)<0)o.splice(o.indexOf('sp'),0,k)});return o}
- var o=base();try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv&&sv.length){o=sv.filter(function(k){return M[k]});Object.keys(M).forEach(function(k){if(o.indexOf(k)<0)o.splice(Math.max(0,o.indexOf('sp')),0,k)})}}catch(e){}
- function put(){o.forEach(function(k,i){var x=M[k];if(x.tagName==='BUTTON'){x.style.marginLeft=i===0?'24px':'0';x.style.marginRight='12px'}top.insertBefore(x,upd||null)});if(upd)upd.style.marginLeft='0'}
- var drag=null;Object.keys(M).forEach(function(k){var x=M[k];if(x.tagName==='BUTTON'){x.draggable=true;x.addEventListener('dragstart',function(e){drag=k;try{e.dataTransfer.setData('text/plain',k)}catch(_){}x.style.opacity='.5'});x.addEventListener('dragend',function(){x.style.opacity='';drag=null})}
-  x.addEventListener('dragover',function(e){if(drag&&drag!==k)e.preventDefault()});
-  x.addEventListener('drop',function(e){e.preventDefault();if(!drag||drag===k)return;var i=o.indexOf(drag),j=o.indexOf(k);o[i]=k;o[j]=drag;put();try{localStorage.setItem(KEY,JSON.stringify(o))}catch(_){}})});
- sp.addEventListener('dblclick',function(){o=base();put();try{localStorage.removeItem(KEY)}catch(_){}});put()}catch(e){}});
 grid.parentNode.insertBefore(bar,grid);drawPins();
 /* 0.63: the update line — ✕ on «new version», «remind tomorrow» on a security update (it stays until the update) */
 document.querySelectorAll('[data-upd]').forEach(function(u){var v=u.getAttribute('data-upd'),sec=u.getAttribute('data-upd-sec')==='1';
@@ -143,7 +134,8 @@ document.querySelectorAll('[data-upd]').forEach(function(u){var v=u.getAttribute
 def paths(data):
     return dict(notes=os.path.join(data, "notes"), page=os.path.join(data, "dashboard.html"), token=os.path.join(data, ".desk_token"),
                 layout=os.path.join(data, "desk_layout.json"), actions=os.path.join(data, "task_actions.jsonl"),
-                pid=os.path.join(data, "bot.pid"), restart=os.path.join(data, "bot_restart.request"))
+                pid=os.path.join(data, "bot.pid"), restart=os.path.join(data, "bot_restart.request"),
+                header=os.path.join(data, "desk_header.json"))
 
 
 def token(path):
@@ -201,7 +193,8 @@ def page(P, tok):
                   f'<script id="desk-layout" type="application/json">{jscript(layout(P["layout"]))}</script><script src="/desk.js"></script>'
                   f'{sections.page_bits(lang_of(h))}<script src="/sections.js"></script>'
                   f'{notes.page_bits(lang_of(h))}<script src="/notes.js"></script>'
-                  f'{team.page_bits(lang_of(h))}<script src="/team.js"></script>', 1)
+                  f'{team.page_bits(lang_of(h))}<script src="/team.js"></script>'
+                  f'{header.page_bits(lang_of(h), P["header"], {"version": VERSION, "bot": bool(bot)})}<script src="/header.js"></script>', 1)
     h = h.replace("</head>", f"<style>{notes.CSS}{team.CSS}</style></head>", 1)
     return h
 
@@ -296,6 +289,8 @@ def make_handler(P, tok, tr=None, cfg=None):
                     return self._send(403, "bad token", "text/plain")
                 st, d = team.http(cfg if cfg is not None else config(), "GET")
                 return self._send(st, json.dumps(d, ensure_ascii=False), "application/json; charset=utf-8")
+            if path == "/header.js":
+                return self._send(200, header.JS, "text/javascript; charset=utf-8")
             if path == "/sections.js":
                 return self._send(200, sections.JS, "text/javascript; charset=utf-8")
             if path == "/ping":
@@ -321,7 +316,7 @@ def make_handler(P, tok, tr=None, cfg=None):
         def do_POST(self):
             if not self._ok():
                 return self._send(403, "forbidden", "text/plain")
-            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk"):
+            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk", "/header"):
                 return self._send(404, "not found", "text/plain")
             if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                 return self._send(403, "bad token", "text/plain")
@@ -353,6 +348,13 @@ def make_handler(P, tok, tr=None, cfg=None):
                     with open(tmp, "w", encoding="utf-8") as f:
                         f.write(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S") + " desk\n")
                     durable.replace(tmp, P["restart"])
+                return self._send(200, '{"ok": true}', "application/json")
+            if self.path == "/header":              # 0.69: the header in groups — two lists of button keys, nothing else
+                try:
+                    with LOCK:
+                        header.save(P["header"], d)
+                except ValueError:
+                    return self._send(400, "bad request", "text/plain")
                 return self._send(200, '{"ok": true}', "application/json")
             if self.path == "/layout":
                 try:
