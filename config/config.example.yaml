@@ -368,5 +368,6 @@ actions:
 # manager's «yes»: python3 scripts/core_guard.py --off — `enabled: false` here alone does nothing.
 core_guard:
   enabled: true
+# Your own add-ons live in my_addons/<name>/ (docs/ADDONS.md) and are switched on with: python3 scripts/addons.py on <name>
 health:
   telegram: true           # one short line to the manager in the morning («🩺 FLOKTRON … core ✓ runs ✓»); false = dashboard only
