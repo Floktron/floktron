@@ -4,6 +4,24 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.69.1 — 01.12.2026 · Task buttons in the bot answer in any order; your own names for the voice
+- **A press on ✅ / ⛔ under an older task message sometimes did nothing — the button just kept spinning.** The bot
+  wrote the press down and edited the message first and answered Telegram last; when the network was slow, the answer
+  came too late («query is too old»). Now (`scripts/bot/telegram_bot.py`) the press is **answered first** («Saved ✅» /
+  «Saved ⛔»), then written down, and the message that was pressed is the one edited. Every task message works on its
+  own, in any order. A second press on a task that is already closed answers «ℹ️ Already closed» and writes nothing
+  (the last 500 closed messages are remembered in `bot_state.json`); buttons left under a closed message are removed.
+- **A dead IPv6 route no longer freezes the bot.** On some networks the IPv6 address of Telegram does not answer, and
+  every call waited for the whole timeout (60 s). The bot now tries IPv4 first and waits at most 5 s per address;
+  a Telegram call slower than 5 s is written to the bot's log («slow Telegram call»).
+- **Your own names said right in the audio summary — a setting, not a change in the code.** `telegram.voice.say_as`
+  in `config.yaml`: `{ru: {"Demo-Mix": "Демо-Микс"}}`, per language, on top of the built-in list; the same in
+  `data/voice_say_as.json` holds for every script that speaks ([docs/VOICE.md](docs/VOICE.md)). Before, the only way was to edit `scripts/voice.py`, and the next update
+  overwrote it.
+- Both fixes worked in an operating company since 27.11.2026 and were carried over by hand at every update; a
+  file-by-file comparison of that copy with the release found them. Tests: `tests/test_task_buttons.py` (3 new),
+  `tests/test_voice.py` (2 new) — 682 in all.
+
 ## 0.69.0 — 01.12.2026 · The header of the desk in groups: pinned buttons, «☰ Sections» and «⚙»
 - **The buttons in the header began to push each other around** — «👥 Team», two restarts, and more windows to come.
   A manager asked for the order every program has: what belongs to the system sits in settings, the rest is grouped.

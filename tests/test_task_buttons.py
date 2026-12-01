@@ -99,3 +99,59 @@ def test_task_notice_outbox_and_actions(tmp_path):
     got, off = tn.read_actions(str(p), 0, "gw")
     assert [x["key"] for x in got] == ["k2"] and tn.read_actions(str(p), off) == ([], off)
     assert tn.actions_path(cfg) == str(p)
+
+
+def test_any_order_answer_first_and_second_press(bot):
+    """Since FLOKI 27.11: each task message works on its own, in any order; the press is answered FIRST
+    (Telegram stops the spinner only on that answer); a second press on a closed task writes nothing."""
+    b, api, tmp = bot
+    t1 = {"message_id": 601, "chat": {"id": 222}, "text": "📬 Task 1 · DEMO SIA", "reply_markup": {"x": 1}}
+    t3 = {"message_id": 603, "chat": {"id": 222}, "text": "📬 Task 3 · DEMO SIA", "reply_markup": {"x": 1}}
+    b.handle({"callback_query": {"id": "a", "data": "fk:mail:k3:n", "from": {}, "message": t3}})   # the lower one first
+    assert api.calls[0][0] == "answerCallbackQuery" and api.calls[0][1]["text"] == "Saved ⛔"
+    b.handle({"callback_query": {"id": "b", "data": "fk:mail:k1:y", "from": {}, "message": t1}})
+    assert [(a["key"], a["ans"]) for a in actions(tmp)] == [("k3", "n"), ("k1", "y")]
+    assert api.last("editMessageText")["message_id"] == 601            # the message pressed is the one edited
+    n = len(actions(tmp))
+    b.handle({"callback_query": {"id": "c", "data": "fk:mail:k3:y", "from": {}, "message": t3}})   # pressed again
+    assert api.last("answerCallbackQuery")["text"] == "ℹ️ Already closed" and len(actions(tmp)) == n
+    assert api.last("editMessageReplyMarkup", "editMessageText")["message_id"] == 603   # leftover buttons removed
+    b.handle({"callback_query": {"id": "d", "data": "fk:bad", "from": {}, "message": t1}})
+    assert api.last("answerCallbackQuery")["text"] == "" and len(actions(tmp)) == n
+
+
+def test_closed_tasks_are_bounded(bot):
+    b, _, _ = bot
+    for i in range(tb.CLOSED_KEEP + 30):
+        b.mark_closed(222, {"message_id": i}, "y")
+    done = b.store.state["closed_tasks"]
+    assert len(done) == tb.CLOSED_KEEP and "222:0" not in done and f"222:{tb.CLOSED_KEEP + 29}" in done
+
+
+def test_ipv4_is_tried_first_with_a_short_connect_timeout(monkeypatch):
+    """A dead IPv6 route used to freeze every Telegram call for the whole timeout (60 s)."""
+    tried = []
+
+    class Sock:
+        def __init__(self, fam, *_):
+            self.fam = fam
+
+        def settimeout(self, t):
+            tried.append(("timeout", self.fam, t))
+
+        def connect(self, sa):
+            tried.append(("connect", self.fam))
+            if self.fam == tb.socket.AF_INET:
+                raise OSError("down")
+
+        def close(self):
+            pass
+
+    addrs = [(tb.socket.AF_INET6, 1, 6, "", ("::1", 443, 0, 0)), (tb.socket.AF_INET, 1, 6, "", ("127.0.0.1", 443))]
+    monkeypatch.setattr(tb.socket, "getaddrinfo", lambda *a, **k: addrs)
+    monkeypatch.setattr(tb.socket, "socket", Sock)
+    c = tb._QuickConnection("api.telegram.org", 443, timeout=60)
+    monkeypatch.setattr(c, "_context", type("Ctx", (), {"wrap_socket": lambda self, s, server_hostname: s})())
+    c.connect()
+    assert [x for x in tried if x[0] == "connect"] == [("connect", tb.socket.AF_INET), ("connect", tb.socket.AF_INET6)]
+    assert ("timeout", tb.socket.AF_INET, tb.CONNECT_TIMEOUT) in tried and c.sock.fam == tb.socket.AF_INET6

@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.69.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.69.1. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -162,7 +162,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.69.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.69.1 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -1015,7 +1015,9 @@ waiting 6 d.
   `data/task_actions.jsonl`; the script of that task moves it into its sheet on its next run.
 - **Reply** to a task message with text (swipe → Reply) → ✅ with your comment.
 - No text about sheets or columns; summaries with nothing to do come without buttons.
-- Your own words: `telegram.team_texts` (help, closed_y, closed_n, toast, reply_closed, already).
+- Every task message works on its own, in any order: the press is answered at once, only that message is edited;
+  a second press on a closed task says «already closed» and writes nothing.
+- Your own words: `telegram.team_texts` (help, closed_y, closed_n, toast, toast_n, toast_already, reply_closed, already).
 - Another channel for some people: with [channels](CHANNELS.md) each person chooses Telegram, their own page (an app on
   the phone) or e-mail (+ push), and the same buttons work there; if Telegram is silent, the task goes to the backup channel.
 
@@ -2441,6 +2443,8 @@ Nothing goes to the cloud unless you set `stt_engine` / `tts_engine` to `elevenl
     tts_engine: auto          # auto = system voice; or elevenlabs
     tts_lang: en
     pulse_caption: "Morning summary"
+    say_as: {}                # your own names said right: {ru: {"Demo-Mix": "Демо-Микс"}} — no need to edit scripts/voice.py
+                              # the same in data/voice_say_as.json works for every script that speaks, not only the bot
     texts: {}                 # your own replies: saved / later / not_team / off ({text} = the transcript)
 ```
 4. Restart the bot. Send it a voice message — it answers with the text. Write `/pulse` to hear today's summary.
