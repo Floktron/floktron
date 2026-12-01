@@ -324,6 +324,7 @@ def test_the_morning_run_calls_the_check_and_docs_name_the_request():
     run = open(os.path.join(ROOT, "scripts", "run.py"), encoding="utf-8").read()
     assert '"health.py"), "--notify"' in run
     tr = open(os.path.join(ROOT, "docs", "TRANSPARENCY.md"), encoding="utf-8").read()
-    assert "raw.githubusercontent.com" in tr and "core_guard.py" in tr and "health.py" in tr
+    for word in ("| raw.githubusercontent.com — once a day", "scripts/core_guard.py", "scripts/health.py"):   # the text of the page, not an address check
+        assert tr.count(word) >= 1, word
     ag = open(os.path.join(ROOT, "AGENTS.md"), encoding="utf-8").read()
     assert "Three levels of change" in ag and "my_addons/" in ag and "core_guard.py" in ag
