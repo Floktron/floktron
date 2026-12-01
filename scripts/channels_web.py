@@ -213,19 +213,19 @@ W2 = {   # 0.41: swipe and the manager's block
                b_meet='🎥 Next meeting', b_nomeet='No online meetings with a link in the next 7 days.', b_att='⚠ Needs attention',
                b_calm='Nothing urgent 👍', b_at='as of', b_more='details — on the dashboard on the office computer', b_live='Now',
                b_today_at='Today {t}', b_tom_at='Tomorrow {t}',
-               cats={'systems': 'Systems', 'tasks': 'Rays and tasks', 'bills': 'Invoices', 'mail': 'Mail', 'due': 'Deadlines', 'worktime': 'Work time', 'cameras': 'Cameras', 'meetings': 'Meetings', 'chat': 'Team chat', 'sites': 'Sites', 'other': 'Other'}),
+               cats={'systems': 'Systems', 'tasks': 'Rays and tasks', 'bills': 'Invoices', 'mail': 'Mail', 'due': 'Deadlines', 'worktime': 'Work time', 'cameras': 'Cameras', 'meetings': 'Meetings', 'chat': 'Team chat', 'sites': 'Sites', 'content': 'Posts', 'other': 'Other'}),
     'lv': dict(swipe='Pavelciet uzdevumu pa labi — izdarīts ✅, pa kreisi — nav vajadzīgs ⛔. Pogas arī darbojas.', undo_b='Atcelt',
                back='Atcelts — uzdevums ir atpakaļ', s_y='✅ izdarīts', s_n='⛔ nav vajadzīgs', boss='Vadītājam', b_work='⏱ Darbā', b_of='no',
                b_today='šodien', b_nomarks='Šodien atzīmju nav.', b_meet='🎥 Tuvākā tikšanās',
                b_nomeet='Tuvākajās 7 dienās tiešsaistes tikšanos ar saiti nav.', b_att='⚠ Jāpievērš uzmanība', b_calm='Nekā steidzama 👍', b_at='uz',
                b_more='sīkāk — panelī biroja datorā', b_live='Tagad', b_today_at='Šodien {t}', b_tom_at='Rīt {t}',
-               cats={'systems': 'Sistēmas', 'tasks': 'Stari un uzdevumi', 'bills': 'Rēķini', 'mail': 'Pasts', 'due': 'Termiņi', 'worktime': 'Darba laiks', 'cameras': 'Kameras', 'meetings': 'Tikšanās', 'chat': 'Komandas čats', 'sites': 'Objekti', 'other': 'Cits'}),
+               cats={'systems': 'Sistēmas', 'tasks': 'Stari un uzdevumi', 'bills': 'Rēķini', 'mail': 'Pasts', 'due': 'Termiņi', 'worktime': 'Darba laiks', 'cameras': 'Kameras', 'meetings': 'Tikšanās', 'chat': 'Komandas čats', 'sites': 'Objekti', 'content': 'Ieraksti', 'other': 'Cits'}),
     'ru': dict(swipe='Смахните дело вправо — решено ✅, влево — не нужно ⛔. Кнопки тоже работают.', undo_b='Отменить',
                back='Отменено — дело вернулось', s_y='✅ решено', s_n='⛔ не нужно', boss='Для управляющего', b_work='⏱ На работе', b_of='из',
                b_today='сегодня', b_nomarks='Сегодня отметок нет.', b_meet='🎥 Ближайшая встреча', b_nomeet='Онлайн-встреч со ссылкой на 7 дней нет.',
                b_att='⚠ Требует внимания', b_calm='Ничего срочного 👍', b_at='на', b_more='подробно — на дашборде на компьютере офиса',
                b_live='Идёт сейчас', b_today_at='Сегодня в {t}', b_tom_at='Завтра в {t}',
-               cats={'systems': 'Системы', 'tasks': 'Лучи и задачи', 'bills': 'Счета', 'mail': 'Письма', 'due': 'Сроки', 'worktime': 'Учёт времени', 'cameras': 'Камеры', 'meetings': 'Встречи', 'chat': 'Командный чат', 'sites': 'Объекты', 'other': 'Прочее'}),
+               cats={'systems': 'Системы', 'tasks': 'Лучи и задачи', 'bills': 'Счета', 'mail': 'Письма', 'due': 'Сроки', 'worktime': 'Учёт времени', 'cameras': 'Камеры', 'meetings': 'Встречи', 'chat': 'Командный чат', 'sites': 'Объекты', 'content': 'Соцсети', 'other': 'Прочее'}),
 }
 for _k, _v in W2.items():
     W[_k].update(_v)

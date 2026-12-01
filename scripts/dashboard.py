@@ -476,6 +476,16 @@ def collect(cfg, data=DATA, now=None):
     D["posts"] = [dict(plat=str(g(p, "Platform")), text=f"{g(p, 'Time')} · {str(g(p, 'Hook'))[:90]}")
                   for p in sheet(content, "Plan") if d_of(g(p, "Date")) == today]
 
+    try:   # 0.78: a pause in posts — the same quiet question as in the morning message (scripts/content_check.py)
+        import content_check as CC
+        gap = CC.gap_note(cfg, [[p.get(h) for h in ("Date", "Time", "Platform", "Language", "Rubric", "Hook", "Text to copy", "First comment",
+                                                    "Picture / video file", "Alt text", "Reason / source", "Figures source", "Status", "Link after publishing", "Check")]
+                                for p in sheet(content, "Plan") if g(p, "Platform")], today)
+        if gap:
+            D["attention"].append(dict(cat="content", lvl="warn", text=gap, act=""))
+    except (Exception, SystemExit):  # noqa: BLE001  # nosec B110 — the dashboard is built whatever happens here
+        pass
+
     # Telegram leads, voice reports
     D["kpi"]["leads"] = len(sheet(os.path.join(data, "floktron_leads.xlsx"), "Leads"))
     vr = sheet(os.path.join(data, "voice_reports.xlsx"), "Voice")

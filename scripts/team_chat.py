@@ -220,7 +220,7 @@ TEXT_48 = {
         q_conv=" Conversation «{c}» in the team chat.", q_wait="❓ Waiting for an answer: {n} · since {t}", q_via=" · passed on from: {n}",
         q_withdrawn="✓ question withdrawn {t}", q_solved="✓ solved · {n} {t}", q_banner="❓ Waiting for your answer: {n} · {t} — open",
         q_push="❓ Your answer is awaited in the team chat", wp_m="💬 New in the team chat", wp_t="🔔 Test: notifications work on this device",
-        dev_hint="🔔 Notifications are off on this device — a closed app stays silent.", wp_s="🧾 A new invoice is waiting to be read", wp_d="📌 A new task is waiting for your answer",
+        dev_hint="🔔 Notifications are off on this device — a closed app stays silent.", wp_s="🧾 A new invoice is waiting to be read", wp_d="📌 A new task is waiting for your answer", wp_p="📣 No posts for a while — anything to share?",
         wp_off="notifications on the device are not available", wp_browser="this browser cannot receive notifications",
         wp_key="the device key was not accepted", wp_none="notifications are not turned on on this device yet",
         ask="Needs an answer", notif="🔔 Notifications", quiet="Quiet", quiet_on="On now", quiet_off="Off now", sil_1h="For 1 hour",
@@ -256,7 +256,7 @@ TEXT_48 = {
         q_conv=" Saruna «{c}» sarakstē.", q_wait="❓ Gaida atbildi: {n} · kopš {t}", q_via=" · nodots no: {n}",
         q_withdrawn="✓ jautājums noņemts {t}", q_solved="✓ atrisināts · {n} {t}", q_banner="❓ Gaida jūsu atbildi: {n} · {t} — atvērt",
         q_push="❓ Sarakstē gaida jūsu atbildi", wp_m="💬 Jaunums sarakstē", wp_t="🔔 Pārbaude: paziņojumi šajā ierīcē darbojas",
-        dev_hint="🔔 Šajā ierīcē paziņojumi ir izslēgti — aizvērta lietotne klusē.", wp_s="🧾 Jauns rēķins gaida izlasīšanu", wp_d="📌 Jauns uzdevums gaida jūsu atbildi",
+        dev_hint="🔔 Šajā ierīcē paziņojumi ir izslēgti — aizvērta lietotne klusē.", wp_s="🧾 Jauns rēķins gaida izlasīšanu", wp_d="📌 Jauns uzdevums gaida jūsu atbildi", wp_p="📣 Sen nav bijis ierakstu — ir ar ko padalīties?",
         wp_off="paziņojumi ierīcē nav pieejami", wp_browser="šī pārlūkprogramma paziņojumus nesaņem",
         wp_key="ierīces atslēga netika pieņemta", wp_none="šajā ierīcē paziņojumi vēl nav ieslēgti",
         ask="Vajadzīga atbilde", notif="🔔 Paziņojumi", quiet="Klusums", quiet_on="Tagad ieslēgts", quiet_off="Tagad izslēgts", sil_1h="Uz 1 stundu",
@@ -292,7 +292,7 @@ TEXT_48 = {
         q_conv=" Разговор «{c}» в переписке.", q_wait="❓ Ждёт ответа: {n} · с {t}", q_via=" · передано от: {n}",
         q_withdrawn="✓ вопрос снят {t}", q_solved="✓ решено · {n} {t}", q_banner="❓ Ждёт вашего ответа: {n} · {t} — открыть",
         q_push="❓ Ждут вашего ответа в переписке", wp_m="💬 Новое в переписке", wp_t="🔔 Проверка: уведомления на этом устройстве работают",
-        dev_hint="🔔 На этом устройстве уведомления выключены — закрытое приложение молчит.", wp_s="🧾 Новый счёт ждёт чтения", wp_d="📌 Новое дело — ждёт ответа",
+        dev_hint="🔔 На этом устройстве уведомления выключены — закрытое приложение молчит.", wp_s="🧾 Новый счёт ждёт чтения", wp_d="📌 Новое дело — ждёт ответа", wp_p="📣 Давно не было постов — есть чем поделиться?",
         wp_off="уведомления на устройство недоступны", wp_browser="этот браузер не подходит для уведомлений",
         wp_key="ключ устройства не принят", wp_none="на этом устройстве уведомления ещё не включены",
         ask="Нужен ответ", notif="🔔 Уведомления", quiet="Тишина", quiet_on="Сейчас включена", quiet_off="Сейчас выключена", sil_1h="На 1 час",
@@ -2058,7 +2058,7 @@ PUSH_HINT_JS = ("(function(){var h=document.getElementById('pnh');if(h&&window.N
 
 
 # ---------------------------------------------------------------- invoices and tasks on the app icon (0.77.1)
-BOX_KINDS = ("s", "d")    # s — an invoice is waiting to be read, d — a new task
+BOX_KINDS = ("s", "d", "p")    # s — an invoice is waiting to be read, d — a new task, p — no posts for some days (0.78)
 
 
 def box_n(cfg, pid):
@@ -2199,7 +2199,7 @@ def _wpush(cfg, pid, kind, wait=False):
         n = counts(cfg, pid)["n"]
     except (sqlite3.Error, OSError):
         n = 0
-    body = {"m": t["wp_m"], "v": t["q_push"], "u": t["urg_push"], "t": t["wp_t"], "s": t["wp_s"], "d": t["wp_d"]}.get(kind, t["wp_m"])
+    body = {"m": t["wp_m"], "v": t["q_push"], "u": t["urg_push"], "t": t["wp_t"], "s": t["wp_s"], "d": t["wp_d"], "p": t["wp_p"]}.get(kind, t["wp_m"])
     to = "/m" if kind in BOX_KINDS else "/m/chat"             # 0.77.1: an invoice or a task opens the page of tasks
     pl = {"k": kind, "n": n, "b": body, "to": to}
     urg = "high"   # 0.68.1: Android holds «normal» back for minutes while the phone sleeps; the signal is rare (ordinary — once a minute) and always shown

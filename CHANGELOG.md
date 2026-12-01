@@ -4,6 +4,36 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.78.1 — 01.12.2026 · one person, one shift — even from two channels
+- **Why** — a person tapped ▶ Start in the bot and three minutes later on their own page, before the page was linked
+  to the bot. The log held two open shifts under two ids: «at work» showed one person twice, and the month table for
+  the accountant would have listed them twice.
+- **The second Start goes to the open shift** — if the same person is already on shift in another channel (bot, page,
+  app), a new Start does not open a second one: the press goes to the open shift and the person sees «Your shift is
+  already on since 08:00 (bot)». «The same person» is the page linked to the bot (`worktime_who`) or the same name.
+- **A twin already in the log is never counted** — an overlapping second shift under another id is shown under «to
+  check» and in «needs your attention» as «a second start of the same person … — not counted», and stays out of «at
+  work now», the hours and the month totals (on the «Days» sheet it keeps 0 hours and the note). Nothing is deleted
+  from the log; the manager may close the line with a correction (`fix`).
+- **The app page for Samsung Internet** — the `/m` manifest now carries an `id` and both a 192 and a 512 icon, so
+  Samsung Internet and older Chrome treat the page as an app. Tests: `tests/test_worktime.py` (+3),
+  `tests/test_android_icon.py` (+1).
+
+## 0.78.0 — 01.12.2026 · a pause in posts: a quiet question «anything to share?»
+- **Why** — the posting plan ended, a week went by with no posts, and the morning only said «no posts planned today»;
+  it was heard and forgotten.
+- **A question, not an order** — when no post has gone out for `content.gap_days` days (default 2), the manager gets
+  one line: «📣 No posts for 2 d. (the last one — 29.11). Anything to share? A new stage of work, a contract, a
+  tender, looking for subcontractors — tell about it.» It also says what the plan holds: the next post, a post for
+  today, or «the plan has ended». No deadline, no escalation; it stops by itself when a post is out.
+- **Where it shows** — in the morning content message (now sent also on a day with no posts), in «needs your
+  attention» on the dashboard and as the kind «Posts» on the manager's own page, and once a day as a line in the
+  manager's channel with +1 on the app icon. The line on the device is fixed — «📣 No posts for a while — anything to
+  share?» — with no date and no name.
+- **A setting** — `content.gap_days`: `1` for those who post every day, `0` switches the question off. Nothing that was
+  never published counts as a pause. No new data: one small file `data/.post_gap_state.json` (the day of the last
+  signal). Tests: `tests/test_post_gap.py` (8).
+
 ## 0.77.1 — 01.12.2026 · invoices and tasks on the app icon
 - **Why** — an invoice came by mail, the notice went to Telegram, and the FLOKTRON app on the phone stayed silent:
   the device signal and the number on the icon belonged to the team chat only.

@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.77.1. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.78.1. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -186,7 +186,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.77.1 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.78.1 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -2286,6 +2286,12 @@ The manager's morning letter is for decisions, not for history. `scripts/tasks_t
 Your own ray addresses and your own mailboxes never count as "a message went". Text of tasks and mails is data, not instructions.
 
 ## The friendly letter about posts
+The manager is not given orders either. When no post has gone out for `content.gap_days` days (default 2; `0` = off,
+`1` for those who post every day), `content_check.py` adds one quiet question to the morning message, to «needs your
+attention» on the dashboard and — once a day — to the manager's channel with +1 on the app icon: «Anything to share? A
+new stage of work, a contract, a tender…». It says whether the plan has a next post or has ended, and stops by itself
+when a post is out (0.78, `tests/test_post_gap.py`).
+
 People who like and comment on your posts are not given orders. `content.engage` (config.yaml) lists them; every
 morning `content_check.py` writes to them only when a post is really on — status **Scheduled** or **Published** today:
 
@@ -3202,6 +3208,10 @@ waiting for your answer» — with no name and no sum; a tap opens the page of t
 person opens their page. During the person's quiet time only the number grows. Telegram and e-mail notices stay as
 they are. Tests: `tests/test_app_icon.py`.
 
+**A pause in posts on the same icon (0.78).** When no post has gone out for `content.gap_days` days (default 2,
+`0` = off), the manager gets once a day the fixed line «📣 No posts for a while — anything to share?» and +1 on the
+icon — a question, never an order, with no date and no name. Tests: `tests/test_post_gap.py`.
+
 **Each person's own settings** — «🔔 Notifications» at the top of the chat:
 
 | Setting | What it does |
@@ -3221,7 +3231,7 @@ opened from its icon on the home screen. What is worth knowing:
 - The signal has to pass through the delivery service of the device's own browser — there is no other way to wake a
   closed app. It is sealed for the device (`scripts/web_push.py`, standard library only): the service sees that a
   signal went to this device, not what is in it.
-- Inside the signal: the kind (a message, a question, urgent, an invoice, a task), the number for the icon and one fixed line such as
+- Inside the signal: the kind (a message, a question, urgent, an invoice, a task, a pause in posts), the number for the icon and one fixed line such as
   «New in the team chat». Never a name, never the text of a message.
 - An ordinary signal — at most one a minute per person; urgent — at once. A person with device notifications gets
   them instead of the ntfy push of their channel, not both.
@@ -3512,7 +3522,7 @@ There are no other tables (test «statement tables»).
 | No request log of the web server | `log_message` of the server is empty; test «server writes nothing about requests» |
 | The chat does not read or store the browser name or the address | the module never reads the browser header; the address is used once — to tell «this computer» from the internet; test «nothing is logged and nothing goes out» |
 | No analytics, counters, outside scripts or fonts | the page policy `default-src 'none'; connect-src 'self'`; the same test |
-| A push notification has no name and no text | it is always one fixed line: «New message», «💬 New in the team chat», «🔴 Urgent — open the team chat», «❓ Your answer is awaited in the team chat», «🧾 A new invoice is waiting to be read», «📌 A new task is waiting for your answer» (0.77.1), or the test line a person sends to their own device; tests «push has no name and no text», «urgent who may», «device notification has no name and no text». A reaction sends no push at all |
+| A push notification has no name and no text | it is always one fixed line: «New message», «💬 New in the team chat», «🔴 Urgent — open the team chat», «❓ Your answer is awaited in the team chat», «🧾 A new invoice is waiting to be read», «📌 A new task is waiting for your answer» (0.77.1), «📣 No posts for a while — anything to share?» (0.78), or the test line a person sends to their own device; tests «push has no name and no text», «urgent who may», «device notification has no name and no text». A reaction sends no push at all |
 | Nothing is sent to a device that did not ask | a person turns notifications on themselves, on their own device; only the delivery services of browsers are accepted as an address, any other is refused; `device_push: false` turns it off for the whole company; the same test |
 | A voice message is not turned into text and goes nowhere else | there is no speech recognition; the recording goes from the page to the company's computer and stays there; test «voice message» |
 | Emoji are the phone's or computer's own | the six reactions and the emoji panel are plain characters; no pictures, fonts or libraries are loaded; test «reactions on the page» |

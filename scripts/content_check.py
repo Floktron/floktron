@@ -20,6 +20,9 @@
    really on — status Scheduled or Published today — with time · platform · topic · first words → link; and in the
    morning "yesterday also out": posts published yesterday they were not told about. No post → no letter.
    Never an order: "if you have a minute — have a look, like or comment if you want". No deadline, no escalation.
+6. A quiet question when no post has gone out for content.gap_days days (0.78; default 2, 0 = off): "Anything to
+   share? A new stage, a contract, a tender…" — in the same message, on the dashboard, and once a day as a line on the
+   manager's page with +1 on the app icon. A question, never an order; it stops by itself when a post is out.
 
 Usage:
     python3 scripts/content_check.py           # check, update, send
@@ -141,6 +144,79 @@ ENGAGE_TX = {  # the friendly letter (content.engage), by the person's language
     "lt": dict(subj="Mūsų šiandienos įrašai 📣", hi="Labas, {n}! 👋", ask="Jei turi minutę — pažiūrėk mūsų įrašus. Patiktukas ar komentaras labai padeda, jei nori 🙂",
                today="Šiandien:", yday="Vakar dar išėjo:", end="Ačiū, kad esi su mumis!"),
 }
+
+
+GAP_TX = {  # 0.78: the quiet question after a pause in posts, by company.language
+    "en": dict(q="📣 No posts for {n} d. (the last one — {d}). Anything to share? A new stage of work, a contract, a tender, looking for subcontractors — tell about it. Already out? Paste the link into the links file.",
+               next="Next in the plan: {d}.", today="There is a post in the plan for today.", end="The plan has ended."),
+    "lv": dict(q="📣 Ierakstu nav bijis {n} d. (pēdējais — {d}). Ir ar ko padalīties? Jauns darba posms, līgums, konkurss, meklējat apakšuzņēmējus — pastāstiet. Ieraksts jau iznācis? Ielīmējiet saiti saišu failā.",
+               next="Nākamais plānā: {d}.", today="Plānā ir ieraksts šodienai.", end="Plāns ir beidzies."),
+    "ru": dict(q="📣 Постов не было {n} дн. (последний — {d}). Есть чем поделиться? Новый этап, договор, тендер, ищете подрядчиков — расскажите. Если пост уже вышел — вставьте ссылку в файл ссылок.",
+               next="Следующий по плану: {d}.", today="По плану есть пост на сегодня.", end="Расписание закончилось."),
+    "de": dict(q="📣 Seit {n} T. kein Beitrag (der letzte — {d}). Gibt es etwas zu erzählen? Eine neue Etappe, ein Vertrag, eine Ausschreibung, Sie suchen Subunternehmer — erzählen Sie davon. Schon erschienen? Fügen Sie den Link in die Link-Datei ein.",
+               next="Der nächste im Plan: {d}.", today="Für heute steht ein Beitrag im Plan.", end="Der Plan ist zu Ende."),
+    "et": dict(q="📣 Postitusi pole olnud {n} p. (viimane — {d}). Kas on, mida jagada? Uus tööetapp, leping, hange, otsite alltöövõtjaid — rääkige sellest. Postitus juba väljas? Kleepige link linkide faili.",
+               next="Järgmine plaanis: {d}.", today="Plaanis on tänane postitus.", end="Plaan on lõppenud."),
+    "lt": dict(q="📣 Įrašų nebuvo {n} d. (paskutinis — {d}). Yra kuo pasidalyti? Naujas darbų etapas, sutartis, konkursas, ieškote subrangovų — papasakokite. Įrašas jau išėjo? Įklijuokite nuorodą į nuorodų failą.",
+               next="Kitas plane: {d}.", today="Plane yra šiandienos įrašas.", end="Planas baigėsi."),
+}
+
+
+def gap_days(cfg):
+    """content.gap_days — after how many days without a post the question comes (default 2). 0 or false = never."""
+    v = (cfg.get("content") or {}).get("gap_days", 2)
+    try:
+        return max(0, int(v)) if v is not False and v is not None else 0
+    except (TypeError, ValueError):
+        return 2
+
+
+def post_gap(rows, today):
+    """rows: lists of plan values. → dict(days, last, next) or None when nothing was ever published.
+    last — the latest day with a Published post (the plan need not be sorted); next — the nearest open post from today on."""
+    out = [d for d in (as_date(v[DATE]) for v in rows if v[ST] == "Published") if d and d <= today]
+    if not out:
+        return None
+    ahead = [d for d in (as_date(v[DATE]) for v in rows if v[ST] in OPEN) if d and d >= today]
+    return dict(days=(today - max(out)).days, last=max(out), next=min(ahead) if ahead else None)
+
+
+def gap_note(cfg, rows, today):
+    """The question for the manager, or "" — no pause yet, switched off, or nothing published so far."""
+    n, g = gap_days(cfg), post_gap(rows, today)
+    if not n or not g or g["days"] < n:
+        return ""
+    T = GAP_TX.get((cfg.get("company") or {}).get("language") or "en", GAP_TX["en"])
+    tail = T["end"] if not g["next"] else T["today"] if g["next"] == today else T["next"].format(d=f"{g['next']:%d.%m}")
+    return T["q"].format(n=g["days"], d=f"{g['last']:%d.%m}") + " " + tail
+
+
+def gap_signal(cfg, text, today, state_path, outbox=None):
+    """Once a day: the question as a line in the manager's channel (their page / Telegram) and +1 on the app icon
+    (scripts/team_chat.py box_add, kind p — one fixed line, no date, no name). → True when it went out now."""
+    import json
+    try:
+        with open(state_path, encoding="utf-8") as f:
+            if json.load(f).get("day") == today.isoformat():
+                return False
+    except (OSError, ValueError):
+        pass
+    if (cfg.get("telegram") or {}).get("enabled") or (cfg.get("channels") or {}).get("enabled") or outbox:
+        import task_notice
+        err = task_notice.info(cfg, text, outbox=outbox)
+        if err:
+            print("gap:", err)
+    try:
+        import team_chat
+        for pid, u in team_chat.people(cfg).items():
+            if u.get("role") == "boss":
+                team_chat.box_add(cfg, pid, "p")
+    except Exception as e:  # noqa: BLE001 — the question itself has already gone
+        print(f"gap: app icon — {str(e)[:80]}")
+    os.makedirs(os.path.dirname(state_path), exist_ok=True)
+    with open(state_path, "w", encoding="utf-8") as f:
+        json.dump({"day": today.isoformat()}, f)
+    return True
 
 
 def post_key(v):
@@ -305,6 +381,9 @@ def main():
                     for x in twice] + notes)
     if attention:
         plain += "\n\nNeeds you:\n" + "\n".join("• " + t for t in attention)
+    gap = gap_note(cfg, [[c.value for c in r] for r in rows], today)   # 6. a pause in posts — a quiet question
+    if gap:
+        plain += "\n\n" + gap
     print(plain)
     print(f"\nlinks from file: {linked} · marked as used: {marked} · duplicates stopped: {dup} · "
           f"missed → today: {moved} · waiting for a link: {len(waiting)} · missed twice: {len(twice)}")
@@ -318,8 +397,13 @@ def main():
         send_engage(cfg, [[c.value for c in r] for r in rows], today, os.path.join(ROOT, "data", ".engage_state.json"))
     except Exception as e:  # noqa: BLE001
         print(f"engage: ⚠ {str(e)[:120]}")
+    if gap:
+        try:
+            gap_signal(cfg, gap, today, os.path.join(ROOT, "data", ".post_gap_state.json"))
+        except Exception as e:  # noqa: BLE001 — never stops the letter below
+            print(f"gap: ⚠ {str(e)[:120]}")
     to = (cfg.get("content") or {}).get("notify") or mail.get("manager_address")
-    if not (to and (todays or attention)):
+    if not (to and (todays or attention or gap)):
         return
     from mail.send import MailError, Sender
     items = "".join(
@@ -332,6 +416,8 @@ def main():
     need = "".join(f"<li>{html.escape(t)}</li>" for t in attention)
     if need:
         items += f"<div style='background:#fff;padding:10px;margin:8px 0;border-radius:6px'><b>Needs you</b><ul>{need}</ul></div>"
+    if gap:
+        items += f"<div style='background:#fff;padding:10px;margin:8px 0;border-radius:6px'>{html.escape(gap)}</div>"
     msg["Subject"] = f"[{company}] posts today {today:%d.%m}: {len(todays)}" + (f" · needs you: {len(attention)}" if attention else "")
     msg.set_content(plain)
     msg.add_alternative(f"<div style='font-family:Arial;max-width:640px;background:#f3f3f3;padding:12px'>{items}"
