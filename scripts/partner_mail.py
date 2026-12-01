@@ -340,8 +340,10 @@ def deliver(msg, data, cfg, apply):
     """--apply: through the company's own mailbox (mail/send.py). Without: data/partner_mail/outbox/<n>.eml."""
     if apply:
         from mail.send import Sender
-        with Sender((cfg or {}).get("mail") or {}) as s:
-            s.send(msg)
+        # through the mail gate (0.66): the partner's address was typed by the manager (invite --email) or came in the
+        # code the manager pasted (accept) — a person approved it; never an address taken from an incoming letter
+        with Sender((cfg or {}).get("mail") or {}, cfg) as s:
+            s.send(msg, approved=[clean_addr(msg.get("To"))])
         return "sent"
     out = paths(data)["outbox"]
     os.makedirs(out, exist_ok=True)

@@ -66,7 +66,7 @@ MEDIA_EXT = (".m4a", ".mp3", ".wav", ".ogg", ".oga", ".opus", ".mp4", ".mov", ".
 PERSONAL_SHEETS = {"mail", "contacts", "receipts", "voice", "leads", "people"}
 PERSONAL_COLUMNS = re.compile(r"(e-?mail|phone|tel\.?|messenger|telegram|chat id|responsible|whatsapp|mobile)", re.I)
 PERSONAL_DIRS = {"replies", "letters", "audio", "voice", "mail", "notes"}   # 0.62: the manager's notes stay with the person
-PERSONAL_FILES = ["*leads*", "tg_*", "*.eml"]
+PERSONAL_FILES = ["*leads*", "tg_*", "*.eml", "mail_out*.jsonl"]   # 0.66: the mail journal holds addresses
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PHONE_RE = re.compile(r"^\+?[\d\s()-]{7,}$")
 

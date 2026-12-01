@@ -482,7 +482,7 @@ def flush_mail(cfg, outbox=None):
             continue
         try:
             from mail.send import Sender
-            with Sender(mail) as s:
+            with Sender(mail, cfg) as s:
                 s.send(msg)
             sent += 1
         except Exception as e:  # noqa: BLE001 — not sent → back to the queue, next run tries again

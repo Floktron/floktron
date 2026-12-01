@@ -422,7 +422,7 @@ def main(argv=None):
             msg["From"], msg["To"], msg["Subject"] = mail.get("from") or mail.get("user"), to, subject
             msg.set_content(text)
             msg.add_alternative(body, subtype="html")
-            with Sender(mail) as s:
+            with Sender(mail, cfg) as s:
                 s.send(msg)
             print("sent →", to)
             delivered = True

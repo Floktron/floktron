@@ -219,3 +219,28 @@ def test_example_config_has_it_off():
     assert "partner_mail:" in text
     import yaml
     assert yaml.safe_load(text)["partner_mail"]["enabled"] is False
+
+
+def test_apply_goes_through_the_mail_gate_with_the_partner_approved(tmp_path, monkeypatch):
+    """0.66 mail gate: a partner letter is sent through mail/send.py, with only the partner's address approved."""
+    import mail.send as ms
+    seen = {}
+
+    class FakeSender:
+        def __init__(self, mail_cfg, cfg=None, base=None, log=None):
+            seen["cfg"] = cfg
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def send(self, msg, approved=()):
+            seen["to"], seen["approved"] = msg["To"], list(approved)
+
+    monkeypatch.setattr(ms, "Sender", FakeSender)
+    pid, A, B = linked(tmp_path)
+    _, _, where = pm.send(pid, "order", "Pasūtījums", "1000 m².", (), *A, apply=True)
+    assert where == "sent" and seen["to"] == B_MAIL and seen["approved"] == [B_MAIL]
+    assert seen["cfg"] is A[1]
