@@ -402,7 +402,7 @@ def test_statement_tables(cfg):
     names = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
     cols = {r[1] for r in con.execute("PRAGMA table_info(dellog)")}
     con.close()
-    assert names == {"conv", "msg", "seen", "dellog", "att", "task", "dkey", "react", "urgent", "prefs", "question", "push", "opened"}
+    assert names == {"conv", "msg", "seen", "dellog", "att", "task", "dkey", "react", "urgent", "prefs", "question", "push", "opened", "box"}
     assert cols == {"ts", "by", "conv", "n", "why"}                     # the deletion journal has no column for text
     assert sorted(os.listdir(TC.home(cfg))) in (["chat.db"], ["chat.db", "files"])
 
@@ -425,7 +425,7 @@ def test_statement_doc_matches_code(cfg):
     s = TC.scfg({"channels": {"enabled": True, "chat": {"enabled": True}}})
     assert (s["keep_days"], s["file_days"], s["dm_days"], s["log_days"]) == (30, 90, 7, 365)
     for word in ("30 days", "90 days", "7 days", "365 days", "`conv`", "`msg`", "`seen`", "`dellog`", "`att`", "`task`", "`dkey`", "`react`", "`urgent`", "`prefs`", "`question`", "`push`", "New message",
-                 "Your answer is awaited", "New in the team chat", "thirteen tables", "`opened`"):
+                 "Your answer is awaited", "New in the team chat", "fourteen tables", "`opened`", "`box`", "A new invoice is waiting to be read"):
         assert word in doc, word
     low = doc.lower()
     for name in ("telegram", "whatsapp", "signal", "proton", "slack", "viber"):       # no comparisons with other services
@@ -495,7 +495,7 @@ def test_notification_settings_mute_roles_quiet(cfg):
     tid = team_id(cfg)
     TC.post(cfg, "w1", tid, "one TEST")
     TC.post(cfg, "w1", "all", "two TEST")
-    assert TC.counts(cfg, "head") == {"n": 2, "new": 2, "u": 0, "q": 0, "quiet": False}
+    assert TC.counts(cfg, "head") == {"n": 2, "new": 2, "u": 0, "q": 0, "f": 0, "quiet": False}
     assert TC.set_prefs(cfg, "head", {"mute": {tid: True, "t-000000000000": True, "bad": True}}) == ""
     assert TC.prefs(cfg, "head")["mute"] == [tid]                           # only a conversation the person sees
     row = next(x for x in TC.list_for(cfg, "head") if x["id"] == tid)
@@ -509,7 +509,7 @@ def test_notification_settings_mute_roles_quiet(cfg):
     assert TC.set_prefs(cfg, "head", {"q": [5, 5]}) != "" and TC.set_prefs(cfg, "head", {"q": [20, True]}) != ""
     h = time.localtime().tm_hour
     assert TC.set_prefs(cfg, "head", {"q": [h, (h + 1) % 24]}) == "" and TC.quiet(cfg, "head")
-    assert TC.counts(cfg, "head") == {"n": 0, "new": 0, "u": 0, "q": 0, "quiet": True}
+    assert TC.counts(cfg, "head") == {"n": 0, "new": 0, "u": 0, "q": 0, "f": 0, "quiet": True}
     assert TC.set_prefs(cfg, "head", {"q": None}) == "" and not TC.quiet(cfg, "head")
     assert TC.set_prefs(cfg, "head", {"sil": "1h"}) == "" and TC.quiet(cfg, "head") and not TC.wants(cfg, "head", "all", "boss")
     assert TC.set_prefs(cfg, "head", {"sil": "off"}) == "" and not TC.quiet(cfg, "head")
@@ -527,7 +527,7 @@ def test_quiet_holds_ordinary_push_but_not_urgent(cfg):
     assert not any(u.endswith(C.people(cfg)["w1"]["topic"]) for u in topics)       # w1 is quiet: nothing rang
     assert any(u.endswith(C.people(cfg)["boss"]["topic"]) for u in topics)
     assert TC.urgent(cfg, "lead1", mid, "w1") == ""
-    assert len(_pushes(cfg)) == 1 and TC.counts(cfg, "w1") == {"n": 1, "new": 0, "u": 1, "q": 0, "quiet": True}
+    assert len(_pushes(cfg)) == 1 and TC.counts(cfg, "w1") == {"n": 1, "new": 0, "u": 1, "q": 0, "f": 0, "quiet": True}
 
 
 def test_question_goes_to_the_person_above_and_up(tmp_path):
@@ -708,7 +708,7 @@ def test_notifications_on_the_page(tmp_path, monkeypatch):
         assert req("POST", "/m/chat/ask", body={"mid": mid})[0] == 200
         assert b"Waiting for your answer: P" in req("GET", "/m/chat", who="lead1")[1] and b"Waiting for your answer: P" in req("GET", "/m", who="lead1")[1]
         st, body, _ = req("GET", "/m/chat/n", who="lead1")
-        assert st == 200 and json.loads(body) == {"ok": True, "n": 2, "new": 1, "u": 0, "q": 1, "quiet": False}
+        assert st == 200 and json.loads(body) == {"ok": True, "n": 2, "new": 1, "u": 0, "q": 1, "f": 0, "quiet": False}
         poll = json.loads(req("GET", f"/m/chat/poll?id={tid}&after=0", who="lead1", headers={"X": "1"})[1])
         assert poll["vp"][str(mid)]["up"] and poll["n"] == 1
         assert req("POST", "/m/chat/pass", body={"mid": mid})[0] == 400 and req("POST", "/m/chat/pass", who="lead1", body={"mid": mid})[0] == 200

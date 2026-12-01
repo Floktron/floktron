@@ -220,6 +220,7 @@ TEXT_48 = {
         q_conv=" Conversation «{c}» in the team chat.", q_wait="❓ Waiting for an answer: {n} · since {t}", q_via=" · passed on from: {n}",
         q_withdrawn="✓ question withdrawn {t}", q_solved="✓ solved · {n} {t}", q_banner="❓ Waiting for your answer: {n} · {t} — open",
         q_push="❓ Your answer is awaited in the team chat", wp_m="💬 New in the team chat", wp_t="🔔 Test: notifications work on this device",
+        dev_hint="🔔 Notifications are off on this device — a closed app stays silent.", wp_s="🧾 A new invoice is waiting to be read", wp_d="📌 A new task is waiting for your answer",
         wp_off="notifications on the device are not available", wp_browser="this browser cannot receive notifications",
         wp_key="the device key was not accepted", wp_none="notifications are not turned on on this device yet",
         ask="Needs an answer", notif="🔔 Notifications", quiet="Quiet", quiet_on="On now", quiet_off="Off now", sil_1h="For 1 hour",
@@ -255,6 +256,7 @@ TEXT_48 = {
         q_conv=" Saruna «{c}» sarakstē.", q_wait="❓ Gaida atbildi: {n} · kopš {t}", q_via=" · nodots no: {n}",
         q_withdrawn="✓ jautājums noņemts {t}", q_solved="✓ atrisināts · {n} {t}", q_banner="❓ Gaida jūsu atbildi: {n} · {t} — atvērt",
         q_push="❓ Sarakstē gaida jūsu atbildi", wp_m="💬 Jaunums sarakstē", wp_t="🔔 Pārbaude: paziņojumi šajā ierīcē darbojas",
+        dev_hint="🔔 Šajā ierīcē paziņojumi ir izslēgti — aizvērta lietotne klusē.", wp_s="🧾 Jauns rēķins gaida izlasīšanu", wp_d="📌 Jauns uzdevums gaida jūsu atbildi",
         wp_off="paziņojumi ierīcē nav pieejami", wp_browser="šī pārlūkprogramma paziņojumus nesaņem",
         wp_key="ierīces atslēga netika pieņemta", wp_none="šajā ierīcē paziņojumi vēl nav ieslēgti",
         ask="Vajadzīga atbilde", notif="🔔 Paziņojumi", quiet="Klusums", quiet_on="Tagad ieslēgts", quiet_off="Tagad izslēgts", sil_1h="Uz 1 stundu",
@@ -290,6 +292,7 @@ TEXT_48 = {
         q_conv=" Разговор «{c}» в переписке.", q_wait="❓ Ждёт ответа: {n} · с {t}", q_via=" · передано от: {n}",
         q_withdrawn="✓ вопрос снят {t}", q_solved="✓ решено · {n} {t}", q_banner="❓ Ждёт вашего ответа: {n} · {t} — открыть",
         q_push="❓ Ждут вашего ответа в переписке", wp_m="💬 Новое в переписке", wp_t="🔔 Проверка: уведомления на этом устройстве работают",
+        dev_hint="🔔 На этом устройстве уведомления выключены — закрытое приложение молчит.", wp_s="🧾 Новый счёт ждёт чтения", wp_d="📌 Новое дело — ждёт ответа",
         wp_off="уведомления на устройство недоступны", wp_browser="этот браузер не подходит для уведомлений",
         wp_key="ключ устройства не принят", wp_none="на этом устройстве уведомления ещё не включены",
         ask="Нужен ответ", notif="🔔 Уведомления", quiet="Тишина", quiet_on="Сейчас включена", quiet_off="Сейчас выключена", sil_1h="На 1 час",
@@ -424,6 +427,7 @@ CREATE TABLE IF NOT EXISTS urgent(msg INTEGER PRIMARY KEY, who TEXT, by TEXT, ts
 CREATE TABLE IF NOT EXISTS prefs(uid TEXT PRIMARY KEY, j TEXT);
 CREATE TABLE IF NOT EXISTS question(msg INTEGER PRIMARY KEY, by TEXT, who TEXT, ts REAL, next REAL, up TEXT, done REAL, done_by TEXT);
 CREATE TABLE IF NOT EXISTS push(ep TEXT PRIMARY KEY, uid TEXT, p TEXT, a TEXT, ts REAL);
+CREATE TABLE IF NOT EXISTS box(uid TEXT PRIMARY KEY, n INTEGER, ts REAL);
 """)
     if "strict" not in [r[1] for r in con.execute("PRAGMA table_info(conv)")]:      # a base made before 0.50.0
         try:
@@ -2035,7 +2039,69 @@ def counts(cfg, pid):
     """Numbers for the app icon and the page title: new — new messages (by the person's settings), u — urgent for me, q — questions for me."""
     u, q, qt = len(urgent_open(cfg, pid)), len(question_open(cfg, pid)), quiet(cfg, pid)
     n = 0 if qt else unread_total(cfg, pid)
-    return {"n": n + u + (0 if qt else q), "new": n, "u": u, "q": q, "quiet": qt}
+    f = box_n(cfg, pid)                  # 0.77: invoices and tasks that came since the person last opened their page
+    return {"n": n + u + (0 if qt else q) + f, "new": n, "u": u, "q": q, "f": f, "quiet": qt}
+
+
+def push_hint(cfg):
+    """0.77: a card for the first page — shown by the page itself only on a device where notifications are not allowed yet
+    (a newly installed icon starts without them). One tap leads to the settings with the button."""
+    if not push_on(cfg):
+        return ""
+    t = tx(cfg)
+    return (f'<div class="card" id="pnh" style="display:none;border-left:4px solid #8B5CF6">{escape(t["dev_hint"])} '
+            f'<a href="/m/chat/prefs" style="font-weight:600">{escape(t["dev_btn"])}</a></div>')
+
+
+PUSH_HINT_JS = ("(function(){var h=document.getElementById('pnh');if(h&&window.Notification&&'PushManager' in window&&'serviceWorker' in navigator"
+                "&&Notification.permission!=='granted')h.style.display='block'})();")
+
+
+# ---------------------------------------------------------------- invoices and tasks on the app icon (0.77)
+BOX_KINDS = ("s", "d")    # s — an invoice is waiting to be read, d — a new task
+
+
+def box_n(cfg, pid):
+    """How many invoices and tasks came to the person since they last opened their page /m."""
+    with _L:
+        con = _db(cfg)
+        try:
+            r = con.execute("SELECT n FROM box WHERE uid=?", (pid,)).fetchone()
+            return int(r[0]) if r else 0
+        finally:
+            con.close()
+
+
+def box_clear(cfg, pid):
+    """The person opened their page: the invoices and tasks are seen, the number on the icon goes down. → what it was."""
+    with _L:
+        con = _db(cfg)
+        try:
+            r = con.execute("SELECT n FROM box WHERE uid=?", (pid,)).fetchone()
+            con.execute("DELETE FROM box WHERE uid=?", (pid,))
+            return int(r[0]) if r else 0
+        finally:
+            con.close()
+
+
+def box_add(cfg, pid, kind, k=1, wait=None):
+    """An invoice (s) or a task (d): +k on the app icon and one fixed line to the person's devices — never a name, a sum
+    or the text. During the person's quiet time only the number grows. wait: a short script (the mail check) must not end
+    before the signal has gone; by default the main thread waits, a page request does not. → how many devices."""
+    if kind not in BOX_KINDS or pid not in people(cfg):
+        return 0
+    with _L:
+        con = _db(cfg)
+        try:
+            con.execute("INSERT INTO box(uid,n,ts) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET n=n+excluded.n, ts=excluded.ts",
+                        (pid, max(1, int(k)), time.time()))
+        finally:
+            con.close()
+    if quiet(cfg, pid):
+        return 0
+    if wait is None:
+        wait = threading.current_thread() is threading.main_thread()
+    return _wpush(cfg, pid, kind, wait=wait)
 
 
 # ---------------------------------------------------------------- notifications on the device (0.48, scripts/web_push.py)
@@ -2109,7 +2175,7 @@ def push_count(cfg, pid):
             con.close()
 
 
-def _wpush(cfg, pid, kind):
+def _wpush(cfg, pid, kind, wait=False):
     """A signal to the person's devices: the kind (m — a message, v — a question, u — urgent, t — a test), the number for the
     app icon and one fixed line. Never a name, never message text. Ordinary ones — at most one a minute per person. → how many devices."""
     if kind in ("m", "v", "u"):
@@ -2133,13 +2199,14 @@ def _wpush(cfg, pid, kind):
         n = counts(cfg, pid)["n"]
     except (sqlite3.Error, OSError):
         n = 0
-    body = {"m": t["wp_m"], "v": t["q_push"], "u": t["urg_push"], "t": t["wp_t"]}.get(kind, t["wp_m"])
-    pl = {"k": kind, "n": n, "b": body}
+    body = {"m": t["wp_m"], "v": t["q_push"], "u": t["urg_push"], "t": t["wp_t"], "s": t["wp_s"], "d": t["wp_d"]}.get(kind, t["wp_m"])
+    to = "/m" if kind in BOX_KINDS else "/m/chat"             # 0.77: an invoice or a task opens the page of tasks
+    pl = {"k": kind, "n": n, "b": body, "to": to}
     urg = "high"   # 0.68.1: Android holds «normal» back for minutes while the phone sleeps; the signal is rare (ordinary — once a minute) and always shown
     pub = (C.ccfg(cfg)["web"].get("public_url") or "").rstrip("/")
     pub = pub if pub.startswith("https:") else ""
     if pub:                                                   # a phone that shows the line by itself reads it from here
-        pl.update({"web_push": 8030, "notification": {"title": "FLOKTRON", "body": body, "navigate": pub + "/m/chat", "app_badge": str(n)}})
+        pl.update({"web_push": 8030, "notification": {"title": "FLOKTRON", "body": body, "navigate": pub + to, "app_badge": str(n)}})
     out = cfg.get("_outbox")
     if out:
         for x in subs:
@@ -2155,7 +2222,10 @@ def _wpush(cfg, pid, kind):
                     push_unsub(cfg, pid, x["ep"])
             except Exception:  # noqa: BLE001  # nosec B110 — a signal that did not go is not retried and nothing about it is logged
                 pass
-    threading.Thread(target=go, daemon=True).start()
+    if wait:
+        go()
+    else:
+        threading.Thread(target=go, daemon=True).start()
     return len(subs)
 
 

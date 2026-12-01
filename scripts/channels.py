@@ -651,6 +651,12 @@ def deliver(cfg, text, markup, tg_send, outbox=None):
     for u in ppl:
         _append(p["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
                             "person": u["id"], "text": text[:3900], "buttons": btns})
+        if b0:                                       # 0.77: a task — the signal of the app and +1 on its icon (people with the team chat)
+            try:
+                import team_chat
+                team_chat.box_add(cfg, u["id"], "d")
+            except Exception:  # noqa: BLE001  # nosec B110 — the task itself is delivered below whatever happens here
+                pass
         order = [u["channel"]] + [x for x in u["backup"] if x != u["channel"]]
         ok = False
         for ch in order:
