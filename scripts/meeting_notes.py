@@ -346,9 +346,14 @@ class Store:
         self.dir = self.S["data"]
 
     def _mdir(self, mid):
-        if not ID_RX.match(str(mid or "")):
+        mid = str(mid or "")
+        if not ID_RX.fullmatch(mid):
             raise ValueError("bad id")
-        return os.path.join(self.dir, mid)
+        base = os.path.realpath(self.dir)
+        p = os.path.realpath(os.path.join(base, mid))
+        if os.path.dirname(p) != base:                     # never outside data/meeting_notes
+            raise ValueError("bad id")
+        return p
 
     def load(self, mid):
         try:
@@ -621,7 +626,7 @@ def ai_prompt(m, lang="en"):
     return L["ai"].format(title=m["title"], start=m["start"]) + "\n\n=== TRANSCRIPT ===\n" + body
 
 
-SECTION_RX = re.compile(r"^(tasks|action items|задачи|uzdevumi)\s*:?\s*$", re.I)
+SECTION_RX = re.compile(r"^(tasks|action items|задачи|uzdevumi) ?:?$", re.I)     # used on a stripped line
 
 
 def apply_summary(m, text, people):
@@ -629,18 +634,18 @@ def apply_summary(m, text, people):
     m["summary"] = _clean(text, 12000)
     inside = False
     for line in m["summary"].split("\n"):
-        s = line.strip()
+        s = re.sub(r"\s+", " ", line).strip()[:500]
         if SECTION_RX.match(s):
             inside = True
             continue
         if not inside:
             continue
-        if re.match(r"^[^\W\d_][\w ]{1,29}:\s*$", s):          # the next heading
+        if re.match(r"^[^\W\d_][\w ]{1,29}:$", s):          # the next heading
             break
         s = s.lstrip("-•*0123456789.) ").strip()
         if len(s) < 5:
             continue
-        mm = re.match(r"^([^:]{2,40}):\s*(.+)$", s)
+        mm = re.match(r"^([^:]{2,40}):(.+)$", s)
         who, what = (mm.group(1).strip(), mm.group(2).strip()) if mm else ("", s)
         due = ""
         md = re.search(r"\s[—–-]\s*(.{2,40})$", what)
