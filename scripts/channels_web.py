@@ -427,9 +427,9 @@ SW_JS = ("self.addEventListener('fetch',function(){});self.addEventListener('ins
          "self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});"
          "self.addEventListener('push',function(e){var d={};try{d=e.data?e.data.json():{}}catch(x){}var nt=d.notification||{},b=nt.body||d.b||'',n=+d.n||0;"
          "try{if(navigator.setAppBadge){(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(function(){})}}catch(x){}"
-         "e.waitUntil(self.registration.showNotification('FLOKTRON',{body:b,tag:'fk-'+(d.k||'m'),data:'/m/chat'}))});"
+         "e.waitUntil(self.registration.showNotification('FLOKTRON',{body:b,tag:'fk-'+(d.k||'m'),data:d.to||'/m/chat'}))});"
          "self.addEventListener('notificationclick',function(e){e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
-         ".then(function(cs){for(var i=0;i<cs.length;i++){if('focus' in cs[i])return cs[i].focus()}return self.clients.openWindow('/m/chat')}))});")
+         ".then(function(cs){for(var i=0;i<cs.length;i++){if('focus' in cs[i])return cs[i].focus()}return self.clients.openWindow(e.notification.data||'/m/chat')}))});")
 
 
 PAGE_CSP = ("default-src 'none'; script-src 'nonce-{n}'; style-src 'unsafe-inline'; img-src 'self' data: blob:; "
@@ -592,7 +592,7 @@ def page(cfg, u, protect=""):
         tm = (f'<h2>{t["time"]}</h2><div class="card"><div class="row" style="margin-top:0"><button class="b y" data-t="start">{t["start"]}</button>'
               f'<button class="b p" data-t="pause">{t["pause"]}</button><button class="b w" data-t="end">{t["end"]}</button></div>'
               f'<div class="muted" id="tmsg" style="margin-top:8px">{t["geo"]}</div></div>')
-    inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + audio_block(cfg, u) + tm
+    inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + (TC.push_hint(cfg) if chat else "") + audio_block(cfg, u) + tm
              + act_card(cfg, u) + (boss_block(cfg) if u.get("manager") else "") + (TC.card_link(cfg, u) if chat else "") + extra_cards(cfg, u)
              + f'<h2>{t["waiting"]} · {len(open_)}</h2>' + (f'<div class="muted" style="margin:-2px 0 8px">{t["swipe"]}</div>' if open_ else "")
              + ("".join(card(cfg, i, chat) for i in open_) or f'<div class="card muted">{t["none"]}</div>')
@@ -642,6 +642,7 @@ def page(cfg, u, protect=""):
           "setInterval(function(){if(!document.hidden&&document.getElementById('msg').style.display!=='flex'&&!(au&&!au.paused))location.reload()},90000)})();") % (
         json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent")}, ensure_ascii=False).replace("<", "\\u003c"))
     if chat:                                         # 0.48: the number of the team chat on the app icon and in the page title
+        js += TC.PUSH_HINT_JS                        # 0.77.1: «notifications are off on this device» — only where they are
         js += ("(function(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(!r||!r.ok)return;"
                "document.title=(r.n?'('+r.n+') ':'')+document.title.replace(/^\\(\\d+\\) /,'');"
                "if(navigator.setAppBadge){if(r.n)navigator.setAppBadge(r.n).catch(function(){});else navigator.clearAppBadge().catch(function(){})}}).catch(function(){})})();")
@@ -840,6 +841,8 @@ def make_handler(cfg):
                                                    "display": "standalone", "background_color": "#f3f3f3", "theme_color": "#1A365D",
                                                    "icons": [{"src": "/m/icon.png", "sizes": "512x512", "type": "image/png"}]}), "application/manifest+json")
             if method == "GET" and path == "/m":
+                if u["id"] in TC.people(cfg):
+                    TC.box_clear(cfg, u["id"])            # 0.77.1: the page of tasks is open — invoices and tasks are seen
                 return self._send(200, page(cfg, u, pk.page_block(u) if PG.tunnel(self) else "").replace("</header>", "</header>" + note, 1), extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
             if method != "POST" or not self.headers.get("X-Floktron-Key"):
                 return self._send(403, "forbidden", "text/plain")

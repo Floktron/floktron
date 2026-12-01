@@ -46,6 +46,7 @@ this page is written so it can be handed to them as it is.
 | «Needs an answer»: which message, who asked, who it is with now, since when, to whom it was passed up, who closed it and when. **Never the text.** The line the person above gets says who is waiting and in which conversation, also without the text | the same base | together with the message | the people of the conversation | table `question`, `ask()`, `answer()`, `pass_up()`, `qtick()` |
 | Each person's own notification settings: which conversations do not notify, quiet hours, «quiet» until when, whose messages notify | the same base | until the person changes them | the program | table `prefs`, `set_prefs()` |
 | Devices that asked for system notifications: the address the device's own browser gave for them and the device's two public values a notification is sealed with | the same base; the sender's own key is one file next to it, `push_key.json`, mode 0600, made when the first device asks | until the person's device unsubscribes (5 devices per person) | the program | table `push`, `push_sub()`, `scripts/web_push.py` |
+| The number of invoices and tasks that came to a person since they last opened their page (0.77.1): who and how many. No text, no name, no sum | the same base | until the person opens their page `/m` | the program (the number on the app icon) | table `box`, `box_add()`, `box_clear()`; `tests/test_app_icon.py` |
 | Deletion journal: who, when, in which conversation, how many messages. **Never the text** | the same base | 365 days (`log_days`) | the manager (through the base) | table `dellog`, `delete()`, `clear()`, `purge()` |
 
 There are no other tables (test «statement tables»).
@@ -66,7 +67,7 @@ There are no other tables (test «statement tables»).
 | No request log of the web server | `log_message` of the server is empty; test «server writes nothing about requests» |
 | The chat does not read or store the browser name or the address | the module never reads the browser header; the address is used once — to tell «this computer» from the internet; test «nothing is logged and nothing goes out» |
 | No analytics, counters, outside scripts or fonts | the page policy `default-src 'none'; connect-src 'self'`; the same test |
-| A push notification has no name and no text | it is always one fixed line: «New message», «💬 New in the team chat», «🔴 Urgent — open the team chat», «❓ Your answer is awaited in the team chat», or the test line a person sends to their own device; tests «push has no name and no text», «urgent who may», «device notification has no name and no text». A reaction sends no push at all |
+| A push notification has no name and no text | it is always one fixed line: «New message», «💬 New in the team chat», «🔴 Urgent — open the team chat», «❓ Your answer is awaited in the team chat», «🧾 A new invoice is waiting to be read», «📌 A new task is waiting for your answer» (0.77.1), or the test line a person sends to their own device; tests «push has no name and no text», «urgent who may», «device notification has no name and no text». A reaction sends no push at all |
 | Nothing is sent to a device that did not ask | a person turns notifications on themselves, on their own device; only the delivery services of browsers are accepted as an address, any other is refused; `device_push: false` turns it off for the whole company; the same test |
 | A voice message is not turned into text and goes nowhere else | there is no speech recognition; the recording goes from the page to the company's computer and stays there; test «voice message» |
 | Emoji are the phone's or computer's own | the six reactions and the emoji panel are plain characters; no pictures, fonts or libraries are loaded; test «reactions on the page» |
@@ -150,7 +151,7 @@ every archived letter.
 python3 -m pytest tests/test_team_chat.py -q      # every check of this page, a fictional company (TEST · FICTIONAL)
 python3 scripts/team_chat.py                      # where the base is, who has which role
 python3 scripts/team_chat.py purge                # delete everything older than its limit right now
-sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # thirteen tables: conv msg seen dellog att task dkey react urgent prefs question push opened
+sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # fourteen tables: conv msg seen dellog att task dkey react urgent prefs question push opened box
 ```
 
 ## 6. Why these numbers
