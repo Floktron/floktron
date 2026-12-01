@@ -54,6 +54,10 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   between two batches (within about a minute), finishes the voice notes in the queue and leaves, the service starts it
   again and it reads config.yaml anew — the same as `/restart` in Telegram, and also only with `telegram.restart_ok: true`
   ([TELEGRAM](TELEGRAM.md)). The desk never stops a process itself.
+- **🔄 Restart the desk** (0.68.3) — next to it, always there. One confirmation, then the desk starts itself again with
+  the same code and settings and the page reloads by itself (about 10–30 seconds). Both buttons answer only on this
+  computer (127.0.0.1, the host and origin are checked) and only with the page's own key (`data/.desk_token`, owner-only);
+  the request carries no command — the desk only runs its own file again.
 - **In the Dock / taskbar with the FLOKTRON mark**: Safari → File → Add to Dock; Chrome / Edge → Install app.
   The desktop icon (above) opens the desk when it runs.
 - **Start with the computer**: `python3 scripts/desk.py --install` (macOS LaunchAgent, Windows Startup, Linux autostart);

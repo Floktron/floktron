@@ -219,3 +219,29 @@ def test_restart_bot_button_leaves_one_request_the_bot_takes(tmp_path):
     b = tb.Bot(Api(), flow, {"manager_chat_ids": [999], "restart_ok": True}, tb.Store(data_dir=str(tmp_path)))
     b.restart_from_desk()
     assert b._restart_req is True and not (tmp_path / "bot_restart.request").exists()
+
+
+def test_restart_desk_button_needs_the_token_and_starts_the_desk_again(tmp_path, monkeypatch):
+    """0.68.3: «🔄 Restart the desk» next to «Restart the bot» — always there, needs the token, answers first and
+    then runs the same file again with the same options (never --open)."""
+    built(tmp_path)
+    calls = []
+    monkeypatch.setattr(desk.os, "execv", lambda exe, args: calls.append(args))
+    srv, port = start(tmp_path)
+    try:
+        assert "Restart the desk" in desk.TX["en"]["desk"] and "/desk" in desk.JS
+        assert req(port, "POST", "/desk", {"do": "restart"})[0] == 403                 # no token
+        tok = (tmp_path / ".desk_token").read_text().strip()
+        H = {"X-Floktron-Desk": tok}
+        assert req(port, "POST", "/desk", {"do": "rm -rf"}, H)[0] == 400
+        desk.ARGV[:] = ["--port", "8765", "--open"]
+        assert req(port, "POST", "/desk", {"do": "restart"}, H)[0] == 200
+        import time
+        for _ in range(40):
+            if calls:
+                break
+            time.sleep(0.05)
+        assert calls and calls[0][1].endswith("desk.py") and calls[0][2:] == ["--port", "8765"]
+    finally:
+        srv.shutdown()
+        desk.ARGV[:] = []

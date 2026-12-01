@@ -59,13 +59,13 @@ LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; c
 TX = {
     "en": dict(bar="✅ done, ⛔ not needed, 📌 pin on top. On a block: 📌 also on Home, ⋯ hide or move. Drag a block by its title.", reset="↺ as it was", pins="Pinned",
                pins_sub="what you keep in sight — always on top", done="done", no="not needed", undo="undo", pin="pin on top",
-               unpin="unpin", err="not saved — is the desk running?", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min"),
+               unpin="unpin", err="not saved — is the desk running?", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min", desk="🔄 Restart the desk", desk_q="Restart the desk? The page reloads by itself in about 10–30 seconds.", desk_ok="⏳ Desk ~30 s"),
     "ru": dict(bar="✅ — решено, ⛔ — не нужно, 📌 — закрепить наверху. У блока: 📌 — и на «Главном», ⋯ — скрыть или перенести. Блок двигается за заголовок.", reset="↺ как было",
                pins="Закреплено", pins_sub="важное для вас — всегда сверху", done="решено", no="не нужно", undo="отменить",
-               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин"),
+               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин", desk="🔄 Перезапустить пульт", desk_q="Перезапустить пульт? Страница обновится сама примерно через 10–30 секунд.", desk_ok="⏳ Пульт ~30 сек"),
     "lv": dict(bar="✅ — izdarīts, ⛔ — nav vajadzīgs, 📌 — piespraust augšā. Blokam: 📌 — arī «Galvenajā», ⋯ — paslēpt vai pārnest. Bloku velk aiz virsraksta.", reset="↺ kā bija",
                pins="Piesprausts", pins_sub="svarīgais — vienmēr augšā", done="izdarīts", no="nav vajadzīgs", undo="atsaukt",
-               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min"),
+               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min", desk="🔄 Pārstartēt pulti", desk_q="Pārstartēt pulti? Lapa atjaunosies pati apmēram pēc 10–30 sekundēm.", desk_ok="⏳ Pults ~30 s"),
 }
 
 JS = r"""(function(){var b=document.body,t=b.getAttribute('data-desk');if(!t)return;b.classList.add('live');
@@ -114,6 +114,13 @@ if(b.getAttribute('data-bot')==='1'&&top){var rb=el('button','desk-bot',X.bot||'
  if(upd)upd.style.marginLeft='0';
  rb.onclick=function(){if(!confirm(X.bot_q||''))return;post('/bot',{do:'restart'}).then(function(){rb.textContent=X.bot_ok||'⏳';rb.disabled=true;rb.style.opacity='.8';setTimeout(function(){rb.textContent=X.bot||'🔄';rb.disabled=false;rb.style.opacity='1'},90000)}).catch(function(){alert(X.err)})};
  top.insertBefore(rb,upd||null);rb.style.width=rb.offsetWidth+'px';rb.style.whiteSpace='nowrap'}   /* the label changes, the header does not move */
+/* 0.68.3: «Restart the desk» next to it — the desk starts again with the same code and settings; the page waits for /ping and reloads */
+if(top){var rd=el('button','desk-bot',X.desk||'🔄');rd.type='button';
+ rd.style.cssText='margin-left:'+(document.querySelector('header .top .desk-bot')?'0':'auto')+';margin-right:14px;align-self:center;background:#fff;color:#1A365D;border:0;border-radius:8px;padding:9px 16px;font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)';
+ if(upd)upd.style.marginLeft='0';
+ rd.onclick=function(){if(!confirm(X.desk_q||''))return;post('/desk',{do:'restart'}).then(function(){rd.textContent=X.desk_ok||'⏳';rd.disabled=true;rd.style.opacity='.8';var n=0;
+  setTimeout(function(){(function wait(){n++;fetch('/ping',{cache:'no-store'}).then(function(r){if(r.ok)location.reload();else throw 0}).catch(function(){if(n<90)setTimeout(wait,1000);else{rd.textContent=X.desk||'🔄';rd.disabled=false;rd.style.opacity='1'}})})()},2500)}).catch(function(){alert(X.err)})};
+ top.insertBefore(rd,upd||null);rd.style.width=rd.offsetWidth+'px';rd.style.whiteSpace='nowrap'}
 grid.parentNode.insertBefore(bar,grid);drawPins();
 /* 0.63: the update line — ✕ on «new version», «remind tomorrow» on a security update (it stays until the update) */
 document.querySelectorAll('[data-upd]').forEach(function(u){var v=u.getAttribute('data-upd'),sec=u.getAttribute('data-upd-sec')==='1';
@@ -302,7 +309,7 @@ def make_handler(P, tok, tr=None, cfg=None):
         def do_POST(self):
             if not self._ok():
                 return self._send(403, "forbidden", "text/plain")
-            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot"):
+            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk"):
                 return self._send(404, "not found", "text/plain")
             if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                 return self._send(403, "bad token", "text/plain")
@@ -319,6 +326,12 @@ def make_handler(P, tok, tr=None, cfg=None):
             if self.path == "/notes":
                 st, out = notes.http(store, "POST", "/notes", d, tr=tr)
                 return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
+            if self.path == "/desk":                # 0.68.3: the desk starts itself again — same code, same settings
+                if d.get("do") != "restart":
+                    return self._send(400, "bad request", "text/plain")
+                self._send(200, '{"ok": true}', "application/json")
+                threading.Timer(0.5, restart).start()
+                return None
             if self.path == "/bot":                 # 0.68.3: one request file; the bot itself decides (restart_ok)
                 if d.get("do") != "restart":
                     return self._send(400, "bad request", "text/plain")
@@ -384,6 +397,23 @@ def serve(data=DATA, port=PORT):
     return srv
 
 
+ARGV = []
+
+
+def restart():
+    """0.68.3 «Restart the desk»: the same Python runs this file again with the same options (not --open). The port
+    is free at once (the socket is not inherited); under a service (launchd KeepAlive) a failed start is started again."""
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except (OSError, ValueError):
+        pass
+    try:
+        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + [a for a in ARGV if a != "--open"])
+    except OSError:
+        os._exit(0)
+
+
 def autostart(remove=False, home=None, system=None, python=sys.executable):
     """Start the desk with the computer. Returns the file written / removed."""
     import platform
@@ -420,6 +450,7 @@ def main(argv=None):
     ap.add_argument("--install", action="store_true", help="start the desk with the computer")
     ap.add_argument("--remove", action="store_true", help="stop starting it with the computer")
     a = ap.parse_args(argv)
+    ARGV[:] = list(sys.argv[1:] if argv is None else argv)
     if a.install or a.remove:
         f = autostart(remove=a.remove)
         print(("removed: " if a.remove else "written: ") + f + ("" if a.remove else "  — starts at the next sign-in; now: python3 scripts/desk.py"))

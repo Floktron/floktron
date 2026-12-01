@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.68.3 — 01.12.2026 · «🔄 Restart the bot» on the desk; one person in work time, whether they tap in the bot or on the page
+## 0.68.3 — 01.12.2026 · «🔄 Restart the bot» and «🔄 Restart the desk» in the header; one person in work time, bot or page
 - **The manager looked for a restart button on the dashboard and did not find one** — until now the bot restarted only
   with `/restart` in Telegram (0.57). The desk (`scripts/desk.py`, http://127.0.0.1:8765, this computer only) now has
   **🔄 Restart the bot** — a white button in the header next to «updated» (blue text on the dark header was hard to
@@ -14,6 +14,10 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   one restart — and restarts exactly like `/restart`: only with `telegram.restart_ok: true`, voice notes in the queue
   first, then the service starts it again. The desk never stops a process itself.
   [docs/DASHBOARD.md](docs/DASHBOARD.md), [docs/TELEGRAM.md](docs/TELEGRAM.md). Tests: `tests/test_desk.py` (1 new).
+- **🔄 Restart the desk** — next to it, always there: the two restarts a manager reaches for most, in one place.
+  One confirmation (token required); the desk answers, then starts itself again (`desk.restart()`: the same Python runs
+  `desk.py` again with the same options, never `--open`; the port is free at once; under the service a failed start is
+  started again). The page waits for `/ping` and reloads by itself, in about 10–30 seconds. Tests: `tests/test_desk.py` (1 new).
 - **One person, one row in work time** — a person added in «👥 Team» who pressed Start in the bot and then marked
   time on their page before anyone opened «👥 Team» was counted as two people (a row from the bot, a row from the
   page; «at work 3 of 4» with three people). `scripts/team.py` `as_channel_people()` now takes the Telegram id from
