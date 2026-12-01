@@ -645,7 +645,7 @@ def test_device_notification_has_no_name_and_no_text(cfg):
     mid, _ = TC.post(cfg, "lead1", tid, MARK)
     TC.post(cfg, "lead1", tid, MARK + " again")                             # at most one ordinary signal a minute
     rows = _wp(cfg)
-    assert len(rows) == 4 and all(r["urgency"] == "normal" for r in rows)
+    assert len(rows) == 4 and all(r["urgency"] == "high" for r in rows)     # 0.68.1: Android holds «normal» back while the phone sleeps
     p = rows[0]["payload"]
     assert p["k"] == "m" and p["n"] == 1 and p["b"] == "💬 New in the team chat" and p["web_push"] == 8030
     assert p["notification"] == {"title": "FLOKTRON", "body": "💬 New in the team chat", "navigate": f"https://{HOST}/m/chat", "app_badge": "1"}

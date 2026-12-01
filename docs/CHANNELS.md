@@ -74,7 +74,9 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
 
 ## The page on a phone
 
-- Open your link in Safari (iPhone) or Chrome (Android) → **Share → Add to Home Screen**. It opens like an app.
+- iPhone: open your link in Safari → **Share → Add to Home Screen**. Android: open it in Chrome → **⋮ → Install app**
+  (not inside a messenger: a link tapped there opens in its built-in browser, where there are no notifications and no
+  install — the page then says so; tap ⋮ → «Open in browser» first). It opens like an app, with your key inside the icon.
   The link carries the key, so the home-screen app stays signed in.
 - At the bottom: the channel switch (Telegram / This page / E-mail) and Push on / off.
 - Messages are shown as blocks: title, sections, news cards with the source and a short link button instead of a long
