@@ -22,6 +22,8 @@ server ONLY on this computer — http://127.0.0.1:8765 (not the network, not the
   • 0.68.3: «🔄 Restart the bot» (when the bot runs on this computer, data/bot.pid) and «🔄 Restart the desk»;
   • 0.69: the header in groups (scripts/header.py) — pinned buttons on the left, «☰ Sections» and «⚙» on the right;
     the restarts live in «⚙»; kept in data/desk_header.json (POST /header, only with the token);
+  • 0.71: your own buttons and groups in the header («⚙ → My buttons and groups») — a button is a name and an https://
+    address, nothing else; the desk checks the address before it is written and never runs anything for such a button;
   • the FLOKTRON mark for the browser tab and for «Add to Dock» / «Install app» in the browser.
 Protection: listens on 127.0.0.1 only; takes only Host 127.0.0.1 / localhost; a press needs the token that is inside
 the page (another web site in your browser cannot read it, data/.desk_token, owner-only); only two kinds of presses
@@ -50,7 +52,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 BRAND = os.path.join(ROOT, "assets", "brand")
-VERSION = "0.69.0"
+VERSION = "0.71.0"
 PORT = 8765
 KINDS = ("task", "mail", "inv", "upd")   # 0.58: inv — an invoice on hold: ✅ expected / ⛔ not ordered (tasks_tidy.py applies it)
 #                                           0.63: upd — the update line on top: ✕ hides «new version», «remind tomorrow» on a security one
@@ -338,7 +340,7 @@ def make_handler(P, tok, tr=None, cfg=None):
             if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                 return self._send(403, "bad token", "text/plain")
             try:
-                n = min(int(self.headers.get("Content-Length") or 0), 220000 if self.path == "/notes" else 60000 if self.path == "/meetings" else 20000)
+                n = min(int(self.headers.get("Content-Length") or 0), 220000 if self.path == "/notes" else 60000 if self.path == "/meetings" else 40000 if self.path == "/header" else 20000)
                 d = json.loads(self.rfile.read(n).decode("utf-8"))
                 if not isinstance(d, dict):
                     raise ValueError
@@ -369,7 +371,7 @@ def make_handler(P, tok, tr=None, cfg=None):
                         f.write(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S") + " desk\n")
                     durable.replace(tmp, P["restart"])
                 return self._send(200, '{"ok": true}', "application/json")
-            if self.path == "/header":              # 0.69: the header in groups — two lists of button keys, nothing else
+            if self.path == "/header":              # 0.69: two lists of button keys; 0.71: + your own https buttons
                 try:
                     with LOCK:
                         header.save(P["header"], d)

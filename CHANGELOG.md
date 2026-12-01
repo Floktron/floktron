@@ -27,7 +27,22 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   (`keep_days`), the result and tasks stay; the texts never go into the dashboard file and come only with the desk
   token. Switched on first in an operating company's own copy on 01.12.2026. Personal data of the other participants and the platform's
   terms are for the company to check — the doc says so.
-  Tests: `tests/test_meeting_notes.py` (9 new) — 707 in all.
+  Tests: `tests/test_meeting_notes.py` (9 new) — 710 in all.
+## 0.71.0 — 01.12.2026 · Your own buttons and groups in the header of the desk
+- **A manager wanted the company's everyday links next to the built-in buttons** — the bank, the accounting portal, a
+  shared table — and wanted to group them. «⚙ → My buttons and groups» (also at the bottom of «☰ Sections»): a button
+  is an icon, a name, an https:// address and, if you like, a group. Groups appear in «☰ Sections» under their own
+  headings; ☆ pins a button into the header next to the built-in ones; drag changes the order; up to 30 buttons.
+- **A button of your own can only open a page.** It cannot run a program, a command or a file and cannot press
+  anything on the desk — the system actions (restarts) stay the built-in ones in «⚙», with the same protection as
+  before. The page opens in a new tab that has no way back to the desk.
+- **The desk checks every address before it is written** (`scripts/header.py`, `clean_url`): https only, a real site
+  name — not a number address, not this computer, not the office network — no login inside the address, no odd ports,
+  no hidden characters in names. A refused button does not stay on the page. Kept in `data/desk_header.json` (`own`);
+  a header saved by 0.69 is read as it is.
+- EN / RU / LV. FLOKTRON does not open, read or check the pages behind the links.
+- Tests: `tests/test_header.py` — the address rules, the list of buttons, the request to the desk.
+
 ## 0.70.0 — 01.12.2026 · WhatsApp → team chat: a bridge for a team that is moving its work talk
 - **Work and private talk in one messenger get in each other's way** — a manager asked for a soft way over: people
   still write in WhatsApp, as they are used to, but the work message lands where the work is. New
