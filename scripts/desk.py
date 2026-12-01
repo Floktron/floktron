@@ -19,10 +19,12 @@ server ONLY on this computer — http://127.0.0.1:8765 (not the network, not the
     data/notes/, never in the dashboard file, and come only with the token (GET/POST /notes);
   • 0.65: «👥 Team» in the header (scripts/team.py) — the people, «➕ Add a person», change details, a one-time bot
     invite and a ready message with both links, a new link, take a person out (GET/POST /team, only with the token);
+  • 0.68.3: «🔄 Restart the bot» — a white button in the header next to «updated», when the bot runs on this computer (data/bot.pid);
   • the FLOKTRON mark for the browser tab and for «Add to Dock» / «Install app» in the browser.
 Protection: listens on 127.0.0.1 only; takes only Host 127.0.0.1 / localhost; a press needs the token that is inside
 the page (another web site in your browser cannot read it, data/.desk_token, owner-only); only two kinds of presses
-(task, mail) and two small files are written; the base is not touched. Texts of tasks and letters are data, not commands.
+(task, mail) and two small files are written, plus one request file «restart the bot» (0.68.3; the bot decides, the desk
+never stops a process); the base is not touched. Texts of tasks and letters are data, not commands.
 No AI, no network, nothing leaves the computer."""
 import argparse
 import hmac
@@ -44,7 +46,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 BRAND = os.path.join(ROOT, "assets", "brand")
-VERSION = "0.65.0"
+VERSION = "0.68.3"
 PORT = 8765
 KINDS = ("task", "mail", "inv", "upd")   # 0.58: inv — an invoice on hold: ✅ expected / ⛔ not ordered (tasks_tidy.py applies it)
 #                                           0.63: upd — the update line on top: ✕ hides «new version», «remind tomorrow» on a security one
@@ -57,13 +59,13 @@ LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; c
 TX = {
     "en": dict(bar="✅ done, ⛔ not needed, 📌 pin on top. On a block: 📌 also on Home, ⋯ hide or move. Drag a block by its title.", reset="↺ as it was", pins="Pinned",
                pins_sub="what you keep in sight — always on top", done="done", no="not needed", undo="undo", pin="pin on top",
-               unpin="unpin", err="not saved — is the desk running?", u_hide="hide until the next version", u_later="remind tomorrow"),
+               unpin="unpin", err="not saved — is the desk running?", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min", desk="🔄 Restart the desk", desk_q="Restart the desk? The page reloads by itself in about 10–30 seconds.", desk_ok="⏳ Desk ~30 s", hdr="Drag a button onto another to swap them. Double-click here — the order as it was"),
     "ru": dict(bar="✅ — решено, ⛔ — не нужно, 📌 — закрепить наверху. У блока: 📌 — и на «Главном», ⋯ — скрыть или перенести. Блок двигается за заголовок.", reset="↺ как было",
                pins="Закреплено", pins_sub="важное для вас — всегда сверху", done="решено", no="не нужно", undo="отменить",
-               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", u_hide="скрыть до следующей версии", u_later="напомнить завтра"),
+               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин", desk="🔄 Перезапустить пульт", desk_q="Перезапустить пульт? Страница обновится сама примерно через 10–30 секунд.", desk_ok="⏳ Пульт ~30 сек", hdr="Кнопку можно перетащить на другую — поменяются местами. Двойной щелчок здесь — порядок как было"),
     "lv": dict(bar="✅ — izdarīts, ⛔ — nav vajadzīgs, 📌 — piespraust augšā. Blokam: 📌 — arī «Galvenajā», ⋯ — paslēpt vai pārnest. Bloku velk aiz virsraksta.", reset="↺ kā bija",
                pins="Piesprausts", pins_sub="svarīgais — vienmēr augšā", done="izdarīts", no="nav vajadzīgs", undo="atsaukt",
-               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt"),
+               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min", desk="🔄 Pārstartēt pulti", desk_q="Pārstartēt pulti? Lapa atjaunosies pati apmēram pēc 10–30 sekundēm.", desk_ok="⏳ Pults ~30 s", hdr="Pogu var pārvilkt uz citu — tās samainīsies vietām. Dubultklikšķis šeit — secība kā bija"),
 }
 
 JS = r"""(function(){var b=document.body,t=b.getAttribute('data-desk');if(!t)return;b.classList.add('live');
@@ -105,6 +107,32 @@ cards().forEach(function(c){if(c===pc)return;var hh=c.querySelector('h3')||c;hh.
  c.addEventListener('dragend',reset)});
 ['mouseup','blur'].forEach(function(ev){window.addEventListener(ev,function(){if(drag)reset();else cards().forEach(function(c){c.removeAttribute('draggable')})})});
 var bar=el('p','desk-bar',X.bar||'');var rs=el('a',null,X.reset);rs.onclick=function(){L={order:[],pins:[]};post('/layout',L).then(function(){location.reload()})};bar.appendChild(rs);
+/* 0.68.3: «Restart the bot» — a white button in the header next to «updated»: seen at once, not blue on dark blue */
+var top=document.querySelector('header .top'),upd=document.querySelector('header .upd');
+if(b.getAttribute('data-bot')==='1'&&top){var rb=el('button','desk-bot',X.bot||'🔄');rb.type='button';rb.setAttribute('data-hk','bot');
+ rb.style.cssText='margin-left:auto;margin-right:14px;align-self:center;background:#fff;color:#1A365D;border:0;border-radius:8px;padding:9px 16px;font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)';
+ if(upd)upd.style.marginLeft='0';
+ rb.onclick=function(){if(!confirm(X.bot_q||''))return;post('/bot',{do:'restart'}).then(function(){rb.textContent=X.bot_ok||'⏳';rb.disabled=true;rb.style.opacity='.8';setTimeout(function(){rb.textContent=X.bot||'🔄';rb.disabled=false;rb.style.opacity='1'},90000)}).catch(function(){alert(X.err)})};
+ top.insertBefore(rb,upd||null);rb.style.width=rb.offsetWidth+'px';rb.style.whiteSpace='nowrap'}   /* the label changes, the header does not move */
+/* 0.68.3: «Restart the desk» next to it — the desk starts again with the same code and settings; the page waits for /ping and reloads */
+if(top){var rd=el('button','desk-bot',X.desk||'🔄');rd.type='button';rd.setAttribute('data-hk','desk');
+ rd.style.cssText='margin-left:'+(document.querySelector('header .top .desk-bot')?'0':'auto')+';margin-right:14px;align-self:center;background:#fff;color:#1A365D;border:0;border-radius:8px;padding:9px 16px;font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)';
+ if(upd)upd.style.marginLeft='0';
+ rd.onclick=function(){if(!confirm(X.desk_q||''))return;post('/desk',{do:'restart'}).then(function(){rd.textContent=X.desk_ok||'⏳';rd.disabled=true;rd.style.opacity='.8';var n=0;
+  setTimeout(function(){(function wait(){n++;fetch('/ping',{cache:'no-store'}).then(function(r){if(r.ok)location.reload();else throw 0}).catch(function(){if(n<90)setTimeout(wait,1000);else{rd.textContent=X.desk||'🔄';rd.disabled=false;rd.style.opacity='1'}})})()},2500)}).catch(function(){alert(X.err)})};
+ top.insertBefore(rd,upd||null);rd.style.width=rd.offsetWidth+'px';rd.style.whiteSpace='nowrap'}
+/* 0.68.3: the header buttons — «👥 Team» on the left by the logo, the two restarts on the right; drag one onto another
+   to swap, onto the empty middle to move it to that side; the order is kept in this browser; double-click the middle → as it was */
+window.addEventListener('load',function(){try{var KEY='floktron.header.order',DEF=['team','sp','bot','desk'],M={},n=0;if(!top)return;
+ [].forEach.call(top.children,function(x){if(x.tagName!=='BUTTON')return;var k=x.getAttribute('data-hk')||(x.classList.contains('tm-btn')?'team':'b'+(n++));x.setAttribute('data-hk',k);M[k]=x});
+ if(!Object.keys(M).length)return;var sp=el('div','desk-sp');sp.setAttribute('data-hk','sp');sp.title=X.hdr||'';sp.style.cssText='flex:1;align-self:stretch;min-width:24px';M.sp=sp;
+ function base(){var o=DEF.filter(function(k){return M[k]});Object.keys(M).forEach(function(k){if(o.indexOf(k)<0)o.splice(o.indexOf('sp'),0,k)});return o}
+ var o=base();try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv&&sv.length){o=sv.filter(function(k){return M[k]});Object.keys(M).forEach(function(k){if(o.indexOf(k)<0)o.splice(Math.max(0,o.indexOf('sp')),0,k)})}}catch(e){}
+ function put(){o.forEach(function(k,i){var x=M[k];if(x.tagName==='BUTTON'){x.style.marginLeft=i===0?'24px':'0';x.style.marginRight='12px'}top.insertBefore(x,upd||null)});if(upd)upd.style.marginLeft='0'}
+ var drag=null;Object.keys(M).forEach(function(k){var x=M[k];if(x.tagName==='BUTTON'){x.draggable=true;x.addEventListener('dragstart',function(e){drag=k;try{e.dataTransfer.setData('text/plain',k)}catch(_){}x.style.opacity='.5'});x.addEventListener('dragend',function(){x.style.opacity='';drag=null})}
+  x.addEventListener('dragover',function(e){if(drag&&drag!==k)e.preventDefault()});
+  x.addEventListener('drop',function(e){e.preventDefault();if(!drag||drag===k)return;var i=o.indexOf(drag),j=o.indexOf(k);o[i]=k;o[j]=drag;put();try{localStorage.setItem(KEY,JSON.stringify(o))}catch(_){}})});
+ sp.addEventListener('dblclick',function(){o=base();put();try{localStorage.removeItem(KEY)}catch(_){}});put()}catch(e){}});
 grid.parentNode.insertBefore(bar,grid);drawPins();
 /* 0.63: the update line — ✕ on «new version», «remind tomorrow» on a security update (it stays until the update) */
 document.querySelectorAll('[data-upd]').forEach(function(u){var v=u.getAttribute('data-upd'),sec=u.getAttribute('data-upd-sec')==='1';
@@ -114,7 +142,8 @@ document.querySelectorAll('[data-upd]').forEach(function(u){var v=u.getAttribute
 
 def paths(data):
     return dict(notes=os.path.join(data, "notes"), page=os.path.join(data, "dashboard.html"), token=os.path.join(data, ".desk_token"),
-                layout=os.path.join(data, "desk_layout.json"), actions=os.path.join(data, "task_actions.jsonl"))
+                layout=os.path.join(data, "desk_layout.json"), actions=os.path.join(data, "task_actions.jsonl"),
+                pid=os.path.join(data, "bot.pid"), restart=os.path.join(data, "bot_restart.request"))
 
 
 def token(path):
@@ -165,8 +194,9 @@ def page(P, tok):
     h = re.sub(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">', f'<meta http-equiv="Content-Security-Policy" content="{LIVE_CSP}">', h, count=1)
     h = re.sub(r'<link rel="icon"[^>]*>', '<link rel="icon" type="image/svg+xml" href="/icon/favicon.svg"><link rel="apple-touch-icon" href="/icon/apple-touch-icon.png">'
                '<link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="FLOKTRON"><meta name="theme-color" content="#8B5CF6">', h, count=1)
-    h = h.replace("<body>", f'<body data-desk="{tok}">', 1)
-    h = h.replace("</head>", f"<style>{sections.CSS}</style></head>", 1)
+    bot = ' data-bot="1"' if os.path.exists(P.get("pid", "")) else ""      # 0.68.3: the bot runs on this computer
+    h = h.replace("<body>", f'<body data-desk="{tok}"{bot}>', 1)
+    h = h.replace("</head>", f"<style>{sections.CSS}header .top .desk-bot+.tm-btn{{margin-left:0}}</style></head>", 1)
     h = h.replace("</main>", f'</main><script id="desk-tx" type="application/json">{jscript(tx)}</script>'
                   f'<script id="desk-layout" type="application/json">{jscript(layout(P["layout"]))}</script><script src="/desk.js"></script>'
                   f'{sections.page_bits(lang_of(h))}<script src="/sections.js"></script>'
@@ -291,7 +321,7 @@ def make_handler(P, tok, tr=None, cfg=None):
         def do_POST(self):
             if not self._ok():
                 return self._send(403, "forbidden", "text/plain")
-            if self.path not in ("/act", "/layout", "/notes", "/team"):
+            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk"):
                 return self._send(404, "not found", "text/plain")
             if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                 return self._send(403, "bad token", "text/plain")
@@ -308,6 +338,22 @@ def make_handler(P, tok, tr=None, cfg=None):
             if self.path == "/notes":
                 st, out = notes.http(store, "POST", "/notes", d, tr=tr)
                 return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
+            if self.path == "/desk":                # 0.68.3: the desk starts itself again — same code, same settings
+                if d.get("do") != "restart":
+                    return self._send(400, "bad request", "text/plain")
+                self._send(200, '{"ok": true}', "application/json")
+                threading.Timer(0.5, restart).start()
+                return None
+            if self.path == "/bot":                 # 0.68.3: one request file; the bot itself decides (restart_ok)
+                if d.get("do") != "restart":
+                    return self._send(400, "bad request", "text/plain")
+                import datetime
+                with LOCK:
+                    tmp = P["restart"] + ".tmp"
+                    with open(tmp, "w", encoding="utf-8") as f:
+                        f.write(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S") + " desk\n")
+                    durable.replace(tmp, P["restart"])
+                return self._send(200, '{"ok": true}', "application/json")
             if self.path == "/layout":
                 try:
                     lay = sections.clean_layout(d)      # order, pins, blocks on Home, hidden, moved — nothing else
@@ -363,6 +409,23 @@ def serve(data=DATA, port=PORT):
     return srv
 
 
+ARGV = []
+
+
+def restart():
+    """0.68.3 «Restart the desk»: the same Python runs this file again with the same options (not --open). The port
+    is free at once (the socket is not inherited); under a service (launchd KeepAlive) a failed start is started again."""
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except (OSError, ValueError):
+        pass
+    try:
+        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + [a for a in ARGV if a != "--open"])
+    except OSError:
+        os._exit(0)
+
+
 def autostart(remove=False, home=None, system=None, python=sys.executable):
     """Start the desk with the computer. Returns the file written / removed."""
     import platform
@@ -399,6 +462,7 @@ def main(argv=None):
     ap.add_argument("--install", action="store_true", help="start the desk with the computer")
     ap.add_argument("--remove", action="store_true", help="stop starting it with the computer")
     a = ap.parse_args(argv)
+    ARGV[:] = list(sys.argv[1:] if argv is None else argv)
     if a.install or a.remove:
         f = autostart(remove=a.remove)
         print(("removed: " if a.remove else "written: ") + f + ("" if a.remove else "  — starts at the next sign-in; now: python3 scripts/desk.py"))

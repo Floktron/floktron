@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.68.2. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.68.3. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -162,7 +162,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.68.2 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.68.3 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -1038,7 +1038,7 @@ With `worktime.enabled` the team gets three buttons under the message field: ▶
 | Someone pretends to be the manager | wants to see leads | manager commands work only from `manager_chat_ids` |
 | A manager wants to know the FLOKTRON version | `/version` | only from `manager_chat_ids`; a newer version is also told to them once by itself (docs/UPDATES.md) |
 | A manager wants to pause security-update reminders | `/later` | 0.63, only from `manager_chat_ids`: 7 days; the dashboard line stays; after the update they stop by themselves |
-| A manager wants to restart the bot (new settings in config.yaml) | `/restart` | only from `manager_chat_ids`, and only with `telegram.restart_ok: true` — set it only when the bot runs as a background service that starts it again (launchd KeepAlive, systemd `Restart=always`, a Windows task «restart on failure»); otherwise the bot would just stop. Voice notes in the queue are finished first; back in about 30 s |
+| A manager wants to restart the bot (new settings in config.yaml) | `/restart` | only from `manager_chat_ids`, and only with `telegram.restart_ok: true` — set it only when the bot runs as a background service that starts it again (launchd KeepAlive, systemd `Restart=always`, a Windows task «restart on failure»); otherwise the bot would just stop. Voice notes in the queue are finished first; back in about 30 s. The same from the office computer: «🔄 Restart the bot» on the desk (0.68.3, [DASHBOARD](DASHBOARD.md)) |
 | Someone wants the company's backup | `/backup` | only from `manager_chat_ids`; the archive is made on the computer and never sent through Telegram (docs/MOVE.md) |
 | Harmful text in answers | a formula or link trap in Excel | every saved text is plain text; length limit; flood guard; old buttons ignored |
 | Third-party bot builders | your leads on someone else's server | your own code, your own computer |
@@ -3165,7 +3165,7 @@ Two steps cannot be done for someone else, by design:
 
 1. **Open the invite and press Start.** A Telegram bot cannot write to a person first — not by phone number, not by
    @username. The invite is one-time: the first person who opens it owns it; anyone else is refused and the manager is
-   told. After Start, the bot and the page are linked by themselves the next time the list is opened.
+   told. After Start, the bot and the page are linked by themselves at once: marks from the page and from the bot are one person (0.68.3).
 2. **Turn on the sign-in protection** (Face ID, fingerprint or the phone's code) at the first visit to the page from
    outside ([CHANNELS.md](CHANNELS.md)). The manager confirms the new device with one press.
 
@@ -3586,6 +3586,17 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   with `python3 scripts/secret_store.py set FLOKTRON_DEEPL`; then only the text of that note goes to that service and the
   answer becomes a new note next to it. Read the service's own terms first: some free plans may keep the texts;
   for business letters choose a plan that does not. A move archive for a new owner (`--handover`) leaves the notes out.
+- **🔄 Restart the bot** (0.68.3) — a white button in the header next to «updated», shown only when the Telegram bot runs on this computer
+  (`data/bot.pid`). One confirmation, then the desk leaves one request file `data/bot_restart.request`; the bot takes it
+  between two batches (within about a minute), finishes the voice notes in the queue and leaves, the service starts it
+  again and it reads config.yaml anew — the same as `/restart` in Telegram, and also only with `telegram.restart_ok: true`
+  ([TELEGRAM](TELEGRAM.md)). The desk never stops a process itself.
+- **🔄 Restart the desk** (0.68.3) — next to it, always there. One confirmation, then the desk starts itself again with
+  the same code and settings and the page reloads by itself (about 10–30 seconds). Both buttons answer only on this
+  computer (127.0.0.1, the host and origin are checked) and only with the page's own key (`data/.desk_token`, owner-only);
+  the request carries no command — the desk only runs its own file again.
+- **The order of the header buttons** (0.68.3) — «👥 Team» on the left by the logo, the restarts on the right. Drag a
+  button onto another to swap them; the order is kept in this browser; double-click the empty middle — as it was.
 - **In the Dock / taskbar with the FLOKTRON mark**: Safari → File → Add to Dock; Chrome / Edge → Install app.
   The desktop icon (above) opens the desk when it runs.
 - **Start with the computer**: `python3 scripts/desk.py --install` (macOS LaunchAgent, Windows Startup, Linux autostart);
