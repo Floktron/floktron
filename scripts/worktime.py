@@ -25,11 +25,13 @@ Network: none here; reminders go through the bot's Api (scripts/bot/telegram_bot
 """
 import argparse
 import datetime
+import functools
 import json
 import math
 import os
 import re
 import sys
+import threading
 import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -192,24 +194,48 @@ def add(path, who, name, ev, ts=None, lat=None, lon=None, site="", dist=None, by
     return rec
 
 
+_READ = {}            # 0.70: path → [inode, offset, first bytes, marks] — a month of 250 people was read in full on every press
+_READ_LOCK = threading.Lock()
+
+
 def read(path):
-    out = []
+    """The marks, oldest first (copies — callers may change them). Only the lines added since the last call are read."""
     if not path or not os.path.exists(path):
-        return out
-    with open(path, encoding="utf-8", errors="replace") as f:
-        for line in f:
-            try:
-                r = json.loads(line)
-                datetime.datetime.strptime(r["ts"], FMT)
-            except (ValueError, KeyError, TypeError):
-                continue
-            if r.get("ev") in EVENTS and r.get("who"):
-                out.append(r)
-    out.sort(key=lambda r: r["ts"])
-    return out
+        return []
+    with _READ_LOCK:
+        try:
+            st = os.stat(path)
+            with open(path, "rb") as f:
+                head = f.read(256)
+                c = _READ.get(path)
+                if not c or c[0] != st.st_ino or st.st_size < c[1] or not head.startswith(c[2][:len(head)]) or len(head) < len(c[2]):
+                    c = [st.st_ino, 0, head, []]
+                if st.st_size > c[1]:
+                    f.seek(c[1])
+                    raw = f.read(st.st_size - c[1])
+                    end = raw.rfind(b"\n") + 1
+                    new = []
+                    for line in raw[:end].decode("utf-8", "replace").splitlines():
+                        try:
+                            r = json.loads(line)
+                            _t(r["ts"])
+                        except (ValueError, KeyError, TypeError):
+                            continue
+                        if isinstance(r, dict) and r.get("ev") in EVENTS and r.get("who"):
+                            new.append(r)
+                    if new:
+                        c[3] = sorted(c[3] + new, key=lambda r: r["ts"]) if c[3] and new[0]["ts"] < c[3][-1]["ts"] or \
+                            any(a["ts"] > b["ts"] for a, b in zip(new, new[1:])) else c[3] + new
+                    c[1] += end
+                    c[2] = head
+                _READ[path] = c
+        except OSError:
+            return []
+        return [dict(r) for r in c[3]]
 
 
 # ---------------------------------------------------------------- days
+@functools.lru_cache(maxsize=65536)
 def _t(s):
     return datetime.datetime.strptime(s, FMT)
 

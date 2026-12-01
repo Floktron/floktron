@@ -70,6 +70,7 @@ NOT_VOICE = (b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1", b"avif", b"av
 PNG_KEEP = {b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS", b"gAMA", b"cHRM", b"sRGB", b"iCCP", b"pHYs", b"sBIT"}
 _L = threading.RLock()
 _RATE = {}            # (folder, person) → [send times]
+_READY = {}           # 0.70: base path → inode whose tables are already made
 _PUSHED = {}          # (folder, person, conversation) → time of the last push
 _PURGED = {}          # folder → time of the last clean-up
 REACTS = ("👍", "✅", "❤️", "😂", "🙏", "❗")     # reactions: system emoji only, nothing is loaded from outside
@@ -366,15 +367,45 @@ def files_dir(cfg):
     return os.path.join(home(cfg), "files")
 
 
+class _Shared:
+    """0.70: one base connection for a whole page request (a refresh asked for it ~10 times); close() waits for the end."""
+    def __init__(self, con):
+        self._c = con
+
+    def close(self):
+        pass
+
+    def __getattr__(self, n):
+        return getattr(self._c, n)
+
+
 def _db(cfg):
     d = home(cfg)
-    os.makedirs(d, mode=0o700, exist_ok=True)
     path = os.path.join(d, "chat.db")
+    memo = getattr(C._REQ, "memo", None)
+    if memo is not None and ("db", path) in memo and _READY.get(path) is not None:
+        return memo[("db", path)]
+    con = _open(d, path)
+    if memo is not None:
+        memo[("db", path)] = _Shared(con)
+        memo.setdefault("_close", []).append(con.close)
+        return memo[("db", path)]
+    return con
+
+
+def _open(d, path):
+    os.makedirs(d, mode=0o700, exist_ok=True)
     new = not os.path.exists(path)
     con = sqlite3.connect(path, timeout=10, isolation_level=None)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA secure_delete=ON")
     con.execute("PRAGMA foreign_keys=ON")
+    try:
+        ino = os.stat(path).st_ino
+    except OSError:
+        ino = None
+    if ino is not None and _READY.get(path) == ino:           # 0.70: the tables are made once per base, not on every open
+        return con
     con.executescript("""
 CREATE TABLE IF NOT EXISTS conv(id TEXT PRIMARY KEY, kind TEXT, title TEXT, team TEXT, a TEXT, b TEXT, task TEXT, created REAL, ttl INTEGER, strict INTEGER);
 CREATE TABLE IF NOT EXISTS msg(id INTEGER PRIMARY KEY AUTOINCREMENT, conv TEXT REFERENCES conv(id) ON DELETE CASCADE,
@@ -404,6 +435,10 @@ CREATE TABLE IF NOT EXISTS push(ep TEXT PRIMARY KEY, uid TEXT, p TEXT, a TEXT, t
             os.chmod(path, 0o600)
         except OSError:
             pass
+    try:
+        _READY[path] = os.stat(path).st_ino
+    except OSError:
+        pass
     return con
 
 
@@ -448,6 +483,11 @@ def people(cfg):
     """{id: person} — channels.people with chat: true (plus role, team, reports_to)."""
     if not enabled(cfg):
         return {}
+    base = C._people(cfg)
+    memo = getattr(C._REQ, "memo", None)              # 0.70: one page request — built once, not once per person told
+    hit = memo.get(("tc", id(cfg))) if memo is not None else None
+    if hit and hit[0] is base:
+        return dict(hit[1])                           # the people themselves are read, never changed, by the callers
     raw = C.ccfg(cfg)["people"] or {}
     out = {}
     for pid, u in C.people(cfg).items():
@@ -457,6 +497,8 @@ def people(cfg):
         r = "boss" if (u.get("manager") or b.get("role") == "boss") else (b.get("role") if b.get("role") in ROLES else "worker")
         out[pid] = dict(u, role=r, team=str(b.get("team") or "")[:60], reports_to=str(b.get("reports_to") or ""),
                         accountant=r != "boss" and b.get("accountant") is True, team_chat=b.get("team_chat") is True)
+    if memo is not None:
+        memo[("tc", id(cfg))] = (base, {k: dict(v) for k, v in out.items()})
     return out
 
 
@@ -492,7 +534,7 @@ def first_name(u, pid=""):
 
 
 def _name(cfg, pid):
-    return first_name(C.people(cfg).get(pid), pid)
+    return first_name(C.person(cfg, pid), pid)
 
 
 def can_dm(cfg, a, b, P=None):
@@ -518,14 +560,33 @@ def can_see(cfg, pid, cv, P=None):
     if is_boss(u):
         return True
     if cv["kind"] == "team":
-        return u["team"] == cv["team"] or any(x["team"] == cv["team"] and pid in chain(cfg, i, P) for i, x in P.items())
+        return u["team"] == cv["team"] or pid in _team_above(cfg, cv["team"], P)
     if cv["kind"] == "task":
         return pid == cv["a"] or pid in chain(cfg, cv["a"], P)
     return False
 
 
+def _team_above(cfg, team, P):
+    """Everyone above the people of a crew (along reports_to). 0.70: once per page request, not once per person asked."""
+    memo = getattr(C._REQ, "memo", None)
+    k = ("ta", id(cfg))
+    if memo is not None and k in memo:
+        return memo[k].get(team, set())
+    allt = {}                                             # every crew at once: one walk along reports_to per person
+    for i, x in P.items():
+        if x["team"]:
+            allt.setdefault(x["team"], set()).update(chain(cfg, i, P))
+    if memo is not None:
+        memo[k] = allt
+    return allt.get(team, set())
+
+
 def members(cfg, cv):
     P = people(cfg)
+    if cv and cv["kind"] == "team":                       # 0.70: the same answer as can_see, without asking every person about
+        inside = {i for i, x in P.items() if x["team"] == cv["team"]}     # every other person (250 people — 60 000 steps)
+        above = _team_above(cfg, cv["team"], P)
+        return [i for i, x in P.items() if is_boss(x) or i in inside or i in above]
     return [i for i in P if can_see(cfg, i, cv, P)]
 
 
@@ -1488,7 +1549,7 @@ def _push_urgent(cfg, pid):
     """A push «Urgent» — no name, no text, high priority; not held back by the pause of ordinary pushes."""
     if _wpush(cfg, pid, "u"):                                 # 0.48: the person's own device — through «quiet» too
         return
-    u = C.people(cfg).get(pid)
+    u = C.person(cfg, pid)
     if not u or not u["push"]:
         return
     out, body = cfg.get("_outbox"), tx(cfg)["urg_push"]
@@ -1518,7 +1579,7 @@ def _tg_batch(who, text, now=None):
 def _notify(cfg, who, text, kind="u"):
     """One line without buttons to the person's feed and channel (a summary letter, or Telegram for the manager) plus a push:
     urgent (kind u) or, for a question (kind v), an ordinary one that respects the person's «quiet»."""
-    u = C.people(cfg).get(who)
+    u = C.person(cfg, who)
     if not u or (kind == "v" and quiet(cfg, who)):
         return
     p = C.paths(cfg)
@@ -1774,7 +1835,7 @@ def _signal(cfg, pid, text):
     """A push with one fixed line at normal priority: the device notification if the person turned it on, otherwise the push of their channel."""
     if _wpush(cfg, pid, "v"):
         return
-    u = C.people(cfg).get(pid)
+    u = C.person(cfg, pid)
     if not u or not u["push"]:
         return
     out = cfg.get("_outbox")
@@ -2181,7 +2242,7 @@ def _push(cfg, pid, cid, by=None):
     that on (scripts/web_push.py), otherwise the push of their channel (channels.push with an empty word)."""
     if not wants(cfg, pid, cid, by) or _wpush(cfg, pid, "m"):
         return
-    u = C.people(cfg).get(pid)
+    u = C.person(cfg, pid)
     if not u or not u["push"]:
         return
     now, k = time.time(), (home(cfg), pid, cid)

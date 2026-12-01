@@ -170,3 +170,97 @@ def test_the_load_test_runs(tmp_path):
     assert verdict.startswith("PASS")
     t, verdict = LT.scenario("rush", 6, 50)
     assert verdict.startswith("PASS"), (verdict, t)
+
+
+# ---------------------------------------------------------------- 0.70: a company of 250 (small and medium business)
+def test_page_key_finds_its_person_only(tmp_path):
+    cfg = make_cfg(tmp_path, workers=250)
+    P = C.people(cfg)
+    assert C.by_key(cfg, P["w17"]["key"])["id"] == "w17"
+    assert C.by_key(cfg, P["w17"]["key"][:-1] + "x") is None and C.by_key(cfg, "") is None
+    u = C.person(cfg, "w3")
+    u["name"] = "changed"                                                                    # a copy — the shared map stays
+    assert C.person(cfg, "w3")["name"] == "Worker3 TEST (fictional)"
+
+
+def test_people_follow_a_new_key_and_a_changed_config(tmp_path):
+    cfg = make_cfg(tmp_path, workers=5)
+    old = C.people(cfg)["w1"]["key"]
+    with C.request_scope():
+        C.people(cfg)
+        new = C.new_key(cfg, "w1")["key"]
+        assert new != old and C.by_key(cfg, new)["id"] == "w1" and C.by_key(cfg, old) is None   # seen inside the same request
+    cfg["channels"]["people"]["w2"]["name"] = "Renamed TEST"
+    assert C.person(cfg, "w2")["name"] == "Renamed TEST"                                     # config changed in place — seen
+
+
+def test_one_chat_refresh_reads_the_people_once(tmp_path, monkeypatch):
+    cfg = make_cfg(tmp_path, workers=250)
+    TC.sync(cfg)
+    tid = "t-" + TC._h("team|Site TEST")
+    for i in range(40):
+        TC.post(cfg, f"w{i}", tid, "TEST · FICTIONAL")
+    reads = []
+    real = C._read_json
+    monkeypatch.setattr(C, "_read_json", lambda p: reads.append(p) or real(p))
+    C._PEOPLE.clear()
+    with C.request_scope():
+        TC.messages(cfg, "w0", tid)
+        TC.seen_state(cfg, "w0", tid)
+        TC.counts(cfg, "w0")
+    assert len([p for p in reads if p.endswith("channels_state.json")]) <= 1                 # was once per name shown (~200)
+
+
+def test_crew_members_are_the_same_as_who_can_see(tmp_path):
+    cfg = make_cfg(tmp_path, workers=12)
+    ppl = cfg["channels"]["people"]
+    ppl["head"] = {"name": "Head TEST", "channel": "web", "chat": True, "role": "head", "reports_to": "boss"}
+    ppl["lead"]["reports_to"] = "head"
+    ppl["lead2"] = {"name": "Lead2 TEST", "channel": "web", "chat": True, "role": "lead", "team": "Other TEST", "reports_to": "head"}
+    for i in range(6, 12):
+        ppl[f"w{i}"].update(team="Other TEST", reports_to="lead2")
+    TC.sync(cfg)
+    P = TC.people(cfg)
+    for team in ("Site TEST", "Other TEST"):
+        cv = TC.conv(cfg, "t-" + TC._h("team|" + team))
+        assert sorted(TC.members(cfg, cv)) == sorted(i for i in P if TC.can_see(cfg, i, cv, P))
+        with C.request_scope():
+            assert sorted(TC.members(cfg, cv)) == sorted(i for i in P if TC.can_see(cfg, i, cv, P))
+    assert "lead2" not in TC.members(cfg, TC.conv(cfg, "t-" + TC._h("team|Site TEST")))
+
+
+def test_work_time_journal_is_read_once(tmp_path):
+    import worktime as W
+    path = str(tmp_path / "wt.jsonl")
+    for i in range(3):
+        W.add(path, f"c{i}", f"Worker{i} TEST", "start", "2026-12-01 08:0%d" % i)
+    a = W.read(path)
+    a[0]["ts"] = "changed"                                                                   # copies — the next read is clean
+    assert [r["who"] for r in W.read(path)] == ["c0", "c1", "c2"]
+    W.add(path, "c9", "Worker9 TEST", "start", "2026-12-01 07:59")                          # an older time added later
+    assert [r["who"] for r in W.read(path)][0] == "c9"
+    with open(path, "w", encoding="utf-8") as f:                                             # the file written anew (a removal)
+        f.write(json.dumps({"ts": "2026-12-01 09:00", "who": "c5", "name": "W5 TEST", "ev": "start"}) + "\n")
+    assert [r["who"] for r in W.read(path)] == ["c5"]
+
+
+def test_bot_answers_presses_in_the_background(tmp_path):
+    sys.path.insert(0, os.path.join(ROOT, "scripts", "bot"))
+    import telegram_bot as tb
+    slow = LT._FakeTelegram(50)
+    b = tb.Bot(slow, {"start": "a", "steps": {"a": {"text": "T", "final": True}}}, {"manager_chat_ids": ["1"], "team_chat_ids": ["2", "3"]},
+               tb.Store(data_dir=str(tmp_path)))
+    b.senders(4)
+    t0 = time.perf_counter()
+    for i in range(8):
+        b.handle({"update_id": i, "callback_query": {"id": f"q{i}", "data": f"fk:task:K{i}:y", "from": {"id": 2},
+                                                     "message": {"message_id": i + 1, "chat": {"id": 2}, "text": "TEST"}}})
+    assert time.perf_counter() - t0 < 0.3                       # 16 answers × 50 ms would be 0.8 s one after another
+    b._pool.shutdown(wait=True)
+    assert slow.calls == 16
+    assert sum(1 for _ in open(tmp_path / "task_actions.jsonl", encoding="utf-8")) == 8
+
+
+def test_the_day_and_bot_scenarios_run():
+    t, verdict = LT.scenario("bot", 1, 10)
+    assert verdict.startswith("PASS"), (verdict, t)

@@ -677,13 +677,14 @@ def make_handler(cfg):
         def _guarded(self, method):
             """0.43: first the guard (only requests from outside), then the page."""
             self._pk_cookie = ""
-            g = guard.enter(self)
-            if g:
-                return self._send(g[0], g[1], "text/plain")
-            try:
-                self._route(method)
-            finally:
-                guard.leave(self)
+            with C.request_scope():                       # 0.70: the guard and the page share one look at the people
+                g = guard.enter(self)
+                if g:
+                    return self._send(g[0], g[1], "text/plain")
+                try:
+                    self._route(method)
+                finally:
+                    guard.leave(self)
 
         def _route(self, method):
             path = urllib.parse.urlsplit(self.path).path
