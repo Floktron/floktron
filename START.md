@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.67.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.68.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -158,7 +158,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.67.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.68.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -589,7 +589,8 @@ in any other file, or if the model download is missing from this list.
   and the move archive you point `scripts/move.py unpack` to (docs/MOVE.md) — the weekly backup is written only to
   `move.backup_dir`, the storage folder or `data/backups`, and (0.54) to the backup disk named `move.disk_label` when it is plugged in;
 - stores passwords in files — only the environment variable or the system keychain;
-- runs hidden commands. The only programs it starts are its own scripts (`scripts/run.py`) and, on a Mac,
+- runs hidden commands. The only programs it starts are its own scripts (`scripts/run.py`); on Windows, once, `icacls` on its own
+  `data` and `config` folders so that only you, SYSTEM and Administrators can read them (0.67, `scripts/private_files.py`, marker `data\.private_acl`); on a Mac,
   the system keychain tool `security` to read the mail password, the calendar link and the backup password (`scripts/mail/send.py`) and the bot token
   (`scripts/secret_store.py`, used by `scripts/bot/telegram_bot.py`; on Linux also `secret-tool` if installed, and on any system the
   package `keyring` if you installed it — they read and save only the bot token, under the name in `telegram.keychain_service`); for voice (only if you switch it on) `scripts/voice.py` starts the system speech tools `say` and `afconvert` (Mac)
@@ -2015,7 +2016,11 @@ Trial run without sending: add `--dry-run`, or `--outbox data/followups/outbox` 
 ## What stays safe
 
 - **No message to a buyer without your button.** Button replies are accepted only from the approver or your own
-  addresses — a stranger cannot approve a reminder.
+  addresses — a stranger cannot approve a reminder. 0.67: the sender line of a mail can be forged and the offer number
+  is known to the buyer, so that is not enough on its own: the code in the subject also carries a check made only on
+  this computer (`FU-<offer>-D<day>-<check>`, a key in `data/.followups.key`, owner-only), and a reply whose mail
+  server says `dmarc=fail`, `spf=fail` or `dkim=fail` is never a decision. An approval mail sent before 0.67 has no
+  check — write OK or NO in the column «Decision», or wait for the next step.
 - Only the address the offer went to gets the reminder; no new recipients, no attachments.
 - Text from e-mails is data, not instructions. Prices and buyers stay in your base, on your computer.
 - Turn it off at any time: `followups.enabled: false`, or ⏸ for one offer.
@@ -2686,7 +2691,9 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
 - At the bottom: the channel switch (Telegram / This page / E-mail) and Push on / off.
 - Messages are shown as blocks: title, sections, news cards with the source and a short link button instead of a long
   address. No pictures are loaded from other sites.
-- In the same Wi-Fi only: set `web.lan: true` and open `http://<computer address>:8765/m?k=…`.
+- In the same Wi-Fi only: set `web.lan: true` and open `http://<computer address>:8765/m?k=…`. This is plain HTTP:
+  use it only in your own closed network (not a guest or public Wi-Fi). Since 0.67 the office network gets the same
+  guard as the tunnel — request limits and «10 wrong keys → that address waits».
 
 ### «For the manager» — the day in three lines
 
@@ -3288,6 +3295,12 @@ and every line of it from these files — nothing of the text is kept. Texts nev
 the dashboard file or anywhere else; only with `notes.translate: deepl` the text of one note goes to that service when
 the manager presses «Translate».
 
+**Who can read these files (0.67).** On macOS and Linux every FLOKTRON run makes `data/` 0700 and
+`config/config.yaml` 0600, and new files are created for the owner only (umask 077) — another user account on the same
+computer cannot list or open them. On Windows, once, `data\` and `config\` keep only you, SYSTEM and Administrators
+(`icacls`, marker `data\.private_acl`; `scripts/private_files.py`). `data/run.log` gets the jobs' output with e-mail
+addresses, phones, IBANs, card numbers and personal codes shortened and page keys hidden (`run.py` `mask_log`).
+
 People added on the desk with «👥 Team» (0.65, [TEAM.md](TEAM.md)) are in `data/team.json` (mode 0600): name, role,
 team, reports to, phone, e-mail, the @username for the bot, a note, work time yes / no, the invite code and its date; the
 previous version is `data/team.json.bak`. `data/team.log` has one line per change with the person's id only — never a
@@ -3306,7 +3319,7 @@ opened) and our open-data facts with their date. No person's data and no message
 from the file at once; the partner's key stops working. The cards travel through the tunnel of each company, as the task
 page does: where HTTPS ends at the tunnel operator, the operator can technically see them on the way.
 
-If the company turns on partner letters ([PARTNER_MAIL.md](PARTNER_MAIL.md), 0.67, a test, off by default),
+If the company turns on partner letters ([PARTNER_MAIL.md](PARTNER_MAIL.md), 0.68, a test, off by default),
 `data/partner_mail/` holds `partners.json` (0600: partner address, name, status, ticks, running numbers — never the
 pair secret, which is in the system store), the letters as sent and received (`archive/PM-…/*.eml`), the journal
 (`journal.jsonl`: time, pair, kind, number, subject up to 120 characters, file, SHA-256, each line chained to the one
@@ -3524,7 +3537,7 @@ for a real order. None of this is built yet.
 
 ===== FILE: docs/PARTNER_MAIL.md =====
 
-# Partner letters — business letters between two FLOKTRON companies (TEST, 0.67)
+# Partner letters — business letters between two FLOKTRON companies (TEST, 0.68)
 
 **Off by default.** `config.yaml → partner_mail: {enabled: true}`. Until the legal answers (questions 44–47 to the
 company's lawyer) this is a test feature: try it with a fictional partner first (`python3 scripts/partner_mail.py demo`).

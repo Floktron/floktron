@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.67.0 — 01.12.2026 · partner letters (TEST): orders between two companies, signed and kept by each
+## 0.68.0 — 01.12.2026 · partner letters (TEST): orders between two companies, signed and kept by each
 - **Letters between partner companies** — a manager asked: «a contractor orders from a supplier; both use FLOKTRON —
   can the request, the offer, the order and the confirmation be kept as a proof, without any server of ours?» Now
   `scripts/partner_mail.py` (**off by default**, `partner_mail.enabled`): the letters stay ordinary e-mail from each
@@ -23,6 +23,34 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   [docs/PARTNER_MAIL.md](docs/PARTNER_MAIL.md).
 - `python3 scripts/partner_mail.py demo` — two fictional companies on one computer, no mail. Tests:
   `tests/test_partner_mail.py` (12, TEST · FICTIONAL). With `--apply` a letter goes through the mail gate (0.66) with only the partner's address approved.
+## 0.67.0 — 01.12.2026 · a forged «OK» by mail no longer sends anything; five checks from a self-review before an outside audit
+Security: important — a reply «OK / EDIT» to a reminder after an offer was accepted on the sender line of the mail and a code built from the offer number — both can be forged or known to the buyer, so a forged mail could send its own text to a buyer from the company's address, in the same thread; also: the task page had no Content-Security-Policy, the office network mode had no guard against guessing keys, other user accounts on the same computer could read `data/`, and `data/run.log` kept staff e-mail addresses; who: everyone who uses reminders after an offer (`followups`), the office network mode (`channels.web.lan: true`) or a computer with more than one user account; what to do: update; an approval mail sent before 0.67.0 has no check — write OK or NO in the column «Decision»; affects 0.21.0–0.66.0
+- **Why** — before an independent security audit we went through an outside audit brief (six areas: cryptography and
+  keys, the web page and its border, prompt injection, quarantine and archives, storage and deletion, supply chain)
+  against the code, line by line. Most of it was already in place (sign-in by Face ID with the counter and the 10 min /
+  12 h limits, XXE and Zip Slip closed, packages with fingerprints, pip-audit: no known vulnerabilities). Five gaps
+  were real; this release closes them.
+- **Approvals by mail cannot be forged** — `scripts/followups.py`: the code in the subject now carries a check only
+  this computer can make (`FU-<offer>-D<day>-<check>`, an HMAC with a key in `data/.followups.key`, owner-only); a
+  reply from the right address with the old code, a guessed check, or a mail whose server says `dmarc=fail`,
+  `spf=fail` or `dkim=fail` is never a decision. Staff replies by mail (`scripts/collect_replies.py`) that fail the
+  sender check are recorded and touch no task. [docs/FOLLOWUPS.md](docs/FOLLOWUPS.md).
+- **A second line behind the escaping on the task page** — `scripts/channels_web.py`: the task page and the sign-in
+  page now send a Content-Security-Policy with a fresh nonce for every page (no other site, no foreign script, no
+  framing), like the team chat already did.
+- **The office network gets the guard** — with `channels.web.lan: true` a phone in the same Wi-Fi now meets the same
+  request limits and «10 wrong keys → that address waits» as from outside (`page_guard.from_network`); a line at start
+  says: plain HTTP, only your own closed network. [docs/CHANNELS.md](docs/CHANNELS.md).
+- **Only you can read the company's files** — `scripts/private_files.py`, called by every run and by the channels page:
+  macOS / Linux — `data/` 0700, `config.yaml` 0600, new files owner-only (umask 077); Windows — once, `icacls` keeps
+  only you, SYSTEM and Administrators on `data\` and `config\` (marker `data\.private_acl`; listed in
+  [TRANSPARENCY](docs/TRANSPARENCY.md)).
+- **`run.log` without contact and payment details** — `scripts/run.py`: the output of every job is written with
+  e-mail addresses, phones, IBANs, card numbers and personal codes shortened and page keys hidden; the same exit codes
+  and timeouts. [docs/DATA_AND_LOGS.md](docs/DATA_AND_LOGS.md).
+- Tests: `tests/test_page_csp.py` (3), `tests/test_private_files.py` (5), `tests/test_followups.py` (2 new),
+  `tests/test_page_guard.py` (2 new), `tests/test_floktron.py` (1 new).
+
 ## 0.66.0 — 01.12.2026 · one gate for every letter: FLOKTRON writes only to addresses you entered or approved
 - **One gate** — `scripts/mail/send.py`, [docs/MAIL_GATE.md](docs/MAIL_GATE.md). Ten scripts write letters; each took
   the address from the settings by itself. Now the one place they all send through looks at every recipient (To, Cc,

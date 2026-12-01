@@ -106,6 +106,12 @@ and every line of it from these files — nothing of the text is kept. Texts nev
 the dashboard file or anywhere else; only with `notes.translate: deepl` the text of one note goes to that service when
 the manager presses «Translate».
 
+**Who can read these files (0.67).** On macOS and Linux every FLOKTRON run makes `data/` 0700 and
+`config/config.yaml` 0600, and new files are created for the owner only (umask 077) — another user account on the same
+computer cannot list or open them. On Windows, once, `data\` and `config\` keep only you, SYSTEM and Administrators
+(`icacls`, marker `data\.private_acl`; `scripts/private_files.py`). `data/run.log` gets the jobs' output with e-mail
+addresses, phones, IBANs, card numbers and personal codes shortened and page keys hidden (`run.py` `mask_log`).
+
 People added on the desk with «👥 Team» (0.65, [TEAM.md](TEAM.md)) are in `data/team.json` (mode 0600): name, role,
 team, reports to, phone, e-mail, the @username for the bot, a note, work time yes / no, the invite code and its date; the
 previous version is `data/team.json.bak`. `data/team.log` has one line per change with the person's id only — never a
@@ -124,7 +130,7 @@ opened) and our open-data facts with their date. No person's data and no message
 from the file at once; the partner's key stops working. The cards travel through the tunnel of each company, as the task
 page does: where HTTPS ends at the tunnel operator, the operator can technically see them on the way.
 
-If the company turns on partner letters ([PARTNER_MAIL.md](PARTNER_MAIL.md), 0.67, a test, off by default),
+If the company turns on partner letters ([PARTNER_MAIL.md](PARTNER_MAIL.md), 0.68, a test, off by default),
 `data/partner_mail/` holds `partners.json` (0600: partner address, name, status, ticks, running numbers — never the
 pair secret, which is in the system store), the letters as sent and received (`archive/PM-…/*.eml`), the journal
 (`journal.jsonl`: time, pair, kind, number, subject up to 120 characters, file, SHA-256, each line chained to the one
