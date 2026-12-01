@@ -476,6 +476,15 @@ def note_key(h):
         return ""
 
 
+def manifest(u):
+    """The install card — Samsung Internet and older Chrome want a 192 and a 512 icon, an id and a lang to call the page an app."""
+    return {"id": "/m", "name": "FLOKTRON", "short_name": "FLOKTRON", "lang": "en", "dir": "ltr",
+            "start_url": f"/m?k={u['key']}", "scope": "/m", "display": "standalone", "orientation": "portrait",
+            "background_color": "#f3f3f3", "theme_color": "#1A365D",
+            "icons": [{"src": "/m/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                      {"src": "/m/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}
+
+
 def man_head(u):
     """«Install app» / «Add to Home Screen» from any page gives an icon that opens with the key."""
     return (f'<link rel="manifest" href="/m/manifest.webmanifest?k={escape(u["key"], True)}"><meta name="theme-color" content="#1A365D">'
@@ -754,8 +763,8 @@ def make_handler(cfg):
             if path == "/m/sw.js":
                 return self._send(200, SW_JS, "application/javascript",
                                   {"Service-Worker-Allowed": "/m", "Cache-Control": "no-cache"})   # the worker lives in /m/, the page is /m
-            if path in ("/m/icon.png", "/m/icon.svg"):
-                f = os.path.join(BRAND, "floktron-512.png" if path.endswith(".png") else "favicon.svg")
+            if path in ("/m/icon.png", "/m/icon-192.png", "/m/icon.svg"):
+                f = os.path.join(BRAND, {"/m/icon.png": "floktron-512.png", "/m/icon-192.png": "floktron-192.png"}.get(path, "favicon.svg"))
                 if os.path.isfile(f):
                     with open(f, "rb") as fh:
                         return self._send(200, fh.read(), "image/png" if path.endswith(".png") else "image/svg+xml")
@@ -837,9 +846,7 @@ def make_handler(cfg):
             if method == "GET" and path.startswith("/m/audio/"):
                 return self._audio(u, path[len("/m/audio/"):])
             if method == "GET" and path == "/m/manifest.webmanifest":
-                return self._send(200, json.dumps({"name": "FLOKTRON", "short_name": "FLOKTRON", "start_url": f"/m?k={u['key']}", "scope": "/m",
-                                                   "display": "standalone", "background_color": "#f3f3f3", "theme_color": "#1A365D",
-                                                   "icons": [{"src": "/m/icon.png", "sizes": "512x512", "type": "image/png"}]}), "application/manifest+json")
+                return self._send(200, json.dumps(manifest(u)), "application/manifest+json")
             if method == "GET" and path == "/m":
                 if u["id"] in TC.people(cfg):
                     TC.box_clear(cfg, u["id"])            # 0.77.1: the page of tasks is open — invoices and tasks are seen

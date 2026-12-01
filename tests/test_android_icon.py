@@ -70,3 +70,25 @@ def test_device_signal_is_high_urgency():
     src = open(TC.__file__, encoding="utf-8").read()
     body = src.split("def _wpush", 1)[1].split("\ndef ", 1)[0]
     assert 'urg = "high"' in body and '"normal"' not in body
+
+
+def test_manifest_is_complete_for_samsung_internet(cfg, monkeypatch):  # noqa: F811
+    """Samsung Internet calls a page an app only with an id, a name, a standalone start_url and both a 192 and a 512 icon."""
+    import struct
+    import channels as C
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        k = C.people(cfg)["w1"]["key"]
+        j = json.loads(req("GET", "/m/manifest.webmanifest?k=" + k)[1])
+        assert j["id"] == "/m" and j["name"] and j["short_name"] and j["display"] == "standalone"
+        sizes = {i["sizes"]: i["src"] for i in j["icons"]}
+        assert set(sizes) == {"192x192", "512x512"}
+        for size, src in sizes.items():
+            st, png, _ = req("GET", src)
+            assert st == 200 and png[:8] == b"\x89PNG\r\n\x1a\n", src
+            w, h = struct.unpack(">II", png[16:24])
+            assert f"{w}x{h}" == size, src
+        sw = req("GET", "/m/sw.js")[1].decode()
+        assert "'fetch'" in sw                                          # an installable page needs a worker with a fetch handler
+    finally:
+        srv.shutdown()
