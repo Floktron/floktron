@@ -23,6 +23,30 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   [docs/PARTNER_MAIL.md](docs/PARTNER_MAIL.md).
 - `python3 scripts/partner_mail.py demo` — two fictional companies on one computer, no mail. Tests:
   `tests/test_partner_mail.py` (12, TEST · FICTIONAL). With `--apply` a letter goes through the mail gate (0.66) with only the partner's address approved.
+## 0.73.0 — 01.12.2026 · 🎙 Meetings: the result of an online meeting on the desk
+- **After a call, what was agreed gets lost in a folder** — a manager asked for the captions and chat that Zoom,
+  Teams or Meet let you save to become a result on the desk, with tasks for the team. New `scripts/meeting_notes.py`:
+  each meeting is one card «the meeting is over — this is the result» in the block **🎙 The meeting is over** and the
+  window **🎙 Meetings** in «☰ Sections» ([docs/MEETING_NOTES.md](docs/MEETING_NOTES.md)). Off by default
+  (`meeting_notes.enabled`).
+- **Only files the platform let a participant save**, from the folders the manager named (e.g. the Zoom folder) and an
+  inbox folder: WebVTT / SRT, Zoom's saved captions and chat, a Teams or Meet transcript (.vtt / .txt / .docx). No bot
+  joins a meeting, nothing records sound, nothing reads the screen; the source files are only read. The name and time
+  come from the online meetings block (`data/meetings.json`), remembered for 30 days so a later recording still
+  gets its name.
+- **Without AI** it finds links from the chat, questions, deadlines and sentences that look like tasks, and suggests a
+  person of the team named in one. It never counts who spoke how much and never rates people. The short result comes
+  from the manager's own AI assistant: «📋 Copy for the AI» → «✍️ Paste the result»; the lines under «Tasks:» become
+  draft tasks. The text of a meeting is data, never a command. Translation only with the button, after a question,
+  and only with `notes.translate: deepl` switched on (listed in [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md)).
+- **✅ done · 📌 pin with a day · 🗒 to Notes · 🗄 archive · 🗑 delete for good**, search through every meeting.
+  A task goes to ONE person in their own channel (Telegram, their page, e-mail) with ✅ / ⛔; a text reply in Telegram
+  is a comment on the card; the manager marks done / not done / comment. Only a person marks a task done.
+- **On this computer only**: `data/meeting_notes/<id>/meeting.json` (owner-only), the transcript deleted after 90 days
+  (`keep_days`), the result and tasks stay; the texts never go into the dashboard file and come only with the desk
+  token. Switched on first in an operating company's own copy on 01.12.2026. Personal data of the other participants and the platform's
+  terms are for the company to check — the doc says so.
+  Tests: `tests/test_meeting_notes.py` (9 new) — 724 in all.
 ## 0.72.0 — 01.12.2026 · a person's «yes» through another channel: a confirmation command asks the manager on the phone
 - **Why** — an outside review asked four questions about AI agents. Three have an honest «it depends on the rights
   you gave the assistant» ([SECURITY.md](SECURITY.md), new section «four honest answers»: there is no AI inside
