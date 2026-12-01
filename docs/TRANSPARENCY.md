@@ -48,7 +48,8 @@ in any other file, or if the model download is missing from this list.
   and the move archive you point `scripts/move.py unpack` to (docs/MOVE.md) — the weekly backup is written only to
   `move.backup_dir`, the storage folder or `data/backups`, and (0.54) to the backup disk named `move.disk_label` when it is plugged in;
 - stores passwords in files — only the environment variable or the system keychain;
-- runs hidden commands. The only programs it starts are its own scripts (`scripts/run.py`) and, on a Mac,
+- runs hidden commands. The only programs it starts are its own scripts (`scripts/run.py`); on Windows, once, `icacls` on its own
+  `data` and `config` folders so that only you, SYSTEM and Administrators can read them (0.6x, `scripts/private_files.py`, marker `data\.private_acl`); on a Mac,
   the system keychain tool `security` to read the mail password, the calendar link and the backup password (`scripts/mail/send.py`) and the bot token
   (`scripts/secret_store.py`, used by `scripts/bot/telegram_bot.py`; on Linux also `secret-tool` if installed, and on any system the
   package `keyring` if you installed it — they read and save only the bot token, under the name in `telegram.keychain_service`); for voice (only if you switch it on) `scripts/voice.py` starts the system speech tools `say` and `afconvert` (Mac)

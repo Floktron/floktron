@@ -106,6 +106,12 @@ and every line of it from these files — nothing of the text is kept. Texts nev
 the dashboard file or anywhere else; only with `notes.translate: deepl` the text of one note goes to that service when
 the manager presses «Translate».
 
+**Who can read these files (0.6x).** On macOS and Linux every FLOKTRON run makes `data/` 0700 and
+`config/config.yaml` 0600, and new files are created for the owner only (umask 077) — another user account on the same
+computer cannot list or open them. On Windows, once, `data\` and `config\` keep only you, SYSTEM and Administrators
+(`icacls`, marker `data\.private_acl`; `scripts/private_files.py`). `data/run.log` gets the jobs' output with e-mail
+addresses, phones, IBANs, card numbers and personal codes shortened and page keys hidden (`run.py` `mask_log`).
+
 People added on the desk with «👥 Team» (0.65, [TEAM.md](TEAM.md)) are in `data/team.json` (mode 0600): name, role,
 team, reports to, phone, e-mail, the @username for the bot, a note, work time yes / no, the invite code and its date; the
 previous version is `data/team.json.bak`. `data/team.log` has one line per change with the person's id only — never a
