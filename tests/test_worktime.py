@@ -337,3 +337,51 @@ def test_help_says_how_to_end_the_day(bot):
     b, api, tmp = bot
     b.handle(msg(1, "/help"))
     assert "«⏹ Закончил»" in api.sent[-1][1]["text"] and "словами" in api.sent[-1][1]["text"]
+
+
+# ---------------------------------------------------------------- one person under two ids (bot and page): never counted twice
+def test_overlapping_twin_is_flagged_and_not_counted(tmp_path):
+    p = tmp_path / "worktime.jsonl"
+    wt.add(str(p), "1", "Anna (TEST)", "start", "2026-11-26 08:00", by="bot")
+    wt.add(str(p), "anna", "anna  (test)", "start", "2026-11-26 08:03", by="web")     # the page, before the link — same person
+    wt.add(str(p), "1", "Anna (TEST)", "end", "2026-11-26 16:00", by="bot")
+    wt.add(str(p), "2", "Ivo (TEST)", "start", "2026-11-26 08:01", by="bot")          # another person at the same time — counted
+    wt.add(str(p), "2", "Ivo (TEST)", "end", "2026-11-26 16:01", by="bot")
+    rows = wt.days(wt.read(str(p)), T(2026, 11, 26, 18))
+    tw = [r for r in rows if r.get("twin_of")]
+    assert len(tw) == 1 and tw[0]["who"] == "anna" and tw[0]["twin_of"] == "1" and tw[0]["worked"] == 0
+    assert tw[0]["flags"][-1] == ("twin", {"t": "08:03", "t0": "08:00", "via": "web"})
+    assert sum(r["worked"] for r in rows if not r.get("twin_of")) == 960
+    cfg = dict(CFG, company={"language": "ru", "name": "TEST · FICTIONAL"})
+    D = wt.collect(cfg, str(tmp_path), T(2026, 11, 26, 18))
+    assert D["month"] == wt.hdec(960) and D["team"] == 2
+    assert any("второй старт того же человека в 08:03" in f["text"] and f["lvl"] == "warn" for f in D["flags"])
+    out = tmp_path / "m.xlsx"
+    wt.month_xlsx(cfg, str(out), "2026-11", str(tmp_path), T(2026, 11, 30, 12))
+    ws = openpyxl.load_workbook(out)["Month"]
+    names = [r[0] for r in ws.iter_rows(min_row=2, values_only=True) if r[0]]
+    assert len([n for n in names if "anna" in str(n).lower()]) == 1           # one line for Anna in the month totals
+
+
+def test_page_id_linked_to_bot_is_the_same_person_even_with_another_name(tmp_path, monkeypatch):
+    import channels as C
+    monkeypatch.setattr(C, "enabled", lambda cfg: True)
+    monkeypatch.setattr(C, "people", lambda cfg: {"dm": {"id": "dm", "worktime_who": "1"}, "2": {"id": "2", "worktime_who": "2"}})
+    p = tmp_path / "w.jsonl"
+    wt.add(str(p), "1", "Dima (TEST)", "start", "2026-11-26 10:37", by="bot")
+    wt.add(str(p), "dm", "dm", "start", "2026-11-26 10:40", by="web")
+    rows = wt.days(wt.read(str(p)), T(2026, 11, 26, 12), alias=wt.links({"channels": {"enabled": True}}))
+    assert [r["who"] for r in rows if r.get("twin_of")] == ["dm"]
+    assert len([r for r in wt.days(wt.read(str(p)), T(2026, 11, 26, 12)) if r.get("twin_of")]) == 0   # without the link — two people
+
+
+def test_second_start_from_another_channel_goes_to_the_open_shift(tmp_path):
+    p = str(tmp_path / "w.jsonl")
+    wt.mark(CFG, p, "1", "Anna (TEST)", "start", now=T(2026, 11, 26, 8, 0), by="bot")
+    text, st = wt.mark(CFG, p, "anna-page", "Anna (TEST)", "start", now=T(2026, 11, 26, 8, 3), by="web")
+    assert "already on since 08:00" in text and st == "work"
+    assert [e["who"] for e in wt.read(p)] == ["1"]                            # no second shift was written
+    text, st = wt.mark(CFG, p, "anna-page", "Anna (TEST)", "end", now=T(2026, 11, 26, 16, 0), by="web")
+    assert st == "done"
+    r = wt.days(wt.read(p), T(2026, 11, 26, 18))
+    assert len(r) == 1 and r[0]["who"] == "1" and r[0]["worked"] == 480

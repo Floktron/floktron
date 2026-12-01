@@ -59,7 +59,7 @@ TEXT = {
                title="Work time", k_now="at work now", k_today="hours today", k_month="hours this month", k_flags="to check",
                since="since {t}", paused_s="on pause since {t}", done_s="{a}–{b}", absent="no mark today", none="No work-time marks yet. "
                "The team taps «▶ Start» in the bot (docs/WORKTIME.md).", month_head="This month", days="days", hours="hours",
-               over="overtime", night="night", weekend="weekend/holiday", flag_noend="no end mark {d}", flag_far="started {dist} m from {site} ({d})",
+               over="overtime", night="night", weekend="weekend/holiday", flag_noend="no end mark {d}", flag_twin="a second start of the same person at {t} ({via}) — not counted, the shift from {t0} counts ({d})", twin_on="ℹ️ Your shift is already on since {t} ({via}) — this mark goes to it.", flag_far="started {dist} m from {site} ({d})",
                flag_nogeo="started without location ({d})", flag_fix="corrected by manager {d}: {why}", flag_long="{h} in one day ({d})", flag_via="marked via {via} ({d})", flag_late="mark «{ev}» {t} arrived {m} min later ({d})",
                late_note="\n🕓 Tapped at {t} — it reached the computer {m} min later; the time of the tap is kept."),
     "ru": dict(start="▶ Начал работу", pause="⏸ Пауза", back="▶ Продолжил", end="⏹ Закончил",
@@ -80,7 +80,7 @@ TEXT = {
                title="Учёт рабочего времени", k_now="сейчас на работе", k_today="часов сегодня", k_month="часов за месяц", k_flags="проверить",
                since="с {t}", paused_s="пауза с {t}", done_s="{a}–{b}", absent="сегодня не отмечался", none="Отметок пока нет. "
                "Сотрудники нажимают «▶ Начал работу» в боте (docs/WORKTIME.md).", month_head="За месяц", days="дней", hours="часов",
-               over="сверхурочно", night="ночью", weekend="выходные/праздники", flag_noend="нет отметки ухода {d}", flag_far="начал в {dist} м от «{site}» ({d})",
+               over="сверхурочно", night="ночью", weekend="выходные/праздники", flag_noend="нет отметки ухода {d}", flag_twin="второй старт того же человека в {t} ({via}) — не считается, считается смена с {t0} ({d})", twin_on="ℹ️ Твоя смена уже идёт с {t} ({via}) — отметка пошла в неё.", flag_far="начал в {dist} м от «{site}» ({d})",
                flag_nogeo="начал без места ({d})", flag_fix="исправлено управляющим {d}: {why}", flag_long="{h} за один день ({d})", flag_via="отметка через {via} ({d})", flag_late="отметка «{ev}» {t} дошла на {m} мин позже ({d})",
                late_note="\n🕓 Нажато в {t} — до компьютера дошло на {m} мин позже; записано время нажатия."),
     "lv": dict(start="▶ Sāku darbu", pause="⏸ Pauze", back="▶ Turpinu", end="⏹ Beidzu",
@@ -101,7 +101,7 @@ TEXT = {
                title="Darba laika uzskaite", k_now="tagad darbā", k_today="stundas šodien", k_month="stundas mēnesī", k_flags="pārbaudīt",
                since="kopš {t}", paused_s="pauze kopš {t}", done_s="{a}–{b}", absent="šodien nav atzīmējies", none="Atzīmju vēl nav. "
                "Darbinieki spiež «▶ Sāku darbu» botā (docs/WORKTIME.md).", month_head="Mēnesī", days="dienas", hours="stundas",
-               over="virsstundas", night="naktī", weekend="brīvdienas/svētki", flag_noend="nav beigu atzīmes {d}", flag_far="sāka {dist} m no «{site}» ({d})",
+               over="virsstundas", night="naktī", weekend="brīvdienas/svētki", flag_noend="nav beigu atzīmes {d}", flag_twin="tā paša cilvēka otrs sākums {t} ({via}) — netiek skaitīts, skaitās maiņa no {t0} ({d})", twin_on="ℹ️ Tava maiņa jau notiek kopš {t} ({via}) — atzīme aiziet uz to.", flag_far="sāka {dist} m no «{site}» ({d})",
                flag_nogeo="sāka bez vietas ({d})", flag_fix="labojis vadītājs {d}: {why}", flag_long="{h} vienā dienā ({d})", flag_via="atzīme caur {via} ({d})", flag_late="atzīme «{ev}» {t} pienāca {m} min vēlāk ({d})",
                late_note="\n🕓 Nospiests {t} — līdz datoram nonāca {m} min vēlāk; saglabāts nospiešanas laiks."),
 }
@@ -299,7 +299,7 @@ def sessions(evs):
     return out
 
 
-def days(evs, now=None, w=None, holidays=()):
+def days(evs, now=None, w=None, holidays=(), alias=None):
     """Marks → one row per shift (the day = the day of its start): start, end, pause, worked minutes, flags."""
     w = w or wcfg({})
     now = now or datetime.datetime.now()
@@ -355,9 +355,53 @@ def days(evs, now=None, w=None, holidays=()):
                              end_day=end["ts"][:10] if end else "", site=start.get("site", ""), inside=start.get("inside"),
                              dist=start.get("dist"), pause=int(pause), worked=int(worked), night=int(nightm), weekend=wk,
                              state=state, over=int(max(0, worked - w["day_hours"] * 60)), flags=flags,
-                             since=(p0.strftime("%H:%M") if p0 else start["ts"][11:])))
+                             since=(p0.strftime("%H:%M") if p0 else start["ts"][11:]), via=start.get("by") or "bot"))
     rows.sort(key=lambda r: (r["date"], r["start"], r["who"]))
+    _twins(rows, alias)
     return rows
+
+
+def person_key(name):
+    """One person under two ids (Telegram chat id and a page id): the same name, case and spaces aside."""
+    return " ".join(str(name or "").split()).casefold()
+
+
+def links(cfg):
+    """Page id → the id its marks go to (channels.people.<id>.worktime_who, set when the person pressed Start in the bot).
+    A mark made on the page BEFORE that link is the same person — this map says so."""
+    try:
+        import channels as C
+        if not C.enabled(cfg):
+            return {}
+        return {pid: u["worktime_who"] for pid, u in C.people(cfg).items() if u.get("worktime_who") and u["worktime_who"] != pid}
+    except Exception:
+        return {}
+
+
+def same_person(a, b, alias=None):
+    """Two shift rows of one person: the same id after the page→bot link, or the same name (case and spaces aside)."""
+    al = alias or {}
+    if al.get(a["who"], a["who"]) == al.get(b["who"], b["who"]):
+        return True
+    k = person_key(a["name"])
+    return bool(k) and k == person_key(b["name"])
+
+
+def _twins(rows, alias=None):
+    """Two shifts of one person under two ids (Telegram chat id and a page id) that overlap on one day: the later one
+    is a twin — flagged for the manager and NOT counted (worked = 0), so a person never goes to the accountant twice."""
+    seen = {}
+    for r in rows:
+        for o in seen.get(r["date"], []):
+            if o["who"] == r["who"] or not same_person(o, r, alias):
+                continue
+            o_end = (o["end"] or "99:99") if o["end_day"] in ("", o["date"]) else "99:99"
+            if r["start"] < o_end:
+                r["flags"].append(("twin", {"t": r["start"], "t0": o["start"], "via": r.get("via") or "?"}))
+                r["twin_of"], r["worked"], r["night"], r["over"] = o["who"], 0, 0, 0
+                break
+        if not r.get("twin_of"):
+            seen.setdefault(r["date"], []).append(r)
 
 
 def flag_text(f, row, L):
@@ -496,7 +540,8 @@ def collect(cfg, data=None, now=None):
     L = texts(lang)
     _LANG[0] = lang
     hol = {str(h) for h in (w.get("holidays") or [])}
-    rows = days(read(events_path(cfg, data)), now, w, hol)
+    alias = links(cfg)
+    rows = days(read(events_path(cfg, data)), now, w, hol, alias)
     today, month = now.date().isoformat(), now.strftime("%Y-%m")
     team = people(cfg, events_path(cfg, data))
     names = {r["who"]: r["name"] for r in rows}
@@ -507,6 +552,9 @@ def collect(cfg, data=None, now=None):
         if r["date"] != today and r["state"] not in ("work", "pause") and r.get("end_day") != today:
             continue
         seen_today.add(r["who"])
+        if r.get("twin_of"):                     # the same person once more — shown only under «check»
+            seen_today.add(r["twin_of"])
+            continue
         st = {"work": "ok", "pause": "wait", "done": "idle"}.get(r["state"], "warn")
         when = L["since"].format(t=r["since"]) if r["state"] == "work" else L["paused_s"].format(t=r["since"]) if r["state"] == "pause" \
             else L["done_s"].format(a=r["start"], b=r["end"])
@@ -521,6 +569,8 @@ def collect(cfg, data=None, now=None):
     for r in rows:
         if not r["date"].startswith(month):
             continue
+        if r.get("twin_of"):
+            continue
         m = mon.setdefault(r["who"], dict(name=names.get(r["who"], r["name"]), days=0, m=0, over=0, night=0, wk=0))
         m["days"] += 1
         m["m"] += r["worked"]
@@ -533,13 +583,14 @@ def collect(cfg, data=None, now=None):
         if r["date"] < week_ago:
             continue
         for f in r["flags"]:
-            lvl = "warn" if f[0] in ("noend", "far", "long") else "idle"
+            lvl = "warn" if f[0] in ("noend", "far", "long", "twin") else "idle"
             flags.append(dict(lvl=lvl, name=names.get(r["who"], r["name"]), text=flag_text(f, r, L), d=r["date"]))
             if lvl == "warn":
                 att.append(dict(lvl="warn", text=f'{L["title"]}: {names.get(r["who"], r["name"])} — {flag_text(f, r, L)}', act=""))
     flags.sort(key=lambda x: x["d"], reverse=True)
     flags.sort(key=lambda x: x["lvl"] != "warn")
-    return dict(n=len(rows), now=sum(1 for x in on if x["state"] in ("work", "pause")), team=len(set(team) | seen_today),
+    team_n = len({person_key(names.get(alias.get(x, x), names.get(x, x))) or alias.get(x, x) for x in set(team) | seen_today})
+    return dict(n=len(rows), now=sum(1 for x in on if x["state"] in ("work", "pause")), team=team_n,
                 today=hm(sum(x["m"] for x in on)), month=hdec(sum(m["m"] for m in mon.values())),
                 on=on, mon=sorted(mon.values(), key=lambda x: -x["m"]), flags=flags[:10], attention=att[:5])
 
@@ -654,6 +705,11 @@ def mark(cfg, path, who, name, action, now=None, location=None, lang="en", by="b
     evs = read(path)
     now, late = tap_time(evs, who, at, real)
     st, t0 = state_of(evs, who, now)
+    twin = None
+    if st not in ("work", "pause"):              # the same person already on shift under another id
+        twin = open_twin(evs, who, name, now, links(cfg))   # (bot ↔ page ↔ app) → this press goes to that shift
+        if twin:
+            who, st, t0 = twin["who"], twin["state"], twin["start"]
     ts = now.strftime(FMT)
     if late:
         _add, got = add, real.strftime(FMT)
@@ -663,7 +719,19 @@ def mark(cfg, path, who, name, action, now=None, location=None, lang="en", by="b
         text, st2 = _mark(cfg, path, who, name, action, now, location, L, w, st, t0, ts, by, add_late)
         tapped = at.strftime("%H:%M") if isinstance(at, datetime.datetime) else ts[11:]
         return (text + L["late_note"].format(t=tapped, m=late) if text and st2 != st else text), st2
-    return _mark(cfg, path, who, name, action, now, location, L, w, st, t0, ts, by, add)
+    text, st2 = _mark(cfg, path, who, name, action, now, location, L, w, st, t0, ts, by, add)
+    if twin:
+        text = L["twin_on"].format(t=twin["start"], via=twin["via"]) + ("\n" + text if action != "start" else "")
+    return text, st2
+
+
+def open_twin(evs, who, name, now, alias=None):
+    """The open shift (work / pause) of the same person (linked id or same name) under another id, or None."""
+    me = {"who": str(who), "name": name}
+    for r in reversed(days(evs, now, alias=alias)):
+        if r["who"] != str(who) and r["state"] in ("work", "pause") and not r.get("twin_of") and same_person(me, r, alias):
+            return r
+    return None
 
 
 def _mark(cfg, path, who, name, action, now, location, L, w, st, t0, ts, by, add):
@@ -771,7 +839,7 @@ def month_xlsx(cfg, out, month, data=None, now=None):
     now = now or datetime.datetime.now()
     w = wcfg(cfg)
     hol = {str(h) for h in (w.get("holidays") or [])}
-    rows = [r for r in days(read(events_path(cfg, data)), now, w, hol) if r["date"].startswith(month)]
+    rows = [r for r in days(read(events_path(cfg, data)), now, w, hol, links(cfg)) if r["date"].startswith(month)]
     names = people(cfg, events_path(cfg, data))
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -780,6 +848,8 @@ def month_xlsx(cfg, out, month, data=None, now=None):
     ws.append(head)
     tot = {}
     for r in rows:
+        if r.get("twin_of"):                     # the same person twice — only on «Days», with 0 hours and a note
+            continue
         t = tot.setdefault(r["who"], [names.get(r["who"], r["name"]), 0, 0, 0, 0, 0, 0, 0])
         t[1] += 1
         t[2] += r["worked"]
