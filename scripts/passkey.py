@@ -90,6 +90,29 @@ def ecdsa_ok(q, data, sig):
     return x is not None and x[0] % _N == r
 
 
+# ---------------------------------------------------------------- 0.69: a «yes» for one action (scripts/action_gate.py)
+def act_challenge(aid, fp, ans):
+    """What the phone signs: this question, this exact action, this answer. A signature made for one action or for
+    «No» can never be used for another action or for «Allow»."""
+    return hashlib.sha256(f"floktron-act|{aid}|{fp}|{ans}".encode()).digest()
+
+
+def act_signed(creds, rp, origin, aid, fp, ans, d):
+    """Did one of this person's devices sign exactly this answer, with the face / finger / code checked? → True / False.
+    Checked from the stored public key only — nothing in a file can stand in for the phone."""
+    try:
+        cd = ub64u(d.get("clientDataJSON", ""))
+        j = json.loads(cd)
+        ad, sig = ub64u(d.get("authenticatorData", "")), ub64u(d.get("signature", ""))
+        cr = next((x for x in creds or [] if x["id"] == d.get("id")), None)
+        return bool(cr and rp and j.get("type") == "webauthn.get" and j.get("origin") == origin
+                    and hmac.compare_digest(ub64u(j.get("challenge", "")), act_challenge(aid, fp, ans))
+                    and ad[:32] == hashlib.sha256(rp.encode()).digest() and ad[32] & 0x01 and ad[32] & 0x04
+                    and ecdsa_ok((int(cr["x"], 16), int(cr["y"], 16)), ad + hashlib.sha256(cd).digest(), sig))
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+        return False
+
+
 # ---------------------------------------------------------------- CBOR (only what WebAuthn needs)
 def cbor(b, i=0):
     ib = b[i]
@@ -439,6 +462,15 @@ class Passkeys:
                 return 403, {"ok": False, "err": t["no_match"]}, None
             return 200, {"ok": True}, {"Set-Cookie": self.cookie(u)}
         return 404, {"ok": False}, None
+
+    def act_opts(self, pid, aid, fp, ans):
+        """What the page needs to ask the phone for a signature under one answer to one action."""
+        with self.lock:
+            creds = self.load()["creds"].get(pid, [])
+        rp = self.rp()[0]
+        if not creds or not rp:
+            return None
+        return {"ok": True, "challenge": b64u(act_challenge(aid, fp, ans)), "rpId": rp, "allow": [x["id"] for x in creds]}
 
     # ------------------------------------------------------------ HTML
     def _reg_js(self, key, bid, mid, label):

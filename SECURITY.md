@@ -77,7 +77,7 @@ security reviewer asks have two answers each.
 | Can it run any command by itself? | No. Text from letters, news and tables is never executed: no `eval`, no `exec`, no shell line built from text; system programs are called only with a fixed list of arguments | Yes, technically. Only the assistant's own «ask before running» mode and rule 1 of `AGENTS.md` stand in the way |
 | Can it read files outside the FLOKTRON folder? | No. Scripts read and write the folder and the storage named in `config.yaml`; from a letter only a PDF is saved, under a cleaned name | With access to one folder and no terminal — no. With a terminal — everything the person's user account can read. Rule 2 is a promise, not a wall |
 | Can it get the mail password or the bot token? | They are not in files, logs, backups or git; a script takes them from an environment variable or the system keychain for the moment of use | With a terminal — yes: it can ask the keychain the same way a script does. This is the most serious point. It is softened by a separate mailbox with an app password (rule 4) |
-| Can it pay, or send something outside the company, without a person? | There is no payment in the code at all and no bank login. Letters go only to known addresses (the mail gate, 0.66); bank details change only by a person's command; answers of outside services wait in quarantine | It cannot pay. But a confirmation command (accept from quarantine, confirm an account, hand out a package) is an ordinary command: the script does not know whether a person or an assistant typed it |
+| Can it pay, or send something outside the company, without a person? | There is no payment in the code at all and no bank login. Letters go only to known addresses (the mail gate, 0.66); bank details change only by a person's command; answers of outside services wait in quarantine | It cannot pay. A confirmation command (accept from quarantine, confirm an account, hand out a package) only asks: it acts after the manager's «yes» on the phone (0.69). Without Telegram set up there is nobody to ask, and the command acts as typed |
 
 What follows from this, plainly:
 
@@ -87,9 +87,10 @@ What follows from this, plainly:
 - **A separate mailbox and an app password** — so that the worst case is that one mailbox, not the company's main one.
 - Morning and evening runs need no assistant at all: the scheduler starts the scripts.
 
-What is planned and not done yet: a person's «yes» for the dangerous actions given through another channel — a passkey
-on the phone that the assistant does not have — and one journal of all such actions. Until that is released, the
-answers in the right column stand as written.
+Since 0.69 the last answer has a second line: a confirmation command only asks, and acts after the manager's «yes»
+on the phone — signed by Face ID / fingerprint where sign-in protection of the page is on, a Telegram button otherwise
+([docs/ACTION_GATE.md](docs/ACTION_GATE.md)). It stops a mistake and a fooled assistant; it is not a wall around the
+files — the answers in the right column to the first three questions stand as written.
 
 ## False or corrected news
 News can be wrong or deliberately false, even on official sites. FLOKTRON never publishes by itself, and every news item
