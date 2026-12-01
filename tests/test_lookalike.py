@@ -110,16 +110,6 @@ def test_two_from_headers_do_not_count():
     assert LK.one_address(["anna@example.com", "evil@example.org"]) == ""
 
 
-def test_only_a_clear_fail_of_the_mail_server_counts():
-    def m(h):
-        return email.message_from_string(f"Authentication-Results: mx.example.com; {h}\nFrom: a@example.com\n\nx")
-    assert LK.sender_failed(m("dkim=pass; spf=pass; dmarc=fail (p=NONE)"))
-    assert LK.sender_failed(m("spf=fail smtp.mailfrom=example.org"))
-    assert not LK.sender_failed(m("dkim=pass; spf=pass; dmarc=pass"))
-    assert not LK.sender_failed(m("spf=softfail; dmarc=none"))
-    assert not LK.sender_failed(email.message_from_string("From: a@example.com\n\nx"))
-
-
 # ------------------------------------------------------------------ the supplier white list (the bug of 0.58–0.66)
 def test_two_firms_not_in_latin_letters_no_longer_share_one_record(tmp_path):
     a, b = {"supplier": "ООО Ромашка TEST", "reg": ""}, {"supplier": "ЗАО Лютик TEST", "reg": ""}

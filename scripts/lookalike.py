@@ -267,16 +267,6 @@ def one_address(header_values):
     return addr
 
 
-def sender_failed(msg):
-    """Did the receiving mail server say that the sender is forged? Only a clear «fail» counts (dmarc / spf / dkim
-    with dmarc absent is not enough): a forger can add a false «pass» line, but gains nothing by adding «fail»."""
-    for v in (msg.get_all("Authentication-Results") or []):
-        low = str(v).lower()
-        if re.search(r"\bdmarc\s*=\s*fail\b", low) or re.search(r"\bspf\s*=\s*fail\b", low):
-            return True
-    return False
-
-
 if __name__ == "__main__":
     import utf8_console  # noqa: F401
     if len(sys.argv) < 2:

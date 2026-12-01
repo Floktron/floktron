@@ -149,7 +149,9 @@ def parse(raw, own_addresses, marker="FLOKTRON#"):
     mt = re.search(r"\bT:(\S+)\s*([+\-−])", subject)
     mc = re.search(mk + r"\d{8}-L\d+(?:\s+TEST)?\s+(OK|Q|NO|R)\b", subject)
     addr = lookalike.one_address(msg.get_all("From") and [hdr(v) for v in msg.get_all("From")])   # 0.68: exactly one
-    forged = lookalike.sender_failed(msg)                        # the receiving server said: this sender is not real
+    # 0.67: the From line can be forged; a mail server that checked the sender and said «fail» wins
+    forged = bool(re.search(r"\b(dmarc|spf|dkim)=(fail|softfail)\b",
+                            " ".join(str(x) for x in (msg.get_all("Authentication-Results") or [])).lower()))
     lines = []
     if not (mt or mc):
         if addr in {str(x).lower() for x in own_addresses if x}:
@@ -237,7 +239,7 @@ def main():
     def allowed(ray, r):
         """A reply counts only if it comes from the ray's own address, its team lead or the manager.
         Anyone can write a subject line — this stops a stranger from closing tasks.
-        0.68: the «From» must hold exactly one address, and a letter the mail server marked as forged never counts."""
+        0.68: the «From» must hold exactly one address (a forged sender is refused before this, 0.67)."""
         if r.get("forged"):
             return False
         if any_sender:
@@ -245,8 +247,6 @@ def main():
         return bool(r.get("addr")) and r["addr"] in ray_addresses(ray)
 
     def why_not(ray, r):
-        if r.get("forged"):
-            return "Forged sender (the mail server's check failed) — ignored"
         twin = lookalike.looks_like(r.get("addr"), ray_addresses(ray))
         if twin:
             return f"Unknown sender — LOOKS LIKE {twin}, but it is another address — ignored"
@@ -264,6 +264,10 @@ def main():
         new += 1
         got = r["when"].strftime("%Y-%m-%d %H:%M")
         tag = " TEST" if r["test"] else ""
+        if r.get("forged"):
+            wk.append([got, r["lid"] + tag, r["ray"], "Sender check failed (DMARC/SPF/DKIM) — ignored", lookalike.clean(r["answer"]), lookalike.clean(r["from"]), r["mid"]])
+            print(f"{r['ray']}: reply failed the sender check of the mail server — recorded, tasks not touched")
+            continue
         if not allowed(r["ray"], r):
             why = why_not(r["ray"], r)
             wk.append([got, r["lid"] + tag, r["ray"], why, lookalike.clean(r["answer"]), lookalike.clean(r["from"]), r["mid"]])

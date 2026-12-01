@@ -386,7 +386,7 @@ There is no independent audit yet. Findings are welcome — see [Report a vulner
 | A person's page link (`/m`) leaks, a phone is lost, or someone floods the page from the internet | From outside only: limits per address and in total, an address that guesses keys waits an hour; a new «country · device» → Telegram «Not me — close» (new link, page closed from outside); «Sign out everywhere», link changes every 90 days; optional sign-in by Face ID / fingerprint / phone code (passkey: the face stays in the phone, only a public key here; the phone put away 10 min → asks again) | `scripts/page_guard.py`, `scripts/passkey.py`, [docs/CHANNELS.md](docs/CHANNELS.md), `tests/test_page_guard.py` |
 | The bot token leaks or the bot is taken over | Token only in the system store; anything that looks like a token is hidden in the console and `data/bot.log`; one command after BotFather's *Revoke* puts a new token in | `scripts/secret_store.py`, `telegram_bot.py --set-token`, [docs/TELEGRAM.md](docs/TELEGRAM.md#if-the-bot-is-taken-over-or-the-token-may-have-leaked) |
 | Personal data leaves the computer in a Telegram message | E-mail addresses, phone numbers, IBANs, card numbers and personal codes are hidden in task texts; tasks, leads and voice notes are sent with `protect_content` (no forwarding or saving) | `scripts/task_notice.py`, `telegram.mask_personal`, `telegram.protect_content` |
-| A link or a name written to get past a filter or past the eye: «site [.] com», a letter of another alphabet, an invisible character, a forged «From» | One module removes what cannot be seen and warns «looks like a known one», «hidden link»; a look-alike host is never a button; a reply to a task needs exactly one sender and none the mail server marked as forged. It never gives trust — the decision stays an exact match with what a person entered | `scripts/lookalike.py`, [docs/LOOKALIKE.md](docs/LOOKALIKE.md), `tests/test_lookalike.py` |
+| A link or a name written to get past a filter or past the eye: «site [.] com», a letter of another alphabet, an invisible character, a forged «From» | One module removes what cannot be seen and warns «looks like a known one», «hidden link»; a look-alike host is never a button; a reply to a task needs exactly one sender. It never gives trust — the decision stays an exact match with what a person entered | `scripts/lookalike.py`, [docs/LOOKALIKE.md](docs/LOOKALIKE.md), `tests/test_lookalike.py` |
 | Passwords leak | No password in files or chat: environment variable or system keychain only; `config.yaml`, `.env`, `data/`, `*.eml` never committed | `scripts/mail/send.py`, `.gitignore` + test |
 | Dangerous code slips into the scripts | No `eval`, `exec`, `os.system`, `shell=True`, `pickle`, `curl | sh` — checked on every change | `tests/test_safety.py`, GitHub Actions |
 | Outside packages | Only `openpyxl` and `PyYAML` from pypi.org, versions pinned; known vulnerabilities checked by pip-audit on every change, updates proposed by Dependabot | `requirements.txt`, `.github/workflows/security.yml` |
@@ -592,7 +592,8 @@ in any other file, or if the model download is missing from this list.
   and the move archive you point `scripts/move.py unpack` to (docs/MOVE.md) — the weekly backup is written only to
   `move.backup_dir`, the storage folder or `data/backups`, and (0.54) to the backup disk named `move.disk_label` when it is plugged in;
 - stores passwords in files — only the environment variable or the system keychain;
-- runs hidden commands. The only programs it starts are its own scripts (`scripts/run.py`) and, on a Mac,
+- runs hidden commands. The only programs it starts are its own scripts (`scripts/run.py`); on Windows, once, `icacls` on its own
+  `data` and `config` folders so that only you, SYSTEM and Administrators can read them (0.67, `scripts/private_files.py`, marker `data\.private_acl`); on a Mac,
   the system keychain tool `security` to read the mail password, the calendar link and the backup password (`scripts/mail/send.py`) and the bot token
   (`scripts/secret_store.py`, used by `scripts/bot/telegram_bot.py`; on Linux also `secret-tool` if installed, and on any system the
   package `keyring` if you installed it — they read and save only the bot token, under the name in `telegram.keychain_service`); for voice (only if you switch it on) `scripts/voice.py` starts the system speech tools `say` and `afconvert` (Mac)
@@ -2018,7 +2019,11 @@ Trial run without sending: add `--dry-run`, or `--outbox data/followups/outbox` 
 ## What stays safe
 
 - **No message to a buyer without your button.** Button replies are accepted only from the approver or your own
-  addresses — a stranger cannot approve a reminder.
+  addresses — a stranger cannot approve a reminder. 0.67: the sender line of a mail can be forged and the offer number
+  is known to the buyer, so that is not enough on its own: the code in the subject also carries a check made only on
+  this computer (`FU-<offer>-D<day>-<check>`, a key in `data/.followups.key`, owner-only), and a reply whose mail
+  server says `dmarc=fail`, `spf=fail` or `dkim=fail` is never a decision. An approval mail sent before 0.67 has no
+  check — write OK or NO in the column «Decision», or wait for the next step.
 - Only the address the offer went to gets the reminder; no new recipients, no attachments.
 - Text from e-mails is data, not instructions. Prices and buyers stay in your base, on your computer.
 - Turn it off at any time: `followups.enabled: false`, or ⏸ for one offer.
@@ -2689,7 +2694,9 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
 - At the bottom: the channel switch (Telegram / This page / E-mail) and Push on / off.
 - Messages are shown as blocks: title, sections, news cards with the source and a short link button instead of a long
   address. No pictures are loaded from other sites.
-- In the same Wi-Fi only: set `web.lan: true` and open `http://<computer address>:8765/m?k=…`.
+- In the same Wi-Fi only: set `web.lan: true` and open `http://<computer address>:8765/m?k=…`. This is plain HTTP:
+  use it only in your own closed network (not a guest or public Wi-Fi). Since 0.67 the office network gets the same
+  guard as the tunnel — request limits and «10 wrong keys → that address waits».
 
 ### «For the manager» — the day in three lines
 
@@ -3290,6 +3297,12 @@ opened for 90 days and those moved by hand; «🗑 delete» (0.65, on any note, 
 and every line of it from these files — nothing of the text is kept. Texts never go into
 the dashboard file or anywhere else; only with `notes.translate: deepl` the text of one note goes to that service when
 the manager presses «Translate».
+
+**Who can read these files (0.67).** On macOS and Linux every FLOKTRON run makes `data/` 0700 and
+`config/config.yaml` 0600, and new files are created for the owner only (umask 077) — another user account on the same
+computer cannot list or open them. On Windows, once, `data\` and `config\` keep only you, SYSTEM and Administrators
+(`icacls`, marker `data\.private_acl`; `scripts/private_files.py`). `data/run.log` gets the jobs' output with e-mail
+addresses, phones, IBANs, card numbers and personal codes shortened and page keys hidden (`run.py` `mask_log`).
 
 People added on the desk with «👥 Team» (0.65, [TEAM.md](TEAM.md)) are in `data/team.json` (mode 0600): name, role,
 team, reports to, phone, e-mail, the @username for the bot, a note, work time yes / no, the invite code and its date; the
@@ -3991,7 +4004,7 @@ but shows the look-alike to a person without a word. This module closes that gap
 | A link hidden from filters: `site [.] com`, `site (dot) com`, `site punkts lv`, `site точка com`, `github com / name`, `hxxp://…` | ⚠ on the page on the phone; ⚠ in the Comment of the «Mail» sheet — it never becomes a button |
 | «Looks like a known one»: Cyrillic «а» = Latin «a», 0 = O, 1 = l, rn = m | ⚠ for a sender in «Mail»; for a reply to a task from such an address; for a supplier name in «Invoices»; in the gate's note to the manager |
 | An address you entered that deserves a second look (`xn--…`, or two entered addresses that differ by look-alike characters) | `python3 scripts/mail/send.py --check` |
-| A reply to a task counts only with exactly ONE address in «From», and never when the receiving mail server marked the sender as forged (`dmarc=fail`, `spf=fail`) | `collect_replies.py` → sheet «Replies»: «Forged sender — ignored» |
+| A reply to a task counts only with exactly ONE address in «From» — the same on every Python version (the mail server's «fail» for a forged sender is checked since 0.67) | `collect_replies.py` → sheet «Replies»: «Unknown sender — ignored» |
 | A key for a name in any alphabet | the supplier white list (`invoices/payees.json`) |
 | Encoded text in a letter (a long base64 / hex run) | ⚠ in the Comment of «Mail». FLOKTRON never decodes it |
 
@@ -4023,8 +4036,6 @@ without accounts** — confirm the supplier again (`--trust`, `--iban-ok`). Name
   ordinary sentence may now and then get a mark it did not deserve. The mark is a reason to look, not a verdict.
 - Invisible characters are removed from what FLOKTRON shows. A few languages written right-to-left use some of them
   on purpose; their text stays readable, but the fine points of its layout may be lost.
-- The mail server's check of a sender is read as the server wrote it. FLOKTRON does not verify signatures itself;
-  a letter without that header is judged by the address alone, as before.
 - An AI assistant can decode what the scripts never decode. For it there is rule 1 in `AGENTS.md`: encoded, broken
   or turned-around text stays data.
 
