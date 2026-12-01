@@ -24,6 +24,30 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - Limit, honestly: this stops a mistake and a fooled assistant. A program with the rights of your user account can
   still write to the files directly — that is found, not prevented. Tests: `tests/test_action_gate.py` (14).
 
+## 0.68.3 — 01.12.2026 · «🔄 Restart the bot» and «🔄 Restart the desk» in the header; one person in work time, bot or page
+- **The manager looked for a restart button on the dashboard and did not find one** — until now the bot restarted only
+  with `/restart` in Telegram (0.57). The desk (`scripts/desk.py`, http://127.0.0.1:8765, this computer only) now has
+  **🔄 Restart the bot** — a white button in the header next to «updated» (blue text on the dark header was hard to
+  find), shown only when the bot runs here (`data/bot.pid`). One
+  confirmation; the desk writes one request file `data/bot_restart.request` (token required, like every press);
+  the bot (`scripts/bot/telegram_bot.py` `restart_from_desk()`) takes it between two batches, removes it — one press is
+  one restart — and restarts exactly like `/restart`: only with `telegram.restart_ok: true`, voice notes in the queue
+  first, then the service starts it again. The desk never stops a process itself.
+  [docs/DASHBOARD.md](docs/DASHBOARD.md), [docs/TELEGRAM.md](docs/TELEGRAM.md). Tests: `tests/test_desk.py` (1 new).
+- **🔄 Restart the desk** — next to it, always there: the two restarts a manager reaches for most, in one place.
+  One confirmation (token required); the desk answers, then starts itself again (`desk.restart()`: the same Python runs
+  `desk.py` again with the same options, never `--open`; the port is free at once; under the service a failed start is
+  started again). The page waits for `/ping` and reloads by itself, in about 10–30 seconds. Tests: `tests/test_desk.py` (1 new).
+- **The header buttons in your order** — «👥 Team» stands on the left by the logo, the two restarts on the right. Drag a
+  button onto another to swap them, onto the empty middle to move it to that side; the order is kept in this browser
+  (`localStorage`, nothing is sent); a double-click on the middle puts it back as it was.
+- **One person, one row in work time** — a person added in «👥 Team» who pressed Start in the bot and then marked
+  time on their page before anyone opened «👥 Team» was counted as two people (a row from the bot, a row from the
+  page; «at work 3 of 4» with three people). `scripts/team.py` `as_channel_people()` now takes the Telegram id from
+  the used invite at once, so marks from the page go to the same person as marks from the bot. Marks made before
+  this release stay as they are (the log only grows); a «⚠ check» row can be closed with `worktime.py fix`.
+  Tests: `tests/test_team.py` (1 new).
+
 ## 0.68.2 — 01.12.2026 · «👥 Team»: the new link is seen at once, the @username is optional, each person in their own language
 - **«🔗 New link» seemed to do nothing** — the manager pressed it, confirmed, and saw no link: the message was added at
   the top of the «👥 Team» window while the list was scrolled down to the person. The link was made each time. Now the
