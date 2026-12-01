@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """FLOKTRON · partner_mail.py — letters between partner companies: invited, signed, kept on your own computer.
 
-TEST FEATURE (0.74), off by default: config.yaml → partner_mail.enabled: true.
+TEST FEATURE (0.76), off by default: config.yaml → partner_mail.enabled: true.
 
 Two companies that both use FLOKTRON (a general contractor and a tile supplier, say) write business letters to each
 other — a request, an offer, an order, a confirmation — and each keeps a proof of what was sent and received.
@@ -433,8 +433,9 @@ def accept(code, name, data, cfg, keys, apply=False, today=None):
                         accept=True, kinds=list(KINDS), seq_out=1, seq_in=0, created=now_iso())
     save(ps, data)
     m = new_letter(me, c["inviter"], "FLOKTRON partner letters — invitation accepted",
-                   f"{name or me} accepted your FLOKTRON partner invitation.\n\nCompare by phone: {digits}\n"
-                   "Then confirm in FLOKTRON: python3 scripts/partner_mail.py confirm " + c["pid"] + " <the 6 digits>\n")
+                   f"{name or me} accepted your FLOKTRON partner invitation ({c['pid']}).\n\n"
+                   "Your FLOKTRON shows 6 digits when it reads this letter. Call the partner and compare the digits "
+                   "on both screens. The digits are never in a letter.\n")
     sign(m, c["pid"], pair_key(c["secret"]), "hello", 1)
     raw = m.as_bytes(policy=email.policy.SMTP)
     rel, sha = archive(data, c["pid"], "out", raw)

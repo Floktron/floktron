@@ -4,6 +4,15 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.76.1 — 01.12.2026 · partner letters: the 6 digits only on the screens; «who sees what» in the description
+
+- **The 6 check digits are no longer written in the «invitation accepted» letter.** They are shown only on the two
+  screens; the two people compare them by phone. Found in a live test between two mailboxes (Proton ↔ Gmail).
+- **docs/PARTNER_MAIL.md:** a table «Who sees what on the way» (the two mail services, the servers in between, each
+  company's computer, FLOKTRON the project) and what a company can do itself (data outside a cloud drive, disk
+  encryption, revoke an app password, per-partner kinds / pause / off).
+- Tests: the hello letter must not contain the digits (12 tests for partner letters).
+
 ## 0.75.0 — 01.12.2026 · three levels of change, the core guard and the daily check
 - **Why** — a company, or its own AI assistant, is asked to «improve» FLOKTRON, changes a file of the program, and a
   chain of the morning run stops working days later with nobody knowing why. The licence allows changes; what was
