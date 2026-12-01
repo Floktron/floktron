@@ -4,6 +4,25 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.81.0 — 01.12.2026 · «📍 Confirm place» on the page: no Telegram needed, an urgent request, the desk
+- **Why** — in the company where FLOKTRON runs, the first live check of «Confirm place» (0.79.0) worked in Telegram,
+  and the next question came at once: a worker on the road who has only the FLOKTRON page on the phone, and a manager
+  who sits at the desk, not in the bot.
+- **The page /m** (`scripts/place_page.py`) — the manager's page shows «📍 Confirm place»: a button for everyone on
+  shift, the last requests with the result and a map link. The worker's page shows the request with «📍 Send place» /
+  «✖ Not now»; the browser gives one point with its accuracy at that moment. The same log and the same rules as in
+  the bot: only on shift, `answer_min` to answer, once per `repeat_min`, kept `keep_days`, «not confirmed» has no
+  consequence. A worker with Telegram gets the request in both places.
+- **🔴 Urgent** — a box next to the buttons. The signal to the phone is one fixed line without a name or a place; in
+  the person's quiet hours an ordinary request waits on the page, an urgent one signals anyway.
+- **The desk** — under «Work time»: the last requests (name, time, result — never coordinates) and a link that
+  opens the manager's page at the buttons (`/m/local?p=place`, this computer only).
+- **The bot** — an answer to a request made from the page by a person without Telegram is not sent to a chat that
+  does not exist; `worktime.place_check.requesters` may list `channels.people` ids for the page.
+- Tests: ask from the page, answer without Telegram, urgent and quiet hours, «Not now», a foreign id, a «zero» point,
+  the repeat limit, off by default, the desk summary without coordinates, the page server with the script nonce
+  ([WORKTIME](docs/WORKTIME.md)).
+
 ## 0.80.0 — 01.12.2026 · subscriptions: a quiet note before a renewal
 - **Why** — in the company where FLOKTRON runs, a service on automatic renewal charged the card; the manager had
   wanted to cancel it and the next month was already paid. The letter «payment received» was in the mailbox and in

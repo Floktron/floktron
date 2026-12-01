@@ -2175,7 +2175,7 @@ def push_count(cfg, pid):
             con.close()
 
 
-def _wpush(cfg, pid, kind, wait=False):
+def _wpush(cfg, pid, kind, wait=False, body=None, to=None):
     """A signal to the person's devices: the kind (m — a message, v — a question, u — urgent, t — a test), the number for the
     app icon and one fixed line. Never a name, never message text. Ordinary ones — at most one a minute per person. → how many devices."""
     if kind in ("m", "v", "u"):
@@ -2199,8 +2199,8 @@ def _wpush(cfg, pid, kind, wait=False):
         n = counts(cfg, pid)["n"]
     except (sqlite3.Error, OSError):
         n = 0
-    body = {"m": t["wp_m"], "v": t["q_push"], "u": t["urg_push"], "t": t["wp_t"], "s": t["wp_s"], "d": t["wp_d"], "p": t["wp_p"]}.get(kind, t["wp_m"])
-    to = "/m" if kind in BOX_KINDS else "/m/chat"             # 0.77.1: an invoice or a task opens the page of tasks
+    body = body or {"m": t["wp_m"], "v": t["q_push"], "u": t["urg_push"], "t": t["wp_t"], "s": t["wp_s"], "d": t["wp_d"], "p": t["wp_p"]}.get(kind, t["wp_m"])
+    to = to or ("/m" if kind in BOX_KINDS else "/m/chat")     # 0.81: a place request brings its own line and opens the page of tasks             # 0.77.1: an invoice or a task opens the page of tasks
     pl = {"k": kind, "n": n, "b": body, "to": to}
     urg = "high"   # 0.68.1: Android holds «normal» back for minutes while the phone sleeps; the signal is rare (ordinary — once a minute) and always shown
     pub = (C.ccfg(cfg)["web"].get("public_url") or "").rstrip("/")

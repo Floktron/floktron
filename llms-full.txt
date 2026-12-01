@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.80.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.81.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -179,7 +179,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.80.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.81.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -2855,6 +2855,17 @@ worktime:
     repeat_min: 30        # one request per person per 30 min
     keep_days: 60         # the log is cleaned after this
 ```
+
+**On the page /m (0.81).** With the page on (`channels`, [CHANNELS](CHANNELS.md)) the same request works without
+Telegram. The manager's page shows «📍 Confirm place»: a button for everyone on shift and a box «🔴 Urgent». The
+worker's page shows the request with **📍 Send place** / **✖ Not now**; the browser gives one point at that moment
+(the phone asks for permission the first time). A worker who has Telegram also gets the message in the bot and may
+answer in either place. The signal to the phone is one fixed line without a name or a place; in the person's quiet
+hours an ordinary request waits on the page without a signal, an urgent one signals anyway. A requester with
+Telegram gets the answer there as well; a person listed in `requesters` by their `channels.people` id may ask from
+the page. The desk shows the last requests — names, time, result, never coordinates — under «Work time»
+(`scripts/place_page.py`). If the phone gives only an approximate place (Android: «Approximate» instead of
+«Precise» for the site), the answer says ±N m and «approximate».
 
 Precision is what the phone gives (often a few metres outdoors, worse indoors). We did not find a public EU rule that
 sets a number of metres for this; the guidance we read (Article 29 Working Party Opinion 2/2017, the Irish DPC note

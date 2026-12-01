@@ -987,8 +987,10 @@ class Bot:
         return self.send(chat_id, L["asked"].format(n=name, m=c["answer_min"]))
 
     def pc_tell(self, chat, text):
+        if not str(chat).lstrip("-").isdigit():      # 0.81: asked from the page by a person without Telegram — the page shows the answer
+            return
         try:
-            self.send(int(chat) if str(chat).lstrip("-").isdigit() else chat, text)
+            self.send(int(chat), text)
         except BotError as e:
             print(f"{now_str()} place result {chat}: {e}")
 
