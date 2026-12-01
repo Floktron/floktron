@@ -105,7 +105,7 @@ def main():
     msg.set_content(plain)
     msg.add_alternative(body, subtype="html")
     try:
-        with Sender(mail) as s:
+        with Sender(mail, cfg) as s:
             s.send(msg)
         if rows:
             for r in rows:

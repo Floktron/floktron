@@ -23,6 +23,10 @@ mail:
   manager_address: ""
   support_address: ""     # who sets FLOKTRON up and fixes it — gets the gaps report (empty = manager)
   retry_minutes: [10, 20] # mail server not answering → try again after 10, then 20 minutes
+  recipients_check: strict # one gate for every letter (docs/MAIL_GATE.md): strict = a letter to an address that is not
+                          # in this file or in the Rays sheet is not sent | warn = sent, written down, manager told | off
+  max_recipients: 20      # recipients in one letter
+  max_per_hour: 300       # letters in 60 minutes — a loop that went wrong stops here
   marker: "FLOKTRON#"
   allow_any_sender: false # true = accept button replies from any address (not recommended)        # subject tag of FLOKTRON messages; change it to run a second FLOKTRON in the same mailbox
 

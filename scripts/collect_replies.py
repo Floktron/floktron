@@ -325,7 +325,7 @@ def main():
                 print(f"{rid}: no reply by deadline")
 
     if events and not a.no_escalation:
-        escalate(events, rays, manager, mail, company, now)
+        escalate(events, rays, manager, mail, company, now, cfg, a.base)
 
     created = []
     if not a.no_route:
@@ -340,10 +340,10 @@ def main():
     print(f"new replies: {new} · escalations: {len(events)} · new tasks: {len(created)}")
 
 
-def escalate(events, rays, manager, mail, company, now):
+def escalate(events, rays, manager, mail, company, now, cfg=None, base=None):
     from mail.send import MailError, Sender
     try:
-        with Sender(mail) as s:
+        with Sender(mail, cfg, base) as s:
             for ray, what, body, lid in events:
                 info = rays.get(ray) or [ray, ray, "", "", "", "", "", "", ""]
                 lead = info[8] if len(info) > 8 and info[8] else manager
