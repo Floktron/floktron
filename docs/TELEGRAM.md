@@ -48,7 +48,9 @@ waiting 6 d.
   `data/task_actions.jsonl`; the script of that task moves it into its sheet on its next run.
 - **Reply** to a task message with text (swipe → Reply) → ✅ with your comment.
 - No text about sheets or columns; summaries with nothing to do come without buttons.
-- Your own words: `telegram.team_texts` (help, closed_y, closed_n, toast, reply_closed, already).
+- Every task message works on its own, in any order: the press is answered at once, only that message is edited;
+  a second press on a closed task says «already closed» and writes nothing.
+- Your own words: `telegram.team_texts` (help, closed_y, closed_n, toast, toast_n, toast_already, reply_closed, already).
 - Another channel for some people: with [channels](CHANNELS.md) each person chooses Telegram, their own page (an app on
   the phone) or e-mail (+ push), and the same buttons work there; if Telegram is silent, the task goes to the backup channel.
 
