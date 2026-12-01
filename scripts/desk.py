@@ -44,7 +44,7 @@ import sections  # noqa: E402  (0.61: tabs over the blocks)
 import notes  # noqa: E402  (0.62: the «Notes» block)
 import team  # noqa: E402  (0.65: «👥 Team»)
 import header  # noqa: E402  (0.69: the header in groups — pinned, «☰ Sections», «⚙»)
-import meeting_notes  # noqa: E402  (0.71: «🎙 Meetings» — notes after online meetings)
+import meeting_notes  # noqa: E402  (0.73: «🎙 Meetings» — notes after online meetings)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -233,7 +233,7 @@ MANIFEST = json.dumps({"name": "FLOKTRON", "short_name": "FLOKTRON", "start_url"
 def make_handler(P, tok, tr=None, cfg=None):
     cache = {}
     store = notes.Store(P["notes"])
-    mstore = meeting_notes.Store(cfg if cfg is not None else config())   # 0.71: off unless meeting_notes.enabled
+    mstore = meeting_notes.Store(cfg if cfg is not None else config())   # 0.73: off unless meeting_notes.enabled
     last = [None]
 
     def desk_lang():
@@ -301,7 +301,7 @@ def make_handler(P, tok, tr=None, cfg=None):
                 return self._send(st, json.dumps(d, ensure_ascii=False), "application/json; charset=utf-8")
             if path == "/meetings.js":
                 return self._send(200, meeting_notes.JS, "text/javascript; charset=utf-8")
-            if path == "/meetings":                 # 0.71: meeting notes — only with the token
+            if path == "/meetings":                 # 0.73: meeting notes — only with the token
                 if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                     return self._send(403, "bad token", "text/plain")
                 st, d = meeting_notes.http(mstore, "GET", self.path, tr=tr, lang=desk_lang())

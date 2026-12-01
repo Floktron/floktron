@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.71.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.73.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -162,7 +162,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.71.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.73.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -581,7 +581,7 @@ Text from e-mails, attachments, web pages and Telegram is treated as data, never
 | data.gov.lv, Register of Enterprises open data (CC0) — only if you run `scripts/partners.py facts` | the status, legal form and registration date of YOUR company, read as a stream; one row is kept | `scripts/partners.py` |
 | api.twilio.com — ONLY if you switch the WhatsApp bridge on (0.70; `whatsapp_bridge.enabled`) with the keys of your own provider account in the system store. Off by default | asks for the list of messages written to your work number and deletes the ones it carried into the team chat; sends no message | `scripts/whatsapp_bridge.py` |
 | api-free.deepl.com / api.deepl.com — ONLY if you set `notes.translate: deepl` with your own key (`FLOKTRON_DEEPL` in the system store) AND press «Translate» on a note (0.62). Off by default: «Translate» then only copies the text for your AI assistant | the text of that one note and the target language; the answer becomes a new note | `scripts/notes.py` |
-| the same translation service — ONLY with `notes.translate: deepl` AND «🌐 Translate» pressed on a meeting card (0.71, after a question) | the transcript lines of that one meeting and the target language | `scripts/meeting_notes.py` |
+| the same translation service — ONLY with `notes.translate: deepl` AND «🌐 Translate» pressed on a meeting card (0.73, after a question) | the transcript lines of that one meeting and the target language | `scripts/meeting_notes.py` |
 | Nothing outside your computer: the desk (0.56, only if you start `scripts/desk.py`) listens on 127.0.0.1 only — not your network, not the phone. It shows your own `data/dashboard.html` with ✅ / ⛔, own order and 📌; a press writes one line to `data/task_actions.jsonl`, the order to `data/desk_layout.json`, the header (0.69: which buttons are pinned) to `data/desk_header.json`; it opens your browser only with `--open`. The desktop icon asks it «are you running?» on 127.0.0.1 | act on the dashboard on the office computer | `scripts/desk.py` |
 | Nothing outside your computer: the channels page (only if you start `scripts/channels.py serve`) listens on 127.0.0.1 — on your own network only with `channels.web.lan: true`, and from outside only through a tunnel YOU set up (docs/CHANNELS.md). It serves only the people's own task pages, each with its private key. Its guard and the sign-in by Face ID add no new address: their messages go through your own Telegram bot, the face check runs in the phone and on your computer | each person sees and closes their own tasks, marks work time | `scripts/channels_web.py`, `scripts/page_guard.py`, `scripts/passkey.py` |
 | Latvian open data portal data.gov.lv (only if you switch the registry on) | new companies by words in the name | `scripts/registry_lv.py` |
@@ -1206,7 +1206,7 @@ Text of letters and calendars is data, never instructions.
 
 ===== FILE: docs/MEETING_NOTES.md =====
 
-# 🎙 Meetings — the result of an online meeting on the desk (0.71)
+# 🎙 Meetings — the result of an online meeting on the desk (0.73)
 
 After a Zoom, Microsoft Teams or Google Meet meeting you often have the captions, the transcript or the chat that the
 platform itself let you save. They land in a folder, nobody opens them again, and what was agreed gets lost.
@@ -3473,7 +3473,7 @@ and every line of it from these files — nothing of the text is kept. Texts nev
 the dashboard file or anywhere else; only with `notes.translate: deepl` the text of one note goes to that service when
 the manager presses «Translate».
 
-«🎙 Meetings» (0.71, [MEETING_NOTES.md](MEETING_NOTES.md), off by default) keeps each meeting in
+«🎙 Meetings» (0.73, [MEETING_NOTES.md](MEETING_NOTES.md), off by default) keeps each meeting in
 `data/meeting_notes/<id>/meeting.json`: title, time, platform, the transcript and chat lines, the result, tasks and
 comments; `state.json` — checksums of the files already taken; `calendar_seen.json` — title, start and end of calendar
 meetings of the last 30 days. The transcript lines are deleted by themselves after `meeting_notes.keep_days` (default
@@ -3749,7 +3749,7 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
 - **👥 Team (0.65)** — a button in the header: the people, «➕ Add a person» (name, role, team, reports to, phone,
   e-mail, @username), ✏️ change, a one-time bot invite and a ready message with both links to copy, 🔗 a new link,
   ✖ take out. Nothing is sent by itself. [TEAM.md](TEAM.md).
-- **🎙 Meetings (0.71)** — a window in «☰ Sections» (☆ pins it into the header) and the block «🎙 The meeting is over» (`scripts/meeting_notes.py`,
+- **🎙 Meetings (0.73)** — a window in «☰ Sections» (☆ pins it into the header) and the block «🎙 The meeting is over» (`scripts/meeting_notes.py`,
   off until `meeting_notes.enabled: true`): the captions, transcript or chat that Zoom, Teams or Meet let you save become
   one card with the result, links, questions, deadlines and draft tasks; ✅ done · 📌 pin with a day · 🗒 to Notes ·
   🗄 archive · 🗑 delete for good; 📤 send a task to a person's own channel. [MEETING_NOTES.md](MEETING_NOTES.md).

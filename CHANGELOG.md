@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.71.0 — 01.12.2026 · 🎙 Meetings: the result of an online meeting on the desk
+## 0.73.0 — 01.12.2026 · 🎙 Meetings: the result of an online meeting on the desk
 - **After a call, what was agreed gets lost in a folder** — a manager asked for the captions and chat that Zoom,
   Teams or Meet let you save to become a result on the desk, with tasks for the team. New `scripts/meeting_notes.py`:
   each meeting is one card «the meeting is over — this is the result» in the block **🎙 The meeting is over** and the

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""TEST · FICTIONAL — «🎙 Meetings» (scripts/meeting_notes.py, 0.71): formats, calendar, cards, tasks, desk."""
+"""TEST · FICTIONAL — «🎙 Meetings» (scripts/meeting_notes.py, 0.73): formats, calendar, cards, tasks, desk."""
 import datetime
 import json
 import os

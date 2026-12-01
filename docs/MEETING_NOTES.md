@@ -1,4 +1,4 @@
-# 🎙 Meetings — the result of an online meeting on the desk (0.71)
+# 🎙 Meetings — the result of an online meeting on the desk (0.73)
 
 After a Zoom, Microsoft Teams or Google Meet meeting you often have the captions, the transcript or the chat that the
 platform itself let you save. They land in a folder, nobody opens them again, and what was agreed gets lost.

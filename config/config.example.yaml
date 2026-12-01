@@ -261,7 +261,7 @@ meetings:                  # online meetings on the dashboard with their officia
   mail_days: 30
   days_ahead: 14
 
-meeting_notes:             # 0.71 «🎙 Meetings»: notes after an online meeting from the files the meeting service lets you save
+meeting_notes:             # 0.73 «🎙 Meetings»: notes after an online meeting from the files the meeting service lets you save
   enabled: false                # (captions .vtt/.srt, chat .txt, transcript .docx) — docs/MEETING_NOTES.md; only on this computer
   folders: []                   # e.g. - "~/Documents/Zoom"  (one sub-folder = one meeting); read only, never changed
   inbox: data/meeting_notes/inbox   # drop a file or a folder here by hand — Teams / Meet / anything else

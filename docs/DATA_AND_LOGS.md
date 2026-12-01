@@ -106,7 +106,7 @@ and every line of it from these files — nothing of the text is kept. Texts nev
 the dashboard file or anywhere else; only with `notes.translate: deepl` the text of one note goes to that service when
 the manager presses «Translate».
 
-«🎙 Meetings» (0.71, [MEETING_NOTES.md](MEETING_NOTES.md), off by default) keeps each meeting in
+«🎙 Meetings» (0.73, [MEETING_NOTES.md](MEETING_NOTES.md), off by default) keeps each meeting in
 `data/meeting_notes/<id>/meeting.json`: title, time, platform, the transcript and chat lines, the result, tasks and
 comments; `state.json` — checksums of the files already taken; `calendar_seen.json` — title, start and end of calendar
 meetings of the last 30 days. The transcript lines are deleted by themselves after `meeting_notes.keep_days` (default
