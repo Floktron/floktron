@@ -10,7 +10,7 @@ Each script then applies its own kind of presses to its own sheet on its next ru
     info(cfg, text, outbox=None)                   → a summary without buttons (nothing to do)
     read_actions(path, offset, kind)               → (presses of that kind, new offset)
 
-callback_data: fk:<kind>:<key>:<y|n> (Telegram allows 64 bytes). Kinds: mail · prospect · gw · sub (0.79, scripts/subscriptions.py).
+callback_data: fk:<kind>:<key>:<y|n> (Telegram allows 64 bytes). Kinds: mail · prospect · gw · sub (0.80, scripts/subscriptions.py).
 No text about sheets or columns goes to Telegram: only the fact and the two buttons.
 Network: none here — the message goes through the bot's Api (scripts/bot/telegram_bot.py).
 Channels (0.40, docs/CHANNELS.md): with channels.enabled each person gets the task in the channel they chose —

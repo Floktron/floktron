@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.79.0 — 01.12.2026 · subscriptions: a quiet note before a renewal
+## 0.80.0 — 01.12.2026 · subscriptions: a quiet note before a renewal
 - **Why** — in the company where FLOKTRON runs, a service on automatic renewal charged the card; the manager had
   wanted to cancel it and the next month was already paid. The letter «payment received» was in the mailbox and in
   the sheet Mail, but it asked for nothing, so nobody saw it. The gateway check missed it too: it knew «payment

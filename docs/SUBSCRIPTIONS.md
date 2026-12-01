@@ -1,6 +1,6 @@
 # Subscriptions — a quiet note before a renewal
 
-*Since 0.79. Optional: `subscriptions.enabled: false` until you switch it on. No AI.*
+*Since 0.80. Optional: `subscriptions.enabled: false` until you switch it on. No AI.*
 
 A service on automatic renewal charges the card, and nobody notices. The person wanted to cancel it, and the next
 period is already paid. The letter «payment received» was in the mailbox, but it asks for nothing, so it stayed one

@@ -53,7 +53,7 @@ ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 sys.path.insert(0, HERE)
 
-VERSION = "0.79.0"
+VERSION = "0.80.0"
 SHEET = "Subscriptions"
 HEAD = ["ID", "Service", "Sender / seller", "Amount", "Currency", "Period", "Last charge", "Next charge",
         "How the date is known", "Cancel page", "Status", "Kept until", "Source", "Key", "Comment"]

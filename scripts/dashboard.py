@@ -476,7 +476,7 @@ def collect(cfg, data=DATA, now=None):
     D["posts"] = [dict(plat=str(g(p, "Platform")), text=f"{g(p, 'Time')} · {str(g(p, 'Hook'))[:90]}")
                   for p in sheet(content, "Plan") if d_of(g(p, "Date")) == today]
 
-    try:   # 0.79: subscriptions — a renewal soon, a failed automatic payment, a charge after «already cancelled» (scripts/subscriptions.py)
+    try:   # 0.80: subscriptions — a renewal soon, a failed automatic payment, a charge after «already cancelled» (scripts/subscriptions.py)
         import subscriptions as SUBS
         for x in SUBS.attention(cfg, base, today):
             D["attention"].append(dict(cat="bills", lvl=x["lvl"], text=x["text"], act=""))

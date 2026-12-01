@@ -1,4 +1,4 @@
-"""0.79: subscriptions — a quiet note before a renewal (scripts/subscriptions.py, docs/SUBSCRIPTIONS.md).
+"""0.80: subscriptions — a quiet note before a renewal (scripts/subscriptions.py, docs/SUBSCRIPTIONS.md).
 TEST · FICTIONAL: every company, service, address and amount here is invented."""
 import datetime
 import json

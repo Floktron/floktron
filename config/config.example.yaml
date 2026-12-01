@@ -187,7 +187,7 @@ gateways:                  # optional: every card payment finds its document —
   first_days: 30
   days: 4
 
-subscriptions:             # optional (0.79): a quiet note before a subscription renews (docs/SUBSCRIPTIONS.md)
+subscriptions:             # optional (0.80): a quiet note before a subscription renews (docs/SUBSCRIPTIONS.md)
   enabled: false
   notify: telegram         # telegram | mail | none — each note with ✅ Keep / ⛔ Already cancelled
   quiet_hours: "22-07"
