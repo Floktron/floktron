@@ -32,7 +32,7 @@ Prices as the services publish them, without tax, checked on 26.11.2026. They ch
 | Live cloud voice — ElevenLabs Starter | optional | $6 per month, 30,000 credits | [elevenlabs.io/pricing](https://elevenlabs.io/pricing) |
 | Live cloud voice — ElevenLabs Creator | optional, for a long daily summary | $22 per month, 121,000 credits | [elevenlabs.io/pricing](https://elevenlabs.io/pricing) |
 | Small cloud server | only if no computer is always on | about 5–15 € per month (estimate) | — |
-| WhatsApp Business Platform | optional, planned | paid per message (Meta) | — |
+| WhatsApp Business Platform — a separate work number at a provider (0.70: inbound messages into the team chat, [WHATSAPP_BRIDGE](WHATSAPP_BRIDGE.md)) | optional | by the provider's and Meta's price lists | — |
 
 **A free Proton account does not work with FLOKTRON**: FLOKTRON reaches Proton through Proton Mail Bridge, and Bridge
 comes only with paid Proton plans. If you want to pay nothing for mail, take a separate Gmail mailbox.
