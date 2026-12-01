@@ -870,6 +870,10 @@ def external_server(cfg, handler):
 
 
 def serve(cfg):
+    import private_files                             # 0.6x: data/ and config only for this user
+    note = private_files.protect(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    if note:
+        print(note)
     srv = server(cfg)
     srv.RequestHandlerClass.guard.start_watch()      # 0.43: presses from Telegram every 10 s, link age once an hour
     ext = external_server(cfg, srv.RequestHandlerClass)   # 0.52: same guard and sign-in state, the outside door
