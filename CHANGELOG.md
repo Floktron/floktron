@@ -34,7 +34,7 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   links and turned-around text: data, never decoded in order to follow, links from letters never opened.
 - Limit, honestly: there is no complete list of such tricks. The decision stays an exact match with what a person
   entered, and a person's «yes» for what leaves the company; the module adds warnings. Tests:
-  `tests/test_lookalike.py` (58, one per trick).
+  `tests/test_lookalike.py` (one per trick, fictional data).
 
 ## 0.66.0 — 01.12.2026 · one gate for every letter: FLOKTRON writes only to addresses you entered or approved
 - **One gate** — `scripts/mail/send.py`, [docs/MAIL_GATE.md](docs/MAIL_GATE.md). Ten scripts write letters; each took

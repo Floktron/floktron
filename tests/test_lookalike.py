@@ -27,6 +27,8 @@ def test_invisible_characters_are_removed_and_emoji_stay():
     assert LK.hidden_chars(f"a{ZW}b") and not LK.hidden_chars("plain text\nsecond line ❤️")
     assert LK.clean("👨‍👩 ❤️") == "👨‍👩 ❤️"            # a family and a red heart are not a trick
     assert LK.clean("x‍y") == "xy"
+    assert LK.trick_chars(f"in{ZW}voice") and LK.trick_chars(f"file {RLO}fdp.exe")
+    assert not LK.trick_chars(f"TEST news {ZW}{ZW} ͏ {ZW} padding of a newsletter, soft­hyphen")
 
 
 def test_a_word_in_two_alphabets_is_seen_and_two_words_are_not():

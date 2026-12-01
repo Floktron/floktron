@@ -45,6 +45,8 @@ without accounts** — confirm the supplier again (`--trust`, `--iban-ok`). Name
   short list of the letters met in practice (Latin, Cyrillic, Greek, a few others), not a full standard.
 - A hidden link is recognised by common patterns. An unusual way of writing one will pass without a mark — and an
   ordinary sentence may now and then get a mark it did not deserve. The mark is a reason to look, not a verdict.
+- Invisible characters are removed from what FLOKTRON shows. A few languages written right-to-left use some of them
+  on purpose; their text stays readable, but the fine points of its layout may be lost.
 - The mail server's check of a sender is read as the server wrote it. FLOKTRON does not verify signatures itself;
   a letter without that header is judged by the address alone, as before.
 - An AI assistant can decode what the scripts never decode. For it there is rule 1 in `AGENTS.md`: encoded, broken
