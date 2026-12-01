@@ -187,6 +187,16 @@ gateways:                  # optional: every card payment finds its document —
   first_days: 30
   days: 4
 
+subscriptions:             # optional (0.79): a quiet note before a subscription renews (docs/SUBSCRIPTIONS.md)
+  enabled: false
+  notify: telegram         # telegram | mail | none — each note with ✅ Keep / ⛔ Already cancelled
+  quiet_hours: "22-07"
+  days_before: 3           # a note this many days before the renewal
+  trial_days_before: 1     # a free trial — this many days before it ends
+  after_charge: true       # a note on the day of a charge
+  services: {}             # your services: the page where each is cancelled (FLOKTRON ships no list of providers), e.g.
+    # "Example Cloud": {match: "example\\s*cloud", period: month, cancel: "https://example.com/account/billing"}
+
 prospects:                 # optional: new customers like your best ones, with a reason to write now (docs/PROSPECTS.md)
   enabled: false
   notify: telegram         # telegram | mail | none — a short message when there are new prospects
