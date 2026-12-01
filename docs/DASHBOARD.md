@@ -49,7 +49,7 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   with `python3 scripts/secret_store.py set FLOKTRON_DEEPL`; then only the text of that note goes to that service and the
   answer becomes a new note next to it. Read the service's own terms first: some free plans may keep the texts;
   for business letters choose a plan that does not. A move archive for a new owner (`--handover`) leaves the notes out.
-- **🔄 Restart the bot** (0.65.1) — a white button in the header next to «updated», shown only when the Telegram bot runs on this computer
+- **🔄 Restart the bot** (0.66.1) — a white button in the header next to «updated», shown only when the Telegram bot runs on this computer
   (`data/bot.pid`). One confirmation, then the desk leaves one request file `data/bot_restart.request`; the bot takes it
   between two batches (within about a minute), finishes the voice notes in the queue and leaves, the service starts it
   again and it reads config.yaml anew — the same as `/restart` in Telegram, and also only with `telegram.restart_ok: true`

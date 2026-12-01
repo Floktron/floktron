@@ -187,7 +187,7 @@ def test_autostart_files(tmp_path):
 
 
 def test_restart_bot_button_leaves_one_request_the_bot_takes(tmp_path):
-    """0.65.1: «🔄 Restart the bot» on the desk — shown only when the bot runs here (data/bot.pid), needs the token,
+    """0.66.1: «🔄 Restart the bot» on the desk — shown only when the bot runs here (data/bot.pid), needs the token,
     writes data/bot_restart.request; the bot takes it once, and restarts only with telegram.restart_ok."""
     built(tmp_path)
     srv, port = start(tmp_path)
