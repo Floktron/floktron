@@ -107,6 +107,15 @@ def tunnel(h):
     return any(h.headers.get(x) for x in PROXY_HEADERS)
 
 
+def from_network(h):
+    """0.6x: a request that is not from this very computer — through a tunnel, or from the office Wi-Fi
+    (channels.web.lan: true). The office network gets the same limits and the same «10 wrong keys → wait»; before, only
+    the tunnel had them, and a phone in the same Wi-Fi could try keys without end."""
+    if tunnel(h):
+        return True
+    return (getattr(h, "client_address", None) or ("127.0.0.1",))[0] not in ("127.0.0.1", "::1")
+
+
 def ip_of(h):
     return (h.headers.get("Cf-Connecting-Ip") or (h.client_address or ("?",))[0] or "?").strip()[:64]
 
@@ -390,7 +399,7 @@ class Guard:
 
     def enter(self, h):
         """Before a request. → None (go on) or (code, text). A request from outside holds a slot — then leave(h)."""
-        if not self.on or not tunnel(h):
+        if not self.on or not from_network(h):
             return None
         try:
             self.process()
@@ -467,8 +476,8 @@ class Guard:
                 pass
 
     def bad_key(self, h):
-        """A wrong or empty key (or a failed Face ID) from outside. bad_key_max times in 10 min → that address waits."""
-        if not self.on or not tunnel(h):
+        """A wrong or empty key (or a failed Face ID) from outside or from the office network (0.6x). bad_key_max times in 10 min → that address waits."""
+        if not self.on or not from_network(h):
             return
         now, ip = time.time(), ip_of(h)
         with self.lock:

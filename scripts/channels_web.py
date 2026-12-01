@@ -876,6 +876,9 @@ def serve(cfg):
     if ext:
         threading.Thread(target=ext.serve_forever, daemon=True).start()
         print(f"FLOKTRON outside door (TLS ends on this computer): 127.0.0.1:{ext.server_address[1]} — everything here counts as from outside")
+    if C.ccfg(cfg)["web"].get("lan"):
+        print("FLOKTRON: office network mode (channels.web.lan: true) — plain HTTP inside your own Wi-Fi: use it only in a "
+              "closed network you trust (not a guest or public Wi-Fi). Wrong keys and floods are limited here too.")
     TC.start_ticker(cfg)                             # 0.46: urgent messages in the team chat — a reminder and the way up
     print(f"FLOKTRON channels page: http://127.0.0.1:{srv.server_address[1]}/m  (each person — their own link: python3 scripts/channels.py)")
     try:
