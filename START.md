@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.76.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.76.1. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -186,9 +186,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.76.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
-
-**Restore points — «as it was» for your settings**: a point is a copy of `config/`, your own scripts in `my_addons/` and the header and layout of the desk at one moment. It is made once a day, before a change on the desk, by hand and before an update. «⚙ → ↩ As it was» on the desk lists the points, shows what differs from now and writes a point back — after saving the settings of now, and without deleting anything. The base, letters and documents are not part of a point — [docs/RESTORE_POINTS.md](docs/RESTORE_POINTS.md).
+> Version 0.76.1 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Three levels of change, the core guard and the daily check**: settings are yours to change, your own scripts live in the folder `my_addons/`, the core changes with an update. Once a day the program compares its own files with the list of the release (`core.sha256`) and shows on the dashboard which are changed, missing or not from the release; «keep these changes» and «switch the guard off» wait for the manager's «yes» on the phone. A daily check (core, runs, journal, disk, backup) goes to the dashboard and, as one short line, to the manager's Telegram. It reads only and does not lock files — [docs/CORE_GUARD.md](docs/CORE_GUARD.md).
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
@@ -3806,6 +3804,22 @@ data/partner_mail/ (copy + journal)                                         data
   signature — exactly as a letter written by hand. FLOKTRON delivers nothing itself and has no catalogue of companies.
 - Neither FLOKTRON (the project) nor SIA KOAGU ELEMENT sees, receives or stores any of these letters.
 
+## Who sees what on the way
+
+| Who | What they see |
+|---|---|
+| The mail service of the sender and of the receiver | Addresses, time, subject. The content as each service keeps mail: Gmail keeps letters readable; Proton keeps them encrypted, but a letter that arrives from another service is readable to Proton when it arrives. |
+| Mail servers in between | They pass the letter over TLS; they do not keep it. |
+| Each company's computer | Its own copies and journal in `data/partner_mail/`; the pair secret in the system key store. |
+| FLOKTRON (the project), SIA KOAGU ELEMENT | Nothing. |
+
+The signature shows a change, a wrong sender or a replay. It does not encrypt: the mail services read the letter as
+any other.
+
+**What a company can do itself:** keep `data/` outside a cloud drive, or turn on the cloud's own end-to-end
+encryption; turn on disk encryption; for Gmail use an app password and revoke it when it is no longer needed; for each
+partner keep only the kinds of letters needed, or pause / turn off.
+
 ## How two companies find each other — by invitation only
 
 1. A makes a code: `python3 scripts/partner_mail.py invite --email info@partner.lv` → a code `FLK1-…`, **valid 7
@@ -3815,7 +3829,7 @@ data/partner_mail/ (copy + journal)                                         data
 2. A gives the code to B any way: e-mail, Telegram, paper.
 3. B accepts: `python3 scripts/partner_mail.py accept FLK1-… --name "Partner SIA" --apply` — one signed «hello» letter
    goes to A. Or B simply ignores the code: after 7 days it is dead, nothing remains anywhere.
-4. A reads its mail (`read --apply`). **Both screens now show the same 6 digits.** The two people call each other and
+4. A reads its mail (`read --apply`). **Both screens now show the same 6 digits** (never written in a letter). The two people call each other and
    compare them, then both `confirm PM-… 123456`. If someone copied the code on the way, the digits would differ —
    then do not confirm; make a new invitation.
 
