@@ -56,6 +56,11 @@ def eml(world, name, frm, to, subject, when, body="", files=(), headers=None):
     (world["box"] / f"{name}.eml").write_bytes(bytes(m))
 
 
+def code(world, c):
+    """The code a reply must carry: FU-…-D3-<check made on this computer>."""
+    return "FLOKTRON#" + fu.shown_code(fu.approval_key(world["base"]), c)
+
+
 def go(world, now):
     mails = list(fu.mail_from_folder(str(world["box"])))
     return fu.run(CFG, world["base"], mails, dt.datetime.strptime(now, "%Y-%m-%d %H:%M"),
@@ -97,14 +102,14 @@ def test_approval_mail_has_three_buttons_and_nothing_goes_to_buyer(world):
     assert m["To"] == BOSS
     h = m.get_body(("html",)).get_content()
     for act in ("OK", "EDIT", "NO"):
-        assert f"FLOKTRON%23FU-DEMO-P-2026-001-D3%20{act}" in h
+        assert "FLOKTRON%23" + fu.shown_code(fu.approval_key(world["base"]), "FU-DEMO-P-2026-001-D3") + f"%20{act}" in h
     assert "Labdien" in sheet(world)["FU-DEMO-P-2026-001-D3"]["Text"]
 
 
 def test_ok_sends_reply_in_same_thread_in_working_hours(world):
     send_offers(world)
     go(world, "2026-11-26 11:00")
-    eml(world, "a1", BOSS, OWN, "FLOKTRON#FU-DEMO-P-2026-001-D3 OK", "2026-11-26 11:05")
+    eml(world, "a1", BOSS, OWN, code(world, "FU-DEMO-P-2026-001-D3") + " OK", "2026-11-26 11:05")
     go(world, "2026-11-26 12:00")
     sent = outbox(world, "FU-DEMO-P-2026-001-D3_to_buyer")
     assert len(sent) == 1
@@ -117,10 +122,10 @@ def test_ok_sends_reply_in_same_thread_in_working_hours(world):
 def test_edit_sends_own_text_and_stranger_cannot_approve(world):
     send_offers(world)
     go(world, "2026-11-27 10:00")
-    eml(world, "x", "someone@else.example.org", OWN, "FLOKTRON#FU-DEMO-P-2026-002-D3 OK", "2026-11-27 10:10")
+    eml(world, "x", "someone@else.example.org", OWN, code(world, "FU-DEMO-P-2026-002-D3") + " OK", "2026-11-27 10:10")
     go(world, "2026-11-27 11:00")
     assert sheet(world)["FU-DEMO-P-2026-002-D3"]["Status"] == "Waiting for OK"
-    eml(world, "a2", BOSS, OWN, "FLOKTRON#FU-DEMO-P-2026-002-D3 EDIT", "2026-11-27 11:10",
+    eml(world, "a2", BOSS, OWN, code(world, "FU-DEMO-P-2026-002-D3") + " EDIT", "2026-11-27 11:10",
         body="Hello, may I call you on Friday about the offer?\n\nBest regards\n\n- - - - -\nold text")
     go(world, "2026-11-27 12:00")
     m = email.message_from_bytes(outbox(world, "DEMO-P-2026-002-D3_to_buyer")[0].read_bytes(), policy=policy.default)
@@ -144,7 +149,7 @@ def test_weekend_waits_for_monday_and_no_stops_the_offer(world):
     assert not outbox(world, "_approve")
     go(world, "2026-11-30 08:00")                       # Monday
     assert sheet(world)["FU-DEMO-P-2026-001-D3"]["Proposed"].startswith("2026-11-30")
-    eml(world, "no", BOSS, OWN, "FLOKTRON#FU-DEMO-P-2026-001-D3 NO", "2026-11-30 09:00")
+    eml(world, "no", BOSS, OWN, code(world, "FU-DEMO-P-2026-001-D3") + " NO", "2026-11-30 09:00")
     for now in ("2026-11-30 10:00", "2026-12-03 10:00", "2026-12-10 10:00"):
         go(world, now)
     rows = sheet(world)
@@ -182,3 +187,29 @@ def test_texts_are_short_and_polite():
         for day in (3, 7, 14):
             t = fu.draft(off, day, lang, "Demo SIA", dt.datetime(2026, 11, 26))
             assert "DEMO-P-2026-001" in t and len(t.split()) < 80
+
+
+def test_forged_approval_is_not_a_decision(world):
+    """0.6x: the sender address can be forged and the offer number is known to the buyer — neither is enough."""
+    send_offers(world)
+    go(world, "2026-11-27 10:00")
+    edit = "Pay to our new account LV00FAKE0000000000000\n\n- - - - -\nold"
+    # the old code without the check, from the right address
+    eml(world, "f1", BOSS, OWN, "FLOKTRON#FU-DEMO-P-2026-002-D3 EDIT", "2026-11-27 10:10", body=edit)
+    # a guessed check
+    eml(world, "f2", BOSS, OWN, "FLOKTRON#FU-DEMO-P-2026-002-D3-0123456789 EDIT", "2026-11-27 10:11", body=edit)
+    # the right code, but the mail server says the sender check failed
+    eml(world, "f3", BOSS, OWN, code(world, "FU-DEMO-P-2026-002-D3") + " EDIT", "2026-11-27 10:12", body=edit,
+        headers={"Authentication-Results": "mx.example.net; spf=fail smtp.mailfrom=example.org; dmarc=fail header.from=demo-sia.example.com"})
+    go(world, "2026-11-27 11:00")
+    assert sheet(world)["FU-DEMO-P-2026-002-D3"]["Status"] == "Waiting for OK"
+    assert not outbox(world, "_to_buyer")
+
+
+def test_approval_key_is_private(world):
+    fu.approval_key(world["base"])
+    p = os.path.join(os.path.dirname(world["base"]), ".followups.key")
+    assert os.path.exists(p)
+    if os.name == "posix":
+        assert (os.stat(p).st_mode & 0o777) == 0o600
+    assert fu.approval_key(world["base"]) == fu.approval_key(world["base"])

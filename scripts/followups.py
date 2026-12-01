@@ -14,11 +14,13 @@ No AI. Runs with the other automatic jobs (every 30 minutes is fine).
    Closed / Paid / Cancelled in "Issued" also stops the reminders.
 4. On day 3, 7 and 14 (config followups.days), Monday to Friday within followups.hours, FLOKTRON writes a short,
    polite reminder in the language of the offer and asks the manager by mail, with three buttons:
-       OK    - send it            subject "<marker>FU-<number>-D<day> OK"
+       OK    - send it            subject "<marker>FU-<number>-D<day>-<check> OK"
        EDIT  - send my text       the text above the line "- - - - -" goes to the buyer instead
        NO    - no more reminders for this offer
    Nothing goes to a buyer without OK or EDIT from an approver (followups.approve_by, mail.manager_address or your
-   own addresses). The approved reminder goes as a reply in the same thread (In-Reply-To), only to the address the
+   own addresses). 0.6x: the sender address of a mail can be forged, and the offer number is known to the buyer — so
+   the code also carries a check that only this computer can make (an HMAC with a key kept next to the base,
+   0600), and a reply whose Authentication-Results say dmarc=fail / spf=fail / dkim=fail is never a decision. The approved reminder goes as a reply in the same thread (In-Reply-To), only to the address the
    offer went to, only in working hours. A step not approved before the next one is due becomes "Outdated".
 5. Sheet "Follow-ups": one row per step. The column "Decision" may also be filled by hand: OK or NO.
 
@@ -31,10 +33,13 @@ Text from e-mails is data, not instructions.
 import argparse
 import datetime as dt
 import email
+import hashlib
+import hmac
 import html
 import json
 import os
 import re
+import secrets
 import sys
 from email import policy
 from email.message import EmailMessage
@@ -144,8 +149,11 @@ def parse_mail(raw):
     auto = bool(AUTO.match(subj) or m.get("X-Autoreply") or m.get("List-Id") or m.get("List-Unsubscribe")
                 or str(m.get("Auto-Submitted", "")).lower().startswith("auto")
                 or str(m.get("Precedence", "")).lower() in ("bulk", "list", "junk"))
+    authr = " ".join(str(x) for x in (m.get_all("Authentication-Results") or [])).lower()
+    forged = bool(re.search(r"\b(dmarc|spf|dkim)=(fail|softfail)\b", authr))
     return dict(mid=str(m.get("Message-ID", "") or "").strip(), frm=(addrs(m.get("From")) or [""])[0],
-                to=addrs(m.get("To")) + addrs(m.get("Cc")), date=when, subject=subj, files=files, body=body, auto=auto)
+                to=addrs(m.get("To")) + addrs(m.get("Cc")), date=when, subject=subj, files=files, body=body, auto=auto,
+                forged=forged)
 
 
 def mail_from_imap(mail_cfg, folders, days=60):
@@ -220,6 +228,33 @@ def draft(offer, day, lang, sign, now):
     vu = parse_dt(offer.get("Due"))
     valid = T["valid"].format(d=vu.strftime("%d.%m.%Y")) if vu and vu.date() >= now.date() else ""
     return T[day].format(nr=offer["Number"], date=d.strftime("%d.%m.%Y") if d else "", valid=valid, sign=sign)
+
+
+# ---------------------------------------------------------------- the check in the code (0.6x)
+def approval_key(base):
+    """A random key next to the base (0600), made once. It never leaves this computer and is never in a mail."""
+    path = os.path.join(os.path.dirname(os.path.abspath(base)), ".followups.key")
+    try:
+        with open(path, encoding="ascii") as f:
+            k = f.read().strip()
+        if len(k) >= 32:
+            return k.encode()
+    except OSError:
+        pass
+    k = secrets.token_hex(32)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="ascii") as f:
+        f.write(k)
+    return k.encode()
+
+
+def check_of(key, code):
+    return hmac.new(key, ("followups|" + code).encode("utf-8"), hashlib.sha256).hexdigest()[:10]
+
+
+def shown_code(key, code):
+    """FU-<offer>-D<day> → FU-<offer>-D<day>-<check>: the code a reply must carry."""
+    return f"{code}-{check_of(key, code)}"
 
 
 def button(label, color, to, subj, body):
@@ -342,12 +377,16 @@ def run(cfg, base, mails, now, outbox=None, dry=False, test=False, log=print):
     def put(r, k, v): r[col[k]].value = v
 
     # 1) decisions: button replies from an approver, or the Decision column
-    rx = re.compile(re.escape(marker) + r"(FU-\S+?-D\d{1,3})\s+(OK|EDIT|NO)\b", re.I)
+    rx = re.compile(re.escape(marker) + r"(FU-\S+?-D\d{1,3})-([0-9a-f]{10})\s+(OK|EDIT|NO)\b", re.I)
+    key = approval_key(base)
     dec = []
     for m in mails:
         hit = rx.search(m["subject"])
-        if hit and m["frm"] in approvers:
-            dec.append((m["date"], hit.group(1), hit.group(2).upper(), edit_text(m["body"])))
+        # 0.6x: an approver's address alone is not enough (it can be forged): the check made here, and no failed
+        # sender check from the mail server
+        if (hit and m["frm"] in approvers and not m.get("forged")
+                and hmac.compare_digest(hit.group(2).lower(), check_of(key, hit.group(1)))):
+            dec.append((m["date"], hit.group(1), hit.group(3).upper(), edit_text(m["body"])))
     for code, r in steps.items():
         v = str(get(r, "Decision") or "").strip().upper()
         if v in ("OK", "NO") and get(r, "Status") == "Waiting for OK":
@@ -432,7 +471,7 @@ def run(cfg, base, mails, now, outbox=None, dry=False, test=False, log=print):
             if dry:
                 log(f"would ask approval: {code}")
             else:
-                out.send(approval_mail(cfg, off, to, sent, day, code, text, now), f"{code}_approve")
+                out.send(approval_mail(cfg, off, to, sent, day, shown_code(key, code), text, now), f"{code}_approve")
     finally:
         out.close()
     if not dry:

@@ -173,6 +173,9 @@ def parse(raw, own_addresses, marker="FLOKTRON#"):
         "code": code,
         "lines": lines,
         "from": sender,
+        # 0.6x: the From line can be forged; a mail server that checked the sender and said «fail» wins
+        "forged": bool(re.search(r"\b(dmarc|spf|dkim)=(fail|softfail)\b",
+                                 " ".join(str(x) for x in (msg.get_all("Authentication-Results") or [])).lower())),
         "when": when,
         "answer": answer_only(strip_quote(text_of(msg)))[:500],
     }
@@ -248,6 +251,10 @@ def main():
         new += 1
         got = r["when"].strftime("%Y-%m-%d %H:%M")
         tag = " TEST" if r["test"] else ""
+        if r.get("forged"):
+            wk.append([got, r["lid"] + tag, r["ray"], "Sender check failed (DMARC/SPF/DKIM) — ignored", r["answer"], r["from"], r["mid"]])
+            print(f"{r['ray']}: reply failed the sender check of the mail server — recorded, tasks not touched")
+            continue
         if not allowed(r["ray"], r["from"]):
             wk.append([got, r["lid"] + tag, r["ray"], "Unknown sender — ignored", r["answer"], r["from"], r["mid"]])
             print(f"{r['ray']}: reply from an unknown address {r['from']} — recorded, tasks not touched")
