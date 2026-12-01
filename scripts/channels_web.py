@@ -507,7 +507,7 @@ ACT_T = {"en": ("🔐 Waiting for your «yes»", "✅ Allow", "⛔ No", "Asked o
 
 
 def act_card(cfg, u):
-    """0.69: questions of scripts/action_gate.py for a manager — «Allow / No», each answer signed by the phone."""
+    """0.70: questions of scripts/action_gate.py for a manager — «Allow / No», each answer signed by the phone."""
     if not u.get("manager"):
         return ""
     try:
@@ -808,7 +808,7 @@ def make_handler(cfg):
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if path != "/m/manifest.webmanifest":
                     return TC.locked(self, method)        # 0.49: a link → the sign-in screen /m, anything else → 403
-            if path in ("/m/act/opts", "/m/act/answer"):      # 0.69: a manager's signed «yes / no» (scripts/action_gate.py)
+            if path in ("/m/act/opts", "/m/act/answer"):      # 0.70: a manager's signed «yes / no» (scripts/action_gate.py)
                 if method != "POST" or not self.headers.get("X-Floktron-Key"):
                     return self._send(403, "forbidden", "text/plain")
                 try:

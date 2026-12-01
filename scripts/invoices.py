@@ -724,7 +724,7 @@ def hold_cli(a, cfg):
 
 
 def person_said_yes(a, kind, text, args):
-    """0.69: a command that confirms something waits for the manager's «yes» on the phone (scripts/action_gate.py).
+    """0.70: a command that confirms something waits for the manager's «yes» on the phone (scripts/action_gate.py).
     The command line cannot know who typed it — a person or an AI assistant."""
     import action_gate
     try:

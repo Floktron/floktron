@@ -87,7 +87,7 @@ What follows from this, plainly:
 - **A separate mailbox and an app password** — so that the worst case is that one mailbox, not the company's main one.
 - Morning and evening runs need no assistant at all: the scheduler starts the scripts.
 
-Since 0.69 the last answer has a second line: a confirmation command only asks, and acts after the manager's «yes»
+Since 0.70 the last answer has a second line: a confirmation command only asks, and acts after the manager's «yes»
 on the phone — signed by Face ID / fingerprint where sign-in protection of the page is on, a Telegram button otherwise
 ([docs/ACTION_GATE.md](docs/ACTION_GATE.md)). It stops a mistake and a fooled assistant; it is not a wall around the
 files — the answers in the right column to the first three questions stand as written.
