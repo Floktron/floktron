@@ -4,6 +4,30 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.77.0 — 01.12.2026 · add-ons: your own scripts in `my_addons/`, switched on by the manager
+- **Why** — the third step after the core guard (0.75) and restore points (0.76). `my_addons/` was only a place for
+  files; a company's programmer or AI assistant had no clear way to add a report or a check of their own without
+  touching the core, and the manager could not see what was added.
+- **An add-on** — `scripts/addons.py`, [docs/ADDONS.md](docs/ADDONS.md): a folder `my_addons/<name>/` with
+  `addon.yaml` (name, author, what it does, what it reads and writes, network, mail, when, time limit) and `run.py`.
+  Example: `templates/addons/hello_report/`.
+- **Switched on by the manager** — `addons.py on <name>` shows the declaration and waits for the «yes» on the phone
+  ([docs/ACTION_GATE.md](docs/ACTION_GATE.md)). The «yes» is for exactly these files: when a file of the add-on
+  changes, it stops running until a new «yes». `on` written into `data/addons.json` by hand does not count.
+  `addons.py try <name>` is a trial run before that.
+- **Runs next to the core** — after the morning or evening run, each add-on as its own process (`python -I`, its own
+  time limit). An error or a timeout never stops the run of FLOKTRON; three failures in a row switch the add-on off.
+- **`scripts/addon_api.py`** — what an add-on may lean on between releases: read a sheet of the base, a few plain
+  settings, write into its own folder `data/addons/<name>/`, a card for the dashboard. No function sends mail,
+  changes the base or reads a password.
+- **Dashboard** — block «🧩 Add-ons»: the state of each add-on and its card — text and `https://` links only.
+- What it does not do: the declaration is not a fence — an add-on is a Python program with the rights of your user
+  account; FLOKTRON shows what is declared and that files changed, it does not check the code. FLOKTRON does not
+  download, review or recommend add-ons and has no catalogue of them.
+- Desk: «⚙ → State» shows the version of `CHANGELOG.md` (the number was written by hand and stayed at 0.71.0); the
+  desk reads the request before it answers (an early «403» made Windows drop the connection in a test).
+  Tests: `tests/test_addons.py` (12).
+
 ## 0.76.1 — 01.12.2026 · partner letters: the 6 digits only on the screens; «who sees what» in the description
 
 - **The 6 check digits are no longer written in the «invitation accepted» letter.** They are shown only on the two
