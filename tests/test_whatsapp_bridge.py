@@ -115,6 +115,7 @@ def test_delete_refuses_a_strange_id_and_calls_go_to_one_host_only():
 def test_the_file_has_no_sending_code_and_is_listed():
     assert '"POST"' not in SRC and "Body=" not in SRC and "subprocess" not in SRC
     tr = open(os.path.join(ROOT, "docs", "TRANSPARENCY.md"), encoding="utf-8").read()
-    assert "whatsapp_bridge.py" in tr and "api.twilio.com" in tr
+    rows = [ln for ln in tr.splitlines() if "whatsapp_bridge.py" in ln]
+    assert rows and all(ln.split("|")[1].split()[0] == "api.twilio.com" for ln in rows)   # the row names the one host
     ex = open(os.path.join(ROOT, "config", "config.example.yaml"), encoding="utf-8").read()
     assert "whatsapp_bridge:" in ex and "enabled: false" in ex.split("whatsapp_bridge:")[1][:200]
