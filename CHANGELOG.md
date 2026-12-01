@@ -12,6 +12,26 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   company's computer, FLOKTRON the project) and what a company can do itself (data outside a cloud drive, disk
   encryption, revoke an app password, per-partner kinds / pause / off).
 - Tests: the hello letter must not contain the digits (12 tests for partner letters).
+## 0.76.0 — 01.12.2026 · restore points: «⚙ → ↩ As it was» for your settings
+- **Why** — the second step after the core guard (0.75): a setting is changed — by the manager, or by the company's
+  AI assistant — and something stops working. There was no simple way back for settings.
+- **A restore point** — `scripts/restore_point.py`, [docs/RESTORE_POINTS.md](docs/RESTORE_POINTS.md): a copy of
+  `config/`, your own scripts in `my_addons/` and the settings of the desk (header, your own buttons and groups,
+  layout, your own names for the voice) as a ZIP in `data/restore_points/`. Never the base, the journals, letters,
+  documents or files of the program.
+- **When** — once a day with the morning run; before the desk writes the header or the layout (at most one point in
+  10 minutes); by hand (`restore_point.py make` — an AI assistant runs it before it changes a setting, `AGENTS.md`);
+  before an update (`prompts/58_update.md`); always before a return. The same content is not saved twice. Kept: every
+  point of the last 14 days and the newest 20.
+- **«⚙ → ↩ As it was» on the desk** — the list of points, what differs from now, «Return». A return first saves the
+  settings of now as a point, then writes the files of the chosen point back; it deletes nothing.
+- **The line about the core opens the same window** — «Show the files» and «These changes are mine — ask the
+  manager» (the question goes to the manager's phone, [docs/ACTION_GATE.md](docs/ACTION_GATE.md)).
+- A point that names a path outside `config/`, `my_addons/` and the named settings files, or whose content is not
+  what its own list says, is not written back.
+- What it does not do: it does not take back a letter that was sent or a run that happened, does not return the base
+  (that is the backup) or files of the program; the points are files in a folder on your computer.
+  Tests: `tests/test_restore_point.py` (12).
 
 ## 0.75.0 — 01.12.2026 · three levels of change, the core guard and the daily check
 - **Why** — a company, or its own AI assistant, is asked to «improve» FLOKTRON, changes a file of the program, and a

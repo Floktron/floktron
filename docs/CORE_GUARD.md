@@ -46,6 +46,10 @@ row in «🩺 Systems» always. The guard only reads: it changes no file of the 
 
 Make a copy of your own change first if you still need it.
 
+Settings and your own scripts have their own way back: [RESTORE_POINTS.md](RESTORE_POINTS.md), «⚙ → ↩ As it was» on
+the desk (0.76). The line about the core on top of the desk opens that window: «Show the files» and «These changes
+are mine».
+
 ### «These changes are mine»
 
     python3 scripts/core_guard.py --keep
