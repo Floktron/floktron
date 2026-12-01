@@ -82,7 +82,32 @@ def _plural(n, forms):
     return forms[2]
 
 
-def speech_text(text, lang="ru"):
+SAY_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "voice_say_as.json")
+
+
+def _own_names(path=None):
+    """data/voice_say_as.json — {"ru": {"Demo-Mix": "Демо-Микс"}}: the company's own names for every caller of this
+    module. A missing or broken file is simply no own names."""
+    try:
+        with open(path or SAY_FILE, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _say_pairs(lang, say_as=None):
+    """Built-in names plus the company's own — data/voice_say_as.json, then telegram.voice.say_as of config.yaml —
+    longest first. So a company's product names are said right without changing this file."""
+    own = {}
+    for src in (_own_names(), say_as or {}):
+        d = src.get(lang) if isinstance(src, dict) else None
+        if isinstance(d, dict):
+            own.update({str(a): str(b) for a, b in d.items() if str(a).strip()})
+    return sorted(list(own.items()) + [p for p in SAY_AS.get(lang, []) if p[0] not in own], key=lambda x: -len(x[0]))
+
+
+def speech_text(text, lang="ru", say_as=None):
     """Plain text for a voice: no symbols, signs or commands — said by meaning.
     1 800 € → 1800 евро; 12,50 € → 12 евро 50 центов; 21 % → 21 процент; 26.11 → 26 ноября; /pulse → (dropped);
     LinkedIn → Линкедин; «кавычки», (скобки), маркеры списков и эмодзи — убраны."""
@@ -128,7 +153,7 @@ def speech_text(text, lang="ru"):
     t = re.sub(r"\b0(\d):(\d\d)\b", r"\1:\2", t)                                 # 07:40 → 7:40
     t = re.sub(r"(?:\b(?:в|во|at|plkst\.?)\s+)?\b(\d{1,2}(?::\d\d)?)\s*[–—-]\s*(\d{1,2}(?::\d\d)?)\b(?!\.\d)",
                lambda m: f"{W['from']} {m.group(1)} {W['to']} {m.group(2)}", t)  # (в) 10–12 → с 10 до 12
-    for a, b in SAY_AS.get(lang, []):
+    for a, b in _say_pairs(lang, say_as):
         t = re.sub(r"(?<![\w-])" + re.escape(a) + r"(?!\w)", b, t)
     if lang == "ru":
         t = re.sub(r"(?<![\w-])X(?![\w-])", W["x"], t)                       # соцсеть X
@@ -254,9 +279,9 @@ def engines_tts(lang="ru"):
     return found
 
 
-def tts(text, out, lang="ru", engine="auto", voice=None):
+def tts(text, out, lang="ru", engine="auto", voice=None, say_as=None):
     """Speak `text` into the audio file `out` (.m4a or .mp3). Returns the path."""
-    text = speech_text(text, lang)            # for the ear: no symbols, € → euro, dates in words, names as said
+    text = speech_text(text, lang, say_as)            # for the ear: no symbols, € → euro, dates in words, names as said
     if not text:
         raise VoiceError("nothing to say")
     order = engines_tts(lang) if engine == "auto" else [engine]

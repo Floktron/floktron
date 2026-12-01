@@ -55,7 +55,7 @@ def vmsg(chat, dur=12):
 def fake_engines(monkeypatch):
     monkeypatch.setattr(voice, "stt", lambda path, lang=None, engine="auto", model="small": "Saņemti 20 maisi, viss kārtībā")
 
-    def fake_tts(text, out, lang="en", engine="auto", voice=None):
+    def fake_tts(text, out, lang="en", engine="auto", voice=None, say_as=None):
         assert "http" not in text or True
         open(out, "wb").write(b"m4a")
         return out
@@ -155,3 +155,21 @@ def test_cloud_voice_falls_back_to_system_voice(monkeypatch, tmp_path):
     monkeypatch.setattr(voice, "say_voice", lambda lang: "Milena")
     assert voice.tts("Доброе утро.", str(tmp_path / "p.m4a"), "ru", engine="elevenlabs", voice="abc") == str(tmp_path / "p.m4a")
     assert calls == ["elevenlabs", "say"]
+
+
+def test_own_names_from_config_without_editing_the_code():
+    """A company's product names are a setting (telegram.voice.say_as), not a change in scripts/voice.py."""
+    own = {"ru": {"Demo-Mix": "Демо-Микс", "DEMO": "Демо"}}
+    t = voice.speech_text("Demo-Mix и DEMO SIA в FLOKTRON", "ru", own)
+    assert "Демо-Микс" in t and "Демо СИА" in t and "Флоктрон" in t
+    assert "Demo-Mix" in voice.speech_text("Demo-Mix", "ru")             # without the setting nothing changes
+    assert voice.speech_text("Demo-Mix", "ru", {"ru": ["bad"]}) == voice.speech_text("Demo-Mix", "ru")
+
+
+def test_own_names_from_the_data_file_for_every_caller(tmp_path, monkeypatch):
+    p = tmp_path / "voice_say_as.json"
+    p.write_text('{"ru": {"Demo-Mix": "Демо-Микс", "FLOKTRON": "Флок-трон"}}', encoding="utf-8")
+    monkeypatch.setattr(voice, "SAY_FILE", str(p))
+    assert voice.speech_text("Demo-Mix, FLOKTRON", "ru") == voice.speech_text("Демо-Микс, Флок-трон", "ru")
+    p.write_text("{broken", encoding="utf-8")
+    assert "Demo-Mix" in voice.speech_text("Demo-Mix", "ru")                 # a broken file = no own names
