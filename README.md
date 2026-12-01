@@ -1,7 +1,7 @@
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.79.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.80.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -44,6 +44,8 @@ Your team can **report by voice** — the bot turns a voice message into text on
 **New customers — like your best ones, with a reason to write now**: companies that have just signed public works of the kind you serve (Latvia's procurement results and register, open data), scored by how much they look like your best customers; one click adds them to your companies with a draft first letter — nothing is sent ([PROSPECTS](docs/PROSPECTS.md)).
 
 **Payment gateways — every card payment finds its document**: Stripe, Paddle, Lemon Squeezy, Apple, Google Play receipts from the mailbox (spam folder too), every card payment of the bank statement — foreign currency included — matched to its document; where the business invoice with your company details is downloaded, a draft request to the seller, a draft internal act when nothing comes. Read-only, no link is opened ([GATEWAYS](docs/GATEWAYS.md)).
+**Subscriptions — a quiet note before a renewal**: letters about a payment, a renewal or the end of a free trial, and card payments that repeat, become one list with the next charge date; a few days before the renewal the manager gets «X renews on 01.01, ~4,05 €. Keep it?» with ✅ Keep / ⛔ Already cancelled and the page where it is cancelled. It only reads mail and statements and cancels nothing; a date from past charges is marked as an estimate ([SUBSCRIPTIONS](docs/SUBSCRIPTIONS.md)).
+
 **Breath — your computer does the routine, the AI does the thinking**: news slices, monitoring, mail, invoices, documents and the dashboard run as scripts on your own computer; your AI assistant reads one short summary instead of every page. Setup starts with a read-only **capacity check** of the computer (cores, memory, disk, Python) and ends with the list of what now runs by itself ([BREATH](docs/BREATH.md)).
 **Company library**: the company profile and ready templates (invoice, advance invoice, acceptance act, offer) are made once and kept in one folder on your computer — open them offline or give them to any AI assistant; no document is built from nothing again ([LIBRARY](docs/LIBRARY.md)).
 **Move in one archive — to another computer or another AI assistant**: one button packs the whole setup — settings without passwords, bases, company library, your own prompts and roles, the schedule, a one-page company context for any assistant — into one AES-256 password-protected file; on the new computer any AI assistant unpacks it, checks every file and walks you through the passwords to type again. From Gemini to Claude, from Mac to Windows, or a handover to a new manager without people's contacts. The same archive every week is your backup ([MOVE](docs/MOVE.md)).

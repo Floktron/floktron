@@ -91,7 +91,7 @@ GW = {
                        b2b="FastSpring message -> View invoice -> Add / change VAT ID -> invoice"),
 }
 PAY_RX = re.compile(r"(?i)receipt|invoice|payment\s+(confirm|received|success)|your\s+order|order\s+(confirm|receipt)|subscription\s+"
-                    r"(renew|confirm|start)|you\s+paid|amount\s+paid|charged|kvīts|rēķins|maksājum|čeks|чек|квитанц|оплат|"
+                    r"(renew|confirm|start)|you\s+paid|amount\s+paid|charged|kvīts|rēķins|maksājum|čeks|чек|квитанц|оплат|плат[её]ж|списан|"
                     r"zahlungsbest|quittung|rechnung|kviitung|kvitas")
 BRAND_RX = re.compile(r"(?i)\b(stripe|paddle|lemon\s*squeezy|apple|app\s+store|google\s+play|paypal|fastspring)\b")
 AMT = re.compile(r"(?i)(US\$|€|\$|£|EUR|USD|GBP)\s?(\d{1,6}(?:[.,]\d{3})*[.,]\d{2})(?!\d)|(\d{1,6}(?:[.,]\d{3})*[.,]\d{2})\s?(€|EUR|USD|GBP|\$|£)(?![A-Za-z])")

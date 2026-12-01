@@ -55,6 +55,7 @@ JOBS = {
     "mail": ["mail_watch.py"],
     "tidy": ["tasks_tidy.py"],
     "gateways": ["gateways.py"],
+    "subscriptions": ["subscriptions.py"],
     "prospects": ["prospects.py"],
     "backup": ["move.py", "backup"],
     "update": ["update_check.py"],
@@ -183,6 +184,13 @@ def main():
                     f.write(f"--- exit {g.returncode}\n")
                 except subprocess.TimeoutExpired:
                     f.write("--- gateways: timeout\n")
+                f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} subscriptions\n")   # renewals → a quiet note (nothing while subscriptions.enabled is false)
+                f.flush()
+                try:
+                    sb = logged([sys.executable, os.path.join(HERE, "subscriptions.py")], f, timeout=300)
+                    f.write(f"--- exit {sb.returncode}\n")
+                except subprocess.TimeoutExpired:
+                    f.write("--- subscriptions: timeout\n")
                 f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} meetings\n")   # online meeting links → dashboard (nothing while meetings.enabled is false)
                 f.flush()
                 try:

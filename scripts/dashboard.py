@@ -476,6 +476,13 @@ def collect(cfg, data=DATA, now=None):
     D["posts"] = [dict(plat=str(g(p, "Platform")), text=f"{g(p, 'Time')} · {str(g(p, 'Hook'))[:90]}")
                   for p in sheet(content, "Plan") if d_of(g(p, "Date")) == today]
 
+    try:   # 0.80: subscriptions — a renewal soon, a failed automatic payment, a charge after «already cancelled» (scripts/subscriptions.py)
+        import subscriptions as SUBS
+        for x in SUBS.attention(cfg, base, today):
+            D["attention"].append(dict(cat="bills", lvl=x["lvl"], text=x["text"], act=""))
+    except (Exception, SystemExit):  # noqa: BLE001  # nosec B110 — the dashboard is built whatever happens here
+        pass
+
     try:   # 0.78: a pause in posts — the same quiet question as in the morning message (scripts/content_check.py)
         import content_check as CC
         gap = CC.gap_note(cfg, [[p.get(h) for h in ("Date", "Time", "Platform", "Language", "Rubric", "Hook", "Text to copy", "First comment",

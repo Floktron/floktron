@@ -18,7 +18,7 @@ Lead the person along the same order every time, like a form that goes name → 
 | I. You | 0 Before you start (capacity check, breath, AI role, check before any password) · 1 What for, who you are | Who are you and what do you want FLOKTRON for? |
 | II. Your channels | 2 Mailbox · 3 Calendar | How does FLOKTRON reach you, and when are you busy? |
 | III. Your work | 4 Departments · 5 Bases and first tasks · 6 First messages | Who does what, and the first morning message |
-| IV. Around you | 7 Radar · 8 Supply chain watch · 8b Invoices → accounting · 8c Company snapshot · 8d Documents · 8e Follow-ups · 8f Mail watch · 8g New customers · 8h Payment gateways | What happens in your market, your supply chain and your payments — and where does the company stand? |
+| IV. Around you | 7 Radar · 8 Supply chain watch · 8b Invoices → accounting · 8c Company snapshot · 8d Documents · 8e Follow-ups · 8f Mail watch · 8g New customers · 8h Payment gateways · 8i Subscriptions | What happens in your market, your supply chain and your payments — and where does the company stand? |
 | V. Your voice | 8a Website · 9 Content plan · 10 Telegram bot and channels | What do you say to the outside world, and how do people reach you? |
 | VI. Autopilot | 11 Switch on · 11a Move and backup · 11b New versions · 12 Security checkup · 13 Hand over · 14 Feedback | Runs by itself, protected, backed up; who to call |
 
@@ -211,6 +211,16 @@ Ask: does the company pay by card online (subscriptions, software, domains, apps
    `python3 scripts/gateways.py --dry-run` together — read what it found and what is missing.
 3. Say clearly: mail and statements are only read; no link is opened; requests and acts are drafts — nothing is sent
    or signed without the person; ask the accountant whether an internal act is accepted.
+
+## 8i. Subscriptions — a quiet note before a renewal (if wanted) — follow `docs/SUBSCRIPTIONS.md`
+Ask: does the company pay for services on automatic renewal (software, cloud, hosting, storage)? Needs mail watch
+(step 8f); bank statements (step 8b) help to find the ones without letters.
+1. Switch on the `subscriptions` section of `config.yaml`; with the person, add the services they know and the page
+   where each one is cancelled (`services`) — FLOKTRON ships no list of providers.
+2. **First a test on fictional data**: `python3 -m pytest tests/test_subscriptions.py`, then
+   `python3 scripts/subscriptions.py --dry-run` together — read the list and the dates marked ESTIMATE.
+3. Say clearly: it only reads mail and statements and writes a note; it cancels nothing and logs in nowhere; an
+   ESTIMATE date can differ from the provider's real date.
 
 ## 8a. Website (if wanted) — follow `docs/WEBSITE.md`
 Before the Marketing ray and the content plan: posts, profiles and QR codes need one address to point to.

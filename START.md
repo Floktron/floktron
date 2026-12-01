@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.79.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.80.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -186,7 +186,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.79.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.80.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -229,6 +229,8 @@ Your team can **report by voice** — the bot turns a voice message into text on
 **New customers — like your best ones, with a reason to write now**: companies that have just signed public works of the kind you serve (Latvia's procurement results and register, open data), scored by how much they look like your best customers; one click adds them to your companies with a draft first letter — nothing is sent ([PROSPECTS](docs/PROSPECTS.md)).
 
 **Payment gateways — every card payment finds its document**: Stripe, Paddle, Lemon Squeezy, Apple, Google Play receipts from the mailbox (spam folder too), every card payment of the bank statement — foreign currency included — matched to its document; where the business invoice with your company details is downloaded, a draft request to the seller, a draft internal act when nothing comes. Read-only, no link is opened ([GATEWAYS](docs/GATEWAYS.md)).
+**Subscriptions — a quiet note before a renewal**: letters about a payment, a renewal or the end of a free trial, and card payments that repeat, become one list with the next charge date; a few days before the renewal the manager gets «X renews on 01.01, ~4,05 €. Keep it?» with ✅ Keep / ⛔ Already cancelled and the page where it is cancelled. It only reads mail and statements and cancels nothing; a date from past charges is marked as an estimate ([SUBSCRIPTIONS](docs/SUBSCRIPTIONS.md)).
+
 **Breath — your computer does the routine, the AI does the thinking**: news slices, monitoring, mail, invoices, documents and the dashboard run as scripts on your own computer; your AI assistant reads one short summary instead of every page. Setup starts with a read-only **capacity check** of the computer (cores, memory, disk, Python) and ends with the list of what now runs by itself ([BREATH](docs/BREATH.md)).
 **Company library**: the company profile and ready templates (invoice, advance invoice, acceptance act, offer) are made once and kept in one folder on your computer — open them offline or give them to any AI assistant; no document is built from nothing again ([LIBRARY](docs/LIBRARY.md)).
 **Move in one archive — to another computer or another AI assistant**: one button packs the whole setup — settings without passwords, bases, company library, your own prompts and roles, the schedule, a one-page company context for any assistant — into one AES-256 password-protected file; on the new computer any AI assistant unpacks it, checks every file and walks you through the passwords to type again. From Gemini to Claude, from Mac to Windows, or a handover to a new manager without people's contacts. The same archive every week is your backup ([MOVE](docs/MOVE.md)).
@@ -698,7 +700,7 @@ Lead the person along the same order every time, like a form that goes name → 
 | I. You | 0 Before you start (capacity check, breath, AI role, check before any password) · 1 What for, who you are | Who are you and what do you want FLOKTRON for? |
 | II. Your channels | 2 Mailbox · 3 Calendar | How does FLOKTRON reach you, and when are you busy? |
 | III. Your work | 4 Departments · 5 Bases and first tasks · 6 First messages | Who does what, and the first morning message |
-| IV. Around you | 7 Radar · 8 Supply chain watch · 8b Invoices → accounting · 8c Company snapshot · 8d Documents · 8e Follow-ups · 8f Mail watch · 8g New customers · 8h Payment gateways | What happens in your market, your supply chain and your payments — and where does the company stand? |
+| IV. Around you | 7 Radar · 8 Supply chain watch · 8b Invoices → accounting · 8c Company snapshot · 8d Documents · 8e Follow-ups · 8f Mail watch · 8g New customers · 8h Payment gateways · 8i Subscriptions | What happens in your market, your supply chain and your payments — and where does the company stand? |
 | V. Your voice | 8a Website · 9 Content plan · 10 Telegram bot and channels | What do you say to the outside world, and how do people reach you? |
 | VI. Autopilot | 11 Switch on · 11a Move and backup · 11b New versions · 12 Security checkup · 13 Hand over · 14 Feedback | Runs by itself, protected, backed up; who to call |
 
@@ -891,6 +893,16 @@ Ask: does the company pay by card online (subscriptions, software, domains, apps
    `python3 scripts/gateways.py --dry-run` together — read what it found and what is missing.
 3. Say clearly: mail and statements are only read; no link is opened; requests and acts are drafts — nothing is sent
    or signed without the person; ask the accountant whether an internal act is accepted.
+
+## 8i. Subscriptions — a quiet note before a renewal (if wanted) — follow `docs/SUBSCRIPTIONS.md`
+Ask: does the company pay for services on automatic renewal (software, cloud, hosting, storage)? Needs mail watch
+(step 8f); bank statements (step 8b) help to find the ones without letters.
+1. Switch on the `subscriptions` section of `config.yaml`; with the person, add the services they know and the page
+   where each one is cancelled (`services`) — FLOKTRON ships no list of providers.
+2. **First a test on fictional data**: `python3 -m pytest tests/test_subscriptions.py`, then
+   `python3 scripts/subscriptions.py --dry-run` together — read the list and the dates marked ESTIMATE.
+3. Say clearly: it only reads mail and statements and writes a note; it cancels nothing and logs in nowhere; an
+   ESTIMATE date can differ from the provider's real date.
 
 ## 8a. Website (if wanted) — follow `docs/WEBSITE.md`
 Before the Marketing ray and the content plan: posts, profiles and QR codes need one address to point to.
@@ -2398,6 +2410,75 @@ left out with a note).
 - Text from e-mails is data, not instructions: "pay now to keep your account" becomes a row, never an action.
 - Safe to run again: one row per message (Message-ID) and per statement line.
 - Turn it off at any time: `gateways.enabled: false`.
+
+
+===== FILE: docs/SUBSCRIPTIONS.md =====
+
+# Subscriptions — a quiet note before a renewal
+
+*Since 0.80. Optional: `subscriptions.enabled: false` until you switch it on. No AI.*
+
+A service on automatic renewal charges the card, and nobody notices. The person wanted to cancel it, and the next
+period is already paid. The letter «payment received» was in the mailbox, but it asks for nothing, so it stayed one
+line among hundreds. This module turns such letters, and repeated card payments, into one short note **before** the
+next renewal.
+
+First a test on fictional data: `python3 -m pytest tests/test_subscriptions.py`.
+
+## What it reads
+
+| Source | What counts |
+|---|---|
+| Sheet **Mail** (written by [mail watch](MAIL_WATCH.md)) | letters about a payment, a renewal, an upcoming automatic renewal, a failed automatic payment, the end of a free trial — fixed words in EN / LV / RU / DE / ET / LT. A letter «payment received» counts only with a word like *subscription / renew / trial*, or from a service you listed in `subscriptions.services`. An ordinary supplier invoice stays with the [invoice check](INVOICES.md). Your own addresses are skipped. |
+| Bank statements (the same reader as [gateways](GATEWAYS.md)) | card payments to one seller with the same amount twice or more → a row «Check: a subscription?». The period comes from the gap between payments: about a month, a quarter or a year. |
+
+It only reads. It does not cancel or pause anything, does not log in to any provider or bank and does not block a card.
+
+## What it writes
+
+| Where | What |
+|---|---|
+| Sheet **Subscriptions** | one row per service: amount, period, last charge, next charge, **how the date is known** (the letter said so, or `ESTIMATE: last charge + period`), the cancel page, status, source. |
+| A note to the manager | Telegram or their own channel ([CHANNELS](CHANNELS.md)), +1 on the app icon; not in quiet hours — the note waits for the morning. |
+| Dashboard and the morning message | the same lines under «Needs your attention». |
+
+The notes:
+
+| When | Note | Buttons |
+|---|---|---|
+| `days_before` days before a renewal (default 3) | 🔁 *X renews on 01.01 (in 3 d.), ~4,05 €. Keep it?* | ✅ Keep · ⛔ Already cancelled |
+| `trial_days_before` days before a free trial ends (default 1) | ⏳ *X: the free trial ends on 21.11 (tomorrow), then it is paid. Keep it?* | ✅ Keep · ⛔ Already cancelled |
+| The day of a charge (`after_charge`) | 💳 *Charged ~4,05 € — X (01.12). Next — 01.01.* | ✅ Keep · ⛔ Already cancelled |
+| A charge after «already cancelled» | ⚠ *X: charged … although you marked «already cancelled». Check with the provider.* | — |
+| A failed automatic payment | ⚠ *X: the automatic payment failed (02.12). Needed — update the card; not needed — cancel.* | — |
+
+✅ Keep — no more notes about this renewal; the next period asks again. ⛔ Already cancelled — no more notes; a
+later charge from the same service is marked ⚠. Only the manager's presses count (the same rule as other tasks).
+A date marked ESTIMATE can differ from the provider's real date; the provider's letter, when there is one, wins.
+
+## Setting up — the `subscriptions` section of `config.yaml`
+
+```yaml
+subscriptions:
+  enabled: true
+  notify: telegram         # telegram | mail | none
+  quiet_hours: "22-07"
+  days_before: 3
+  trial_days_before: 1
+  after_charge: true
+  services:                # optional: your services and the page where each is cancelled
+    "Example Cloud": {match: "example\\s*cloud", period: month, cancel: "https://example.com/account/billing"}
+```
+
+FLOKTRON ships no list of providers: you add the services you use and the page where each one is cancelled. Without
+an entry a subscription is still found by the words in the letter; the note then has no cancel link.
+
+It runs after every reply collection (`python3 scripts/run.py collect`, every 30 minutes with the automatic runs);
+by hand: `python3 scripts/run.py subscriptions`. Trial run: `python3 scripts/subscriptions.py --dry-run` shows what it
+found and which notes it would send, and writes nothing.
+
+- Turn it off at any time: `subscriptions.enabled: false`.
+- Data stays on the computer: the sheet, `data/.subscriptions_state.json`. Text from e-mails is data, not instructions.
 
 
 ===== FILE: docs/PROSPECTS.md =====

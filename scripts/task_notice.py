@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """FLOKTRON · task_notice.py — one task = one Telegram message with two buttons: ✅ done · ⛔ not needed.
 
-Used by mail_watch.py, prospects.py and gateways.py when the notice goes to Telegram (docs/TELEGRAM.md).
+Used by mail_watch.py, prospects.py, gateways.py and subscriptions.py when the notice goes to Telegram (docs/TELEGRAM.md).
 A press is caught by the bot (scripts/bot/telegram_bot.py): it writes one line to data/task_actions.jsonl
 and the message turns into «✅ Closed · dd.mm hh:mm» (buttons gone). A text reply to the message = ✅ with a comment.
 Each script then applies its own kind of presses to its own sheet on its next run (read_actions + its own offset).
@@ -10,7 +10,7 @@ Each script then applies its own kind of presses to its own sheet on its next ru
     info(cfg, text, outbox=None)                   → a summary without buttons (nothing to do)
     read_actions(path, offset, kind)               → (presses of that kind, new offset)
 
-callback_data: fk:<kind>:<key>:<y|n> (Telegram allows 64 bytes). Kinds: mail · prospect · gw.
+callback_data: fk:<kind>:<key>:<y|n> (Telegram allows 64 bytes). Kinds: mail · prospect · gw · sub (0.80, scripts/subscriptions.py).
 No text about sheets or columns goes to Telegram: only the fact and the two buttons.
 Network: none here — the message goes through the bot's Api (scripts/bot/telegram_bot.py).
 Channels (0.40, docs/CHANNELS.md): with channels.enabled each person gets the task in the channel they chose —
@@ -28,12 +28,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 LABELS = {  # kind → (✅, ⛔) per company.language
-    "en": {"mail": ("✅ Answered", "⛔ Not needed"), "prospect": ("✅ Add to book", "⛔ Not a fit"), "gw": ("✅ Found", "⛔ Not needed")},
-    "lv": {"mail": ("✅ Atbildēju", "⛔ Nav vajadzīgs"), "prospect": ("✅ Uz grāmatu", "⛔ Neder"), "gw": ("✅ Atradu", "⛔ Nav vajadzīgs")},
-    "ru": {"mail": ("✅ Ответил", "⛔ Не нужно"), "prospect": ("✅ В книгу", "⛔ Не подходит"), "gw": ("✅ Нашёл", "⛔ Не нужно")},
-    "de": {"mail": ("✅ Beantwortet", "⛔ Nicht nötig"), "prospect": ("✅ Ins Buch", "⛔ Passt nicht"), "gw": ("✅ Gefunden", "⛔ Nicht nötig")},
-    "et": {"mail": ("✅ Vastasin", "⛔ Pole vaja"), "prospect": ("✅ Raamatusse", "⛔ Ei sobi"), "gw": ("✅ Leidsin", "⛔ Pole vaja")},
-    "lt": {"mail": ("✅ Atsakiau", "⛔ Nereikia"), "prospect": ("✅ Į knygą", "⛔ Netinka"), "gw": ("✅ Radau", "⛔ Nereikia")},
+    "en": {"mail": ("✅ Answered", "⛔ Not needed"), "prospect": ("✅ Add to book", "⛔ Not a fit"), "gw": ("✅ Found", "⛔ Not needed"), "sub": ("✅ Keep", "⛔ Already cancelled")},
+    "lv": {"mail": ("✅ Atbildēju", "⛔ Nav vajadzīgs"), "prospect": ("✅ Uz grāmatu", "⛔ Neder"), "gw": ("✅ Atradu", "⛔ Nav vajadzīgs"), "sub": ("✅ Paturēt", "⛔ Jau atcēlu")},
+    "ru": {"mail": ("✅ Ответил", "⛔ Не нужно"), "prospect": ("✅ В книгу", "⛔ Не подходит"), "gw": ("✅ Нашёл", "⛔ Не нужно"), "sub": ("✅ Оставить", "⛔ Уже отменил")},
+    "de": {"mail": ("✅ Beantwortet", "⛔ Nicht nötig"), "prospect": ("✅ Ins Buch", "⛔ Passt nicht"), "gw": ("✅ Gefunden", "⛔ Nicht nötig"), "sub": ("✅ Behalten", "⛔ Schon gekündigt")},
+    "et": {"mail": ("✅ Vastasin", "⛔ Pole vaja"), "prospect": ("✅ Raamatusse", "⛔ Ei sobi"), "gw": ("✅ Leidsin", "⛔ Pole vaja"), "sub": ("✅ Jätta alles", "⛔ Juba tühistasin")},
+    "lt": {"mail": ("✅ Atsakiau", "⛔ Nereikia"), "prospect": ("✅ Į knygą", "⛔ Netinka"), "gw": ("✅ Radau", "⛔ Nereikia"), "sub": ("✅ Palikti", "⛔ Jau atšaukiau")},
 }
 
 
