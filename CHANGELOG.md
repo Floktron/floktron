@@ -24,7 +24,32 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md).
 - Tried in an operating company on 01.12.2026 with the provider's test number. The terms of the platform, personal
   data and labour rules are for the company that connects a number to check — the doc says so.
-  Tests: `tests/test_whatsapp_bridge.py` (9 new) — 691 in all.
+  Tests: `tests/test_whatsapp_bridge.py` (9 new) — 698 in all.
+## 0.69.2 — 01.12.2026 · A company of 250 people: the team chat, tasks, work time and the bot keep up
+- **The load test now goes up to 250 people** — the upper end of a medium-sized company by the EU definition
+  (Recommendation 2003/361/EC: fewer than 250 employees). The 50-people test of 0.55.2 stays; the same fictional
+  company (TEST · FICTIONAL) is run at 50, 100, 150 and 250 with `--steps 50,100,150,250`.
+- **What the test found at 250 people (0.69.1):** with everyone's team chat open, a chat refresh waited ~10 s, messages
+  did not go out (30 s time-out), on one site Wi-Fi 1 549 requests of 2 672 were refused. The cause: every name shown
+  in the chat rebuilt the whole list of people from the files (≈200 times per refresh), and who sees a crew's
+  conversation was worked out person by person against every other person. Fixed — a refresh at 250 people takes
+  ~2 ms of work instead of ~214 ms:
+  - the people are built once and kept until `data/channels_state.json`, `data/team.json` or the people in
+    `config.yaml` change (a new page key is seen at once); one page request looks at them once;
+  - the page key is found by its fingerprint (one look, then the usual constant-time comparison);
+  - who is above each crew is worked out once per request for all crews;
+  - one connection to the chat base per request, and the tables are checked once per base, not on every open;
+  - the feed of tasks is split by person once per change, not on every page and every press;
+  - the work-time journal (`worktime.jsonl`) is read once, then only the new lines (a month of 250 people was read in
+    full on every «Start»).
+- **The Telegram bot answers presses from four background senders.** It still reads the presses one after another and
+  writes each at once (500 presses written in ~0.5 s), but the answers no longer wait for each other: with 150 ms to
+  Telegram, 250 «Start» + 250 ✅ in the same minute were all answered after ~28 s (before: ~113 s). Four, because
+  Telegram allows about 30 messages a second; «too many requests» is waited out once as Telegram asks.
+- **New scenarios in `scripts/load_test.py`:** `day` — a working day at once (team chat, «Start» in one second, 10
+  tasks each in the feed and ✅ on two, «Pause» / «End», crew leaders writing more, a Wi-Fi per crew, the guard on);
+  `bot` — the Telegram bot with a simulated Telegram. The phones now run in several processes (`--procs`), the
+  report shows the server's CPU and memory. [docs/LOAD_TEST.md](docs/LOAD_TEST.md). Tests: `tests/test_load.py` (7 new).
 
 ## 0.69.1 — 01.12.2026 · Task buttons in the bot answer in any order; your own names for the voice
 - **A press on ✅ / ⛔ under an older task message sometimes did nothing — the button just kept spinning.** The bot
