@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.78.1. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.78.2. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -179,7 +179,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.78.1 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.78.2 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3870,9 +3870,20 @@ partner keep only the kinds of letters needed, or pause / turn off.
 
 ## What is checked in every letter
 
-The header `X-FLOKTRON-Partner: v=1; p=PM-…; k=order; n=12; sig=…` is an HMAC-SHA256 with the pair key over: the
-sender, the receiver, the date, the Message-ID, the subject, the kind, a running number and **every part of the letter,
-attachments too**. The receiving FLOKTRON refuses and journals:
+The signature `v=2; p=PM-…; k=order; n=12; t=…; sig=…` is an HMAC-SHA256 with the pair key over: the sender, the
+receiver, the time of signing, the Message-ID, the subject, the kind, a running number and **every part of the letter,
+attachments too**. It travels twice in the same letter: in the header `X-FLOKTRON-Partner` and in a small attachment
+`floktron-partner.sig` (the partner sees it as one more file; nothing secret is inside).
+
+Why twice: a mail service may rewrite a letter on the way. In the test of 01.12.2026 one service dropped the unknown
+header, wrote its own Date and re-encoded the text. So what is signed is what survives such a rewrite — the decoded
+text and files, not their encoding, and the signing time inside the signature, not the Date header. Letters signed
+the earlier way (`v=1`, header only) are still read.
+
+A letter from a partner that carries no signature at all is ordinary mail: it is not kept, and `read` says how many
+such letters came, so a lost signature is seen, not skipped silently.
+
+The receiving FLOKTRON refuses and journals:
 
 - a changed text, subject or attachment (signature does not match),
 - a letter from another address than the partner's,

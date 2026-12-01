@@ -4,6 +4,21 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.78.2 — 01.12.2026 · partner letters get through a mail service that rewrites them
+- **Why** — the first live test between two real mailboxes: letters one way arrived and were checked; the other way
+  the sending mail service dropped the `X-FLOKTRON-Partner` header, wrote its own Date and re-encoded the text. The
+  receiving FLOKTRON saw an ordinary letter and skipped it without a word.
+- **The signature travels twice** — in the header and in a small attachment `floktron-partner.sig`; either one is
+  enough. The signing time is now inside the signature (`v=2`, `t=…`) and the Date header is no longer signed; the
+  text is signed decoded, so another encoding does not break it. Letters signed the earlier way (`v=1`) are still read.
+- **Nothing from a partner is skipped silently** — `partner_mail.py read` says how many letters from a partner came
+  without a signature (ordinary mail, not kept).
+- **Gmail: the spam folder is found by its flag** — `[Gmail]/Spam` has another name in every account language, so
+  the folder is now taken by the special-use flag `\Junk` (mail/read.py, gateways.py); folder names in Cyrillic or
+  Latvian no longer matter.
+- Tests: a letter rewritten the way the mail service did it (header gone, Date and encoding changed) is taken; the
+  same with a changed text or an added file is refused; `v=1` letters are read ([PARTNER_MAIL](docs/PARTNER_MAIL.md)).
+
 ## 0.78.1 — 01.12.2026 · one person, one shift — even from two channels
 - **Why** — a person tapped ▶ Start in the bot and three minutes later on their own page, before the page was linked
   to the bot. The log held two open shifts under two ids: «at work» showed one person twice, and the month table for

@@ -65,9 +65,20 @@ partner keep only the kinds of letters needed, or pause / turn off.
 
 ## What is checked in every letter
 
-The header `X-FLOKTRON-Partner: v=1; p=PM-…; k=order; n=12; sig=…` is an HMAC-SHA256 with the pair key over: the
-sender, the receiver, the date, the Message-ID, the subject, the kind, a running number and **every part of the letter,
-attachments too**. The receiving FLOKTRON refuses and journals:
+The signature `v=2; p=PM-…; k=order; n=12; t=…; sig=…` is an HMAC-SHA256 with the pair key over: the sender, the
+receiver, the time of signing, the Message-ID, the subject, the kind, a running number and **every part of the letter,
+attachments too**. It travels twice in the same letter: in the header `X-FLOKTRON-Partner` and in a small attachment
+`floktron-partner.sig` (the partner sees it as one more file; nothing secret is inside).
+
+Why twice: a mail service may rewrite a letter on the way. In the test of 01.12.2026 one service dropped the unknown
+header, wrote its own Date and re-encoded the text. So what is signed is what survives such a rewrite — the decoded
+text and files, not their encoding, and the signing time inside the signature, not the Date header. Letters signed
+the earlier way (`v=1`, header only) are still read.
+
+A letter from a partner that carries no signature at all is ordinary mail: it is not kept, and `read` says how many
+such letters came, so a lost signature is seen, not skipped silently.
+
+The receiving FLOKTRON refuses and journals:
 
 - a changed text, subject or attachment (signature does not match),
 - a letter from another address than the partner's,
