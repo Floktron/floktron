@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """FLOKTRON · partner_mail.py — letters between partner companies: invited, signed, kept on your own computer.
 
-TEST FEATURE (0.73), off by default: config.yaml → partner_mail.enabled: true.
+TEST FEATURE (0.74), off by default: config.yaml → partner_mail.enabled: true.
 
 Two companies that both use FLOKTRON (a general contractor and a tile supplier, say) write business letters to each
 other — a request, an offer, an order, a confirmation — and each keeps a proof of what was sent and received.

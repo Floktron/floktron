@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.73.0 — 01.12.2026 · partner letters (TEST): orders between two companies, signed and kept by each
+## 0.74.0 — 01.12.2026 · partner letters (TEST): orders between two companies, signed and kept by each
 - **Letters between partner companies** — a manager asked: «a contractor orders from a supplier; both use FLOKTRON —
   can the request, the offer, the order and the confirmation be kept as a proof, without any server of ours?» Now
   `scripts/partner_mail.py` (**off by default**, `partner_mail.enabled`): the letters stay ordinary e-mail from each
