@@ -128,6 +128,40 @@ Codes written by hand in `worktime.invites` still work (`"wt-…": "Anna"` or `"
 also once per person; a code used before 0.38 belongs to whoever joined with it.
 A person who does not want to share a location writes `/in` instead of tapping ▶ Start. Reminders are sent by the bot itself; `python3 scripts/worktime.py remind` does the same from a scheduler.
 
+## Confirm place — one point on request
+
+Sometimes the manager needs to know where a person is *now*: the «Start» came without a location, or a driver stands
+in a field with a broken truck and cannot say where. With `worktime.place_check.enabled: true` the manager (or a
+dispatcher the manager allows) sends `/mesto` (or `/place`) to the bot and taps a name. Only people **on shift** are
+listed (after ▶ Start, before ⏹ End).
+
+The person gets a message — who asks, that one point will be sent, who sees it and how long it is kept — and two
+buttons: **📍 Send place** (Telegram sends one point at this moment) and **✖ Not now**. The manager gets the point
+with a map link and the accuracy the phone reported (±N m; worse than 100 m is marked «approximate»); with `sites`
+set also «on site ✓» or «off site, ~N m from …». No answer within `answer_min`, or «Not now» → «not confirmed».
+
+What it does **not** do: no background tracking, no location without the tap, nothing outside the shift (call
+instead), a live location and a forwarded one are refused, at most one request per person every `repeat_min`
+minutes, no automatic consequence of «not confirmed» — a person decides. The point that answers a request is not a
+second «Start». The person sees their own log with `/mesto`. The log `data/place_checks.jsonl` (next to
+`worktime.jsonl`) is cleaned after `keep_days`.
+
+```yaml
+worktime:
+  place_check:
+    enabled: false        # off by default
+    requesters: []        # chat ids allowed to ask besides the managers (dispatcher, foreman)
+    answer_min: 15        # no answer → «not confirmed»
+    repeat_min: 30        # one request per person per 30 min
+    keep_days: 60         # the log is cleaned after this
+```
+
+Precision is what the phone gives (often a few metres outdoors, worse indoors). We did not find a public EU rule that
+sets a number of metres for this; the guidance we read (Article 29 Working Party Opinion 2/2017, the Irish DPC note
+on vehicle tracking 2020, CNIL 2023) asks for necessity, working time only, telling people in advance and a limited
+keeping time. Your company decides its own rules (legal basis, notice to the team, keeping time) — FLOKTRON gives the
+small default above. Like the start point, a place is a check, not proof: a phone can stay in a car.
+
 ## Personal data — keep it small
 
 Working-time records are an employer's duty in many countries (in the EU see the Court of Justice judgment C-55/18,
@@ -138,6 +172,7 @@ Working-time records are an employer's duty in many countries (in the EU see the
 | name (from your config), chat id, start / pause / back / end times; for a mark that arrived late — how many minutes late and when it arrived | personal code, photos, face or fingerprint (biometrics) |
 | one location point at «Start», only with `geo: true`; the site name and the distance | location during the day, routes, live tracking |
 | manager corrections with the reason | anything from the phone besides the tapped button |
+| «Confirm place» (only with `place_check.enabled`): who asked, when, the answer, one point with accuracy — cleaned after `keep_days` | any point the person did not send |
 
 Before you switch `geo` on, tell the team in writing what is kept, why and for how long (your privacy notice or work
 rules), and decide how long you keep `data/worktime.jsonl`. A forwarded location is refused; a location chosen by hand

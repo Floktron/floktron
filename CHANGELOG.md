@@ -4,6 +4,21 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.79.0 — 01.12.2026 · «📍 Confirm place»: one location point, only when the person taps
+- **Why** — a manager sometimes needs to know where a person is now: «Start» came without a location, or a driver
+  stands in a field with a broken truck and cannot say where. Asking for a pin in some messenger is slow; tracking
+  people all day is not what a small company wants.
+- **How** — `/mesto` (or `/place`) in the bot: the manager — or a dispatcher listed in `worktime.place_check.requesters`
+  — picks a person **on shift**. The person gets who asks, what will be sent, who sees it and how long it is kept, and
+  taps **📍 Send place** (one point) or **✖ Not now**. The manager gets the point with a map link and the accuracy the
+  phone reported; with `sites` also «on site ✓ / off site, ~N m». No answer in 15 min or «Not now» → «not confirmed».
+- **Limits** — off by default (`worktime.place_check.enabled`); nothing outside the shift; a live or forwarded
+  location is refused; one request per person per 30 min; no automatic consequence; the point that answers a request
+  is not a second «Start»; the person sees their own log with `/mesto`; `data/place_checks.jsonl` is cleaned after
+  60 days. No background tracking. A place is a check, not proof.
+- **Files** — `scripts/place_check.py` (new, standard library), hooks in `scripts/bot/telegram_bot.py`,
+  `docs/WORKTIME.md` («Confirm place»), `config/config.example.yaml`, `tests/test_place_check.py` (11 tests, TEST · FICTIONAL).
+
 ## 0.78.2 — 01.12.2026 · partner letters get through a mail service that rewrites them
 - **Why** — the first live test between two real mailboxes: letters one way arrived and were checked; the other way
   the sending mail service dropped the `X-FLOKTRON-Partner` header, wrote its own Date and re-encoded the text. The
