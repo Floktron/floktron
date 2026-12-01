@@ -130,7 +130,7 @@ opened) and our open-data facts with their date. No person's data and no message
 from the file at once; the partner's key stops working. The cards travel through the tunnel of each company, as the task
 page does: where HTTPS ends at the tunnel operator, the operator can technically see them on the way.
 
-If the company turns on partner letters ([PARTNER_MAIL.md](PARTNER_MAIL.md), 0.70, a test, off by default),
+If the company turns on partner letters ([PARTNER_MAIL.md](PARTNER_MAIL.md), 0.71, a test, off by default),
 `data/partner_mail/` holds `partners.json` (0600: partner address, name, status, ticks, running numbers — never the
 pair secret, which is in the system store), the letters as sent and received (`archive/PM-…/*.eml`), the journal
 (`journal.jsonl`: time, pair, kind, number, subject up to 120 characters, file, SHA-256, each line chained to the one

@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.70.0 — 01.12.2026 · partner letters (TEST): orders between two companies, signed and kept by each
+## 0.71.0 — 01.12.2026 · partner letters (TEST): orders between two companies, signed and kept by each
 - **Letters between partner companies** — a manager asked: «a contractor orders from a supplier; both use FLOKTRON —
   can the request, the offer, the order and the confirmation be kept as a proof, without any server of ours?» Now
   `scripts/partner_mail.py` (**off by default**, `partner_mail.enabled`): the letters stay ordinary e-mail from each
@@ -23,6 +23,27 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   [docs/PARTNER_MAIL.md](docs/PARTNER_MAIL.md).
 - `python3 scripts/partner_mail.py demo` — two fictional companies on one computer, no mail. Tests:
   `tests/test_partner_mail.py` (12, TEST · FICTIONAL). With `--apply` a letter goes through the mail gate (0.66) with only the partner's address approved.
+## 0.70.0 — 01.12.2026 · WhatsApp → team chat: a bridge for a team that is moving its work talk
+- **Work and private talk in one messenger get in each other's way** — a manager asked for a soft way over: people
+  still write in WhatsApp, as they are used to, but the work message lands where the work is. New
+  `scripts/whatsapp_bridge.py`: a message written to the company's **separate work number** appears in the team chat
+  as that person's ordinary work message, marked «📱 WhatsApp», in the conversation of their crew (`to: team`) or in
+  «Whole team» (`to: all`). From there the usual rules hold — who sees it, quiet hours, «needs an answer», «make it
+  a task» ([docs/WHATSAPP_BRIDGE.md](docs/WHATSAPP_BRIDGE.md)). Off by default (`whatsapp_bridge.enabled`).
+- **One way, into the chat.** The file has no sending code: no replies, no auto-answers, no mailings. It does not
+  read WhatsApp groups or anyone's other chats — only what was written to the connected number. A number that lives
+  in the WhatsApp app on a phone is not touched.
+- **Only numbers the manager listed** (`whatsapp_bridge.numbers`: number → person of the team chat). A message from
+  any other number is only counted — neither the number nor the text is kept; one number listed for two people is
+  accepted for nobody. Attachments are not carried («attachment not carried over»).
+- **No open door.** The company's computer asks the provider's API itself every 10 s (this version: Twilio, the
+  company's own account) — no webhook, no new address. The keys are in the system store (`FLOKTRON_WA_SID`,
+  `FLOKTRON_WA_TOKEN`). A carried message is deleted at the provider at once (`delete_at_provider: true`); the state
+  file keeps message ids only; nothing about a message goes to a log. Listed in
+  [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md).
+- Tried in an operating company on 01.12.2026 with the provider's test number. The terms of the platform, personal
+  data and labour rules are for the company that connects a number to check — the doc says so.
+  Tests: `tests/test_whatsapp_bridge.py` (9 new) — 698 in all.
 ## 0.69.2 — 01.12.2026 · A company of 250 people: the team chat, tasks, work time and the bot keep up
 - **The load test now goes up to 250 people** — the upper end of a medium-sized company by the EU definition
   (Recommendation 2003/361/EC: fewer than 250 employees). The 50-people test of 0.55.2 stays; the same fictional
