@@ -15,12 +15,12 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   every call waited for the whole timeout (60 s). The bot now tries IPv4 first and waits at most 5 s per address;
   a Telegram call slower than 5 s is written to the bot's log («slow Telegram call»).
 - **Your own names said right in the audio summary — a setting, not a change in the code.** `telegram.voice.say_as`
-  in `config.yaml`: `{ru: {"Demo-Mix": "Демо-Микс"}}`, per language, on top of the built-in list
-  ([docs/VOICE.md](docs/VOICE.md)). Before, the only way was to edit `scripts/voice.py`, and the next update
+  in `config.yaml`: `{ru: {"Demo-Mix": "Демо-Микс"}}`, per language, on top of the built-in list; the same in
+  `data/voice_say_as.json` holds for every script that speaks ([docs/VOICE.md](docs/VOICE.md)). Before, the only way was to edit `scripts/voice.py`, and the next update
   overwrote it.
 - Both fixes worked in an operating company since 27.11.2026 and were carried over by hand at every update; a
   file-by-file comparison of that copy with the release found them. Tests: `tests/test_task_buttons.py` (3 new),
-  `tests/test_voice.py` (1 new) — 681 in all.
+  `tests/test_voice.py` (2 new) — 682 in all.
 
 ## 0.69.0 — 01.12.2026 · The header of the desk in groups: pinned buttons, «☰ Sections» and «⚙»
 - **The buttons in the header began to push each other around** — «👥 Team», two restarts, and more windows to come.

@@ -39,6 +39,7 @@ Nothing goes to the cloud unless you set `stt_engine` / `tts_engine` to `elevenl
     tts_lang: en
     pulse_caption: "Morning summary"
     say_as: {}                # your own names said right: {ru: {"Demo-Mix": "Демо-Микс"}} — no need to edit scripts/voice.py
+                              # the same in data/voice_say_as.json works for every script that speaks, not only the bot
     texts: {}                 # your own replies: saved / later / not_team / off ({text} = the transcript)
 ```
 4. Restart the bot. Send it a voice message — it answers with the text. Write `/pulse` to hear today's summary.

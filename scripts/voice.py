@@ -82,12 +82,29 @@ def _plural(n, forms):
     return forms[2]
 
 
+SAY_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "voice_say_as.json")
+
+
+def _own_names(path=None):
+    """data/voice_say_as.json — {"ru": {"Demo-Mix": "Демо-Микс"}}: the company's own names for every caller of this
+    module. A missing or broken file is simply no own names."""
+    try:
+        with open(path or SAY_FILE, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
 def _say_pairs(lang, say_as=None):
-    """Built-in names plus the company's own (telegram.voice.say_as in config.yaml: {"ru": {"Demo-Mix": "Демо-Микс"}}),
-    longest first — so a company's product names are said right without changing this file."""
-    own = (say_as or {}).get(lang) or {}
-    pairs = [(str(a), str(b)) for a, b in own.items() if str(a).strip()] if isinstance(own, dict) else []
-    return sorted(pairs + list(SAY_AS.get(lang, [])), key=lambda x: -len(x[0]))
+    """Built-in names plus the company's own — data/voice_say_as.json, then telegram.voice.say_as of config.yaml —
+    longest first. So a company's product names are said right without changing this file."""
+    own = {}
+    for src in (_own_names(), say_as or {}):
+        d = src.get(lang) if isinstance(src, dict) else None
+        if isinstance(d, dict):
+            own.update({str(a): str(b) for a, b in d.items() if str(a).strip()})
+    return sorted(list(own.items()) + [p for p in SAY_AS.get(lang, []) if p[0] not in own], key=lambda x: -len(x[0]))
 
 
 def speech_text(text, lang="ru", say_as=None):

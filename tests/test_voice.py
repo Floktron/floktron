@@ -164,3 +164,12 @@ def test_own_names_from_config_without_editing_the_code():
     assert "Демо-Микс" in t and "Демо СИА" in t and "Флоктрон" in t
     assert "Demo-Mix" in voice.speech_text("Demo-Mix", "ru")             # without the setting nothing changes
     assert voice.speech_text("Demo-Mix", "ru", {"ru": ["bad"]}) == voice.speech_text("Demo-Mix", "ru")
+
+
+def test_own_names_from_the_data_file_for_every_caller(tmp_path, monkeypatch):
+    p = tmp_path / "voice_say_as.json"
+    p.write_text('{"ru": {"Demo-Mix": "Демо-Микс", "FLOKTRON": "Флок-трон"}}', encoding="utf-8")
+    monkeypatch.setattr(voice, "SAY_FILE", str(p))
+    assert voice.speech_text("Demo-Mix, FLOKTRON", "ru") == voice.speech_text("Демо-Микс, Флок-трон", "ru")
+    p.write_text("{broken", encoding="utf-8")
+    assert "Demo-Mix" in voice.speech_text("Demo-Mix", "ru")                 # a broken file = no own names
