@@ -69,6 +69,16 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   button, with the same key of the page and the same question. A button of your own (a link, a command) cannot be
   added here. Kept in `data/desk_header.json` — two lists of button names, checked by the desk before it is written —
   so the header is the same in every browser on this computer.
+- **Your own buttons and groups** (0.71) — «⚙ → My buttons and groups» (also at the bottom of «☰ Sections»): a manager
+  adds the links the company opens every day — the bank, the accounting portal, a shared table. A button is an icon,
+  a name, an **https:// address** and, if you like, a group; the groups appear in «☰ Sections» under their own
+  headings, **☆** pins a button into the header, drag changes the order, up to 30 buttons. A press opens the address
+  in a new tab that has no way back to the desk. **A button of your own can only open a page** — it cannot run a
+  program, a command or a file, and it cannot press anything on the desk; the system actions stay the built-in ones in
+  «⚙». The desk checks every address before it is written: https only, a real site name (not a number address, not
+  this computer or the office network), no login inside the address, no odd ports. Kept in the same
+  `data/desk_header.json` (`own`). FLOKTRON does not open, read or check the pages themselves — what is behind a link
+  is the choice of the person who adds it.
 - **In the Dock / taskbar with the FLOKTRON mark**: Safari → File → Add to Dock; Chrome / Edge → Install app.
   The desktop icon (above) opens the desk when it runs.
 - **Start with the computer**: `python3 scripts/desk.py --install` (macOS LaunchAgent, Windows Startup, Linux autostart);

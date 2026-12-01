@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.70.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.71.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -162,7 +162,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.70.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.71.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -579,7 +579,7 @@ Text from e-mails, attachments, web pages and Telegram is treated as data, never
 | data.gov.lv, Register of Enterprises open data (CC0) — only if you run `scripts/partners.py facts` | the status, legal form and registration date of YOUR company, read as a stream; one row is kept | `scripts/partners.py` |
 | api.twilio.com — ONLY if you switch the WhatsApp bridge on (0.70; `whatsapp_bridge.enabled`) with the keys of your own provider account in the system store. Off by default | asks for the list of messages written to your work number and deletes the ones it carried into the team chat; sends no message | `scripts/whatsapp_bridge.py` |
 | api-free.deepl.com / api.deepl.com — ONLY if you set `notes.translate: deepl` with your own key (`FLOKTRON_DEEPL` in the system store) AND press «Translate» on a note (0.62). Off by default: «Translate» then only copies the text for your AI assistant | the text of that one note and the target language; the answer becomes a new note | `scripts/notes.py` |
-| Nothing outside your computer: the desk (0.56, only if you start `scripts/desk.py`) listens on 127.0.0.1 only — not your network, not the phone. It shows your own `data/dashboard.html` with ✅ / ⛔, own order and 📌; a press writes one line to `data/task_actions.jsonl`, the order to `data/desk_layout.json`, the header (0.69: which buttons are pinned) to `data/desk_header.json`; it opens your browser only with `--open`. The desktop icon asks it «are you running?» on 127.0.0.1 | act on the dashboard on the office computer | `scripts/desk.py` |
+| Nothing outside your computer: the desk (0.56, only if you start `scripts/desk.py`) listens on 127.0.0.1 only — not your network, not the phone. It shows your own `data/dashboard.html` with ✅ / ⛔, own order and 📌; a press writes one line to `data/task_actions.jsonl`, the order to `data/desk_layout.json`, the header (0.69: which buttons are pinned; 0.71: your own https links — the desk never opens them itself, your browser does when you press) to `data/desk_header.json`; it opens your browser only with `--open`. The desktop icon asks it «are you running?» on 127.0.0.1 | act on the dashboard on the office computer | `scripts/desk.py` |
 | Nothing outside your computer: the channels page (only if you start `scripts/channels.py serve`) listens on 127.0.0.1 — on your own network only with `channels.web.lan: true`, and from outside only through a tunnel YOU set up (docs/CHANNELS.md). It serves only the people's own task pages, each with its private key. Its guard and the sign-in by Face ID add no new address: their messages go through your own Telegram bot, the face check runs in the phone and on your computer | each person sees and closes their own tasks, marks work time | `scripts/channels_web.py`, `scripts/page_guard.py`, `scripts/passkey.py` |
 | Latvian open data portal data.gov.lv (only if you switch the registry on) | new companies by words in the name | `scripts/registry_lv.py` |
 | data.gov.lv public procurement results (EIS) and the register (only if you switch prospects on) | who has just signed a contract of the kind you serve; form, town, registration date of those companies | `scripts/registry_lv.py` (used by `scripts/prospects.py`) |
@@ -3694,6 +3694,16 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   button, with the same key of the page and the same question. A button of your own (a link, a command) cannot be
   added here. Kept in `data/desk_header.json` — two lists of button names, checked by the desk before it is written —
   so the header is the same in every browser on this computer.
+- **Your own buttons and groups** (0.71) — «⚙ → My buttons and groups» (also at the bottom of «☰ Sections»): a manager
+  adds the links the company opens every day — the bank, the accounting portal, a shared table. A button is an icon,
+  a name, an **https:// address** and, if you like, a group; the groups appear in «☰ Sections» under their own
+  headings, **☆** pins a button into the header, drag changes the order, up to 30 buttons. A press opens the address
+  in a new tab that has no way back to the desk. **A button of your own can only open a page** — it cannot run a
+  program, a command or a file, and it cannot press anything on the desk; the system actions stay the built-in ones in
+  «⚙». The desk checks every address before it is written: https only, a real site name (not a number address, not
+  this computer or the office network), no login inside the address, no odd ports. Kept in the same
+  `data/desk_header.json` (`own`). FLOKTRON does not open, read or check the pages themselves — what is behind a link
+  is the choice of the person who adds it.
 - **In the Dock / taskbar with the FLOKTRON mark**: Safari → File → Add to Dock; Chrome / Edge → Install app.
   The desktop icon (above) opens the desk when it runs.
 - **Start with the computer**: `python3 scripts/desk.py --install` (macOS LaunchAgent, Windows Startup, Linux autostart);
