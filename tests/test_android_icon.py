@@ -47,6 +47,17 @@ def test_messenger_browser_gets_a_note_and_no_key_page_explains(cfg, monkeypatch
         srv.shutdown()
 
 
+def test_samsung_browser_is_sent_to_chrome(cfg, monkeypatch):  # noqa: F811
+    sb = ("Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-A546B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 "
+          "Chrome/122.0.0.0 Mobile Safari/537.36")
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        page = req("GET", "/m", headers={"User-Agent": sb})[1].decode()
+        assert "Samsung browser" in page and "Chrome" in page and "inside another app" not in page
+    finally:
+        srv.shutdown()
+
+
 def test_inapp_detection():
     class H:
         def __init__(self, ua):

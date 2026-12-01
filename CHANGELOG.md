@@ -14,6 +14,9 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **Inside a messenger** — a link tapped in a messenger often opens in the messenger's built-in browser. There a phone
   has no notifications, no icon badge and no install. Such a page now shows a note at the top: ⋮ → «Open in browser»,
   then ⋮ → «Install app».
+- **Samsung browser** — since the page carries a manifest, the Samsung browser offers to install it, but it builds
+  the home-screen app for an older Android, and Google Play Protect may block it («suspicious app»). Chrome's app is
+  not blocked. In the Samsung browser the page now says: open the same link in Chrome, ⋮ → «Install app».
 - **«No access» page** — it now says what to do: open the private link again in Chrome or Safari and add the icon again.
 - **The signal** — Android holds an ordinary («normal») web push back for minutes while the phone sleeps. Team-chat
   signals now go with high urgency; they are still rare (an ordinary one at most once a minute per person) and carry
