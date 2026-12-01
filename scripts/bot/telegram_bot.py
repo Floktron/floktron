@@ -659,7 +659,7 @@ class Bot:
     RESTART_FILE = "bot_restart.request"
 
     def restart_from_desk(self):
-        """0.66.1: the button «🔄 Restart the bot» on the desk (scripts/desk.py, this computer only) leaves
+        """0.67.1: the button «🔄 Restart the bot» on the desk (scripts/desk.py, this computer only) leaves
         data/bot_restart.request; the bot takes it here, between two batches — like /restart, and only with
         telegram.restart_ok: true. The file is removed either way, so one press is one restart."""
         dirs = {os.path.dirname(self.store.state_path), DATA}

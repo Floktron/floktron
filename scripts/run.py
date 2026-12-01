@@ -27,6 +27,7 @@ taking it is atomic, and the system frees it by itself if a run crashes. If the 
 """
 import datetime
 import os
+import re
 import subprocess
 import sys
 import time
@@ -103,9 +104,37 @@ def catch_up():
             pass
 
 
+def mask_log(text):
+    """0.67: what a job prints goes into data/run.log without contact and payment details: e-mail addresses, phones,
+    IBANs, card numbers and personal codes are shortened (task_notice.mask_personal), page keys and bot tokens hidden."""
+    import task_notice
+    t = task_notice.mask_personal(text)
+    t = re.sub(r"([?&](?:k|t)=)[A-Za-z0-9_\-]{12,}", r"\1…", t)                 # page keys in links (/m?k=…)
+    return re.sub(r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b", "<bot token>", t)        # a Telegram bot token, if one ever slips out
+
+
+def logged(cmd, f, timeout=None):
+    """A job's output → masked → run.log. Same exit code and the same timeout as subprocess.run."""
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    try:
+        r = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout, env=env)
+    except subprocess.TimeoutExpired as e:
+        f.write(mask_log((e.output or b"").decode("utf-8", "replace")))
+        f.flush()
+        raise
+    f.write(mask_log((r.stdout or b"").decode("utf-8", "replace")))
+    f.flush()
+    return r
+
+
 def main():
     job = sys.argv[1] if len(sys.argv) > 1 else ""
     os.makedirs(DATA, exist_ok=True)
+    import private_files            # 0.67: data/ and config only for this user (0700 / umask 077; Windows — icacls once)
+    note = private_files.protect(ROOT)
+    if note:
+        with open(LOG, "a", encoding="utf-8") as f:
+            f.write(f"{datetime.datetime.now():%Y-%m-%d %H:%M} {note}\n")
     if job == "status":
         if os.path.exists(LOG):
             with open(LOG, encoding="utf-8") as f:
@@ -132,8 +161,7 @@ def main():
         with open(LOG, "a", encoding="utf-8") as f:
             f.write(f"\n=== {datetime.datetime.now():%Y-%m-%d %H:%M} {job}\n")
             f.flush()
-            r = subprocess.run([sys.executable, os.path.join(HERE, JOBS[job][0])] + JOBS[job][1:] + sys.argv[2:],
-                               cwd=ROOT, stdout=f, stderr=subprocess.STDOUT)
+            r = logged([sys.executable, os.path.join(HERE, JOBS[job][0])] + JOBS[job][1:] + sys.argv[2:], f)
             f.write(f"--- exit {r.returncode}\n")
             if r.returncode:            # 0.64: blocked by protection? one plain «hint:» line (docs/ANTIVIRUS.md)
                 f.flush()
@@ -142,35 +170,30 @@ def main():
             if job == "collect":        # mail watch rides along every 30 minutes (does nothing while mail_watch.enabled is false)
                 f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} mail\n")
                 f.flush()
-                m = subprocess.run([sys.executable, os.path.join(HERE, "mail_watch.py")], cwd=ROOT, stdout=f,
-                                   stderr=subprocess.STDOUT, timeout=900)
+                m = logged([sys.executable, os.path.join(HERE, "mail_watch.py")], f, timeout=900)
                 f.write(f"--- exit {m.returncode}\n")
                 f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} tidy\n")   # the manager's tasks: event happened → Done
                 f.flush()
-                t = subprocess.run([sys.executable, os.path.join(HERE, "tasks_tidy.py")], cwd=ROOT, stdout=f,
-                                   stderr=subprocess.STDOUT, timeout=300)
+                t = logged([sys.executable, os.path.join(HERE, "tasks_tidy.py")], f, timeout=300)
                 f.write(f"--- exit {t.returncode}\n")
                 f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} gateways\n")   # card payments → documents (nothing while gateways.enabled is false)
                 f.flush()
                 try:
-                    g = subprocess.run([sys.executable, os.path.join(HERE, "gateways.py")], cwd=ROOT, stdout=f,
-                                       stderr=subprocess.STDOUT, timeout=600)
+                    g = logged([sys.executable, os.path.join(HERE, "gateways.py")], f, timeout=600)
                     f.write(f"--- exit {g.returncode}\n")
                 except subprocess.TimeoutExpired:
                     f.write("--- gateways: timeout\n")
                 f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} meetings\n")   # online meeting links → dashboard (nothing while meetings.enabled is false)
                 f.flush()
                 try:
-                    mm = subprocess.run([sys.executable, os.path.join(HERE, "meeting_links.py")], cwd=ROOT, stdout=f,
-                                        stderr=subprocess.STDOUT, timeout=600)
+                    mm = logged([sys.executable, os.path.join(HERE, "meeting_links.py")], f, timeout=600)
                     f.write(f"--- exit {mm.returncode}\n")
                 except subprocess.TimeoutExpired:
                     f.write("--- meetings: timeout\n")
                 f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} channels\n")   # e-mail channel: queued letters out, reply presses in (nothing while channels.enabled is false)
                 f.flush()
                 try:
-                    ch = subprocess.run([sys.executable, os.path.join(HERE, "channels.py"), "flush"], cwd=ROOT, stdout=f,
-                                        stderr=subprocess.STDOUT, timeout=300)
+                    ch = logged([sys.executable, os.path.join(HERE, "channels.py"), "flush"], f, timeout=300)
                     f.write(f"--- exit {ch.returncode}\n")
                 except subprocess.TimeoutExpired:
                     f.write("--- channels: timeout\n")
@@ -178,8 +201,7 @@ def main():
                 f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} update\n")
                 f.flush()
                 try:
-                    u = subprocess.run([sys.executable, os.path.join(HERE, "update_check.py")], cwd=ROOT, stdout=f,
-                                       stderr=subprocess.STDOUT, timeout=120)
+                    u = logged([sys.executable, os.path.join(HERE, "update_check.py")], f, timeout=120)
                     f.write(f"--- exit {u.returncode}\n")
                 except subprocess.TimeoutExpired:
                     f.write("--- update: timeout\n")
