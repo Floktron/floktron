@@ -374,7 +374,16 @@ class Sender:
         m["From"], m["To"] = self._cfg.get("from") or self.user, to
         m["Subject"] = "FLOKTRON: " + ("a letter went to an address nobody entered" if sent
                                         else "a letter was NOT sent — unknown address")
+        twins = []
+        try:                                                    # 0.68: «anna@firrna…» next to the known «anna@firma…»
+            _scripts_on_path()
+            import lookalike
+            twins = [f"{a} LOOKS LIKE the known {t}, but it is another address"
+                     for a in bad for t in [lookalike.looks_like(a, self.known)] if t]
+        except ImportError:
+            pass
         m.set_content(f"{script} wanted to write to: {', '.join(bad)}\n\n"
+                      + ("".join("⚠ " + t + "\n" for t in twins) + "\n" if twins else "")
                       + ("It was sent (mail.recipients_check: warn)." if sent else "It was not sent.")
                       + "\nFLOKTRON writes only to addresses typed into config.yaml or the Rays sheet, or approved by"
                         " a person for that letter. If the address is right, add it there. If you do not know it,"
@@ -464,6 +473,22 @@ def foreign_senders(scripts_dir=None):
     return sorted(out)
 
 
+def lookalike_lines(known):
+    """0.68: among the addresses a person entered — one in the technical form xn--…, or two that differ only by
+    look-alike characters (0/O, 1/l, rn/m). A warning to read them once more; nothing is refused because of it."""
+    try:
+        _scripts_on_path()
+        import lookalike
+    except ImportError:
+        return []
+    out, known = [], sorted(known)
+    for a in known:
+        w = lookalike.address_warning(a, [k for k in known if k != a])
+        if w:
+            out.append(f"⚠️ entered address {a}: {w} — read it letter by letter")
+    return out
+
+
 def check(cfg=None, base=None, log=None):
     """Is the gate in place? → (ok, [lines]). Read only: the mode, how many addresses are known, whether the journal
     chain is whole, whether another script could send past the gate, and the fingerprint of this file (compare it
@@ -479,6 +504,7 @@ def check(cfg=None, base=None, log=None):
     lines = [("✅" if mode == "strict" else "⚠️") + f" recipients check: {mode}"
              + ("" if mode == "strict" else " — letters to unknown addresses are NOT stopped"),
              f"ℹ️ known addresses: {len(known_addresses(mail, cfg, base))} (config.yaml + Rays sheet)",
+             *lookalike_lines(known_addresses(mail, cfg, base)),
              ("✅" if jok else "❌") + f" journal data/mail_out.jsonl: {jmsg}",
              ("✅ no other script sends mail by itself" if not others
               else "❌ these scripts can send mail past the gate: " + ", ".join(others)),

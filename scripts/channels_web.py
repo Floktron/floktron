@@ -40,6 +40,7 @@ import sites as ST  # noqa: E402
 import partners as PT  # noqa: E402
 import invoices_page as IP  # noqa: E402  (0.58: supplier invoices for the accountant)
 import team_chat as TC  # noqa: E402
+import lookalike  # noqa: E402  (0.68: look-alike letters, invisible characters, hidden links)
 
 KEY_RX = re.compile(r"^[\w\-.]{1,60}$")
 KIND_RX = re.compile(r"^[a-z]{1,10}$")
@@ -75,31 +76,43 @@ W = {
 # --- rich text: a plain message → readable blocks (sections, news items, short links). Text is data: everything is escaped.
 _URL = re.compile(r"https?://[^\s<>\"']+")
 _DOTS = {"🔴": "#d64545", "🟠": "#e8862e", "🟡": "#e0b422", "🟢": "#4A9928", "🔵": "#2563c9", "🟣": "#8B5CF6", "⚪": "#9aa6b8", "⚫": "#717171"}
+_WARN = {"en": ("look-alike letters — not a button", "a link written so that filters miss it — do not open"),
+         "lv": ("līdzīgi burti — nav poga", "saite uzrakstīta tā, lai filtri to nepamana — neatveriet"),
+         "ru": ("похожие буквы — не кнопка", "ссылка записана так, чтобы её не заметили фильтры — не открывайте")}
 _HOSTS = {"news.google.com": "Google News", "t.me": "Telegram", "youtu.be": "YouTube", "youtube.com": "YouTube"}
 
 
-def _link(url):
+def _link(url, lang="en"):
+    """A link becomes a button only when its host is ordinary. 0.68: a host with letters of another alphabet
+    («gіthub.com») or in the technical form xn--… is shown as text, in the form the browser would really open."""
     url = url.rstrip(".,;:!?)»”")
-    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    try:
+        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return escape(url)
+    if lookalike.host_warning(host):
+        return f'<span class="odd">⚠ {escape(lookalike.host_ascii(host) or "?")} — {escape((_WARN.get(lang) or _WARN["en"])[0])}</span>'
     host = host[4:] if host.startswith("www.") else host
     if not host:
         return escape(url)
     return f'<a class="lnk" href="{escape(url, True)}" target="_blank" rel="noopener noreferrer">{escape(_HOSTS.get(host, host))} ↗</a>'
 
 
-def _inline(s):
+def _inline(s, lang="en"):
     out, pos = [], 0
     for m in _URL.finditer(s):
-        out.append(escape(s[pos:m.start()])); out.append(_link(m.group(0))); pos = m.end()
-    return "".join(out) + escape(s[pos:])
+        out.append(escape(s[pos:m.start()])); out.append(_link(m.group(0), lang)); pos = m.end()
+    hid = lookalike.hidden_links(_URL.sub(" ", s))               # «site [.] com», «github com / name»: never a button
+    mark = f' <span class="odd">⚠ {escape((_WARN.get(lang) or _WARN["en"])[1])}</span>' if hid else ""
+    return "".join(out) + escape(s[pos:]) + mark
 
 
 def _flag(code):
     return "".join(chr(0x1F1E6 + ord(ch) - 65) for ch in code) if len(code) == 2 and code.isascii() and code.isalpha() and code.isupper() else ""
 
 
-def rich(text):
-    lines = [x.strip() for x in str(text or "").replace("\r", "").split("\n")]
+def rich(text, lang="en"):
+    lines = [x.strip() for x in lookalike.clean(str(text or "").replace("\r", "")).split("\n")]   # 0.68: no invisible characters
     out, item, first = [], None, True
 
     def close():
@@ -113,9 +126,9 @@ def rich(text):
             continue
         if _URL.fullmatch(ln):                                   # a link on its own line belongs to the item above
             if item:
-                item["links"].append(_link(ln))
+                item["links"].append(_link(ln, lang))
             else:
-                out.append(f'<div class="lk">{_link(ln)}</div>')
+                out.append(f'<div class="lk">{_link(ln, lang)}</div>')
             continue
         m = re.match(r"^(\d{1,2})[.)]\s+(.*)$", ln)
         b = re.match(r"^[•·\-–—*]\s+(.*)$", ln)
@@ -146,15 +159,15 @@ def rich(text):
                 tail, rest = rest[k + 3:], rest[:k]
                 known = (m and src.lower().startswith(tail.lower().rstrip("…. "))) if m else False   # «Title - Sourc» cut by the feed
                 src2 = "" if known else f' <span class="by">{escape(tail)}</span>'
-            item = {"mark": mark, "style": style, "head": head, "body": _inline(rest) + src2, "links": []}
+            item = {"mark": mark, "style": style, "head": head, "body": _inline(rest, lang) + src2, "links": []}
             continue
         close()
         if first:
-            out.append(f'<div class="ttl">{_inline(ln)}</div>')
+            out.append(f'<div class="ttl">{_inline(ln, lang)}</div>')
         elif ln.endswith(":") and len(ln) <= 60:
             out.append(f'<div class="sec">{escape(ln[:-1])}</div>')
         else:
-            out.append(f'<p>{_inline(ln)}</p>')
+            out.append(f'<p>{_inline(ln, lang)}</p>')
         first = False
     close()
     return "".join(out)
@@ -166,7 +179,7 @@ RICH_CSS = """.t{word-wrap:break-word;overflow-wrap:anywhere}.t p{margin:6px 0}.
 .it .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .it .n.d{display:none}.ib{min-width:0;flex:1}.src{font-size:12px;color:var(--mut);margin:0 0 3px}.tag{display:inline-block;font-weight:700;color:var(--ink);background:rgba(128,140,170,.2);border-radius:6px;padding:1px 7px;margin-right:6px}
 .tt{font-weight:600;line-height:1.35}.by{font-weight:400;color:var(--mut);font-size:13px;white-space:nowrap}.by:before{content:"· "}
-.lk{margin-top:7px;display:flex;gap:6px;flex-wrap:wrap}.lnk{display:inline-block;font-size:13px;font-weight:600;color:var(--acc);text-decoration:none;border:1px solid var(--acc);border-radius:999px;padding:3px 11px}"""
+.odd{color:#b45309;font-size:13px;font-weight:600}.lk{margin-top:7px;display:flex;gap:6px;flex-wrap:wrap}.lnk{display:inline-block;font-size:13px;font-weight:600;color:var(--acc);text-decoration:none;border:1px solid var(--acc);border-radius:999px;padding:3px 11px}"""
 
 CSS = """:root{--bg:#f3f3f3;--card:#fff;--ink:#1A365D;--mut:#717171;--ok:#4A9928;--no:#717171;--acc:#8B5CF6;--line:#e3e3e3}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1724;--card:#17223a;--ink:#e8eef8;--mut:#9aa6b8;--line:#2a3756}}
@@ -443,7 +456,7 @@ def card(cfg, it, chat=False):
     t = L(cfg)
     b = it.get("buttons") or []
     ts = str(it.get("ts", ""))
-    txt = f'<div class="t">{rich(it["text"])}</div><div class="muted">{escape(ts[8:10])}.{escape(ts[5:7])} {escape(ts[11:16])}</div>'
+    txt = f'<div class="t">{rich(it["text"], C.lang_of(cfg))}</div><div class="muted">{escape(ts[8:10])}.{escape(ts[5:7])} {escape(ts[11:16])}</div>'
     p0 = C.parse(b[0][1]) if b else None
     if not p0:
         return f'<div class="card">{txt}</div>'
@@ -803,7 +816,7 @@ def make_handler(cfg):
                 return self._send(403, shell(cfg, "—", f"<p>{t['bad']}</p>"))
             if method == "GET":
                 it = next((x for x in C.feed(cfg, pid) if x.get("buttons") and (C.parse(x["buttons"][0][1]) or ())[:2] == (kind, key)), None)
-                txt = f'<div class="card"><div class="t">{rich(it["text"])}</div></div>' if it else ""
+                txt = f'<div class="card"><div class="t">{rich(it["text"], C.lang_of(cfg))}</div></div>' if it else ""
                 hidden = "".join(f'<input type="hidden" name="{n}" value="{escape(v, True)}">' for n, v in (("p", pid), ("k", ks), ("a", ans), ("s", sig)))
                 form = f'<form method="post" action="/a">{hidden}<button class="b {ans}" type="submit">{t["yes"] if ans == "y" else t["not_needed"]}</button></form>'
                 return self._send(200, shell(cfg, t["confirm"], txt + form))

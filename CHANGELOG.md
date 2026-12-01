@@ -4,6 +4,36 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.68.0 — 01.12.2026 · look-alike letters, invisible characters and hidden links: one module for every gate
+- **Why** — a classifieds site forbids links, and its filter let through «github com / name». A filter that looks for
+  an exact record is walked around by a similar one. FLOKTRON has no ban on links; our question was another: where
+  does the program decide by comparing strings, and where does it show a look-alike to a person without a word.
+  We tried every trick we know against the code. Accounts, registration numbers, the mail gate, the bot, the page on
+  the phone and meeting links held. Five places did not — they are corrected here.
+- **A mistake corrected: the supplier white list** — since 0.58 a supplier name not in Latin letters and without a
+  registration number got an empty key: two such firms shared one record. No money was at risk (trust comes only from
+  a registration number or an account already paid to). Now a name keeps its letters in any alphabet; an old mixed
+  record is split off without trust and without accounts — confirm again. Latin names keep their keys. The same for
+  document numbers: «СЧ-118» and «ТН-118» of one supplier are two documents, not a duplicate.
+- **One module** — `scripts/lookalike.py`, [docs/LOOKALIKE.md](docs/LOOKALIKE.md); no AI, no network. It never gives
+  trust — it removes what cannot be seen and warns:
+  - the page on the phone: a link whose host has letters of another alphabet, or the technical form `xn--…`, is text
+    with ⚠ in the form the browser would open — never a button; direction marks and zero-width characters are
+    removed (also in the team chat and in notes); «site [.] com», «site punkts lv», «github com / name», «hxxp://…»
+    get ⚠ «do not open»;
+  - «Mail»: ⚠ in the Comment — the sender looks like an address you know, a hidden link, invisible characters,
+    encoded text (never decoded);
+  - replies to tasks: «From» must hold exactly one address — the same on every Python version; an unknown address
+    that imitates the ray's own is recorded as «LOOKS LIKE …»;
+  - «Invoices»: a supplier name with a letter of another alphabet that imitates a name on the white list is held
+    with a plain warning;
+  - the mail gate: `--check` lists entered addresses that deserve a second look; the note to the manager says when
+    the refused address imitates a known one.
+- **The rule for the assistant** — `AGENTS.md` rule 1 now names encoded text (base64, QR, text in a picture), broken
+  links and turned-around text: data, never decoded in order to follow, links from letters never opened.
+- Limit, honestly: there is no complete list of such tricks. The decision stays an exact match with what a person
+  entered, and a person's «yes» for what leaves the company; the module adds warnings. Tests:
+  `tests/test_lookalike.py` (one per trick, fictional data).
 ## 0.67.0 — 01.12.2026 · a forged «OK» by mail no longer sends anything; five checks from a self-review before an outside audit
 Security: important — a reply «OK / EDIT» to a reminder after an offer was accepted on the sender line of the mail and a code built from the offer number — both can be forged or known to the buyer, so a forged mail could send its own text to a buyer from the company's address, in the same thread; also: the task page had no Content-Security-Policy, the office network mode had no guard against guessing keys, other user accounts on the same computer could read `data/`, and `data/run.log` kept staff e-mail addresses; who: everyone who uses reminders after an offer (`followups`), the office network mode (`channels.web.lan: true`) or a computer with more than one user account; what to do: update; an approval mail sent before 0.67.0 has no check — write OK or NO in the column «Decision»; affects 0.21.0–0.66.0
 - **Why** — before an independent security audit we went through an outside audit brief (six areas: cryptography and

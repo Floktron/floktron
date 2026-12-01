@@ -49,7 +49,8 @@ def now():
 
 
 def _short(s, n):
-    s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", str(s or ""))
+    import lookalike                     # 0.68: no invisible characters (zero-width, direction marks) in a note
+    s = lookalike.clean(str(s or "").replace("\r\n", "\n").replace("\r", "\n"))
     return s[:n]
 
 
