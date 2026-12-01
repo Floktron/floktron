@@ -318,9 +318,12 @@ def attention(cfg, base, today):
         wb = openpyxl.load_workbook(base, read_only=True, data_only=True)
     except Exception:  # noqa: BLE001
         return []
-    if SHEET not in wb.sheetnames:
+    try:
+        rows = list(wb[SHEET].iter_rows(values_only=True)) if SHEET in wb.sheetnames else []
+    finally:
+        wb.close()  # a read-only book keeps the file open: on Windows the next save would be refused
+    if not rows:
         return []
-    rows = list(wb[SHEET].iter_rows(values_only=True))
     ix = {h: i for i, h in enumerate(rows[0] if rows else [])}
     done = set()
     try:
