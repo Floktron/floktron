@@ -131,7 +131,7 @@ only (`docs/CORE_GUARD.md`).
 | Level | What | What you do |
 |---|---|---|
 | **1. Settings** | `config/config.yaml`, people, schedule, buttons and groups of the desk, what is switched on | First `python3 scripts/restore_point.py make` (0.76, `docs/RESTORE_POINTS.md`), then make the change, run the tests and `python3 scripts/health.py`. Tell the person what you changed and that «⚙ → ↩ As it was» on the desk returns it. Something stopped working after your change → return to that point, do not patch around it |
-| **2. Their own script** | a report, an export or a check only this company needs | Write it in `my_addons/<name>/` — never inside `scripts/`, `prompts/`, `agents/` or `templates/`. Read the base read-only; send mail only through `scripts/mail/send.py`. Show the person what the script reads, what it writes and whether it uses the network, before the first run |
+| **2. Their own script** | a report, an export or a check only this company needs | Write it as an add-on in `my_addons/<name>/` (`addon.yaml` + `run.py`, `docs/ADDONS.md`; start from `templates/addons/hello_report/`) — never inside `scripts/`, `prompts/`, `agents/` or `templates/`. Read through `addon_api`; send mail only through `scripts/mail/send.py`. Declare everything the code does, run `python3 scripts/addons.py try <name>`, then `on <name>` — the manager answers on the phone; you may prepare the command, never the answer |
 | **3. The core** | `scripts/`, `prompts/`, `agents/`, `templates/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SECURITY.md`, the `requirements` files | Do not change it. Say: «this is the core — it changes with an update of FLOKTRON». Offer level 2 if it does the job; otherwise a proposal to the project (`CONTRIBUTING.md`) or support (`docs/SUPPORT.md`) |
 
 After any change: `python3 scripts/core_guard.py`. If it names a file you did not mean to touch, tell the person and
@@ -152,7 +152,7 @@ confirm with `--keep`.
 | `docs/` | Requirements, install, security checkup, Gmail test, support, storage, site module, roadmap, feedback |
 | `tests/` | Automatic checks incl. safety checks — `pip install -r requirements.txt pytest && pytest -q` |
 | `data/` | The company's local data — never committed |
-| `my_addons/` | The company's own scripts (level 2) — not part of the release, never committed |
+| `my_addons/` | The company's own add-ons (level 2, `docs/ADDONS.md`) — not part of the release, never committed |
 | `core.sha256` | The list of the release: SHA-256 of every core file (`scripts/core_guard.py`) |
 
 Status: in daily use in an operating company since October 2026, public since November 2026. Licence: FSL-1.1-ALv2 (see LICENSE.md, LICENSING.md); rights holder KOAGU ELEMENT SIA. Do not remove copyright notices.
