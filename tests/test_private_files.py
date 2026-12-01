@@ -19,8 +19,8 @@ def test_posix_data_0700_config_0600_and_new_files_private(tmp_path):
     (tmp_path / "config").mkdir()
     cfg = tmp_path / "config" / "config.yaml"
     cfg.write_text("a: 1\n")
-    os.chmod(tmp_path / "data", 0o755)
-    os.chmod(cfg, 0o644)
+    os.chmod(tmp_path / "data", 0o750)          # the old state: the group could read
+    os.chmod(cfg, 0o640)
     old = os.umask(0o022)
     try:
         assert PF.protect(str(tmp_path)) == ""
