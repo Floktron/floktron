@@ -73,6 +73,16 @@ def test_username_is_optional_and_a_phone_there_becomes_the_phone(tmp_path):
     assert st == 200 and u["phone"] == "+37120000002" and u.get("tg", "") == ""    # the phone field wins
 
 
+def test_each_person_gets_messages_in_their_own_language(tmp_path):
+    cfg = cfg_for(tmp_path)
+    st, r = add(cfg, name="Dmitrijs TEST", plang="ru")                     # the desk is in LV, the person reads Russian
+    assert st == 200 and "Привет, Dmitrijs" in r["message"] and team.load(cfg)[r["id"]]["lang"] == "ru"
+    assert [p for p in team.view(cfg)["people"] if p["id"] == r["id"]][0]["lang"] == "ru"
+    assert add(cfg, name="X TEST", plang="de")[1]["error"] == "plang"
+    st, _ = team.op(cfg, {"op": "edit", "id": r["id"], "name": "Dmitrijs TEST", "plang": ""})
+    assert st == 200 and "lang" not in team.load(cfg)[r["id"]]          # back to «as chosen at the top»
+
+
 def test_the_message_is_scrolled_into_view_and_copy_works_without_the_clipboard_api():
     js = team.JS if hasattr(team, "JS") else open(team.__file__, encoding="utf-8").read()
     assert "scrollIntoView" in js and "execCommand('copy')" in js and "copy_keys" in js
