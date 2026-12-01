@@ -349,9 +349,9 @@ class Store:
         mid = str(mid or "")
         if not ID_RX.fullmatch(mid):
             raise ValueError("bad id")
-        base = os.path.realpath(self.dir)
-        p = os.path.realpath(os.path.join(base, mid))
-        if os.path.dirname(p) != base:                     # never outside data/meeting_notes
+        base = os.path.realpath(self.dir) + os.sep
+        p = os.path.normpath(os.path.join(base, mid))
+        if not p.startswith(base) or os.sep in p[len(base):]:   # one folder right inside data/meeting_notes, never elsewhere
             raise ValueError("bad id")
         return p
 
