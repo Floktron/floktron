@@ -1,4 +1,4 @@
-"""0.77: invoices and tasks on the app icon — the same device signal as the team chat, +1 on the icon, never a name or a sum.
+"""0.77.1: invoices and tasks on the app icon — the same device signal as the team chat, +1 on the icon, never a name or a sum.
 TEST · FICTIONAL: every person and company here is invented."""
 import json
 import os

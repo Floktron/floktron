@@ -2039,12 +2039,12 @@ def counts(cfg, pid):
     """Numbers for the app icon and the page title: new — new messages (by the person's settings), u — urgent for me, q — questions for me."""
     u, q, qt = len(urgent_open(cfg, pid)), len(question_open(cfg, pid)), quiet(cfg, pid)
     n = 0 if qt else unread_total(cfg, pid)
-    f = box_n(cfg, pid)                  # 0.77: invoices and tasks that came since the person last opened their page
+    f = box_n(cfg, pid)                  # 0.77.1: invoices and tasks that came since the person last opened their page
     return {"n": n + u + (0 if qt else q) + f, "new": n, "u": u, "q": q, "f": f, "quiet": qt}
 
 
 def push_hint(cfg):
-    """0.77: a card for the first page — shown by the page itself only on a device where notifications are not allowed yet
+    """0.77.1: a card for the first page — shown by the page itself only on a device where notifications are not allowed yet
     (a newly installed icon starts without them). One tap leads to the settings with the button."""
     if not push_on(cfg):
         return ""
@@ -2057,7 +2057,7 @@ PUSH_HINT_JS = ("(function(){var h=document.getElementById('pnh');if(h&&window.N
                 "&&Notification.permission!=='granted')h.style.display='block'})();")
 
 
-# ---------------------------------------------------------------- invoices and tasks on the app icon (0.77)
+# ---------------------------------------------------------------- invoices and tasks on the app icon (0.77.1)
 BOX_KINDS = ("s", "d")    # s — an invoice is waiting to be read, d — a new task
 
 
@@ -2200,7 +2200,7 @@ def _wpush(cfg, pid, kind, wait=False):
     except (sqlite3.Error, OSError):
         n = 0
     body = {"m": t["wp_m"], "v": t["q_push"], "u": t["urg_push"], "t": t["wp_t"], "s": t["wp_s"], "d": t["wp_d"]}.get(kind, t["wp_m"])
-    to = "/m" if kind in BOX_KINDS else "/m/chat"             # 0.77: an invoice or a task opens the page of tasks
+    to = "/m" if kind in BOX_KINDS else "/m/chat"             # 0.77.1: an invoice or a task opens the page of tasks
     pl = {"k": kind, "n": n, "b": body, "to": to}
     urg = "high"   # 0.68.1: Android holds «normal» back for minutes while the phone sleeps; the signal is rare (ordinary — once a minute) and always shown
     pub = (C.ccfg(cfg)["web"].get("public_url") or "").rstrip("/")

@@ -651,7 +651,7 @@ def deliver(cfg, text, markup, tg_send, outbox=None):
     for u in ppl:
         _append(p["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
                             "person": u["id"], "text": text[:3900], "buttons": btns})
-        if b0:                                       # 0.77: a task — the signal of the app and +1 on its icon (people with the team chat)
+        if b0:                                       # 0.77.1: a task — the signal of the app and +1 on its icon (people with the team chat)
             try:
                 import team_chat
                 team_chat.box_add(cfg, u["id"], "d")

@@ -4,6 +4,21 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.77.1 — 01.12.2026 · invoices and tasks on the app icon
+- **Why** — an invoice came by mail, the notice went to Telegram, and the FLOKTRON app on the phone stayed silent:
+  the device signal and the number on the icon belonged to the team chat only.
+- **The same signal for invoices and tasks** — a new task (a letter that needs an answer, a task from the chat, a
+  payment without a document) and invoices from the mail that wait to be read now give the signal on the person's
+  devices and add to the number on the app icon. The line is fixed: «🧾 A new invoice is waiting to be read» or
+  «📌 A new task is waiting for your answer» — never a name, a sum or the text. A tap opens the page of tasks.
+- **The number goes down** when the person opens their page. During the person's quiet time only the number grows.
+- **Invoices also appear as a line on the manager's own page.** Telegram and e-mail notices are unchanged.
+- **«Notifications are off on this device»** — a card on the first page, shown only on a device where notifications
+  are not allowed yet (a newly installed icon starts without them); one tap leads to the button.
+- For people with the team chat (`chat: true`); `device_push: false` turns the signal off as before. One new table,
+  `box` (who, how many) — [docs/DATA_AND_LOGS.md](docs/DATA_AND_LOGS.md), [docs/TEAM_CHAT.md](docs/TEAM_CHAT.md).
+  Tests: `tests/test_app_icon.py` (9).
+
 ## 0.77.0 — 01.12.2026 · add-ons: your own scripts in `my_addons/`, switched on by the manager
 - **Why** — the third step after the core guard (0.75) and restore points (0.76). `my_addons/` was only a place for
   files; a company's programmer or AI assistant had no clear way to add a report or a check of their own without

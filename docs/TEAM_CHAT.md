@@ -136,7 +136,7 @@ channels:
 **The counter.** New messages, urgent messages and questions waiting for you are one number: in the page title and,
 when the page is installed as an app (a phone's home screen, a computer's dock or taskbar), on its icon.
 
-**Invoices and tasks on the same icon (0.77).** A new task from FLOKTRON (a letter that needs an answer, a task from
+**Invoices and tasks on the same icon (0.77.1).** A new task from FLOKTRON (a letter that needs an answer, a task from
 the chat, a payment without a document) and invoices from the mail that wait to be read give the same signal on the
 device and add to the same number. The line is fixed — «🧾 A new invoice is waiting to be read» or «📌 A new task is
 waiting for your answer» — with no name and no sum; a tap opens the page of tasks. The number goes down when the

@@ -462,7 +462,7 @@ def unread_invoices(inbox, extraction):
 
 # ---------------------------------------------------------------- notices
 def app_icon(cfg, text, k, log):
-    """0.77: the same invoices — a line on the manager's own page, the signal of the app and +k on its icon
+    """0.77.1: the same invoices — a line on the manager's own page, the signal of the app and +k on its icon
     (scripts/team_chat.py box_add; only when the manager has the team chat). The signal carries no name and no sum."""
     try:
         import channels
