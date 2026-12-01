@@ -1,4 +1,4 @@
-# FLOKTRON (working name)
+# FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
 > Version 0.65.0 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
@@ -176,7 +176,7 @@ telling colleagues.
   and research.
 - Needs a separate agreement: selling or hosting FLOKTRON, or a product based on it, as your own service to others;
   building a product with the same or very similar functions. Write to support@floktron.com, subject "FLOKTRON licence".
-- The FLOKTRON name and marks are not licensed, beyond saying where the software comes from.
+- The FLOKTRON name and marks are not licensed, beyond saying where the software comes from. FLOKTRON™ is a trademark of KOAGU ELEMENT SIA.
 - After two years: each released version also becomes available under Apache 2.0 on the second anniversary of its
   release, irrevocably. Newer versions stay under FSL until their own two years pass.
 - Summary only; [LICENSE.md](LICENSE.md) applies. More: [LICENSING.md](LICENSING.md).
