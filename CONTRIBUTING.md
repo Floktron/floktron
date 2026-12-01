@@ -21,4 +21,7 @@ Add this line to the pull request description:
 - Tests and examples use fictional companies and fictional data only.
 - The security checks must stay green: `pip install -r .github/security-tools.txt`, then `bandit -r scripts -ll` and
   `pip-audit -r requirements.txt` ([docs/SECURITY_SCANS.md](docs/SECURITY_SCANS.md)). GitHub runs the same checks, plus CodeQL, on every pull request.
+- A change in `scripts/`, `prompts/`, `agents/`, `templates/` or the rule files in the root changes the list of the release: run
+  `python3 scripts/build_llms_full.py && python3 scripts/core_guard.py --build` before the commit ([docs/CORE_GUARD.md](docs/CORE_GUARD.md)).
+  A script only your own company needs belongs in `my_addons/`, not in a pull request.
 - No new outside package without a reason in the pull request; network code only in the files listed in [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md).

@@ -205,6 +205,13 @@ def main():
                     f.write(f"--- exit {u.returncode}\n")
                 except subprocess.TimeoutExpired:
                     f.write("--- update: timeout\n")
+                f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} health\n")   # 0.75: the program checks itself once a day; a finding never fails the run
+                f.flush()
+                try:
+                    logged([sys.executable, os.path.join(HERE, "health.py"), "--notify"], f, timeout=120)
+                    f.write("--- exit 0\n")
+                except subprocess.TimeoutExpired:
+                    f.write("--- health: timeout\n")
             if job != "dashboard":      # the one-page overview follows every run; a failure here never fails the job
                 subprocess.run([sys.executable, os.path.join(HERE, "dashboard.py")], cwd=ROOT,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)

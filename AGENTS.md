@@ -104,6 +104,9 @@ available in an assistant that works on their computer. Do not skip Way A. Then 
    Order is always: `--dry` (build only) → `--test <own address>` → real run.
 9. **Do not weaken FLOKTRON to make an error go away.** Do not edit `scripts/`, switch off sender checks
    (`allow_any_sender`) or the formula guard (`safe_xlsx.py`). Explain the error and record it in the Gaps sheet.
+   Since 0.75 the program compares its own files with the release every day (`docs/CORE_GUARD.md`): never rewrite
+   `core.sha256`, `data/core_guard.json` or `data/health.json`, and never switch the core guard off yourself — see
+   «Three levels of change» below.
 10. **Personal data** — only what the company itself enters, or what open business registries publish.
 11. **The security checkup only reads.** Run only `scripts/security_check.py` (with or without `--before-keys`) and the read-only commands in
     `docs/SECURITY_CHECKUP.md`. Never change system or security settings yourself, never ask for or type an administrator
@@ -120,6 +123,23 @@ available in an assistant that works on their computer. Do not skip Way A. Then 
     private side job. Never look for a way around a company rule. Offer: give IT `docs/FOR_IT.md`, or use a computer of
     their own.
 
+## Three levels of change
+
+When the person asks you to change how FLOKTRON works, first say which level the request is — then act on that level
+only (`docs/CORE_GUARD.md`).
+
+| Level | What | What you do |
+|---|---|---|
+| **1. Settings** | `config/config.yaml`, people, schedule, buttons and groups of the desk, what is switched on | Copy `config.yaml` next to itself with the date first, make the change, run the tests and `python3 scripts/health.py`. Tell the person what you changed and where the copy is |
+| **2. Their own script** | a report, an export or a check only this company needs | Write it in `my_addons/<name>/` — never inside `scripts/`, `prompts/`, `agents/` or `templates/`. Read the base read-only; send mail only through `scripts/mail/send.py`. Show the person what the script reads, what it writes and whether it uses the network, before the first run |
+| **3. The core** | `scripts/`, `prompts/`, `agents/`, `templates/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SECURITY.md`, the `requirements` files | Do not change it. Say: «this is the core — it changes with an update of FLOKTRON». Offer level 2 if it does the job; otherwise a proposal to the project (`CONTRIBUTING.md`) or support (`docs/SUPPORT.md`) |
+
+After any change: `python3 scripts/core_guard.py`. If it names a file you did not mean to touch, tell the person and
+return that file to the release (`docs/CORE_GUARD.md` → «Back to the release»). `--keep` and `--off` ask the manager on
+the phone — you may prepare the command, never the answer. If the person insists on a change of a core file, it is
+their copy and their decision: say that an update can overwrite it and that the guard will report it, then let them
+confirm with `--keep`.
+
 ## Repository map
 
 | Path | What |
@@ -132,5 +152,7 @@ available in an assistant that works on their computer. Do not skip Way A. Then 
 | `docs/` | Requirements, install, security checkup, Gmail test, support, storage, site module, roadmap, feedback |
 | `tests/` | Automatic checks incl. safety checks — `pip install -r requirements.txt pytest && pytest -q` |
 | `data/` | The company's local data — never committed |
+| `my_addons/` | The company's own scripts (level 2) — not part of the release, never committed |
+| `core.sha256` | The list of the release: SHA-256 of every core file (`scripts/core_guard.py`) |
 
 Status: in daily use in an operating company since October 2026, public since November 2026. Licence: FSL-1.1-ALv2 (see LICENSE.md, LICENSING.md); rights holder KOAGU ELEMENT SIA. Do not remove copyright notices.

@@ -1,0 +1,250 @@
+# -*- coding: utf-8 -*-
+"""FLOKTRON · health.py — the daily check of the program itself, in a few lines.
+
+    core      are the files of the program the files of the release?        (scripts/core_guard.py)
+    runs      did the last runs end without an error?                       (data/run.log)
+    gate      is the journal of confirmed actions whole?                    (scripts/action_gate.py)
+    disk      is there room left where the data lives?
+    backup    when did the last backup check pass?                          (scripts/backup_guard.py, if you use it)
+
+The morning run calls it once a day (`scripts/run.py morning`). The result goes to data/health.json — the dashboard
+shows it in «🩺 Systems» — and, when the Telegram bot is on, the manager gets ONE short line in the morning:
+
+    🩺 FLOKTRON 0.75.0 · core ✓ · runs ✓ · actions ✓ · disk ✓
+
+That line is on the phone, outside this computer. If it stops coming, or says «!», look at the dashboard.
+Only technical facts: no names, no texts, no addresses. Nothing is sent to the authors.
+
+Usage:
+    python3 scripts/health.py              # print the check
+    python3 scripts/health.py --notify     # also the one line to the manager (once a day)
+    python3 scripts/health.py --json
+
+Settings: config.yaml → health: {telegram: true}   # false = no morning line; the dashboard still shows the check
+No AI. Standard library only.
+"""
+import argparse
+import datetime
+import json
+import os
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+FILE = "health.json"
+RUN_QUIET_H = 48               # no run for this long → a warning
+RUN_DAYS = 3                   # failures are counted over these days
+DISK_MIN_GB = 1.0
+BACKUP_DAYS = 14
+
+T = {
+    "en": dict(core="core", runs="runs", gate="actions", disk="disk", backup="backup",
+               runs_ok="last run {when}, no errors in {d} days", runs_bad="{n} run(s) ended with an error in {d} days (last: {job} {when})",
+               runs_quiet="no run for {h} hours — is the schedule on?", runs_none="no run yet",
+               gate_ok="journal of confirmed actions is whole", gate_bad="journal of confirmed actions: {msg}",
+               disk_ok="{gb} GB free", disk_bad="only {gb} GB free where the data lives",
+               backup_ok="last check passed {d} day(s) ago", backup_old="last backup check passed {d} days ago",
+               fix_core="python3 scripts/core_guard.py", fix_runs="data/run.log", fix_gate="python3 scripts/action_gate.py --check",
+               fix_disk="free some space", fix_backup="docs/RANSOMWARE.md",
+               self="Health check", stale="the daily check of the program did not run for {d} days — is the morning run on?", never="the daily check of the program has not run yet", fix_self="python3 scripts/health.py"),
+    "ru": dict(core="ядро", runs="прогоны", gate="действия", disk="диск", backup="копия",
+               runs_ok="последний прогон {when}, без ошибок за {d} дн.", runs_bad="прогонов с ошибкой за {d} дн.: {n} (последний: {job} {when})",
+               runs_quiet="прогонов нет {h} ч. — расписание включено?", runs_none="прогонов ещё не было",
+               gate_ok="журнал подтверждённых действий цел", gate_bad="журнал подтверждённых действий: {msg}",
+               disk_ok="свободно {gb} ГБ", disk_bad="свободно только {gb} ГБ там, где лежат данные",
+               backup_ok="последняя проверка прошла {d} дн. назад", backup_old="последняя проверка копии прошла {d} дн. назад",
+               fix_core="python3 scripts/core_guard.py", fix_runs="data/run.log", fix_gate="python3 scripts/action_gate.py --check",
+               fix_disk="освободите место", fix_backup="docs/RANSOMWARE.md",
+               self="Проверка здоровья", stale="ежедневная проверка программы не запускалась {d} дн. — утренний прогон включён?", never="ежедневная проверка программы ещё не запускалась", fix_self="python3 scripts/health.py"),
+    "lv": dict(core="kodols", runs="palaišanas", gate="darbības", disk="disks", backup="kopija",
+               runs_ok="pēdējā palaišana {when}, bez kļūdām {d} dienās", runs_bad="palaišanas ar kļūdu {d} dienās: {n} (pēdējā: {job} {when})",
+               runs_quiet="nav palaišanu {h} st. — vai grafiks ir ieslēgts?", runs_none="palaišanu vēl nav bijis",
+               gate_ok="apstiprināto darbību žurnāls ir vesels", gate_bad="apstiprināto darbību žurnāls: {msg}",
+               disk_ok="brīvi {gb} GB", disk_bad="brīvi tikai {gb} GB tur, kur glabājas dati",
+               backup_ok="pēdējā pārbaude izdevās pirms {d} d.", backup_old="pēdējā kopijas pārbaude izdevās pirms {d} dienām",
+               fix_core="python3 scripts/core_guard.py", fix_runs="data/run.log", fix_gate="python3 scripts/action_gate.py --check",
+               fix_disk="atbrīvojiet vietu", fix_backup="docs/RANSOMWARE.md",
+               self="Veselības pārbaude", stale="programmas ikdienas pārbaude nav palaista {d} dienas — vai rīta palaišana ir ieslēgta?", never="programmas ikdienas pārbaude vēl nav palaista", fix_self="python3 scripts/health.py"),
+}
+
+
+def lang_of(cfg):
+    lang = str(((cfg or {}).get("company") or {}).get("language") or "en").lower()[:2]
+    return lang if lang in T else "en"
+
+
+def row(key, st, note, fix=""):
+    return dict(key=key, st=st, note=note, fix=fix if st not in ("ok", "idle") else "")
+
+
+def check_core(cfg, data, t, online=True, root=ROOT):
+    import core_guard
+    try:
+        out = core_guard.status(cfg, data, root=root, online=online)
+    except Exception as e:  # noqa: BLE001 — a broken guard is a finding, not a crash
+        return row("core", "bad", f"core guard did not answer ({type(e).__name__})", t["fix_core"])
+    r = row("core", out["st"], out["text"], t["fix_core"])
+    r["files"] = out.get("files", [])[:20]
+    return r
+
+
+def check_runs(data, t, now):
+    import run_stats
+    try:
+        with open(os.path.join(data, "run.log"), encoding="utf-8", errors="replace") as f:
+            runs, _ = run_stats.parse(f)
+    except OSError:
+        return row("runs", "idle", t["runs_none"])
+    if not runs:
+        return row("runs", "idle", t["runs_none"])
+    last = max(runs, key=lambda r: r["when"])
+    hours = int((now - last["when"]).total_seconds() // 3600)
+    if hours >= RUN_QUIET_H:
+        return row("runs", "warn", t["runs_quiet"].format(h=hours), t["fix_runs"])
+    since = now - datetime.timedelta(days=RUN_DAYS)
+    bad = [r for r in runs if r["when"] >= since and r["result"] == "failed"]
+    if bad:
+        b = max(bad, key=lambda r: r["when"])
+        return row("runs", "warn", t["runs_bad"].format(n=len(bad), d=RUN_DAYS, job=b["job"], when=f"{b['when']:%d.%m %H:%M}"), t["fix_runs"])
+    return row("runs", "ok", t["runs_ok"].format(when=f"{last['when']:%d.%m %H:%M}", d=RUN_DAYS))
+
+
+def check_gate(cfg, data, t):
+    import action_gate
+    log = action_gate._paths(cfg, data)[1]
+    if not os.path.exists(log):
+        return None                                   # nothing was ever asked — no line
+    try:
+        from mail import send as S
+        ok, msg = S.verify_journal(log)
+    except Exception as e:  # noqa: BLE001
+        ok, msg = False, type(e).__name__
+    return row("gate", "ok", t["gate_ok"]) if ok else row("gate", "bad", t["gate_bad"].format(msg=str(msg)[:80]), t["fix_gate"])
+
+
+def check_disk(data, t, usage=shutil.disk_usage):
+    try:
+        gb = usage(data if os.path.isdir(data) else ROOT).free / 1e9
+    except OSError:
+        return None
+    return row("disk", "ok", t["disk_ok"].format(gb=f"{gb:.0f}")) if gb >= DISK_MIN_GB \
+        else row("disk", "warn", t["disk_bad"].format(gb=f"{gb:.1f}"), t["fix_disk"])
+
+
+def check_backup(data, t, today):
+    try:
+        with open(os.path.join(data, "backup_guard.json"), encoding="utf-8") as f:
+            at = str(((json.load(f) or {}).get("healthy") or {}).get("at") or "")[:10]
+        days = (today - datetime.date.fromisoformat(at)).days
+    except (OSError, ValueError, AttributeError):
+        return None                                   # the backup guard is not in use — no line
+    return row("backup", "ok", t["backup_ok"].format(d=days)) if days < BACKUP_DAYS \
+        else row("backup", "warn", t["backup_old"].format(d=days), t["fix_backup"])
+
+
+def collect(cfg=None, data=None, now=None, online=True, root=ROOT):
+    import action_gate
+    import update_check
+    cfg = cfg or {}
+    data = action_gate._data(cfg, data)
+    now = now or datetime.datetime.now()
+    t = T[lang_of(cfg)]
+    rows = [r for r in (check_core(cfg, data, t, online, root), check_runs(data, t, now), check_gate(cfg, data, t),
+                        check_disk(data, t), check_backup(data, t, now.date())) if r]
+    for r in rows:
+        r["name"] = t[r["key"]]
+    ver = update_check.local_version(root) or "?"
+    return dict(at=now.strftime("%Y-%m-%d %H:%M"), version=ver, rows=rows, line=line(ver, rows))
+
+
+def line(ver, rows):
+    """The one line for the phone: names and marks only — the details stay on the dashboard."""
+    mark = {"ok": "✓", "idle": "–", "warn": "!", "bad": "‼"}
+    return f"🩺 FLOKTRON {ver} · " + " · ".join(f"{r['name']} {mark[r['st']]}" for r in rows)
+
+
+def text(h):
+    icon = {"ok": "✅", "idle": "⏸", "warn": "⚠️", "bad": "⛔"}
+    out = [f"FLOKTRON {h['version']} · {h['at']}"]
+    for r in h["rows"]:
+        out.append(f"{icon[r['st']]} {r['name']}: {r['note']}" + (f"  → {r['fix']}" if r["fix"] else ""))
+    return "\n".join(out)
+
+
+def load(data):
+    try:
+        with open(os.path.join(data, FILE), encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save(data, h):
+    import action_gate
+    action_gate._save(os.path.join(data, FILE), h)
+
+
+def run(cfg=None, data=None, notify=False, now=None, online=True, send=None, root=ROOT):
+    """One check: write data/health.json; with notify — the one line to the manager, once a day."""
+    import action_gate
+    cfg = cfg or {}
+    data = action_gate._data(cfg, data)
+    now = now or datetime.datetime.now()
+    prev = load(data)
+    h = collect(cfg, data, now, online, root)
+    h["notified"] = prev.get("notified", "")
+    today = now.strftime("%Y-%m-%d")
+    tg = cfg.get("telegram") or {}
+    want = notify and tg.get("enabled") and (cfg.get("health") or {}).get("telegram", True) is not False
+    if want and h["notified"] != today:
+        if send is None:
+            import page_guard
+            send = page_guard.notify
+        if not send(cfg, h["line"]):
+            h["notified"] = today
+    save(data, h)
+    return h
+
+
+def for_dashboard(cfg, data, today):
+    """What the dashboard shows without checking anything itself: the rows of the last check for «🩺 Systems» and,
+    when the core differs, one line for the top. A check that did not run is said, not hidden.
+    → ([{name, st, note, fix}], core line or None)"""
+    t = T[lang_of(cfg)]
+    h = load(data)
+    if not h.get("rows"):
+        return [], None
+    try:
+        days = (today - datetime.date.fromisoformat(str(h.get("at", ""))[:10])).days
+    except ValueError:
+        days = 0
+    rows = [dict(name=str(r.get("name", "")), st=r.get("st") if r.get("st") in ("ok", "idle", "warn", "bad") else "warn",
+                 note=str(r.get("note", "")), fix=str(r.get("fix", ""))) for r in h["rows"] if isinstance(r, dict)]
+    if days >= 2:
+        rows.insert(0, dict(name=t["self"], st="warn", note=t["stale"].format(d=days), fix=t["fix_self"]))
+    core = next((r for r in h["rows"] if isinstance(r, dict) and r.get("key") == "core" and r.get("st") in ("warn", "bad")), None)
+    return rows, (dict(st=core["st"], text=str(core.get("note", "")), how=t["fix_core"]) if core else None)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="FLOKTRON · the daily check of the program itself")
+    ap.add_argument("--config", default=os.path.join(ROOT, "config", "config.yaml"))
+    ap.add_argument("--data", default=None)
+    ap.add_argument("--notify", action="store_true")
+    ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    import core_guard
+    h = run(core_guard.load_cfg(a.config), a.data, notify=a.notify, online=not a.offline)
+    print(json.dumps(h, ensure_ascii=False, indent=1) if a.json else text(h))
+    return 0 if all(r["st"] in ("ok", "idle") for r in h["rows"]) else 1
+
+
+if __name__ == "__main__":
+    import utf8_console  # noqa: F401 — UTF-8 output on any console (Windows code pages)
+    sys.exit(main())

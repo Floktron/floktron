@@ -4,6 +4,32 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.75.0 — 01.12.2026 · three levels of change, the core guard and the daily check
+- **Why** — a company, or its own AI assistant, is asked to «improve» FLOKTRON, changes a file of the program, and a
+  chain of the morning run stops working days later with nobody knowing why. The licence allows changes; what was
+  missing is a clear place for them and a way to see that the files here are no longer the files of the release.
+- **Three levels of change** — `AGENTS.md`, [docs/CORE_GUARD.md](docs/CORE_GUARD.md): 1 settings (`config.yaml`, the
+  desk, the bot) · 2 your own scripts in the folder `my_addons/` (not part of the release, an update does not touch
+  it) · 3 the core (`scripts/`, `prompts/`, `agents/`, `templates/`, the rule files) — changes with an update. The
+  assistant says the level first and acts on that level only.
+- **The core guard** — `scripts/core_guard.py` and `core.sha256`, a list with the SHA-256 fingerprint of every core
+  file, part of each release. Once a day the program compares its files with the list and names what is changed,
+  missing or not from the release. It reads only: it changes no file and restores nothing.
+- **The guard is checked too** — the list is compared once a day with the same file of your release on GitHub (one
+  anonymous request to raw.githubusercontent.com, off with `updates.check: false`); the guard is in its own list;
+  «keep these changes» (`--keep`) and «switch the guard off» (`--off`) wait for the manager's «yes» on the phone
+  ([docs/ACTION_GATE.md](docs/ACTION_GATE.md)); `core_guard: {enabled: false}` or a line written into
+  `data/core_guard.json` alone does nothing.
+- **The daily check** — `scripts/health.py` with the morning run: core, runs, journal of confirmed actions, disk,
+  backup → `data/health.json`, the rows in «🩺 Systems» on the dashboard, one line on top when the core differs, and
+  one short line to the manager in Telegram (`🩺 FLOKTRON 0.75.0 · core ✓ · runs ✓ …`, marks only;
+  `health.telegram: false` switches it off).
+- What it does not do: it does not lock files, does not undo a change by itself and does not look at `config/`,
+  `data/`, `docs/`, `tests/` or `my_addons/`. Everything lives in a folder on your computer — whoever has the rights
+  of your user account there can change any file in it. FLOKTRON does not run anything from `my_addons/` yet.
+- For contributors: after a change of a core file run
+  `python3 scripts/build_llms_full.py && python3 scripts/core_guard.py --build`. Tests: `tests/test_core_guard.py` (28).
+
 ## 0.74.0 — 01.12.2026 · partner letters (TEST): orders between two companies, signed and kept by each
 - **Letters between partner companies** — a manager asked: «a contractor orders from a supplier; both use FLOKTRON —
   can the request, the offer, the order and the confirmation be kept as a proof, without any server of ours?» Now

@@ -40,6 +40,8 @@ KINDS = {                      # the one list of actions that wait for a person
     "expected": "release a held document for payment",
     "grant": "give an outside program rights to an area",
     "export": "hand out a package to an outside program",
+    "core-keep": "keep changed files of the program as they are",       # scripts/core_guard.py
+    "core-guard-off": "switch the core guard off",
 }
 T = {"en": dict(page="Open your FLOKTRON page on the phone — the question is at the top. The answer is given with Face ID / fingerprint / the phone's code.", ask="🔐 FLOKTRON asks: {what}\n{text}\n\nAsked on the company computer at {at}. If it was not you — press «No».",
                 yes="✅ Allow", no="⛔ No", wait="⏳ Waiting for the manager's answer on the phone ({id}). Run the same command again after «Allow».",
@@ -61,10 +63,12 @@ T = {"en": dict(page="Open your FLOKTRON page on the phone — the question is a
                 fail="⛔ Neizdevās pajautāt vadītājam ({err}) — nekas nav izdarīts.")}
 WHAT = {"ru": {"quarantine-accept": "принять ответ внешнего сервиса в вашу базу", "iban-ok": "подтвердить банковский счёт поставщика",
                "trust": "внести поставщика в белый список", "expected": "выпустить задержанный документ к оплате",
-               "grant": "дать внешней программе права на раздел", "export": "выдать пакет внешней программе"},
+               "grant": "дать внешней программе права на раздел", "export": "выдать пакет внешней программе",
+               "core-keep": "оставить изменённые файлы программы как есть", "core-guard-off": "выключить сторож ядра"},
         "lv": {"quarantine-accept": "pieņemt ārēja servisa atbildi jūsu bāzē", "iban-ok": "apstiprināt piegādātāja bankas kontu",
                "trust": "iekļaut piegādātāju baltajā sarakstā", "expected": "atlaist aizturēto dokumentu apmaksai",
-               "grant": "dot ārējai programmai tiesības uz sadaļu", "export": "izsniegt paketi ārējai programmai"}}
+               "grant": "dot ārējai programmai tiesības uz sadaļu", "export": "izsniegt paketi ārējai programmai",
+               "core-keep": "atstāt mainītos programmas failus, kā ir", "core-guard-off": "izslēgt kodola sargu"}}
 
 
 def _lang(cfg):

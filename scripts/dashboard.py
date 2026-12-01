@@ -296,6 +296,12 @@ def collect(cfg, data=DATA, now=None):
         D["pulse"].append(dict(name="Telegram", st="ok" if ok else "warn", note=str(g(r, "Run"))[5:16],
                                fix="" if ok else L["fixbot"]))
     D["update"] = update_info(cfg, data, today, L, D["pulse"])
+    try:        # 0.75: the daily check of the program itself (scripts/health.py) — read from data/health.json, nothing is checked here
+        import health
+        hrows, D["core"] = health.for_dashboard(cfg, data, today)
+        D["pulse"].extend(hrows)
+    except Exception:  # noqa: BLE001 — the dashboard is built even when this file is broken
+        D["core"] = None
     if D["update"] and D["update"]["kind"] in ("important", "critical"):
         D["attention"].insert(0, dict(cat="systems", lvl="bad" if D["update"]["kind"] == "critical" else "warn",
                                       text=D["update"]["text"], act=L["u_how"]))
@@ -676,6 +682,15 @@ def update_bar(D, L):
     return f'<div class="updbar u-{k}"{attr} role="status">{icon} <b>{esc(u["text"])}</b>{more}</div>'
 
 
+def core_bar(D):
+    """0.75: the core differs from the release (scripts/core_guard.py) — one amber line on top, for the manager."""
+    c = D.get("core")
+    if not c:
+        return ""
+    return (f'<div class="updbar u-{"critical" if c["st"] == "bad" else "important"}" role="status">🧩 <b>{esc(c["text"])}</b>'
+            f' <span class="u-how">{esc(c["how"])}</span></div>')
+
+
 def update_check_page():
     import update_check
     return update_check.RELEASES_PAGE
@@ -869,7 +884,7 @@ def render(D, colors=None):
 <meta http-equiv="refresh" content="900"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; media-src 'self' file:; img-src 'self' data: file:">
 <link rel="icon" href="{FAVICON}"><title>FLOKTRON · {esc(D['org'])}</title><style>{css}</style></head><body>
 <header><div class="top"><div class="logo">{MARK}</div><div><h1>FLOKTRON · {L['title']}</h1><small>{esc(D['org'])}</small></div><div class="upd">{L['upd']}<br><b>{esc(D['updated'])}</b></div></div></header>
-<main>{update_bar(D, L)}<section class="hero">{ring}<div><h2>{head}</h2><p>{sub}</p><div class="chips">{chips}</div>{audio}</div></section><div class="grid">
+<main>{update_bar(D, L)}{core_bar(D)}<section class="hero">{ring}<div><h2>{head}</h2><p>{sub}</p><div class="chips">{chips}</div>{audio}</div></section><div class="grid">
 <div data-c="att" class="card w8"><h3>⚡ {L['att']}</h3>{lst([li(a['lvl'], esc(a['text']), meet_link(a['link']) if a.get('link') else '', f'<span class=act>{esc(a["act"])}</span>' if a['act'] else '') for a in att[:8]], L['none_att'])}</div>
 <div data-c="next" class="card w4"><h3>📅 {L['next']}</h3>{nxt}</div>
 {f'<div data-c="meetings" class="card w12" id="meetings"><h3>🎥 {meeting_links.texts(D["lang"])["title"]}</h3>{meets_html}</div>' if meets_html else ''}
