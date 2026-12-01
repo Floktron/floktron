@@ -1,7 +1,9 @@
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.75.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.76.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+
+**Restore points — «as it was» for your settings**: a point is a copy of `config/`, your own scripts in `my_addons/` and the header and layout of the desk at one moment. It is made once a day, before a change on the desk, by hand and before an update. «⚙ → ↩ As it was» on the desk lists the points, shows what differs from now and writes a point back — after saving the settings of now, and without deleting anything. The base, letters and documents are not part of a point — [docs/RESTORE_POINTS.md](docs/RESTORE_POINTS.md).
 
 **Three levels of change, the core guard and the daily check**: settings are yours to change, your own scripts live in the folder `my_addons/`, the core changes with an update. Once a day the program compares its own files with the list of the release (`core.sha256`) and shows on the dashboard which are changed, missing or not from the release; «keep these changes» and «switch the guard off» wait for the manager's «yes» on the phone. A daily check (core, runs, journal, disk, backup) goes to the dashboard and, as one short line, to the manager's Telegram. It reads only and does not lock files — [docs/CORE_GUARD.md](docs/CORE_GUARD.md).
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
