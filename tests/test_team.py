@@ -171,3 +171,15 @@ def test_desk_team_needs_the_token(tmp_path):
         assert st == 200 and any(p["id"] == "peteris" for p in json.loads(body)["people"])
     finally:
         srv.shutdown()
+
+
+def test_start_links_the_page_at_once_without_opening_the_desk(tmp_path):
+    """A person pressed Start in the bot and then marks time on the page before anyone opened «👥 Team»:
+    the page mark goes to the same person as the bot mark — one row on the dashboard, not two."""
+    cfg = cfg_for(tmp_path)
+    add(cfg, name="Dmitrijs Paraugs TEST", time=True)
+    code = team.load(cfg)["dmitrijs"]["invite"]
+    assert "worktime_who" not in team.load(cfg)["dmitrijs"]
+    assert worktime.join_check(team.wt_log(cfg), {}, code, "900000002")[1] == "ok"
+    P = channels.people(cfg)
+    assert P["dmitrijs"]["worktime_who"] == "900000002" and P["dmitrijs"]["tg_chat"] == "900000002"

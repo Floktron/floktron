@@ -184,3 +184,65 @@ def test_autostart_files(tmp_path):
         desk.autostart(remove=True, home=str(tmp_path), system=system)
         assert not os.path.exists(f)
     shutil.rmtree(tmp_path, ignore_errors=True)
+
+
+def test_restart_bot_button_leaves_one_request_the_bot_takes(tmp_path):
+    """0.68.3: «🔄 Restart the bot» on the desk — shown only when the bot runs here (data/bot.pid), needs the token,
+    writes data/bot_restart.request; the bot takes it once, and restarts only with telegram.restart_ok."""
+    built(tmp_path)
+    srv, port = start(tmp_path)
+    try:
+        assert 'data-bot="1"' not in req(port, "GET", "/")[1]                       # no bot here → no button
+        (tmp_path / "bot.pid").write_text("4242")
+        assert 'data-bot="1"' in req(port, "GET", "/")[1]
+        assert req(port, "POST", "/bot", {"do": "restart"})[0] == 403                  # no token
+        tok = (tmp_path / ".desk_token").read_text().strip()
+        H = {"X-Floktron-Desk": tok}
+        assert req(port, "POST", "/bot", {"do": "rm -rf"}, H)[0] == 400
+        assert not (tmp_path / "bot_restart.request").exists()
+        assert req(port, "POST", "/bot", {"do": "restart"}, H)[0] == 200
+        assert (tmp_path / "bot_restart.request").exists()
+    finally:
+        srv.shutdown()
+    sys.path.insert(0, os.path.join(ROOT, "scripts", "bot"))
+    import telegram_bot as tb
+    import yaml
+    flow = yaml.safe_load(open(os.path.join(ROOT, "config", "bot_flow.example.yaml"), encoding="utf-8"))
+
+    class Api:
+        def call(self, *a, **k):
+            return {}
+    b = tb.Bot(Api(), flow, {"manager_chat_ids": [999]}, tb.Store(data_dir=str(tmp_path)))
+    b.restart_from_desk()                                    # restart_ok off → the request is used up, no restart
+    assert not getattr(b, "_restart_req", False) and not (tmp_path / "bot_restart.request").exists()
+    (tmp_path / "bot_restart.request").write_text("x")
+    b = tb.Bot(Api(), flow, {"manager_chat_ids": [999], "restart_ok": True}, tb.Store(data_dir=str(tmp_path)))
+    b.restart_from_desk()
+    assert b._restart_req is True and not (tmp_path / "bot_restart.request").exists()
+
+
+def test_restart_desk_button_needs_the_token_and_starts_the_desk_again(tmp_path, monkeypatch):
+    """0.68.3: «🔄 Restart the desk» next to «Restart the bot» — always there, needs the token, answers first and
+    then runs the same file again with the same options (never --open)."""
+    built(tmp_path)
+    calls = []
+    monkeypatch.setattr(desk.os, "execv", lambda exe, args: calls.append(args))
+    srv, port = start(tmp_path)
+    try:
+        assert "Restart the desk" in desk.TX["en"]["desk"] and "/desk" in desk.JS
+        assert "floktron.header.order" in desk.JS and all(desk.TX[x].get("hdr") for x in desk.TX)   # order of the header buttons
+        assert req(port, "POST", "/desk", {"do": "restart"})[0] == 403                 # no token
+        tok = (tmp_path / ".desk_token").read_text().strip()
+        H = {"X-Floktron-Desk": tok}
+        assert req(port, "POST", "/desk", {"do": "rm -rf"}, H)[0] == 400
+        desk.ARGV[:] = ["--port", "8765", "--open"]
+        assert req(port, "POST", "/desk", {"do": "restart"}, H)[0] == 200
+        import time
+        for _ in range(40):
+            if calls:
+                break
+            time.sleep(0.05)
+        assert calls and calls[0][1].endswith("desk.py") and calls[0][2:] == ["--port", "8765"]
+    finally:
+        srv.shutdown()
+        desk.ARGV[:] = []

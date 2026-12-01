@@ -11,7 +11,7 @@ name, role, team, who they report to, phone, e-mail, Telegram @username, a note,
     sent by FLOKTRON itself.
 Two things only the person can do, by design: open the invite and press Start (a Telegram bot cannot write first —
 not by phone number, not by @username) and turn on the sign-in protection on their own phone at the first visit.
-After Start, the bot and the page are linked by themselves (worktime_who) the next time the list is opened.
+After Start, the bot and the page are linked by themselves (worktime_who) at once — marks from the page and the bot are one person (0.68.3).
 People written in config.yaml channels.people are shown too; their details are changed in config.yaml, and on the
 desk they get «message» and «new link» only.
 
@@ -97,9 +97,10 @@ def as_channel_people(cfg):
         out[pid] = {"name": u.get("name") or pid, "channel": "web", "backup": [], "email": u.get("email") or "",
                     "time": bool(u.get("time")), "chat": True, "role": u.get("role") if u.get("role") in ROLES[:3] else "worker",
                     "team": u.get("team") or "", "reports_to": u.get("reports_to") or "", "accountant": u.get("role") == "accountant"}
-        if u.get("worktime_who"):
-            out[pid]["worktime_who"] = str(u["worktime_who"])
-            out[pid]["tg_chat"] = str(u["worktime_who"])
+        cid = str(u.get("worktime_who") or "") or chat_of(cfg, u)     # Start pressed → the same person at once,
+        if cid:                                                         # not only after the desk list was opened
+            out[pid]["worktime_who"] = cid
+            out[pid]["tg_chat"] = cid
     return out
 
 

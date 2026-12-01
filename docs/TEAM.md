@@ -24,7 +24,7 @@ Two steps cannot be done for someone else, by design:
 
 1. **Open the invite and press Start.** A Telegram bot cannot write to a person first — not by phone number, not by
    @username. The invite is one-time: the first person who opens it owns it; anyone else is refused and the manager is
-   told. After Start, the bot and the page are linked by themselves the next time the list is opened.
+   told. After Start, the bot and the page are linked by themselves at once: marks from the page and from the bot are one person (0.68.3).
 2. **Turn on the sign-in protection** (Face ID, fingerprint or the phone's code) at the first visit to the page from
    outside ([CHANNELS.md](CHANNELS.md)). The manager confirms the new device with one press.
 

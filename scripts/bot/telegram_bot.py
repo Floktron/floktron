@@ -656,6 +656,27 @@ class Bot:
         self._restart_req = True
         return self.send(chat_id, "🔄 Restarting — back in about 30 seconds. Settings (config.yaml) are read again.")
 
+    RESTART_FILE = "bot_restart.request"
+
+    def restart_from_desk(self):
+        """0.68.3: the button «🔄 Restart the bot» on the desk (scripts/desk.py, this computer only) leaves
+        data/bot_restart.request; the bot takes it here, between two batches — like /restart, and only with
+        telegram.restart_ok: true. The file is removed either way, so one press is one restart."""
+        dirs = {os.path.dirname(self.store.state_path), DATA}
+        for d in dirs:
+            p = os.path.join(d, self.RESTART_FILE)
+            if not os.path.exists(p):
+                continue
+            try:
+                os.remove(p)
+            except OSError:
+                continue
+            if self.cfg.get("restart_ok"):
+                self._restart_req = True
+                print(f"{now_str()} restart asked on the desk")
+            else:
+                print(f"{now_str()} the desk asked for a restart, but telegram.restart_ok is off — the bot stays (docs/TELEGRAM.md)")
+
     def team_help(self, chat_id):
         self.store.state["sessions"].pop(str(chat_id), None)   # an unfinished client dialog of a team member — gone
         if self.wt_on:
@@ -1220,13 +1241,14 @@ class Bot:
             self.store.save_state()
             if once:
                 return
+            self.restart_from_desk()
             if getattr(self, "_restart_req", False):
                 vq = getattr(self, "_vq", None)
                 for _ in range(120):                      # voice notes in the queue are finished first (≤ 2 min)
                     if vq is None or vq.empty():
                         break
                     time.sleep(1)
-                print(f"{now_str()} /restart from the manager — the service starts the bot again")
+                print(f"{now_str()} restart (/restart or the desk button) — the service starts the bot again")
                 sys.stdout.flush()
                 os._exit(0)
 
