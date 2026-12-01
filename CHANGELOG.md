@@ -24,6 +24,25 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - Limit, honestly: this stops a mistake and a fooled assistant. A program with the rights of your user account can
   still write to the files directly — that is found, not prevented. Tests: `tests/test_action_gate.py` (14).
 
+## 0.68.1 — 01.12.2026 · Android: the home-screen icon opens, and the team-chat signal is not held back
+- **Why** — a first sign-in on an Android phone. The private link opened in the browser, the sign-in protection
+  turned on, but the icon on the home screen showed «This page opens only with your private link». A message in the
+  team chat brought no notification, while an iPhone on the same test got it.
+- **The icon** — the manifest with the person's key was only on the task page. An icon added from the team chat, the
+  sign-in screen or the «turn on protection» screen was a plain shortcut without the key. Now every page of the person
+  carries the manifest, so «Install app» / «Add to Home Screen» from any page gives an icon that opens.
+- **Inside a messenger** — a link tapped in a messenger often opens in the messenger's built-in browser. There a phone
+  has no notifications, no icon badge and no install. Such a page now shows a note at the top: ⋮ → «Open in browser»,
+  then ⋮ → «Install app».
+- **Samsung browser** — since the page carries a manifest, the Samsung browser offers to install it, but it builds
+  the home-screen app for an older Android, and Google Play Protect may block it («suspicious app»). Chrome's app is
+  not blocked. In the Samsung browser the page now says: open the same link in Chrome, ⋮ → «Install app».
+- **«No access» page** — it now says what to do: open the private link again in Chrome or Safari and add the icon again.
+- **The signal** — Android holds an ordinary («normal») web push back for minutes while the phone sleeps. Team-chat
+  signals now go with high urgency; they are still rare (an ordinary one at most once a minute per person) and carry
+  no text and no names. The notification settings page tells Android users where to turn notifications on.
+- Tests: `tests/test_android_icon.py`.
+
 ## 0.68.0 — 01.12.2026 · look-alike letters, invisible characters and hidden links: one module for every gate
 - **Why** — a classifieds site forbids links, and its filter let through «github com / name». A filter that looks for
   an exact record is walked around by a similar one. FLOKTRON has no ban on links; our question was another: where
