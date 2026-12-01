@@ -4,6 +4,22 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.68.2 — 01.12.2026 · «👥 Team»: the new link is seen at once, the @username is optional, each person in their own language
+- **«🔗 New link» seemed to do nothing** — the manager pressed it, confirmed, and saw no link: the message was added at
+  the top of the «👥 Team» window while the list was scrolled down to the person. The link was made each time. Now the
+  window scrolls to the message and selects the text. `scripts/team.py`.
+- **«📋 Copy» in an app window** — some app windows (a web view inside a desktop app) refuse the clipboard. Copy now
+  selects the text first and copies it that way, then tries the clipboard; if both are refused, the text stays selected
+  and the button says «press ⌘C / Ctrl+C».
+- **Telegram @username is optional** — many people have none. The label says so; a phone number typed into that field is
+  kept as the phone (the phone field wins if it is filled); the error explains that the field may stay empty — the
+  invite link is what connects the person.
+- **Each person in their own language** — a «Language» field (LV / RU / EN) on the person's card. «✉️ Message», «⏳ New
+  invite» and «🔗 New link» are written in it, so a person who reads Latvian with difficulty gets Russian, a foreign
+  worker English. The selector at the top of the window still wins when it was changed by hand. Kept in `data/team.json`
+  as `lang`. [TEAM](docs/TEAM.md).
+- Tests: `tests/test_team.py` — +3 (fictional data).
+
 ## 0.68.0 — 01.12.2026 · look-alike letters, invisible characters and hidden links: one module for every gate
 - **Why** — a classifieds site forbids links, and its filter let through «github com / name». A filter that looks for
   an exact record is walked around by a similar one. FLOKTRON has no ban on links; our question was another: where
