@@ -242,6 +242,7 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
     pulse_dir: "../data/audio"  # the morning run writes pulse_<date>.txt here; the bot reads it aloud
     tts_engine: auto            # auto = system voice; or elevenlabs
     tts_lang: en
+    say_as: {}                  # your own names said right, per language: {ru: {"Demo-Mix": "Демо-Микс"}}
 
 worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the bot, hours on the dashboard (docs/WORKTIME.md)
   enabled: false
