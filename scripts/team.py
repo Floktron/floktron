@@ -258,6 +258,10 @@ def _check(d, raw, self_pid=None):
     if email and not MAIL_RX.match(email):
         return "email", None
     tg = str(d.get("tg") or "").strip().lstrip("@")
+    tg_phone = re.sub(r"[\s\-()]", "", tg)
+    if tg and PHONE_RX.match(tg_phone):    # a phone number typed into the optional @username field: keep it as the phone
+        phone = phone or tg_phone
+        tg = ""
     if tg and not TG_RX.match(tg):
         return "tg", None
     return None, {"name": name, "role": role, "reports_to": rep, "phone": phone, "email": email, "tg": "@" + tg if tg else "",
@@ -361,10 +365,10 @@ def http(cfg, method, body=None, lang="lv"):
 TX = {
     "en": dict(btn="👥 Team", title="👥 Team", add="➕ Add a person", new="➕ New person", save_add="Save and make an invite", save="Save",
                cancel="Cancel", close="✕ Close", lang="message language", edit="✏️ Change", msg="✉️ Message", inv="⏳ New invite",
-               key="🔗 New link", rm="✖ Take out", copy="📋 Copy", copied="✅ Copied", saved="✅ Saved: ",
+               key="🔗 New link", rm="✖ Take out", copy="📋 Copy", copied="✅ Copied", copy_keys="Text selected — press ⌘C / Ctrl+C", saved="✅ Saved: ",
                sub="Only on this computer. Contacts stay in data/team.json. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.",
                h=["Person", "Role · team", "Contacts", "Connected", ""], f_name="Name and surname *", f_role="Role", f_team="Team / department",
-               f_rep="Reports to", f_phone="Phone", f_email="E-mail", f_tg="Telegram @username", f_note="Note (what they do)",
+               f_rep="Reports to", f_phone="Phone", f_email="E-mail", f_tg="Telegram @username — optional", f_note="Note (what they do)",
                f_time="Work time", f_days="The bot invite works", no="no", yes="yes", days="{n} days",
                roles={"boss": "manager", "worker": "worker", "lead": "team lead", "head": "head", "accountant": "accountant"},
                st={"linked": "🔗 joined the bot, linked", "invited": "📨 invite until {d}", "expired": "⌛ invite expired", "none": "no invite",
@@ -376,16 +380,16 @@ TX = {
                pages_off="Personal pages are off (config.yaml → channels.enabled: false) — the message has only the bot invite.",
                err={"name": "Write the name and surname", "same_name": "A person with this name is already here", "reports_to": "No such person to report to",
                     "circle": "That makes a circle: this person is above them", "phone": "Phone: digits only, + allowed (7–15 digits)",
-                    "email": "The e-mail does not look right", "tg": "Telegram @username: latin letters, digits, _ (5–32)",
+                    "email": "The e-mail does not look right", "tg": "Telegram @username is optional — leave it empty if there is none (the invite link connects the person). Username: latin letters, digits, _ (5–32)",
                     "in_config": "This person is written in config.yaml — change them there", "joined": "Already joined the bot — no invite needed",
                     "no_bot": "telegram.bot_username is empty in config.yaml", "has_reports": "People report to this person — give them another head first",
                     "pages_off": "Personal pages are off", "no_person": "No such person", "bad": "Not saved", "net": "Not saved — is the desk running?"}),
     "ru": dict(btn="👥 Команда", title="👥 Команда", add="➕ Добавить сотрудника", new="➕ Новый сотрудник", save_add="Сохранить и сделать приглашение", save="Сохранить",
                cancel="Отмена", close="✕ Закрыть", lang="язык сообщения", edit="✏️ Изменить", msg="✉️ Сообщение", inv="⏳ Новое приглашение",
-               key="🔗 Новая ссылка", rm="✖ Убрать", copy="📋 Копировать", copied="✅ Скопировано", saved="✅ Сохранено: ",
+               key="🔗 Новая ссылка", rm="✖ Убрать", copy="📋 Копировать", copied="✅ Скопировано", copy_keys="Текст выделен — нажмите ⌘C / Ctrl+C", saved="✅ Сохранено: ",
                sub="Только на этом компьютере. Контакты — только в data/team.json. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.",
                h=["Человек", "Роль · бригада", "Контакты", "Подключение", ""], f_name="Имя и фамилия *", f_role="Роль", f_team="Бригада / отдел",
-               f_rep="Кому подчиняется", f_phone="Телефон", f_email="E-mail", f_tg="Telegram @ник", f_note="Заметка (что делает)",
+               f_rep="Кому подчиняется", f_phone="Телефон", f_email="E-mail", f_tg="Telegram @ник — не обязательно", f_note="Заметка (что делает)",
                f_time="Учёт рабочего времени", f_days="Приглашение в бот действует", no="нет", yes="да", days="{n} дн.",
                roles={"boss": "управляющий", "worker": "работник", "lead": "бригадир", "head": "руководитель", "accountant": "бухгалтер"},
                st={"linked": "🔗 вошёл(ла) в бот, связано", "invited": "📨 приглашение до {d}", "expired": "⌛ приглашение истекло", "none": "без приглашения",
@@ -397,16 +401,16 @@ TX = {
                pages_off="Личные страницы выключены (config.yaml → channels.enabled: false) — в сообщении только приглашение в бот.",
                err={"name": "Нужно имя и фамилия", "same_name": "Человек с таким именем уже есть", "reports_to": "Нет такого руководителя",
                     "circle": "Получается круг: этот руководитель подчиняется ему(ей)", "phone": "Телефон: только цифры, можно с + (7–15 цифр)",
-                    "email": "E-mail выглядит неверно", "tg": "Telegram @ник: латиница, цифры, _ (5–32 знака)",
+                    "email": "E-mail выглядит неверно", "tg": "Telegram @ник не обязателен — если ника нет, оставьте поле пустым (связь идёт по ссылке-приглашению). Ник: латиница, цифры, _ (5–32 знака)",
                     "in_config": "Этот человек записан в config.yaml — меняется там", "joined": "Уже вошёл(ла) в бот — приглашение не нужно",
                     "no_bot": "В config.yaml пустой telegram.bot_username", "has_reports": "Ему(ей) подчиняются люди — сначала смените им руководителя",
                     "pages_off": "Личные страницы выключены", "no_person": "Нет такого человека", "bad": "Не сохранилось", "net": "Не сохранилось — пульт запущен?"}),
     "lv": dict(btn="👥 Komanda", title="👥 Komanda", add="➕ Pievienot darbinieku", new="➕ Jauns darbinieks", save_add="Saglabāt un izveidot ielūgumu", save="Saglabāt",
                cancel="Atcelt", close="✕ Aizvērt", lang="ziņas valoda", edit="✏️ Labot", msg="✉️ Ziņa", inv="⏳ Jauns ielūgums",
-               key="🔗 Jauna saite", rm="✖ Izņemt", copy="📋 Kopēt", copied="✅ Nokopēts", saved="✅ Saglabāts: ",
+               key="🔗 Jauna saite", rm="✖ Izņemt", copy="📋 Kopēt", copied="✅ Nokopēts", copy_keys="Teksts iezīmēts — nospiediet ⌘C / Ctrl+C", saved="✅ Saglabāts: ",
                sub="Tikai šajā datorā. Kontakti — tikai data/team.json. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.",
                h=["Cilvēks", "Loma · brigāde", "Kontakti", "Pieslēgums", ""], f_name="Vārds un uzvārds *", f_role="Loma", f_team="Brigāde / nodaļa",
-               f_rep="Kam pakļauts", f_phone="Telefons", f_email="E-pasts", f_tg="Telegram @lietotājvārds", f_note="Piezīme (ko dara)",
+               f_rep="Kam pakļauts", f_phone="Telefons", f_email="E-pasts", f_tg="Telegram @lietotājvārds — nav obligāts", f_note="Piezīme (ko dara)",
                f_time="Darba laika uzskaite", f_days="Ielūgums botā derīgs", no="nē", yes="jā", days="{n} d.",
                roles={"boss": "vadītājs", "worker": "darbinieks", "lead": "brigadieris", "head": "vadītājs (nodaļa)", "accountant": "grāmatvedis"},
                st={"linked": "🔗 pievienojies botam, sasaistīts", "invited": "📨 ielūgums līdz {d}", "expired": "⌛ ielūgums beidzies", "none": "bez ielūguma",
@@ -418,7 +422,7 @@ TX = {
                pages_off="Personīgās lapas izslēgtas (config.yaml → channels.enabled: false) — ziņā ir tikai ielūgums botā.",
                err={"name": "Ierakstiet vārdu un uzvārdu", "same_name": "Cilvēks ar šādu vārdu jau ir", "reports_to": "Nav tāda vadītāja",
                     "circle": "Sanāk aplis: šis vadītājs ir pakļauts viņam", "phone": "Telefons: tikai cipari, var ar + (7–15 cipari)",
-                    "email": "E-pasts izskatās nepareizs", "tg": "Telegram @lietotājvārds: latīņu burti, cipari, _ (5–32)",
+                    "email": "E-pasts izskatās nepareizs", "tg": "Telegram @lietotājvārds nav obligāts — ja tāda nav, atstājiet tukšu (saista uzaicinājuma saite). Vārds: latīņu burti, cipari, _ (5–32)",
                     "in_config": "Šis cilvēks ir config.yaml — labo tur", "joined": "Jau pievienojies botam — ielūgums nav vajadzīgs",
                     "no_bot": "config.yaml tukšs telegram.bot_username", "has_reports": "Viņam ir pakļauti cilvēki — vispirms nomainiet viņiem vadītāju",
                     "pages_off": "Personīgās lapas izslēgtas", "no_person": "Nav tāda cilvēka", "bad": "Nesaglabājās", "net": "Nesaglabājās — vai pults darbojas?"}),
@@ -439,13 +443,13 @@ var btn=el('button',{type:'button','class':'tm-btn'},X.btn);if(upd){top.insertBe
 var ov=el('div',{'class':'tm-ov'}),bx=el('div',{'class':'tm-bx'});ov.appendChild(bx);document.body.appendChild(ov);
 ov.addEventListener('click',function(e){if(e.target===ov)ov.style.display='none'});document.addEventListener('keydown',function(e){if(e.key==='Escape')ov.style.display='none'});
 function msgBox(text,title){var w=el('div',{'class':'tm-msg'});w.appendChild(el('div',{'class':'tm-b'},title||X.m_msg));var ta=el('textarea',{rows:'9'});ta.value=text;w.appendChild(ta);
- var c=el('button',{type:'button','class':'tm-k p'},X.copy);c.onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){c.textContent=X.copied},function(){ta.select();try{document.execCommand('copy');c.textContent=X.copied}catch(e){}})};
+ var c=el('button',{type:'button','class':'tm-k p'},X.copy);c.onclick=function(){ta.focus();ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok){c.textContent=X.copied;return}(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){c.textContent=X.copied},function(){ta.focus();ta.select();c.textContent=X.copy_keys})};
  w.appendChild(c);w.appendChild(el('div',{'class':'tm-s'},X.sent));return w}
 function stw(p){var s=(X.st||{})[p.status]||'';return s.replace('{d}',(p.until||'').split('-').reverse().slice(0,2).join('.'))}
 function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'});h.appendChild(el('h2',null,X.title));
  var lg=el('select',{title:X.lang});[['lv','LV'],['ru','RU'],['en','EN']].forEach(function(x){var o=el('option',{value:x[0]},x[1]);if(x[0]===LANG)o.selected=true;lg.appendChild(o)});lg.onchange=function(){LANG=lg.value};
  h.appendChild(el('span',{'class':'tm-s'},X.lang));h.appendChild(lg);var x=el('button',{type:'button','class':'tm-k'},X.close);x.onclick=function(){ov.style.display='none'};h.appendChild(x);bx.appendChild(h);
- bx.appendChild(el('p',{'class':'tm-s'},X.sub));if(!d.pages)bx.appendChild(el('p',{'class':'tm-s tm-w'},X.pages_off));if(extra)bx.appendChild(extra);
+ bx.appendChild(el('p',{'class':'tm-s'},X.sub));if(!d.pages)bx.appendChild(el('p',{'class':'tm-s tm-w'},X.pages_off));if(extra){bx.appendChild(extra);setTimeout(function(){try{extra.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){extra.scrollIntoView()}var ta=extra.querySelector('textarea');if(ta){ta.focus();ta.select()}},60)}
  var add=el('button',{type:'button','class':'tm-k p tm-big'},X.add);add.onclick=function(){form(null,null)};bx.appendChild(add);
  var tb=el('table',{'class':'tm-t'}),tr=el('tr');X.h.forEach(function(s){tr.appendChild(el('th',null,s))});tb.appendChild(tr);var names={};d.people.forEach(function(p){names[p.id]=p.name});
  d.people.forEach(function(p){var r=el('tr'),a=el('td');a.appendChild(el('div',{'class':'tm-b'},p.name));if(p.note)a.appendChild(el('div',{'class':'tm-s'},p.note));r.appendChild(a);

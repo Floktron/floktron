@@ -61,6 +61,23 @@ def test_checks_and_ids(tmp_path):
     assert "Привет, Ярослава" in team.message(cfg, "yaroslava", "ru") and "Hi Ярослава" in team.message(cfg, "yaroslava", "en")
 
 
+def test_username_is_optional_and_a_phone_there_becomes_the_phone(tmp_path):
+    cfg = cfg_for(tmp_path)
+    st, r = add(cfg, name="Pēteris TEST")                                   # no @username at all — fine
+    assert st == 200
+    st, r = add(cfg, name="Marta TEST", tg="+371 2000 0001")               # many people have no @username: a number typed there
+    u = team.load(cfg)[r["id"]]
+    assert st == 200 and u["phone"] == "+37120000001" and u.get("tg", "") == ""
+    st, r = add(cfg, name="Liene TEST", phone="+37120000002", tg="+37120000003")
+    u = team.load(cfg)[r["id"]]
+    assert st == 200 and u["phone"] == "+37120000002" and u.get("tg", "") == ""    # the phone field wins
+
+
+def test_the_message_is_scrolled_into_view_and_copy_works_without_the_clipboard_api():
+    js = team.JS if hasattr(team, "JS") else open(team.__file__, encoding="utf-8").read()
+    assert "scrollIntoView" in js and "execCommand('copy')" in js and "copy_keys" in js
+
+
 def test_edit_and_the_chain(tmp_path):
     cfg = cfg_for(tmp_path)
     add(cfg, name="Anna Paraugs TEST", phone="+37120000000", tg="anna_test")
