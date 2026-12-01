@@ -117,8 +117,7 @@ def test_changed_forged_replayed_and_foreign_letters(tmp_path):
     msg = email.message_from_bytes(good, policy=email.policy.default)
     # 1) the text changed on the way
     changed = email.message_from_bytes(good, policy=email.policy.default)
-    changed.set_content("Lūdzam 9000 m².")
-    changed[pm.HEADER] = msg[pm.HEADER]
+    changed.get_body().set_content("Lūdzam 9000 m².")
     assert pm.ingest([changed.as_bytes(policy=email.policy.SMTP)], *B)[0][0] == "refused"
     # 2) the subject changed
     assert pm.ingest([good.replace(b"Pas", b"Xas", 1)], *B)[0][0] == "refused"
@@ -139,6 +138,59 @@ def test_changed_forged_replayed_and_foreign_letters(tmp_path):
     stranger[pm.HEADER] = "v=1; p=PM-000000000000; k=order; n=1; sig=00"
     assert pm.ingest([stranger.as_bytes()], *B)[0][0] == "unknown"
     assert pm.ingest([pm.new_letter("x@y.example", B_MAIL, "s", "b").as_bytes()], *B) == []
+
+
+def proton_like(good, body=None):
+    """A letter as one mail service delivered it on 01.12.2026: the X-FLOKTRON-Partner header dropped, the Date
+    rewritten (another zone, seconds later), the text re-encoded as quoted-printable with one more empty line."""
+    m = email.message_from_bytes(good, policy=email.policy.default)
+    del m[pm.HEADER]
+    del m["Date"]
+    m["Date"] = "Tue, 01 Dec 2026 13:53:49 +0000"
+    m["X-Pm-Message-ID"] = "abc"
+    text = m.get_body()
+    text.set_content((body or text.get_content()) + "\r\n", cte="quoted-printable")
+    return m.as_bytes(policy=email.policy.SMTP)
+
+
+def test_signature_survives_a_mail_service_that_drops_headers(tmp_path):
+    pid, A, B = linked(tmp_path)
+    att = tmp_path / "plans.pdf"
+    att.write_bytes(b"%PDF-1.4 plans")
+    _, _, order = pm.send(pid, "order", "Pasūtījums: flīzes 1000 m²", "Заказ: плитка 1000 м².\n\n— A", (str(att),), *A)
+    good = raw(order)
+    sent = email.message_from_bytes(good, policy=email.policy.default)
+    assert sent[pm.HEADER].startswith("v=2;") and pm.SIG_FILE in [x.get_filename() for x in sent.iter_attachments()]
+    # the same letter with a changed text and no header: the signature in the attachment does not match
+    assert pm.ingest([proton_like(good, "Заказ: плитка 9000 м².\n\n— A")], *B)[0][0] == "refused"
+    # an attachment slipped in on the way
+    extra = email.message_from_bytes(proton_like(good), policy=email.policy.default)
+    extra.add_attachment(b"x", maintype="application", subtype="octet-stream", filename="more.bin")
+    assert pm.ingest([extra.as_bytes(policy=email.policy.SMTP)], *B)[0][0] == "refused"
+    # header dropped, date and encoding rewritten, text and attachments whole → taken
+    res = pm.ingest([proton_like(good)], *B)
+    assert res[0][0] == "in", res
+    assert pm.verify(B[0])[0]
+
+
+def test_letter_from_a_partner_without_any_signature_is_named(tmp_path):
+    pid, A, B = linked(tmp_path)
+    _, _, order = pm.send(pid, "order", "Pasūtījums", "1000 m².", (), *A)
+    bare = pm.new_letter(A_MAIL, B_MAIL, "Pasūtījums", "1000 m².")
+    res = pm.ingest([bare.as_bytes(policy=email.policy.SMTP)], *B)
+    assert [r[0] for r in res] == ["plain"] and pid in res[0][2] and "without a FLOKTRON signature" in res[0][2]
+    assert not [x for x in pm.read_journal(B[0]) if x["what"] == "in"]
+    assert pm.ingest([raw(order)], *B)[0][0] == "in"
+
+
+def test_letters_signed_the_old_way_are_still_read(tmp_path):
+    pid, A, B = linked(tmp_path)
+    old = pm.new_letter(A_MAIL, B_MAIL, "Pasūtījums", "1000 m².")
+    key = pm.pair_key(bytes.fromhex(A[2].get(pid)))
+    wire = email.message_from_bytes(old.as_bytes(policy=email.policy.SMTP), policy=email.policy.default)
+    sig = pm.hmac.new(key, pm.canonical(wire, pid, "order", 2, "1"), pm.hashlib.sha256).hexdigest()
+    old[pm.HEADER] = f"v=1; p={pid}; k=order; n=2; sig={sig}"
+    assert pm.ingest([old.as_bytes(policy=email.policy.SMTP)], *B)[0][0] == "in"
 
 
 def test_kinds_pause_and_off(tmp_path):

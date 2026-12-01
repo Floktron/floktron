@@ -3,9 +3,11 @@
 
 Providers (config.yaml → mail.provider), same names as mail/send.py:
     proton_bridge  127.0.0.1:1143, STARTTLS, folders "All Mail", "Spam"
-    gmail          imap.gmail.com:993, SSL, folders INBOX, "[Gmail]/Spam" — needs an app password
+    gmail          imap.gmail.com:993, SSL, folders INBOX + the spam folder — needs an app password
     outlook        outlook.office365.com:993, SSL, folders INBOX, Junk — not working yet (see mail/send.py)
     smtp           any server: set imap_host / imap_port yourself
+A folder written as \\Junk (or \\All, \\Sent …) is found by its special-use flag (RFC 6154), not by its name: Gmail
+names its spam folder in the account's language ("[Gmail]/Spam", "[Gmail]/Surogātpasts", …).
 The password is taken the same way as for sending (environment variable or macOS Keychain).
 Certificates are checked the same way as for sending (mail/send.py → tls_context: Bridge only on this computer,
 or exactly the exported Bridge certificate in mail.tls_cert).
@@ -14,6 +16,7 @@ import datetime
 import email
 import email.header
 import imaplib
+import re
 import os
 from mail.send import MailError, _password, tls_context, with_hint
 
@@ -21,7 +24,7 @@ PRESETS = {
     "proton_bridge": {"host": "127.0.0.1", "port": 1143, "ssl": False, "self_signed": True,
                       "folders": ['"All Mail"', '"Spam"']},
     "gmail": {"host": "imap.gmail.com", "port": 993, "ssl": True, "self_signed": False,
-              "folders": ["INBOX", '"[Gmail]/Spam"']},
+              "folders": ["INBOX", "\\Junk"]},
     "outlook": {"host": "outlook.office365.com", "port": 993, "ssl": True, "self_signed": False,
                 "folders": ["INBOX", "Junk"]},
     "smtp": {"host": "", "port": 993, "ssl": True, "self_signed": False, "folders": ["INBOX"]},
@@ -43,6 +46,35 @@ def _open(mail_cfg, p, host, port):
     return M
 
 
+def _special(M, flag):
+    """The name of the folder that carries a special-use flag such as \\Junk, as the server writes it (already in
+    IMAP's own encoding, so a Cyrillic or Latvian folder name is selected as is). None when there is none."""
+    try:
+        typ, rows = M.list()
+    except Exception:
+        return None
+    if typ != "OK":
+        return None
+    for row in rows or []:
+        line = row.decode("utf-8", "replace") if isinstance(row, bytes) else str(row or "")
+        m = re.match(r'\((?P<flags>[^)]*)\)\s+(?:"[^"]*"|NIL)\s+(?P<name>.+)$', line)
+        if m and flag.lower() in m.group("flags").lower().split():
+            name = m.group("name").strip()
+            return name if name.startswith('"') else f'"{name}"'
+    return None
+
+
+def _boxes(M, folders):
+    """Folders as given; an entry such as \\Junk becomes the folder with that flag (left out when there is none)."""
+    out = []
+    for box in folders:
+        if str(box).startswith("\\"):
+            box = _special(M, box)
+        if box and box not in out:
+            out.append(box)
+    return out
+
+
 def from_imap(mail_cfg, days=2, marker="FLOKTRON#"):
     """Yield raw messages (bytes) whose subject contains the marker, from the last `days` days."""
     provider = mail_cfg.get("provider", "smtp")
@@ -56,7 +88,7 @@ def from_imap(mail_cfg, days=2, marker="FLOKTRON#"):
     since = (datetime.datetime.now() - datetime.timedelta(days=days)).strftime("%d-%b-%Y")
     seen = set()
     try:
-        for box in folders:
+        for box in _boxes(M, folders):
             try:
                 if M.select(box, readonly=True)[0] != "OK":
                     continue
@@ -86,7 +118,7 @@ def all_messages(mail_cfg, folders, days=60):
     M = _open(mail_cfg, p, host, port)
     since = (datetime.datetime.now() - datetime.timedelta(days=days)).strftime("%d-%b-%Y")
     try:
-        for box in folders:
+        for box in _boxes(M, folders):
             try:
                 if M.select(box, readonly=True)[0] != "OK":
                     continue
@@ -123,6 +155,10 @@ def with_flags(mail_cfg, boxes, days=4, skip_ids=()):
     skip = set(skip_ids)
     try:
         for box, outgoing in boxes:
+            if str(box).startswith("\\"):
+                box = _special(M, box)
+                if not box:
+                    continue
             try:
                 if M.select(box, readonly=True)[0] != "OK":
                     continue

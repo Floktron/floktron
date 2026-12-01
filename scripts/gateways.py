@@ -71,7 +71,7 @@ VERSION = "0.28.0"
 SHEET = "Gateways"
 HEAD = ["ID", "Found", "Source", "Paid on", "Gateway", "Seller", "Amount", "Currency", "Charged EUR", "Receipt / invoice no.",
         "Document", "File", "How to get the business invoice", "Payment in statement", "Status", "Tasks", "Key", "Comment"]
-SPAM = {"proton_bridge": ['"Spam"'], "gmail": ['"[Gmail]/Spam"'], "outlook": ['"Junk Email"', '"Junk"'], "smtp": ['"Spam"', '"Junk"']}
+SPAM = {"proton_bridge": ['"Spam"'], "gmail": ["\\Junk"], "outlook": ['"Junk Email"', '"Junk"'], "smtp": ['"Spam"', '"Junk"']}
 
 # gateway -> sender domains, portal link hosts, how it shows in a card statement, how to get the business invoice
 GW = {

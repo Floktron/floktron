@@ -15,9 +15,12 @@ How it works — there is NO FLOKTRON server and no catalogue of companies:
   * Accepting sends one signed «hello» letter to A. Both computers now show the same 6 digits: the two people compare
     them by PHONE and confirm. Only then the pair is active. (If someone copied the code on the way, the digits would
     not match.)
-  * Every partner letter carries a header X-FLOKTRON-Partner with a signature (HMAC-SHA256 over the sender, the
-    receiver, the date, the subject, the kind, a running number and every part of the letter, attachments too) made
-    with the pair key. The receiving FLOKTRON checks it: changed, forged, replayed or from another address → refused
+  * Every partner letter carries a signature (HMAC-SHA256 over the sender, the receiver, the time it was signed, the
+    subject, the kind, a running number and every part of the letter, attachments too) made with the pair key. It
+    travels twice: in a header X-FLOKTRON-Partner and in a small attachment «floktron-partner.sig», because some mail
+    services (Proton, 01.12.2026 test) drop unknown headers and rewrite the Date header and the text encoding on the way.
+    What is signed is what survives that: the decoded text, not its encoding; the signing time inside the signature,
+    not the Date header. The receiving FLOKTRON checks it: changed, forged, replayed or from another address → refused
     and logged. A signed letter is never «more true» than it says: it proves it came unchanged from the partner's
     FLOKTRON, not that the order is wise.
   * Each company keeps its own copy (.eml), its SHA-256 and a journal with a chain of fingerprints
@@ -65,6 +68,7 @@ import durable  # noqa: E402
 
 DATA = os.path.join(ROOT, "data")
 HEADER = "X-FLOKTRON-Partner"
+SIG_FILE = "floktron-partner.sig"
 KINDS = ("request", "offer", "order", "confirm", "other")
 CODE_PREFIX = "FLK1-"
 MAX_RAW = 25 * 1024 * 1024          # a partner letter bigger than this is not read
@@ -276,10 +280,14 @@ def check_digits(secret, pid, inviter, accepter):
 
 # ---------------------------------------------------------------- the signature of one letter
 
+def _is_sig(part):
+    return (part.get_filename() or "") == SIG_FILE
+
+
 def _parts_digest(msg):
     h = hashlib.sha256()
     for part in msg.walk():
-        if part.is_multipart():
+        if part.is_multipart() or _is_sig(part):
             continue
         payload = part.get_payload(decode=True) or b""
         if part.get_content_maintype() == "text":   # mail servers and files may store CRLF or LF: the same letter
@@ -288,18 +296,34 @@ def _parts_digest(msg):
     return h.hexdigest()
 
 
-def canonical(msg, pid, kind, seq):
+def canonical(msg, pid, kind, seq, v="2", t=""):
+    """v1 (0.74–0.78.1): the Date header is signed. v2 (0.78.2): the signing time t (unix seconds) is signed instead,
+    because a mail service may rewrite Date on the way (Proton did: another time zone, 4 seconds later)."""
     fr = clean_addr(msg.get("From"))
     to = clean_addr(msg.get("To"))
-    return "\n".join(["v1", pid, kind, str(seq), fr, to, str(msg.get("Date") or ""), str(msg.get("Message-ID") or ""),
+    when = str(msg.get("Date") or "") if v == "1" else str(t)
+    return "\n".join([f"v{v}", pid, kind, str(seq), fr, to, when, str(msg.get("Message-ID") or ""),
                       str(msg.get("Subject") or ""), _parts_digest(msg)]).encode("utf-8")
 
 
-def sign(msg, pid, key, kind, seq):
+def _sig_text(value):
+    return (f"{HEADER}: {value}\n\n"
+            "FLOKTRON partner letters: the signature of this letter for the partner's FLOKTRON. Nothing secret inside.\n")
+
+
+def sign(msg, pid, key, kind, seq, t=None):
+    """Sign the letter and carry the signature twice: in the header and in the attachment floktron-partner.sig."""
+    t = int(t if t is not None else dt.datetime.now(dt.timezone.utc).timestamp())
+    msg.add_attachment(_sig_text("pending").encode(), maintype="application", subtype="octet-stream", filename=SIG_FILE)
     # signed as the receiver will read it: the letter as it goes on the wire, parsed back
     wire = email.message_from_bytes(msg.as_bytes(policy=email.policy.SMTP), policy=email.policy.default)
-    sig = hmac.new(key, canonical(wire, pid, kind, seq), hashlib.sha256).hexdigest()
-    msg[HEADER] = f"v=1; p={pid}; k={kind}; n={seq}; sig={sig}"
+    sig = hmac.new(key, canonical(wire, pid, kind, seq, "2", t), hashlib.sha256).hexdigest()
+    value = f"v=2; p={pid}; k={kind}; n={seq}; t={t}; sig={sig}"
+    msg[HEADER] = value
+    for part in msg.iter_attachments():
+        if _is_sig(part):
+            part.set_content(_sig_text(value).encode(), maintype="application", subtype="octet-stream",
+                             filename=SIG_FILE)
 
 
 def parse_header(v):
@@ -311,12 +335,27 @@ def parse_header(v):
     return d
 
 
+def find_sig(msg):
+    """The signature line: from the header, or — when a mail service dropped the header — from floktron-partner.sig."""
+    if msg.get(HEADER):
+        return str(msg.get(HEADER))
+    for part in msg.walk():
+        if not part.is_multipart() and _is_sig(part):
+            body = (part.get_payload(decode=True) or b"")[:2000].decode("utf-8", "replace")
+            for line in body.splitlines():
+                if line.startswith(HEADER + ":"):
+                    return line.split(":", 1)[1].strip()
+    return ""
+
+
 def check(msg, key):
-    """→ (ok, header dict). The header itself is left out of what is signed."""
-    h = parse_header(msg.get(HEADER))
-    if h.get("v") != "1" or not h.get("p") or h.get("k") not in KINDS + ("hello",) or not str(h.get("n", "")).isdigit():
+    """→ (ok, header dict). The signature itself is left out of what is signed."""
+    h = parse_header(find_sig(msg))
+    v = h.get("v")
+    if v not in ("1", "2") or not h.get("p") or h.get("k") not in KINDS + ("hello",) \
+            or not str(h.get("n", "")).isdigit() or (v == "2" and not str(h.get("t", "")).isdigit()):
         return False, h
-    want = hmac.new(key, canonical(msg, h["p"], h["k"], int(h["n"])), hashlib.sha256).hexdigest()
+    want = hmac.new(key, canonical(msg, h["p"], h["k"], int(h["n"]), v, h.get("t", "")), hashlib.sha256).hexdigest()
     return hmac.compare_digest(want, h.get("sig", "")), h
 
 
@@ -485,19 +524,26 @@ def send(pid, kind, subject, body, attach, data, cfg, keys, apply=False):
 
 
 def ingest(raws, data, cfg, keys, today=None):
-    """Read letters; only those with the X-FLOKTRON-Partner header are looked at. → list of (result, pid, text)."""
+    """Read letters; only those with a FLOKTRON signature (header or floktron-partner.sig) are looked at. → list of (result, pid, text)."""
     me = our_address(cfg)
-    ps, out = load(data), []
+    ps, out, plain = load(data), [], {}
     for raw in raws:
         if not raw or len(raw) > MAX_RAW:
             continue
         msg = email.message_from_bytes(raw, policy=email.policy.default)
-        if not msg.get(HEADER):
+        fr = clean_addr(msg.get("From"))
+        line = find_sig(msg)
+        if not line:
+            # ordinary mail — but never skipped silently when it is from a partner: a mail service may have
+            # dropped the signature on the way, and the person must be able to see that something came
+            for q, x in ps.items():
+                if x.get("partner") == fr and x.get("status") in ("check", "active"):
+                    plain[q] = plain.get(q, 0) + 1
+                    break
             continue
-        h = parse_header(msg.get(HEADER))
+        h = parse_header(line)
         pid = h.get("p", "")
         p = ps.get(pid)
-        fr = clean_addr(msg.get("From"))
         if not p:
             out.append(("unknown", pid, f"a partner letter for an unknown pair {pid[:20]} from {fr} — ignored"))
             continue
@@ -544,6 +590,10 @@ def ingest(raws, data, cfg, keys, today=None):
         journal(data, pid=pid, what="in", kind=h["k"], n=n, partner=fr, subject=str(msg.get("Subject") or "")[:120],
                 file=rel, sha256=sha)
         out.append(("in", pid, f"✓ {pid} {h['k']} n={n}: «{str(msg.get('Subject') or '')[:80]}» — signature ok, kept"))
+    for q, n in plain.items():
+        out.append(("plain", q, f"{q}: {n} letter(s) from {ps[q]['partner']} without a FLOKTRON signature — ordinary "
+                                "mail, not kept here. If one of them was sent from FLOKTRON, its signature was lost on "
+                                "the way: ask the partner to send it again."))
     save(ps, data)
     return out
 
