@@ -8,8 +8,8 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | | |
 |---|---|
 | The list | everyone in the team: role and team, who they report to, contacts, how far they are connected — 📨 invite until … → 🔗 joined the bot, linked |
-| ➕ Add a person | name and surname, role (worker / team lead / head / accountant), team, reports to, phone, e-mail, Telegram @username, a note, work time yes / no, how long the bot invite works (7 days by default) |
-| After «Save» | the person gets their own page (`/m`) and a place in the team chat; a one-time invite to the Telegram bot is made; a **ready message** in Latvian, Russian or English with both links appears with a «📋 Copy» button |
+| ➕ Add a person | name and surname, role (worker / team lead / head / accountant), team, reports to, phone, e-mail, Telegram @username (optional — many people have none; a phone number typed there becomes the phone), the person's **language** (LV / RU / EN), a note, work time yes / no, how long the bot invite works (7 days by default) |
+| After «Save» | the person gets their own page (`/m`) and a place in the team chat; a one-time invite to the Telegram bot is made; a **ready message** with both links appears with a «📋 Copy» button — in the person's own language, or the one chosen at the top of the window if the person has none (since 0.68.2). The window scrolls to the message and selects it; if the app window does not allow copying, the text stays selected for ⌘C / Ctrl+C |
 | ✏️ Change | the same form, filled in; an emptied phone or @username is removed |
 | ⏳ New invite | the old one expired and the person has not joined yet |
 | 🔗 New link | a lost phone or a link sent to the wrong place: a new page link; the old link and the notifications stop at once |
@@ -24,7 +24,7 @@ Two steps cannot be done for someone else, by design:
 
 1. **Open the invite and press Start.** A Telegram bot cannot write to a person first — not by phone number, not by
    @username. The invite is one-time: the first person who opens it owns it; anyone else is refused and the manager is
-   told. After Start, the bot and the page are linked by themselves the next time the list is opened.
+   told. After Start, the bot and the page are linked by themselves at once: marks from the page and from the bot are one person (0.68.3).
 2. **Turn on the sign-in protection** (Face ID, fingerprint or the phone's code) at the first visit to the page from
    outside ([CHANNELS.md](CHANNELS.md)). The manager confirms the new device with one press.
 

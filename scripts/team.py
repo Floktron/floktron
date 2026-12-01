@@ -11,7 +11,7 @@ name, role, team, who they report to, phone, e-mail, Telegram @username, a note,
     sent by FLOKTRON itself.
 Two things only the person can do, by design: open the invite and press Start (a Telegram bot cannot write first —
 not by phone number, not by @username) and turn on the sign-in protection on their own phone at the first visit.
-After Start, the bot and the page are linked by themselves (worktime_who) the next time the list is opened.
+After Start, the bot and the page are linked by themselves (worktime_who) at once — marks from the page and the bot are one person (0.68.3).
 People written in config.yaml channels.people are shown too; their details are changed in config.yaml, and on the
 desk they get «message» and «new link» only.
 
@@ -97,9 +97,10 @@ def as_channel_people(cfg):
         out[pid] = {"name": u.get("name") or pid, "channel": "web", "backup": [], "email": u.get("email") or "",
                     "time": bool(u.get("time")), "chat": True, "role": u.get("role") if u.get("role") in ROLES[:3] else "worker",
                     "team": u.get("team") or "", "reports_to": u.get("reports_to") or "", "accountant": u.get("role") == "accountant"}
-        if u.get("worktime_who"):
-            out[pid]["worktime_who"] = str(u["worktime_who"])
-            out[pid]["tg_chat"] = str(u["worktime_who"])
+        cid = str(u.get("worktime_who") or "") or chat_of(cfg, u)     # Start pressed → the same person at once,
+        if cid:                                                         # not only after the desk list was opened
+            out[pid]["worktime_who"] = cid
+            out[pid]["tg_chat"] = cid
     return out
 
 
@@ -193,7 +194,7 @@ def view(cfg, today=None):
         out.append({"id": pid, "name": b.get("name") or pid, "role": role, "team": b.get("team") or "",
                     "reports_to": b.get("reports_to") or "", "email": (m or b).get("email") or "",
                     "phone": (m or {}).get("phone") or "", "tg": (m or {}).get("tg") or "", "note": (m or {}).get("note") or "",
-                    "time": bool((m or b).get("time")), "desk": bool(m), "status": st, "until": (m or {}).get("until") or ""})
+                    "lang": (m or {}).get("lang") or "", "time": bool((m or b).get("time")), "desk": bool(m), "status": st, "until": (m or {}).get("until") or ""})
     return {"ok": True, "people": out, "bot": bool(bot_name(cfg)), "pages": C.enabled(cfg),
             "public": bool(C.ccfg(cfg)["web"].get("public_url"))}
 
@@ -258,9 +259,16 @@ def _check(d, raw, self_pid=None):
     if email and not MAIL_RX.match(email):
         return "email", None
     tg = str(d.get("tg") or "").strip().lstrip("@")
+    tg_phone = re.sub(r"[\s\-()]", "", tg)
+    if tg and PHONE_RX.match(tg_phone):    # a phone number typed into the optional @username field: keep it as the phone
+        phone = phone or tg_phone
+        tg = ""
     if tg and not TG_RX.match(tg):
         return "tg", None
-    return None, {"name": name, "role": role, "reports_to": rep, "phone": phone, "email": email, "tg": "@" + tg if tg else "",
+    plang = str(d.get("plang") or "").strip().lower()     # the person's own language: their messages are written in it
+    if plang and plang not in MSG:
+        return "plang", None
+    return None, {"name": name, "role": role, "reports_to": rep, "phone": phone, "email": email, "tg": "@" + tg if tg else "", "lang": plang,
                   "team": _txt(d.get("team"), 40), "note": _txt(d.get("note"), 80), "time": bool(d.get("time"))}
 
 
@@ -297,6 +305,7 @@ def op(cfg, d, lang="lv"):
             mine[pid] = u
             save(cfg, mine)
             log(cfg, f"{pid}: added on the desk")
+            lang = u.get("lang") or lang
         else:
             pid = str(d.get("id") or "")
             if pid not in raw:
@@ -361,10 +370,10 @@ def http(cfg, method, body=None, lang="lv"):
 TX = {
     "en": dict(btn="👥 Team", title="👥 Team", add="➕ Add a person", new="➕ New person", save_add="Save and make an invite", save="Save",
                cancel="Cancel", close="✕ Close", lang="message language", edit="✏️ Change", msg="✉️ Message", inv="⏳ New invite",
-               key="🔗 New link", rm="✖ Take out", copy="📋 Copy", copied="✅ Copied", saved="✅ Saved: ",
+               key="🔗 New link", rm="✖ Take out", copy="📋 Copy", copied="✅ Copied", copy_keys="Text selected — press ⌘C / Ctrl+C", saved="✅ Saved: ",
                sub="Only on this computer. Contacts stay in data/team.json. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.",
                h=["Person", "Role · team", "Contacts", "Connected", ""], f_name="Name and surname *", f_role="Role", f_team="Team / department",
-               f_rep="Reports to", f_phone="Phone", f_email="E-mail", f_tg="Telegram @username", f_note="Note (what they do)",
+               f_rep="Reports to", f_phone="Phone", f_email="E-mail", f_tg="Telegram @username — optional", f_lang="Language", lang_top="— as chosen at the top —", f_note="Note (what they do)",
                f_time="Work time", f_days="The bot invite works", no="no", yes="yes", days="{n} days",
                roles={"boss": "manager", "worker": "worker", "lead": "team lead", "head": "head", "accountant": "accountant"},
                st={"linked": "🔗 joined the bot, linked", "invited": "📨 invite until {d}", "expired": "⌛ invite expired", "none": "no invite",
@@ -376,16 +385,16 @@ TX = {
                pages_off="Personal pages are off (config.yaml → channels.enabled: false) — the message has only the bot invite.",
                err={"name": "Write the name and surname", "same_name": "A person with this name is already here", "reports_to": "No such person to report to",
                     "circle": "That makes a circle: this person is above them", "phone": "Phone: digits only, + allowed (7–15 digits)",
-                    "email": "The e-mail does not look right", "tg": "Telegram @username: latin letters, digits, _ (5–32)",
+                    "email": "The e-mail does not look right", "plang": "Language: LV, RU or EN", "tg": "Telegram @username is optional — leave it empty if there is none (the invite link connects the person). Username: latin letters, digits, _ (5–32)",
                     "in_config": "This person is written in config.yaml — change them there", "joined": "Already joined the bot — no invite needed",
                     "no_bot": "telegram.bot_username is empty in config.yaml", "has_reports": "People report to this person — give them another head first",
                     "pages_off": "Personal pages are off", "no_person": "No such person", "bad": "Not saved", "net": "Not saved — is the desk running?"}),
     "ru": dict(btn="👥 Команда", title="👥 Команда", add="➕ Добавить сотрудника", new="➕ Новый сотрудник", save_add="Сохранить и сделать приглашение", save="Сохранить",
                cancel="Отмена", close="✕ Закрыть", lang="язык сообщения", edit="✏️ Изменить", msg="✉️ Сообщение", inv="⏳ Новое приглашение",
-               key="🔗 Новая ссылка", rm="✖ Убрать", copy="📋 Копировать", copied="✅ Скопировано", saved="✅ Сохранено: ",
+               key="🔗 Новая ссылка", rm="✖ Убрать", copy="📋 Копировать", copied="✅ Скопировано", copy_keys="Текст выделен — нажмите ⌘C / Ctrl+C", saved="✅ Сохранено: ",
                sub="Только на этом компьютере. Контакты — только в data/team.json. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.",
                h=["Человек", "Роль · бригада", "Контакты", "Подключение", ""], f_name="Имя и фамилия *", f_role="Роль", f_team="Бригада / отдел",
-               f_rep="Кому подчиняется", f_phone="Телефон", f_email="E-mail", f_tg="Telegram @ник", f_note="Заметка (что делает)",
+               f_rep="Кому подчиняется", f_phone="Телефон", f_email="E-mail", f_tg="Telegram @ник — не обязательно", f_lang="Язык", lang_top="— как выбрано вверху окна —", f_note="Заметка (что делает)",
                f_time="Учёт рабочего времени", f_days="Приглашение в бот действует", no="нет", yes="да", days="{n} дн.",
                roles={"boss": "управляющий", "worker": "работник", "lead": "бригадир", "head": "руководитель", "accountant": "бухгалтер"},
                st={"linked": "🔗 вошёл(ла) в бот, связано", "invited": "📨 приглашение до {d}", "expired": "⌛ приглашение истекло", "none": "без приглашения",
@@ -397,16 +406,16 @@ TX = {
                pages_off="Личные страницы выключены (config.yaml → channels.enabled: false) — в сообщении только приглашение в бот.",
                err={"name": "Нужно имя и фамилия", "same_name": "Человек с таким именем уже есть", "reports_to": "Нет такого руководителя",
                     "circle": "Получается круг: этот руководитель подчиняется ему(ей)", "phone": "Телефон: только цифры, можно с + (7–15 цифр)",
-                    "email": "E-mail выглядит неверно", "tg": "Telegram @ник: латиница, цифры, _ (5–32 знака)",
+                    "email": "E-mail выглядит неверно", "plang": "Язык: LV, RU или EN", "tg": "Telegram @ник не обязателен — если ника нет, оставьте поле пустым (связь идёт по ссылке-приглашению). Ник: латиница, цифры, _ (5–32 знака)",
                     "in_config": "Этот человек записан в config.yaml — меняется там", "joined": "Уже вошёл(ла) в бот — приглашение не нужно",
                     "no_bot": "В config.yaml пустой telegram.bot_username", "has_reports": "Ему(ей) подчиняются люди — сначала смените им руководителя",
                     "pages_off": "Личные страницы выключены", "no_person": "Нет такого человека", "bad": "Не сохранилось", "net": "Не сохранилось — пульт запущен?"}),
     "lv": dict(btn="👥 Komanda", title="👥 Komanda", add="➕ Pievienot darbinieku", new="➕ Jauns darbinieks", save_add="Saglabāt un izveidot ielūgumu", save="Saglabāt",
                cancel="Atcelt", close="✕ Aizvērt", lang="ziņas valoda", edit="✏️ Labot", msg="✉️ Ziņa", inv="⏳ Jauns ielūgums",
-               key="🔗 Jauna saite", rm="✖ Izņemt", copy="📋 Kopēt", copied="✅ Nokopēts", saved="✅ Saglabāts: ",
+               key="🔗 Jauna saite", rm="✖ Izņemt", copy="📋 Kopēt", copied="✅ Nokopēts", copy_keys="Teksts iezīmēts — nospiediet ⌘C / Ctrl+C", saved="✅ Saglabāts: ",
                sub="Tikai šajā datorā. Kontakti — tikai data/team.json. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.",
                h=["Cilvēks", "Loma · brigāde", "Kontakti", "Pieslēgums", ""], f_name="Vārds un uzvārds *", f_role="Loma", f_team="Brigāde / nodaļa",
-               f_rep="Kam pakļauts", f_phone="Telefons", f_email="E-pasts", f_tg="Telegram @lietotājvārds", f_note="Piezīme (ko dara)",
+               f_rep="Kam pakļauts", f_phone="Telefons", f_email="E-pasts", f_tg="Telegram @lietotājvārds — nav obligāts", f_lang="Valoda", lang_top="— kā izvēlēts augšā —", f_note="Piezīme (ko dara)",
                f_time="Darba laika uzskaite", f_days="Ielūgums botā derīgs", no="nē", yes="jā", days="{n} d.",
                roles={"boss": "vadītājs", "worker": "darbinieks", "lead": "brigadieris", "head": "vadītājs (nodaļa)", "accountant": "grāmatvedis"},
                st={"linked": "🔗 pievienojies botam, sasaistīts", "invited": "📨 ielūgums līdz {d}", "expired": "⌛ ielūgums beidzies", "none": "bez ielūguma",
@@ -418,7 +427,7 @@ TX = {
                pages_off="Personīgās lapas izslēgtas (config.yaml → channels.enabled: false) — ziņā ir tikai ielūgums botā.",
                err={"name": "Ierakstiet vārdu un uzvārdu", "same_name": "Cilvēks ar šādu vārdu jau ir", "reports_to": "Nav tāda vadītāja",
                     "circle": "Sanāk aplis: šis vadītājs ir pakļauts viņam", "phone": "Telefons: tikai cipari, var ar + (7–15 cipari)",
-                    "email": "E-pasts izskatās nepareizs", "tg": "Telegram @lietotājvārds: latīņu burti, cipari, _ (5–32)",
+                    "email": "E-pasts izskatās nepareizs", "plang": "Valoda: LV, RU vai EN", "tg": "Telegram @lietotājvārds nav obligāts — ja tāda nav, atstājiet tukšu (saista uzaicinājuma saite). Vārds: latīņu burti, cipari, _ (5–32)",
                     "in_config": "Šis cilvēks ir config.yaml — labo tur", "joined": "Jau pievienojies botam — ielūgums nav vajadzīgs",
                     "no_bot": "config.yaml tukšs telegram.bot_username", "has_reports": "Viņam ir pakļauti cilvēki — vispirms nomainiet viņiem vadītāju",
                     "pages_off": "Personīgās lapas izslēgtas", "no_person": "Nav tāda cilvēka", "bad": "Nesaglabājās", "net": "Nesaglabājās — vai pults darbojas?"}),
@@ -432,27 +441,27 @@ def page_bits(lang="en"):
 
 JS = r"""(function(){var b=document.body,tok=b.getAttribute('data-desk')||b.getAttribute('data-t'),top=document.querySelector('header .top'),upd=document.querySelector('header .upd');
 if(!tok||!top)return;var X={};try{X=JSON.parse(document.getElementById('team-tx').textContent)}catch(e){return}
-var HDR=window.__teamHdr||'X-Floktron-Desk',LANG=(document.documentElement.lang==='ru'||document.documentElement.lang==='en')?document.documentElement.lang:'lv',D0=null;
+var HDR=window.__teamHdr||'X-Floktron-Desk',LANG=(document.documentElement.lang==='ru'||document.documentElement.lang==='en')?document.documentElement.lang:'lv',D0=null,LANGT=false;
 function el(n,a,t){var e=document.createElement(n);if(a)for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e}
 function api(m,d){var h={'Content-Type':'application/json'};h[HDR]=tok;return fetch('/team',{method:m,headers:h,body:d?JSON.stringify(d):undefined}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||!j.ok)throw new Error((X.err||{})[j.error]||(X.err||{}).bad||'error');return j})},function(){throw new Error((X.err||{}).net||'error')})}
 var btn=el('button',{type:'button','class':'tm-btn'},X.btn);if(upd){top.insertBefore(btn,upd)}else top.appendChild(btn);
 var ov=el('div',{'class':'tm-ov'}),bx=el('div',{'class':'tm-bx'});ov.appendChild(bx);document.body.appendChild(ov);
 ov.addEventListener('click',function(e){if(e.target===ov)ov.style.display='none'});document.addEventListener('keydown',function(e){if(e.key==='Escape')ov.style.display='none'});
 function msgBox(text,title){var w=el('div',{'class':'tm-msg'});w.appendChild(el('div',{'class':'tm-b'},title||X.m_msg));var ta=el('textarea',{rows:'9'});ta.value=text;w.appendChild(ta);
- var c=el('button',{type:'button','class':'tm-k p'},X.copy);c.onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){c.textContent=X.copied},function(){ta.select();try{document.execCommand('copy');c.textContent=X.copied}catch(e){}})};
+ var c=el('button',{type:'button','class':'tm-k p'},X.copy);c.onclick=function(){ta.focus();ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok){c.textContent=X.copied;return}(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){c.textContent=X.copied},function(){ta.focus();ta.select();c.textContent=X.copy_keys})};
  w.appendChild(c);w.appendChild(el('div',{'class':'tm-s'},X.sent));return w}
 function stw(p){var s=(X.st||{})[p.status]||'';return s.replace('{d}',(p.until||'').split('-').reverse().slice(0,2).join('.'))}
 function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'});h.appendChild(el('h2',null,X.title));
- var lg=el('select',{title:X.lang});[['lv','LV'],['ru','RU'],['en','EN']].forEach(function(x){var o=el('option',{value:x[0]},x[1]);if(x[0]===LANG)o.selected=true;lg.appendChild(o)});lg.onchange=function(){LANG=lg.value};
+ var lg=el('select',{title:X.lang});[['lv','LV'],['ru','RU'],['en','EN']].forEach(function(x){var o=el('option',{value:x[0]},x[1]);if(x[0]===LANG)o.selected=true;lg.appendChild(o)});lg.onchange=function(){LANG=lg.value;LANGT=true};
  h.appendChild(el('span',{'class':'tm-s'},X.lang));h.appendChild(lg);var x=el('button',{type:'button','class':'tm-k'},X.close);x.onclick=function(){ov.style.display='none'};h.appendChild(x);bx.appendChild(h);
- bx.appendChild(el('p',{'class':'tm-s'},X.sub));if(!d.pages)bx.appendChild(el('p',{'class':'tm-s tm-w'},X.pages_off));if(extra)bx.appendChild(extra);
+ bx.appendChild(el('p',{'class':'tm-s'},X.sub));if(!d.pages)bx.appendChild(el('p',{'class':'tm-s tm-w'},X.pages_off));if(extra){bx.appendChild(extra);setTimeout(function(){try{extra.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){extra.scrollIntoView()}var ta=extra.querySelector('textarea');if(ta){ta.focus();ta.select()}},60)}
  var add=el('button',{type:'button','class':'tm-k p tm-big'},X.add);add.onclick=function(){form(null,null)};bx.appendChild(add);
  var tb=el('table',{'class':'tm-t'}),tr=el('tr');X.h.forEach(function(s){tr.appendChild(el('th',null,s))});tb.appendChild(tr);var names={};d.people.forEach(function(p){names[p.id]=p.name});
  d.people.forEach(function(p){var r=el('tr'),a=el('td');a.appendChild(el('div',{'class':'tm-b'},p.name));if(p.note)a.appendChild(el('div',{'class':'tm-s'},p.note));r.appendChild(a);
   var c2=el('td');c2.appendChild(el('div',null,(X.roles[p.role]||p.role)+(p.team?' · '+p.team:'')));if(p.reports_to&&names[p.reports_to])c2.appendChild(el('div',{'class':'tm-s'},'→ '+names[p.reports_to]));r.appendChild(c2);
-  var c3=el('td',{'class':'tm-s'});[p.phone,p.email,p.tg].forEach(function(v){if(v)c3.appendChild(el('div',null,v))});r.appendChild(c3);r.appendChild(el('td',{'class':'tm-s'},p.role==='boss'?'':stw(p)));
+  var c3=el('td',{'class':'tm-s'});[p.phone,p.email,p.tg].forEach(function(v){if(v)c3.appendChild(el('div',null,v))});if(p.lang)c3.appendChild(el('div',null,X.f_lang+': '+p.lang.toUpperCase()));r.appendChild(c3);r.appendChild(el('td',{'class':'tm-s'},p.role==='boss'?'':stw(p)));
   var ac=el('td');function B(lbl,o,ask,title){var k=el('button',{type:'button','class':'tm-k'},lbl);k.onclick=function(){if(ask&&!confirm(ask.replace('{n}',p.name)))return;
-   api('POST',{op:o,id:p.id,lang:LANG}).then(function(j){if(o==='remove')return load();load(j.message?msgBox(j.message,o==='newkey'?X.m_key:X.m_msg):null)}).catch(function(e){alert(e.message)})};ac.appendChild(k)}
+   api('POST',{op:o,id:p.id,lang:(LANGT?LANG:(p.lang||LANG))}).then(function(j){if(o==='remove')return load();load(j.message?msgBox(j.message,o==='newkey'?X.m_key:X.m_msg):null)}).catch(function(e){alert(e.message)})};ac.appendChild(k)}
   if(p.desk){var ed=el('button',{type:'button','class':'tm-k'},X.edit);ed.onclick=function(){var row=el('tr'),cell=el('td',{colspan:'5'});row.appendChild(cell);r.parentNode.insertBefore(row,r.nextSibling);form(p,cell)};ac.appendChild(ed)}
   if(p.role!=='boss'){B(X.msg,'message');if(p.desk&&p.status!=='linked'&&d.bot)B(X.inv,'invite');if(d.pages)B(X.key,'newkey',X.ask_key);if(p.desk)B(X.rm,'remove',X.ask_rm)}
   r.appendChild(ac);tb.appendChild(r)});bx.appendChild(tb)}
@@ -461,9 +470,9 @@ function form(P,host){var old=bx.querySelector('.tm-f');if(old)old.remove();var 
  function sel(k,l,o,v){var w=el('div');w.appendChild(el('label',null,l));var s=el('select');o.forEach(function(x){var e=el('option',{value:x[0]},x[1]);if(x[0]===v)e.selected=true;s.appendChild(e)});w.appendChild(s);g.appendChild(w);F[k]=s}
  inp('name',X.f_name,{maxlength:'60'});sel('role',X.f_role,['worker','lead','head','accountant'].map(function(k){return[k,X.roles[k]]}),'worker');inp('team',X.f_team,{maxlength:'40'});
  sel('reports_to',X.f_rep,D0.people.filter(function(p){return!P||p.id!==P.id}).map(function(p){return[p.id,p.name]}),(D0.people.filter(function(p){return p.role==='boss'})[0]||{}).id);
- inp('phone',X.f_phone,{maxlength:'20',inputmode:'tel',placeholder:'+371…'});inp('email',X.f_email,{maxlength:'120',type:'email'});inp('tg',X.f_tg,{maxlength:'33',placeholder:'@'});inp('note',X.f_note,{maxlength:'80'});
+ inp('phone',X.f_phone,{maxlength:'20',inputmode:'tel',placeholder:'+371…'});inp('email',X.f_email,{maxlength:'120',type:'email'});inp('tg',X.f_tg,{maxlength:'33',placeholder:'@'});sel('plang',X.f_lang,[['',X.lang_top],['lv','LV · latviešu'],['ru','RU · русский'],['en','EN · English']],'');inp('note',X.f_note,{maxlength:'80'});
  sel('time',X.f_time,[['0',X.no],['1',X.yes]],'0');if(!P&&D0.bot)sel('days',X.f_days,[2,7,14].map(function(n){return[String(n),X.days.replace('{n}',n)]}),'7');
- if(P){['name','team','phone','email','tg','note'].forEach(function(k){F[k].value=P[k]||''});F.role.value=P.role;if(P.reports_to)F.reports_to.value=P.reports_to;F.time.value=P.time?'1':'0'}
+ if(P){['name','team','phone','email','tg','note'].forEach(function(k){F[k].value=P[k]||''});F.role.value=P.role;if(P.reports_to)F.reports_to.value=P.reports_to;F.time.value=P.time?'1':'0';F.plang.value=P.lang||''}
  var go=el('button',{type:'button','class':'tm-k p tm-big'},P?X.save:X.save_add),no=el('button',{type:'button','class':'tm-k'},X.cancel);no.onclick=function(){f.remove();if(host)host.parentNode.remove()};
  go.onclick=function(){var q={op:P?'edit':'add',lang:LANG};if(P)q.id=P.id;for(var k in F)q[k]=F[k].value;q.time=q.time==='1';q.days=+q.days||7;go.disabled=true;
   api('POST',q).then(function(j){if(P)return load(el('p',{'class':'tm-ok'},X.saved+q.name));load(msgBox(j.message,X.m_new))}).catch(function(e){go.disabled=false;alert(e.message)})};

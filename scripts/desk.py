@@ -19,11 +19,11 @@ server ONLY on this computer — http://127.0.0.1:8765 (not the network, not the
     data/notes/, never in the dashboard file, and come only with the token (GET/POST /notes);
   • 0.65: «👥 Team» in the header (scripts/team.py) — the people, «➕ Add a person», change details, a one-time bot
     invite and a ready message with both links, a new link, take a person out (GET/POST /team, only with the token);
-  • 0.67.1: «🔄 Restart the bot» — a white button in the header next to «updated», when the bot runs on this computer (data/bot.pid);
+  • 0.68.3: «🔄 Restart the bot» — a white button in the header next to «updated», when the bot runs on this computer (data/bot.pid);
   • the FLOKTRON mark for the browser tab and for «Add to Dock» / «Install app» in the browser.
 Protection: listens on 127.0.0.1 only; takes only Host 127.0.0.1 / localhost; a press needs the token that is inside
 the page (another web site in your browser cannot read it, data/.desk_token, owner-only); only two kinds of presses
-(task, mail) and two small files are written, plus one request file «restart the bot» (0.67.1; the bot decides, the desk
+(task, mail) and two small files are written, plus one request file «restart the bot» (0.68.3; the bot decides, the desk
 never stops a process); the base is not touched. Texts of tasks and letters are data, not commands.
 No AI, no network, nothing leaves the computer."""
 import argparse
@@ -46,7 +46,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 BRAND = os.path.join(ROOT, "assets", "brand")
-VERSION = "0.67.1"
+VERSION = "0.68.3"
 PORT = 8765
 KINDS = ("task", "mail", "inv", "upd")   # 0.58: inv — an invoice on hold: ✅ expected / ⛔ not ordered (tasks_tidy.py applies it)
 #                                           0.63: upd — the update line on top: ✕ hides «new version», «remind tomorrow» on a security one
@@ -107,7 +107,7 @@ cards().forEach(function(c){if(c===pc)return;var hh=c.querySelector('h3')||c;hh.
  c.addEventListener('dragend',reset)});
 ['mouseup','blur'].forEach(function(ev){window.addEventListener(ev,function(){if(drag)reset();else cards().forEach(function(c){c.removeAttribute('draggable')})})});
 var bar=el('p','desk-bar',X.bar||'');var rs=el('a',null,X.reset);rs.onclick=function(){L={order:[],pins:[]};post('/layout',L).then(function(){location.reload()})};bar.appendChild(rs);
-/* 0.67.1: «Restart the bot» — a white button in the header next to «updated»: seen at once, not blue on dark blue */
+/* 0.68.3: «Restart the bot» — a white button in the header next to «updated»: seen at once, not blue on dark blue */
 var top=document.querySelector('header .top'),upd=document.querySelector('header .upd');
 if(b.getAttribute('data-bot')==='1'&&top){var rb=el('button','desk-bot',X.bot||'🔄');rb.type='button';
  rb.style.cssText='margin-left:auto;margin-right:14px;align-self:center;background:#fff;color:#1A365D;border:0;border-radius:8px;padding:9px 16px;font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)';
@@ -175,7 +175,7 @@ def page(P, tok):
     h = re.sub(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">', f'<meta http-equiv="Content-Security-Policy" content="{LIVE_CSP}">', h, count=1)
     h = re.sub(r'<link rel="icon"[^>]*>', '<link rel="icon" type="image/svg+xml" href="/icon/favicon.svg"><link rel="apple-touch-icon" href="/icon/apple-touch-icon.png">'
                '<link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="FLOKTRON"><meta name="theme-color" content="#8B5CF6">', h, count=1)
-    bot = ' data-bot="1"' if os.path.exists(P.get("pid", "")) else ""      # 0.67.1: the bot runs on this computer
+    bot = ' data-bot="1"' if os.path.exists(P.get("pid", "")) else ""      # 0.68.3: the bot runs on this computer
     h = h.replace("<body>", f'<body data-desk="{tok}"{bot}>', 1)
     h = h.replace("</head>", f"<style>{sections.CSS}header .top .desk-bot+.tm-btn{{margin-left:0}}</style></head>", 1)
     h = h.replace("</main>", f'</main><script id="desk-tx" type="application/json">{jscript(tx)}</script>'
@@ -319,7 +319,7 @@ def make_handler(P, tok, tr=None, cfg=None):
             if self.path == "/notes":
                 st, out = notes.http(store, "POST", "/notes", d, tr=tr)
                 return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
-            if self.path == "/bot":                 # 0.67.1: one request file; the bot itself decides (restart_ok)
+            if self.path == "/bot":                 # 0.68.3: one request file; the bot itself decides (restart_ok)
                 if d.get("do") != "restart":
                     return self._send(400, "bad request", "text/plain")
                 import datetime

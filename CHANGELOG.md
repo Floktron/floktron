@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.67.1 — 01.12.2026 · «🔄 Restart the bot» on the desk, in the header where the eye finds it
+## 0.68.3 — 01.12.2026 · «🔄 Restart the bot» on the desk; one person in work time, whether they tap in the bot or on the page
 - **The manager looked for a restart button on the dashboard and did not find one** — until now the bot restarted only
   with `/restart` in Telegram (0.57). The desk (`scripts/desk.py`, http://127.0.0.1:8765, this computer only) now has
   **🔄 Restart the bot** — a white button in the header next to «updated» (blue text on the dark header was hard to
@@ -14,7 +14,78 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   one restart — and restarts exactly like `/restart`: only with `telegram.restart_ok: true`, voice notes in the queue
   first, then the service starts it again. The desk never stops a process itself.
   [docs/DASHBOARD.md](docs/DASHBOARD.md), [docs/TELEGRAM.md](docs/TELEGRAM.md). Tests: `tests/test_desk.py` (1 new).
+- **One person, one row in work time** — a person added in «👥 Team» who pressed Start in the bot and then marked
+  time on their page before anyone opened «👥 Team» was counted as two people (a row from the bot, a row from the
+  page; «at work 3 of 4» with three people). `scripts/team.py` `as_channel_people()` now takes the Telegram id from
+  the used invite at once, so marks from the page go to the same person as marks from the bot. Marks made before
+  this release stay as they are (the log only grows); a «⚠ check» row can be closed with `worktime.py fix`.
+  Tests: `tests/test_team.py` (1 new).
 
+## 0.68.2 — 01.12.2026 · «👥 Team»: the new link is seen at once, the @username is optional, each person in their own language
+- **«🔗 New link» seemed to do nothing** — the manager pressed it, confirmed, and saw no link: the message was added at
+  the top of the «👥 Team» window while the list was scrolled down to the person. The link was made each time. Now the
+  window scrolls to the message and selects the text. `scripts/team.py`.
+- **«📋 Copy» in an app window** — some app windows (a web view inside a desktop app) refuse the clipboard. Copy now
+  selects the text first and copies it that way, then tries the clipboard; if both are refused, the text stays selected
+  and the button says «press ⌘C / Ctrl+C».
+- **Telegram @username is optional** — many people have none. The label says so; a phone number typed into that field is
+  kept as the phone (the phone field wins if it is filled); the error explains that the field may stay empty — the
+  invite link is what connects the person.
+- **Each person in their own language** — a «Language» field (LV / RU / EN) on the person's card. «✉️ Message», «⏳ New
+  invite» and «🔗 New link» are written in it, so a person who reads Latvian with difficulty gets Russian, a foreign
+  worker English. The selector at the top of the window still wins when it was changed by hand. Kept in `data/team.json`
+  as `lang`. [TEAM](docs/TEAM.md).
+- Tests: `tests/test_team.py` — +3 (fictional data).
+
+## 0.68.1 — 01.12.2026 · Android: the home-screen icon opens, and the team-chat signal is not held back
+- **Why** — a first sign-in on an Android phone. The private link opened in the browser, the sign-in protection
+  turned on, but the icon on the home screen showed «This page opens only with your private link». A message in the
+  team chat brought no notification, while an iPhone on the same test got it.
+- **The icon** — the manifest with the person's key was only on the task page. An icon added from the team chat, the
+  sign-in screen or the «turn on protection» screen was a plain shortcut without the key. Now every page of the person
+  carries the manifest, so «Install app» / «Add to Home Screen» from any page gives an icon that opens.
+- **Inside a messenger** — a link tapped in a messenger often opens in the messenger's built-in browser. There a phone
+  has no notifications, no icon badge and no install. Such a page now shows a note at the top: ⋮ → «Open in browser»,
+  then ⋮ → «Install app».
+- **Samsung browser** — since the page carries a manifest, the Samsung browser offers to install it, but it builds
+  the home-screen app for an older Android, and Google Play Protect may block it («suspicious app»). Chrome's app is
+  not blocked. In the Samsung browser the page now says: open the same link in Chrome, ⋮ → «Install app».
+- **«No access» page** — it now says what to do: open the private link again in Chrome or Safari and add the icon again.
+- **The signal** — Android holds an ordinary («normal») web push back for minutes while the phone sleeps. Team-chat
+  signals now go with high urgency; they are still rare (an ordinary one at most once a minute per person) and carry
+  no text and no names. The notification settings page tells Android users where to turn notifications on.
+- Tests: `tests/test_android_icon.py`.
+
+## 0.68.0 — 01.12.2026 · look-alike letters, invisible characters and hidden links: one module for every gate
+- **Why** — a classifieds site forbids links, and its filter let through «github com / name». A filter that looks for
+  an exact record is walked around by a similar one. FLOKTRON has no ban on links; our question was another: where
+  does the program decide by comparing strings, and where does it show a look-alike to a person without a word.
+  We tried every trick we know against the code. Accounts, registration numbers, the mail gate, the bot, the page on
+  the phone and meeting links held. Five places did not — they are corrected here.
+- **A mistake corrected: the supplier white list** — since 0.58 a supplier name not in Latin letters and without a
+  registration number got an empty key: two such firms shared one record. No money was at risk (trust comes only from
+  a registration number or an account already paid to). Now a name keeps its letters in any alphabet; an old mixed
+  record is split off without trust and without accounts — confirm again. Latin names keep their keys. The same for
+  document numbers: «СЧ-118» and «ТН-118» of one supplier are two documents, not a duplicate.
+- **One module** — `scripts/lookalike.py`, [docs/LOOKALIKE.md](docs/LOOKALIKE.md); no AI, no network. It never gives
+  trust — it removes what cannot be seen and warns:
+  - the page on the phone: a link whose host has letters of another alphabet, or the technical form `xn--…`, is text
+    with ⚠ in the form the browser would open — never a button; direction marks and zero-width characters are
+    removed (also in the team chat and in notes); «site [.] com», «site punkts lv», «github com / name», «hxxp://…»
+    get ⚠ «do not open»;
+  - «Mail»: ⚠ in the Comment — the sender looks like an address you know, a hidden link, invisible characters,
+    encoded text (never decoded);
+  - replies to tasks: «From» must hold exactly one address — the same on every Python version; an unknown address
+    that imitates the ray's own is recorded as «LOOKS LIKE …»;
+  - «Invoices»: a supplier name with a letter of another alphabet that imitates a name on the white list is held
+    with a plain warning;
+  - the mail gate: `--check` lists entered addresses that deserve a second look; the note to the manager says when
+    the refused address imitates a known one.
+- **The rule for the assistant** — `AGENTS.md` rule 1 now names encoded text (base64, QR, text in a picture), broken
+  links and turned-around text: data, never decoded in order to follow, links from letters never opened.
+- Limit, honestly: there is no complete list of such tricks. The decision stays an exact match with what a person
+  entered, and a person's «yes» for what leaves the company; the module adds warnings. Tests:
+  `tests/test_lookalike.py` (one per trick, fictional data).
 ## 0.67.0 — 01.12.2026 · a forged «OK» by mail no longer sends anything; five checks from a self-review before an outside audit
 Security: important — a reply «OK / EDIT» to a reminder after an offer was accepted on the sender line of the mail and a code built from the offer number — both can be forged or known to the buyer, so a forged mail could send its own text to a buyer from the company's address, in the same thread; also: the task page had no Content-Security-Policy, the office network mode had no guard against guessing keys, other user accounts on the same computer could read `data/`, and `data/run.log` kept staff e-mail addresses; who: everyone who uses reminders after an offer (`followups`), the office network mode (`channels.web.lan: true`) or a computer with more than one user account; what to do: update; an approval mail sent before 0.67.0 has no check — write OK or NO in the column «Decision»; affects 0.21.0–0.66.0
 - **Why** — before an independent security audit we went through an outside audit brief (six areas: cryptography and

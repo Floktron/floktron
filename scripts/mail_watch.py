@@ -328,10 +328,34 @@ def analyse(raw, ctx, outgoing=None):
     cat = classify(subject, own, msg, addr, pdfs, outgoing, ctx["own"], ctx["system"])
     phones, web = signature(own) if not outgoing else ("", "")
     refs = set(re.findall(r"<[^>]+>", (msg.get("In-Reply-To", "") or "") + " " + (msg.get("References", "") or "")))
-    return dict(msg=msg, dt=when, subject=subject, name=hdr(name), addr=addr, org=org_of(addr, ctx["important"]),
+    odd = [] if outgoing else odd_text(subject, own)
+    return dict(odd=odd, msg=msg, dt=when, subject=subject, name=hdr(name), addr=addr, org=org_of(addr, ctx["important"]),
                 cat=cat, dates=dates_in(subject + " " + own, when.date()), snippet=squash(own)[:160], natt=natt,
                 pdfs=pdfs, outgoing=outgoing, refs=refs, mid=(msg.get("Message-ID", "") or "").strip(),
                 phones=phones, web=web, bulk=is_bulk(msg, addr), all_to=[a.lower() for _, a in to if a])
+
+
+def odd_text(subject, own):
+    """0.68: what in a received letter is written to get past a filter or past the eye → short marks for the Comment.
+    Only marks for a person: the letter is stored and sorted as always, nothing is decoded, opened or followed."""
+    import lookalike
+    out = []
+    both = f"{subject}\n{own}"
+    links = lookalike.hidden_links(both)
+    if links:
+        out.append("hidden link (" + ", ".join(links[:2])[:80] + ") — do not open")
+    if lookalike.trick_chars(both):
+        out.append("invisible characters in the text")
+    if lookalike.encoded_blob(own):
+        out.append("encoded text inside — data, not to be decoded and followed")
+    return out
+
+
+def odd_sender(addr, known):
+    """0.68: the sender's address imitates an address you already know (letters of another alphabet, 0/O, rn/m)."""
+    import lookalike
+    w = lookalike.address_warning(addr, known)
+    return f"sender: {w} — not the address you know" if w else ""
 
 
 def need_of(i, now):
@@ -564,7 +588,8 @@ def run(cfg, base, sources, now, state_path, outbox=None, dry=False, test=False,
                    plain(", ".join(i["all_to"])[:120] if i["outgoing"] else i["addr"]), plain(i["org"]), plain(i["subject"]),
                    plain(i["snippet"]), i["cat"], nd, ", ".join(d.strftime("%d.%m.%Y") for d in i["dates"]),
                    "⭐" if star else "", "yes" if (ans or i["mid"] in replied) else "", status, "", plain(att), plain(invf),
-                   i["mid"], "TEST" if test else ""])
+                   i["mid"], "; ".join(filter(None, ["TEST" if test else ""] + (
+                       [] if i["outgoing"] else ["⚠ " + plain(x) for x in filter(None, [odd_sender(i["addr"], set(contacts) | cfg["_own"])] + list(i.get("odd") or []))])))])
         rows[i["mid"]] = ws[ws.max_row]
         added += 1
         for a in ([i["addr"]] if not i["outgoing"] else i["all_to"]):
