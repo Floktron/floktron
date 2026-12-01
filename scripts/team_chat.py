@@ -70,7 +70,7 @@ NOT_VOICE = (b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1", b"avif", b"av
 PNG_KEEP = {b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS", b"gAMA", b"cHRM", b"sRGB", b"iCCP", b"pHYs", b"sBIT"}
 _L = threading.RLock()
 _RATE = {}            # (folder, person) → [send times]
-_READY = {}           # 0.70: base path → inode whose tables are already made
+_READY = {}           # 0.69.2: base path → inode whose tables are already made
 _PUSHED = {}          # (folder, person, conversation) → time of the last push
 _PURGED = {}          # folder → time of the last clean-up
 REACTS = ("👍", "✅", "❤️", "😂", "🙏", "❗")     # reactions: system emoji only, nothing is loaded from outside
@@ -368,7 +368,7 @@ def files_dir(cfg):
 
 
 class _Shared:
-    """0.70: one base connection for a whole page request (a refresh asked for it ~10 times); close() waits for the end."""
+    """0.69.2: one base connection for a whole page request (a refresh asked for it ~10 times); close() waits for the end."""
     def __init__(self, con):
         self._c = con
 
@@ -404,7 +404,7 @@ def _open(d, path):
         ino = os.stat(path).st_ino
     except OSError:
         ino = None
-    if ino is not None and _READY.get(path) == ino:           # 0.70: the tables are made once per base, not on every open
+    if ino is not None and _READY.get(path) == ino:           # 0.69.2: the tables are made once per base, not on every open
         return con
     con.executescript("""
 CREATE TABLE IF NOT EXISTS conv(id TEXT PRIMARY KEY, kind TEXT, title TEXT, team TEXT, a TEXT, b TEXT, task TEXT, created REAL, ttl INTEGER, strict INTEGER);
@@ -484,7 +484,7 @@ def people(cfg):
     if not enabled(cfg):
         return {}
     base = C._people(cfg)
-    memo = getattr(C._REQ, "memo", None)              # 0.70: one page request — built once, not once per person told
+    memo = getattr(C._REQ, "memo", None)              # 0.69.2: one page request — built once, not once per person told
     hit = memo.get(("tc", id(cfg))) if memo is not None else None
     if hit and hit[0] is base:
         return dict(hit[1])                           # the people themselves are read, never changed, by the callers
@@ -567,7 +567,7 @@ def can_see(cfg, pid, cv, P=None):
 
 
 def _team_above(cfg, team, P):
-    """Everyone above the people of a crew (along reports_to). 0.70: once per page request, not once per person asked."""
+    """Everyone above the people of a crew (along reports_to). 0.69.2: once per page request, not once per person asked."""
     memo = getattr(C._REQ, "memo", None)
     k = ("ta", id(cfg))
     if memo is not None and k in memo:
@@ -583,7 +583,7 @@ def _team_above(cfg, team, P):
 
 def members(cfg, cv):
     P = people(cfg)
-    if cv and cv["kind"] == "team":                       # 0.70: the same answer as can_see, without asking every person about
+    if cv and cv["kind"] == "team":                       # 0.69.2: the same answer as can_see, without asking every person about
         inside = {i for i, x in P.items() if x["team"] == cv["team"]}     # every other person (250 people — 60 000 steps)
         above = _team_above(cfg, cv["team"], P)
         return [i for i, x in P.items() if is_boss(x) or i in inside or i in above]

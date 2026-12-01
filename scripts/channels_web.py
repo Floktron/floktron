@@ -677,7 +677,7 @@ def make_handler(cfg):
         def _guarded(self, method):
             """0.43: first the guard (only requests from outside), then the page."""
             self._pk_cookie = ""
-            with C.request_scope():                       # 0.70: the guard and the page share one look at the people
+            with C.request_scope():                       # 0.69.2: the guard and the page share one look at the people
                 g = guard.enter(self)
                 if g:
                     return self._send(g[0], g[1], "text/plain")

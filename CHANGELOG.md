@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.70.0 — 01.12.2026 · A company of 250 people: the team chat, tasks, work time and the bot keep up
+## 0.69.2 — 01.12.2026 · A company of 250 people: the team chat, tasks, work time and the bot keep up
 - **The load test now goes up to 250 people** — the upper end of a medium-sized company by the EU definition
   (Recommendation 2003/361/EC: fewer than 250 employees). The 50-people test of 0.55.2 stays; the same fictional
   company (TEST · FICTIONAL) is run at 50, 100, 150 and 250 with `--steps 50,100,150,250`.

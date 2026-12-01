@@ -194,7 +194,7 @@ def add(path, who, name, ev, ts=None, lat=None, lon=None, site="", dist=None, by
     return rec
 
 
-_READ = {}            # 0.70: path → [inode, offset, first bytes, marks] — a month of 250 people was read in full on every press
+_READ = {}            # 0.69.2: path → [inode, offset, first bytes, marks] — a month of 250 people was read in full on every press
 _READ_LOCK = threading.Lock()
 
 

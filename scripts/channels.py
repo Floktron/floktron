@@ -130,7 +130,7 @@ def _read_json(path):
 
 def _write_json(path, d):
     memo = getattr(_REQ, "memo", None)
-    if memo:                                              # 0.70: a key or a choice changed inside a request — look again
+    if memo:                                              # 0.69.2: a key or a choice changed inside a request — look again
         for k in [k for k in memo if isinstance(k, tuple) and k[0] == "pp"]:
             memo.pop(k, None)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -150,13 +150,13 @@ def people(cfg):
 
 
 def person(cfg, pid):
-    """0.70: one person (a copy) or None — without copying the whole company on every name shown."""
+    """0.69.2: one person (a copy) or None — without copying the whole company on every name shown."""
     u = _people(cfg).get(str(pid))
     return dict(u, backup=list(u["backup"])) if u else None
 
 
 class request_scope:
-    """0.70: one page request. Inside it the people in config.yaml are compared once, not on every name shown;
+    """0.69.2: one page request. Inside it the people in config.yaml are compared once, not on every name shown;
     the state file and the desk's team.json are still checked every time (a new key is seen at once)."""
     def __enter__(self):
         _REQ.memo = {}
@@ -193,7 +193,7 @@ def _people_load(cfg):
             return hit[1]
     c = ccfg(cfg)
     with LOCK:
-        fp = (_stamp(p["state"]), repr(c["people"]))     # 0.70: a company of 250 asks this hundreds of times a second —
+        fp = (_stamp(p["state"]), repr(c["people"]))     # 0.69.2: a company of 250 asks this hundreds of times a second —
         if memo is not None:                              # rebuilt only when the state file or the people changed
             memo[mk] = fp[1]
         hit = _PEOPLE.get(p["state"])
@@ -257,7 +257,7 @@ def new_key(cfg, pid, topic=True):
 
 
 def by_key(cfg, key):
-    """The person of a page key. 0.70: found by the key's fingerprint (one look, not one comparison per person);
+    """The person of a page key. 0.69.2: found by the key's fingerprint (one look, not one comparison per person);
     the key itself is still compared in constant time."""
     if not key:
         return None
@@ -396,9 +396,9 @@ def _append(path, obj):
 
 
 _REQ = threading.local()
-_BYKEY = {}     # 0.70: id(people map) → (that map, {sha256(page key): person id})
-_PEOPLE = {}    # 0.70: state file → [(file stamp, people in the config), people] (channels.people)
-_FEED_BY = {}   # 0.70: feed path → [the cached list, its length, {person: lines}]
+_BYKEY = {}     # 0.69.2: id(people map) → (that map, {sha256(page key): person id})
+_PEOPLE = {}    # 0.69.2: state file → [(file stamp, people in the config), people] (channels.people)
+_FEED_BY = {}   # 0.69.2: feed path → [the cached list, its length, {person: lines}]
 _FEED = {}      # 0.55.2: path → [inode, offset, [items of the last FEED_DAYS days]]
 FEED_DAYS = 31
 
@@ -440,7 +440,7 @@ def _feed_items(cfg, days):
 
 
 def _feed_of(cfg, pid, days):
-    """0.70: the feed lines of one person — the whole feed is split by person once per change, not on every page."""
+    """0.69.2: the feed lines of one person — the whole feed is split by person once per change, not on every page."""
     allx = _feed_items(cfg, days)
     if days > FEED_DAYS:
         return [it for it in allx if it.get("person") == pid]

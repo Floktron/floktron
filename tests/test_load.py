@@ -172,7 +172,7 @@ def test_the_load_test_runs(tmp_path):
     assert verdict.startswith("PASS"), (verdict, t)
 
 
-# ---------------------------------------------------------------- 0.70: a company of 250 (small and medium business)
+# ---------------------------------------------------------------- 0.69.2: a company of 250 (small and medium business)
 def test_page_key_finds_its_person_only(tmp_path):
     cfg = make_cfg(tmp_path, workers=250)
     P = C.people(cfg)

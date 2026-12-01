@@ -77,7 +77,7 @@ API = "https://api.telegram.org/bot{token}/{method}"
 MAX_TEXT = 500            # longest typed answer we keep
 CLOSED_KEEP = 500         # closed task messages remembered in bot_state.json (a second press → «already closed»)
 MAX_PER_MINUTE = 30       # messages from one chat per minute; more are ignored (flood guard)
-SENDERS = 4               # 0.70: answers to presses sent in the background at once (Telegram allows ~30 a second)
+SENDERS = 4               # 0.69.2: answers to presses sent in the background at once (Telegram allows ~30 a second)
 SOURCE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")   # Telegram deep-link payload rules
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,24}$")
 PHONE_RE = re.compile(r"^\+?[0-9 ()-]{7,20}$")
@@ -505,7 +505,7 @@ class Bot:
         return self.api.call("sendMessage", **p)
 
     def later(self, method, **p):
-        """0.70: the answer to a press goes out from a few senders in the background, so the next press is handled at once.
+        """0.69.2: the answer to a press goes out from a few senders in the background, so the next press is handled at once.
         Before, 250 people pressing «Start» at 08:00 waited for each other's answers from Telegram (the last ~2.5 min).
         Without the running loop (tests, --once) — at once, as before. Errors are printed, never stop the bot."""
         pool = getattr(self, "_pool", None)
@@ -941,7 +941,7 @@ class Bot:
             done.pop(k, None)
 
     def edit_quiet(self, method, **p):
-        if getattr(self, "_pool", None) is not None:      # 0.70: in the background, like the other answers to presses
+        if getattr(self, "_pool", None) is not None:      # 0.69.2: in the background, like the other answers to presses
             self._pool.submit(self._edit_now, method, p)
             return
         self._edit_now(method, p)
@@ -982,7 +982,7 @@ class Bot:
         done = self.task_closed(chat_id, msg) if ok else ""
         toast = "" if not ok else self.ttext["toast_already"] if done else \
             (self.ttext.get("toast_y") or self.ttext["toast"]) if parts[3] == "y" else self.ttext["toast_n"]
-        # answer FIRST: Telegram waits only a few seconds, then the button just spins (0.70: from the background senders)
+        # answer FIRST: Telegram waits only a few seconds, then the button just spins (0.69.2: from the background senders)
         self.later("answerCallbackQuery", callback_query_id=q["id"], text=toast)
         if ok and not done:
             self.close_task(chat_id, msg, data, q.get("from", {}))

@@ -16,9 +16,9 @@ Scenarios:
   wifi     as phones, but the whole crew on one site Wi-Fi (one address)
   year     office with a year of presses in the journal (180 000 lines)
   forge    a worker «presses» the manager's decision on a lead (prospect:P-0001) from their own page
-  day      0.70: a working day at once — office + «Start» in one second + task buttons (10 tasks each in the feed) +
+  day      0.69.2: a working day at once — office + «Start» in one second + task buttons (10 tasks each in the feed) +
            «Pause» / «End» + crew leaders writing more, from outside with the guard on (one Wi-Fi per crew)
-  bot      0.70: the Telegram bot — every worker presses «Start» and a task button at the same minute; the bot answers
+  bot      0.69.2: the Telegram bot — every worker presses «Start» and a task button at the same minute; the bot answers
            one press after another, so the last person waits for all the others (Telegram itself is simulated)
 The server runs in its own process (as in real use); the phones run in several processes of their own (--procs), so the
 phones do not slow down each other. Numbers depend on the computer."""
@@ -49,7 +49,7 @@ port, public, tasks = int(sys.argv[6]), sys.argv[7], int(sys.argv[8])
 PG.notify = lambda cfg, text, buttons=None: ""                      # no Telegram
 PK.Passkeys.enabled = lambda self, pid: True                       # TEST: everyone has signed in with Face ID
 PK.Passkeys.locked = lambda self, h, u: False
-crews = max(3, round(workers / 20))                                 # 0.70: a crew of about 20 with its own leader
+crews = max(3, round(workers / 20))                                 # 0.69.2: a crew of about 20 with its own leader
 people = {"boss": {"name": "Anna TEST (fictional)", "channel": "web", "manager": True, "chat": True, "time": True},
           "head": {"name": "Marta TEST (fictional)", "channel": "web", "chat": True, "role": "head", "reports_to": "boss", "time": True, "tasks": False}}
 for c in range(crews):
@@ -323,7 +323,7 @@ class _FakeTelegram:
 def bot_run(workers, rtt_ms=0, senders=None):
     """Every worker taps «Start» under the chat (the work-time keyboard) and ✅ on a task in the same minute. The bot reads
     the presses one after another; → how long the bot works per press and when the last person has the answer.
-    senders=0 — the answers wait for each other (as before 0.70); None — the bot's own background senders."""
+    senders=0 — the answers wait for each other (as before 0.69.2); None — the bot's own background senders."""
     sys.path.insert(0, os.path.join(HERE, "bot"))
     import telegram_bot as tb  # noqa: E402
     import worktime  # noqa: E402
