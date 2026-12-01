@@ -177,7 +177,9 @@ def test_page_key_finds_its_person_only(tmp_path):
     cfg = make_cfg(tmp_path, workers=250)
     P = C.people(cfg)
     assert C.by_key(cfg, P["w17"]["key"])["id"] == "w17"
-    assert C.by_key(cfg, P["w17"]["key"][:-1] + "x") is None and C.by_key(cfg, "") is None
+    k = P["w17"]["key"]
+    other = k[:-1] + ("y" if k[-1] == "x" else "x")      # a random key may itself end with «x» — then the «wrong» key was the right one
+    assert C.by_key(cfg, other) is None and C.by_key(cfg, "") is None
     u = C.person(cfg, "w3")
     u["name"] = "changed"                                                                    # a copy — the shared map stays
     assert C.person(cfg, "w3")["name"] == "Worker3 TEST (fictional)"
