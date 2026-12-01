@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.68.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.68.1. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -162,7 +162,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.68.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.68.1 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -2689,7 +2689,10 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
 
 ## The page on a phone
 
-- Open your link in Safari (iPhone) or Chrome (Android) → **Share → Add to Home Screen**. It opens like an app.
+- iPhone: open your link in Safari → **Share → Add to Home Screen**. Android: open it in Chrome → **⋮ → Install app**
+  (not inside a messenger: a link tapped there opens in its built-in browser, where there are no notifications and no
+  install — the page then says so; tap ⋮ → «Open in browser» first). Use Chrome, not the Samsung browser: the app
+  the Samsung browser builds may be blocked by Google Play Protect as «built for an older version of Android». It opens like an app, with your key inside the icon.
   The link carries the key, so the home-screen app stays signed in.
 - At the bottom: the channel switch (Telegram / This page / E-mail) and Push on / off.
 - Messages are shown as blocks: title, sections, news cards with the source and a short link button instead of a long

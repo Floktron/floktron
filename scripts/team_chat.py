@@ -239,8 +239,8 @@ TEXT_48 = {
              no_mic="No access to the microphone — allow it for FLOKTRON in the settings", rec_dropped="Recording erased",
              rec_short="Too short — not sent", rec_long="The voice message is too long — up to 2 minutes", rec_bad="the recording was not recognised",
              voice="🎤 voice message", voice_fail="🎤 voice message — did not load, reload the page", rec_title="Record a voice message", send="Send",
-             saved="Saved", dev_no="Notifications are not available here. On a phone, open FLOKTRON from its icon on the home screen (Share → Add to Home Screen); on a computer — as an installed app.",
-             dev_ok="On for this device ✓", dev_denied="Notifications are blocked in the device settings: Settings → Notifications → FLOKTRON → allow.",
+             saved="Saved", dev_no="Notifications are not available here. iPhone: open FLOKTRON from its home-screen icon (Share → Add to Home Screen). Android: open the page in Chrome, not inside a messenger — ⋮ → «Install app», then open it from the icon. Computer: as an installed app.",
+             dev_ok="On for this device ✓", dev_denied="Notifications are blocked in the device settings. iPhone: Settings → Notifications → FLOKTRON → allow. Android: Settings → Apps → FLOKTRON (or Chrome) → Notifications → on.",
              dev_fail="Could not turn them on", dev_retry=". Try again.", dev_hint="Press the button and allow notifications.", dev_wait="Turning on…",
              test_sent="Sent — minimise the app, the signal comes in a few seconds", bad_type="only photos (jpg, png), pdf and voice messages")),
     "lv": (dict(
@@ -274,8 +274,8 @@ TEXT_48 = {
              no_mic="Nav piekļuves mikrofonam — atļaujiet to FLOKTRON iestatījumos", rec_dropped="Ieraksts izdzēsts",
              rec_short="Pārāk īss — ieraksts nav nosūtīts", rec_long="Balss ziņa ir pārāk gara — līdz 2 minūtēm", rec_bad="ieraksts nav atpazīts",
              voice="🎤 balss ziņa", voice_fail="🎤 balss ziņa — neielādējās, pārlādējiet lapu", rec_title="Ierakstīt balss ziņu", send="Nosūtīt",
-             saved="Saglabāts", dev_no="Šeit paziņojumi nav pieejami. Tālrunī atveriet FLOKTRON no ikonas sākuma ekrānā (Kopīgot → Pievienot sākuma ekrānam), datorā — kā instalētu lietotni.",
-             dev_ok="Ieslēgti šajā ierīcē ✓", dev_denied="Paziņojumi ir aizliegti ierīces iestatījumos: Iestatījumi → Paziņojumi → FLOKTRON → atļaut.",
+             saved="Saglabāts", dev_no="Šeit paziņojumi nav pieejami. iPhone: atveriet FLOKTRON no ikonas sākuma ekrānā (Kopīgot → Pievienot sākuma ekrānam). Android: atveriet lapu Chrome, nevis ziņapmaiņas lietotnē — ⋮ → «Instalēt lietotni», tad atveriet no ikonas. Datorā — kā instalētu lietotni.",
+             dev_ok="Ieslēgti šajā ierīcē ✓", dev_denied="Paziņojumi ir aizliegti ierīces iestatījumos. iPhone: Iestatījumi → Paziņojumi → FLOKTRON → atļaut. Android: Iestatījumi → Lietotnes → FLOKTRON (vai Chrome) → Paziņojumi → ieslēgt.",
              dev_fail="Neizdevās ieslēgt", dev_retry=". Mēģiniet vēlreiz.", dev_hint="Nospiediet pogu un atļaujiet paziņojumus.", dev_wait="Ieslēdzu…",
              test_sent="Nosūtīts — samaziniet lietotni, signāls pienāks pēc dažām sekundēm", bad_type="tikai foto (jpg, png), pdf un balss ziņas")),
     "ru": (dict(
@@ -309,8 +309,8 @@ TEXT_48 = {
              no_mic="Нет доступа к микрофону — разрешите его для FLOKTRON в настройках", rec_dropped="Запись стёрта",
              rec_short="Слишком коротко — запись не отправлена", rec_long="Голосовое слишком длинное — до 2 минут", rec_bad="запись не распознана",
              voice="🎤 голосовое", voice_fail="🎤 голосовое — не загрузилось, обновите страницу", rec_title="Записать голосовое", send="Отправить",
-             saved="Сохранено", dev_no="Здесь уведомления недоступны. На телефоне откройте FLOKTRON со значка на главном экране (Поделиться → На экран «Домой»), на компьютере — как установленное приложение.",
-             dev_ok="Включены на этом устройстве ✓", dev_denied="Уведомления запрещены в настройках устройства: Настройки → Уведомления → FLOKTRON → разрешить.",
+             saved="Сохранено", dev_no="Здесь уведомления недоступны. iPhone: откройте FLOKTRON со значка на главном экране (Поделиться → На экран «Домой»). Android: откройте страницу в Chrome, не внутри мессенджера — ⋮ → «Установить приложение», потом откройте со значка. Компьютер — как установленное приложение.",
+             dev_ok="Включены на этом устройстве ✓", dev_denied="Уведомления запрещены в настройках устройства. iPhone: Настройки → Уведомления → FLOKTRON → разрешить. Android: Настройки → Приложения → FLOKTRON (или Chrome) → Уведомления → включить.",
              dev_fail="Не получилось включить", dev_retry=". Попробуйте ещё раз.", dev_hint="Нажмите кнопку и разрешите уведомления.", dev_wait="Включаю…",
              test_sent="Отправлено — сверните приложение, сигнал придёт через несколько секунд", bad_type="можно только фото (jpg, png), pdf и голосовое")),
 }
@@ -2074,7 +2074,7 @@ def _wpush(cfg, pid, kind):
         n = 0
     body = {"m": t["wp_m"], "v": t["q_push"], "u": t["urg_push"], "t": t["wp_t"]}.get(kind, t["wp_m"])
     pl = {"k": kind, "n": n, "b": body}
-    urg = "high" if kind in ("u", "t") else "normal"
+    urg = "high"   # 0.68.1: Android holds «normal» back for minutes while the phone sleeps; the signal is rare (ordinary — once a minute) and always shown
     pub = (C.ccfg(cfg)["web"].get("public_url") or "").rstrip("/")
     pub = pub if pub.startswith("https:") else ""
     if pub:                                                   # a phone that shows the line by itself reads it from here
