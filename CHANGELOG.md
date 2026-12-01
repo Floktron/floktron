@@ -18,6 +18,9 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   One confirmation (token required); the desk answers, then starts itself again (`desk.restart()`: the same Python runs
   `desk.py` again with the same options, never `--open`; the port is free at once; under the service a failed start is
   started again). The page waits for `/ping` and reloads by itself, in about 10–30 seconds. Tests: `tests/test_desk.py` (1 new).
+- **The header buttons in your order** — «👥 Team» stands on the left by the logo, the two restarts on the right. Drag a
+  button onto another to swap them, onto the empty middle to move it to that side; the order is kept in this browser
+  (`localStorage`, nothing is sent); a double-click on the middle puts it back as it was.
 - **One person, one row in work time** — a person added in «👥 Team» who pressed Start in the bot and then marked
   time on their page before anyone opened «👥 Team» was counted as two people (a row from the bot, a row from the
   page; «at work 3 of 4» with three people). `scripts/team.py` `as_channel_people()` now takes the Telegram id from

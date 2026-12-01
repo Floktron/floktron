@@ -230,6 +230,7 @@ def test_restart_desk_button_needs_the_token_and_starts_the_desk_again(tmp_path,
     srv, port = start(tmp_path)
     try:
         assert "Restart the desk" in desk.TX["en"]["desk"] and "/desk" in desk.JS
+        assert "floktron.header.order" in desk.JS and all(desk.TX[x].get("hdr") for x in desk.TX)   # order of the header buttons
         assert req(port, "POST", "/desk", {"do": "restart"})[0] == 403                 # no token
         tok = (tmp_path / ".desk_token").read_text().strip()
         H = {"X-Floktron-Desk": tok}

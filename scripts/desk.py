@@ -59,13 +59,13 @@ LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; c
 TX = {
     "en": dict(bar="✅ done, ⛔ not needed, 📌 pin on top. On a block: 📌 also on Home, ⋯ hide or move. Drag a block by its title.", reset="↺ as it was", pins="Pinned",
                pins_sub="what you keep in sight — always on top", done="done", no="not needed", undo="undo", pin="pin on top",
-               unpin="unpin", err="not saved — is the desk running?", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min", desk="🔄 Restart the desk", desk_q="Restart the desk? The page reloads by itself in about 10–30 seconds.", desk_ok="⏳ Desk ~30 s"),
+               unpin="unpin", err="not saved — is the desk running?", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min", desk="🔄 Restart the desk", desk_q="Restart the desk? The page reloads by itself in about 10–30 seconds.", desk_ok="⏳ Desk ~30 s", hdr="Drag a button onto another to swap them. Double-click here — the order as it was"),
     "ru": dict(bar="✅ — решено, ⛔ — не нужно, 📌 — закрепить наверху. У блока: 📌 — и на «Главном», ⋯ — скрыть или перенести. Блок двигается за заголовок.", reset="↺ как было",
                pins="Закреплено", pins_sub="важное для вас — всегда сверху", done="решено", no="не нужно", undo="отменить",
-               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин", desk="🔄 Перезапустить пульт", desk_q="Перезапустить пульт? Страница обновится сама примерно через 10–30 секунд.", desk_ok="⏳ Пульт ~30 сек"),
+               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин", desk="🔄 Перезапустить пульт", desk_q="Перезапустить пульт? Страница обновится сама примерно через 10–30 секунд.", desk_ok="⏳ Пульт ~30 сек", hdr="Кнопку можно перетащить на другую — поменяются местами. Двойной щелчок здесь — порядок как было"),
     "lv": dict(bar="✅ — izdarīts, ⛔ — nav vajadzīgs, 📌 — piespraust augšā. Blokam: 📌 — arī «Galvenajā», ⋯ — paslēpt vai pārnest. Bloku velk aiz virsraksta.", reset="↺ kā bija",
                pins="Piesprausts", pins_sub="svarīgais — vienmēr augšā", done="izdarīts", no="nav vajadzīgs", undo="atsaukt",
-               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min", desk="🔄 Pārstartēt pulti", desk_q="Pārstartēt pulti? Lapa atjaunosies pati apmēram pēc 10–30 sekundēm.", desk_ok="⏳ Pults ~30 s"),
+               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min", desk="🔄 Pārstartēt pulti", desk_q="Pārstartēt pulti? Lapa atjaunosies pati apmēram pēc 10–30 sekundēm.", desk_ok="⏳ Pults ~30 s", hdr="Pogu var pārvilkt uz citu — tās samainīsies vietām. Dubultklikšķis šeit — secība kā bija"),
 }
 
 JS = r"""(function(){var b=document.body,t=b.getAttribute('data-desk');if(!t)return;b.classList.add('live');
@@ -109,18 +109,30 @@ cards().forEach(function(c){if(c===pc)return;var hh=c.querySelector('h3')||c;hh.
 var bar=el('p','desk-bar',X.bar||'');var rs=el('a',null,X.reset);rs.onclick=function(){L={order:[],pins:[]};post('/layout',L).then(function(){location.reload()})};bar.appendChild(rs);
 /* 0.68.3: «Restart the bot» — a white button in the header next to «updated»: seen at once, not blue on dark blue */
 var top=document.querySelector('header .top'),upd=document.querySelector('header .upd');
-if(b.getAttribute('data-bot')==='1'&&top){var rb=el('button','desk-bot',X.bot||'🔄');rb.type='button';
+if(b.getAttribute('data-bot')==='1'&&top){var rb=el('button','desk-bot',X.bot||'🔄');rb.type='button';rb.setAttribute('data-hk','bot');
  rb.style.cssText='margin-left:auto;margin-right:14px;align-self:center;background:#fff;color:#1A365D;border:0;border-radius:8px;padding:9px 16px;font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)';
  if(upd)upd.style.marginLeft='0';
  rb.onclick=function(){if(!confirm(X.bot_q||''))return;post('/bot',{do:'restart'}).then(function(){rb.textContent=X.bot_ok||'⏳';rb.disabled=true;rb.style.opacity='.8';setTimeout(function(){rb.textContent=X.bot||'🔄';rb.disabled=false;rb.style.opacity='1'},90000)}).catch(function(){alert(X.err)})};
  top.insertBefore(rb,upd||null);rb.style.width=rb.offsetWidth+'px';rb.style.whiteSpace='nowrap'}   /* the label changes, the header does not move */
 /* 0.68.3: «Restart the desk» next to it — the desk starts again with the same code and settings; the page waits for /ping and reloads */
-if(top){var rd=el('button','desk-bot',X.desk||'🔄');rd.type='button';
+if(top){var rd=el('button','desk-bot',X.desk||'🔄');rd.type='button';rd.setAttribute('data-hk','desk');
  rd.style.cssText='margin-left:'+(document.querySelector('header .top .desk-bot')?'0':'auto')+';margin-right:14px;align-self:center;background:#fff;color:#1A365D;border:0;border-radius:8px;padding:9px 16px;font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)';
  if(upd)upd.style.marginLeft='0';
  rd.onclick=function(){if(!confirm(X.desk_q||''))return;post('/desk',{do:'restart'}).then(function(){rd.textContent=X.desk_ok||'⏳';rd.disabled=true;rd.style.opacity='.8';var n=0;
   setTimeout(function(){(function wait(){n++;fetch('/ping',{cache:'no-store'}).then(function(r){if(r.ok)location.reload();else throw 0}).catch(function(){if(n<90)setTimeout(wait,1000);else{rd.textContent=X.desk||'🔄';rd.disabled=false;rd.style.opacity='1'}})})()},2500)}).catch(function(){alert(X.err)})};
  top.insertBefore(rd,upd||null);rd.style.width=rd.offsetWidth+'px';rd.style.whiteSpace='nowrap'}
+/* 0.68.3: the header buttons — «👥 Team» on the left by the logo, the two restarts on the right; drag one onto another
+   to swap, onto the empty middle to move it to that side; the order is kept in this browser; double-click the middle → as it was */
+window.addEventListener('load',function(){try{var KEY='floktron.header.order',DEF=['team','sp','bot','desk'],M={},n=0;if(!top)return;
+ [].forEach.call(top.children,function(x){if(x.tagName!=='BUTTON')return;var k=x.getAttribute('data-hk')||(x.classList.contains('tm-btn')?'team':'b'+(n++));x.setAttribute('data-hk',k);M[k]=x});
+ if(!Object.keys(M).length)return;var sp=el('div','desk-sp');sp.setAttribute('data-hk','sp');sp.title=X.hdr||'';sp.style.cssText='flex:1;align-self:stretch;min-width:24px';M.sp=sp;
+ function base(){var o=DEF.filter(function(k){return M[k]});Object.keys(M).forEach(function(k){if(o.indexOf(k)<0)o.splice(o.indexOf('sp'),0,k)});return o}
+ var o=base();try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv&&sv.length){o=sv.filter(function(k){return M[k]});Object.keys(M).forEach(function(k){if(o.indexOf(k)<0)o.splice(Math.max(0,o.indexOf('sp')),0,k)})}}catch(e){}
+ function put(){o.forEach(function(k,i){var x=M[k];if(x.tagName==='BUTTON'){x.style.marginLeft=i===0?'24px':'0';x.style.marginRight='12px'}top.insertBefore(x,upd||null)});if(upd)upd.style.marginLeft='0'}
+ var drag=null;Object.keys(M).forEach(function(k){var x=M[k];if(x.tagName==='BUTTON'){x.draggable=true;x.addEventListener('dragstart',function(e){drag=k;try{e.dataTransfer.setData('text/plain',k)}catch(_){}x.style.opacity='.5'});x.addEventListener('dragend',function(){x.style.opacity='';drag=null})}
+  x.addEventListener('dragover',function(e){if(drag&&drag!==k)e.preventDefault()});
+  x.addEventListener('drop',function(e){e.preventDefault();if(!drag||drag===k)return;var i=o.indexOf(drag),j=o.indexOf(k);o[i]=k;o[j]=drag;put();try{localStorage.setItem(KEY,JSON.stringify(o))}catch(_){}})});
+ sp.addEventListener('dblclick',function(){o=base();put();try{localStorage.removeItem(KEY)}catch(_){}});put()}catch(e){}});
 grid.parentNode.insertBefore(bar,grid);drawPins();
 /* 0.63: the update line — ✕ on «new version», «remind tomorrow» on a security update (it stays until the update) */
 document.querySelectorAll('[data-upd]').forEach(function(u){var v=u.getAttribute('data-upd'),sec=u.getAttribute('data-upd-sec')==='1';
