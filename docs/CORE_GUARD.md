@@ -16,9 +16,8 @@ program compares its own files with the release and tells the manager when they 
 | **3. The core** | `scripts/`, `prompts/`, `agents/`, `templates/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SECURITY.md`, the `requirements` files | an update of FLOKTRON ([UPDATES.md](UPDATES.md)) | a change you need here → a proposal to the project ([CONTRIBUTING.md](../CONTRIBUTING.md)) or support ([SUPPORT.md](SUPPORT.md)) |
 
 `my_addons/` is not part of the release: an update does not touch it, git does not track it, and the guard does not
-count it as the core. FLOKTRON does not run anything from this folder by itself yet — it is the place where your own
-files live apart from the program. Reading the base from your own script: open the files in `data/` read-only; send
-mail only through `scripts/mail/send.py`.
+count it as the core. Since 0.77 a script there can be an add-on: declared in `addon.yaml`, switched on by the manager, started after the
+morning or evening run — [ADDONS.md](ADDONS.md). Nothing from this folder runs until the manager switched it on.
 
 ## What the core guard does
 
@@ -125,7 +124,7 @@ network request is the download of the public file `core.sha256` from GitHub ([T
 - It does not undo a change by itself and does not say whether a change is good or bad — only that the file is not
   the file of the release.
 - It does not look at `config/`, `data/`, `docs/`, `tests/` or `my_addons/`.
-- It does not check your own scripts in `my_addons/`.
+- It does not check your own scripts in `my_addons/` (their own fingerprint is kept by `scripts/addons.py`, [ADDONS.md](ADDONS.md)).
 - The daily comparison with GitHub covers the list, not each file on GitHub; `python3 scripts/update_check.py --verify`
   ([UPDATES.md](UPDATES.md)) checks a git copy against the signed release commit.
 

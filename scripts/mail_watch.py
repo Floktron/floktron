@@ -461,6 +461,22 @@ def unread_invoices(inbox, extraction):
 
 
 # ---------------------------------------------------------------- notices
+def app_icon(cfg, text, k, log):
+    """0.77.1: the same invoices — a line on the manager's own page, the signal of the app and +k on its icon
+    (scripts/team_chat.py box_add; only when the manager has the team chat). The signal carries no name and no sum."""
+    try:
+        import channels
+        import team_chat
+        for pid, u in team_chat.people(cfg).items():
+            if u.get("role") != "boss":
+                continue
+            channels._append(channels.paths(cfg)["feed"], {"id": os.urandom(5).hex(), "ts": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                                                          "person": pid, "text": text[:3900], "buttons": []})
+            team_chat.box_add(cfg, pid, "s", k=k)
+    except Exception as e:  # noqa: BLE001 — the notice itself has already gone
+        log(f"app icon: {str(e)[:80]}")
+
+
 def notify(cfg, wcfg, text, subject, outbox, log):
     """Send the notice to the manager: Telegram (bot of config telegram) or e-mail. Returns an error text or ""."""
     how = wcfg.get("notify") or ("telegram" if (cfg.get("telegram") or {}).get("enabled") else "mail")
@@ -737,6 +753,7 @@ def run(cfg, base, sources, now, state_path, outbox=None, dry=False, test=False,
             err = e
         else:
             st["unread_told"] = sorted(set(st.get("unread_told", [])) | set(new_unread))
+            app_icon(cfg, T["inv"].format(n=len(unread)) + "\n" + "\n".join("• " + u for u in new_unread[:10]), len(new_unread), log)
     told = due
     if due and not quiet and not no_notify and how == "telegram":   # one letter = one message, ✅ / ⛔
         show_subj = wcfg.get("notify_subjects", True)

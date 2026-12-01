@@ -64,6 +64,17 @@ The mark goes to the same log and the same hours; the dashboard shows which chan
 With [channels](CHANNELS.md) a person who chose their own page gets ▶ Start / ⏸ Pause / ⏹ End right there
 (`time: true` and `worktime_who` in `channels.people`) — with one location point at the start if the phone allows it; marks come `by: web`.
 
+### One person, one shift — even from two channels
+
+A person may have the bot, the page and the app at once. If their shift is already on in one of them, ▶ Start in
+another does not open a second shift: the press goes to the open one and the person sees «Your shift is already on
+since 08:00 (bot)». «The same person» means the page linked to the bot (`worktime_who`) or the same name.
+
+A second shift that got into the log anyway (for example, started on the page before the page was linked to the bot)
+is shown under «to check» as «a second start of the same person … — not counted» and is **not counted**: not in
+«at work now», not in the hours, not in the month table for the accountant (on the «Days» sheet it stays with 0 hours
+and that note). Nothing is deleted from the log; if you want the line closed, the manager adds a correction (`fix`).
+
 ## Corrections — only by the manager, always with a reason
 
     python3 scripts/worktime.py fix --who "Anna" --date 2026-11-26 --end 17:30 --why "forgot to tap End"

@@ -45,6 +45,7 @@ import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 import sections  # noqa: E402  (0.61: tabs over the blocks)
 import notes  # noqa: E402  (0.62: the «Notes» block)
 import team  # noqa: E402  (0.65: «👥 Team»)
+import update_check  # noqa: E402  (only local_version — the desk asks nothing from the network)
 import restore_point  # noqa: E402  (0.76: «⚙ → ↩ As it was» — saved points of the settings)
 import header  # noqa: E402  (0.69: the header in groups — pinned, «☰ Sections», «⚙»)
 import meeting_notes  # noqa: E402  (0.73: «🎙 Meetings» — notes after online meetings)
@@ -53,7 +54,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 BRAND = os.path.join(ROOT, "assets", "brand")
-VERSION = "0.71.0"
+VERSION = update_check.local_version(ROOT) or "?"      # 0.77: one source — the first entry of CHANGELOG.md
 PORT = 8765
 KINDS = ("task", "mail", "inv", "upd")   # 0.58: inv — an invoice on hold: ✅ expected / ⛔ not ordered (tasks_tidy.py applies it)
 #                                           0.63: upd — the update line on top: ✕ hides «new version», «remind tomorrow» on a security one
@@ -342,6 +343,11 @@ def make_handler(P, tok, tr=None, cfg=None):
             return self._send(404, "not found", "text/plain")
 
         def do_POST(self):
+            try:        # 0.77: the body is read before any answer — an answer with the body unread made Windows drop the connection
+                size = min(int(self.headers.get("Content-Length") or 0), 220000)
+            except ValueError:
+                size = 0
+            raw = self.rfile.read(size) if size > 0 else b""
             if not self._ok():
                 return self._send(403, "forbidden", "text/plain")
             if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk", "/header", "/meetings", "/restore"):
@@ -349,8 +355,8 @@ def make_handler(P, tok, tr=None, cfg=None):
             if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                 return self._send(403, "bad token", "text/plain")
             try:
-                n = min(int(self.headers.get("Content-Length") or 0), 220000 if self.path == "/notes" else 60000 if self.path == "/meetings" else 40000 if self.path == "/header" else 20000)
-                d = json.loads(self.rfile.read(n).decode("utf-8"))
+                n = 220000 if self.path == "/notes" else 60000 if self.path == "/meetings" else 40000 if self.path == "/header" else 20000
+                d = json.loads(raw[:n].decode("utf-8"))
                 if not isinstance(d, dict):
                     raise ValueError
             except (ValueError, UnicodeDecodeError):

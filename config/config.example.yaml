@@ -95,6 +95,7 @@ calendar:                  # optional: your calendar in the morning message + du
 content:                   # optional content plan (data/floktron_content.xlsx, prompts/40_content_plan.md)
   notify: ""               # who gets the posts of the day; empty → mail.manager_address
   links_file: "data/published_links.txt"   # paste links of published posts here (one per line)
+  gap_days: 2              # 0.78: no post for this many days → a quiet question «anything to share?» (0 = never; an agency may set 1)
   engage: []               # friendly letter to the team who like / comment (only posts Scheduled or Published today):
     # - {name: "Anna", email: "anna@yourcompany.com", language: "en"}
   profiles:                # public pages the AI agent may READ to confirm a post went out (prompts/41_published_check.md)
@@ -368,5 +369,6 @@ actions:
 # manager's «yes»: python3 scripts/core_guard.py --off — `enabled: false` here alone does nothing.
 core_guard:
   enabled: true
+# Your own add-ons live in my_addons/<name>/ (docs/ADDONS.md) and are switched on with: python3 scripts/addons.py on <name>
 health:
   telegram: true           # one short line to the manager in the morning («🩺 FLOKTRON … core ✓ runs ✓»); false = dashboard only

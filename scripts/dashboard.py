@@ -476,6 +476,16 @@ def collect(cfg, data=DATA, now=None):
     D["posts"] = [dict(plat=str(g(p, "Platform")), text=f"{g(p, 'Time')} · {str(g(p, 'Hook'))[:90]}")
                   for p in sheet(content, "Plan") if d_of(g(p, "Date")) == today]
 
+    try:   # 0.78: a pause in posts — the same quiet question as in the morning message (scripts/content_check.py)
+        import content_check as CC
+        gap = CC.gap_note(cfg, [[p.get(h) for h in ("Date", "Time", "Platform", "Language", "Rubric", "Hook", "Text to copy", "First comment",
+                                                    "Picture / video file", "Alt text", "Reason / source", "Figures source", "Status", "Link after publishing", "Check")]
+                                for p in sheet(content, "Plan") if g(p, "Platform")], today)
+        if gap:
+            D["attention"].append(dict(cat="content", lvl="warn", text=gap, act=""))
+    except (Exception, SystemExit):  # noqa: BLE001  # nosec B110 — the dashboard is built whatever happens here
+        pass
+
     # Telegram leads, voice reports
     D["kpi"]["leads"] = len(sheet(os.path.join(data, "floktron_leads.xlsx"), "Leads"))
     vr = sheet(os.path.join(data, "voice_reports.xlsx"), "Voice")
@@ -510,6 +520,14 @@ def collect(cfg, data=DATA, now=None):
     if D["chat"] and D["chat"].get("late"):        # 0.57: a task from the chat not opened for 2 h of working time — numbers and first names
         c = D["chat"]
         D["attention"].append(dict(cat="chat", lvl="wait", act="", text=f'{c["L"]["title"]} · {c["L"]["late"]}: {c["late"]} ({", ".join(c["late_who"])})'))
+    try:        # 0.77 — your own add-ons (scripts/addons.py): state and the card each one wrote; text only
+        import addons
+        D["addons"] = addons.dash(cfg, data)
+    except Exception:  # noqa: BLE001 — the dashboard never falls because of an add-on
+        D["addons"] = None
+    for r in (D["addons"] or {}).get("rows", []):
+        if r["st"] in ("warn", "bad"):
+            D["attention"].append(dict(cat="systems", lvl=r["st"], text=f'{D["addons"]["title"]} · {r["title"]}: {r["note"]}', act=r["fix"]))
     # 0.49 — the sites (scripts/sites.py): names of sites, stages and counters only
     D["sites"] = None
     try:
@@ -680,6 +698,21 @@ def update_bar(D, L):
     sec = ' data-upd-sec="1"' if k in ("critical", "important") else ""
     attr = f' data-upd="{esc(u["version"])}"{sec}' if k != "done" else ""
     return f'<div class="updbar u-{k}"{attr} role="status">{icon} <b>{esc(u["text"])}</b>{more}</div>'
+
+
+def addons_html(D, li, lst):
+    """0.77: one block for the company's own add-ons — state, and the lines and https links of each card. Everything
+    is escaped; a link opens in a new tab that cannot reach this page."""
+    a = D.get("addons")
+    if not a:
+        return ""
+    items = []
+    for r in a["rows"]:
+        c = r.get("card") or {}
+        sub_ = esc(r["note"]) + "".join(f"<br>{esc(x)}" for x in c.get("lines", []))
+        links = "".join(f' <a href="{esc(u)}" target="_blank" rel="noopener noreferrer">{esc(lab)}</a>' for lab, u in c.get("links", []))
+        items.append(li(r["st"], esc(c.get("title") or r["title"]), sub_ + links, f'<span class=act>{esc(r["fix"])}</span>' if r["fix"] else ""))
+    return f'<div data-c="addons" class="card w12" id="addons"><h3>🧩 {esc(a["title"])}</h3>{lst(items, "")}</div>'
 
 
 def core_bar(D):
@@ -906,6 +939,7 @@ def render(D, colors=None):
 <div data-c="radar" class="card"><h3>📡 {L['radar']}</h3>{lst([li('wait', link(s['url'], s['title']), esc(s['src'])) for s in D['signals']], L['none_sig'])}</div>
 <div data-c="chain" class="card"><h3>🚚 {L['chain']}</h3>{chain}</div>
 {notes.card_html(D["lang"])}
+{addons_html(D, li, lst)}
 <div data-c="sys" class="card w12"><h3>🩺 {L['sys']}</h3>{lst([li(p['st'], esc(p['name']), esc(p['note']), f'<span class=act>{esc(p["fix"])}</span>' if p['fix'] else '') for p in D['pulse']], '—')}</div>
 </div><footer>FLOKTRON · {L['foot']}</footer></main></body></html>"""
 

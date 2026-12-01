@@ -219,6 +219,14 @@ def main():
                     f.write("--- exit 0\n")
                 except subprocess.TimeoutExpired:
                     f.write("--- health: timeout\n")
+            if job in ("morning", "evening"):   # 0.77: your own add-ons that the manager switched on (scripts/addons.py); an error there never fails the run
+                f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} add-ons\n")
+                f.flush()
+                try:
+                    logged([sys.executable, os.path.join(HERE, "addons.py"), "run", job], f, timeout=1800)
+                    f.write("--- exit 0\n")
+                except subprocess.TimeoutExpired:
+                    f.write("--- add-ons: timeout\n")
             if job != "dashboard":      # the one-page overview follows every run; a failure here never fails the job
                 subprocess.run([sys.executable, os.path.join(HERE, "dashboard.py")], cwd=ROOT,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)

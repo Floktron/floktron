@@ -213,19 +213,19 @@ W2 = {   # 0.41: swipe and the manager's block
                b_meet='🎥 Next meeting', b_nomeet='No online meetings with a link in the next 7 days.', b_att='⚠ Needs attention',
                b_calm='Nothing urgent 👍', b_at='as of', b_more='details — on the dashboard on the office computer', b_live='Now',
                b_today_at='Today {t}', b_tom_at='Tomorrow {t}',
-               cats={'systems': 'Systems', 'tasks': 'Rays and tasks', 'bills': 'Invoices', 'mail': 'Mail', 'due': 'Deadlines', 'worktime': 'Work time', 'cameras': 'Cameras', 'meetings': 'Meetings', 'chat': 'Team chat', 'sites': 'Sites', 'other': 'Other'}),
+               cats={'systems': 'Systems', 'tasks': 'Rays and tasks', 'bills': 'Invoices', 'mail': 'Mail', 'due': 'Deadlines', 'worktime': 'Work time', 'cameras': 'Cameras', 'meetings': 'Meetings', 'chat': 'Team chat', 'sites': 'Sites', 'content': 'Posts', 'other': 'Other'}),
     'lv': dict(swipe='Pavelciet uzdevumu pa labi — izdarīts ✅, pa kreisi — nav vajadzīgs ⛔. Pogas arī darbojas.', undo_b='Atcelt',
                back='Atcelts — uzdevums ir atpakaļ', s_y='✅ izdarīts', s_n='⛔ nav vajadzīgs', boss='Vadītājam', b_work='⏱ Darbā', b_of='no',
                b_today='šodien', b_nomarks='Šodien atzīmju nav.', b_meet='🎥 Tuvākā tikšanās',
                b_nomeet='Tuvākajās 7 dienās tiešsaistes tikšanos ar saiti nav.', b_att='⚠ Jāpievērš uzmanība', b_calm='Nekā steidzama 👍', b_at='uz',
                b_more='sīkāk — panelī biroja datorā', b_live='Tagad', b_today_at='Šodien {t}', b_tom_at='Rīt {t}',
-               cats={'systems': 'Sistēmas', 'tasks': 'Stari un uzdevumi', 'bills': 'Rēķini', 'mail': 'Pasts', 'due': 'Termiņi', 'worktime': 'Darba laiks', 'cameras': 'Kameras', 'meetings': 'Tikšanās', 'chat': 'Komandas čats', 'sites': 'Objekti', 'other': 'Cits'}),
+               cats={'systems': 'Sistēmas', 'tasks': 'Stari un uzdevumi', 'bills': 'Rēķini', 'mail': 'Pasts', 'due': 'Termiņi', 'worktime': 'Darba laiks', 'cameras': 'Kameras', 'meetings': 'Tikšanās', 'chat': 'Komandas čats', 'sites': 'Objekti', 'content': 'Ieraksti', 'other': 'Cits'}),
     'ru': dict(swipe='Смахните дело вправо — решено ✅, влево — не нужно ⛔. Кнопки тоже работают.', undo_b='Отменить',
                back='Отменено — дело вернулось', s_y='✅ решено', s_n='⛔ не нужно', boss='Для управляющего', b_work='⏱ На работе', b_of='из',
                b_today='сегодня', b_nomarks='Сегодня отметок нет.', b_meet='🎥 Ближайшая встреча', b_nomeet='Онлайн-встреч со ссылкой на 7 дней нет.',
                b_att='⚠ Требует внимания', b_calm='Ничего срочного 👍', b_at='на', b_more='подробно — на дашборде на компьютере офиса',
                b_live='Идёт сейчас', b_today_at='Сегодня в {t}', b_tom_at='Завтра в {t}',
-               cats={'systems': 'Системы', 'tasks': 'Лучи и задачи', 'bills': 'Счета', 'mail': 'Письма', 'due': 'Сроки', 'worktime': 'Учёт времени', 'cameras': 'Камеры', 'meetings': 'Встречи', 'chat': 'Командный чат', 'sites': 'Объекты', 'other': 'Прочее'}),
+               cats={'systems': 'Системы', 'tasks': 'Лучи и задачи', 'bills': 'Счета', 'mail': 'Письма', 'due': 'Сроки', 'worktime': 'Учёт времени', 'cameras': 'Камеры', 'meetings': 'Встречи', 'chat': 'Командный чат', 'sites': 'Объекты', 'content': 'Соцсети', 'other': 'Прочее'}),
 }
 for _k, _v in W2.items():
     W[_k].update(_v)
@@ -427,9 +427,9 @@ SW_JS = ("self.addEventListener('fetch',function(){});self.addEventListener('ins
          "self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});"
          "self.addEventListener('push',function(e){var d={};try{d=e.data?e.data.json():{}}catch(x){}var nt=d.notification||{},b=nt.body||d.b||'',n=+d.n||0;"
          "try{if(navigator.setAppBadge){(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(function(){})}}catch(x){}"
-         "e.waitUntil(self.registration.showNotification('FLOKTRON',{body:b,tag:'fk-'+(d.k||'m'),data:'/m/chat'}))});"
+         "e.waitUntil(self.registration.showNotification('FLOKTRON',{body:b,tag:'fk-'+(d.k||'m'),data:d.to||'/m/chat'}))});"
          "self.addEventListener('notificationclick',function(e){e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
-         ".then(function(cs){for(var i=0;i<cs.length;i++){if('focus' in cs[i])return cs[i].focus()}return self.clients.openWindow('/m/chat')}))});")
+         ".then(function(cs){for(var i=0;i<cs.length;i++){if('focus' in cs[i])return cs[i].focus()}return self.clients.openWindow(e.notification.data||'/m/chat')}))});")
 
 
 PAGE_CSP = ("default-src 'none'; script-src 'nonce-{n}'; style-src 'unsafe-inline'; img-src 'self' data: blob:; "
@@ -474,6 +474,15 @@ def note_key(h):
         return "samsung" if "SamsungBrowser" in (h.headers.get("User-Agent") or "") else ""
     except Exception:
         return ""
+
+
+def manifest(u):
+    """The install card — Samsung Internet and older Chrome want a 192 and a 512 icon, an id and a lang to call the page an app."""
+    return {"id": "/m", "name": "FLOKTRON", "short_name": "FLOKTRON", "lang": "en", "dir": "ltr",
+            "start_url": f"/m?k={u['key']}", "scope": "/m", "display": "standalone", "orientation": "portrait",
+            "background_color": "#f3f3f3", "theme_color": "#1A365D",
+            "icons": [{"src": "/m/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                      {"src": "/m/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}
 
 
 def man_head(u):
@@ -592,7 +601,7 @@ def page(cfg, u, protect=""):
         tm = (f'<h2>{t["time"]}</h2><div class="card"><div class="row" style="margin-top:0"><button class="b y" data-t="start">{t["start"]}</button>'
               f'<button class="b p" data-t="pause">{t["pause"]}</button><button class="b w" data-t="end">{t["end"]}</button></div>'
               f'<div class="muted" id="tmsg" style="margin-top:8px">{t["geo"]}</div></div>')
-    inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + audio_block(cfg, u) + tm
+    inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + (TC.push_hint(cfg) if chat else "") + audio_block(cfg, u) + tm
              + act_card(cfg, u) + (boss_block(cfg) if u.get("manager") else "") + (TC.card_link(cfg, u) if chat else "") + extra_cards(cfg, u)
              + f'<h2>{t["waiting"]} · {len(open_)}</h2>' + (f'<div class="muted" style="margin:-2px 0 8px">{t["swipe"]}</div>' if open_ else "")
              + ("".join(card(cfg, i, chat) for i in open_) or f'<div class="card muted">{t["none"]}</div>')
@@ -642,6 +651,7 @@ def page(cfg, u, protect=""):
           "setInterval(function(){if(!document.hidden&&document.getElementById('msg').style.display!=='flex'&&!(au&&!au.paused))location.reload()},90000)})();") % (
         json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent")}, ensure_ascii=False).replace("<", "\\u003c"))
     if chat:                                         # 0.48: the number of the team chat on the app icon and in the page title
+        js += TC.PUSH_HINT_JS                        # 0.77.1: «notifications are off on this device» — only where they are
         js += ("(function(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(!r||!r.ok)return;"
                "document.title=(r.n?'('+r.n+') ':'')+document.title.replace(/^\\(\\d+\\) /,'');"
                "if(navigator.setAppBadge){if(r.n)navigator.setAppBadge(r.n).catch(function(){});else navigator.clearAppBadge().catch(function(){})}}).catch(function(){})})();")
@@ -753,8 +763,8 @@ def make_handler(cfg):
             if path == "/m/sw.js":
                 return self._send(200, SW_JS, "application/javascript",
                                   {"Service-Worker-Allowed": "/m", "Cache-Control": "no-cache"})   # the worker lives in /m/, the page is /m
-            if path in ("/m/icon.png", "/m/icon.svg"):
-                f = os.path.join(BRAND, "floktron-512.png" if path.endswith(".png") else "favicon.svg")
+            if path in ("/m/icon.png", "/m/icon-192.png", "/m/icon.svg"):
+                f = os.path.join(BRAND, {"/m/icon.png": "floktron-512.png", "/m/icon-192.png": "floktron-192.png"}.get(path, "favicon.svg"))
                 if os.path.isfile(f):
                     with open(f, "rb") as fh:
                         return self._send(200, fh.read(), "image/png" if path.endswith(".png") else "image/svg+xml")
@@ -836,10 +846,10 @@ def make_handler(cfg):
             if method == "GET" and path.startswith("/m/audio/"):
                 return self._audio(u, path[len("/m/audio/"):])
             if method == "GET" and path == "/m/manifest.webmanifest":
-                return self._send(200, json.dumps({"name": "FLOKTRON", "short_name": "FLOKTRON", "start_url": f"/m?k={u['key']}", "scope": "/m",
-                                                   "display": "standalone", "background_color": "#f3f3f3", "theme_color": "#1A365D",
-                                                   "icons": [{"src": "/m/icon.png", "sizes": "512x512", "type": "image/png"}]}), "application/manifest+json")
+                return self._send(200, json.dumps(manifest(u)), "application/manifest+json")
             if method == "GET" and path == "/m":
+                if u["id"] in TC.people(cfg):
+                    TC.box_clear(cfg, u["id"])            # 0.77.1: the page of tasks is open — invoices and tasks are seen
                 return self._send(200, page(cfg, u, pk.page_block(u) if PG.tunnel(self) else "").replace("</header>", "</header>" + note, 1), extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
             if method != "POST" or not self.headers.get("X-Floktron-Key"):
                 return self._send(403, "forbidden", "text/plain")

@@ -136,6 +136,17 @@ channels:
 **The counter.** New messages, urgent messages and questions waiting for you are one number: in the page title and,
 when the page is installed as an app (a phone's home screen, a computer's dock or taskbar), on its icon.
 
+**Invoices and tasks on the same icon (0.77.1).** A new task from FLOKTRON (a letter that needs an answer, a task from
+the chat, a payment without a document) and invoices from the mail that wait to be read give the same signal on the
+device and add to the same number. The line is fixed — «🧾 A new invoice is waiting to be read» or «📌 A new task is
+waiting for your answer» — with no name and no sum; a tap opens the page of tasks. The number goes down when the
+person opens their page. During the person's quiet time only the number grows. Telegram and e-mail notices stay as
+they are. Tests: `tests/test_app_icon.py`.
+
+**A pause in posts on the same icon (0.78).** When no post has gone out for `content.gap_days` days (default 2,
+`0` = off), the manager gets once a day the fixed line «📣 No posts for a while — anything to share?» and +1 on the
+icon — a question, never an order, with no date and no name. Tests: `tests/test_post_gap.py`.
+
 **Each person's own settings** — «🔔 Notifications» at the top of the chat:
 
 | Setting | What it does |
@@ -155,7 +166,7 @@ opened from its icon on the home screen. What is worth knowing:
 - The signal has to pass through the delivery service of the device's own browser — there is no other way to wake a
   closed app. It is sealed for the device (`scripts/web_push.py`, standard library only): the service sees that a
   signal went to this device, not what is in it.
-- Inside the signal: the kind (a message, a question, urgent), the number for the icon and one fixed line such as
+- Inside the signal: the kind (a message, a question, urgent, an invoice, a task, a pause in posts), the number for the icon and one fixed line such as
   «New in the team chat». Never a name, never the text of a message.
 - An ordinary signal — at most one a minute per person; urgent — at once. A person with device notifications gets
   them instead of the ntfy push of their channel, not both.
