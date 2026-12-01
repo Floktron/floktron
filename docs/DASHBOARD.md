@@ -106,7 +106,7 @@ of releases — see [UPDATES.md](UPDATES.md#security-updates-063).
 
 **The core line (0.75).** Under it, one amber line when the files of the program differ from the release, red when
 the list of the release itself does not match GitHub; the rows of the daily check stand in «🩺 Systems» — see
-[CORE_GUARD.md](CORE_GUARD.md). The dashboard checks nothing itself: it reads `data/health.json`.
+[CORE_GUARD.md](CORE_GUARD.md). The dashboard checks nothing itself: it reads `data/health.json`. On the desk a click on this line opens «⚙ → ↩ As it was» (0.76, [RESTORE_POINTS.md](RESTORE_POINTS.md)): saved points of your settings, and the files of the core that differ.
 
 | Block | From |
 |---|---|

@@ -269,7 +269,7 @@ if(!S||!S.pins)S={pins:['team'],order:[]};if(!S.order)S.order=[];if(!S.own)S.own
 var IT={},WIN=[],SYS=[],NAV=[];
 function hash(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16)}
 [].slice.call(top.children).forEach(function(x){if(x.tagName!=='BUTTON')return;var tx=x.textContent.trim(),k,sys=false;
-var hk=x.getAttribute('data-hk');if(hk==='bot'||hk==='desk'){k=hk;sys=true}
+var hk=x.getAttribute('data-hk');if(hk==='bot'||hk==='desk'||hk==='restore'){k=hk;sys=true}
 else if(x.classList.contains('tm-btn'))k='team';else if(/^[a-z0-9_]{1,20}$/.test(hk||''))k=hk;else k='b:'+hash(tx);
 if(IT[k])return;IT[k]={k:k,label:tx,title:x.title||'',orig:x,sys:sys};(sys?SYS:WIN).push(k)});
 [].forEach.call(document.querySelectorAll('.sectabs .sectab[data-s]'),function(a){var k='sec:'+a.getAttribute('data-s');if(IT[k]||!/^sec:\w{1,30}$/.test(k))return;
@@ -350,7 +350,7 @@ p.appendChild(el('div','font-size:12.5px;color:#717171;padding:8px 10px 4px;bord
 function line(p,a,v){var r=el('div','display:flex;justify-content:space-between;gap:12px;padding:5px 10px;font-size:14px');r.appendChild(el('span','color:#717171',a));r.appendChild(el('b','font-weight:600;text-align:right',v));p.appendChild(r)}
 function fillGear(p){head(p,X.h_sys||'');
 if(!SYS.length)p.appendChild(el('div','padding:6px 10px;color:#717171;font-size:14px',X.no_sys||''));
-['desk','bot'].forEach(function(k){if(IT[k])row(p,k,{stay:true})});
+['desk','bot'].forEach(function(k){if(IT[k])row(p,k,{stay:true})});if(IT.restore)row(p,'restore');
 head(p,X.h_state||'');
 if(INFO.version)line(p,'FLOKTRON',INFO.version);
 line(p,X.s_bot||'Telegram',INFO.bot?(X.s_on||''):(X.s_off||''));
