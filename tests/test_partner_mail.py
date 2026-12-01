@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.72 — partner letters between two FICTIONAL companies on one computer (TEST · FICTIONAL).
+"""0.73 — partner letters between two FICTIONAL companies on one computer (TEST · FICTIONAL).
 Invitation 7 days, acceptance with a signed hello, 6 digits by phone, signed order / confirmation both ways; a changed,
 forged, replayed or foreign letter is refused; per-partner kinds, pause and off; the journal finds a changed line or a
 changed archived letter; off by default."""

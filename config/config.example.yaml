@@ -330,7 +330,7 @@ partners:                       # 0.51 — partners and the company profile: lin
   score: false                  # the summary 1–10 of open data — OFF until the legal check; off = not computed, not shown
   dir: ""                       # default ~/.floktron/partners — keep it outside synced cloud folders
 
-partner_mail:                   # 0.72 — TEST: letters between partner companies, signed and kept here (docs/PARTNER_MAIL.md)
+partner_mail:                   # 0.73 — TEST: letters between partner companies, signed and kept here (docs/PARTNER_MAIL.md)
   enabled: false                # off = nothing is read or sent; letters go as ordinary mail from YOUR own mailbox
   key_store: system             # the pair secrets: system store (Keychain / Credential Manager / Secret Service)
 whatsapp_bridge:                # 0.70 — a message written in WhatsApp to the company's work number appears in the team chat
@@ -348,3 +348,9 @@ notes:                     # the «Notes» block of the desk (docs/DASHBOARD.md)
 site_module:
   enabled: false
   bot: "telegram"          # telegram | whatsapp
+
+# A person's «yes» through another channel (docs/ACTION_GATE.md): a command that confirms something (a supplier's
+# account, a trusted supplier, an answer of an outside service, rights or a package for an outside program) asks the
+# manager on the phone and acts only after «Allow». auto = ask whenever telegram.manager_chat_ids is set; off = never.
+actions:
+  confirm: auto

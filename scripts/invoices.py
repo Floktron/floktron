@@ -723,10 +723,39 @@ def hold_cli(a, cfg):
         lock.release()
 
 
+def person_said_yes(a, kind, text, args):
+    """0.72: a command that confirms something waits for the manager's «yes» on the phone (scripts/action_gate.py).
+    The command line cannot know who typed it — a person or an AI assistant."""
+    import action_gate
+    try:
+        import yaml
+        with open(a.config, encoding="utf-8") as f:
+            full = yaml.safe_load(f) or {}
+    except (OSError, ImportError, ValueError):
+        full = {}
+    data = os.path.dirname(os.path.abspath(a.base)) if a.base else None
+    return action_gate.confirm(full, kind, text, args, data=data)
+
+
+def short_acc(acc):
+    acc = iban_norm(acc)
+    return f"{acc[:4]}…{acc[-4:]}" if len(acc) > 8 else "…"
+
+
 def run(a):
     cfg = load_cfg(a.config)
     if getattr(a, "iban_ok", None):
+        who, acc = a.iban_ok
+        if iban_ok(iban_norm(acc)) and not person_said_yes(
+                a, "iban-ok", f"{lookalike.clean(who)[:80]} → {short_acc(acc)}", [lookalike.name_key(who), iban_norm(acc)]):
+            return 3
         return iban_confirm(a, cfg)
+    if getattr(a, "trust", None) and not person_said_yes(
+            a, "trust", lookalike.clean(a.trust)[:80], [lookalike.name_key(a.trust)]):
+        return 3
+    if getattr(a, "expected", None) and not person_said_yes(
+            a, "expected", f"ID {lookalike.clean(a.expected)[:40]}", [str(a.expected)]):
+        return 3
     if getattr(a, "expected", None) or getattr(a, "not_ordered", None) or getattr(a, "trust", None):
         return hold_cli(a, cfg)
     inv = os.path.join(DATA, "invoices")

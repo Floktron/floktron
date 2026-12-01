@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.72.0 — 01.12.2026 · partner letters (TEST): orders between two companies, signed and kept by each
+## 0.73.0 — 01.12.2026 · partner letters (TEST): orders between two companies, signed and kept by each
 - **Letters between partner companies** — a manager asked: «a contractor orders from a supplier; both use FLOKTRON —
   can the request, the offer, the order and the confirmation be kept as a proof, without any server of ours?» Now
   `scripts/partner_mail.py` (**off by default**, `partner_mail.enabled`): the letters stay ordinary e-mail from each
@@ -23,6 +23,26 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   [docs/PARTNER_MAIL.md](docs/PARTNER_MAIL.md).
 - `python3 scripts/partner_mail.py demo` — two fictional companies on one computer, no mail. Tests:
   `tests/test_partner_mail.py` (12, TEST · FICTIONAL). With `--apply` a letter goes through the mail gate (0.66) with only the partner's address approved.
+## 0.72.0 — 01.12.2026 · a person's «yes» through another channel: a confirmation command asks the manager on the phone
+- **Why** — an outside review asked four questions about AI agents. Three have an honest «it depends on the rights
+  you gave the assistant» ([SECURITY.md](SECURITY.md), new section «four honest answers»: there is no AI inside
+  FLOKTRON, the rules in `AGENTS.md` are instructions, not a lock). The fourth we could close ourselves: a command
+  that confirms something was an ordinary command — the script did not know whether a person or an assistant typed it.
+- **A confirmation only asks** — `scripts/action_gate.py`, [docs/ACTION_GATE.md](docs/ACTION_GATE.md). Six commands
+  (`invoices.py --iban-ok`, `--trust`, `--expected`; `connections.py accept`, `grant`, `export --apply`) put the
+  action in a queue and ask the manager on the phone. The same command, run again within the hour after «Allow»,
+  acts — once. Another account or ID is another action and another «yes». Nobody could be asked → nothing is done.
+- **Signed by the phone** — with sign-in protection of the page on, the question stands at the top of the manager's
+  page and the answer is signed with Face ID / fingerprint / the phone's code (`scripts/passkey.py`). The signature
+  covers the question, the exact action and the answer; a line written into a file by anything else is not an
+  answer. Without sign-in protection — «Allow / No» buttons in the manager's Telegram chat.
+- **A journal** — `data/actions_gate.jsonl` with a chain of fingerprints, never the account or the name;
+  `python3 scripts/action_gate.py --check`.
+- Settings: `actions.confirm: auto` (default) | `off`. With no Telegram set up the commands act as before and say so.
+  Saying «no» never waits; the desk on this computer works as before.
+- Limit, honestly: this stops a mistake and a fooled assistant. A program with the rights of your user account can
+  still write to the files directly — that is found, not prevented. Tests: `tests/test_action_gate.py` (14).
+
 ## 0.71.0 — 01.12.2026 · Your own buttons and groups in the header of the desk
 - **A manager wanted the company's everyday links next to the built-in buttons** — the bank, the accounting portal, a
   shared table — and wanted to group them. «⚙ → My buttons and groups» (also at the bottom of «☰ Sections»): a button

@@ -785,6 +785,18 @@ def main(argv=None):
             print(f"--{k.replace('_', '-')}: {q}")
         return None
     fn = dict(grant=grant, revoke=revoke, renew=renew, off=off, list=listing, journal=journal_out)
+    # 0.72: what gives something away or takes something in waits for the manager's «yes» on the phone
+    # (scripts/action_gate.py) — the command line cannot know whether a person or an AI assistant typed it
+    ask = {"grant": lambda: ("grant", f"{a.id}: {a.area} ({a.fields or 'default fields'}; {a.months} mo"
+                                      + ("; may send answers" if a.answers else "") + ")",
+                             [a.id, a.area, a.fields, a.months, bool(a.answers)]),
+           "export": lambda: ("export", f"{a.id}: a package for the outside program", [a.id]) if a.apply else None,
+           "accept": lambda: ("quarantine-accept", f"{a.q}", [a.q])}.get(a.cmd)
+    spec = ask() if ask else None
+    if spec:
+        import action_gate
+        if not action_gate.confirm(_cfg(a.config), spec[0], spec[1], spec[2], data=a.data):
+            return 3
     if a.cmd == "export":
         return export(a, a.data)
     if a.cmd == "answer":
