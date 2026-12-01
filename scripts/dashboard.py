@@ -510,6 +510,12 @@ def collect(cfg, data=DATA, now=None):
     if (cfg.get("worktime") or {}).get("enabled") or os.path.exists(worktime.events_path(cfg, data)):
         D["worktime"] = worktime.collect(cfg, data, now)
         D["attention"] += [dict(a, cat="worktime") for a in D["worktime"]["attention"]]
+    D["place"] = None      # 0.81: «Confirm place» — the last requests: names, time, result; never coordinates (scripts/place_page.py)
+    try:
+        import place_page
+        D["place"] = place_page.summary(cfg, now, 5, data)
+    except Exception:  # noqa: BLE001 — the dashboard never falls because of it
+        D["place"] = None
     # the team chat (scripts/team_chat.py, docs/TEAM_CHAT.md): conversation titles and counters only, never message text
     D["chat"] = None
     try:
@@ -812,6 +818,13 @@ def render(D, colors=None):
                f'<th>{WL["night"]}</th><th>{WL["weekend"]}</th></tr>{mrows}</table></div>') if mrows else ""
         fl = (f'<h4>⚠ {WL["k_flags"]}</h4>' + lst([li(f["lvl"], esc(f["name"]), esc(f["text"])) for f in wt["flags"]], "—")) if wt["flags"] else ""
         work = f'<div class="kpis" style="margin-bottom:10px">{kw}</div><div class="wt"><div>{ppl}</div><div>{mon}{fl}</div></div>'
+    pl = D.get("place")
+    if pl and work:
+        dot = {"sent": "ok", "open": "wait", "declined": "idle", "timeout": "wait"}
+        work += (f'<h4>{esc(pl["head"])}</h4>' + lst([li(dot.get(x["st"], "idle"), esc(x["name"]) + (" 🔴" if x["urgent"] else ""), esc(x["when"]),
+                                                      f'<span class="act">{esc(x["txt"])}</span>') for x in pl["rows"]], pl["none"])
+                 + '<p class="sub">' + (f'<a href="http://localhost:{pl["port"]}/m/local?p=place">{esc(pl["ask"].format(n=pl["on"]))}</a> · ' if pl["port"] else "")
+                 + f'{esc(pl["note"])}</p>')
     tch = D.get("chat")
     chat_html = ""
     if tch:

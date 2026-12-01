@@ -263,7 +263,7 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
   sites: []                     # e.g. - {name: "Site Park 12", lat: 56.951, lon: 24.113, radius_m: 250}
   place_check:                  # «📍 Confirm place»: the manager asks, the person taps — ONE point, only on shift (docs/WORKTIME.md)
     enabled: false
-    requesters: []              # chat ids allowed to ask besides the managers (dispatcher)
+    requesters: []              # chat ids (bot) or channels.people ids (page /m) allowed to ask besides the managers
     answer_min: 15              # no answer → «not confirmed»
     repeat_min: 30
     keep_days: 60

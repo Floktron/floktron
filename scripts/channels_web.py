@@ -40,6 +40,7 @@ import sites as ST  # noqa: E402
 import partners as PT  # noqa: E402
 import invoices_page as IP  # noqa: E402  (0.58: supplier invoices for the accountant)
 import team_chat as TC  # noqa: E402
+import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
 import lookalike  # noqa: E402  (0.68: look-alike letters, invisible characters, hidden links)
 
 KEY_RX = re.compile(r"^[\w\-.]{1,60}$")
@@ -601,8 +602,8 @@ def page(cfg, u, protect=""):
         tm = (f'<h2>{t["time"]}</h2><div class="card"><div class="row" style="margin-top:0"><button class="b y" data-t="start">{t["start"]}</button>'
               f'<button class="b p" data-t="pause">{t["pause"]}</button><button class="b w" data-t="end">{t["end"]}</button></div>'
               f'<div class="muted" id="tmsg" style="margin-top:8px">{t["geo"]}</div></div>')
-    inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + (TC.push_hint(cfg) if chat else "") + audio_block(cfg, u) + tm
-             + act_card(cfg, u) + (boss_block(cfg) if u.get("manager") else "") + (TC.card_link(cfg, u) if chat else "") + extra_cards(cfg, u)
+    inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
+             + act_card(cfg, u) + (boss_block(cfg) if u.get("manager") else "") + PP.cards(cfg, u, True) + (TC.card_link(cfg, u) if chat else "") + extra_cards(cfg, u)
              + f'<h2>{t["waiting"]} · {len(open_)}</h2>' + (f'<div class="muted" style="margin:-2px 0 8px">{t["swipe"]}</div>' if open_ else "")
              + ("".join(card(cfg, i, chat) for i in open_) or f'<div class="card muted">{t["none"]}</div>')
              + (f'<h2>{t["msgs"]}</h2>' + "".join(card(cfg, i) for i in info[:10]) if info else "")
@@ -780,7 +781,7 @@ def make_handler(cfg):
                 if method != "GET" or not boss or not TC.local(self):
                     return self._send(404, "not found", "text/plain")
                 to = "/m/chat" if boss["id"] in TC.people(cfg) else "/m"
-                to = {"tasks": "/m", "sites": "/m/site", "partners": "/m/partners"}.get(self._q().get("p") or "", to)   # 0.49
+                to = {"tasks": "/m", "sites": "/m/site", "partners": "/m/partners", "place": "/m#place"}.get(self._q().get("p") or "", to)   # 0.49
                 return self._send(200, f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={to}"><a href="{to}">FLOKTRON</a>',
                                   extra={"Set-Cookie": f"fk_k={boss['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict"})
             u = self._who()
@@ -857,6 +858,9 @@ def make_handler(cfg):
                 d = json.loads(self._body() or "{}")
             except ValueError:
                 return self._send(400, "bad request", "text/plain")
+            if path in ("/m/place/ask", "/m/place/ans"):          # 0.81: «Confirm place» on the page (scripts/place_page.py)
+                code, r = PP.handle(cfg, u, path, d if isinstance(d, dict) else {})
+                return self._send(code, json.dumps(r, ensure_ascii=False), "application/json")
             if path == "/m/act":
                 kind, _, key = str(d.get("k", "")).partition(":")
                 ans = str(d.get("ans", ""))

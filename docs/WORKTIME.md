@@ -156,6 +156,17 @@ worktime:
     keep_days: 60         # the log is cleaned after this
 ```
 
+**On the page /m (0.81).** With the page on (`channels`, [CHANNELS](CHANNELS.md)) the same request works without
+Telegram. The manager's page shows «📍 Confirm place»: a button for everyone on shift and a box «🔴 Urgent». The
+worker's page shows the request with **📍 Send place** / **✖ Not now**; the browser gives one point at that moment
+(the phone asks for permission the first time). A worker who has Telegram also gets the message in the bot and may
+answer in either place. The signal to the phone is one fixed line without a name or a place; in the person's quiet
+hours an ordinary request waits on the page without a signal, an urgent one signals anyway. A requester with
+Telegram gets the answer there as well; a person listed in `requesters` by their `channels.people` id may ask from
+the page. The desk shows the last requests — names, time, result, never coordinates — under «Work time»
+(`scripts/place_page.py`). If the phone gives only an approximate place (Android: «Approximate» instead of
+«Precise» for the site), the answer says ±N m and «approximate».
+
 Precision is what the phone gives (often a few metres outdoors, worse indoors). We did not find a public EU rule that
 sets a number of metres for this; the guidance we read (Article 29 Working Party Opinion 2/2017, the Irish DPC note
 on vehicle tracking 2020, CNIL 2023) asks for necessity, working time only, telling people in advance and a limited
