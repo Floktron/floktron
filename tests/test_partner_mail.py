@@ -34,6 +34,8 @@ def linked(tmp):
     A, B = two(tmp)
     pid, code, _ = pm.invite(B_MAIL, 7, *A, today=TODAY)
     _, digits, hello = pm.accept(code, "TEST Flīzes SIA", *B, today=TODAY)
+    body = email.message_from_bytes(raw(hello), policy=email.policy.default).get_body().get_content()
+    assert digits not in body                         # the 6 digits only on the two screens, never in a letter
     res = pm.ingest([raw(hello)], *A, today=TODAY)
     assert res[0][0] == "hello"
     assert pm.load(A[0])[pid]["digits"] == digits

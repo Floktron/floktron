@@ -23,6 +23,22 @@ data/partner_mail/ (copy + journal)                                         data
   signature — exactly as a letter written by hand. FLOKTRON delivers nothing itself and has no catalogue of companies.
 - Neither FLOKTRON (the project) nor SIA KOAGU ELEMENT sees, receives or stores any of these letters.
 
+## Who sees what on the way
+
+| Who | What they see |
+|---|---|
+| The mail service of the sender and of the receiver | Addresses, time, subject. The content as each service keeps mail: Gmail keeps letters readable; Proton keeps them encrypted, but a letter that arrives from another service is readable to Proton when it arrives. |
+| Mail servers in between | They pass the letter over TLS; they do not keep it. |
+| Each company's computer | Its own copies and journal in `data/partner_mail/`; the pair secret in the system key store. |
+| FLOKTRON (the project), SIA KOAGU ELEMENT | Nothing. |
+
+The signature shows a change, a wrong sender or a replay. It does not encrypt: the mail services read the letter as
+any other.
+
+**What a company can do itself:** keep `data/` outside a cloud drive, or turn on the cloud's own end-to-end
+encryption; turn on disk encryption; for Gmail use an app password and revoke it when it is no longer needed; for each
+partner keep only the kinds of letters needed, or pause / turn off.
+
 ## How two companies find each other — by invitation only
 
 1. A makes a code: `python3 scripts/partner_mail.py invite --email info@partner.lv` → a code `FLK1-…`, **valid 7
@@ -32,7 +48,7 @@ data/partner_mail/ (copy + journal)                                         data
 2. A gives the code to B any way: e-mail, Telegram, paper.
 3. B accepts: `python3 scripts/partner_mail.py accept FLK1-… --name "Partner SIA" --apply` — one signed «hello» letter
    goes to A. Or B simply ignores the code: after 7 days it is dead, nothing remains anywhere.
-4. A reads its mail (`read --apply`). **Both screens now show the same 6 digits.** The two people call each other and
+4. A reads its mail (`read --apply`). **Both screens now show the same 6 digits** (never written in a letter). The two people call each other and
    compare them, then both `confirm PM-… 123456`. If someone copied the code on the way, the digits would differ —
    then do not confirm; make a new invitation.
 
