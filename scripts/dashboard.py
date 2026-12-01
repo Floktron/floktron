@@ -687,7 +687,7 @@ def core_bar(D):
     c = D.get("core")
     if not c:
         return ""
-    return (f'<div class="updbar u-{"critical" if c["st"] == "bad" else "important"}" role="status">🧩 <b>{esc(c["text"])}</b>'
+    return (f'<div class="updbar u-{"critical" if c["st"] == "bad" else "important"}" data-core="1" role="status">🧩 <b>{esc(c["text"])}</b>'
             f' <span class="u-how">{esc(c["how"])}</span></div>')
 
 

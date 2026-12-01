@@ -205,6 +205,13 @@ def main():
                     f.write(f"--- exit {u.returncode}\n")
                 except subprocess.TimeoutExpired:
                     f.write("--- update: timeout\n")
+                f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} restore point\n")   # 0.76: a copy of the settings once a day (scripts/restore_point.py)
+                f.flush()
+                try:
+                    rp = logged([sys.executable, os.path.join(HERE, "restore_point.py"), "make", "--why", "daily"], f, timeout=120)
+                    f.write(f"--- exit {rp.returncode}\n")
+                except subprocess.TimeoutExpired:
+                    f.write("--- restore point: timeout\n")
                 f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} health\n")   # 0.75: the program checks itself once a day; a finding never fails the run
                 f.flush()
                 try:

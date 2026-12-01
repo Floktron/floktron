@@ -45,6 +45,7 @@ import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 import sections  # noqa: E402  (0.61: tabs over the blocks)
 import notes  # noqa: E402  (0.62: the «Notes» block)
 import team  # noqa: E402  (0.65: «👥 Team»)
+import restore_point  # noqa: E402  (0.76: «⚙ → ↩ As it was» — saved points of the settings)
 import header  # noqa: E402  (0.69: the header in groups — pinned, «☰ Sections», «⚙»)
 import meeting_notes  # noqa: E402  (0.73: «🎙 Meetings» — notes after online meetings)
 
@@ -198,6 +199,7 @@ def page(P, tok):
                   f'{notes.page_bits(lang_of(h))}<script src="/notes.js"></script>'
                   f'{team.page_bits(lang_of(h))}<script src="/team.js"></script>'
                   f'{meeting_notes.page_bits(lang_of(h))}<script src="/meetings.js"></script>'
+                  f'{restore_point.page_bits(lang_of(h))}<script src="/restore.js"></script>'
                   f'{header.page_bits(lang_of(h), P["header"], {"version": VERSION, "bot": bool(bot)})}<script src="/header.js"></script>', 1)
     h = h.replace("</head>", f"<style>{notes.CSS}{team.CSS}{meeting_notes.CSS}</style></head>", 1)
     return h
@@ -308,6 +310,13 @@ def make_handler(P, tok, tr=None, cfg=None):
                     return self._send(403, "bad token", "text/plain")
                 st, d = meeting_notes.http(mstore, "GET", self.path, tr=tr, lang=desk_lang())
                 return self._send(st, json.dumps(d, ensure_ascii=False), "application/json; charset=utf-8")
+            if path == "/restore.js":
+                return self._send(200, restore_point.JS, "text/javascript; charset=utf-8")
+            if path == "/restore":                  # 0.76: saved points of the settings — only with the token
+                if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
+                    return self._send(403, "bad token", "text/plain")
+                st, d = restore_point.http("GET", data=os.path.dirname(P["layout"]), cfg=cfg if cfg is not None else config())
+                return self._send(st, json.dumps(d, ensure_ascii=False), "application/json; charset=utf-8")
             if path == "/header.js":
                 return self._send(200, header.JS, "text/javascript; charset=utf-8")
             if path == "/sections.js":
@@ -335,7 +344,7 @@ def make_handler(P, tok, tr=None, cfg=None):
         def do_POST(self):
             if not self._ok():
                 return self._send(403, "forbidden", "text/plain")
-            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk", "/header", "/meetings"):
+            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk", "/header", "/meetings", "/restore"):
                 return self._send(404, "not found", "text/plain")
             if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                 return self._send(403, "bad token", "text/plain")
@@ -346,6 +355,16 @@ def make_handler(P, tok, tr=None, cfg=None):
                     raise ValueError
             except (ValueError, UnicodeDecodeError):
                 return self._send(400, "bad request", "text/plain")
+            if self.path == "/restore":
+                with LOCK:
+                    st, out = restore_point.http("POST", d, data=os.path.dirname(P["layout"]), cfg=cfg if cfg is not None else config())
+                return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
+            if self.path in ("/header", "/layout"):     # 0.76: the settings of before are saved first (at most one point in 10 minutes)
+                try:
+                    with LOCK:
+                        restore_point.make("desk", data=os.path.dirname(P["layout"]))
+                except Exception:  # noqa: BLE001 — a point that could not be written never blocks the desk
+                    pass
             if self.path == "/team":
                 st, out = team.http(cfg if cfg is not None else config(), "POST", d)
                 return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")

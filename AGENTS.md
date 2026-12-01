@@ -130,7 +130,7 @@ only (`docs/CORE_GUARD.md`).
 
 | Level | What | What you do |
 |---|---|---|
-| **1. Settings** | `config/config.yaml`, people, schedule, buttons and groups of the desk, what is switched on | Copy `config.yaml` next to itself with the date first, make the change, run the tests and `python3 scripts/health.py`. Tell the person what you changed and where the copy is |
+| **1. Settings** | `config/config.yaml`, people, schedule, buttons and groups of the desk, what is switched on | First `python3 scripts/restore_point.py make` (0.76, `docs/RESTORE_POINTS.md`), then make the change, run the tests and `python3 scripts/health.py`. Tell the person what you changed and that «⚙ → ↩ As it was» on the desk returns it. Something stopped working after your change → return to that point, do not patch around it |
 | **2. Their own script** | a report, an export or a check only this company needs | Write it in `my_addons/<name>/` — never inside `scripts/`, `prompts/`, `agents/` or `templates/`. Read the base read-only; send mail only through `scripts/mail/send.py`. Show the person what the script reads, what it writes and whether it uses the network, before the first run |
 | **3. The core** | `scripts/`, `prompts/`, `agents/`, `templates/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SECURITY.md`, the `requirements` files | Do not change it. Say: «this is the core — it changes with an update of FLOKTRON». Offer level 2 if it does the job; otherwise a proposal to the project (`CONTRIBUTING.md`) or support (`docs/SUPPORT.md`) |
 
