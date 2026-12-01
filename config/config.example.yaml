@@ -251,6 +251,12 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
   people: {}                    # chat id: "Name" — who marks work time (write /id to the bot)
   invites: {}                   # or a personal link t.me/<bot>?start=<code>: e.g. "wt-7f3a91c2": "Anna" (docs/WORKTIME.md)
   sites: []                     # e.g. - {name: "Site Park 12", lat: 56.951, lon: 24.113, radius_m: 250}
+  place_check:                  # «📍 Confirm place»: the manager asks, the person taps — ONE point, only on shift (docs/WORKTIME.md)
+    enabled: false
+    requesters: []              # chat ids allowed to ask besides the managers (dispatcher)
+    answer_min: 15              # no answer → «not confirmed»
+    repeat_min: 30
+    keep_days: 60
   remind_at: "20:00"            # «Still at work?» to whoever has not ended
   day_hours: 8                  # more in one day = overtime
   night: ["22:00", "06:00"]

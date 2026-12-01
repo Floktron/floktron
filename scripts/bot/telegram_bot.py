@@ -39,6 +39,8 @@ Manager commands (only from manager_chat_ids): /leads — last 10 leads · /funn
 /words — radar keywords now searched · /addword <words> — add one · /delword <words> — pause one (docs/INDUSTRY_PACKS.md)
 Work time (worktime.enabled, docs/WORKTIME.md): the team gets three buttons — ▶ Start (one location point when worktime.geo) ·
 ⏸ Pause · ⏹ End; /hours — my hours · /who — who is at work now (managers)
+«📍 Confirm place» (worktime.place_check, off by default): /mesto — the manager picks a person on shift, the person taps
+«📍 Send place» (one point) or «✖ Not now»; the worker's /mesto shows their own log (scripts/place_check.py)
 Anyone: /start (optionally /start <source>, e.g. t.me/<bot>?start=qr_bucket) · /menu · /privacy · /forget · /id
   — only with telegram.strangers: dialog. Default since 0.38 (strangers: ignore): the bot answers NOBODY outside
   manager_chat_ids / team_chat_ids / voice users / people who joined with a valid invite — no dialog, no data kept
@@ -460,6 +462,7 @@ class Bot:
             self.wt["worktime"] = {**self.wt["worktime"], "people": {**worktime.joined(self.wt_path()),
                                                                      **(self.wt["worktime"].get("people") or {})}}
             self.team |= {str(k) for k in self.wt["worktime"].get("people") or {}}
+            self.team |= self.pc_requesters()
             self._people_mtime = self._people_stamp()
         if self.strangers == "ignore":   # minimum data: unfinished client dialogs of strangers are not kept
             old = [c for c in list(self.store.state.get("sessions") or {}) if c not in self.team]
@@ -484,7 +487,7 @@ class Bot:
         self._people_mtime = self._people_stamp()
         joined = worktime.joined(self.wt_path())
         self.wt["worktime"]["people"] = {**joined, **((self.cfg.get("_worktime") or {}).get("people") or {})}
-        self.team = self.team_base | {str(k) for k in self.wt["worktime"]["people"]}
+        self.team = self.team_base | {str(k) for k in self.wt["worktime"]["people"]} | self.pc_requesters()
 
     # ---- sending
     def send(self, chat_id, text, keyboard=None, contact_button=None, markup=None, protect=False, later=False):
@@ -632,6 +635,8 @@ class Bot:
                 return self.on_task_button(q)
             if str(q.get("data", "")).startswith("wt:"):     # work-time reminder: ⏹ end now / ▶ still working
                 return self.on_wt_button(q)
+            if str(q.get("data", "")).startswith("pl:"):     # «📍 Confirm place»: the requester picked a person
+                return self.on_pc_button(q)
             try:
                 self.api.call("answerCallbackQuery", callback_query_id=q["id"])
             except BotError:
@@ -662,6 +667,10 @@ class Bot:
             return self.ignore("a message", chat_id)
         if str(chat_id) in self.managers and re.match(r"^/remove(@\w+)?\s+\S+", text):
             return self.remove_cmd(chat_id, text.split(None, 1)[1].strip())
+        if team and self.wt_on and self.pc_cfg().get("enabled"):
+            r = self.pc_message(chat_id, msg, text)
+            if r is not False:
+                return r
         if team and self.wt_on:
             if msg.get("location"):
                 return self.wt_mark(chat_id, msg, "start", location=msg["location"])
@@ -874,6 +883,7 @@ class Bot:
         """At worktime.remind_at: «Still at work?» to whoever has not ended — once a day per person."""
         if not self.wt_on:
             return
+        self.pc_due()
         import worktime
         lang = self.wt["company"].get("language", "en")
         try:
@@ -889,6 +899,124 @@ class Bot:
                     print(f"{now_str()} worktime reminder {chat}: {e}")
         except Exception as e:  # noqa: BLE001 — never stop the bot
             print(f"{now_str()} worktime: {e}")
+
+    # ---- «📍 Confirm place» (scripts/place_check.py): ONE point, only on the worker's tap, only on shift
+    def pc_cfg(self):
+        import place_check
+        return place_check.cfg(self.wt["worktime"])
+
+    def pc_requesters(self):
+        try:
+            c = (self.wt["worktime"].get("place_check") or {}) if getattr(self, "wt", None) else {}
+        except Exception:  # noqa: BLE001
+            return set()
+        return {str(x) for x in (c.get("requesters") or [])} if c.get("enabled") else set()
+
+    def pc_path(self):
+        import place_check
+        return place_check.path_for(self.wt_path())
+
+    def pc_allowed(self, chat_id):
+        return str(chat_id) in self.managers or str(chat_id) in self.pc_requesters()
+
+    def pc_on_shift(self):
+        import worktime
+        now = datetime.datetime.now()
+        evs = worktime.read(self.wt_path())
+        people = {str(k): str(v) for k, v in (self.wt["worktime"].get("people") or {}).items()}
+        return {w: n for w, n in people.items() if worktime.state_of(evs, w, now)[0] in ("work", "pause")}
+
+    def pc_message(self, chat_id, msg, text):
+        """A location or «Not now» answering an open request; /mesto. False = not ours, the normal flow goes on."""
+        import place_check
+        import worktime
+        lang = self.wt["company"].get("language", "en")
+        L = place_check.texts(lang)
+        c = self.pc_cfg()
+        cmd = text.split("@")[0].split(" ")[0]
+        if cmd in ("/mesto", "/place"):
+            arg = text.split(None, 1)[1].strip() if " " in text.strip() else ""
+            if not self.pc_allowed(chat_id) or arg in ("moi", "me", "mans"):
+                return self.send(chat_id, place_check.mine(self.pc_path(), chat_id, lang, c["keep_days"]))
+            on = self.pc_on_shift()
+            if arg:
+                hit = [w for w, n in on.items() if w == arg or n.lower().startswith(arg.lower())]
+                if len(hit) == 1:
+                    return self.pc_ask(chat_id, msg.get("from") or {}, hit[0])
+            if not on:
+                return self.send(chat_id, L["nobody"])
+            kb = [[{"text": f"📍 {n}"[:60], "callback_data": f"pl:{w}"[:64]}] for w, n in sorted(on.items(), key=lambda x: x[1])]
+            return self.send(chat_id, L["pick"], markup={"inline_keyboard": kb})
+        o = place_check.open_for(self.pc_path(), chat_id, None, c["answer_min"])
+        if not o:
+            return False
+        back = worktime.keyboard(lang, self.wt["worktime"].get("geo"),
+                                 worktime.state_of(worktime.read(self.wt_path()), chat_id, datetime.datetime.now())[0])
+        if msg.get("location"):
+            if msg.get("forward_origin") or msg.get("forward_from") or msg.get("forward_date"):
+                return self.send(chat_id, L["forwarded"])
+            if msg["location"].get("live_period"):
+                return self.send(chat_id, L["live"])
+            rec = place_check.answer(self.pc_path(), o["id"], msg["location"], self.wt["worktime"])
+            self.pc_tell(o["by"], place_check.result_text(rec, lang, c["answer_min"]))
+            return self.send(chat_id, L["sent_me"].format(t=rec["answered"][11:16]), markup=back)
+        if place_check.is_no(text):
+            rec = place_check.decline(self.pc_path(), o["id"])
+            self.pc_tell(o["by"], place_check.result_text(rec, lang, c["answer_min"]))
+            return self.send(chat_id, L["declined_me"], markup=back)
+        return False
+
+    def pc_ask(self, chat_id, frm, who):
+        import place_check
+        lang = self.wt["company"].get("language", "en")
+        L = place_check.texts(lang)
+        c = self.pc_cfg()
+        on = self.pc_on_shift()
+        name = on.get(str(who)) or self.wt_name(who, {})
+        ok, why, v = place_check.can_ask(c, self.pc_path(), who, str(who) in on, self.pc_allowed(chat_id))
+        if not ok:
+            return self.send(chat_id, L[why].format(n=name, **v))
+        by = self.wt_name(chat_id, frm or {})
+        if not by or str(by).lstrip("-").isdigit():      # a manager who is not in the work-time list
+            by = L["boss"]
+        place_check.ask(self.pc_path(), chat_id, by, who, name)
+        try:
+            self.send(int(who), L["ask"].format(by=by, k=c["keep_days"]), markup=place_check.ask_keyboard(lang))
+        except BotError as e:
+            print(f"{now_str()} place request {who}: {e}")
+        return self.send(chat_id, L["asked"].format(n=name, m=c["answer_min"]))
+
+    def pc_tell(self, chat, text):
+        try:
+            self.send(int(chat) if str(chat).lstrip("-").isdigit() else chat, text)
+        except BotError as e:
+            print(f"{now_str()} place result {chat}: {e}")
+
+    def on_pc_button(self, q):
+        chat_id = q["message"]["chat"]["id"]
+        self.later("answerCallbackQuery", callback_query_id=q["id"])
+        if not (self.wt_on and self.pc_allowed(chat_id)) or self.flood(chat_id):
+            return
+        who = str(q.get("data") or "")[3:]
+        if who.lstrip("-").isdigit():
+            return self.pc_ask(chat_id, q.get("from") or {}, who)
+
+    def pc_due(self):
+        """Open requests past answer_min → «not confirmed» to the requester; the log cleaned after keep_days (once a day)."""
+        try:
+            c = self.pc_cfg()
+            if not c.get("enabled"):
+                return
+            import place_check
+            lang = self.wt["company"].get("language", "en")
+            for r in place_check.expire(self.pc_path(), None, c["answer_min"]):
+                self.pc_tell(r["by"], place_check.result_text(r, lang, c["answer_min"]))
+            day = datetime.date.today().isoformat()
+            if getattr(self, "_pc_purged", "") != day:
+                self._pc_purged = day
+                place_check.purge(self.pc_path(), None, c["keep_days"])
+        except Exception as e:  # noqa: BLE001 — never stop the bot
+            print(f"{now_str()} place check: {e}")
 
     def on_wt_button(self, q):
         import worktime
