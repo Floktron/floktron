@@ -44,6 +44,7 @@ import sections  # noqa: E402  (0.61: tabs over the blocks)
 import notes  # noqa: E402  (0.62: the «Notes» block)
 import team  # noqa: E402  (0.65: «👥 Team»)
 import header  # noqa: E402  (0.69: the header in groups — pinned, «☰ Sections», «⚙»)
+import meeting_notes  # noqa: E402  (0.71: «🎙 Meetings» — notes after online meetings)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -194,8 +195,9 @@ def page(P, tok):
                   f'{sections.page_bits(lang_of(h))}<script src="/sections.js"></script>'
                   f'{notes.page_bits(lang_of(h))}<script src="/notes.js"></script>'
                   f'{team.page_bits(lang_of(h))}<script src="/team.js"></script>'
+                  f'{meeting_notes.page_bits(lang_of(h))}<script src="/meetings.js"></script>'
                   f'{header.page_bits(lang_of(h), P["header"], {"version": VERSION, "bot": bool(bot)})}<script src="/header.js"></script>', 1)
-    h = h.replace("</head>", f"<style>{notes.CSS}{team.CSS}</style></head>", 1)
+    h = h.replace("</head>", f"<style>{notes.CSS}{team.CSS}{meeting_notes.CSS}</style></head>", 1)
     return h
 
 
@@ -231,7 +233,15 @@ MANIFEST = json.dumps({"name": "FLOKTRON", "short_name": "FLOKTRON", "start_url"
 def make_handler(P, tok, tr=None, cfg=None):
     cache = {}
     store = notes.Store(P["notes"])
+    mstore = meeting_notes.Store(cfg if cfg is not None else config())   # 0.71: off unless meeting_notes.enabled
     last = [None]
+
+    def desk_lang():
+        try:
+            with open(P["page"], encoding="utf-8") as f:
+                return lang_of(f.read(4000))
+        except OSError:
+            return "en"
 
     def tidy_due():
         import datetime
@@ -289,6 +299,13 @@ def make_handler(P, tok, tr=None, cfg=None):
                     return self._send(403, "bad token", "text/plain")
                 st, d = team.http(cfg if cfg is not None else config(), "GET")
                 return self._send(st, json.dumps(d, ensure_ascii=False), "application/json; charset=utf-8")
+            if path == "/meetings.js":
+                return self._send(200, meeting_notes.JS, "text/javascript; charset=utf-8")
+            if path == "/meetings":                 # 0.71: meeting notes — only with the token
+                if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
+                    return self._send(403, "bad token", "text/plain")
+                st, d = meeting_notes.http(mstore, "GET", self.path, tr=tr, lang=desk_lang())
+                return self._send(st, json.dumps(d, ensure_ascii=False), "application/json; charset=utf-8")
             if path == "/header.js":
                 return self._send(200, header.JS, "text/javascript; charset=utf-8")
             if path == "/sections.js":
@@ -316,12 +333,12 @@ def make_handler(P, tok, tr=None, cfg=None):
         def do_POST(self):
             if not self._ok():
                 return self._send(403, "forbidden", "text/plain")
-            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk", "/header"):
+            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk", "/header", "/meetings"):
                 return self._send(404, "not found", "text/plain")
             if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                 return self._send(403, "bad token", "text/plain")
             try:
-                n = min(int(self.headers.get("Content-Length") or 0), 220000 if self.path == "/notes" else 20000)
+                n = min(int(self.headers.get("Content-Length") or 0), 220000 if self.path == "/notes" else 60000 if self.path == "/meetings" else 20000)
                 d = json.loads(self.rfile.read(n).decode("utf-8"))
                 if not isinstance(d, dict):
                     raise ValueError
@@ -329,6 +346,9 @@ def make_handler(P, tok, tr=None, cfg=None):
                 return self._send(400, "bad request", "text/plain")
             if self.path == "/team":
                 st, out = team.http(cfg if cfg is not None else config(), "POST", d)
+                return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
+            if self.path == "/meetings":
+                st, out = meeting_notes.http(mstore, "POST", "/meetings", d, tr=tr, notes_store=store, lang=desk_lang())
                 return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
             if self.path == "/notes":
                 st, out = notes.http(store, "POST", "/notes", d, tr=tr)

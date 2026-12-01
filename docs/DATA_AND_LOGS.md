@@ -106,6 +106,12 @@ and every line of it from these files — nothing of the text is kept. Texts nev
 the dashboard file or anywhere else; only with `notes.translate: deepl` the text of one note goes to that service when
 the manager presses «Translate».
 
+«🎙 Meetings» (0.71, [MEETING_NOTES.md](MEETING_NOTES.md), off by default) keeps each meeting in
+`data/meeting_notes/<id>/meeting.json`: title, time, platform, the transcript and chat lines, the result, tasks and
+comments; `state.json` — checksums of the files already taken; `calendar_seen.json` — title, start and end of calendar
+meetings of the last 30 days. The transcript lines are deleted by themselves after `meeting_notes.keep_days` (default
+90); «🗑 Delete for good» removes the meeting's folder. The source files in your Zoom folder or the inbox are only read.
+
 **Who can read these files (0.67).** On macOS and Linux every FLOKTRON run makes `data/` 0700 and
 `config/config.yaml` 0600, and new files are created for the owner only (umask 077) — another user account on the same
 computer cannot list or open them. On Windows, once, `data\` and `config\` keep only you, SYSTEM and Administrators

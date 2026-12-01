@@ -261,6 +261,14 @@ meetings:                  # online meetings on the dashboard with their officia
   mail_days: 30
   days_ahead: 14
 
+meeting_notes:             # 0.71 «🎙 Meetings»: notes after an online meeting from the files the meeting service lets you save
+  enabled: false                # (captions .vtt/.srt, chat .txt, transcript .docx) — docs/MEETING_NOTES.md; only on this computer
+  folders: []                   # e.g. - "~/Documents/Zoom"  (one sub-folder = one meeting); read only, never changed
+  inbox: data/meeting_notes/inbox   # drop a file or a folder here by hand — Teams / Meet / anything else
+  data_dir: data/meeting_notes
+  keep_days: 90                 # the full transcript is deleted after this; the result, decisions and tasks stay
+  calendar: data/meetings.json  # the meeting's name and time from scripts/meeting_links.py, if it is on
+
 cameras:                   # site cameras on the dashboard: online?, the latest frame, a link (docs/CAMERAS.md) — security only
   enabled: false
   every_minutes: 15             # scripts/cameras.py snap runs this often; one latest frame per camera, overwritten

@@ -34,6 +34,10 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
 - **👥 Team (0.65)** — a button in the header: the people, «➕ Add a person» (name, role, team, reports to, phone,
   e-mail, @username), ✏️ change, a one-time bot invite and a ready message with both links to copy, 🔗 a new link,
   ✖ take out. Nothing is sent by itself. [TEAM.md](TEAM.md).
+- **🎙 Meetings (0.71)** — a window in «☰ Sections» (☆ pins it into the header) and the block «🎙 The meeting is over» (`scripts/meeting_notes.py`,
+  off until `meeting_notes.enabled: true`): the captions, transcript or chat that Zoom, Teams or Meet let you save become
+  one card with the result, links, questions, deadlines and draft tasks; ✅ done · 📌 pin with a day · 🗒 to Notes ·
+  🗄 archive · 🗑 delete for good; 📤 send a task to a person's own channel. [MEETING_NOTES.md](MEETING_NOTES.md).
 - **Notes (0.62)** — the block «🗒 Notes» (`scripts/notes.py`; section Mail and channels, 📌 brings it to Home).
   Paste text you copied from a letter, a web page or a photo (the phone reads the text in a photo; you copy it) and
   press ⌘/Ctrl Enter; mark where it came from; write a **draft letter** (To, text) and copy it or open it in your mail
