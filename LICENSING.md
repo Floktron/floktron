@@ -1,6 +1,6 @@
 # Licensing — in plain words
 
-FLOKTRON (working name) is developed and maintained by **KOAGU ELEMENT SIA**, Riga, Latvia (reg. No. 40203395422),
+FLOKTRON™ is developed and maintained by **KOAGU ELEMENT SIA**, Riga, Latvia (reg. No. 40203395422),
 which holds all rights to it. It is published under the **Functional Source License, Version 1.1, ALv2 Future License
 (FSL-1.1-ALv2)** — full text in [LICENSE.md](LICENSE.md). FSL is a source-available ("Fair Source") licence, not an
 OSI-approved open-source licence.

@@ -148,7 +148,7 @@ Status: in daily use in an operating company since October 2026, public since No
 
 ===== FILE: README.md =====
 
-# FLOKTRON (working name)
+# FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
 > Version 0.66.0 · last update 30.11.2026 · see [CHANGELOG](CHANGELOG.md)
@@ -326,7 +326,7 @@ telling colleagues.
   and research.
 - Needs a separate agreement: selling or hosting FLOKTRON, or a product based on it, as your own service to others;
   building a product with the same or very similar functions. Write to support@floktron.com, subject "FLOKTRON licence".
-- The FLOKTRON name and marks are not licensed, beyond saying where the software comes from.
+- The FLOKTRON name and marks are not licensed, beyond saying where the software comes from. FLOKTRON™ is a trademark of KOAGU ELEMENT SIA.
 - After two years: each released version also becomes available under Apache 2.0 on the second anniversary of its
   release, irrevocably. Newer versions stay under FSL until their own two years pass.
 - Summary only; [LICENSE.md](LICENSE.md) applies. More: [LICENSING.md](LICENSING.md).
@@ -4317,7 +4317,7 @@ No GitHub account? Write to **support@floktron.com**, subject "FLOKTRON".
 
 # Licensing — in plain words
 
-FLOKTRON (working name) is developed and maintained by **KOAGU ELEMENT SIA**, Riga, Latvia (reg. No. 40203395422),
+FLOKTRON™ is developed and maintained by **KOAGU ELEMENT SIA**, Riga, Latvia (reg. No. 40203395422),
 which holds all rights to it. It is published under the **Functional Source License, Version 1.1, ALv2 Future License
 (FSL-1.1-ALv2)** — full text in [LICENSE.md](LICENSE.md). FSL is a source-available ("Fair Source") licence, not an
 OSI-approved open-source licence.
