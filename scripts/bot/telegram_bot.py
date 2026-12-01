@@ -77,6 +77,7 @@ API = "https://api.telegram.org/bot{token}/{method}"
 MAX_TEXT = 500            # longest typed answer we keep
 CLOSED_KEEP = 500         # closed task messages remembered in bot_state.json (a second press → «already closed»)
 MAX_PER_MINUTE = 30       # messages from one chat per minute; more are ignored (flood guard)
+SENDERS = 4               # 0.69.2: answers to presses sent in the background at once (Telegram allows ~30 a second)
 SOURCE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")   # Telegram deep-link payload rules
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,24}$")
 PHONE_RE = re.compile(r"^\+?[0-9 ()-]{7,20}$")
@@ -486,7 +487,7 @@ class Bot:
         self.team = self.team_base | {str(k) for k in self.wt["worktime"]["people"]}
 
     # ---- sending
-    def send(self, chat_id, text, keyboard=None, contact_button=None, markup=None, protect=False):
+    def send(self, chat_id, text, keyboard=None, contact_button=None, markup=None, protect=False, later=False):
         p = {"chat_id": chat_id, "text": text[:4000], "disable_web_page_preview": True}
         if protect and self.protect:
             p["protect_content"] = True      # the message cannot be forwarded or saved
@@ -499,7 +500,42 @@ class Bot:
                                  "resize_keyboard": True, "one_time_keyboard": True}
         else:
             p["reply_markup"] = {"remove_keyboard": True}
+        if later:
+            return self.later("sendMessage", **p)
         return self.api.call("sendMessage", **p)
+
+    def later(self, method, **p):
+        """0.69.2: the answer to a press goes out from a few senders in the background, so the next press is handled at once.
+        Before, 250 people pressing «Start» at 08:00 waited for each other's answers from Telegram (the last ~2.5 min).
+        Without the running loop (tests, --once) — at once, as before. Errors are printed, never stop the bot."""
+        pool = getattr(self, "_pool", None)
+        if pool is None:
+            try:
+                return self.api.call(method, **p)
+            except BotError as e:
+                print(f"{now_str()} {method}: {e}")
+                return None
+        pool.submit(self._out, method, p)
+        return None
+
+    def _out(self, method, p):
+        for attempt in (0, 1):
+            try:
+                return self.api.call(method, **p)
+            except (BotError, OSError) as e:
+                m = re.search(r"retry after (\d+)", str(e))
+                if attempt == 0 and m:                    # Telegram: too many at once → wait as it asks, once
+                    time.sleep(min(int(m.group(1)), 30))
+                    continue
+                print(f"{now_str()} {method}: {e}")
+                return None
+
+    def senders(self, n=SENDERS):
+        """The background senders for answers to presses (started by poll(); the load test starts them itself)."""
+        if getattr(self, "_pool", None) is None and n:
+            import concurrent.futures
+            self._pool = concurrent.futures.ThreadPoolExecutor(max_workers=n, thread_name_prefix="tg-out")
+        return getattr(self, "_pool", None)
 
     def show(self, chat_id, sess):
         sid = sess["step"]
@@ -745,10 +781,8 @@ class Bot:
         return people.get(str(chat_id)) or ("@" + frm["username"] if frm.get("username") else str(frm.get("first_name") or chat_id))
 
     def _answer(self, q, text=""):
-        try:
-            self.api.call("answerCallbackQuery", callback_query_id=q["id"], text=text)
-        except (BotError, KeyError):
-            pass
+        if q.get("id") is not None:
+            self.later("answerCallbackQuery", callback_query_id=q["id"], text=text)
 
     def remove_cmd(self, chat_id, who):
         """/remove <chat id or name> (managers): out of the team and work time at once — e.g. a phone was lost."""
@@ -805,7 +839,7 @@ class Bot:
             pass
         reply, st = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, msg.get("from") or {}), act,
                                   location=location, lang=lang, at=at)
-        return self.send(chat_id, reply, markup=worktime.keyboard(lang, self.wt["worktime"].get("geo"), st))
+        return self.send(chat_id, reply, markup=worktime.keyboard(lang, self.wt["worktime"].get("geo"), st), later=True)
 
     def wt_ask(self, chat_id, msg, act):
         """0.64.2: «закончил» written in words → «End the day at 15:44? ✅ / ✖», sent as a reply to that message:
@@ -877,16 +911,11 @@ class Bot:
                 reply = worktime.texts(lang)["no_done"]
             else:
                 reply = worktime.texts(lang)["keep"]
-            try:   # the reminder turns into the answer, its buttons go away
-                self.api.call("editMessageText", chat_id=chat_id, message_id=q["message"]["message_id"],
-                              text=((q["message"].get("text") or "") + "\n\n" + reply)[:4000])
-            except (BotError, KeyError):
-                pass
+            if q["message"].get("message_id") is not None:   # the reminder turns into the answer, its buttons go away
+                self.later("editMessageText", chat_id=chat_id, message_id=q["message"]["message_id"],
+                           text=((q["message"].get("text") or "") + "\n\n" + reply)[:4000])
             toast = "✅"
-        try:
-            self.api.call("answerCallbackQuery", callback_query_id=q["id"], text=toast)
-        except BotError:
-            pass
+        self.later("answerCallbackQuery", callback_query_id=q["id"], text=toast)
 
     @staticmethod
     def parse_task(data):
@@ -912,6 +941,12 @@ class Bot:
             done.pop(k, None)
 
     def edit_quiet(self, method, **p):
+        if getattr(self, "_pool", None) is not None:      # 0.69.2: in the background, like the other answers to presses
+            self._pool.submit(self._edit_now, method, p)
+            return
+        self._edit_now(method, p)
+
+    def _edit_now(self, method, p):
         try:
             self.api.call(method, **p)
         except (BotError, KeyError) as e:
@@ -947,10 +982,8 @@ class Bot:
         done = self.task_closed(chat_id, msg) if ok else ""
         toast = "" if not ok else self.ttext["toast_already"] if done else \
             (self.ttext.get("toast_y") or self.ttext["toast"]) if parts[3] == "y" else self.ttext["toast_n"]
-        try:   # answer FIRST: Telegram waits only a few seconds, then the button just spins
-            self.api.call("answerCallbackQuery", callback_query_id=q["id"], text=toast)
-        except BotError as e:
-            print(f"{now_str()} task button: answer failed: {e}")
+        # answer FIRST: Telegram waits only a few seconds, then the button just spins (0.69.2: from the background senders)
+        self.later("answerCallbackQuery", callback_query_id=q["id"], text=toast)
         if ok and not done:
             self.close_task(chat_id, msg, data, q.get("from", {}))
         elif ok and msg.get("reply_markup") and msg.get("message_id"):   # closed, but buttons left (an edit failed)
@@ -1319,6 +1352,8 @@ class Bot:
                 time.sleep(15)
                 continue
             self.voice_async = not once
+            if not once:
+                self.senders()
             for u in ups or []:
                 self.store.state["offset"] = u["update_id"] + 1
                 try:
