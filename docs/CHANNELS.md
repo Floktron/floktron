@@ -80,7 +80,7 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
 - Messages are shown as blocks: title, sections, news cards with the source and a short link button instead of a long
   address. No pictures are loaded from other sites.
 - In the same Wi-Fi only: set `web.lan: true` and open `http://<computer address>:8765/m?k=…`. This is plain HTTP:
-  use it only in your own closed network (not a guest or public Wi-Fi). Since 0.6x the office network gets the same
+  use it only in your own closed network (not a guest or public Wi-Fi). Since 0.67 the office network gets the same
   guard as the tunnel — request limits and «10 wrong keys → that address waits».
 
 ### «For the manager» — the day in three lines

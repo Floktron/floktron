@@ -108,7 +108,7 @@ def tunnel(h):
 
 
 def from_network(h):
-    """0.6x: a request that is not from this very computer — through a tunnel, or from the office Wi-Fi
+    """0.67: a request that is not from this very computer — through a tunnel, or from the office Wi-Fi
     (channels.web.lan: true). The office network gets the same limits and the same «10 wrong keys → wait»; before, only
     the tunnel had them, and a phone in the same Wi-Fi could try keys without end."""
     if tunnel(h):
@@ -476,7 +476,7 @@ class Guard:
                 pass
 
     def bad_key(self, h):
-        """A wrong or empty key (or a failed Face ID) from outside or from the office network (0.6x). bad_key_max times in 10 min → that address waits."""
+        """A wrong or empty key (or a failed Face ID) from outside or from the office network (0.67). bad_key_max times in 10 min → that address waits."""
         if not self.on or not from_network(h):
             return
         now, ip = time.time(), ip_of(h)

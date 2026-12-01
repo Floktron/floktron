@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.6x: data/ and config only for the user who runs FLOKTRON; run.log without contact and payment details.
+"""0.67: data/ and config only for the user who runs FLOKTRON; run.log without contact and payment details.
 TEST · FICTIONAL — fictional addresses; nothing is sent."""
 import os
 import subprocess

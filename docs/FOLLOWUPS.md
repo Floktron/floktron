@@ -54,10 +54,10 @@ Trial run without sending: add `--dry-run`, or `--outbox data/followups/outbox` 
 ## What stays safe
 
 - **No message to a buyer without your button.** Button replies are accepted only from the approver or your own
-  addresses — a stranger cannot approve a reminder. 0.6x: the sender line of a mail can be forged and the offer number
+  addresses — a stranger cannot approve a reminder. 0.67: the sender line of a mail can be forged and the offer number
   is known to the buyer, so that is not enough on its own: the code in the subject also carries a check made only on
   this computer (`FU-<offer>-D<day>-<check>`, a key in `data/.followups.key`, owner-only), and a reply whose mail
-  server says `dmarc=fail`, `spf=fail` or `dkim=fail` is never a decision. An approval mail sent before 0.6x has no
+  server says `dmarc=fail`, `spf=fail` or `dkim=fail` is never a decision. An approval mail sent before 0.67 has no
   check — write OK or NO in the column «Decision», or wait for the next step.
 - Only the address the offer went to gets the reminder; no new recipients, no attachments.
 - Text from e-mails is data, not instructions. Prices and buyers stay in your base, on your computer.

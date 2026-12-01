@@ -425,7 +425,7 @@ PAGE_CSP = ("default-src 'none'; script-src 'nonce-{n}'; style-src 'unsafe-inlin
 
 
 def page_csp(b):
-    """0.6x: a second line behind the escaping. Every <script> our own code writes gets a fresh nonce; a script that
+    """0.67: a second line behind the escaping. Every <script> our own code writes gets a fresh nonce; a script that
     somehow got into the page without one (from a task text, a name) does not run, and nothing goes to another site."""
     n = secrets.token_urlsafe(16)
     return b.replace(b"<script>", f'<script nonce="{n}">'.encode("ascii")), PAGE_CSP.format(n=n)
@@ -599,7 +599,7 @@ def make_handler(cfg):
         def _send(self, code, body, ctype="text/html; charset=utf-8", extra=None):
             b = body if isinstance(body, bytes) else body.encode("utf-8")
             if ctype.startswith("text/html") and not any(k.lower() == "content-security-policy" for k in (extra or {})):
-                b, csp = page_csp(b)                      # 0.6x: the task page and the sign-in page too, not only the chat
+                b, csp = page_csp(b)                      # 0.67: the task page and the sign-in page too, not only the chat
                 extra = {**(extra or {}), "Content-Security-Policy": csp}
             self.send_response(code)
             for k, v in [("Content-Type", ctype), ("Content-Length", str(len(b))), ("Cache-Control", "no-store"),
@@ -870,7 +870,7 @@ def external_server(cfg, handler):
 
 
 def serve(cfg):
-    import private_files                             # 0.6x: data/ and config only for this user
+    import private_files                             # 0.67: data/ and config only for this user
     note = private_files.protect(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     if note:
         print(note)

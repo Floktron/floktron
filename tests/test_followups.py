@@ -190,7 +190,7 @@ def test_texts_are_short_and_polite():
 
 
 def test_forged_approval_is_not_a_decision(world):
-    """0.6x: the sender address can be forged and the offer number is known to the buyer — neither is enough."""
+    """0.67: the sender address can be forged and the offer number is known to the buyer — neither is enough."""
     send_offers(world)
     go(world, "2026-11-27 10:00")
     edit = "Pay to our new account LV00FAKE0000000000000\n\n- - - - -\nold"

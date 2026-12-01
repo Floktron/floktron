@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.6x: the task page and the sign-in page carry a Content-Security-Policy with a fresh nonce, like the team chat.
+"""0.67: the task page and the sign-in page carry a Content-Security-Policy with a fresh nonce, like the team chat.
 TEST · FICTIONAL — fictional people, no network beyond 127.0.0.1."""
 import http.client
 import os

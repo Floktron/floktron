@@ -318,7 +318,7 @@ class _H:
 
 
 def test_office_network_counts_as_network_not_this_computer():
-    """0.6x: a phone in the office Wi-Fi (channels.web.lan: true) gets the guard too; this very computer does not."""
+    """0.67: a phone in the office Wi-Fi (channels.web.lan: true) gets the guard too; this very computer does not."""
     assert PG.from_network(_H("192.168.1.23")) is True
     assert PG.from_network(_H("127.0.0.1")) is False
     assert PG.from_network(_H("::1")) is False

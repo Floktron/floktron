@@ -106,7 +106,7 @@ and every line of it from these files — nothing of the text is kept. Texts nev
 the dashboard file or anywhere else; only with `notes.translate: deepl` the text of one note goes to that service when
 the manager presses «Translate».
 
-**Who can read these files (0.6x).** On macOS and Linux every FLOKTRON run makes `data/` 0700 and
+**Who can read these files (0.67).** On macOS and Linux every FLOKTRON run makes `data/` 0700 and
 `config/config.yaml` 0600, and new files are created for the owner only (umask 077) — another user account on the same
 computer cannot list or open them. On Windows, once, `data\` and `config\` keep only you, SYSTEM and Administrators
 (`icacls`, marker `data\.private_acl`; `scripts/private_files.py`). `data/run.log` gets the jobs' output with e-mail

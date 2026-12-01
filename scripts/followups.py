@@ -18,7 +18,7 @@ No AI. Runs with the other automatic jobs (every 30 minutes is fine).
        EDIT  - send my text       the text above the line "- - - - -" goes to the buyer instead
        NO    - no more reminders for this offer
    Nothing goes to a buyer without OK or EDIT from an approver (followups.approve_by, mail.manager_address or your
-   own addresses). 0.6x: the sender address of a mail can be forged, and the offer number is known to the buyer — so
+   own addresses). 0.67: the sender address of a mail can be forged, and the offer number is known to the buyer — so
    the code also carries a check that only this computer can make (an HMAC with a key kept next to the base,
    0600), and a reply whose Authentication-Results say dmarc=fail / spf=fail / dkim=fail is never a decision. The approved reminder goes as a reply in the same thread (In-Reply-To), only to the address the
    offer went to, only in working hours. A step not approved before the next one is due becomes "Outdated".
@@ -230,7 +230,7 @@ def draft(offer, day, lang, sign, now):
     return T[day].format(nr=offer["Number"], date=d.strftime("%d.%m.%Y") if d else "", valid=valid, sign=sign)
 
 
-# ---------------------------------------------------------------- the check in the code (0.6x)
+# ---------------------------------------------------------------- the check in the code (0.67)
 def approval_key(base):
     """A random key next to the base (0600), made once. It never leaves this computer and is never in a mail."""
     path = os.path.join(os.path.dirname(os.path.abspath(base)), ".followups.key")
@@ -382,7 +382,7 @@ def run(cfg, base, mails, now, outbox=None, dry=False, test=False, log=print):
     dec = []
     for m in mails:
         hit = rx.search(m["subject"])
-        # 0.6x: an approver's address alone is not enough (it can be forged): the check made here, and no failed
+        # 0.67: an approver's address alone is not enough (it can be forged): the check made here, and no failed
         # sender check from the mail server
         if (hit and m["frm"] in approvers and not m.get("forged")
                 and hmac.compare_digest(hit.group(2).lower(), check_of(key, hit.group(1)))):

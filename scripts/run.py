@@ -105,7 +105,7 @@ def catch_up():
 
 
 def mask_log(text):
-    """0.6x: what a job prints goes into data/run.log without contact and payment details: e-mail addresses, phones,
+    """0.67: what a job prints goes into data/run.log without contact and payment details: e-mail addresses, phones,
     IBANs, card numbers and personal codes are shortened (task_notice.mask_personal), page keys and bot tokens hidden."""
     import task_notice
     t = task_notice.mask_personal(text)
@@ -130,7 +130,7 @@ def logged(cmd, f, timeout=None):
 def main():
     job = sys.argv[1] if len(sys.argv) > 1 else ""
     os.makedirs(DATA, exist_ok=True)
-    import private_files            # 0.6x: data/ and config only for this user (0700 / umask 077; Windows — icacls once)
+    import private_files            # 0.67: data/ and config only for this user (0700 / umask 077; Windows — icacls once)
     note = private_files.protect(ROOT)
     if note:
         with open(LOG, "a", encoding="utf-8") as f:

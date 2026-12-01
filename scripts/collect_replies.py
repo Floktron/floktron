@@ -173,7 +173,7 @@ def parse(raw, own_addresses, marker="FLOKTRON#"):
         "code": code,
         "lines": lines,
         "from": sender,
-        # 0.6x: the From line can be forged; a mail server that checked the sender and said «fail» wins
+        # 0.67: the From line can be forged; a mail server that checked the sender and said «fail» wins
         "forged": bool(re.search(r"\b(dmarc|spf|dkim)=(fail|softfail)\b",
                                  " ".join(str(x) for x in (msg.get_all("Authentication-Results") or [])).lower())),
         "when": when,

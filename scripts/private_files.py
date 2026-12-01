@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""FLOKTRON · private_files.py — the company's files are readable only by the user who runs FLOKTRON (0.6x).
+"""FLOKTRON · private_files.py — the company's files are readable only by the user who runs FLOKTRON (0.67).
 
 Before, team.json, the team chat, the sign-in keys and the connections were 0600, but the rest of data/ (run.log,
 notes, the notes archive, PDF invoices from mail, the base) got the system's default rights: on a Mac or Linux with
