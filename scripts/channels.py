@@ -129,6 +129,10 @@ def _read_json(path):
 
 
 def _write_json(path, d):
+    memo = getattr(_REQ, "memo", None)
+    if memo:                                              # 0.69.2: a key or a choice changed inside a request — look again
+        for k in [k for k in memo if isinstance(k, tuple) and k[0] == "pp"]:
+            memo.pop(k, None)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -142,9 +146,59 @@ def _write_json(path, d):
 
 def people(cfg):
     """{id: person} — config.yaml channels.people, plus the choice and page key from data/channels_state.json."""
-    c = ccfg(cfg)
+    return {k: dict(v, backup=list(v["backup"])) for k, v in _people(cfg).items()}
+
+
+def person(cfg, pid):
+    """0.69.2: one person (a copy) or None — without copying the whole company on every name shown."""
+    u = _people(cfg).get(str(pid))
+    return dict(u, backup=list(u["backup"])) if u else None
+
+
+class request_scope:
+    """0.69.2: one page request. Inside it the people in config.yaml are compared once, not on every name shown;
+    the state file and the desk's team.json are still checked every time (a new key is seen at once)."""
+    def __enter__(self):
+        _REQ.memo = {}
+        return self
+
+    def __exit__(self, *a):
+        memo, _REQ.memo = getattr(_REQ, "memo", None) or {}, None
+        for f in memo.get("_close") or []:
+            try:
+                f()
+            except Exception:  # noqa: BLE001 — closing never fails a page
+                pass
+
+
+def _people(cfg):
+    """The shared map behind people() / person() — never handed out without a copy."""
+    out = _people_load(cfg)
+    memo = getattr(_REQ, "memo", None)
+    if memo is not None:
+        memo[("pp", id(cfg))] = out
+    return out
+
+
+def _people_load(cfg):
+    memo = getattr(_REQ, "memo", None)
+    if memo is not None and ("pp", id(cfg)) in memo:      # the same request asks again (a name per message shown)
+        return memo[("pp", id(cfg))]
     p = paths(cfg)
+    raw = (cfg.get("channels") or {}).get("people")
+    mk = (id(cfg), id(raw), _stamp(_team_path(cfg)))
+    if memo is not None and mk in memo:
+        hit = _PEOPLE.get(p["state"])
+        if hit and hit[0] == (_stamp(p["state"]), memo[mk]):
+            return hit[1]
+    c = ccfg(cfg)
     with LOCK:
+        fp = (_stamp(p["state"]), repr(c["people"]))     # 0.69.2: a company of 250 asks this hundreds of times a second —
+        if memo is not None:                              # rebuilt only when the state file or the people changed
+            memo[mk] = fp[1]
+        hit = _PEOPLE.get(p["state"])
+        if hit and hit[0] == fp:
+            return hit[1]
         st = _read_json(p["state"])
         changed = False
         out = {}
@@ -166,7 +220,24 @@ def people(cfg):
                         "worktime_who": str(b.get("worktime_who") or pid), "tg_chat": str(b.get("tg_chat") or ""), "key": s["key"], "topic": s["topic"]}
         if changed:
             _write_json(p["state"], st)
+        _PEOPLE[p["state"]] = ((_stamp(p["state"]), fp[1]), out)
     return out
+
+
+def _team_path(cfg):
+    try:
+        import team
+        return team.path(cfg)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _stamp(path):
+    try:
+        s = os.stat(path)
+        return (s.st_ino, s.st_mtime_ns, s.st_size)
+    except OSError:
+        return None
 
 
 def new_key(cfg, pid, topic=True):
@@ -186,9 +257,20 @@ def new_key(cfg, pid, topic=True):
 
 
 def by_key(cfg, key):
-    for pid, u in people(cfg).items():
-        if key and hmac.compare_digest(str(key), u["key"]):
-            return u
+    """The person of a page key. 0.69.2: found by the key's fingerprint (one look, not one comparison per person);
+    the key itself is still compared in constant time."""
+    if not key:
+        return None
+    P = _people(cfg)
+    with LOCK:
+        hit = _BYKEY.get(id(P))
+        if not hit or hit[0] is not P:
+            hit = _BYKEY[id(P)] = (P, {hashlib.sha256(u["key"].encode()).digest(): pid for pid, u in P.items()})
+            for k in [k for k, v in _BYKEY.items() if v[0] is not P and k != id(P)]:
+                _BYKEY.pop(k, None)
+    u = P.get(hit[1].get(hashlib.sha256(str(key).encode()).digest()))
+    if u and hmac.compare_digest(str(key), u["key"]):
+        return dict(u, backup=list(u["backup"]))
     return None
 
 
@@ -313,6 +395,10 @@ def _append(path, obj):
         f.write(json.dumps(obj, ensure_ascii=False) + "\n")
 
 
+_REQ = threading.local()
+_BYKEY = {}     # 0.69.2: id(people map) → (that map, {sha256(page key): person id})
+_PEOPLE = {}    # 0.69.2: state file → [(file stamp, people in the config), people] (channels.people)
+_FEED_BY = {}   # 0.69.2: feed path → [the cached list, its length, {person: lines}]
 _FEED = {}      # 0.55.2: path → [inode, offset, [items of the last FEED_DAYS days]]
 FEED_DAYS = 31
 
@@ -353,11 +439,29 @@ def _feed_items(cfg, days):
         return [x for x in c[2] if str(x.get("ts", "")) >= since]
 
 
+def _feed_of(cfg, pid, days):
+    """0.69.2: the feed lines of one person — the whole feed is split by person once per change, not on every page."""
+    allx = _feed_items(cfg, days)
+    if days > FEED_DAYS:
+        return [it for it in allx if it.get("person") == pid]
+    path = paths(cfg)["feed"]
+    with _ANS_LOCK:
+        src = (_FEED.get(path) or [None, 0, None])[2]
+        key = (len(allx), allx[0].get("ts") if allx else "", allx[-1].get("id") if allx else "")
+        c = _FEED_BY.get(path)
+        if src is None or not c or c[0] is not src or c[1] != key:
+            idx = {}
+            for it in allx:
+                idx.setdefault(it.get("person"), []).append(it)
+            c = _FEED_BY[path] = [src, key, idx]
+        return list(c[2].get(pid) or [])
+
+
 def feed(cfg, pid, days=14):
     """The person's messages of the last N days, newest first; each with closed = last press or None."""
     ans = answered(cfg)
     items = []
-    for it in _feed_items(cfg, days):
+    for it in _feed_of(cfg, pid, days):
         if it.get("person") != pid:
             continue
         it = dict(it)
