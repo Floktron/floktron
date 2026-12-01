@@ -53,6 +53,7 @@ import re
 import sys
 import unicodedata
 import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
+import lookalike  # noqa: E402  (0.68: a key for a name in any alphabet; look-alike letters are only a warning)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -68,7 +69,8 @@ SKIP_DIRS = {"statements", "Bankas izraksti", "_done", "_archive"}
 REQUIRED = ("file", "supplier", "type", "number", "date", "total")
 # legal forms and filler words: never enough on their own to say "this payment is that supplier"
 WEAK_WORDS = {"SIA", "AS", "UAB", "AB", "OU", "OY", "GMBH", "AG", "KG", "LTD", "LLC", "INC", "BV", "NV", "SRL", "SPA",
-              "SAS", "SARL", "SRO", "SL", "SA", "OOO", "ZAO", "PLC", "CO", "THE", "AND", "UND", "BANK", "SHOP", "STORE"}
+              "SAS", "SARL", "SRO", "SL", "SA", "OOO", "ZAO", "PLC", "CO", "THE", "AND", "UND", "BANK", "SHOP", "STORE",
+              "ООО", "ЗАО", "ОАО", "ПАО", "АО", "ИП", "ТОВ", "ТОО", "ЧП", "ФОП", "ЕООД", "ООД", "АД", "ΑΕ", "ΕΠΕ", "ΙΚΕ"}
 
 
 def d(s):
@@ -164,7 +166,7 @@ def problems(rec):
 
 def doc_key(reg, typ, number):
     """Duplicate key: same supplier + type + number, without spaces / dashes / case."""
-    return (norm(reg), str(typ or ""), norm(number))
+    return (norm(reg), str(typ or ""), lookalike.name_key(number))       # «СЧ-118» and «ТН-118» are two documents
 
 
 def to_date(v):
@@ -354,16 +356,25 @@ def iban_ok(v):
 
 
 def payee_key(x):
-    return norm(x.get("reg")) or ("NAME:" + norm(x.get("supplier")))
+    """The white-list key: the reg. no., else the name. 0.68: the name key keeps the letters of ANY alphabet — before,
+    every name not in Latin letters became the same empty key and two firms shared one record."""
+    return norm(x.get("reg")) or ("NAME:" + lookalike.name_key(x.get("supplier")))
 
 
 def load_payees(path):
     try:
         with open(path, encoding="utf-8") as f:
             d = json.load(f)
-        return d if isinstance(d, dict) else {}
     except (OSError, ValueError):
         return {}
+    if not isinstance(d, dict):
+        return {}
+    e = d.pop("NAME:", None)        # a record made before 0.68 from names not in Latin letters: several firms in one
+    if isinstance(e, dict):
+        k = "NAME:" + lookalike.name_key(e.get("supplier"))
+        if k != "NAME:" and k not in d:        # it keeps the last name it had — and no trust: a person confirms again
+            d[k] = {"supplier": e.get("supplier"), "ibans": [], "note": "split from a mixed record (0.68) — confirm again"}
+    return d
 
 
 def save_payees(path, payees):
@@ -376,8 +387,8 @@ def save_payees(path, payees):
 
 def payee_name(name):
     """«Demo Druka, SIA» / «SIA "Demo Druka"» / «DEMO DRUKA SIA LV00TEST…» → DEMODRUKA: the name without legal forms and accounts."""
-    s = re.sub(r"\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b", " ", ascii_up(name))
-    return norm(" ".join(w for w in re.split(r"[^A-Z0-9]+", s) if w and w not in WEAK_WORDS))
+    s = re.sub(r"\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b", " ", " ".join(lookalike.words_up(name)))
+    return "".join(w for w in s.split() if w not in WEAK_WORDS)
 
 
 def find_payee(payees, x):
@@ -400,8 +411,8 @@ def find_payee(payees, x):
 
 
 def _first_word(name):
-    s = re.sub(r"\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b", " ", ascii_up(name))
-    w = [norm(x) for x in re.split(r"[^A-Z0-9]+", s) if x and x not in WEAK_WORDS]
+    s = re.sub(r"\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b", " ", " ".join(lookalike.words_up(name)))
+    w = [x for x in s.split() if x not in WEAK_WORDS]
     return w[0] if w else ""
 
 
@@ -426,7 +437,14 @@ def trusted_payee(payees, x):
                     return None, "", f"the account belongs to «{e.get('supplier') or k2}» (another reg. no.) — check"
                 return e, "iban", ""
     nm, hint = payee_name(x.get("supplier")), ""
-    if len(nm) >= 3:
+    odd = lookalike.mixed(x.get("supplier")) or lookalike.trick_chars(x.get("supplier"))
+    twin = lookalike.looks_like(x.get("supplier"), [e.get("supplier") for e in payees.values() if e.get("supplier")])
+    if twin:                                         # 0.68: «Dеmo Druka» with a letter of another alphabet
+        return None, "", (f"the name is written with look-alike letters of another alphabet — it imitates «{twin}» "
+                          "on the white list; do not pay before you call the supplier by a number you already had")
+    if odd:
+        hint = "the name mixes alphabets or holds invisible characters — read it letter by letter"
+    if len(nm) >= 3 and not hint:
         for k2, e in payees.items():
             other = payee_name(e.get("supplier") or k2.replace("NAME:", ""))
             fw = _first_word(e.get("supplier") or k2.replace("NAME:", ""))
@@ -657,7 +675,7 @@ def iban_confirm(a, cfg):
     base = a.base or os.path.join(DATA, "floktron_base.xlsx")
     path = cfg.get("payees") or os.path.join(os.path.dirname(os.path.abspath(base)), "invoices", "payees.json")
     payees = load_payees(path)
-    key = norm(who) if re.search(r"\d", who) else "NAME:" + norm(who)
+    key = norm(who) if re.search(r"\d", who) else "NAME:" + lookalike.name_key(who)
     e = payees.setdefault(key, {"supplier": who, "ibans": []})
     if acc not in e["ibans"]:
         e["ibans"].append(acc)

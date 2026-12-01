@@ -641,7 +641,8 @@ def contacts(cfg, pid):
 # ---------------------------------------------------------------- messages
 def _clean(text, n):
     s = str(text or "").replace("\r\n", "\n").replace("\r", "\n")
-    s = "".join(ch for ch in s if ch == "\n" or (ord(ch) >= 32 and ord(ch) != 127 and not (0x202A <= ord(ch) <= 0x202E) and not (0x2066 <= ord(ch) <= 0x2069)))
+    import lookalike                     # 0.68: one list of invisible characters for every place (zero-width too)
+    s = lookalike.clean(s).replace("\t", " ")
     return re.sub(r"\n{4,}", "\n\n\n", s).strip()[:n]
 
 

@@ -42,6 +42,7 @@ try:
     import safe_xlsx  # noqa: F401 — outside text never becomes a formula
 except ImportError:
     sys.exit("Missing package: run  pip install openpyxl")
+import lookalike  # noqa: E402  (0.68: a strict «From», a forged sender, an address that only looks like a known one)
 
 CODES = {"OK": "Accepted", "Q": "Question", "NO": "Cannot", "R": "Report"}
 SIGNS = {"+": "+", "✅": "+", "*": "+", "-": "-", "−": "-", "–": "-", "❌": "-"}
@@ -147,7 +148,10 @@ def parse(raw, own_addresses, marker="FLOKTRON#"):
     sender = hdr(msg["From"])
     mt = re.search(r"\bT:(\S+)\s*([+\-−])", subject)
     mc = re.search(mk + r"\d{8}-L\d+(?:\s+TEST)?\s+(OK|Q|NO|R)\b", subject)
-    addr = email.utils.parseaddr(sender)[1].lower()
+    addr = lookalike.one_address(msg.get_all("From") and [hdr(v) for v in msg.get_all("From")])   # 0.68: exactly one
+    # 0.67: the From line can be forged; a mail server that checked the sender and said «fail» wins
+    forged = bool(re.search(r"\b(dmarc|spf|dkim)=(fail|softfail)\b",
+                            " ".join(str(x) for x in (msg.get_all("Authentication-Results") or [])).lower()))
     lines = []
     if not (mt or mc):
         if addr in {str(x).lower() for x in own_addresses if x}:
@@ -173,9 +177,8 @@ def parse(raw, own_addresses, marker="FLOKTRON#"):
         "code": code,
         "lines": lines,
         "from": sender,
-        # 0.67: the From line can be forged; a mail server that checked the sender and said «fail» wins
-        "forged": bool(re.search(r"\b(dmarc|spf|dkim)=(fail|softfail)\b",
-                                 " ".join(str(x) for x in (msg.get_all("Authentication-Results") or [])).lower())),
+        "addr": "" if forged else addr,
+        "forged": forged,
         "when": when,
         "answer": answer_only(strip_quote(text_of(msg)))[:500],
     }
@@ -228,16 +231,26 @@ def main():
     manager = mail.get("manager_address") or (rays.get("L0") or [None] * 4)[3] or ""
     any_sender = bool(mail.get("allow_any_sender"))
 
-    def allowed(ray, sender):
+    def ray_addresses(ray):
+        info = rays.get(ray) or []
+        return {str(x).lower() for x in (info[3] if len(info) > 3 else None,
+                                         info[8] if len(info) > 8 else None, manager) if x}
+
+    def allowed(ray, r):
         """A reply counts only if it comes from the ray's own address, its team lead or the manager.
-        Anyone can write a subject line — this stops a stranger from closing tasks."""
+        Anyone can write a subject line — this stops a stranger from closing tasks.
+        0.68: the «From» must hold exactly one address (a forged sender is refused before this, 0.67)."""
+        if r.get("forged"):
+            return False
         if any_sender:
             return True
-        addr = email.utils.parseaddr(sender)[1].lower()
-        info = rays.get(ray) or []
-        ok = {str(x).lower() for x in (info[3] if len(info) > 3 else None,
-                                        info[8] if len(info) > 8 else None, manager) if x}
-        return addr in ok
+        return bool(r.get("addr")) and r["addr"] in ray_addresses(ray)
+
+    def why_not(ray, r):
+        twin = lookalike.looks_like(r.get("addr"), ray_addresses(ray))
+        if twin:
+            return f"Unknown sender — LOOKS LIKE {twin}, but it is another address — ignored"
+        return "Unknown sender — ignored"
 
     events, new = [], 0
     for raw in raws:
@@ -252,12 +265,14 @@ def main():
         got = r["when"].strftime("%Y-%m-%d %H:%M")
         tag = " TEST" if r["test"] else ""
         if r.get("forged"):
-            wk.append([got, r["lid"] + tag, r["ray"], "Sender check failed (DMARC/SPF/DKIM) — ignored", r["answer"], r["from"], r["mid"]])
+            wk.append([got, r["lid"] + tag, r["ray"], "Sender check failed (DMARC/SPF/DKIM) — ignored", lookalike.clean(r["answer"]), lookalike.clean(r["from"]), r["mid"]])
             print(f"{r['ray']}: reply failed the sender check of the mail server — recorded, tasks not touched")
             continue
-        if not allowed(r["ray"], r["from"]):
-            wk.append([got, r["lid"] + tag, r["ray"], "Unknown sender — ignored", r["answer"], r["from"], r["mid"]])
-            print(f"{r['ray']}: reply from an unknown address {r['from']} — recorded, tasks not touched")
+        if not allowed(r["ray"], r):
+            why = why_not(r["ray"], r)
+            wk.append([got, r["lid"] + tag, r["ray"], why, lookalike.clean(r["answer"]), lookalike.clean(r["from"]), r["mid"]])
+            print(f"{r['ray']}: reply from an unknown address {lookalike.clean(r['from'])} — recorded, tasks not touched"
+                  + ("" if why == "Unknown sender — ignored" else f" ({why.split(' — ignored')[0]})"))
             continue
         if r["task"]:
             wr.append([got, r["lid"] + tag, r["ray"], f"{r['task']} {r['sign']} {r['answer']}", r["from"], r["mid"]])

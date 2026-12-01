@@ -329,7 +329,7 @@ partners:                       # 0.51 — partners and the company profile: lin
   score: false                  # the summary 1–10 of open data — OFF until the legal check; off = not computed, not shown
   dir: ""                       # default ~/.floktron/partners — keep it outside synced cloud folders
 
-partner_mail:                   # 0.68 — TEST: letters between partner companies, signed and kept here (docs/PARTNER_MAIL.md)
+partner_mail:                   # 0.69 — TEST: letters between partner companies, signed and kept here (docs/PARTNER_MAIL.md)
   enabled: false                # off = nothing is read or sent; letters go as ordinary mail from YOUR own mailbox
   key_store: system             # the pair secrets: system store (Keychain / Credential Manager / Secret Service)
 

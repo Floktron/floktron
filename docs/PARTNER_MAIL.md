@@ -1,4 +1,4 @@
-# Partner letters — business letters between two FLOKTRON companies (TEST, 0.68)
+# Partner letters — business letters between two FLOKTRON companies (TEST, 0.69)
 
 **Off by default.** `config.yaml → partner_mail: {enabled: true}`. Until the legal answers (questions 44–47 to the
 company's lawyer) this is a test feature: try it with a fictional partner first (`python3 scripts/partner_mail.py demo`).
