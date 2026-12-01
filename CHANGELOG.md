@@ -24,6 +24,22 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - Limit, honestly: this stops a mistake and a fooled assistant. A program with the rights of your user account can
   still write to the files directly — that is found, not prevented. Tests: `tests/test_action_gate.py` (14).
 
+## 0.68.2 — 01.12.2026 · «👥 Team»: the new link is seen at once, the @username is optional, each person in their own language
+- **«🔗 New link» seemed to do nothing** — the manager pressed it, confirmed, and saw no link: the message was added at
+  the top of the «👥 Team» window while the list was scrolled down to the person. The link was made each time. Now the
+  window scrolls to the message and selects the text. `scripts/team.py`.
+- **«📋 Copy» in an app window** — some app windows (a web view inside a desktop app) refuse the clipboard. Copy now
+  selects the text first and copies it that way, then tries the clipboard; if both are refused, the text stays selected
+  and the button says «press ⌘C / Ctrl+C».
+- **Telegram @username is optional** — many people have none. The label says so; a phone number typed into that field is
+  kept as the phone (the phone field wins if it is filled); the error explains that the field may stay empty — the
+  invite link is what connects the person.
+- **Each person in their own language** — a «Language» field (LV / RU / EN) on the person's card. «✉️ Message», «⏳ New
+  invite» and «🔗 New link» are written in it, so a person who reads Latvian with difficulty gets Russian, a foreign
+  worker English. The selector at the top of the window still wins when it was changed by hand. Kept in `data/team.json`
+  as `lang`. [TEAM](docs/TEAM.md).
+- Tests: `tests/test_team.py` — +3 (fictional data).
+
 ## 0.68.1 — 01.12.2026 · Android: the home-screen icon opens, and the team-chat signal is not held back
 - **Why** — a first sign-in on an Android phone. The private link opened in the browser, the sign-in protection
   turned on, but the icon on the home screen showed «This page opens only with your private link». A message in the
