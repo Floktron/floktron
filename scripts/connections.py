@@ -469,6 +469,12 @@ def qsave(items, data=DATA):
     durable.replace(tmp, p)
 
 
+def _name_key(v):
+    """The same key as invoices.payee_key for a name: any alphabet (0.68)."""
+    import lookalike
+    return lookalike.name_key(v)
+
+
 def _key(v):
     """The same key as invoices.norm: letters and digits only, upper case."""
     import unicodedata
@@ -543,7 +549,7 @@ def check_answer(cid, c, rows, ours, payee_ibans):
                 continue
             if f == "iban":
                 known = (payee_ibans.get(_key(row.get("Reg. / VAT no.")))
-                         or payee_ibans.get("NAME:" + _key(row.get("Supplier"))) or [])
+                         or payee_ibans.get("NAME:" + _name_key(row.get("Supplier"))) or [])
                 if not r[f] or _key(r[f]) not in known:
                     items.append(dict(base, kind="stop", field=f, ours="(known accounts)", theirs=r[f][:6] + "…",
                                       why="a bank account from an answer is never taken — call the supplier on a number you already have"))
