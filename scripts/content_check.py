@@ -202,7 +202,7 @@ def send_engage(cfg, rows, today, state_path, dry=False):
         msg["From"], msg["To"], msg["Subject"] = mail.get("from") or mail.get("user"), p["email"], subj
         msg.set_content(body)
         try:
-            with Sender(mail) as s:
+            with Sender(mail, cfg) as s:
                 s.send(msg)
             n += 1
         except MailError as e:
@@ -340,7 +340,7 @@ def main():
                         f"link in the plan. Scheduled in the platform? Status Scheduled. FLOKTRON then never calls it "
                         f"missed and never repeats that picture on that platform.</p></div>", subtype="html")
     try:
-        with Sender(mail) as s:
+        with Sender(mail, cfg) as s:
             s.send(msg)
         print("sent →", to)
     except MailError as e:

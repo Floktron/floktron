@@ -211,13 +211,13 @@ def main():
 
     sent = 0
     if not a.dry and jobs:
-        from mail.send import MailError, Sender
+        from mail.send import MailError, RecipientRefused, Sender
         waits = list(mail.get("retry_minutes", [10, 20]))  # mail server not answering → try again later
         pending = list(jobs)
         while pending:
             done = []
             try:
-                with Sender(mail) as s:
+                with Sender(mail, cfg, a.base) as s:
                     for job in pending:
                         rid, to, subject, body, plain, rows, lid, due_ics = job
                         if not to:
@@ -233,7 +233,12 @@ def main():
                         if due_ics:
                             msg.add_attachment(due_ics.encode("utf-8"), maintype="text", subtype="calendar",
                                                filename="floktron-due-dates.ics")
-                        s.send(msg)
+                        try:
+                            s.send(msg, approved=[a.test] if a.test else ())   # --test: typed by the person
+                        except RecipientRefused as e:      # not a server problem — no retry, the others still go
+                            print(f"{rid}: {e}")
+                            done.append(job)
+                            continue
                         done.append(job)
                         sent += 1
                         print(f"{rid}: sent → {to}")

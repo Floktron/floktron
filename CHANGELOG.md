@@ -4,6 +4,28 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.66.0 — 01.12.2026 · one gate for every letter: FLOKTRON writes only to addresses you entered or approved
+- **One gate** — `scripts/mail/send.py`, [docs/MAIL_GATE.md](docs/MAIL_GATE.md). Ten scripts write letters; each took
+  the address from the settings by itself. Now the one place they all send through looks at every recipient (To, Cc,
+  Bcc) before the letter leaves. Known: every address typed into `config.yaml`, the «Rays» sheet (ray and team lead),
+  and an address a person approved for that one letter (the buyer of an offer reminder the manager said OK to;
+  `--test`). Unknown → the letter is not sent, and the manager gets one short line a day: which script wanted which
+  address. Text from a letter, a web page or a table cell never becomes a known address. The rule «only known
+  addresses» was an instruction for the assistant (`AGENTS.md` rule 5) — now the program holds it and a test checks it.
+- **The gate protects itself** — in every mode: an address that is not a plain e-mail address (look-alike letters of
+  another alphabet, longer than 254 characters) is refused; at most 20 recipients in one letter and 300 letters an hour
+  (`mail.max_recipients`, `mail.max_per_hour`) — a loop that went wrong stops there.
+- **A journal of every letter** — `data/mail_out.jsonl`: time, script, recipients, result; never the subject or the
+  text. Each line carries the fingerprint of the line before: a line removed or changed is found. A handover archive
+  leaves the journal out.
+- **Is the gate in place?** — `python3 scripts/mail/send.py --check`: the mode, how many addresses are known, the
+  journal chain, whether another script could send mail by itself, the fingerprint of the gate's file. A test fails
+  if any script sends mail past the gate.
+- Settings: `mail.recipients_check: strict` (default) | `warn` | `off`. After the update a letter to an address that
+  is in neither `config.yaml` nor the «Rays» sheet stops — add the address there, or run with `warn` for the first days.
+- Limit, honestly: the gate guards FLOKTRON's own scripts; an assistant with a terminal can send mail past FLOKTRON —
+  only its own permissions limit that. Tests: `tests/test_mail_gate.py` (13).
+
 ## 0.65.0 — 30.11.2026 · a new person in a minute: «👥 Team» on the desk; a deleted note is really gone
 - **Add a person from the desk** — the first real assistant joined a company, and the manager asked: «how do I add her
   from the dashboard? I don't see it». Until now a person meant writing `config.yaml` by hand. Now a **«👥 Team»**
