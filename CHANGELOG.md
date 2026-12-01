@@ -4,6 +4,21 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.78.0 — 01.12.2026 · a pause in posts: a quiet question «anything to share?»
+- **Why** — the posting plan ended, a week went by with no posts, and the morning only said «no posts planned today»;
+  it was heard and forgotten.
+- **A question, not an order** — when no post has gone out for `content.gap_days` days (default 2), the manager gets
+  one line: «📣 No posts for 2 d. (the last one — 29.11). Anything to share? A new stage of work, a contract, a
+  tender, looking for subcontractors — tell about it.» It also says what the plan holds: the next post, a post for
+  today, or «the plan has ended». No deadline, no escalation; it stops by itself when a post is out.
+- **Where it shows** — in the morning content message (now sent also on a day with no posts), in «needs your
+  attention» on the dashboard and as the kind «Posts» on the manager's own page, and once a day as a line in the
+  manager's channel with +1 on the app icon. The line on the device is fixed — «📣 No posts for a while — anything to
+  share?» — with no date and no name.
+- **A setting** — `content.gap_days`: `1` for those who post every day, `0` switches the question off. Nothing that was
+  never published counts as a pause. No new data: one small file `data/.post_gap_state.json` (the day of the last
+  signal). Tests: `tests/test_post_gap.py` (8).
+
 ## 0.77.1 — 01.12.2026 · invoices and tasks on the app icon
 - **Why** — an invoice came by mail, the notice went to Telegram, and the FLOKTRON app on the phone stayed silent:
   the device signal and the number on the icon belonged to the team chat only.
