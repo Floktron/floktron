@@ -345,3 +345,9 @@ notes:                     # the «Notes» block of the desk (docs/DASHBOARD.md)
 site_module:
   enabled: false
   bot: "telegram"          # telegram | whatsapp
+
+# A person's «yes» through another channel (docs/ACTION_GATE.md): a command that confirms something (a supplier's
+# account, a trusted supplier, an answer of an outside service, rights or a package for an outside program) asks the
+# manager on the phone and acts only after «Allow». auto = ask whenever telegram.manager_chat_ids is set; off = never.
+actions:
+  confirm: auto

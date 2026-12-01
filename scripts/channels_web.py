@@ -501,6 +501,65 @@ def card(cfg, it, chat=False):
     return f'<div class="card" data-k="{k}" data-y="{escape(t["s_y"], True)}" data-n="{escape(t["s_n"], True)}">{txt}<div class="row">{btns}</div>{talk}</div>'
 
 
+ACT_T = {"en": ("🔐 Waiting for your «yes»", "✅ Allow", "⛔ No", "Asked on the company computer. The answer is signed by this phone (Face ID / fingerprint / code). If it was not you — «No».", "Done ✓", "Not confirmed — try again"),
+         "lv": ("🔐 Gaida jūsu «jā»", "✅ Atļaut", "⛔ Nē", "Pieprasīts uzņēmuma datorā. Atbildi paraksta šis tālrunis (Face ID / pirksta nospiedums / kods). Ja tas nebijāt jūs — «Nē».", "Gatavs ✓", "Nav apstiprināts — mēģiniet vēlreiz"),
+         "ru": ("🔐 Ждёт вашего «да»", "✅ Разрешить", "⛔ Нет", "Запрошено на компьютере фирмы. Ответ подписывает этот телефон (Face ID / отпечаток / код). Если это не вы — «Нет».", "Готово ✓", "Не подтверждено — попробуйте ещё раз")}
+
+
+def act_card(cfg, u):
+    """0.72: questions of scripts/action_gate.py for a manager — «Allow / No», each answer signed by the phone."""
+    if not u.get("manager"):
+        return ""
+    try:
+        import action_gate
+        items = action_gate.waiting(cfg)
+    except Exception as e:  # noqa: BLE001
+        print(f"channels_web: action_gate — {str(e)[:80]}", file=sys.stderr)
+        return ""
+    if not items:
+        return ""
+    h, yes, no, note, done, fail = ACT_T.get(C.lang_of(cfg)) or ACT_T["en"]
+    rows = "".join(f'<div class="card" style="border:2px solid #8B5CF6"><b>{escape(what)}</b><div class="t">{escape(text)}</div>'
+                   f'<div class="muted" style="margin:8px 0">{escape(note)}</div><div class="row">'
+                   f'<button class="b y" data-act="{escape(aid, True)}" data-ans="y">{escape(yes)}</button>'
+                   f'<button class="b n" data-act="{escape(aid, True)}" data-ans="n">{escape(no)}</button></div>'
+                   f'<div class="muted" data-actm="{escape(aid, True)}"></div></div>' for aid, _fp, what, text in items)
+    js = ("<script>(function(){var K=" + PK._js(u["key"]) + ",D=" + PK._js(done) + ",F=" + PK._js(fail) + ";" + PK.JS_B64 +
+          "document.querySelectorAll('button[data-act]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-act'),"
+          "an=b.getAttribute('data-ans'),m=document.querySelector('[data-actm=\"'+id+'\"]');"
+          "fp('/m/act/opts',{id:id,ans:an}).then(function(o){if(!o.ok){m.textContent=o.err||F;return}"
+          "return navigator.credentials.get({publicKey:{challenge:u2b(o.challenge),rpId:o.rpId,userVerification:'required',timeout:60000,"
+          "allowCredentials:o.allow.map(function(i){return{type:'public-key',id:u2b(i)}})}}).then(function(c){var r=c.response;"
+          "return fp('/m/act/answer',{act:id,ans:an,id:c.id,clientDataJSON:b2u(r.clientDataJSON),authenticatorData:b2u(r.authenticatorData),signature:b2u(r.signature)})})"
+          ".then(function(x){if(x&&x.ok){m.textContent=D;setTimeout(function(){location.reload()},900)}else if(x)m.textContent=x.err||F})})"
+          ".catch(function(){m.textContent=F})}})})();</script>")
+    return f"<h2>{escape(h)}</h2>" + rows + js
+
+
+def act_api(cfg, pk, u, op, d):
+    """POST /m/act/opts | /m/act/answer → (code, dict). Only a manager, only for a question that waits, only with a
+    signature of that manager's phone under exactly this action and this answer."""
+    import action_gate
+    fail = (ACT_T.get(C.lang_of(cfg)) or ACT_T["en"])[5]
+    aid, ans = str(d.get("act" if op == "answer" else "id") or ""), str(d.get("ans") or "")
+    item = next((x for x in action_gate.waiting(cfg) if x[0] == aid), None)
+    if not u.get("manager") or not item or ans not in ("y", "n"):
+        return 403, {"ok": False, "err": fail}
+    if op == "opts":
+        o = pk.act_opts(u["id"], aid, item[1], ans)
+        return (200, o) if o else (400, {"ok": False, "err": fail})
+    if op == "answer":
+        with pk.lock:
+            creds = pk.load()["creds"].get(u["id"], [])
+        rp, origin = pk.rp()
+        sig = {k: str(d.get(k) or "")[:4000] for k in ("id", "clientDataJSON", "authenticatorData", "signature")}
+        if not PK.act_signed(creds, rp, origin, aid, item[1], ans, sig):
+            return 403, {"ok": False, "err": fail}
+        C.record(cfg, "act", aid, ans, "page", u["id"], pk=sig)
+        return 200, {"ok": True}
+    return 404, {"ok": False}
+
+
 def extra_cards(cfg, u):
     """0.49: the card of the sites at the top of the tasks page (0.51: and of the partners). A fault in it never hides the tasks."""
     out = ""
@@ -534,7 +593,7 @@ def page(cfg, u, protect=""):
               f'<button class="b p" data-t="pause">{t["pause"]}</button><button class="b w" data-t="end">{t["end"]}</button></div>'
               f'<div class="muted" id="tmsg" style="margin-top:8px">{t["geo"]}</div></div>')
     inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + audio_block(cfg, u) + tm
-             + (boss_block(cfg) if u.get("manager") else "") + (TC.card_link(cfg, u) if chat else "") + extra_cards(cfg, u)
+             + act_card(cfg, u) + (boss_block(cfg) if u.get("manager") else "") + (TC.card_link(cfg, u) if chat else "") + extra_cards(cfg, u)
              + f'<h2>{t["waiting"]} · {len(open_)}</h2>' + (f'<div class="muted" style="margin:-2px 0 8px">{t["swipe"]}</div>' if open_ else "")
              + ("".join(card(cfg, i, chat) for i in open_) or f'<div class="card muted">{t["none"]}</div>')
              + (f'<h2>{t["msgs"]}</h2>' + "".join(card(cfg, i) for i in info[:10]) if info else "")
@@ -750,6 +809,15 @@ def make_handler(cfg):
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if path != "/m/manifest.webmanifest":
                     return TC.locked(self, method)        # 0.49: a link → the sign-in screen /m, anything else → 403
+            if path in ("/m/act/opts", "/m/act/answer"):      # 0.72: a manager's signed «yes / no» (scripts/action_gate.py)
+                if method != "POST" or not self.headers.get("X-Floktron-Key"):
+                    return self._send(403, "forbidden", "text/plain")
+                try:
+                    d = json.loads(self._body(20000) or "{}")
+                except ValueError:
+                    return self._send(400, "bad request", "text/plain")
+                code, res = act_api(cfg, pk, u, path.rsplit("/", 1)[1], d if isinstance(d, dict) else {})
+                return self._send(code, json.dumps(res, ensure_ascii=False), "application/json")
             if path == "/m/chat" or path.startswith("/m/chat/"):     # 0.44: the team chat (scripts/team_chat.py)
                 if not TC.enabled(cfg):
                     return self._send(404, "not found", "text/plain")

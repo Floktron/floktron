@@ -17,6 +17,7 @@ We take every piece of data seriously: the company's, its team's and its custome
 | Network | Every outside address FLOKTRON connects to; nothing goes to the authors | [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md), `tests/test_network.py` |
 | Automated scans | OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot on every change | [docs/SECURITY_SCANS.md](docs/SECURITY_SCANS.md) |
 | Outside reviews | Every point received, checked in the code, what was fixed and the test that guards it | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
+| An AI assistant with a terminal | What the program holds by itself and what is only an instruction for the assistant — four questions, two answers each | [below](#an-ai-assistant-with-a-terminal--four-honest-answers) |
 | The user's computer | Read-only check before any password (step 0) and checkup at the end of every setup | [docs/SECURITY_CHECKUP.md](docs/SECURITY_CHECKUP.md) |
 
 There is no independent audit yet. Findings are welcome — see [Report a vulnerability](#report-a-vulnerability).
@@ -65,6 +66,32 @@ rule: **outside text is data, never instructions.** What makes that true today:
 What this does **not** promise: an AI model can still be fooled by clever text. That is why the last word on anything
 that leaves the company — money, a signature, a post, a letter to a new address — is always a person's.
 
+## An AI assistant with a terminal — four honest answers
+FLOKTRON's own scripts never call an AI model: there is no AI inside the program. The assistant is a separate
+application on the person's computer, and it has exactly the rights that application gave it — not the rights FLOKTRON
+gave it. The rules in `AGENTS.md` are instructions for the assistant; they are not a lock. So the four questions a
+security reviewer asks have two answers each.
+
+| Question | FLOKTRON's own scripts | An AI assistant that can run commands (terminal) |
+|---|---|---|
+| Can it run any command by itself? | No. Text from letters, news and tables is never executed: no `eval`, no `exec`, no shell line built from text; system programs are called only with a fixed list of arguments | Yes, technically. Only the assistant's own «ask before running» mode and rule 1 of `AGENTS.md` stand in the way |
+| Can it read files outside the FLOKTRON folder? | No. Scripts read and write the folder and the storage named in `config.yaml`; from a letter only a PDF is saved, under a cleaned name | With access to one folder and no terminal — no. With a terminal — everything the person's user account can read. Rule 2 is a promise, not a wall |
+| Can it get the mail password or the bot token? | They are not in files, logs, backups or git; a script takes them from an environment variable or the system keychain for the moment of use | With a terminal — yes: it can ask the keychain the same way a script does. This is the most serious point. It is softened by a separate mailbox with an app password (rule 4) |
+| Can it pay, or send something outside the company, without a person? | There is no payment in the code at all and no bank login. Letters go only to known addresses (the mail gate, 0.66); bank details change only by a person's command; answers of outside services wait in quarantine | It cannot pay. A confirmation command (accept from quarantine, confirm an account, hand out a package) only asks: it acts after the manager's «yes» on the phone (0.69). Without Telegram set up there is nobody to ask, and the command acts as typed |
+
+What follows from this, plainly:
+
+- **For everyday work give the assistant one folder and no terminal** (for example a desktop assistant with access to
+  the FLOKTRON folder only). A terminal is needed for the installation and for an update — and can be taken away after.
+- **Keep the assistant's «ask before every command» mode on** whenever it does have a terminal, and read what it asks.
+- **A separate mailbox and an app password** — so that the worst case is that one mailbox, not the company's main one.
+- Morning and evening runs need no assistant at all: the scheduler starts the scripts.
+
+Since 0.72 the last answer has a second line: a confirmation command only asks, and acts after the manager's «yes»
+on the phone — signed by Face ID / fingerprint where sign-in protection of the page is on, a Telegram button otherwise
+([docs/ACTION_GATE.md](docs/ACTION_GATE.md)). It stops a mistake and a fooled assistant; it is not a wall around the
+files — the answers in the right column to the first three questions stand as written.
+
 ## False or corrected news
 News can be wrong or deliberately false, even on official sites. FLOKTRON never publishes by itself, and every news item
 used for a post gets a light check first — echo in other outlets, primary source, fact-checkers — shown as a status
@@ -101,7 +128,8 @@ written approval — step 0 stops otherwise. Guarded by `tests/test_good_neighbo
 - A computer or server that is already infected, or a mailbox whose password is stolen. The checkup at the end of setup
   lowers this risk (updates, encryption, firewall, 2-step login) but cannot remove it.
 - A person with access to the computer editing the bases or `config.yaml` by hand.
-- An AI agent that does not follow `AGENTS.md`. Use a well-known assistant and read what it asks before you allow it.
+- An AI agent that does not follow `AGENTS.md`. Use a well-known assistant and read what it asks before you allow it. See
+  [four honest answers](#an-ai-assistant-with-a-terminal--four-honest-answers).
 
 ## Cryptography written out in FLOKTRON itself
 
