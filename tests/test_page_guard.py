@@ -307,3 +307,31 @@ def test_idle_session(tmp_path):
     c = p.cookie(u)
     assert "Max-Age=600;" in c or "Max-Age=599;" in c                                # 10 minutes without use → asks again
     assert PK.Passkeys(make_cfg(tmp_path)).page_block(u).count("visibilitychange") == 0   # not on yet → no reload script
+
+
+class _H:
+    """A request seen by the guard: only the address and the headers matter."""
+    def __init__(self, ip, headers=None):
+        self.client_address = (ip, 50000)
+        self.headers = headers or {}
+        self.path = "/m"
+
+
+def test_office_network_counts_as_network_not_this_computer():
+    """0.67: a phone in the office Wi-Fi (channels.web.lan: true) gets the guard too; this very computer does not."""
+    assert PG.from_network(_H("192.168.1.23")) is True
+    assert PG.from_network(_H("127.0.0.1")) is False
+    assert PG.from_network(_H("::1")) is False
+    assert PG.from_network(_H("127.0.0.1", {"Cf-Ray": "x"})) is True
+
+
+def test_wrong_keys_from_office_network_make_the_address_wait(tmp_path, monkeypatch):
+    monkeypatch.setattr(PG, "notify", lambda cfg, text, buttons=None: "")
+    cfg = make_cfg(tmp_path, bad_key_max=3)
+    g = PG.Guard(cfg)
+    h = _H("192.168.1.50")
+    for _ in range(3):
+        g.bad_key(h)
+    r = g.enter(h)
+    assert r and r[0] == 429
+    assert g.enter(_H("127.0.0.1")) is None          # the office computer itself is never locked out

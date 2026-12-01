@@ -72,6 +72,16 @@ def test_parse_marker():
     assert parse(bytes(m), [], "FLOKTRON#") is None          # other FLOKTRON → ignored
     r = parse(bytes(m), [], "FLOKTRONBOX#")
     assert (r["ray"], r["task"], r["sign"], r["answer"]) == ("L2", "T9", "-", "holiday")
+    assert r["forged"] is False
+
+
+def test_parse_marks_failed_sender_check():
+    """0.67: a reply whose mail server says dmarc/spf/dkim=fail never touches tasks."""
+    m = EmailMessage()
+    m["From"], m["Subject"], m["Date"] = "a@b.lv", f"FLOKTRON#{D}-L2 T:T9 + · x", formatdate()
+    m["Authentication-Results"] = "mx.example.net; dkim=none; spf=softfail smtp.mailfrom=evil.example; dmarc=fail"
+    m.set_content("done")
+    assert parse(bytes(m), [], "FLOKTRON#")["forged"] is True
 
 
 # ---------- calendar ----------
