@@ -30,7 +30,7 @@ MAP = {
     "inbox": "mail", "notes": "mail", "stars": "mail", "important": "mail", "mail": "mail", "meetings": "mail",
     # market and news
     "radar": "mon", "chain": "mon", "posts": "mon", "opps": "mon",
-    "sys": "sys",
+    "sys": "sys", "addons": "sys",
 }
 TX = {
     "ru": dict(all="Всё", hide="Скрыть блок", show="вернуть на место", hidden="Скрыто", pin="Показывать и на «Главном»",

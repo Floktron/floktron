@@ -1,0 +1,12 @@
+# An example add-on (docs/ADDONS.md). Copy this folder to my_addons/hello_report/ and change it.
+name: hello_report
+title: Open tasks today
+author: TEST Demo Dev
+version: "1.0"
+what: Counts the open tasks in the base and shows one line on the dashboard
+reads: ["base: Tasks"]
+writes: ["data/addons/hello_report"]
+network: []
+mail: false
+when: [morning]
+timeout: 60

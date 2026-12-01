@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.76.1. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.77.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -147,7 +147,7 @@ only (`docs/CORE_GUARD.md`).
 | Level | What | What you do |
 |---|---|---|
 | **1. Settings** | `config/config.yaml`, people, schedule, buttons and groups of the desk, what is switched on | First `python3 scripts/restore_point.py make` (0.76, `docs/RESTORE_POINTS.md`), then make the change, run the tests and `python3 scripts/health.py`. Tell the person what you changed and that «⚙ → ↩ As it was» on the desk returns it. Something stopped working after your change → return to that point, do not patch around it |
-| **2. Their own script** | a report, an export or a check only this company needs | Write it in `my_addons/<name>/` — never inside `scripts/`, `prompts/`, `agents/` or `templates/`. Read the base read-only; send mail only through `scripts/mail/send.py`. Show the person what the script reads, what it writes and whether it uses the network, before the first run |
+| **2. Their own script** | a report, an export or a check only this company needs | Write it as an add-on in `my_addons/<name>/` (`addon.yaml` + `run.py`, `docs/ADDONS.md`; start from `templates/addons/hello_report/`) — never inside `scripts/`, `prompts/`, `agents/` or `templates/`. Read through `addon_api`; send mail only through `scripts/mail/send.py`. Declare everything the code does, run `python3 scripts/addons.py try <name>`, then `on <name>` — the manager answers on the phone; you may prepare the command, never the answer |
 | **3. The core** | `scripts/`, `prompts/`, `agents/`, `templates/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SECURITY.md`, the `requirements` files | Do not change it. Say: «this is the core — it changes with an update of FLOKTRON». Offer level 2 if it does the job; otherwise a proposal to the project (`CONTRIBUTING.md`) or support (`docs/SUPPORT.md`) |
 
 After any change: `python3 scripts/core_guard.py`. If it names a file you did not mean to touch, tell the person and
@@ -168,7 +168,7 @@ confirm with `--keep`.
 | `docs/` | Requirements, install, security checkup, Gmail test, support, storage, site module, roadmap, feedback |
 | `tests/` | Automatic checks incl. safety checks — `pip install -r requirements.txt pytest && pytest -q` |
 | `data/` | The company's local data — never committed |
-| `my_addons/` | The company's own scripts (level 2) — not part of the release, never committed |
+| `my_addons/` | The company's own add-ons (level 2, `docs/ADDONS.md`) — not part of the release, never committed |
 | `core.sha256` | The list of the release: SHA-256 of every core file (`scripts/core_guard.py`) |
 
 Status: in daily use in an operating company since October 2026, public since November 2026. Licence: FSL-1.1-ALv2 (see LICENSE.md, LICENSING.md); rights holder KOAGU ELEMENT SIA. Do not remove copyright notices.
@@ -179,7 +179,9 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.76.1 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.77.0 · last update 01.12.2026 · see [CHANGELOG](CHANGELOG.md)
+
+**Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
 **Three levels of change, the core guard and the daily check**: settings are yours to change, your own scripts live in the folder `my_addons/`, the core changes with an update. Once a day the program compares its own files with the list of the release (`core.sha256`) and shows on the dashboard which are changed, missing or not from the release; «keep these changes» and «switch the guard off» wait for the manager's «yes» on the phone. A daily check (core, runs, journal, disk, backup) goes to the dashboard and, as one short line, to the manager's Telegram. It reads only and does not lock files — [docs/CORE_GUARD.md](docs/CORE_GUARD.md).
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
@@ -315,7 +317,7 @@ then `python3 scripts/base_create.py`.
 | `prompts/` | The head (instructions for the AI agent) |
 | `templates/` | Empty base (xlsx), letter and report templates |
 | `config/` | `config.example.yaml` — copy to `config.yaml` (never committed) |
-| `docs/` | Requirements, [install / automatic runs](docs/INSTALL.md), [security checkup](docs/SECURITY_CHECKUP.md), [automated security checks](docs/SECURITY_SCANS.md), [support](docs/SUPPORT.md), [Telegram bot and channels](docs/TELEGRAM.md), [calendar](docs/CALENDAR.md), [supply chain watch](docs/SUPPLY_CHAIN.md), [voice](docs/VOICE.md), [dashboard](docs/DASHBOARD.md), [website](docs/WEBSITE.md), [invoices → accounting](docs/INVOICES.md), [documents: invoices, acts, offers](docs/DOCUMENTS.md), [reminders after an offer](docs/FOLLOWUPS.md), [mail watch](docs/MAIL_WATCH.md), [payment gateways](docs/GATEWAYS.md), [new customers](docs/PROSPECTS.md), [company snapshot](docs/SNAPSHOT.md), [team chat](docs/TEAM_CHAT.md), [meeting notes](docs/MEETING_NOTES.md), [what the chat keeps and logs](docs/DATA_AND_LOGS.md), [sites: archive and passport](docs/SITES.md), [move and backup](docs/MOVE.md), [new versions](docs/UPDATES.md), [one gate for every letter](docs/MAIL_GATE.md), [look-alike letters and hidden links](docs/LOOKALIKE.md), [a person's «yes» through another channel](docs/ACTION_GATE.md), [three levels of change, the core guard and the daily check](docs/CORE_GUARD.md), [restore points — «as it was» for your settings](docs/RESTORE_POINTS.md), storage layout, site module, roadmap, [Gmail test](docs/GMAIL_TEST.md) |
+| `docs/` | Requirements, [install / automatic runs](docs/INSTALL.md), [security checkup](docs/SECURITY_CHECKUP.md), [automated security checks](docs/SECURITY_SCANS.md), [support](docs/SUPPORT.md), [Telegram bot and channels](docs/TELEGRAM.md), [calendar](docs/CALENDAR.md), [supply chain watch](docs/SUPPLY_CHAIN.md), [voice](docs/VOICE.md), [dashboard](docs/DASHBOARD.md), [website](docs/WEBSITE.md), [invoices → accounting](docs/INVOICES.md), [documents: invoices, acts, offers](docs/DOCUMENTS.md), [reminders after an offer](docs/FOLLOWUPS.md), [mail watch](docs/MAIL_WATCH.md), [payment gateways](docs/GATEWAYS.md), [new customers](docs/PROSPECTS.md), [company snapshot](docs/SNAPSHOT.md), [team chat](docs/TEAM_CHAT.md), [meeting notes](docs/MEETING_NOTES.md), [what the chat keeps and logs](docs/DATA_AND_LOGS.md), [sites: archive and passport](docs/SITES.md), [move and backup](docs/MOVE.md), [new versions](docs/UPDATES.md), [one gate for every letter](docs/MAIL_GATE.md), [look-alike letters and hidden links](docs/LOOKALIKE.md), [a person's «yes» through another channel](docs/ACTION_GATE.md), [three levels of change, the core guard and the daily check](docs/CORE_GUARD.md), [restore points — «as it was» for your settings](docs/RESTORE_POINTS.md), [add-ons — your own scripts next to FLOKTRON](docs/ADDONS.md), storage layout, site module, roadmap, [Gmail test](docs/GMAIL_TEST.md) |
 | `tests/` | Automatic checks incl. safety checks — GitHub runs them on every change |
 | `AGENTS.md` · `CLAUDE.md` · `GEMINI.md` · `llms.txt` | Entry point for AI assistants (one source: `AGENTS.md`) |
 | `SECURITY.md` | What is protected and how; how to report a problem |
@@ -623,6 +625,7 @@ Text from e-mails, attachments, web pages and Telegram is treated as data, never
 | huggingface.co — ONCE, only if you switch voice on with the local engine `faster-whisper` (or openaipublic.azureedge.net with `openai-whisper`) | the speech model is downloaded one time ("small" ≈ 460 MB) and kept on your computer; after that speech → text works offline. No voice, text or data is sent | the `faster-whisper` / `openai-whisper` package, called from `scripts/voice.py` |
 | api.github.com — once a day with the morning run, unless you set `updates.check: false` (docs/UPDATES.md) | ask for the list of FLOKTRON releases to tell the manager that a newer version is out; one anonymous request — no account, no ID, nothing about you or your company is sent. With `--verify` after an update (0.53): one more request for the release commit and its signature check, and `git rev-parse` / `git status` on this folder | `scripts/update_check.py` |
 | raw.githubusercontent.com — once a day with the morning run, unless you set `updates.check: false` (0.75, docs/CORE_GUARD.md) | download the public file `core.sha256` of YOUR release to compare its fingerprint with the list on your computer; one anonymous request — no account, no ID, nothing about you or your company is sent. The comparison of the program's files with that list (`scripts/core_guard.py`) and the daily check (`scripts/health.py`) run on your computer only; the one morning line «🩺 … core ✓» goes to the manager through your own Telegram bot, marks only | `scripts/update_check.py` (the request), `scripts/core_guard.py`, `scripts/health.py` |
+| Nothing outside your computer by FLOKTRON itself: your own add-ons (0.77, only the ones in `my_addons/` that the manager switched on, docs/ADDONS.md) | `scripts/addons.py` starts `run.py` of each such add-on as its own process after the morning or evening run. An add-on is your own program: what it reads, writes and whether it uses the network is written in its `addon.yaml` — FLOKTRON shows that declaration and does not check the code | `scripts/addons.py`, `scripts/addon_api.py` |
 | Nothing outside your computer: the desktop icon (only if you make it) opens your own local `data/dashboard.html` (a `file://` page) in your default browser | open the dashboard with one double-click | `scripts/desktop_icon.py` |
 | YOUR own cameras in your own network, at the addresses you wrote in `cameras.items` (only if you switch cameras on). Cameras marked `demo: true` are never contacted | one latest frame per camera, saved in `data/cameras/` and overwritten; no video is streamed or recorded, nothing is sent anywhere | `scripts/cameras.py` |
 | The ntfy push server (ntfy.sh, or your own in `channels.ntfy.server`) — only if a person switches push on in channels | ring that person's phone: only «New task: letter / new client / payment without a document» goes out — no names, subjects, amounts or addresses; for the team chat only «New message» | `scripts/channels.py`, `scripts/team_chat.py` |
@@ -4514,9 +4517,8 @@ program compares its own files with the release and tells the manager when they 
 | **3. The core** | `scripts/`, `prompts/`, `agents/`, `templates/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SECURITY.md`, the `requirements` files | an update of FLOKTRON ([UPDATES.md](UPDATES.md)) | a change you need here → a proposal to the project ([CONTRIBUTING.md](../CONTRIBUTING.md)) or support ([SUPPORT.md](SUPPORT.md)) |
 
 `my_addons/` is not part of the release: an update does not touch it, git does not track it, and the guard does not
-count it as the core. FLOKTRON does not run anything from this folder by itself yet — it is the place where your own
-files live apart from the program. Reading the base from your own script: open the files in `data/` read-only; send
-mail only through `scripts/mail/send.py`.
+count it as the core. Since 0.77 a script there can be an add-on: declared in `addon.yaml`, switched on by the manager, started after the
+morning or evening run — [ADDONS.md](ADDONS.md). Nothing from this folder runs until the manager switched it on.
 
 ## What the core guard does
 
@@ -4623,7 +4625,7 @@ network request is the download of the public file `core.sha256` from GitHub ([T
 - It does not undo a change by itself and does not say whether a change is good or bad — only that the file is not
   the file of the release.
 - It does not look at `config/`, `data/`, `docs/`, `tests/` or `my_addons/`.
-- It does not check your own scripts in `my_addons/`.
+- It does not check your own scripts in `my_addons/` (their own fingerprint is kept by `scripts/addons.py`, [ADDONS.md](ADDONS.md)).
 - The daily comparison with GitHub covers the list, not each file on GitHub; `python3 scripts/update_check.py --verify`
   ([UPDATES.md](UPDATES.md)) checks a git copy against the signed release commit.
 
@@ -4703,6 +4705,144 @@ The same from the command line:
   files named above.
 
 Tests: `tests/test_restore_point.py` (fictional data only, no network).
+
+
+===== FILE: docs/ADDONS.md =====
+
+# Add-ons — your own scripts next to FLOKTRON
+
+Since 0.77.0 · `scripts/addons.py`, `scripts/addon_api.py` · example: `templates/addons/hello_report/`
+
+This page is for the person who writes code for one company: its own programmer, or its AI assistant. It says where
+your code lives, how it is started, what it may lean on — and where a change belongs in the project itself.
+
+## Where the line is
+
+| You want | Where it goes |
+|---|---|
+| A report, an export, a check that only this company needs | an add-on: `my_addons/<name>/` |
+| A setting, a button of the desk, a person, a schedule | settings — level 1 ([CORE_GUARD.md](CORE_GUARD.md)) |
+| A change in how FLOKTRON itself works (`scripts/`, `prompts/`, `agents/`, `templates/`) | a pull request to the project ([CONTRIBUTING.md](../CONTRIBUTING.md)) or support ([SUPPORT.md](SUPPORT.md)) — not an add-on, and not an edit in place: the core guard reports it and an update overwrites it |
+
+`my_addons/` is not part of the release: an update does not touch it, git does not track it, the core guard does not
+count it, and restore points keep a copy of it ([RESTORE_POINTS.md](RESTORE_POINTS.md)).
+
+## An add-on is a folder with two files
+
+    my_addons/friday_report/
+        addon.yaml      the declaration
+        run.py          the program
+
+`addon.yaml`:
+
+    name: friday_report            # the folder name: a-z, 0-9, _  (2–30 characters, starts with a letter)
+    title: Orders on Friday
+    author: Your name or company
+    version: "1.0"
+    what: Counts open orders and writes one line for the dashboard
+    reads: ["base: Tasks"]         # what it reads
+    writes: ["data/addons/friday_report"]
+    network: []                    # hosts it talks to; empty = none
+    mail: false                    # true = it sends mail — only through scripts/mail/send.py
+    when: [morning]                # morning | evening — after that run of FLOKTRON
+    timeout: 120                   # seconds, up to 600
+
+Start from the example: copy `templates/addons/hello_report/` to `my_addons/hello_report/`.
+
+## How it is switched on
+
+    python3 scripts/addons.py                  # the list and the state of each add-on
+    python3 scripts/addons.py show <name>      # the declaration in plain words
+    python3 scripts/addons.py try <name>       # one trial run: FLOKTRON_DRY=1, nothing is switched on
+    python3 scripts/addons.py on <name>        # asks the manager
+    python3 scripts/addons.py off <name>
+
+`on` shows the declaration and asks the manager on the phone ([ACTION_GATE.md](ACTION_GATE.md)): the name, the
+author, what it does, what it reads and writes, network and mail. After «Allow» the same command, run again,
+switches the add-on on and saves a restore point first. With no Telegram set up there is nobody to ask — the command
+acts at once and says so.
+
+The «yes» is for exactly the files that were in the folder at that moment. When a file of the add-on is changed,
+added or removed, the add-on stops running and the dashboard says «files changed — waits for a new «yes»». `on`
+written into `data/addons.json` by hand does not count.
+
+## How it runs
+
+- After the morning or the evening run, `scripts/run.py` calls `addons.py run <when>`. Each add-on that is on is
+  started as its own process: `python -I run.py`, in its own folder, with its time limit.
+- An error or a timeout is written to `data/run.log` and never stops the run of FLOKTRON or the other add-ons.
+- Three failures in a row → the add-on is switched off and the dashboard says so. `on` starts the count anew.
+- What the process gets from FLOKTRON — environment variables only:
+
+| Variable | What |
+|---|---|
+| `FLOKTRON_SCRIPTS` | the folder of `addon_api.py` — put it on `sys.path` |
+| `FLOKTRON_ROOT`, `FLOKTRON_DATA` | the FLOKTRON folder and the data folder |
+| `FLOKTRON_ADDON`, `FLOKTRON_ADDON_OUT` | the name of the add-on and its own folder `data/addons/<name>/` |
+| `FLOKTRON_DRY` | `1` in a trial run |
+
+## What an add-on may lean on — `addon_api`
+
+    import os, sys
+    sys.path.insert(0, os.environ["FLOKTRON_SCRIPTS"])
+    import addon_api as F
+
+| Function | What |
+|---|---|
+| `F.sheet("Tasks")` | the rows of a sheet of the base as a list of dicts — read only; `book=` may also be `floktron_radar.xlsx` or `floktron_content.xlsx` |
+| `F.setting("company.name")` | a few plain settings: `company.name`, `.language`, `.timezone`, `.country`; anything else → `None` |
+| `F.dry()` | `True` in a trial run — compute and print, send nothing, change nothing outside your folder |
+| `F.write("report.txt", text)` | a text file in `data/addons/<name>/` (a plain file name) |
+| `F.card(title, lines, links)` | a card on the dashboard: up to 8 lines of text and up to 4 `https://` links |
+| `F.out_dir()`, `F.name()` | your folder, your name |
+
+These six keep their names and meaning between releases. Every other file in `scripts/` is the inside of the
+program: it may change with any update, so an add-on that imports it may stop working after one.
+
+There is no function that sends mail, changes the base or reads a password. Mail goes only through
+`scripts/mail/send.py`, with its checks of recipients ([MAIL_GATE.md](MAIL_GATE.md)) — declare `mail: true`.
+
+## The card on the dashboard
+
+`F.card(...)` writes `data/addons/<name>/card.json`. The dashboard shows one block «🧩 Add-ons»: the state of each
+add-on and, for an add-on that is on, the title, lines and links of its card. Text is shown as written — no HTML,
+no script; a link is shown only when it is an ordinary `https://` address and opens in a new tab.
+
+## Rules for the author
+
+1. Read; write only into `data/addons/<name>/`. Do not write into the base, the journals, `config/` or `scripts/`.
+2. Declare everything the code does: every sheet it reads, every host, mail. A declaration that leaves something
+   out misleads the manager who answers «Allow».
+3. Honour `F.dry()`.
+4. No passwords or tokens in the folder. No downloads of code at run time.
+5. Fictional data in examples and tests.
+6. Print short lines: the output goes to `data/run.log`.
+
+Would other companies need it too? Then it is not an add-on but a proposal to the project — see
+[CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Files
+
+| File | What |
+|---|---|
+| `my_addons/<name>/` | your add-on — not in the release |
+| `data/addons.json` | which add-ons are on, the fingerprint of their files at the «yes», the last run, failures in a row |
+| `data/addons/<name>/` | what the add-on wrote; `card.json` — its card |
+| `data/actions_gate.jsonl` | the manager's answers ([ACTION_GATE.md](ACTION_GATE.md)) |
+
+## What it does not do
+
+- The declaration is not a fence. An add-on is a Python program with the rights of your user account: technically it
+  can read and write more than it declares, and use the network. FLOKTRON shows what is declared, who switched it on
+  and that its files changed since — it does not check what the code does. Switch on only code you or your
+  programmer wrote or read.
+- `python -I` keeps the add-on from picking up modules by accident (environment variables of Python, the user's
+  package folder). It is not a sandbox.
+- FLOKTRON does not download, publish, review or recommend add-ons, and has no catalogue of them. An add-on from a
+  third party is that party's program.
+- An add-on does not become part of the core: support of FLOKTRON does not cover what an add-on did.
+
+Tests: `tests/test_addons.py` (fictional data only, no network).
 
 
 ===== FILE: prompts/58_update.md =====
