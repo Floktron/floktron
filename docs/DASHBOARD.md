@@ -99,6 +99,11 @@ the same object over the 14 days before; «All measures» shows every price with
 hides it until the next one); a security update that concerns YOUR version (amber or red — it stays until you update,
 on the desk only «remind tomorrow»); or «updated» (green, for a day). Worked out on this computer from the daily check
 of releases — see [UPDATES.md](UPDATES.md#security-updates-063).
+
+**The core line (0.75).** Under it, one amber line when the files of the program differ from the release, red when
+the list of the release itself does not match GitHub; the rows of the daily check stand in «🩺 Systems» — see
+[CORE_GUARD.md](CORE_GUARD.md). The dashboard checks nothing itself: it reads `data/health.json`.
+
 | Block | From |
 |---|---|
 | Ring N/M + chips — which parts work | `data/run.log` (last run and exit code of each job), Telegram channel watch |

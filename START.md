@@ -127,6 +127,9 @@ available in an assistant that works on their computer. Do not skip Way A. Then 
    Order is always: `--dry` (build only) → `--test <own address>` → real run.
 9. **Do not weaken FLOKTRON to make an error go away.** Do not edit `scripts/`, switch off sender checks
    (`allow_any_sender`) or the formula guard (`safe_xlsx.py`). Explain the error and record it in the Gaps sheet.
+   Since 0.75 the program compares its own files with the release every day (`docs/CORE_GUARD.md`): never rewrite
+   `core.sha256`, `data/core_guard.json` or `data/health.json`, and never switch the core guard off yourself — see
+   «Three levels of change» below.
 10. **Personal data** — only what the company itself enters, or what open business registries publish.
 11. **The security checkup only reads.** Run only `scripts/security_check.py` (with or without `--before-keys`) and the read-only commands in
     `docs/SECURITY_CHECKUP.md`. Never change system or security settings yourself, never ask for or type an administrator
@@ -143,6 +146,23 @@ available in an assistant that works on their computer. Do not skip Way A. Then 
     private side job. Never look for a way around a company rule. Offer: give IT `docs/FOR_IT.md`, or use a computer of
     their own.
 
+## Three levels of change
+
+When the person asks you to change how FLOKTRON works, first say which level the request is — then act on that level
+only (`docs/CORE_GUARD.md`).
+
+| Level | What | What you do |
+|---|---|---|
+| **1. Settings** | `config/config.yaml`, people, schedule, buttons and groups of the desk, what is switched on | Copy `config.yaml` next to itself with the date first, make the change, run the tests and `python3 scripts/health.py`. Tell the person what you changed and where the copy is |
+| **2. Their own script** | a report, an export or a check only this company needs | Write it in `my_addons/<name>/` — never inside `scripts/`, `prompts/`, `agents/` or `templates/`. Read the base read-only; send mail only through `scripts/mail/send.py`. Show the person what the script reads, what it writes and whether it uses the network, before the first run |
+| **3. The core** | `scripts/`, `prompts/`, `agents/`, `templates/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SECURITY.md`, the `requirements` files | Do not change it. Say: «this is the core — it changes with an update of FLOKTRON». Offer level 2 if it does the job; otherwise a proposal to the project (`CONTRIBUTING.md`) or support (`docs/SUPPORT.md`) |
+
+After any change: `python3 scripts/core_guard.py`. If it names a file you did not mean to touch, tell the person and
+return that file to the release (`docs/CORE_GUARD.md` → «Back to the release»). `--keep` and `--off` ask the manager on
+the phone — you may prepare the command, never the answer. If the person insists on a change of a core file, it is
+their copy and their decision: say that an update can overwrite it and that the guard will report it, then let them
+confirm with `--keep`.
+
 ## Repository map
 
 | Path | What |
@@ -155,6 +175,8 @@ available in an assistant that works on their computer. Do not skip Way A. Then 
 | `docs/` | Requirements, install, security checkup, Gmail test, support, storage, site module, roadmap, feedback |
 | `tests/` | Automatic checks incl. safety checks — `pip install -r requirements.txt pytest && pytest -q` |
 | `data/` | The company's local data — never committed |
+| `my_addons/` | The company's own scripts (level 2) — not part of the release, never committed |
+| `core.sha256` | The list of the release: SHA-256 of every core file (`scripts/core_guard.py`) |
 
 Status: in daily use in an operating company since October 2026, public since November 2026. Licence: FSL-1.1-ALv2 (see LICENSE.md, LICENSING.md); rights holder KOAGU ELEMENT SIA. Do not remove copyright notices.
 
@@ -294,7 +316,7 @@ then `python3 scripts/base_create.py`.
 | `prompts/` | The head (instructions for the AI agent) |
 | `templates/` | Empty base (xlsx), letter and report templates |
 | `config/` | `config.example.yaml` — copy to `config.yaml` (never committed) |
-| `docs/` | Requirements, [install / automatic runs](docs/INSTALL.md), [security checkup](docs/SECURITY_CHECKUP.md), [automated security checks](docs/SECURITY_SCANS.md), [support](docs/SUPPORT.md), [Telegram bot and channels](docs/TELEGRAM.md), [calendar](docs/CALENDAR.md), [supply chain watch](docs/SUPPLY_CHAIN.md), [voice](docs/VOICE.md), [dashboard](docs/DASHBOARD.md), [website](docs/WEBSITE.md), [invoices → accounting](docs/INVOICES.md), [documents: invoices, acts, offers](docs/DOCUMENTS.md), [reminders after an offer](docs/FOLLOWUPS.md), [mail watch](docs/MAIL_WATCH.md), [payment gateways](docs/GATEWAYS.md), [new customers](docs/PROSPECTS.md), [company snapshot](docs/SNAPSHOT.md), [team chat](docs/TEAM_CHAT.md), [what the chat keeps and logs](docs/DATA_AND_LOGS.md), [sites: archive and passport](docs/SITES.md), [move and backup](docs/MOVE.md), [new versions](docs/UPDATES.md), [one gate for every letter](docs/MAIL_GATE.md), [look-alike letters and hidden links](docs/LOOKALIKE.md), [a person's «yes» through another channel](docs/ACTION_GATE.md), storage layout, site module, roadmap, [Gmail test](docs/GMAIL_TEST.md) |
+| `docs/` | Requirements, [install / automatic runs](docs/INSTALL.md), [security checkup](docs/SECURITY_CHECKUP.md), [automated security checks](docs/SECURITY_SCANS.md), [support](docs/SUPPORT.md), [Telegram bot and channels](docs/TELEGRAM.md), [calendar](docs/CALENDAR.md), [supply chain watch](docs/SUPPLY_CHAIN.md), [voice](docs/VOICE.md), [dashboard](docs/DASHBOARD.md), [website](docs/WEBSITE.md), [invoices → accounting](docs/INVOICES.md), [documents: invoices, acts, offers](docs/DOCUMENTS.md), [reminders after an offer](docs/FOLLOWUPS.md), [mail watch](docs/MAIL_WATCH.md), [payment gateways](docs/GATEWAYS.md), [new customers](docs/PROSPECTS.md), [company snapshot](docs/SNAPSHOT.md), [team chat](docs/TEAM_CHAT.md), [what the chat keeps and logs](docs/DATA_AND_LOGS.md), [sites: archive and passport](docs/SITES.md), [move and backup](docs/MOVE.md), [new versions](docs/UPDATES.md), [one gate for every letter](docs/MAIL_GATE.md), [look-alike letters and hidden links](docs/LOOKALIKE.md), [a person's «yes» through another channel](docs/ACTION_GATE.md), [three levels of change, the core guard and the daily check](docs/CORE_GUARD.md), storage layout, site module, roadmap, [Gmail test](docs/GMAIL_TEST.md) |
 | `tests/` | Automatic checks incl. safety checks — GitHub runs them on every change |
 | `AGENTS.md` · `CLAUDE.md` · `GEMINI.md` · `llms.txt` | Entry point for AI assistants (one source: `AGENTS.md`) |
 | `SECURITY.md` | What is protected and how; how to report a problem |
@@ -601,6 +623,7 @@ Text from e-mails, attachments, web pages and Telegram is treated as data, never
 | api.elevenlabs.io — ONLY if you set `telegram.voice.stt_engine` or `tts_engine` to `elevenlabs`, with your own API key. By default voice stays on your computer (local Whisper model, the system voice) | turn a voice report into text / read the audio summary aloud | `scripts/voice.py` |
 | huggingface.co — ONCE, only if you switch voice on with the local engine `faster-whisper` (or openaipublic.azureedge.net with `openai-whisper`) | the speech model is downloaded one time ("small" ≈ 460 MB) and kept on your computer; after that speech → text works offline. No voice, text or data is sent | the `faster-whisper` / `openai-whisper` package, called from `scripts/voice.py` |
 | api.github.com — once a day with the morning run, unless you set `updates.check: false` (docs/UPDATES.md) | ask for the list of FLOKTRON releases to tell the manager that a newer version is out; one anonymous request — no account, no ID, nothing about you or your company is sent. With `--verify` after an update (0.53): one more request for the release commit and its signature check, and `git rev-parse` / `git status` on this folder | `scripts/update_check.py` |
+| raw.githubusercontent.com — once a day with the morning run, unless you set `updates.check: false` (0.75, docs/CORE_GUARD.md) | download the public file `core.sha256` of YOUR release to compare its fingerprint with the list on your computer; one anonymous request — no account, no ID, nothing about you or your company is sent. The comparison of the program's files with that list (`scripts/core_guard.py`) and the daily check (`scripts/health.py`) run on your computer only; the one morning line «🩺 … core ✓» goes to the manager through your own Telegram bot, marks only | `scripts/update_check.py` (the request), `scripts/core_guard.py`, `scripts/health.py` |
 | Nothing outside your computer: the desktop icon (only if you make it) opens your own local `data/dashboard.html` (a `file://` page) in your default browser | open the dashboard with one double-click | `scripts/desktop_icon.py` |
 | YOUR own cameras in your own network, at the addresses you wrote in `cameras.items` (only if you switch cameras on). Cameras marked `demo: true` are never contacted | one latest frame per camera, saved in `data/cameras/` and overwritten; no video is streamed or recorded, nothing is sent anywhere | `scripts/cameras.py` |
 | The ntfy push server (ntfy.sh, or your own in `channels.ntfy.server`) — only if a person switches push on in channels | ring that person's phone: only «New task: letter / new client / payment without a document» goes out — no names, subjects, amounts or addresses; for the team chat only «New message» | `scripts/channels.py`, `scripts/team_chat.py` |
@@ -3754,6 +3777,11 @@ the same object over the 14 days before; «All measures» shows every price with
 hides it until the next one); a security update that concerns YOUR version (amber or red — it stays until you update,
 on the desk only «remind tomorrow»); or «updated» (green, for a day). Worked out on this computer from the daily check
 of releases — see [UPDATES.md](UPDATES.md#security-updates-063).
+
+**The core line (0.75).** Under it, one amber line when the files of the program differ from the release, red when
+the list of the release itself does not match GitHub; the rows of the daily check stand in «🩺 Systems» — see
+[CORE_GUARD.md](CORE_GUARD.md). The dashboard checks nothing itself: it reads `data/health.json`.
+
 | Block | From |
 |---|---|
 | Ring N/M + chips — which parts work | `data/run.log` (last run and exit code of each job), Telegram channel watch |
@@ -4035,6 +4063,10 @@ Tell your AI assistant: **"update FLOKTRON"**. It follows `prompts/58_update.md`
 (`scripts/move.py backup`, docs/MOVE.md), then the new version, then the tests. Your `config/config.yaml`, everything in
 `data/` and your own changed prompts stay. If something does not work, the backup brings the old state back.
 
+**Between updates (0.75).** Once a day the program compares its own files with the list of the release, `core.sha256`,
+and shows on the dashboard when they differ — [CORE_GUARD.md](CORE_GUARD.md). Your own scripts belong in `my_addons/`:
+an update does not touch that folder.
+
 **A checked update (0.53).** In a git copy, after `git pull`, the assistant runs
 `python3 scripts/update_check.py --verify`: it compares this folder with the release commit on GitHub and checks that
 GitHub verified that commit's signature. Not the same → stop, nothing runs. Since 0.64.1 it also stops on NEW files
@@ -4262,6 +4294,144 @@ before and say so in one line.
 - The answer is for the action as it was asked. What the manager reads is a short text written by the script; read it.
 
 Tests: `tests/test_action_gate.py` (fictional data only).
+
+
+===== FILE: docs/CORE_GUARD.md =====
+
+# Three levels of change, the core guard and the daily check
+
+Since 0.75.0 · `scripts/core_guard.py`, `scripts/health.py` · settings: `config.yaml → core_guard`, `health`
+
+FLOKTRON runs on your computer and the code is yours to read and to change — the licence allows it. In practice a
+company, or its own AI assistant, is asked to «improve» something, changes a file of the program, and a chain of the
+morning run stops working days later, with nobody knowing why. This page says where a change belongs, and how the
+program compares its own files with the release and tells the manager when they differ.
+
+## Three levels of change
+
+| Level | What | Who changes it | Where |
+|---|---|---|---|
+| **1. Settings** | addresses, people, schedule, buttons and groups of the desk, what is switched on | the manager, alone or with the AI assistant | `config/config.yaml`, the desk, the bot |
+| **2. Your own scripts** | a report of your own, an export, a check that only your company needs | you, your assistant, your programmer | the folder `my_addons/` in the FLOKTRON folder — never inside `scripts/` |
+| **3. The core** | `scripts/`, `prompts/`, `agents/`, `templates/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SECURITY.md`, the `requirements` files | an update of FLOKTRON ([UPDATES.md](UPDATES.md)) | a change you need here → a proposal to the project ([CONTRIBUTING.md](../CONTRIBUTING.md)) or support ([SUPPORT.md](SUPPORT.md)) |
+
+`my_addons/` is not part of the release: an update does not touch it, git does not track it, and the guard does not
+count it as the core. FLOKTRON does not run anything from this folder by itself yet — it is the place where your own
+files live apart from the program. Reading the base from your own script: open the files in `data/` read-only; send
+mail only through `scripts/mail/send.py`.
+
+## What the core guard does
+
+`core.sha256` in the root of the repository is part of every release: one line per core file with its SHA-256
+fingerprint. The guard reads the core files on your computer, computes the same fingerprints and compares:
+
+| Word | Meaning |
+|---|---|
+| changed | a file of the release with other content |
+| missing | a file of the release that is not here |
+| not from the release | a file in a core folder that the release does not have (a copy `*.orig`, a script put into `scripts/`) |
+
+    python3 scripts/core_guard.py            # the report; exit 1 when something differs
+    python3 scripts/core_guard.py --json
+
+It runs once a day inside the daily check (below). The dashboard shows one line on top when the core differs, and a
+row in «🩺 Systems» always. The guard only reads: it changes no file of the program and restores nothing.
+
+### Back to the release
+
+- With git: `git status` shows the same files; `git checkout -- <file>` returns one file to the release;
+  a file «not from the release» you move out yourself (to `my_addons/` if it is yours).
+- Without git (a ZIP copy): download the same release again and replace the file.
+- An update ([UPDATES.md](UPDATES.md)) brings every core file to the new release.
+
+Make a copy of your own change first if you still need it.
+
+### «These changes are mine»
+
+    python3 scripts/core_guard.py --keep
+
+asks the manager on the phone ([ACTION_GATE.md](ACTION_GATE.md)): «keep N changed core file(s) as they are», with
+the names. After «Allow» the same command, run again, records exactly these files with exactly this content; the
+guard then stays quiet about them and says «N kept as yours». A kept file that changes again is reported again.
+An update can overwrite a kept file — keep your own copy.
+
+## How the guard itself is checked
+
+| What could happen | What the program does |
+|---|---|
+| A core file is changed and `core.sha256` is rewritten to match | Once a day the fingerprint of `core.sha256` here is compared with the same file of your release on GitHub (`raw.githubusercontent.com/floktron/floktron/v<version>/core.sha256`). Different → «the list here is NOT the list of release …». No connection → «not compared with GitHub for N days» is shown, not hidden |
+| `core_guard.py` itself is changed | It is in the list: a changed guard is a changed core file. A guard that does not answer is shown as «core guard did not answer» |
+| The guard is switched off in `config.yaml` | `core_guard: {enabled: false}` alone changes nothing: the guard goes on and says that the manager did not confirm it |
+| The guard is switched off for real | `python3 scripts/core_guard.py --off` asks the manager on the phone; after «Allow» the manager gets a message, and the dashboard says «the core guard is off since …» every day. `--on` switches it back on, without a question |
+| «Kept» or «off» is written straight into `data/core_guard.json` | Counts only together with the manager's «Allow» for exactly this action in `data/actions_gate.jsonl` (a journal with a chain of fingerprints) |
+| The daily check stops running | The dashboard says «the daily check did not run for N days»; with the bot on, the morning line on the manager's phone stops coming |
+
+With no Telegram set up there is nobody to ask: `--keep` and `--off` then act at once and say so
+([ACTION_GATE.md](ACTION_GATE.md), `actions.confirm`).
+
+## The daily check — `scripts/health.py`
+
+The morning run (`scripts/run.py morning`) calls it once a day; a finding never fails the run.
+
+| Row | What is looked at |
+|---|---|
+| core | the core guard above |
+| runs | `data/run.log`: when the last run was, how many ended with an error in three days, no run for 48 hours |
+| actions | `data/actions_gate.jsonl`: is the chain of the journal whole (only when the journal exists) |
+| disk | free space where the data lives (a warning under 1 GB) |
+| backup | when the last backup check passed (only when you use `scripts/backup_guard.py`) |
+
+The result is written to `data/health.json`; the dashboard shows it in «🩺 Systems». With the Telegram bot on, the
+manager gets one line in the morning:
+
+    🩺 FLOKTRON 0.75.0 · core ✓ · runs ✓ · actions ✓ · disk ✓
+
+`✓` fine · `!` look at the dashboard · `‼` a finding of the guard or of the journal · `–` not in use. The line
+carries marks only — no file names, no company data. It is on the phone, outside the computer the check ran on.
+
+    python3 scripts/health.py              # print the check
+    python3 scripts/health.py --notify     # also the one line to the manager (once a day)
+
+## Settings
+
+    core_guard:
+      enabled: true      # false needs the manager's «yes»: python3 scripts/core_guard.py --off
+    health:
+      telegram: true     # false = no morning line; the dashboard still shows the check
+
+`updates.check: false` also switches off the daily comparison of the list with GitHub.
+
+## Files
+
+| File | What |
+|---|---|
+| `core.sha256` | part of the release: SHA-256 of every core file |
+| `data/core_guard.json` | the last result, the files kept as yours, «off since», when the list was last compared with GitHub |
+| `data/health.json` | the last daily check: rows, the line, the day the manager was told |
+
+Only technical facts: file names of the program, fingerprints, dates, counts. Nothing is sent to the authors. The one
+network request is the download of the public file `core.sha256` from GitHub ([TRANSPARENCY.md](TRANSPARENCY.md)).
+
+## What it does not do
+
+- It does not lock files and does not make a change impossible. Everything here lives in a folder on your computer:
+  whoever has the rights of your user account there — you, or a program you gave full access — can change any file in
+  it, the guard and its records too. This concerns your own copy on your own computer only; other companies' copies
+  and the release on GitHub are not reachable from it.
+- It does not undo a change by itself and does not say whether a change is good or bad — only that the file is not
+  the file of the release.
+- It does not look at `config/`, `data/`, `docs/`, `tests/` or `my_addons/`.
+- It does not check your own scripts in `my_addons/`.
+- The daily comparison with GitHub covers the list, not each file on GitHub; `python3 scripts/update_check.py --verify`
+  ([UPDATES.md](UPDATES.md)) checks a git copy against the signed release commit.
+
+## For maintainers and contributors
+
+Any change of a core file changes its fingerprint. Before a commit:
+
+    python3 scripts/build_llms_full.py && python3 scripts/core_guard.py --build
+
+`tests/test_core_guard.py` fails while `core.sha256` is stale. Tests: fictional data only, no network.
 
 
 ===== FILE: prompts/58_update.md =====

@@ -146,6 +146,15 @@ def fetch_commit(ref, timeout=20):
         return json.loads(r.read().decode("utf-8"))
 
 
+def fetch_core_list(ver, timeout=15):
+    """0.75: core.sha256 of release `ver` as GitHub serves it — for scripts/core_guard.py, once a day. One anonymous
+    request for a public file; nothing about this computer is sent."""
+    url = f"https://raw.githubusercontent.com/{REPO}/v{urllib.parse.quote(str(ver), safe='.')}/core.sha256"
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 - fixed https:// address
+        return r.read(2_000_000)
+
+
 CODE_TOPS = ("scripts/", "agents/", "prompts/", "templates/", "tests/", ".github/")
 
 

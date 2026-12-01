@@ -351,3 +351,11 @@ site_module:
 # manager on the phone and acts only after «Allow». auto = ask whenever telegram.manager_chat_ids is set; off = never.
 actions:
   confirm: auto
+
+# The core guard and the daily check (docs/CORE_GUARD.md): once a day the files of the program are compared with the
+# list of the release (core.sha256) and the result is shown on the dashboard. Switching the guard off needs the
+# manager's «yes»: python3 scripts/core_guard.py --off — `enabled: false` here alone does nothing.
+core_guard:
+  enabled: true
+health:
+  telegram: true           # one short line to the manager in the morning («🩺 FLOKTRON … core ✓ runs ✓»); false = dashboard only

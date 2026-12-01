@@ -43,6 +43,10 @@ Tell your AI assistant: **"update FLOKTRON"**. It follows `prompts/58_update.md`
 (`scripts/move.py backup`, docs/MOVE.md), then the new version, then the tests. Your `config/config.yaml`, everything in
 `data/` and your own changed prompts stay. If something does not work, the backup brings the old state back.
 
+**Between updates (0.75).** Once a day the program compares its own files with the list of the release, `core.sha256`,
+and shows on the dashboard when they differ — [CORE_GUARD.md](CORE_GUARD.md). Your own scripts belong in `my_addons/`:
+an update does not touch that folder.
+
 **A checked update (0.53).** In a git copy, after `git pull`, the assistant runs
 `python3 scripts/update_check.py --verify`: it compares this folder with the release commit on GitHub and checks that
 GitHub verified that commit's signature. Not the same → stop, nothing runs. Since 0.64.1 it also stops on NEW files
