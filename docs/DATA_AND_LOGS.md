@@ -96,7 +96,8 @@ If the company turns on sites ([SITES.md](SITES.md), off by default), the crew c
 kept longer than the limits above: during the building, during the warranty, and 12 more months after the final
 acceptance act. After that it is deleted as a whole, with a line in the deletion journal (who, when, how many —
 never the text). Every other conversation keeps its usual limit. The page «🏗 Sites» shows each person the date
-until which the conversation of their site is kept.
+until which the conversation of their site is kept. For a vehicle added as a site (0.85) the same base keeps its
+plate, model and the dates its documents end, as a person typed them — nothing is asked from any registry.
 
 ## 4b. Partners and the company profile (0.51)
 
