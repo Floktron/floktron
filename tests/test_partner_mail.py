@@ -183,6 +183,17 @@ def test_letter_from_a_partner_without_any_signature_is_named(tmp_path):
     assert pm.ingest([raw(order)], *B)[0][0] == "in"
 
 
+def test_own_sent_copy_in_the_mailbox_is_not_a_partner_letter(tmp_path):
+    """«All Mail» holds our own sent letters too. Seen in the live test of 02.12.2026: the sender's FLOKTRON read its
+    own order back and wrote «refused: address» into the journal."""
+    pid, A, B = linked(tmp_path)
+    _, _, order = pm.send(pid, "order", "Pasūtījums", "1000 m².", (), *A)
+    before = len(pm.read_journal(A[0]))
+    assert pm.ingest([raw(order)], *A) == []
+    assert len(pm.read_journal(A[0])) == before
+    assert pm.ingest([raw(order)], *B)[0][0] == "in"
+
+
 def test_letters_signed_the_old_way_are_still_read(tmp_path):
     pid, A, B = linked(tmp_path)
     old = pm.new_letter(A_MAIL, B_MAIL, "Pasūtījums", "1000 m².")

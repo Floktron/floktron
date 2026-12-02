@@ -23,6 +23,12 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **What it does not do** — no separate passport of a vehicle with «before / after» comparison, no deadlines of
   documents: the list only names the kinds of work. Nothing is sent anywhere; the lists are text, never instructions.
 - Tests: `tests/test_site_kinds.py` (6). Docs: `docs/SITES.md`, `docs/INDUSTRY_PACKS.md`.
+## 0.83.1 — 02.12.2026 · partner letters: our own sent copy is not read back
+- **Why** — the second live test between two real mailboxes: both directions now work. One side effect: the sender's
+  mailbox («All Mail») also holds its own sent letters, and since 0.78.2 they carry the signature as an attachment —
+  so the sender's FLOKTRON read its own order back and wrote «refused: address» into the journal on every read.
+- **What** — `partner_mail.py read` skips letters whose sender is our own address: they were archived when they were
+  sent. A test covers it ([PARTNER_MAIL](docs/PARTNER_MAIL.md)).
 
 ## 0.83.0 — 02.12.2026 · trusted debuggers: a white list for screenshots; «restart» and «desk» in the manager's «/» menu
 - **Why** — more than one person works on an installation: the company's own administrator, an invited programmer.
