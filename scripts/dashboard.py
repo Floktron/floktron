@@ -824,15 +824,16 @@ def render(D, colors=None):
         dot = {"sent": "ok", "open": "wait", "declined": "idle", "timeout": "wait"}
         work += (f'<h4>{esc(pl["head"])}</h4>' + lst([li(dot.get(x["st"], "idle"), esc(x["name"]) + (" 🔴" if x["urgent"] else ""), esc(x["when"]),
                                                       f'<span class="act">{esc(x["txt"])}</span>') for x in pl["rows"]], pl["none"])
-                 + '<p class="sub">' + (f'<a href="http://localhost:{pl["port"]}/m/local?p=place">{esc(pl["ask"].format(n=pl["on"]))}</a> · ' if pl["port"] else "")
+                 + '<p class="sub">' + (f'<a href="http://localhost:{pl["port"]}/m/local?p=place" target="floktron-place">{esc(pl["ask"].format(n=pl["on"]))}</a> · ' if pl["port"] else "")
                  + f'{esc(pl["note"])}</p>')
     tch = D.get("chat")
     chat_html = ""
     if tch:
         url = f'http://localhost:{tch["port"]}/m/local'       # opens only from this very computer (channels_web.py)
+        # 0.81.3: every page from the dashboard opens in a tab of its own name — a second press goes back to that tab, not a new one
         chat_html = (lst([li("wait" if x["unread"] else "ok", esc(x["title"]), esc(x["when"]),
                              f'<span class="act"><b>{x["unread"]}</b></span>' if x["unread"] else "") for x in tch["rows"]], tch["L"]["none"])
-                     + f'<p class="sub"><a href="{url}">{esc(tch["L"]["open"])}</a> · {esc(tch["L"]["note"])}</p>')
+                     + f'<p class="sub"><a href="{url}" target="floktron-chat">{esc(tch["L"]["open"])}</a> · {esc(tch["L"]["note"])}</p>')
     sd, sites_html = D.get("sites"), ""
     if sd:                                               # 0.49: sites — names, stages, counters; never the text of an entry
         SL = sd["L"]
@@ -840,7 +841,7 @@ def render(D, colors=None):
                               esc(" · ".join(v for v in (x["stage"], (SL["until"] + " " + x["until"]) if x["until"] else "", SL["gone"] if x["purged"] else "") if v)),
                               f'<span class="act"><b>{x["n"]}</b> {esc(SL["entries"])}' + (f' · {x["wait"]} {esc(SL["wait"])}' if x["wait"] else "") + '</span>')
                            for x in sd["rows"][:12]], "—")
-                      + f'<p class="sub"><a href="http://localhost:{sd["port"]}/m/local?p=sites">{esc(SL["open"])}</a></p>')
+                      + f'<p class="sub"><a href="http://localhost:{sd["port"]}/m/local?p=sites" target="floktron-sites">{esc(SL["open"])}</a></p>')
     pd, partners_html = D.get("partners"), ""
     if pd:                                               # 0.51: partners — linked companies, investor links, our open-data facts
         PL, PT_ = pd["L"], pd["T"]
@@ -856,7 +857,7 @@ def render(D, colors=None):
         rows += [li("wait", "🔗 " + esc(v["label"]), esc(PT_["until"].format(d=v["until"]) + " · " + PT_["opened"].format(n=v["opens"]))) for v in pd["views"][:6]]
         partners_html = (lst(rows, "—") + f'<p class="sub">{esc(PL["linked"])}: {len([x for x in pd["rows"] if not x["gone"]])} · {esc(PL["links"])}: {len(pd["views"])}'
                          + (f' · {esc(PL["codes"])}: {pd["codes"]}' if pd["codes"] else "")
-                         + f' · <a href="http://localhost:{pd["port"]}/m/local?p=partners">{esc(PL["open"])}</a></p>')
+                         + f' · <a href="http://localhost:{pd["port"]}/m/local?p=partners" target="floktron-partners">{esc(PL["open"])}</a></p>')
     cx, conn_html = D.get("connections"), ""
     if cx:                                               # 0.59: connections — who may read what, until when
         CL = cx["L"]

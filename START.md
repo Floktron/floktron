@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.81.2. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.81.3. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -186,7 +186,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.81.2 · last update 02.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.81.3 · last update 02.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3217,6 +3217,7 @@ how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND
 | Strict mode (0.50.0) | a switch in the settings of a private conversation, off by default; either of the two turns it on or off and the conversation keeps a line saying who did. The text is blurred and readable only while a finger (or the mouse button) is held on the conversation; the viewer's own name with the date and time lies over it as a pale repeated line — drawn on the device, sent nowhere — and stays on any screenshot; on a computer the screenshot keys (Print Screen, Cmd/Win + Shift) close the conversation with the curtain. **It does not prevent a screenshot** — it makes one less useful and shows whose it is. On a Mac a whole-screen shot can be faster than the curtain |
 | On the phone | the same page as tasks; a push is one fixed line such as «New message» — never a name or a text |
 | On the office computer | a «💬 Team chat» block on the dashboard: conversation titles and counters, never the text; one click opens the chat |
+| The list on a phone (0.81.3) | a search on top (a name, a position, a crew, a conversation); conversations a line each — the whole team, those with new messages and the freshest, the rest under «All conversations · N more»; «Write privately» folded below them. From the dashboard each page opens in a tab of its own name: a second click goes back to that tab |
 
 ## Who sees what
 
