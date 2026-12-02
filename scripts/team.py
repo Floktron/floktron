@@ -97,6 +97,8 @@ def as_channel_people(cfg):
         out[pid] = {"name": u.get("name") or pid, "channel": "web", "backup": [], "email": u.get("email") or "",
                     "time": bool(u.get("time")), "chat": True, "role": u.get("role") if u.get("role") in ROLES[:3] else "worker",
                     "team": u.get("team") or "", "reports_to": u.get("reports_to") or "", "accountant": u.get("role") == "accountant"}
+        if isinstance(u.get("guest"), list):                           # 0.87: a guest of a vehicle (scripts/sites.py)
+            out[pid]["guest"] = list(u["guest"])
         cid = str(u.get("worktime_who") or "") or chat_of(cfg, u)     # Start pressed → the same person at once,
         if cid:                                                         # not only after the desk list was opened
             out[pid]["worktime_who"] = cid
@@ -358,6 +360,31 @@ def op(cfg, d, lang="lv"):
             elif o != "message":
                 return 400, {"ok": False, "error": "bad"}
     return 200, {"ok": True, "id": pid, "message": message(cfg, pid, lang)}
+
+
+def guest_set(cfg, pid, sid, on):
+    """0.87: make a person added on the desk a guest of the vehicle `sid` (on) or take them off it. → error code or "".
+    Only a worker without a team and not the accountant becomes a guest; taken off the last vehicle they stay a guest."""
+    pid, sid = str(pid or ""), int(sid)
+    with LOCK:
+        mine = load(cfg)
+        u = mine.get(pid)
+        if u is None:
+            return "in_config" if pid in {str(k) for k in _all_people(cfg)} else "no_person"
+        g = u.get("guest")
+        if on:
+            if not isinstance(g, list) and (u.get("team") or (u.get("role") or "worker") != "worker"):
+                return "not_free"
+            if any(str((x or {}).get("reports_to") or "") == pid for k, x in _all_people(cfg).items() if str(k) != pid):
+                return "has_reports"
+            u["guest"] = sorted(set([x for x in (g or []) if isinstance(x, int)] + [sid]))
+        else:
+            if not isinstance(g, list) or sid not in g:
+                return "no_person"
+            u["guest"] = [x for x in g if x != sid]
+        save(cfg, mine)
+        log(cfg, f"{pid}: {'guest of vehicle' if on else 'taken off vehicle'} {sid}")
+    return ""
 
 
 def http(cfg, method, body=None, lang="lv"):
