@@ -322,5 +322,38 @@
     "Which industry? (construction, logistics, wholesale, production, rental, services…)",
     "Which country and city do you work in?",
     "Name 3–5 competitors (company names as people write them)."
+  ],
+  "work_kinds": [
+    {"group": {"en": "Documents and deadlines", "lv": "Dokumenti un termiņi", "ru": "Документы и сроки"}, "items": [
+      {"id": "inspect", "en": "roadworthiness test", "lv": "tehniskā apskate", "ru": "техосмотр"},
+      {"id": "insur", "en": "insurance", "lv": "apdrošināšana", "ru": "страховка"},
+      {"id": "toll", "en": "road charge / vignette", "lv": "ceļu nodeva / vinjete", "ru": "дорожный сбор / винетка"},
+      {"id": "tacho", "en": "tachograph — calibration", "lv": "tahogrāfs — kalibrēšana", "ru": "тахограф — калибровка"},
+      {"id": "permit", "en": "licence / transport permits", "lv": "licence / pārvadājumu atļaujas", "ru": "лицензия / разрешения на перевозку"}
+    ]},
+    {"group": {"en": "Maintenance", "lv": "Apkope", "ru": "Обслуживание"}, "items": [
+      {"id": "service", "en": "scheduled service (oil, filters)", "lv": "plānotā apkope (eļļa, filtri)", "ru": "плановое ТО (масло, фильтры)"},
+      {"id": "tyres", "en": "tyres — change / season", "lv": "riepas — maiņa / sezona", "ru": "шины — замена / сезон"},
+      {"id": "brakes", "en": "brakes", "lv": "bremzes", "ru": "тормоза"},
+      {"id": "battery", "en": "battery / electrics", "lv": "akumulators / elektrība", "ru": "аккумулятор / электрика"},
+      {"id": "cabin", "en": "cab climate / heater", "lv": "kabīnes klimats / sildītājs", "ru": "кондиционер / отопитель кабины"}
+    ]},
+    {"group": {"en": "Repairs", "lv": "Remonts", "ru": "Ремонт"}, "items": [
+      {"id": "engine", "en": "engine / gearbox", "lv": "dzinējs / ātrumkārba", "ru": "двигатель / коробка"},
+      {"id": "chassis", "en": "chassis / suspension", "lv": "ritošā daļa / piekare", "ru": "ходовая / подвеска"},
+      {"id": "body", "en": "body / frame", "lv": "virsbūve / rāmis", "ru": "кузов / рама"},
+      {"id": "trailer", "en": "trailer / semi-trailer", "lv": "piekabe / puspiekabe", "ru": "прицеп / полуприцеп"},
+      {"id": "reefer", "en": "refrigeration unit", "lv": "saldēšanas iekārta", "ru": "холодильная установка"}
+    ]},
+    {"group": {"en": "Trip and cargo", "lv": "Reiss un krava", "ru": "Рейс и груз"}, "items": [
+      {"id": "load", "en": "loading — cargo and seal photos", "lv": "iekraušana — kravas un plombas foto", "ru": "погрузка — фото груза и пломбы"},
+      {"id": "unload", "en": "unloading / handover", "lv": "izkraušana / nodošana", "ru": "выгрузка / сдача груза"},
+      {"id": "damage", "en": "cargo damage", "lv": "kravas bojājums", "ru": "повреждение груза"},
+      {"id": "incident", "en": "accident / incident", "lv": "negadījums", "ru": "ДТП / происшествие"}
+    ]},
+    {"group": {"en": "Records", "lv": "Uzskaite", "ru": "Учёт"}, "items": [
+      {"id": "fuel", "en": "refuelling", "lv": "degvielas uzpilde", "ru": "заправка"},
+      {"id": "wash", "en": "washing / sanitation", "lv": "mazgāšana / sanitārā apstrāde", "ru": "мойка / санобработка"}
+    ]}
   ]
 }

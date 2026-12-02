@@ -322,5 +322,33 @@
     "Which industry? (construction, logistics, wholesale, production, rental, services…)",
     "Which country and city do you work in?",
     "Name 3–5 competitors (company names as people write them)."
+  ],
+  "work_kinds": [
+    {"group": {"en": "Handover and return", "lv": "Izsniegšana un atgriešana", "ru": "Выдача и возврат"}, "items": [
+      {"id": "out", "en": "handover to the client — photos from all sides, mileage, fuel", "lv": "izsniegšana klientam — foto no visām pusēm, nobraukums, degviela", "ru": "выдача клиенту — фото со всех сторон, пробег, топливо"},
+      {"id": "back", "en": "return — photos from all sides, mileage, fuel", "lv": "atgriešana — foto no visām pusēm, nobraukums, degviela", "ru": "возврат — фото со всех сторон, пробег, топливо"},
+      {"id": "newdmg", "en": "new damage", "lv": "jauns bojājums", "ru": "новое повреждение"},
+      {"id": "prep", "en": "cleaning / preparing for handover", "lv": "tīrīšana / sagatavošana izsniegšanai", "ru": "чистка / подготовка к выдаче"}
+    ]},
+    {"group": {"en": "Maintenance", "lv": "Apkope", "ru": "Обслуживание"}, "items": [
+      {"id": "service", "en": "scheduled service", "lv": "plānotā apkope", "ru": "плановое ТО"},
+      {"id": "tyres", "en": "tyres", "lv": "riepas", "ru": "шины"},
+      {"id": "inspect", "en": "roadworthiness test", "lv": "tehniskā apskate", "ru": "техосмотр"},
+      {"id": "insur", "en": "insurance", "lv": "apdrošināšana", "ru": "страховка"},
+      {"id": "hours", "en": "engine hours (machinery)", "lv": "motorstundas (tehnikai)", "ru": "моточасы (для техники)"}
+    ]},
+    {"group": {"en": "Repairs", "lv": "Remonts", "ru": "Ремонт"}, "items": [
+      {"id": "body", "en": "body / paint", "lv": "virsbūve / krāsošana", "ru": "кузов / покраска"},
+      {"id": "glass", "en": "glass", "lv": "stikls", "ru": "стекло"},
+      {"id": "engine", "en": "engine / hydraulics", "lv": "dzinējs / hidraulika", "ru": "двигатель / гидравлика"},
+      {"id": "electric", "en": "electrics", "lv": "elektrība", "ru": "электрика"},
+      {"id": "toshop", "en": "to the workshop — what was wrong", "lv": "nodots servisā — kas bija bojāts", "ru": "сдача в сервис — с чем отдали"},
+      {"id": "fromshop", "en": "from the workshop — what was done", "lv": "saņemts no servisa — kas izdarīts", "ru": "приём из сервиса — что сделали"}
+    ]},
+    {"group": {"en": "Documents", "lv": "Dokumenti", "ru": "Документы"}, "items": [
+      {"id": "contract", "en": "rental contract", "lv": "nomas līgums", "ru": "договор проката"},
+      {"id": "fine", "en": "fine / speed camera", "lv": "sods / fotoradars", "ru": "штраф / камера скорости"},
+      {"id": "tow", "en": "towing / relocation", "lv": "evakuācija / pārvietošana", "ru": "эвакуация / перегон"}
+    ]}
   ]
 }

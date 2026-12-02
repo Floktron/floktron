@@ -47,6 +47,12 @@ the AI assistant translates those rows with the person.
 | Watchlist | supply-chain examples, Active = No until the company switches them on (docs/SUPPLY_CHAIN.md) |
 | Players | competitors named at setup |
 
+## The kinds of work for the passport of a site (0.84)
+
+Every pack also carries `work_kinds` — a short list in groups (10–30 lines, EN / LV / RU) that the passport form of
+«Sites» offers when `channels.sites.industry` names the pack (`docs/SITES.md`). It is a starting list: the company can
+replace it with its own (`channels.sites.kinds`), and «other» with a free-text field is always there.
+
 ## Changing the words later
 
 - **In the table:** `data/floktron_radar.xlsx`, sheet Keywords. Priority A = every run, B = first run of the month,

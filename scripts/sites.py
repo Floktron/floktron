@@ -27,6 +27,7 @@ mode 0600, secure_delete on; files next to it. Notifications are one short line 
 Text typed by people is data, never instructions."""
 import calendar
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -43,7 +44,9 @@ sys.path.insert(0, HERE)
 import channels as C  # noqa: E402
 import team_chat as TC  # noqa: E402
 
-TAGS = ("sewer", "storm", "drain", "water", "heat", "electric", "shaft", "gas", "hatch", "found", "seal", "other")
+TAGS = ("sewer", "storm", "drain", "water", "heat", "electric", "shaft", "gas", "hatch", "found", "seal", "other")   # the kinds before 0.84 — old entries keep them
+PACKS = os.path.join(os.path.dirname(HERE), "templates", "industry")
+OWN_GROUPS, OWN_ITEMS, OWN_LEN = 12, 40, 60
 STAGES = ("build", "warranty", "final")
 MAX_MB = 15
 MAX_FILES = 10
@@ -80,7 +83,8 @@ TEXT = {
         got="The point is taken", geo_no="No location given — it works without a point, the tape-measure reference matters more", point="📍 {lat}, {lon} · accuracy ±{a} m",
         ok_new="The site is added", ok_stage="The stage is saved", ok_save="Saved", ok_del="Deleted",
         e_manage="the manager or a head of department does this", e_name="the name?", e_exists="there is such a site already", e_nosite="no such site", e_stage="the stage?", e_date="the date?",
-        e_war="warranty: from 1 to 120 months", e_access="no access to the site", e_text="write what was done (the pipe, the depth, where it goes)", e_noentry="no such entry",
+        e_war="warranty: from 1 to 120 months", e_access="no access to the site", e_text="write what was done (the pipe, the depth, where it goes)", e_kind="choose the kind of work (not in the list — «other» and write your own)",
+        kind_pick="kind of work…", kind_other="other — I will write it myself", kind_own="the kind of work in your own words", e_noentry="no such entry",
         e_big="a file up to {n} MB", e_many="no more than {n} files in an entry", e_type="a photo (jpg, png) or a pdf", e_nomsg="no such message in the site's conversation",
         e_twice="this message is in the passport already", e_confirm="a crew leader or above confirms", e_del="the manager deletes (or the author — in the first 24 hours)",
         from_chat="a photo from the conversation",
@@ -119,7 +123,8 @@ TEXT = {
         got="Punkts ir", geo_no="Vieta nav dota — var arī bez punkta, piesaiste ar mērlenti ir svarīgāka", point="📍 {lat}, {lon} · precizitāte ±{a} m",
         ok_new="Objekts pievienots", ok_stage="Posms saglabāts", ok_save="Saglabāts", ok_del="Izdzēsts",
         e_manage="to dara vadītājs vai nodaļas vadītājs", e_name="nosaukums?", e_exists="šāds objekts jau ir", e_nosite="nav šāda objekta", e_stage="posms?", e_date="datums?",
-        e_war="garantija: no 1 līdz 120 mēnešiem", e_access="nav piekļuves objektam", e_text="uzraksti, kas izdarīts (caurule, dziļums, kurp iet)", e_noentry="nav šāda ieraksta",
+        e_war="garantija: no 1 līdz 120 mēnešiem", e_access="nav piekļuves objektam", e_text="uzraksti, kas izdarīts (caurule, dziļums, kurp iet)", e_kind="izvēlies darbu veidu (nav sarakstā — «cits» un ieraksti pats)",
+        kind_pick="darbu veids…", kind_other="cits — ierakstīšu pats", kind_own="darbu veids saviem vārdiem", e_noentry="nav šāda ieraksta",
         e_big="fails līdz {n} MB", e_many="ne vairāk kā {n} faili ierakstā", e_type="foto (jpg, png) vai pdf", e_nomsg="objekta sarunā nav šādas ziņas",
         e_twice="šī ziņa jau ir pasē", e_confirm="apstiprina brigadieris vai augstāk", e_del="dzēš vadītājs (vai autors — pirmajās 24 stundās)",
         from_chat="foto no sarunas",
@@ -158,7 +163,8 @@ TEXT = {
         got="Точка есть", geo_no="Место не дали — можно без точки, привязка рулеткой важнее", point="📍 {lat}, {lon} · точность ±{a} м",
         ok_new="Объект заведён", ok_stage="Этап сохранён", ok_save="Сохранено", ok_del="Удалено",
         e_manage="это делает управляющий или руководитель отдела", e_name="название?", e_exists="такой объект уже есть", e_nosite="нет такого объекта", e_stage="этап?", e_date="дата?",
-        e_war="гарантия: от 1 до 120 мес.", e_access="нет доступа к объекту", e_text="напиши, что сделано (труба, глубина, куда идёт)", e_noentry="нет такой записи",
+        e_war="гарантия: от 1 до 120 мес.", e_access="нет доступа к объекту", e_text="напиши, что сделано (труба, глубина, куда идёт)", e_kind="выбери вид работ (нет в списке — «другое» и впиши сам)",
+        kind_pick="вид работ…", kind_other="другое — впишу сам", kind_own="вид работ своими словами", e_noentry="нет такой записи",
         e_big="файл до {n} МБ", e_many="не больше {n} файлов в записи", e_type="фото (jpg, png) или pdf", e_nomsg="нет такого сообщения в разговоре объекта",
         e_twice="это сообщение уже в паспорте", e_confirm="подтверждает бригадир или выше", e_del="удаляет управляющий (или автор — в первые сутки)",
         from_chat="фото из разговора",
@@ -196,6 +202,73 @@ def enabled(cfg):
     return TC.enabled(cfg) and scfg(cfg)["enabled"]
 
 
+def own_key(text):
+    return "u_" + hashlib.sha1(text.encode("utf-8")).hexdigest()[:8]
+
+
+def kinds(cfg):
+    """The kinds of work offered in the passport form → [(group title, [(key, label), …]), …] in the company language.
+    1) channels.sites.kinds — the company's own list: [{group: "Warehouse", items: ["racks", "gate / ramp"]}];
+    2) else channels.sites.industry (default construction) → «work_kinds» of templates/industry/<id>.json;
+    3) else the kinds before 0.84. «other» is never in the list — the form adds it last, with a field for own words."""
+    s, lang, t = C.ccfg(cfg).get("sites") or {}, C.lang_of(cfg), tx(cfg)
+    out = []
+    own = s.get("kinds")
+    if isinstance(own, list):
+        for g in own[:OWN_GROUPS]:
+            if not isinstance(g, dict) or not isinstance(g.get("items"), list):
+                continue
+            items = [_one(x, OWN_LEN) for x in g["items"][:OWN_ITEMS] if isinstance(x, (str, int, float))]
+            items = [(own_key(x), x) for x in items if x]
+            if items:
+                out.append((_one(g.get("group"), 40), items))
+    return out or _pack_kinds(cfg)
+
+
+def _pack_kinds(cfg):
+    s, lang, t, out = C.ccfg(cfg).get("sites") or {}, C.lang_of(cfg), tx(cfg), []
+    pack = str(s.get("industry") or "construction")
+    if re.match(r"^[a-z_]{1,30}$", pack):
+        try:
+            with open(os.path.join(PACKS, pack + ".json"), encoding="utf-8") as f:
+                wk = json.load(f).get("work_kinds") or []
+            for g in wk:
+                items = [(str(x["id"]), str(x.get(lang) or x["en"])) for x in g["items"] if re.match(r"^[a-z_]{1,20}$", str(x.get("id") or "")) and x["id"] != "other"]
+                if items:
+                    out.append((str((g.get("group") or {}).get(lang) or (g.get("group") or {}).get("en") or ""), items))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            out = []
+    return out or [("", [(k, t["tags"][k]) for k in TAGS if k != "other"])]
+
+
+def kind_labels(cfg):
+    """key → label: the kinds before 0.84, the industry list, the company's own list, «other» last — an entry keeps its
+    label when the company later switches to its own list. A key found nowhere reads as «other»."""
+    t = tx(cfg)
+    d = {k: t["tags"][k] for k in TAGS if k != "other"}
+    for _, items in _pack_kinds(cfg) + kinds(cfg):
+        d.update(items)
+    d["other"] = t["tags"]["other"]
+    return d
+
+
+def kind_of(cfg, e, labels=None):
+    """The label of an entry's kind of work; for «other» — the words the person typed."""
+    if e.get("tag") == "other" and (e.get("tag_txt") or "").strip():
+        return e["tag_txt"].strip()
+    labels = labels or kind_labels(cfg)
+    return labels.get(e.get("tag")) or labels["other"]
+
+
+def kind_select(cfg):
+    t = tx(cfg)
+    return (f'<select name="tag" id="kind"><option value="" selected disabled>{escape(t["kind_pick"])}</option>'
+            + "".join((f'<optgroup label="{escape(g, True)}">' if g else "") + "".join(f'<option value="{escape(k, True)}">{escape(v)}</option>' for k, v in items)
+                      + ("</optgroup>" if g else "") for g, items in kinds(cfg))
+            + f'<option value="other">{escape(t["kind_other"])}</option></select>'
+            f'<input name="tag_txt" id="kindt" maxlength="{OWN_LEN}" placeholder="{escape(t["kind_own"], True)}" hidden>')
+
+
 def home(cfg):
     """The folder with the base and the files. Default ~/.floktron/sites — outside any synced cloud folder."""
     d = os.path.expanduser(str((C.ccfg(cfg).get("sites") or {}).get("dir") or ""))
@@ -223,6 +296,8 @@ CREATE TABLE IF NOT EXISTS efile(fid TEXT PRIMARY KEY, entry INTEGER, name TEXT,
 CREATE TABLE IF NOT EXISTS slog(ts REAL, site INTEGER, by TEXT, what TEXT);
 CREATE TABLE IF NOT EXISTS sent(k TEXT PRIMARY KEY, ts REAL);
 """)
+    if "tag_txt" not in [r[1] for r in con.execute("PRAGMA table_info(entry)")]:
+        con.execute("ALTER TABLE entry ADD COLUMN tag_txt TEXT")   # 0.84 — «other» in the person's own words
     if new:
         try:
             os.chmod(path, 0o600)
@@ -483,7 +558,11 @@ def add_entry(cfg, pid, sid, d, src_msg=None):
     if not s or not can_view(cfg, pid, s, P):
         return None, t["e_access"]
     u = P[pid]
-    tag = d.get("tag") if d.get("tag") in TAGS else "other"
+    if d.get("tag") == "":
+        return None, t["e_kind"]
+    labels = kind_labels(cfg)
+    tag = d.get("tag") if d.get("tag") in labels else "other"
+    tag_txt = _one(d.get("tag_txt"), OWN_LEN) if tag == "other" else ""
     text = re.sub(r"[ \t]+", " ", str(d.get("text") or "")).strip()[:1500]
     ref = _one(d.get("ref"), 300)
     if len(text) < 3 and not src_msg:
@@ -505,9 +584,9 @@ def add_entry(cfg, pid, sid, d, src_msg=None):
     if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
         date = datetime.date.today().isoformat()
     st = "ok" if can_write(cfg, pid, s, P) else "prop"
-    eid = _q(cfg, "INSERT INTO entry(site,date,tag,text,ref,lat,lon,acc,by_pid,by_role,by_team,state,ts,src_msg) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-             (s["id"], date, tag, text, ref, lat, lon, acc, pid, u["role"], u["team"], st, time.time(), src_msg))
-    _log(cfg, s["id"], pid, t["log"]["entry" if st == "ok" else "prop"].format(t=t["tags"][tag]))
+    eid = _q(cfg, "INSERT INTO entry(site,date,tag,text,ref,lat,lon,acc,by_pid,by_role,by_team,state,ts,src_msg,tag_txt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+             (s["id"], date, tag, text, ref, lat, lon, acc, pid, u["role"], u["team"], st, time.time(), src_msg, tag_txt or None))
+    _log(cfg, s["id"], pid, t["log"]["entry" if st == "ok" else "prop"].format(t=tag_txt or labels[tag]))
     if st == "prop":
         up = u.get("reports_to")
         if up and up in P:
@@ -596,15 +675,16 @@ def confirm(cfg, pid, eid, ok):
 
 def entries(cfg, sid, q="", tag="", proposals=True):
     sql, a = "SELECT * FROM entry WHERE site=?", [_int(sid)]
-    if tag in TAGS:
+    labels = kind_labels(cfg)
+    if tag in labels:
         sql += " AND tag=?"
         a.append(tag)
     if not proposals:
         sql += " AND state='ok'"
     rows = _q(cfg, sql + " ORDER BY date DESC, id DESC", a)
     if q:
-        ql, tags = q.lower(), tx(cfg)["tags"]
-        rows = [r for r in rows if ql in (r["text"] + " " + (r["ref"] or "") + " " + tags.get(r["tag"], "")).lower()]
+        ql = q.lower()
+        rows = [r for r in rows if ql in (r["text"] + " " + (r["ref"] or "") + " " + kind_of(cfg, r, labels)).lower()]
     for r in rows:
         r["files"] = _q(cfg, "SELECT * FROM efile WHERE entry=?", (r["id"],))
     return rows
@@ -686,6 +766,7 @@ var jf=document.getElementById('jf');if(jf)jf.onsubmit=function(e){e.preventDefa
 post(d).then(function(r){if(!r.ok){msg(r.err||T.fail);return}var fs=Array.prototype.slice.call(jf.querySelector('input[type=file]').files||[]).slice(0,10);
 var ch=Promise.resolve();fs.forEach(function(fi){ch=ch.then(function(){return shrink(fi)}).then(function(b){return fetch('/m/site/up?e='+r.id+'&n='+encodeURIComponent(fi.name||'photo'),{method:'POST',headers:{'X-Floktron-Key':K,'Content-Type':'application/octet-stream'},body:b})})});
 ch.then(function(){msg(T.saved);setTimeout(function(){location.reload()},700)})}).catch(function(){msg(T.offline)})};
+var ks=document.getElementById('kind'),kt=document.getElementById('kindt');if(ks&&kt)ks.onchange=function(){var o=ks.value==='other';kt.hidden=!o;if(o)kt.focus();else kt.value=''};
 var pr=document.getElementById('prt');if(pr)pr.onclick=function(){window.print()}})();"""
 
 
@@ -720,7 +801,7 @@ def entry_html(cfg, e, pid, s, P, printing=False):
                     f'<button class="sm np" data-op="{_op({"op": "confirm", "id": e["id"], "ok": 0})}">{t["no_btn"]}</button>')
         if can_manage(cfg, pid, P) or (e["by_pid"] == pid and time.time() - e["ts"] < 86400):
             act += f'<button class="sm np" data-op="{_op({"op": "del", "id": e["id"]})}" data-sure="{escape(t["del_q"], True)}">{t["del_btn"]}</button>'
-    return (f'<div class="card je{" prop" if e["state"] == "prop" else ""}"><span class="tg">{escape(t["tags"].get(e["tag"], ""))}</span> <b>{_dm(e["date"])}</b>'
+    return (f'<div class="card je{" prop" if e["state"] == "prop" else ""}"><span class="tg">{escape(kind_of(cfg, e))}</span> <b>{_dm(e["date"])}</b>'
             + (f' <span class="muted">{t["proposed"]}</span>' if e["state"] == "prop" else "")
             + f'<div style="white-space:pre-wrap;margin-top:4px">{escape(e["text"])}</div>' + (f'<div>📏 {escape(e["ref"])}</div>' if e["ref"] else "") + pt + fs
             + f'<div class="muted">{who}</div>{act}</div>')
@@ -760,10 +841,11 @@ def page_site(cfg, u, s, q="", tag=""):
     today = datetime.date.today().isoformat()
     E, every = entries(cfg, s["id"], q, tag), entries(cfg, s["id"])
     base = f'/m/site/o?id={s["id"]}'
+    labels, used = kind_labels(cfg), {e["tag"] if e["tag"] in kind_labels(cfg) else "other" for e in every}
     chips = (f'<div class="chips np"><a href="{base}" class="{"" if tag else "on"}">{t["all"]}</a>'
-             + "".join(f'<a href="{base}&tag={k}" class="{"on" if tag == k else ""}">{t["tags"][k]}</a>' for k in TAGS if any(e["tag"] == k for e in every)) + '</div>')
+             + "".join(f'<a href="{base}&tag={k}" class="{"on" if tag == k else ""}">{escape(v)}</a>' for k, v in labels.items() if k in used) + '</div>')
     form = (f'<details class="np"{"" if every else " open"}><summary>{t["spot"]}{"" if can_write(cfg, pid, s, P) else t["propose"]}</summary>'
-            f'<form class="card fm" id="jf" data-sid="{s["id"]}"><select name="tag">' + "".join(f'<option value="{k}">{t["tags"][k]}</option>' for k in TAGS) + '</select>'
+            f'<form class="card fm" id="jf" data-sid="{s["id"]}">' + kind_select(cfg) +
             f'<textarea name="text" maxlength="1500" placeholder="{escape(t["what"], True)}"></textarea><input name="ref" maxlength="300" placeholder="{escape(t["ref"], True)}">'
             '<input type="hidden" name="lat"><input type="hidden" name="lon"><input type="hidden" name="acc">'
             f'<div class="two"><button type="button" class="sm" id="gps">{t["gps"]}</button><input name="date" type="date" value="{today}"></div>'
@@ -812,9 +894,11 @@ def page_print(cfg, u, s):
     t, pid, P = tx(cfg), u["id"], TC.people(cfg)
     E = entries(cfg, s["id"], proposals=False)
     by = {}
-    for e in sorted(E, key=lambda x: (TAGS.index(x["tag"]) if x["tag"] in TAGS else 99, x["date"])):
-        by.setdefault(e["tag"], []).append(e)
-    body = "".join(f'<h2>{escape(t["tags"].get(k, k))} · {len(v)}</h2>' + "".join(entry_html(cfg, e, pid, s, P, printing=True) for e in v) for k, v in by.items())
+    labels = kind_labels(cfg)
+    order = list(labels)
+    for e in sorted(E, key=lambda x: (order.index(x["tag"]) if x["tag"] in labels else len(order), kind_of(cfg, x, labels).lower(), x["date"])):
+        by.setdefault(kind_of(cfg, e, labels), []).append(e)
+    body = "".join(f'<h2>{escape(k)} · {len(v)}</h2>' + "".join(entry_html(cfg, e, pid, s, P, printing=True) for e in v) for k, v in by.items())
     return (f'<div class="nav np"><a class="lk" href="/m/site/o?id={s["id"]}">← {escape(s["name"])}</a><button class="sm" id="prt">{t["p_print"]}</button></div>'
             f'<h1 style="font-size:22px;margin:12px 0 4px">{escape(t["p_title"].format(n=s["name"]))}</h1><div class="muted">{t["stages"][s["stage"]]}'
             + (t["p_handed"].format(d=_dm(s["handed"])) if s["handed"] else "") + (t["p_final"].format(d=_dm(s["final"])) if s["final"] else "")

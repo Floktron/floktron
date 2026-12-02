@@ -52,5 +52,48 @@
     "Which industry? (construction, logistics, wholesale, production, rental, services…)",
     "Which country and city do you work in?",
     "Name 3–5 competitors (company names as people write them)."
+  ],
+  "work_kinds": [
+    {"group": {"en": "Preparation and earthworks", "lv": "Sagatavošana un zemes darbi", "ru": "Подготовка и земля"}, "items": [
+      {"id": "earth", "en": "earthworks / excavation", "lv": "zemes darbi / būvbedre", "ru": "земляные работы / котлован"},
+      {"id": "demol", "en": "demolition / dismantling", "lv": "demontāža / nojaukšana", "ru": "демонтаж / снос"}
+    ]},
+    {"group": {"en": "Foundation and shell", "lv": "Pamati un karkass", "ru": "Фундамент и коробка"}, "items": [
+      {"id": "found", "en": "foundation", "lv": "pamati", "ru": "фундамент"},
+      {"id": "concrete", "en": "concrete / reinforcement / pouring", "lv": "betons / armatūra / betonēšana", "ru": "бетон / армирование / заливка"},
+      {"id": "seal", "en": "waterproofing", "lv": "hidroizolācija", "ru": "гидроизоляция"},
+      {"id": "walls", "en": "walls / masonry / partitions", "lv": "sienas / mūris / starpsienas", "ru": "стены / кладка / перегородки"},
+      {"id": "floors", "en": "floor slabs / stairs", "lv": "pārsegumi / kāpnes", "ru": "перекрытия / лестницы"}
+    ]},
+    {"group": {"en": "Roof and facade", "lv": "Jumts un fasāde", "ru": "Кровля и фасад"}, "items": [
+      {"id": "roof", "en": "roof", "lv": "jumts", "ru": "кровля"},
+      {"id": "windows", "en": "windows / doors", "lv": "logi / durvis", "ru": "окна / двери"},
+      {"id": "facade", "en": "facade / insulation", "lv": "fasāde / siltināšana", "ru": "фасад / утепление"}
+    ]},
+    {"group": {"en": "Utilities", "lv": "Inženiertīkli", "ru": "Инженерные сети"}, "items": [
+      {"id": "sewer", "en": "sewerage", "lv": "kanalizācija", "ru": "канализация"},
+      {"id": "storm", "en": "storm drain", "lv": "lietus kanalizācija", "ru": "ливнёвка"},
+      {"id": "drain", "en": "drainage", "lv": "drenāža", "ru": "дренаж"},
+      {"id": "water", "en": "water", "lv": "ūdens", "ru": "вода"},
+      {"id": "heat", "en": "underfloor heating / heating", "lv": "siltā grīda / apkure", "ru": "тёплый пол / отопление"},
+      {"id": "vent", "en": "ventilation / air conditioning", "lv": "ventilācija / kondicionēšana", "ru": "вентиляция / кондиционер"},
+      {"id": "electric", "en": "electrics / cables", "lv": "elektrība / kabeļi", "ru": "электрика / кабели"},
+      {"id": "lowvolt", "en": "low-voltage / internet / alarm", "lv": "vājstrāva / internets / signalizācija", "ru": "слаботочка / интернет / сигнализация"},
+      {"id": "shaft", "en": "shaft / riser", "lv": "šahta / stāvvads", "ru": "шахта / стояк"},
+      {"id": "gas", "en": "gas", "lv": "gāze", "ru": "газ"},
+      {"id": "hatch", "en": "hatch / manhole", "lv": "lūka / aka", "ru": "люк / колодец"}
+    ]},
+    {"group": {"en": "Interior finishing", "lv": "Iekšējā apdare", "ru": "Внутренняя отделка"}, "items": [
+      {"id": "screed", "en": "screed / floors", "lv": "klons / grīdas", "ru": "стяжка / полы"},
+      {"id": "plaster", "en": "plaster / drywall", "lv": "apmetums / ģipškartons", "ru": "штукатурка / гипсокартон"},
+      {"id": "tiles", "en": "tiling", "lv": "flīzēšana", "ru": "плитка"},
+      {"id": "paint", "en": "painting / wallpaper", "lv": "krāsošana / tapetes", "ru": "покраска / обои"},
+      {"id": "plumb", "en": "plumbing fixtures — installation", "lv": "santehnika — uzstādīšana", "ru": "сантехника — установка"},
+      {"id": "fitted", "en": "kitchen / furniture / built-in", "lv": "virtuve / mēbeles / iebūvētais", "ru": "кухня / мебель / встроенное"}
+    ]},
+    {"group": {"en": "Outside and at the end", "lv": "Ārpusē un noslēgumā", "ru": "Снаружи и в конце"}, "items": [
+      {"id": "yard", "en": "landscaping / yard / fence", "lv": "labiekārtošana / pagalms / žogs", "ru": "благоустройство / двор / забор"},
+      {"id": "clean", "en": "cleaning", "lv": "uzkopšana", "ru": "уборка / клининг"}
+    ]}
   ]
 }
