@@ -21,7 +21,7 @@ a row in a menu presses that very button, with its token and its question.
 the button into the header. No command, no script, no file:, javascript: or http:// — the desk checks the address
 (clean_url) before it is written, and the page opens it in a new tab that cannot reach the desk (noopener, noreferrer).
 
-0.87.2: the header stays on top while the page scrolls (sticky): restart, «Team» and «☰ Sections» are one click away
+0.88.4: the header stays on top while the page scrolls (sticky): restart, «Team» and «☰ Sections» are one click away
 at any scroll; the blue band under it scrolls with the page; a narrow window gets a compact row. Layout only, no action.
 
 Kept in data/desk_header.json — two lists of short button keys and the list of your own buttons, nothing else
@@ -263,7 +263,7 @@ JS = r"""(function(){
 var X=J('header-tx',{}),MAXP=5,BTN='align-self:center;background:#fff;color:#1A365D;border:0;border-radius:8px;padding:9px 16px;font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap;margin:0 12px 0 0;flex:none';
 function J(id,d){try{return JSON.parse(document.getElementById(id).textContent)}catch(e){return d}}
 function el(n,css,txt){var e=document.createElement(n);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;return e}
-/* 0.87.2: a sticky header. The tall blue band under it stays with the page (a separate strip), only the row of
+/* 0.88.4: a sticky header. The tall blue band under it stays with the page (a separate strip), only the row of
    buttons stays on top; the section tabs stand right under it; the ☰/⚙ menus open under it at any scroll. */
 function stick(top){var H=top.parentNode;if(!H||H.tagName!=='HEADER'||H.getAttribute('data-sticky'))return;H.setAttribute('data-sticky','1');
 var cs=getComputedStyle(H),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0,bw=parseFloat(cs.borderBottomWidth)||0,KEEP=10,UP=Math.max(0,pt-8);
@@ -281,7 +281,7 @@ hh();window.addEventListener('resize',hh);if(window.ResizeObserver)new ResizeObs
 function go(){
 var b=document.body,t=b.getAttribute('data-desk'),top=document.querySelector('header .top');if(!t||!top||top.getAttribute('data-hdr'))return;
 top.setAttribute('data-hdr','1');
-/* 0.87.2: the header stays on top while the page scrolls — restart, Team and ☰ are always one click away */
+/* 0.88.4: the header stays on top while the page scrolls — restart, Team and ☰ are always one click away */
 stick(top);
 var upd=top.querySelector('.upd'),S=J('header-layout',{pins:['team'],order:[]}),INFO=J('header-info',{});
 if(!S||!S.pins)S={pins:['team'],order:[]};if(!S.order)S.order=[];if(!S.own)S.own=[];

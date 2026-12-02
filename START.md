@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.87.2. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.88.4. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.87.2 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.88.4 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3605,6 +3605,18 @@ Contacts are not shown on anyone's page and do not leave the computer. See [DATA
 
 From the command line: `python3 scripts/team.py list`.
 
+## From the manager's phone (0.88.1)
+
+The manager's own page (`/m`) has the card «👥 Team». It opens `/m/team` — the same list and the same operations as on
+the desk: add a person, change the details, a new invite, a new link, the message to send, take a person out.
+
+- **Only the manager.** For everyone else the address answers «not found»; a head of department or an assistant keeps
+  using «👥 Team» on the desk of the office computer.
+- **Sign-in.** The same as the rest of the page: the private link and, from outside, sign-in protection — without it
+  turned on the page does not open from outside. Every request carries the key in its header.
+- **Contacts** are shown to the manager as on the desk and stay in `data/team.json` on the company's computer.
+- **Off:** `channels.web.team_phone: false`.
+
 
 ===== FILE: docs/DATA_AND_LOGS.md =====
 
@@ -4220,7 +4232,7 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   button, with the same key of the page and the same question. A button of your own (a link, a command) cannot be
   added here. Kept in `data/desk_header.json` — two lists of button names, checked by the desk before it is written —
   so the header is the same in every browser on this computer.
-  **The header stays on top** (0.87.2): scroll down a long page and the row of buttons stays where it is — «🔄 Restart
+  **The header stays on top** (0.88.4): scroll down a long page and the row of buttons stays where it is — «🔄 Restart
   the desk» in «⚙», «👥 Team», «☰ Sections» are one click away; the blue band under it scrolls with the page, the
   section tabs stand right under it and the menus open under it. In a narrow window the subtitle and «updated» are
   left out of the row and the buttons get smaller.

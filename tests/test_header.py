@@ -152,7 +152,7 @@ def test_a_pinned_own_button_must_exist_and_the_file_survives_a_refusal(tmp_path
     assert "</script><img" not in header.page_bits("en", p, {"version": "1", "bot": False})
 
 
-def test_087_2_header_stays_on_top_and_adds_no_action():
+def test_088_4_header_stays_on_top_and_adds_no_action():
     js = header.JS
     assert "position:sticky" in js and "data-sticky" in js           # the row of buttons stays on top
     assert "--hdr-h" in js and ".sectabs" in js                       # the section tabs stand right under it
