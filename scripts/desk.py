@@ -140,7 +140,7 @@ def paths(data):
     return dict(notes=os.path.join(data, "notes"), page=os.path.join(data, "dashboard.html"), token=os.path.join(data, ".desk_token"),
                 layout=os.path.join(data, "desk_layout.json"), actions=os.path.join(data, "task_actions.jsonl"),
                 pid=os.path.join(data, "bot.pid"), restart=os.path.join(data, "bot_restart.request"),
-                header=os.path.join(data, "desk_header.json"))
+                header=os.path.join(data, "desk_header.json"), desk_restart=os.path.join(data, "desk_restart.request"))
 
 
 def token(path):
@@ -475,6 +475,33 @@ def restart():
         os._exit(0)
 
 
+RESTART_MAX_AGE = 600        # seconds: an older request from the bot is dropped, not carried out
+
+
+def take_restart_request(path, now=None):
+    """0.82 «/desk in the bot»: the manager said «Yes» in Telegram and the bot left this file. One file = one restart:
+    it is removed first; if it cannot be removed, or it is older than RESTART_MAX_AGE, nothing is restarted."""
+    import time
+    try:
+        if not os.path.exists(path):
+            return False
+        age = (now or time.time()) - os.path.getmtime(path)
+        os.remove(path)
+    except OSError:
+        return False
+    return not os.path.exists(path) and age <= RESTART_MAX_AGE
+
+
+def restart_watch(path, every=3):
+    import time
+    while True:
+        time.sleep(every)
+        if take_restart_request(path):
+            print("desk: restart asked from the bot (/desk)", flush=True)
+            time.sleep(4)                      # the bot sees the file gone and tells the manager first
+            restart()
+
+
 def autostart(remove=False, home=None, system=None, python=sys.executable):
     """Start the desk with the computer. Returns the file written / removed."""
     import platform
@@ -522,6 +549,7 @@ def main(argv=None):
         print(f"desk already running: http://127.0.0.1:{a.port}")
     else:
         srv = serve(a.data, a.port)
+        threading.Thread(target=restart_watch, args=(paths(a.data)["desk_restart"],), daemon=True).start()
         print(f"FLOKTRON desk {VERSION}: http://127.0.0.1:{a.port}  (only this computer; Ctrl+C stops)")
         if a.open:
             import webbrowser
