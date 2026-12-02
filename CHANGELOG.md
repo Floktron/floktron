@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.85.5 — 02.12.2026 · the header of the desk stays on top
+## 0.85.8 — 02.12.2026 · the header of the desk stays on top
 - **Why** — on a long page, to restart the desk (or open «👥 Team», «🎙 Meetings», «☰ Sections») you had to scroll back
   up first. A convenience fix asked for by a manager; nothing new is added.
 - **Sticky header** (`scripts/header.py`) — the row with the logo, the pinned buttons, «☰ Sections» and «⚙» stays at
