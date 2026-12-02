@@ -14,6 +14,7 @@ The lock is an operating-system lock on data/.floktron.lock (fcntl.flock on macO
 """
 import datetime
 import os
+import time
 
 try:
     import fcntl
@@ -32,20 +33,29 @@ class RunLock:
         self.acquired = False
         self._fd = None
 
-    def acquire(self):
-        """Try once, without waiting. True = this process has the lock."""
+    def acquire(self, wait=0.0, note=True):
+        """Try once, without waiting (wait=0), or keep trying for up to `wait` seconds (0.85.3: short writes to one shared
+        file — a journal line, a small list — stand in line instead of overwriting each other). True = this process has
+        the lock. note=False leaves the file empty (a lock for a few milliseconds needs no PID line)."""
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
         fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o600)
-        try:
-            if fcntl:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            else:
-                os.lseek(fd, WIN_OFFSET, os.SEEK_SET)
-                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
-        except OSError:
-            os.close(fd)
-            return False
+        until = time.monotonic() + max(0.0, float(wait))
+        while True:
+            try:
+                if fcntl:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                else:
+                    os.lseek(fd, WIN_OFFSET, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                if time.monotonic() >= until:
+                    os.close(fd)
+                    return False
+                time.sleep(0.01)
         self._fd, self.acquired = fd, True
+        if not note:
+            return True
         try:  # who has it — for people only; the lock itself is the OS lock above
             os.lseek(fd, 0, os.SEEK_SET)
             os.ftruncate(fd, 0)

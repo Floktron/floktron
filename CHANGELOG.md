@@ -4,6 +4,21 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.85.3 — 02.12.2026 · five debuggers at once: the journal and the list write one at a time
+- **Why** — a check before more people use the list of debuggers: five of them sending pictures and notes in the same
+  minute, a background run working, the desk being pressed. The bot itself takes messages one by one, but the
+  journal numbered a new line by counting the lines already there, and the list was read, changed and written back
+  without a lock — a second FLOKTRON process writing at the same moment could give two lines one number or undo
+  another change (300 lines from five processes → 195 different numbers).
+- **One writer at a time** (`scripts/debuggers.py`) — every journal line and every change of the list (add, join,
+  level, off) takes a short OS lock (`data/.debuggers.lock`); threads and processes stand in line. A line cut by a
+  power cut stays where it is; the next one starts below it.
+- **`scripts/runlock.py`** — `acquire(wait=…)`: the same OS lock can now wait a few seconds instead of giving up at once.
+  The background runs still never wait — a second run is skipped, as before.
+- **Stress test** (`tests/test_five_debuggers.py`, 6) — 5 processes and 5 threads writing one journal; 5 adds and
+  5 joins at the same moment; one link opened by six accounts at once; five debuggers × 16 messages through the bot
+  while the desk takes presses from 5 threads, another process writes, and a background run holds the system lock;
+  one debugger flooding is cut at 30 a minute and the others still get in.
 ## 0.85.2 — 02.12.2026 · every release carries its archive and SHA256SUMS
 - **Why** — an IT department or an antivirus maker needs one fixed file and its fingerprint to compare with. Until now
   a release on GitHub had only the archives GitHub makes itself, with no fingerprint published by us.
