@@ -150,3 +150,12 @@ def test_a_pinned_own_button_must_exist_and_the_file_survives_a_refusal(tmp_path
     assert "file:///x" not in bits
     header.save(p, {"pins": [], "own": [dict(OWN, label="</script><img src=x>")]})
     assert "</script><img" not in header.page_bits("en", p, {"version": "1", "bot": False})
+
+
+def test_088_4_header_stays_on_top_and_adds_no_action():
+    js = header.JS
+    assert "position:sticky" in js and "data-sticky" in js           # the row of buttons stays on top
+    assert "--hdr-h" in js and ".sectabs" in js                       # the section tabs stand right under it
+    assert "panel=el('div','position:fixed;" in js and "pageYOffset" not in js   # menus open under it at any scroll
+    assert "@media (max-width:720px)" in js                           # a compact row in a narrow window
+    assert js.count("fetch(") == 1 and "fetch('/header'" in js        # no new request, no new action
