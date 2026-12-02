@@ -4,6 +4,20 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.81.2 — 02.12.2026 · a voice message can be recorded on an older iPhone
+- **Why** — in the company where FLOKTRON runs, on an iPhone SE with iOS 15 the recording counted the seconds and then
+  said «Too short — not sent». The phone's built-in recorder returned an empty file, in both of its modes; the cause on
+  the phone's side is not established.
+- **Fix** — three ways, tried one after another and remembered on the phone: the built-in recorder with the sound
+  collected in pieces, the same recorder with no settings, and the page's own recording to a WAV file (mono, about
+  2.6 MB for 2 minutes). If all three give nothing, the page says plainly that recording does not work on this phone —
+  listening still does. The microphone is released after the recording is assembled, not before.
+- A refused microphone now names the way: a web app's permission is a browser setting (iPhone: Settings → Safari →
+  Microphone), there is no FLOKTRON line in the phone's list of apps. A long notice stays on the screen long enough to read.
+- The message field grows while a long text is typed; after «Send» it now returns to one line (it stayed tall until the page was reloaded).
+- The computer accepts `audio/wav` as a voice message (checked by content, like the other types).
+- Tests: `tests/test_voice_record.py`.
+
 ## 0.81.1 — 02.12.2026 · on a phone the page no longer stays zoomed in after «Send»
 - **Why** — in the company where FLOKTRON runs, the manager noticed on an iPhone: when you start typing a message the
   whole page zooms in, and after «Send» it stays zoomed — you have to pinch it back to see the conversation.
