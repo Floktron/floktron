@@ -34,6 +34,9 @@ and the message turns into «✅ Closed · dd.mm hh:mm»; a text reply to a task
 Screenshots for troubleshooting (0.82, telegram.debug_shots, off by default): a photo or an image file from a manager is
 saved next to the bot's data (debug_shots/ + shots.jsonl) — from nobody else. /desk (0.82, telegram.desk_restart_ok): the
 manager restarts the desk from the phone after «Yes» — one request file, the desk takes it itself.
+The manager's own «/» menu (0.83, telegram.manager_menu): «restart» and «desk» are listed only in a manager's chat.
+Trusted debuggers (0.83, telegram.debuggers, off by default, scripts/debuggers.py): /debugger add <name> [level] [days] gives
+a one-time link; that person may send a picture with a note and read /journal — nothing else; /debugger off <n> ends it at once.
 Manager commands (only from manager_chat_ids): /leads — last 10 leads · /funnel — how many reached each step · /pulse — audio summary now ·
 /channels — watched channels; forward a post from a public channel to add it (telegram.channels_file) ·
 /backup — password-protected backup of the whole setup now, kept on the computer (docs/MOVE.md) ·
@@ -104,6 +107,35 @@ TEAM_TEXT = {  # replies in the team's own chat — managers never get the clien
     "closed_y": "✅ Closed", "closed_n": "⛔ Not needed", "toast": "Saved ✅", "toast_n": "Saved ⛔",
     "toast_already": "ℹ️ Already closed",
     "reply_closed": "✅ Closed with your comment.", "already": "ℹ️ This task is already closed.",
+}
+
+
+MENU_TEXT = {"restart": "Restart the bot", "desk": "Restart the desk", "debuggers": "Trusted debuggers",
+             "journal": "Troubleshooting journal"}   # the manager's «/» menu (override in telegram.menu_texts)
+DBG_TEXT = {  # the white list of trusted debuggers (override in telegram.debuggers.texts)
+    "off": "ℹ️ The list of debuggers is off (telegram.debuggers.enabled).",
+    "usage": "/debuggers — the list\n/debugger add <name> [level 1–3] [days]\n/debugger level <n> <1–3>\n/debugger off <n>\n"
+             "/journal — last lines",
+    "empty": "The list is empty. /debugger add <name> [level 1–3] [days]",
+    "row": "{n}. {name} · level {level} · until {until} · {state}",
+    "joined": "joined", "waiting": "link not opened yet",
+    "added": "✅ {name} · level {level} · until {until}.\nSend this link to that person only — it works once, for {hours} h:\n"
+             "{link}\nThey will be able to send a picture with a note and read the journal. Nothing else.",
+    "added_nolink": "✅ {name} · level {level} · until {until}.\nNo link (telegram.bot_username is empty). The one-time "
+                    "message for that person to send to the bot:\n/start dbg-{code}",
+    "full": "The list is full ({max}). Turn someone off first: /debugger off <n>",
+    "exists": "A person with this name is already on the list.",
+    "bad": "Not understood.\n",
+    "level_set": "✅ {name} · level {level}", "turned_off": "✅ {name} is off the list. The bot no longer answers them.",
+    "not_found": "No such person on the list. /debuggers",
+    "welcome": "✅ {name}, you are on the list of debuggers until {until} (level {level}).\nSend a screenshot with a note about "
+               "what is wrong. /journal shows the last lines.\nPictures travel through Telegram's servers: no screens with "
+               "passwords, keys or bank data.",
+    "hint": "Send a screenshot with a note (the caption), or /journal.",
+    "note": "📝 Noted: line {n}.",
+    "journal_empty": "The journal is empty.",
+    "to_manager": "🛠 {name} (level {level}): {file}\n{caption}",
+    "note_to_manager": "🛠 {name} (level {level}), line {n}:\n{text}",
 }
 
 
@@ -683,6 +715,12 @@ class Bot:
         team = str(chat_id) in self.team
         if self.wt_on and text.startswith("/start ") and re.match(r"^wt-[A-Za-z0-9_-]{4,40}$", text[7:].strip()):
             return self.wt_join(chat_id, text[7:].strip())
+        if not team and self.dbg_on():                   # 0.83: a trusted debugger — pictures, notes and the journal only
+            if text.startswith("/start dbg-"):
+                return self.dbg_join(chat_id, text[11:].strip())
+            dbg = self.dbg_who(chat_id)
+            if dbg:
+                return self.dbg_message(chat_id, dbg, msg, text)
         if not team and self.strangers == "ignore":
             if text == "/id" and not self.managers:      # first setup only: the owner learns their own chat id
                 return self.send(chat_id, f"chat id: {chat_id}")
@@ -732,6 +770,8 @@ class Bot:
             return self.restart_cmd(chat_id)
         if str(chat_id) in self.managers and text.split("@")[0] in ("/desk", "/pult"):
             return self.desk_restart_cmd(chat_id)
+        if str(chat_id) in self.managers and re.match(r"^/(debuggers?|journal)(@\w+)?(\s|$)", text):
+            return self.dbg_cmd(chat_id, text)
         if str(chat_id) in self.managers and text == "/version":
             return self.version_info(chat_id)
         if str(chat_id) in self.managers and text.split("@")[0] == "/later":
@@ -1412,7 +1452,7 @@ class Bot:
         d = os.path.expanduser(str(d))
         return d if os.path.isabs(d) else os.path.join(os.path.dirname(self.store.state_path), d)
 
-    def on_shot(self, chat_id, msg):
+    def on_shot(self, chat_id, msg, dbg=None):
         """0.82: save the picture next to the bot's data: <day>_<time>_<n><ext> + one line in shots.jsonl (time, file, caption).
         Nothing is sent anywhere; files older than keep_days are removed on the next picture."""
         c, t = self.shots_cfg(), {**SHOT_TEXT, **(self.shots_cfg().get("texts") or {})}
@@ -1434,10 +1474,155 @@ class Bot:
             print(f"{now_str()} shot: not saved ({type(e).__name__})")
             return self.send(chat_id, t["failed"])
         row = {"at": now.strftime("%Y-%m-%d %H:%M:%S"), "file": name, "caption": str(msg.get("caption") or "")[:1000]}
+        if dbg:
+            row["from"], row["level"] = dbg["name"], dbg["level"]
         with open(os.path.join(d, "shots.jsonl"), "a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
-        print(f"{now_str()} shot saved: {name}")
+        print(f"{now_str()} shot saved: {name}" + (" (a debugger)" if dbg else ""))
+        if self.dbg_on():                                # the shared journal: who, what file, its fingerprint
+            import debuggers
+            debuggers.log(self.dbg_dir(), dbg["name"] if dbg else "manager", dbg["level"] if dbg else debuggers.MANAGER_LEVEL,
+                          "shot", row["caption"], file=name, file_sha=debuggers.file_sha(os.path.join(d, name)))
+        if dbg:
+            for m in self.managers:
+                self.send(int(m), self.dbg_text("to_manager").format(name=dbg["name"], level=dbg["level"], file=name,
+                                                                     caption=row["caption"]), protect=True, later=True)
         return self.send(chat_id, t["saved"].format(file=name))
+
+    # ---- 0.83: the white list of trusted debuggers (telegram.debuggers) — scripts/debuggers.py
+    def dbg_cfg(self):
+        c = self.cfg.get("debuggers") or {}
+        return c if isinstance(c, dict) else {}
+
+    def dbg_on(self):
+        return bool(self.dbg_cfg().get("enabled"))
+
+    def dbg_dir(self):
+        return os.path.dirname(self.store.state_path)
+
+    def dbg_text(self, key):
+        return (self.dbg_cfg().get("texts") or {}).get(key) or DBG_TEXT[key]
+
+    def dbg_who(self, chat_id):
+        import debuggers
+        return debuggers.who(self.dbg_dir(), chat_id)
+
+    def dbg_join(self, chat_id, code):
+        """A one-time link. A wrong, used or expired code gets what a stranger gets: nothing."""
+        import debuggers
+        ok = re.match(r"^[A-Za-z0-9_-]{8,60}$", code)
+        st, p = debuggers.join(self.dbg_dir(), code, chat_id) if ok else ("unknown", None)
+        if st != "ok":
+            return self.ignore("a message", chat_id)
+        print(f"{now_str()} debugger joined: line {p['n']}")
+        for m in self.managers:
+            self.send(int(m), "🛠 " + self.dbg_text("row").format(n=p["n"], name=p["name"], level=p["level"], until=p["until"],
+                                                                   state=self.dbg_text("joined")), protect=True, later=True)
+        return self.send(chat_id, self.dbg_text("welcome").format(name=p["name"], until=p["until"], level=p["level"]))
+
+    def dbg_message(self, chat_id, dbg, msg, text):
+        """All a debugger can do: a picture with a note, a note, /journal. Every other word gets one hint — no commands,
+        no tasks, no company data."""
+        import debuggers
+        if self.shot_media(msg) and self.shots_cfg().get("enabled"):
+            return self.on_shot(chat_id, msg, dbg=dbg)
+        if text.split("@")[0] == "/journal":
+            return self.dbg_journal(chat_id, dbg["name"], dbg["level"])
+        if text and not text.startswith("/"):
+            row = debuggers.log(self.dbg_dir(), dbg["name"], dbg["level"], "note", text)
+            for m in self.managers:
+                self.send(int(m), self.dbg_text("note_to_manager").format(name=dbg["name"], level=dbg["level"], n=row["n"],
+                                                                          text=row["text"]), protect=True, later=True)
+            return self.send(chat_id, self.dbg_text("note").format(n=row["n"]))
+        return self.send(chat_id, self.dbg_text("hint"))
+
+    def dbg_journal(self, chat_id, name, level):
+        import debuggers
+        rows = debuggers.visible(self.dbg_dir(), name, level)
+        if not rows:
+            return self.send(chat_id, self.dbg_text("journal_empty"))
+        lines = [f"{r['n']}. {r['at'][5:16]} · {r['who']} · {r['kind']}" + (f" · {r['file']}" if r.get("file") else "")
+                 + (f"\n   {r['text'][:200]}" if r.get("text") else "") for r in rows]
+        return self.send(chat_id, "\n".join(lines), protect=True)
+
+    def dbg_cmd(self, chat_id, text):
+        """The manager's side: the list, a new person, a level, turning off, the journal."""
+        import debuggers
+        if not self.dbg_on():
+            return self.send(chat_id, self.dbg_text("off"))
+        c, d, parts = self.dbg_cfg(), self.dbg_dir(), text.split()
+        cmd, args = parts[0].split("@")[0], parts[1:]
+        if cmd == "/journal":
+            return self.dbg_journal(chat_id, "manager", debuggers.MANAGER_LEVEL)
+        if cmd == "/debuggers" or not args:
+            people = debuggers.listed(debuggers.load(d))
+            if not people:
+                return self.send(chat_id, self.dbg_text("empty"))
+            rows = [self.dbg_text("row").format(n=p["n"], name=p["name"], level=p["level"], until=p["until"],
+                                                state=self.dbg_text("joined" if p.get("chat") else "waiting")) for p in people]
+            return self.send(chat_id, "\n".join(rows) + "\n\n" + self.dbg_text("usage"), protect=True)
+        act, rest = args[0].lower(), args[1:]
+        if act == "add" and rest:
+            nums = []
+            while len(rest) > 1 and rest[-1].isdigit() and len(nums) < 2:
+                nums.insert(0, int(rest.pop()))
+            level, days = (nums + [None, None])[:2]
+            if len(nums) == 1 and nums[0] not in debuggers.LEVELS:      # «add Name 14» — days only
+                level, days = None, nums[0]
+            mx = int(c.get("max") or debuggers.MAX_PEOPLE)
+            hours = int(c.get("link_hours") or debuggers.LINK_HOURS)
+            st, p, code = debuggers.add(d, " ".join(rest), level or 1, days or int(c.get("days") or debuggers.DAYS),
+                                        max_people=mx, link_hours=hours)
+            if st == "full":
+                return self.send(chat_id, self.dbg_text("full").format(max=mx))
+            if st == "exists":
+                return self.send(chat_id, self.dbg_text("exists"))
+            if st != "ok":
+                return self.send(chat_id, self.dbg_text("bad") + self.dbg_text("usage"))
+            bot = str(self.cfg.get("bot_username") or "").lstrip("@")
+            print(f"{now_str()} debugger added: line {p['n']}, level {p['level']}")
+            if not bot:
+                return self.send(chat_id, self.dbg_text("added_nolink").format(name=p["name"], level=p["level"],
+                                                                                until=p["until"], code=code), protect=True)
+            return self.send(chat_id, self.dbg_text("added").format(
+                name=p["name"], level=p["level"], until=p["until"], hours=hours,
+                link=f"https://t.me/{bot}?start=dbg-{code}"), protect=True)
+        if act == "level" and len(rest) == 2 and rest[1].isdigit():
+            p = debuggers.set_level(d, rest[0], int(rest[1]))
+            return self.send(chat_id, self.dbg_text("level_set").format(name=p["name"], level=p["level"]) if p
+                             else self.dbg_text("not_found"))
+        if act == "off" and rest:
+            p = debuggers.turn_off(d, " ".join(rest))
+            if p:
+                print(f"{now_str()} debugger turned off: line {p['n']}")
+            return self.send(chat_id, self.dbg_text("turned_off").format(name=p["name"]) if p else self.dbg_text("not_found"))
+        return self.send(chat_id, self.dbg_text("bad") + self.dbg_text("usage"))
+
+    # ---- 0.83: the manager's own «/» menu — restart and desk are listed only in a manager's chat
+    def manager_menu(self):
+        """Telegram keeps one list of commands per chat. Everyone keeps the common list; a manager's chat gets the
+        manager's commands on top of it. Nobody else sees them — and for nobody else do they work."""
+        if self.cfg.get("manager_menu") is False or not self.managers:
+            return []
+        t = {**MENU_TEXT, **(self.cfg.get("menu_texts") or {})}
+        own = [k for k, on in (("restart", self.cfg.get("restart_ok")), ("desk", self.cfg.get("desk_restart_ok")),
+                               ("debuggers", self.dbg_on()), ("journal", self.dbg_on())) if on]
+        if not own:
+            return []
+        try:
+            common = self.api.call("getMyCommands")
+        except (BotError, OSError):
+            common = []
+        cmds = [{"command": k, "description": str(t[k])[:256]} for k in own]
+        cmds += [{"command": x["command"], "description": x.get("description") or x["command"]}
+                 for x in (common if isinstance(common, list) else [])
+                 if isinstance(x, dict) and x.get("command") and x["command"] not in own]
+        for m in self.managers:
+            try:
+                self.api.call("setMyCommands", commands=cmds[:100], scope={"type": "chat", "chat_id": int(m)})
+            except (BotError, OSError, ValueError) as e:
+                print(f"{now_str()} manager menu: not set ({type(e).__name__})")
+        return cmds
 
     @staticmethod
     def shots_prune(d, keep_days, now):
@@ -1611,6 +1796,8 @@ class Bot:
 
     def poll(self, once=False):
         timeout = 0 if once else 50
+        if not once:
+            self.manager_menu()
         while True:
             self.watch_due()
             self.pulse_due()

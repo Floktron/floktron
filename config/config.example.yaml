@@ -242,6 +242,14 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
     dir: "debug_shots"          # relative = inside data_dir; one line per picture in shots.jsonl (time, file, caption)
     keep_days: 30               # older pictures are removed when the next one arrives
     texts: {}                   # your own words: saved, failed, too_big
+  debuggers:                    # 0.83 — the white list of trusted debuggers: /debugger add <name> [level 1–3] [days] → a one-time link;
+    enabled: false              # that person may send a picture with a note and read /journal — nothing else. /debugger off <n> ends it at once
+    max: 5                      # people on the list at the same time
+    days: 30                    # the end date of a line when the manager gives none
+    link_hours: 48              # how long the one-time link can be opened
+    texts: {}                   # your own words (see DBG_TEXT in scripts/bot/telegram_bot.py)
+  manager_menu: true            # 0.83 — «restart», «desk», «debuggers» in the «/» menu of the managers' chats only; false = leave the menu alone
+  menu_texts: {}                # your own words: restart, desk, debuggers, journal
   team_texts: {}                # your own words for the team chat: help, closed_y, closed_n, toast, reply_closed, already
   data_dir: ""                  # empty = data/ of FLOKTRON; relative paths start at this config file
   leads_file: ""                # empty = <data_dir>/floktron_leads.xlsx

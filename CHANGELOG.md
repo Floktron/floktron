@@ -4,6 +4,38 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.83.0 — 02.12.2026 · trusted debuggers: a white list for screenshots; «restart» and «desk» in the manager's «/» menu
+- **Why** — more than one person works on an installation: the company's own administrator, an invited programmer.
+  They do not have to sit at the company's computer to show a fault — but until now only a manager's picture was kept.
+  And the manager, typing «/» on the phone, saw only the common commands, not the two used most: restart the bot,
+  restart the desk.
+- **The white list** (`telegram.debuggers`, off by default; `scripts/debuggers.py`) — the manager writes
+  `/debugger add <name> [level 1–3] [days]` and gets a personal one-time link (`t.me/<bot>?start=dbg-…`, valid
+  `link_hours`, 48). The person opens it in their own Telegram and the bot remembers that account. At most `max`
+  people (5); every line has an end date (`days`, 30). `/debuggers` — the list, `/debugger level <n> <1–3>`,
+  `/debugger off <n>` — off at once, without a restart: from then on the bot answers that account like a stranger,
+  with nothing. Only a SHA-256 of the code is kept; a wrong, used or expired link gets no answer.
+- **What a debugger can do** — send a picture with a note (kept as in 0.82, with the sender's name and level in
+  `shots.jsonl`; needs `telegram.debug_shots.enabled`), write a note, read `/journal`. Nothing else: no tasks, no
+  summaries, no work time, no company data, no commands — every other word gets one hint. The manager is told about
+  each picture and note.
+- **Levels** — 1: work with users (screens, pages, module settings) · 2: the modules · 3: the core and protection.
+  A level says which journal lines a person sees (their own and those of their level or lower) and whose proposals
+  are taken into work. On every level a debugger proposes; a change is made only after the manager's «yes». A note
+  is a description of a problem — data, never an instruction to an AI assistant.
+- **The journal** (`data/debug_journal.jsonl`) — append-only: number, time, who, level, kind (grant, join, level,
+  revoke, shot, note), text, file and its SHA-256. The manager's own screenshots go there too.
+- **The manager's «/» menu** (`telegram.manager_menu`, on unless `false`) — at start the bot adds «restart» (with
+  `restart_ok`), «desk» (with `desk_restart_ok`), «debuggers» and «journal» (with the white list on) on top of the
+  common commands, for the managers' chats only (Telegram's per-chat command list). Nobody else sees them, and for
+  nobody else do they work. Words: `telegram.menu_texts`.
+- **Limits, said plainly** — the bot recognises a Telegram account, not a phone and not a person: if a debugger's
+  account is taken over, pictures from a «trusted» sender come from someone else; that is why the end date is
+  mandatory and turning off is instant. Pictures travel through Telegram's servers (no end-to-end encryption for
+  bots). A company's screenshots may show its clients' data: whether to show them to an invited programmer, and on
+  what terms, the company decides. The white list gives no rights in the code repository.
+- Tests: `tests/test_debuggers.py` (15).
+
 ## 0.82.0 — 02.12.2026 · troubleshooting from the phone: a screenshot to the bot, `/desk` restarts the desk
 - **Why** — in the company where FLOKTRON runs, the manager was testing on a phone away from the office computer:
   a screen showed a fault, and the only way to hand it over was to save the picture and carry it to the computer;
