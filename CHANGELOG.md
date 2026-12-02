@@ -4,6 +4,15 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.81.1 — 02.12.2026 · on a phone the page no longer stays zoomed in after «Send»
+- **Why** — in the company where FLOKTRON runs, the manager noticed on an iPhone: when you start typing a message the
+  whole page zooms in, and after «Send» it stays zoomed — you have to pinch it back to see the conversation.
+- **Cause** — the phone zooms in on a text field whose font is under 16px. The chat field had `font:16px/1.35 inherit`,
+  an invalid shorthand the browser drops, so the field fell back to the small default font (13.3px).
+- **Fix** — the shorthand corrected in the chat, sites, sections, notes and meeting notes; on touch screens every
+  text field is at least 16px (the shared /m page style and the desk). Pinch-zoom stays allowed.
+- Tests: no invalid `font:<size> inherit` in `scripts/`, the 16px floor on both page styles, the chat field is 16px.
+
 ## 0.81.0 — 01.12.2026 · «📍 Confirm place» on the page: no Telegram needed, an urgent request, the desk
 - **Why** — in the company where FLOKTRON runs, the first live check of «Confirm place» (0.79.0) worked in Telegram,
   and the next question came at once: a worker on the road who has only the FLOKTRON page on the phone, and a manager
