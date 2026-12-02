@@ -34,6 +34,9 @@ and the message turns into «✅ Closed · dd.mm hh:mm»; a text reply to a task
 Screenshots for troubleshooting (0.82, telegram.debug_shots, off by default): a photo or an image file from a manager is
 saved next to the bot's data (debug_shots/ + shots.jsonl) — from nobody else. /desk (0.82, telegram.desk_restart_ok): the
 manager restarts the desk from the phone after «Yes» — one request file, the desk takes it itself.
+Phone confirm (0.86, telegram.phone_confirm, off by default): right after Start by an invite the bot asks «📱 Confirm my
+number» (Telegram's contact button — the person's own number only) and keeps a fingerprint of the digits, not the number;
+/phone asks again. The desk «👥 Team» compares it with the phone typed there (docs/TEAM.md).
 The manager's own «/» menu (0.83, telegram.manager_menu): «restart» and «desk» are listed only in a manager's chat.
 Trusted debuggers (0.83, telegram.debuggers, off by default, scripts/debuggers.py): /debugger add <name> [level] [days] gives
 a one-time link; that person may send a picture with a note and read /journal — nothing else; /debugger off <n> ends it at once.
@@ -160,6 +163,26 @@ DESK_TEXT = {  # /desk — the manager restarts the desk from the phone (overrid
     "off": "ℹ️ /desk is off (telegram.desk_restart_ok).",
 }
 
+
+
+# phone confirm (telegram.phone_confirm) — the bot asks once after an invite, or on /phone
+PHONE_TEXT = {
+    "en": {"ask": "📱 Please confirm your phone number: tap the button below. Telegram sends your own number to the company's "
+                  "computer once — only to check that the number in the team list is right.",
+           "btn": "📱 Confirm my number", "later": "Later", "ok": "✅ Thank you — your number is confirmed.",
+           "other": "This is not your own contact. Tap the button to send your own number.",
+           "mgr": "✅ {n} confirmed their phone number in Telegram."},
+    "lv": {"ask": "📱 Lūdzu, apstipriniet savu tālruņa numuru: nospiediet pogu zemāk. Telegram vienreiz nosūtīs jūsu numuru "
+                  "uzņēmuma datoram — tikai lai pārbaudītu, ka komandas sarakstā numurs ir pareizs.",
+           "btn": "📱 Apstiprināt numuru", "later": "Vēlāk", "ok": "✅ Paldies — numurs apstiprināts.",
+           "other": "Šis nav jūsu kontakts. Nospiediet pogu, lai nosūtītu savu numuru.",
+           "mgr": "✅ {n} apstiprināja tālruņa numuru Telegram."},
+    "ru": {"ask": "📱 Подтвердите, пожалуйста, свой номер телефона: нажмите кнопку ниже. Telegram один раз отправит ваш номер "
+                  "на компьютер фирмы — только чтобы проверить, что в списке команды номер верный.",
+           "btn": "📱 Подтвердить номер", "later": "Позже", "ok": "✅ Спасибо — номер подтверждён.",
+           "other": "Это не ваш контакт. Нажмите кнопку, чтобы отправить свой номер.",
+           "mgr": "✅ {n} подтвердил(а) номер телефона в Telegram."},
+}
 
 class BotError(Exception):
     pass
@@ -728,6 +751,13 @@ class Bot:
         if self.shot_media(msg):                         # screenshots for troubleshooting: the manager only, off by default
             if str(chat_id) in self.managers and self.shots_cfg().get("enabled"):
                 return self.on_shot(chat_id, msg)
+        if team and self.cfg.get("phone_confirm"):       # phone confirm: the person's own number, once, via Telegram's contact button
+            if msg.get("contact"):
+                return self.phone_confirm(chat_id, msg)
+            if text.split("@")[0] == "/phone":
+                return self.phone_ask(chat_id)
+            if text in {t["later"] for t in PHONE_TEXT.values()}:
+                return self.team_help(chat_id)
         if str(chat_id) in self.managers and re.match(r"^/remove(@\w+)?\s+\S+", text):
             return self.remove_cmd(chat_id, text.split(None, 1)[1].strip())
         if team and self.wt_on and self.pc_cfg().get("enabled"):
@@ -953,6 +983,54 @@ class Bot:
                 except BotError as e:
                     print(f"{now_str()} worktime join notice: {e}")
         self.send(chat_id, worktime.texts(lang)["joined"].format(n=name))
+        if new and self.cfg.get("phone_confirm"):
+            return self.phone_ask(chat_id)       # «Confirm my number» / «Later» → then the usual help and buttons
+        return self.team_help(chat_id)
+
+    # ---- phone confirm (telegram.phone_confirm): the team list keeps a number; is it really this person's?
+    def phones_path(self):
+        return os.path.join(os.path.dirname(self.wt_path()), "worktime_phones.json")
+
+    def phone_texts(self):
+        return PHONE_TEXT.get(self.wt["company"].get("language", "en")) or PHONE_TEXT["en"]
+
+    def phone_ask(self, chat_id):
+        L = self.phone_texts()
+        return self.send(chat_id, L["ask"], markup={"keyboard": [[{"text": L["btn"], "request_contact": True}], [{"text": L["later"]}]],
+                                                    "resize_keyboard": True, "one_time_keyboard": True})
+
+    def phone_confirm(self, chat_id, msg):
+        """Only the person's own contact counts (contact.user_id == sender, not forwarded). Kept: a SHA-256 fingerprint of
+        the digits and the time — not the number. The team list compares it with the number the manager typed."""
+        L = self.phone_texts()
+        ct, frm = msg.get("contact") or {}, msg.get("from") or {}
+        if not ct.get("user_id") or str(ct.get("user_id")) != str(frm.get("id")) or msg.get("forward_origin") or msg.get("forward_date"):
+            self.send(chat_id, L["other"])
+            return self.phone_ask(chat_id)
+        digits = re.sub(r"\D", "", str(ct.get("phone_number") or ""))
+        if not 7 <= len(digits) <= 15:
+            self.send(chat_id, L["other"])
+            return self.phone_ask(chat_id)
+        import worktime
+        p = self.phones_path()
+        try:
+            with open(p, encoding="utf-8") as f:
+                d = json.load(f)
+            d = d if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            d = {}
+        d[str(chat_id)] = {"h": hashlib.sha256(digits.encode()).hexdigest(), "h8": hashlib.sha256(digits[-8:].encode()).hexdigest(),
+                           "ts": datetime.datetime.now().isoformat(timespec="minutes")}
+        worktime._write_json(p, d)
+        print(f"{now_str()} phone confirmed for chat {chat_id}")
+        self.send(chat_id, L["ok"])
+        name = self.wt_name(chat_id, frm)
+        for m in self.managers:
+            if str(m) != str(chat_id):
+                try:
+                    self.send(int(m), L["mgr"].format(n=name))
+                except BotError as e:
+                    print(f"{now_str()} phone confirm notice: {e}")
         return self.team_help(chat_id)
 
     def wt_mark(self, chat_id, msg, act, location=None):
