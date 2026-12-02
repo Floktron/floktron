@@ -4,6 +4,27 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.85.4 — 02.12.2026 · a device nobody uses stops signing in after 7 days
+- **Why** — in the operating company a phone lay unused for three days and then opened a manager's page with nothing
+  but the phone's screen-lock code: a device approved once kept signing in with no end date.
+- **Sign-in protection** (`scripts/passkey.py`, `channels.web.passkey.idle_days`, 7) — a key nobody signed in with for
+  7 days is marked and no longer accepted: it is not offered for sign-in, and a right signature made with it is
+  refused with an answer that names the term (it is not counted as a guessed key). The record stays, so the page does
+  not become open without a check. The manager gets one line in Telegram: whose device, the last sign-in. The device
+  comes back with «➕ Add this device» and «Allow» in Telegram; the closed record of the same device is then removed.
+  A closed key does not sign a manager's «yes» for an action (`scripts/action_gate.py`).
+- **The guard** (`scripts/page_guard.py`) — a «country · device» the page was not opened from for the same number of
+  days is asked about again: «opened from a device it was not opened from for 7 days or more», with «Not me — close» /
+  «It's me». When every device of a person is past the term, the next one is asked about, not remembered silently.
+- **Setting** — `idle_days: 0` turns the rule off; an unreadable value means 7, never «no limit». Records made before
+  this version (the time kept as text) are read as they are.
+- **What it does not do** — a person without sign-in protection is not stopped: the guard tells devices apart only by
+  country, device type and browser. A device used at least once in 7 days never notices the rule. This computer
+  (127.0.0.1) is not counted.
+- **After the update** — nothing closes at once unless a device was already unused for 7 days; such a device is asked
+  to be added again the first time someone opens the page from outside.
+- **Tests** (`tests/test_idle_devices.py`, 5) — fictional people, the «phone» is the test itself (its own P-256 key).
+
 ## 0.85.3 — 02.12.2026 · five debuggers at once: the journal and the list write one at a time
 - **Why** — a check before more people use the list of debuggers: five of them sending pictures and notes in the same
   minute, a background run working, the desk being pressed. The bot itself takes messages one by one, but the
