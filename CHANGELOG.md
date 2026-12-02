@@ -4,9 +4,9 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.88.2 — 03.12.2026 · the phone pages: a pinned bar with the quick links
+## 0.88.5 — 03.12.2026 · the phone pages: a pinned bar with the quick links
 - **Why** — on a long page of tasks or in a long conversation, switching to the chat, the sites or the invoices meant
-  scrolling all the way up first. The phone now has a pinned bar, in the style of the pinned bar for the desk.
+  scrolling all the way up first. The desk got its pinned bar in 0.88.4; the phone gets the same.
 - **What** — every phone page `/m…` of a signed-in person starts with one bar that stays on top while the page scrolls:
   the logo (back to the tasks) and the quick links of this person's own sections — 📋 Tasks, 💬 Chat, 🏗 Sites,
   👥 Team and 🤝 Partners (manager), 🧾 Invoices (accountant). A red «🔴 Urgent · N» comes first while an urgent message waits for
@@ -18,6 +18,17 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **Not changed** — who may open what: the bar holds only links, each section checks the person as before. The
   sign-in screens (Face ID / fingerprint / code) keep the plain header and show no links.
 - `scripts/channels_web.py` (`nav_links`, `nav_bar`), `docs/CHANNELS.md`; `tests/test_phone_bar.py` (7).
+## 0.88.4 — 03.12.2026 · the header of the desk stays on top
+- **Why** — on a long page, to restart the desk (or open «👥 Team», «🎙 Meetings», «☰ Sections») you had to scroll back
+  up first. A convenience fix asked for by a manager; nothing new is added.
+- **Sticky header** (`scripts/header.py`) — the row with the logo, the pinned buttons, «☰ Sections» and «⚙» stays at
+  the top of the window while the page scrolls. The tall blue band under it now is a separate strip that scrolls away
+  with the page, so the stuck row is low (≈ 64 px). The section tabs stand right under the row, a jump to a block
+  leaves room for it, and the «☰»/«⚙» menus open under the row at any scroll.
+- **Narrow window** (≤ 720 px) — the subtitle and «updated» are left out of the stuck row, the buttons get smaller, the
+  title is cut with «…»; pinned buttons that still do not fit stay in «☰ Sections», as before. No horizontal scroll.
+- **What it does not do** — no new action, no new request, no stored setting: the same buttons, the same key of the
+  page. The plain `dashboard.html` file (no desk) does not change.
 ## 0.88.1 — 03.12.2026 · «Team» on the manager's own page: add, change, take out — from the phone
 - **Why** — a new person often has to be added when the manager is on a site, not at the office computer. Until now
   «👥 Team» lived only on the desk.

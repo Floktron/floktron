@@ -456,8 +456,8 @@ def shell(cfg, title, inner, head=""):
             '<div id="msg"></div></body></html>')
 
 
-# 0.88.2: the pinned bar on the phone — the logo and the quick links stay on top while the page scrolls, in the style of
-# the pinned bar of the desk: a dark blue strip, white buttons, the open section in violet, «🔴 Urgent · N» first.
+# 0.88.5: the pinned bar on the phone — the logo and the quick links stay on top while the page scrolls, in the style of
+# the pinned bar of the desk (0.88.4): a dark blue strip, white buttons, the open section in violet, «🔴 Urgent · N» first.
 # Only links: what a person may open is still decided by each section itself.
 HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
 NAV_T = {
@@ -782,14 +782,14 @@ def make_handler(cfg):
         timeout = 30                      # 0.55.2: a connection that sends nothing for 30 s is closed (it held a thread for ever)
         sys_version = ""                  # 0.52: no Python version in the Server header
         _pk_cookie = ""
-        _nav = ""                         # 0.88.2: the pinned bar, set once the person is known and signed in
+        _nav = ""                         # 0.88.5: the pinned bar, set once the person is known and signed in
 
         def log_message(self, *a):
             pass
 
         def _send(self, code, body, ctype="text/html; charset=utf-8", extra=None):
             if self._nav and isinstance(body, str) and ctype.startswith("text/html") and HDR in body:
-                body = body.replace(HDR, self._nav, 1)     # 0.88.2: the pinned bar with the quick links
+                body = body.replace(HDR, self._nav, 1)     # 0.88.5: the pinned bar with the quick links
             b = body if isinstance(body, bytes) else body.encode("utf-8")
             if ctype.startswith("text/html") and not any(k.lower() == "content-security-policy" for k in (extra or {})):
                 b, csp = page_csp(b)                      # 0.67: the task page and the sign-in page too, not only the chat
@@ -907,7 +907,7 @@ def make_handler(cfg):
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if not (path == "/m/manifest.webmanifest" or path == "/m/site" or path.startswith("/m/site/") or path == "/m/chat" or path.startswith("/m/chat/")):
                     return self._send(404, "not found", "text/plain")
-            try:                                          # 0.88.2: only now — the sign-in screens keep the plain header
+            try:                                          # 0.88.5: only now — the sign-in screens keep the plain header
                 self._nav = nav_bar(cfg, u, path)
             except Exception as e:  # noqa: BLE001 — never breaks the page
                 print(f"channels_web: pinned bar — {str(e)[:80]}", file=sys.stderr)
