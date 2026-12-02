@@ -396,7 +396,8 @@ def http(cfg, method, body=None, lang="lv"):
 # ---------------------------------------------------------------- the page bits (texts + script served as /team.js)
 TX = {
     "en": dict(btn="👥 Team", title="👥 Team", add="➕ Add a person", new="➕ New person", save_add="Save and make an invite", save="Save",
-               cancel="Cancel", close="✕ Close", lang="message language", edit="✏️ Change", msg="✉️ Message", inv="⏳ New invite",
+               cancel="Cancel", close="✕ Close", back="← Tasks", card="👥 Team", card_sub="· add, change, take out",
+               sub_phone="The same «Team» as on the desk, for the manager only. Contacts stay in data/team.json on the company's computer. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.", lang="message language", edit="✏️ Change", msg="✉️ Message", inv="⏳ New invite",
                key="🔗 New link", rm="✖ Take out", copy="📋 Copy", copied="✅ Copied", copy_keys="Text selected — press ⌘C / Ctrl+C", saved="✅ Saved: ",
                sub="Only on this computer. Contacts stay in data/team.json. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.",
                h=["Person", "Role · team", "Contacts", "Connected", ""], f_name="Name and surname *", f_role="Role", f_team="Team / department",
@@ -417,7 +418,8 @@ TX = {
                     "no_bot": "telegram.bot_username is empty in config.yaml", "has_reports": "People report to this person — give them another head first",
                     "pages_off": "Personal pages are off", "no_person": "No such person", "bad": "Not saved", "net": "Not saved — is the desk running?"}),
     "ru": dict(btn="👥 Команда", title="👥 Команда", add="➕ Добавить сотрудника", new="➕ Новый сотрудник", save_add="Сохранить и сделать приглашение", save="Сохранить",
-               cancel="Отмена", close="✕ Закрыть", lang="язык сообщения", edit="✏️ Изменить", msg="✉️ Сообщение", inv="⏳ Новое приглашение",
+               cancel="Отмена", close="✕ Закрыть", back="← Дела", card="👥 Команда", card_sub="· добавить, изменить, убрать",
+               sub_phone="Та же «Команда», что на пульте, только для управляющего. Контакты — только в data/team.json на компьютере фирмы. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.", lang="язык сообщения", edit="✏️ Изменить", msg="✉️ Сообщение", inv="⏳ Новое приглашение",
                key="🔗 Новая ссылка", rm="✖ Убрать", copy="📋 Копировать", copied="✅ Скопировано", copy_keys="Текст выделен — нажмите ⌘C / Ctrl+C", saved="✅ Сохранено: ",
                sub="Только на этом компьютере. Контакты — только в data/team.json. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.",
                h=["Человек", "Роль · бригада", "Контакты", "Подключение", ""], f_name="Имя и фамилия *", f_role="Роль", f_team="Бригада / отдел",
@@ -438,7 +440,8 @@ TX = {
                     "no_bot": "В config.yaml пустой telegram.bot_username", "has_reports": "Ему(ей) подчиняются люди — сначала смените им руководителя",
                     "pages_off": "Личные страницы выключены", "no_person": "Нет такого человека", "bad": "Не сохранилось", "net": "Не сохранилось — пульт запущен?"}),
     "lv": dict(btn="👥 Komanda", title="👥 Komanda", add="➕ Pievienot darbinieku", new="➕ Jauns darbinieks", save_add="Saglabāt un izveidot ielūgumu", save="Saglabāt",
-               cancel="Atcelt", close="✕ Aizvērt", lang="ziņas valoda", edit="✏️ Labot", msg="✉️ Ziņa", inv="⏳ Jauns ielūgums",
+               cancel="Atcelt", close="✕ Aizvērt", back="← Uzdevumi", card="👥 Komanda", card_sub="· pievienot, labot, izņemt",
+               sub_phone="Tā pati «Komanda», kas uz pults, tikai vadītājam. Kontakti — tikai data/team.json uzņēmuma datorā. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.", lang="ziņas valoda", edit="✏️ Labot", msg="✉️ Ziņa", inv="⏳ Jauns ielūgums",
                key="🔗 Jauna saite", rm="✖ Izņemt", copy="📋 Kopēt", copied="✅ Nokopēts", copy_keys="Teksts iezīmēts — nospiediet ⌘C / Ctrl+C", saved="✅ Saglabāts: ",
                sub="Tikai šajā datorā. Kontakti — tikai data/team.json. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.",
                h=["Cilvēks", "Loma · brigāde", "Kontakti", "Pieslēgums", ""], f_name="Vārds un uzvārds *", f_role="Loma", f_team="Brigāde / nodaļa",
@@ -466,22 +469,23 @@ def page_bits(lang="en"):
     return f'<script id="team-tx" type="application/json">{c}</script>'
 
 
-JS = r"""(function(){var b=document.body,tok=b.getAttribute('data-desk')||b.getAttribute('data-t'),top=document.querySelector('header .top'),upd=document.querySelector('header .upd');
-if(!tok||!top)return;var X={};try{X=JSON.parse(document.getElementById('team-tx').textContent)}catch(e){return}
-var HDR=window.__teamHdr||'X-Floktron-Desk',LANG=(document.documentElement.lang==='ru'||document.documentElement.lang==='en')?document.documentElement.lang:'lv',D0=null,LANGT=false;
+JS = r"""(function(){var W=window.__team||{},b=document.body,tok=W.tok||b.getAttribute('data-desk')||b.getAttribute('data-t'),top=document.querySelector('header .top'),upd=document.querySelector('header .upd');
+if(!tok||(!top&&!W.page))return;var X={};try{X=JSON.parse(document.getElementById('team-tx').textContent)}catch(e){return}
+var HDR=W.hdr||window.__teamHdr||'X-Floktron-Desk',URL_=W.url||'/team',LANG=(document.documentElement.lang==='ru'||document.documentElement.lang==='en')?document.documentElement.lang:'lv',D0=null,LANGT=false;
 function el(n,a,t){var e=document.createElement(n);if(a)for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e}
-function api(m,d){var h={'Content-Type':'application/json'};h[HDR]=tok;return fetch('/team',{method:m,headers:h,body:d?JSON.stringify(d):undefined}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||!j.ok)throw new Error((X.err||{})[j.error]||(X.err||{}).bad||'error');return j})},function(){throw new Error((X.err||{}).net||'error')})}
-var btn=el('button',{type:'button','class':'tm-btn'},X.btn);if(upd){top.insertBefore(btn,upd)}else top.appendChild(btn);
+function api(m,d){var h={'Content-Type':'application/json'};h[HDR]=tok;return fetch(URL_,{method:m,headers:h,body:d?JSON.stringify(d):undefined}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||!j.ok)throw new Error((X.err||{})[j.error]||(X.err||{}).bad||'error');return j})},function(){throw new Error((X.err||{}).net||'error')})}
+var btn=el('button',{type:'button','class':'tm-btn'},X.btn);if(W.page){}else if(upd){top.insertBefore(btn,upd)}else top.appendChild(btn);
 var ov=el('div',{'class':'tm-ov'}),bx=el('div',{'class':'tm-bx'});ov.appendChild(bx);document.body.appendChild(ov);
-ov.addEventListener('click',function(e){if(e.target===ov)ov.style.display='none'});document.addEventListener('keydown',function(e){if(e.key==='Escape')ov.style.display='none'});
+function shut(){if(W.page){location.href=W.back||'/m'}else ov.style.display='none'}if(W.page)ov.className+=' tm-pg';
+ov.addEventListener('click',function(e){if(e.target===ov&&!W.page)shut()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!W.page)shut()});
 function msgBox(text,title){var w=el('div',{'class':'tm-msg'});w.appendChild(el('div',{'class':'tm-b'},title||X.m_msg));var ta=el('textarea',{rows:'9'});ta.value=text;w.appendChild(ta);
  var c=el('button',{type:'button','class':'tm-k p'},X.copy);c.onclick=function(){ta.focus();ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok){c.textContent=X.copied;return}(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){c.textContent=X.copied},function(){ta.focus();ta.select();c.textContent=X.copy_keys})};
  w.appendChild(c);w.appendChild(el('div',{'class':'tm-s'},X.sent));return w}
 function stw(p){var s=(X.st||{})[p.status]||'';return s.replace('{d}',(p.until||'').split('-').reverse().slice(0,2).join('.'))}
 function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'});h.appendChild(el('h2',null,X.title));
  var lg=el('select',{title:X.lang});[['lv','LV'],['ru','RU'],['en','EN']].forEach(function(x){var o=el('option',{value:x[0]},x[1]);if(x[0]===LANG)o.selected=true;lg.appendChild(o)});lg.onchange=function(){LANG=lg.value;LANGT=true};
- h.appendChild(el('span',{'class':'tm-s'},X.lang));h.appendChild(lg);var x=el('button',{type:'button','class':'tm-k'},X.close);x.onclick=function(){ov.style.display='none'};h.appendChild(x);bx.appendChild(h);
- bx.appendChild(el('p',{'class':'tm-s'},X.sub));if(!d.pages)bx.appendChild(el('p',{'class':'tm-s tm-w'},X.pages_off));if(extra){bx.appendChild(extra);setTimeout(function(){try{extra.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){extra.scrollIntoView()}var ta=extra.querySelector('textarea');if(ta){ta.focus();ta.select()}},60)}
+ h.appendChild(el('span',{'class':'tm-s'},X.lang));h.appendChild(lg);var x=el('button',{type:'button','class':'tm-k'},W.page?X.back:X.close);x.onclick=shut;h.appendChild(x);bx.appendChild(h);
+ bx.appendChild(el('p',{'class':'tm-s'},W.page?X.sub_phone:X.sub));if(!d.pages)bx.appendChild(el('p',{'class':'tm-s tm-w'},X.pages_off));if(extra){bx.appendChild(extra);setTimeout(function(){try{extra.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){extra.scrollIntoView()}var ta=extra.querySelector('textarea');if(ta){ta.focus();ta.select()}},60)}
  var add=el('button',{type:'button','class':'tm-k p tm-big'},X.add);add.onclick=function(){form(null,null)};bx.appendChild(add);
  var tb=el('table',{'class':'tm-t'}),tr=el('tr');X.h.forEach(function(s){tr.appendChild(el('th',null,s))});tb.appendChild(tr);var names={};d.people.forEach(function(p){names[p.id]=p.name});
  d.people.forEach(function(p){var r=el('tr'),a=el('td');a.appendChild(el('div',{'class':'tm-b'},p.name));if(p.note)a.appendChild(el('div',{'class':'tm-s'},p.note));r.appendChild(a);
@@ -505,7 +509,7 @@ function form(P,host){var old=bx.querySelector('.tm-f');if(old)old.remove();var 
   api('POST',q).then(function(j){if(P)return load(el('p',{'class':'tm-ok'},X.saved+q.name));load(msgBox(j.message,X.m_new))}).catch(function(e){go.disabled=false;alert(e.message)})};
  f.appendChild(go);f.appendChild(no);(host||bx).appendChild(f);F.name.focus()}
 function load(extra){return api('GET').then(function(d){render(d,extra)}).catch(function(e){bx.textContent='';bx.appendChild(el('p',null,e.message))})}
-btn.onclick=function(){ov.style.display='block';load()}})();"""
+btn.onclick=function(){ov.style.display='block';load()};if(W.page)btn.onclick()})();"""
 
 CSS = (".tm-btn{margin-left:auto;margin-right:12px;align-self:center;background:#fff;color:#1A365D;border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:600;"
        "cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap}header .top .tm-btn+.upd{margin-left:0}"
@@ -520,6 +524,34 @@ CSS = (".tm-btn{margin-left:auto;margin-right:12px;align-self:center;background:
        ".tm-g{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:600px){.tm-g{grid-template-columns:1fr}}"
        ".tm-msg{margin:14px 0;padding:12px;border:2px solid #4A9928;border-radius:9px;background:#f6fbf3}"
        ".tm-msg textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;border:1px solid #ccc;border-radius:7px;padding:8px;margin:6px 0}")
+
+
+# 0.88.1: the same «Team» on the manager's own page /m/team (scripts/channels_web.py) — a page, not a window
+PHONE_CSS = (".tm-pg{display:block;position:static;background:none;padding:0;overflow:visible}.tm-pg .tm-bx{box-shadow:none;padding:12px 4px;max-width:none}"
+             "@media(max-width:700px){.tm-pg .tm-t tr{display:block;border-bottom:1px solid #e5e5e5;padding:8px 0}.tm-pg .tm-t th{display:none}"
+             ".tm-pg .tm-t td{display:block;border:0;padding:2px 0}.tm-pg .tm-k{padding:9px 12px;font-size:15px}}")
+
+
+def phone_on(cfg):
+    import channels as C
+    return C.ccfg(cfg)["web"].get("team_phone", True) is not False
+
+
+def phone_card(cfg, u):
+    """The card «👥 Team» at the top of the manager's tasks page."""
+    import channels as C
+    if not (u or {}).get("manager") or not phone_on(cfg):
+        return ""
+    x = TX.get(C.lang_of(cfg), TX["en"])
+    return (f'<a class="card" href="/m/team" style="display:block;text-decoration:none;color:var(--ink);font-weight:600">{x["card"]} '
+            f'<span class="muted">{x["card_sub"]}</span> →</a>')
+
+
+def phone_page(cfg, u):
+    """→ (inner html, head html) of /m/team. The key travels in the header of every request, as on the other pages."""
+    import channels as C
+    conf = json.dumps({"page": True, "tok": u["key"], "hdr": "X-Floktron-Key", "url": "/m/team/api", "back": "/m"}).replace("<", "\\u003c")
+    return (f'{page_bits(C.lang_of(cfg))}<script>window.__team={conf};</script><script>{JS}</script>', f"<style>{CSS}{PHONE_CSS}</style>")
 
 
 def main(argv=None):

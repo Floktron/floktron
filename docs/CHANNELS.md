@@ -79,8 +79,8 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   install — the page then says so; tap ⋮ → «Open in browser» first). Use Chrome, not the Samsung browser: the app
   the Samsung browser builds may be blocked by Google Play Protect as «built for an older version of Android». It opens like an app, with your key inside the icon.
   The link carries the key, so the home-screen app stays signed in.
-- At the top (0.87.1): a pinned bar that stays while the page scrolls — the logo (back to the tasks) and the quick
-  links of this person's own sections: 📋 Tasks, 💬 Chat, 🏗 Sites, 🤝 Partners (manager), 🧾 Invoices (accountant). If an
+- At the top (0.88.2): a pinned bar that stays while the page scrolls — the logo (back to the tasks) and the quick
+  links of this person's own sections: 📋 Tasks, 💬 Chat, 🏗 Sites, 👥 Team and 🤝 Partners (manager), 🧾 Invoices (accountant). If an
   urgent message waits for this person's «Seen», a red «🔴 Urgent · N» comes first. The open section is marked. On a
   narrow phone the links scroll sideways. Only links: each section still checks who may open it. The sign-in screens
   keep the plain header.

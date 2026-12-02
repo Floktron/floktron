@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.87.1 — the pinned bar on the phone pages: the logo and the quick links stay on top while the page scrolls.
+"""0.88.2 — the pinned bar on the phone pages: the logo and the quick links stay on top while the page scrolls.
 Each person sees only the links of their own sections; urgent goes first; the sign-in screens keep the plain header.
 TEST · FICTIONAL data only."""
 import re
@@ -80,5 +80,18 @@ def test_guest_of_a_vehicle_gets_no_tasks_link(tmp_path, monkeypatch):
         assert st == 200
         labels = [x for _, _, x in bar(body.decode())]
         assert "📋 Tasks" not in labels and "🤝 Partners" not in labels and "🧾 Invoices" not in labels
+    finally:
+        srv.shutdown()
+
+
+def test_manager_gets_the_team_link(cfg, monkeypatch):  # noqa: F811
+    import team as TM
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        labels = [x for _, _, x in bar(req("GET", "/m", who="boss")[1].decode())]
+        assert ("👥 Team" in labels) == bool(TM.phone_on(cfg))
+        assert "👥 Team" not in [x for _, _, x in bar(req("GET", "/m")[1].decode())]       # a worker never
+        if TM.phone_on(cfg):
+            assert bar(req("GET", "/m/team", who="boss")[1].decode())[[x for _, _, x in bar(req("GET", "/m/team", who="boss")[1].decode())].index("👥 Team")][1] == "on"
     finally:
         srv.shutdown()
