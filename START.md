@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.88.3. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.88.6. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.88.3 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.88.6 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -4232,6 +4232,10 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   button, with the same key of the page and the same question. A button of your own (a link, a command) cannot be
   added here. Kept in `data/desk_header.json` — two lists of button names, checked by the desk before it is written —
   so the header is the same in every browser on this computer.
+  **The header stays on top** (0.88.4): scroll down a long page and the row of buttons stays where it is — «🔄 Restart
+  the desk» in «⚙», «👥 Team», «☰ Sections» are one click away; the blue band under it scrolls with the page, the
+  section tabs stand right under it and the menus open under it. In a narrow window the subtitle and «updated» are
+  left out of the row and the buttons get smaller.
 - **Your own buttons and groups** (0.71) — «⚙ → My buttons and groups» (also at the bottom of «☰ Sections»): a manager
   adds the links the company opens every day — the bank, the accounting portal, a shared table. A button is an icon,
   a name, an **https:// address** and, if you like, a group; the groups appear in «☰ Sections» under their own

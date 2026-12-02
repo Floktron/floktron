@@ -4,13 +4,24 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.88.3 — 03.12.2026 · «🎙 Meetings»: a calendar meeting set in another time zone gets its name
+## 0.88.6 — 03.12.2026 · «🎙 Meetings»: a calendar meeting set in another time zone gets its name
 - **Why** — the name and time of a meeting card come from the calendar (`data/meetings.json`). A meeting written there
   with another time zone (a call set «by New York time», `…-05:00`) was compared with the local time of the saved
   files as if both were the same clock, so such a recording could miss its calendar name and get the file name.
 - **Fix** (`scripts/meeting_notes.py`, `calendar_match`) — a calendar time that carries a time zone is first brought
   to the clock of this computer; a time without a zone is taken as local, as before. Nothing else changes.
 - **Test** (`tests/test_meeting_notes.py`) — a recording of a call set in a zone eight hours away gets its name.
+## 0.88.4 — 03.12.2026 · the header of the desk stays on top
+- **Why** — on a long page, to restart the desk (or open «👥 Team», «🎙 Meetings», «☰ Sections») you had to scroll back
+  up first. A convenience fix asked for by a manager; nothing new is added.
+- **Sticky header** (`scripts/header.py`) — the row with the logo, the pinned buttons, «☰ Sections» and «⚙» stays at
+  the top of the window while the page scrolls. The tall blue band under it now is a separate strip that scrolls away
+  with the page, so the stuck row is low (≈ 64 px). The section tabs stand right under the row, a jump to a block
+  leaves room for it, and the «☰»/«⚙» menus open under the row at any scroll.
+- **Narrow window** (≤ 720 px) — the subtitle and «updated» are left out of the stuck row, the buttons get smaller, the
+  title is cut with «…»; pinned buttons that still do not fit stay in «☰ Sections», as before. No horizontal scroll.
+- **What it does not do** — no new action, no new request, no stored setting: the same buttons, the same key of the
+  page. The plain `dashboard.html` file (no desk) does not change.
 ## 0.88.1 — 03.12.2026 · «Team» on the manager's own page: add, change, take out — from the phone
 - **Why** — a new person often has to be added when the manager is on a site, not at the office computer. Until now
   «👥 Team» lived only on the desk.
