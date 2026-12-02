@@ -223,6 +223,16 @@ for themselves; it needs `public_url` with https):
    in Telegram.
 5. In Telegram: **«🔐 Close sign-ins now»** — every open session stops at once (a phone handed to someone);
    **«🔓 Turn off protection»** — the phone was replaced and the page does not open.
+6. **A device nobody uses** (0.85.4, `passkey.idle_days`, 7): a device nobody signed in from for 7 days stops signing
+   in — the manager gets one line in Telegram (whose device, the last sign-in). Its record stays, marked, so the page
+   does not become open without a check; on the page it shows as «sign-in closed: not used». It comes back the same
+   way a new device is added: «➕ Add this device» and «Allow» in Telegram. A key closed this way does not sign a
+   manager's «yes» for an action either. The guard forgets a «country · device» after the same number of days: the
+   next time the page is opened from it, the manager gets the message with «Not me — close» / «It's me», worded as
+   «a device it was not opened from for 7 days or more». `idle_days: 0` turns the rule off.
+   What it does not do: a person **without** sign-in protection is not stopped by it — the guard tells devices apart
+   only by country, device type and browser, so two phones of the same kind look the same; for that person only the
+   message works. A device used at least once in 7 days never notices the rule. This computer (127.0.0.1) is not counted.
 
 The secret of the face or finger never leaves the phone (iCloud Keychain / Google Password Manager); FLOKTRON keeps only
 the public P-256 key and checks the signature in plain Python, no extra libraries. A signature for another web address,
@@ -235,7 +245,7 @@ channels:
   web:
     guard: {enabled: true, per_person_min: 240, per_ip_min: 240, all_min: 900, all_per_person: 40, concurrent: 12, wait_s: 3, bad_key_max: 10, ban_min: 60,
             flood_alert: 300, key_days: 90, new_device: true}
-    passkey: {idle_min: 10, hours: 12}
+    passkey: {idle_min: 10, hours: 12, idle_days: 7}
 ```
 
 All of it works in the operating company first: the guard, the new-device message, «Close sign-ins now» and the sign-in
