@@ -242,3 +242,16 @@ def test_desk_needs_the_token_and_keeps_texts_out_of_the_page(tmp_path, monkeypa
         srv.shutdown()
     assert "send the offer" not in (tmp_path / "dashboard.html").read_text(encoding="utf-8")
     shutil.rmtree(tmp_path / "mn", ignore_errors=True)
+
+
+def test_calendar_meeting_set_in_another_time_zone(tmp_path):
+    """0.86.1: a call written in the calendar with a zone eight hours away still names its recording."""
+    import datetime as dt
+    when = dt.datetime(2026, 12, 2, 16, 5)                                        # the local time the saved file carries
+    far = dt.timezone(dt.timedelta(hours=8) if (when.astimezone().utcoffset() or dt.timedelta(0)) < dt.timedelta(hours=3) else dt.timedelta(hours=-5))
+    start = when.astimezone().astimezone(far) - dt.timedelta(minutes=5)
+    p = w(tmp_path / "m.json", json.dumps({"items": [{"k": "far", "title": "TEST · call set in another zone",
+                                                      "start": start.isoformat(), "end": (start + dt.timedelta(hours=1)).isoformat()}]}))
+    assert M.calendar_match(p, when)["k"] == "far"
+    assert M.calendar_match(p, when + dt.timedelta(hours=6)) is None
+    assert M.calendar_match(p, when - dt.timedelta(hours=6)) is None

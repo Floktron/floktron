@@ -320,6 +320,12 @@ def _cal_items(path):
         return []
 
 
+def _local(dt):
+    """0.86.1: a calendar time with a time zone → the clock of this computer (a call set «by New York time» lands on
+    the local hours the saved files carry). A time without a zone is taken as local, as before."""
+    return dt.astimezone().replace(tzinfo=None) if dt.tzinfo else dt
+
+
 def calendar_match(path, when, seen_path=None):
     """The meeting of data/meetings.json that ran at `when` (start −30 min … end +3 h). meetings.json keeps only the
     coming meetings, so the ones seen there are remembered for 30 days (seen_path: title + start + end, nothing else)."""
@@ -327,8 +333,8 @@ def calendar_match(path, when, seen_path=None):
     best = None
     for it in items:
         try:
-            s = datetime.datetime.fromisoformat(str(it["start"])).replace(tzinfo=None)
-            e = datetime.datetime.fromisoformat(str(it.get("end") or it["start"])).replace(tzinfo=None)
+            s = _local(datetime.datetime.fromisoformat(str(it["start"])))
+            e = _local(datetime.datetime.fromisoformat(str(it.get("end") or it["start"])))
         except (KeyError, ValueError, TypeError):
             continue
         if s - datetime.timedelta(minutes=30) <= when <= e + datetime.timedelta(hours=3):
