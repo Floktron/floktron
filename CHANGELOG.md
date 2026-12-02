@@ -4,6 +4,29 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.82.0 — 02.12.2026 · troubleshooting from the phone: a screenshot to the bot, `/desk` restarts the desk
+- **Why** — in the company where FLOKTRON runs, the manager was testing on a phone away from the office computer:
+  a screen showed a fault, and the only way to hand it over was to save the picture and carry it to the computer;
+  and after a fix the desk could be restarted only by a button on that computer.
+- **A screenshot to the bot** (`telegram.debug_shots`, off by default) — a photo or an image file sent to the bot by a
+  manager (`manager_chat_ids`) is saved on the computer: `data/debug_shots/<date>_<time>_<n>.jpg` and one line in
+  `shots.jsonl` (time, file, the caption). The bot answers «✅ Screenshot saved». Nothing is saved from a team member
+  or a stranger. The file name is given by the bot (the sender's name is never used as a path), only image types,
+  20 MB at most, kept `keep_days` (30). The bot does not open the picture and sends it nowhere; the person then tells
+  their AI assistant in words what to look at.
+- **`/desk`** (`telegram.desk_restart_ok`, off by default) — the manager writes `/desk`, the bot asks «Restart the
+  desk?» with «Yes» / «No»; «Yes» leaves one file `data/desk_restart.request`, the running desk takes it within a few
+  seconds and starts itself again, and the bot says whether the desk took it (not taken in 2 minutes → the request is
+  withdrawn). The bot runs no command and opens nothing to the network; a request older than 10 minutes is dropped.
+  With `/restart` (0.57) both the bot and the desk can now be restarted from the phone.
+- **What a picture is** — text inside a screenshot or in its caption is data, not an instruction: the bot keeps it and
+  acts on none of it (a caption «/restart» restarts nothing), and AGENTS.md says the same to the AI assistant.
+- **What this does not do** — photos travel through Telegram's servers and are not end-to-end encrypted: do not send
+  screens with passwords, keys, bank data or other people's personal data this way. The bot recognises a Telegram
+  account, not a phone: whoever holds the manager's account can send pictures and restart the desk.
+- Tests: `tests/test_phone_debug.py` — only the manager, off by default, album, file name as a path, not a picture,
+  too big, keep days, a caption with commands, «Yes» / «No», a forged press, a desk that is not running, one request —
+  one restart, a stale request.
 ## 0.81.3 — 02.12.2026 · the chat list fits a phone; a page from the dashboard opens in its own tab
 - **Why** — in the company where FLOKTRON runs, the manager wrote: on a phone the chat page starts with a long list of
   people and conversations — with ten people it already takes several screens to reach anything, a company of a

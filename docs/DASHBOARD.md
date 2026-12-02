@@ -58,7 +58,8 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   between two batches (within about a minute), finishes the voice notes in the queue and leaves, the service starts it
   again and it reads config.yaml anew — the same as `/restart` in Telegram, and also only with `telegram.restart_ok: true`
   ([TELEGRAM](TELEGRAM.md)). The desk never stops a process itself.
-- **🔄 Restart the desk** (0.68.3; since 0.69 in «⚙») — always there. One confirmation, then the desk starts itself again with
+- **🔄 Restart the desk** (0.68.3; since 0.69 in «⚙») — always there. Away from this computer (0.82): the manager's `/desk`
+  in the Telegram bot, after «Yes», leaves `data/desk_restart.request` and the desk takes it ([TELEGRAM](TELEGRAM.md)). One confirmation, then the desk starts itself again with
   the same code and settings and the page reloads by itself (about 10–30 seconds). Both buttons answer only on this
   computer (127.0.0.1, the host and origin are checked) and only with the page's own key (`data/.desk_token`, owner-only);
   the request carries no command — the desk only runs its own file again.

@@ -31,6 +31,9 @@ to the managers — to listen in the car. See docs/VOICE.md.
 The team (manager_chat_ids, team_chat_ids, voice users) never gets the client dialog: free text and /start give a short help;
 tasks come one per message with two buttons ✅ / ⛔ (scripts/task_notice.py) — a press is written to data/task_actions.jsonl
 and the message turns into «✅ Closed · dd.mm hh:mm»; a text reply to a task message closes it with the comment. /client — try the dialog.
+Screenshots for troubleshooting (0.82, telegram.debug_shots, off by default): a photo or an image file from a manager is
+saved next to the bot's data (debug_shots/ + shots.jsonl) — from nobody else. /desk (0.82, telegram.desk_restart_ok): the
+manager restarts the desk from the phone after «Yes» — one request file, the desk takes it itself.
 Manager commands (only from manager_chat_ids): /leads — last 10 leads · /funnel — how many reached each step · /pulse — audio summary now ·
 /channels — watched channels; forward a post from a public channel to add it (telegram.channels_file) ·
 /backup — password-protected backup of the whole setup now, kept on the computer (docs/MOVE.md) ·
@@ -107,6 +110,23 @@ TEAM_TEXT = {  # replies in the team's own chat — managers never get the clien
 def update_check_affected(sec, cur):
     import update_check
     return update_check.affected(sec, cur, sec.get("version"))
+
+
+SHOT_EXT = (".png", ".jpg", ".jpeg", ".heic", ".webp", ".gif")
+SHOT_TEXT = {  # replies to the manager who sent a screenshot (override in telegram.debug_shots.texts)
+    "saved": "✅ Screenshot saved: {file}",
+    "failed": "⚠️ The screenshot was not saved — please send it again.",
+    "too_big": "⚠️ This file is too big for the bot (20 MB at most).",
+}
+
+
+DESK_TEXT = {  # /desk — the manager restarts the desk from the phone (override in telegram.desk_restart_texts)
+    "ask": "Restart the desk? It is back in 10–30 seconds.", "yes": "Yes, restart", "no": "No",
+    "sent": "⏳ The request is left for the desk…", "cancelled": "Cancelled — the desk was not restarted.",
+    "done": "✅ The desk took the request and is starting again.",
+    "no_answer": "⚠️ The desk did not take the request in 2 minutes — it is probably not running. The request is withdrawn.",
+    "off": "ℹ️ /desk is off (telegram.desk_restart_ok).",
+}
 
 
 class BotError(Exception):
@@ -635,6 +655,8 @@ class Bot:
                 return self.on_task_button(q)
             if str(q.get("data", "")).startswith("wt:"):     # work-time reminder: ⏹ end now / ▶ still working
                 return self.on_wt_button(q)
+            if str(q.get("data", "")).startswith("dk:"):     # /desk: the manager's «Yes / No» to restarting the desk
+                return self.on_desk_button(q)
             if str(q.get("data", "")).startswith("pl:"):     # «📍 Confirm place»: the requester picked a person
                 return self.on_pc_button(q)
             try:
@@ -665,6 +687,9 @@ class Bot:
             if text == "/id" and not self.managers:      # first setup only: the owner learns their own chat id
                 return self.send(chat_id, f"chat id: {chat_id}")
             return self.ignore("a message", chat_id)
+        if self.shot_media(msg):                         # screenshots for troubleshooting: the manager only, off by default
+            if str(chat_id) in self.managers and self.shots_cfg().get("enabled"):
+                return self.on_shot(chat_id, msg)
         if str(chat_id) in self.managers and re.match(r"^/remove(@\w+)?\s+\S+", text):
             return self.remove_cmd(chat_id, text.split(None, 1)[1].strip())
         if team and self.wt_on and self.pc_cfg().get("enabled"):
@@ -705,6 +730,8 @@ class Bot:
             return self.backup_now(chat_id)
         if str(chat_id) in self.managers and text.split("@")[0] == "/restart":
             return self.restart_cmd(chat_id)
+        if str(chat_id) in self.managers and text.split("@")[0] in ("/desk", "/pult"):
+            return self.desk_restart_cmd(chat_id)
         if str(chat_id) in self.managers and text == "/version":
             return self.version_info(chat_id)
         if str(chat_id) in self.managers and text.split("@")[0] == "/later":
@@ -766,6 +793,58 @@ class Bot:
                 print(f"{now_str()} restart asked on the desk")
             else:
                 print(f"{now_str()} the desk asked for a restart, but telegram.restart_ok is off — the bot stays (docs/TELEGRAM.md)")
+
+    # ---- /desk: restart the desk from the phone (telegram.desk_restart_ok) — the manager only, after «Yes»
+    DESK_RESTART_FILE = "desk_restart.request"
+    DESK_WAIT = 120          # seconds the desk has to take the request
+
+    def desk_texts(self):
+        return {**DESK_TEXT, **(self.cfg.get("desk_restart_texts") or {})}
+
+    def desk_restart_cmd(self, chat_id):
+        t = self.desk_texts()
+        if not self.cfg.get("desk_restart_ok"):
+            return self.send(chat_id, t["off"])
+        return self.send(chat_id, t["ask"], keyboard=[[{"text": t["yes"], "callback_data": "dk:y"},
+                                                       {"text": t["no"], "callback_data": "dk:n"}]])
+
+    def on_desk_button(self, q):
+        """0.82: one «Yes» = one request file next to the bot's data; the desk itself takes it and starts again. The bot runs
+        nothing and opens nothing: no command, no port."""
+        chat_id, t = q["message"]["chat"]["id"], self.desk_texts()
+        self._answer(q)
+        if str(chat_id) not in self.managers or not self.cfg.get("desk_restart_ok"):
+            return
+        mid = q["message"].get("message_id")
+        if str(q.get("data")) != "dk:y":
+            return self.later("editMessageText", chat_id=chat_id, message_id=mid, text=t["cancelled"])
+        if getattr(self, "_desk_req", None):
+            return self.later("editMessageText", chat_id=chat_id, message_id=mid, text=t["sent"])
+        path = os.path.join(os.path.dirname(self.store.state_path), self.DESK_RESTART_FILE)
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            f.write(now_str() + " bot\n")
+        durable.replace(path + ".tmp", path)
+        self._desk_req = (chat_id, time.time(), path)
+        print(f"{now_str()} desk restart asked by the manager")
+        return self.later("editMessageText", chat_id=chat_id, message_id=mid, text=t["sent"])
+
+    def desk_restart_tick(self):
+        """Between two batches: the desk took the file → «done»; it did not within DESK_WAIT → the request is withdrawn."""
+        req = getattr(self, "_desk_req", None)
+        if not req:
+            return
+        chat_id, at, path = req
+        t = self.desk_texts()
+        if not os.path.exists(path):
+            self._desk_req = None
+            return self.send(chat_id, t["done"])
+        if time.time() - at > self.DESK_WAIT:
+            self._desk_req = None
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+            return self.send(chat_id, t["no_answer"])
 
     def team_help(self, chat_id):
         self.store.state["sessions"].pop(str(chat_id), None)   # an unfinished client dialog of a team member — gone
@@ -1311,6 +1390,73 @@ class Bot:
         lines = [f"{s}: {f[s]}" for s in order if s in f]
         return self.send(chat_id, "Reached each step (sessions):\n" + ("\n".join(lines) or "—"))
 
+    # ---- screenshots for troubleshooting (telegram.debug_shots) — the manager's own pictures, kept on this computer
+    def shots_cfg(self):
+        c = self.cfg.get("debug_shots") or {}
+        return c if isinstance(c, dict) else {}
+
+    @staticmethod
+    def shot_media(msg):
+        """file_id, extension, size of a picture in the message (a photo, or an image sent as a file); None = no picture."""
+        if msg.get("photo"):
+            ph = max(msg["photo"], key=lambda x: int(x.get("file_size") or x.get("width") or 0))
+            return ph.get("file_id"), ".jpg", int(ph.get("file_size") or 0)
+        doc = msg.get("document") or {}
+        if str(doc.get("mime_type") or "").startswith("image/"):
+            ext = os.path.splitext(str(doc.get("file_name") or ""))[1].lower()
+            return doc.get("file_id"), ext if ext in SHOT_EXT else ".img", int(doc.get("file_size") or 0)
+        return None
+
+    def shots_dir(self):
+        d = self.shots_cfg().get("dir") or "debug_shots"
+        d = os.path.expanduser(str(d))
+        return d if os.path.isabs(d) else os.path.join(os.path.dirname(self.store.state_path), d)
+
+    def on_shot(self, chat_id, msg):
+        """0.82: save the picture next to the bot's data: <day>_<time>_<n><ext> + one line in shots.jsonl (time, file, caption).
+        Nothing is sent anywhere; files older than keep_days are removed on the next picture."""
+        c, t = self.shots_cfg(), {**SHOT_TEXT, **(self.shots_cfg().get("texts") or {})}
+        file_id, ext, size = self.shot_media(msg)
+        if not file_id or size > 20_000_000:             # Telegram gives bots files up to 20 MB
+            return self.send(chat_id, t["too_big"])
+        d = self.shots_dir()
+        os.makedirs(d, mode=0o700, exist_ok=True)
+        now = datetime.datetime.now()
+        self.shots_prune(d, int(c.get("keep_days") or 30), now)
+        base, n = now.strftime("%Y-%m-%d_%H%M%S"), 1
+        while os.path.exists(os.path.join(d, f"{base}_{n}{ext}")):
+            n += 1
+        name = f"{base}_{n}{ext}"
+        try:
+            self.api.download(file_id, os.path.join(d, name))
+            os.chmod(os.path.join(d, name), 0o600)
+        except (BotError, OSError, KeyError) as e:
+            print(f"{now_str()} shot: not saved ({type(e).__name__})")
+            return self.send(chat_id, t["failed"])
+        row = {"at": now.strftime("%Y-%m-%d %H:%M:%S"), "file": name, "caption": str(msg.get("caption") or "")[:1000]}
+        with open(os.path.join(d, "shots.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        print(f"{now_str()} shot saved: {name}")
+        return self.send(chat_id, t["saved"].format(file=name))
+
+    @staticmethod
+    def shots_prune(d, keep_days, now):
+        """Only our own files (<date>_<time>_<n>.<ext>) older than keep_days; shots.jsonl keeps the same period."""
+        limit = (now - datetime.timedelta(days=max(1, keep_days))).strftime("%Y-%m-%d")
+        for fn in os.listdir(d):
+            if re.match(r"^\d{4}-\d{2}-\d{2}_\d{6}_\d+\.[a-z]{3,4}$", fn) and fn[:10] < limit:
+                try:
+                    os.remove(os.path.join(d, fn))
+                except OSError:
+                    pass
+        idx = os.path.join(d, "shots.jsonl")
+        if os.path.exists(idx):
+            rows = [x for x in open(idx, encoding="utf-8").read().splitlines() if x.strip()]
+            keep = [x for x in rows if x[8:18] >= limit or not x.startswith('{"at": "')]
+            if len(keep) != len(rows):
+                with open(idx, "w", encoding="utf-8") as f:
+                    f.write("".join(x + "\n" for x in keep))
+
     # ---- voice
     def vcfg(self):
         return self.cfg.get("voice") or {}
@@ -1494,6 +1640,7 @@ class Bot:
             if once:
                 return
             self.restart_from_desk()
+            self.desk_restart_tick()
             if getattr(self, "_restart_req", False):
                 vq = getattr(self, "_vq", None)
                 for _ in range(120):                      # voice notes in the queue are finished first (≤ 2 min)
