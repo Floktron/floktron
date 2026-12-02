@@ -1018,8 +1018,8 @@ CSS = """
 .mn-box{background:var(--card);color:var(--ink);max-width:980px;margin:30px auto;border-radius:14px;padding:18px 20px;font-size:14px}
 .mn-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.mn-top b{font-size:17px}
 .mn-box h4{margin:14px 0 4px;font-size:15px}.mn-sum{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:8px 10px}
-.mn-ta{width:100%;min-height:54px;border:1px solid var(--line);border-radius:10px;padding:8px;font:14px inherit;font-family:inherit;background:var(--bg);color:var(--ink);box-sizing:border-box}
-.mn-q,.mn-sel{border:1px solid var(--line);border-radius:10px;padding:7px 9px;font:14px inherit;font-family:inherit;background:var(--card);color:var(--ink)}.mn-q{flex:1;min-width:200px}
+.mn-ta{width:100%;min-height:54px;border:1px solid var(--line);border-radius:10px;padding:8px;font-family:inherit;font-size:14px;background:var(--bg);color:var(--ink);box-sizing:border-box}
+.mn-q,.mn-sel{border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-family:inherit;font-size:14px;background:var(--card);color:var(--ink)}.mn-q{flex:1;min-width:200px}
 .mn-task{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mn-task>div:first-child{width:100%}
 .mn-st{color:var(--mut);font-size:12.5px}.mn-reply{width:100%;font-size:13px}.mn-row{font-size:13px;margin:2px 0}.mn-url{overflow-wrap:anywhere}
 .mn-text{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:13px;line-height:1.45}.mn-t{color:var(--mut)}

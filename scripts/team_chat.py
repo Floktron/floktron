@@ -2389,7 +2389,7 @@ CSS = """.cv{display:block;text-decoration:none;color:var(--ink)}.cv .u{float:ri
 .m .q{font-size:13px;border-left:3px solid var(--acc);padding-left:7px;margin-bottom:4px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
 #rp{display:none;font-size:13px;color:var(--mut);margin-bottom:6px}#rp button{background:none;border:0;color:var(--acc);font-size:13px}
-#bar .r{display:flex;gap:8px}#tx{flex:1;min-height:44px;max-height:140px;border:1px solid var(--line);border-radius:12px;padding:10px;font:16px/1.35 inherit;background:var(--card);color:var(--ink);resize:none}
+#bar .r{display:flex;gap:8px}#tx{flex:1;min-height:44px;max-height:140px;border:1px solid var(--line);border-radius:12px;padding:10px;font-family:inherit;font-size:16px;line-height:1.35;background:var(--card);color:var(--ink);resize:none}
 #sd{border:0;border-radius:12px;background:var(--ok);color:#fff;font-size:16px;font-weight:700;padding:0 16px}
 .m img.im{display:block;max-width:100%;max-height:340px;border-radius:10px;margin:4px 0}.m a.fa{color:inherit;display:block;font-weight:600;margin:4px 0}
 .sn{font-size:11px;opacity:.65;margin-top:3px}.tk{font-size:13px;font-weight:600;margin-top:5px;white-space:pre-line;color:var(--ok)}.m.me .tk{color:#bfe6a8}

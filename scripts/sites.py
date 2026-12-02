@@ -664,7 +664,7 @@ def archive(cfg, pid, s, month="", q=""):
 
 # ---------------------------------------------------------------- the pages
 CSS = """.lk{color:var(--acc);text-decoration:none;font-weight:600}.st{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;background:#dbeafe;color:#1e40af}
-.st.warranty{background:#fef3c7;color:#92400e}.st.final{background:#e5e7eb;color:#374151}.fm input,.fm select,.fm textarea{font:16px inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%;margin-top:6px;box-sizing:border-box}
+.st.warranty{background:#fef3c7;color:#92400e}.st.final{background:#e5e7eb;color:#374151}.fm input,.fm select,.fm textarea{font-family:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%;margin-top:6px;box-sizing:border-box}
 .fm textarea{min-height:70px}.two{display:flex;gap:8px}.two>*{flex:1}.sm{font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:4px 4px 0 0}
 .je{border-left:4px solid var(--acc)}.je.prop{border-left-color:#e0b422}.je img{max-width:100%;max-height:260px;border-radius:8px;margin:6px 6px 0 0}.tg{display:inline-block;border-radius:6px;background:#ede9fe;color:#5b21b6;font-size:12px;font-weight:700;padding:0 7px}
 .am{border-top:1px solid var(--line);padding:6px 0}.am .w{font-size:12px;font-weight:700;color:var(--acc)}.am img{max-width:100%;max-height:220px;border-radius:8px;display:block;margin-top:4px}.am .x{white-space:pre-wrap}

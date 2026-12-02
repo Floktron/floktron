@@ -196,6 +196,8 @@ h2{font-size:15px;margin:22px 0 8px;color:var(--mut);text-transform:uppercase;le
 details summary{cursor:pointer;color:var(--mut);margin:18px 0 8px}code{font-size:13px;word-break:break-all}label{display:flex;gap:10px;align-items:center;margin-top:12px}
 #msg{position:fixed;left:16px;right:16px;bottom:16px;background:#1A365D;color:#fff;border-radius:10px;padding:12px 14px;display:none;z-index:5;align-items:center;justify-content:space-between;gap:12px}
 #msg button{background:none;border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:8px;padding:6px 12px;font-size:15px;font-weight:600}
+/* a phone zooms in on a field whose font is under 16px and stays zoomed after «Send» */
+@media (hover:none) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),textarea,select{font-size:16px!important}}
 html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}.card[data-k]{position:relative;touch-action:pan-y;transition:transform .18s ease,opacity .18s ease}
 .card.sy{box-shadow:inset 5px 0 0 var(--ok)}.card.sn{box-shadow:inset -5px 0 0 var(--no)}
 .card.sy::before,.card.sn::after{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font-weight:700;font-size:15px;opacity:.55}
