@@ -245,7 +245,7 @@ def test_desk_needs_the_token_and_keeps_texts_out_of_the_page(tmp_path, monkeypa
 
 
 def test_calendar_meeting_set_in_another_time_zone(tmp_path):
-    """0.86.1: a call written in the calendar with a zone eight hours away still names its recording."""
+    """0.87.3: a call written in the calendar with a zone eight hours away still names its recording."""
     import datetime as dt
     when = dt.datetime(2026, 12, 2, 16, 5)                                        # the local time the saved file carries
     far = dt.timezone(dt.timedelta(hours=8) if (when.astimezone().utcoffset() or dt.timedelta(0)) < dt.timedelta(hours=3) else dt.timedelta(hours=-5))

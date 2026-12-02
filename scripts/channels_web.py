@@ -822,6 +822,12 @@ def make_handler(cfg):
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if path != "/m/manifest.webmanifest":
                     return TC.locked(self, method)        # 0.49: a link → the sign-in screen /m, anything else → 403
+            if TC.is_guest(TC.people(cfg).get(u["id"])):      # 0.87: a guest of a vehicle — its passport and private messages, nothing else
+                if method == "GET" and path == "/m":
+                    return self._send(200, '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/m/site"><a href="/m/site">FLOKTRON</a>',
+                                      extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
+                if not (path == "/m/manifest.webmanifest" or path == "/m/site" or path.startswith("/m/site/") or path == "/m/chat" or path.startswith("/m/chat/")):
+                    return self._send(404, "not found", "text/plain")
             if path in ("/m/act/opts", "/m/act/answer"):      # 0.72: a manager's signed «yes / no» (scripts/action_gate.py)
                 if method != "POST" or not self.headers.get("X-Floktron-Key"):
                     return self._send(403, "forbidden", "text/plain")

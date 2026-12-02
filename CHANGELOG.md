@@ -4,13 +4,24 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.86.1 — 03.12.2026 · «🎙 Meetings»: a calendar meeting set in another time zone gets its name
+## 0.87.3 — 03.12.2026 · «🎙 Meetings»: a calendar meeting set in another time zone gets its name
 - **Why** — the name and time of a meeting card come from the calendar (`data/meetings.json`). A meeting written there
   with another time zone (a call set «by New York time», `…-05:00`) was compared with the local time of the saved
   files as if both were the same clock, so such a recording could miss its calendar name and get the file name.
 - **Fix** (`scripts/meeting_notes.py`, `calendar_match`) — a calendar time that carries a time zone is first brought
   to the clock of this computer; a time without a zone is taken as local, as before. Nothing else changes.
 - **Test** (`tests/test_meeting_notes.py`) — a recording of a call set in a zone eight hours away gets its name.
+## 0.87.0 — 03.12.2026 · a guest of one vehicle: the workshop sees its passport and nothing else
+- **Why** — the passport of a vehicle (0.85) is most useful when the workshop that services it can read it and add
+  what was done. Until now that meant either making the mechanic a member of the company or printing a PDF.
+- **Guest** (`scripts/sites.py`, `scripts/team_chat.py`, `scripts/team.py`, `scripts/channels_web.py`): on the page of a
+  vehicle the manager or a head of department chooses a person added in «👥 Team» as a worker without a team →
+  `guest: [site id]` in `data/team.json`. The guest signs in like everyone (private link, sign-in protection from
+  outside) and sees only the passport of that vehicle and private messages with the manager and the people above
+  them; an entry they write is a proposal. The conversation of the crew, its archive, «Whole team», people, tasks,
+  invoices, partners — closed; every other page answers 404. Taken off the last vehicle the person stays a guest.
+- Nothing opens without signing in: no public link to a passport was added.
+- Tests: `tests/test_site_guest.py` (3). Docs: `docs/SITES.md` «A guest of one vehicle: the workshop (0.87)».
 ## 0.85.4 — 02.12.2026 · a device nobody uses stops signing in after 7 days
 - **Why** — in the operating company a phone lay unused for three days and then opened a manager's page with nothing
   but the phone's screen-lock code: a device approved once kept signing in with no end date.

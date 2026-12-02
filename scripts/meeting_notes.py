@@ -321,7 +321,7 @@ def _cal_items(path):
 
 
 def _local(dt):
-    """0.86.1: a calendar time with a time zone → the clock of this computer (a call set «by New York time» lands on
+    """0.87.3: a calendar time with a time zone → the clock of this computer (a call set «by New York time» lands on
     the local hours the saved files carry). A time without a zone is taken as local, as before."""
     return dt.astimezone().replace(tzinfo=None) if dt.tzinfo else dt
 
