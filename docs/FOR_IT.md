@@ -67,6 +67,9 @@ the page's address, or leave the person on Telegram / e-mail — your decision.
 
 Get the code from the official repository at a release tag. Compare what you have with the tag (`git status`,
 `git rev-parse HEAD`); `python3 scripts/update_check.py --verify` checks the release commit and its signature.
+Each release on GitHub (from 0.85.2) also carries `floktron-X.Y.Z.zip`, `floktron-X.Y.Z.tar.gz` and `SHA256SUMS`,
+made from the release commit by the release workflow. Check a download with `shasum -a 256 -c SHA256SUMS` (macOS),
+`sha256sum -c SHA256SUMS` (Linux) or `Get-FileHash floktron-X.Y.Z.zip` (Windows) and compare with the line in the file.
 A file that differs from the release is not FLOKTRON's.
 
 ## If your security product flags a FLOKTRON file
