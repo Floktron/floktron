@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.85.7 — the pinned bar on the phone pages: the logo and the quick links stay on top while the page scrolls.
+"""0.87.1 — the pinned bar on the phone pages: the logo and the quick links stay on top while the page scrolls.
 Each person sees only the links of their own sections; urgent goes first; the sign-in screens keep the plain header.
 TEST · FICTIONAL data only."""
 import re
@@ -68,3 +68,17 @@ def test_bar_is_sticky_also_on_old_safari():
     # iOS 15 Safari has no overflow-x:clip: «hidden» on html too would turn body into a scroll box and the bar would scroll away
     assert "@supports not (overflow-x:clip){html{overflow-x:visible!important}}" in css
     assert all(set(v) == set(CW.NAV_T["en"]) for v in CW.NAV_T.values())
+
+
+def test_guest_of_a_vehicle_gets_no_tasks_link(tmp_path, monkeypatch):
+    c = make_cfg(tmp_path)
+    c["channels"]["people"]["shop"] = {"name": "Workshop TEST (fictional)", "channel": "web", "chat": True, "guest": ["car-test"]}
+    TC.sync(c)
+    srv, req = serve(c, monkeypatch)
+    try:
+        st, body, _ = req("GET", "/m/chat", who="shop")
+        assert st == 200
+        labels = [x for _, _, x in bar(body.decode())]
+        assert "📋 Tasks" not in labels and "🤝 Partners" not in labels and "🧾 Invoices" not in labels
+    finally:
+        srv.shutdown()

@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.85.7. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.87.1. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.85.7 · last update 02.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.87.1 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3004,7 +3004,7 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   install — the page then says so; tap ⋮ → «Open in browser» first). Use Chrome, not the Samsung browser: the app
   the Samsung browser builds may be blocked by Google Play Protect as «built for an older version of Android». It opens like an app, with your key inside the icon.
   The link carries the key, so the home-screen app stays signed in.
-- At the top (0.85.7): a pinned bar that stays while the page scrolls — the logo (back to the tasks) and the quick
+- At the top (0.87.1): a pinned bar that stays while the page scrolls — the logo (back to the tasks) and the quick
   links of this person's own sections: 📋 Tasks, 💬 Chat, 🏗 Sites, 🤝 Partners (manager), 🧾 Invoices (accountant). If an
   urgent message waits for this person's «Seen», a red «🔴 Urgent · N» comes first. The open section is marked. On a
   narrow phone the links scroll sideways. Only links: each section still checks who may open it. The sign-in screens
@@ -3905,6 +3905,24 @@ the «Invoices» module — write the invoice number in the entry.
 Then open «🏗 Sites» on the manager's page (from the office computer: the «Open the sites» link on the dashboard) and
 add the first site. Agree in the company who marks the important spots — usually the crew leader, before the spot is
 covered.
+
+## A guest of one vehicle: the workshop (0.87)
+
+A workshop that services a van can see the passport of that van — and nothing else of the company.
+
+- **How.** Add the person in «👥 Team» on the desk as a worker **without a team**. Then open the vehicle →
+  «🔧 Guest (a workshop)» → choose the person → «Make a guest of this vehicle». Only the manager or a head of
+  department does this, and only for a vehicle or a machine — a building site has no guests.
+- **What the guest sees.** The passport of that vehicle (entries, photos, document deadlines, «before and after»,
+  print) and private messages with the manager and the people above them. Not the conversation of the crew and its
+  archive, not «Whole team», not the people, tasks, invoices or partners: every other page answers «not found».
+- **What the guest writes.** An entry is a proposal — a crew leader or above confirms it, as for any worker.
+- **Sign-in.** The same as for everyone: a private link and, from outside, sign-in protection on their own phone.
+  There is no page that opens without signing in.
+- **Taking off.** «Take off» closes the passport for them at once. The person stays a guest (`guest: []` in
+  `data/team.json`) — they never turn into a member who sees the team. To remove them completely, use «👥 Team».
+- A person already in a team, a crew leader, the accountant or a person written in `config.yaml` cannot be made a
+  guest: a guest is always a new person.
 
 ## What is kept, and where
 

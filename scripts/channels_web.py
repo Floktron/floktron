@@ -455,7 +455,7 @@ def shell(cfg, title, inner, head=""):
             '<div id="msg"></div></body></html>')
 
 
-# 0.85.7: the pinned bar on the phone — the logo and the quick links stay on top while the page scrolls, in the style of
+# 0.87.1: the pinned bar on the phone — the logo and the quick links stay on top while the page scrolls, in the style of
 # the pinned bar of the desk (0.85.5): a dark blue strip, white buttons, the open section in violet, «🔴 Urgent · N» first.
 # Only links: what a person may open is still decided by each section itself.
 HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
@@ -495,12 +495,17 @@ def nav_links(cfg, u, path):
                 out.append(("/m/chat/c?id=" + urllib.parse.quote(str(ur[0]["cid"])), t["urgent"].format(n=len(ur)), "u"))
         except Exception:  # noqa: BLE001
             pass
-    out.append(("/m", t["tasks"], ""))
+    try:
+        guest = bool(TC.is_guest(TC.people(cfg).get(pid)))  # 0.87: a guest of a vehicle has no page of tasks
+    except Exception:  # noqa: BLE001
+        guest = False
+    if not guest:
+        out.append(("/m", t["tasks"], ""))
     if chat:
         out.append(("/m/chat", t["chat"], ""))
     for ok, href, key in ((lambda: chat and bool(ST.card(cfg, u)), "/m/site", "sites"),   # only with a site to see or to manage — as the card
-                          (lambda: PT.enabled(cfg) and bool(u.get("manager")), "/m/partners", "partners"),
-                          (lambda: bool(u.get("accountant")), "/m/invoices", "invoices")):
+                          (lambda: not guest and PT.enabled(cfg) and bool(u.get("manager")), "/m/partners", "partners"),
+                          (lambda: not guest and bool(u.get("accountant")), "/m/invoices", "invoices")):
         try:
             if ok():
                 out.append((href, t[key], ""))
@@ -771,14 +776,14 @@ def make_handler(cfg):
         timeout = 30                      # 0.55.2: a connection that sends nothing for 30 s is closed (it held a thread for ever)
         sys_version = ""                  # 0.52: no Python version in the Server header
         _pk_cookie = ""
-        _nav = ""                         # 0.85.7: the pinned bar, set once the person is known and signed in
+        _nav = ""                         # 0.87.1: the pinned bar, set once the person is known and signed in
 
         def log_message(self, *a):
             pass
 
         def _send(self, code, body, ctype="text/html; charset=utf-8", extra=None):
             if self._nav and isinstance(body, str) and ctype.startswith("text/html") and HDR in body:
-                body = body.replace(HDR, self._nav, 1)     # 0.85.7: the pinned bar with the quick links
+                body = body.replace(HDR, self._nav, 1)     # 0.87.1: the pinned bar with the quick links
             b = body if isinstance(body, bytes) else body.encode("utf-8")
             if ctype.startswith("text/html") and not any(k.lower() == "content-security-policy" for k in (extra or {})):
                 b, csp = page_csp(b)                      # 0.67: the task page and the sign-in page too, not only the chat
@@ -890,7 +895,13 @@ def make_handler(cfg):
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if path != "/m/manifest.webmanifest":
                     return TC.locked(self, method)        # 0.49: a link → the sign-in screen /m, anything else → 403
-            try:                                          # 0.85.7: only now — the sign-in screens keep the plain header
+            if TC.is_guest(TC.people(cfg).get(u["id"])):      # 0.87: a guest of a vehicle — its passport and private messages, nothing else
+                if method == "GET" and path == "/m":
+                    return self._send(200, '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/m/site"><a href="/m/site">FLOKTRON</a>',
+                                      extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
+                if not (path == "/m/manifest.webmanifest" or path == "/m/site" or path.startswith("/m/site/") or path == "/m/chat" or path.startswith("/m/chat/")):
+                    return self._send(404, "not found", "text/plain")
+            try:                                          # 0.87.1: only now — the sign-in screens keep the plain header
                 self._nav = nav_bar(cfg, u, path)
             except Exception as e:  # noqa: BLE001 — never breaks the page
                 print(f"channels_web: pinned bar — {str(e)[:80]}", file=sys.stderr)
