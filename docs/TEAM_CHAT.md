@@ -238,7 +238,9 @@ message. A changed program there could add a device of its own or put in a messa
 ## Files
 
 Only photos (jpg, png), pdf and voice messages recorded on the page; the type is read from the content, never from
-the name. A voice message is up to 2 minutes and lives as long as a text message (`keep_days`), not as long as a photo. Location and other hidden
+the name. A voice message is up to 2 minutes and lives as long as a text message (`keep_days`), not as long as a photo. On a phone whose built-in recorder returns an empty file
+(seen on an iPhone with iOS 15) the page tries a second way and then records the sound itself as a WAV file; if that is empty too, it says
+plainly that recording does not work there. The microphone permission of a web app is a browser setting (iPhone: Settings → Safari → Microphone), not a line in the list of apps. Location and other hidden
 fields are cut out of a photo before it is saved. A file is given only to a person who sees its conversation.
 The phone shrinks a large photo before sending. Disk: about 1 GB for 10 people over 90 days (an estimate for a
 team that sends site photos every day).

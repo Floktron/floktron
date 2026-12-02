@@ -64,7 +64,7 @@ TASK_RX = re.compile(r"^[a-z]{1,10}:[\w\-.]{1,60}$")
 DEV_RX = re.compile(r"^[0-9a-f]{16}$")
 B64_RX = re.compile(r"^[A-Za-z0-9_\-]+={0,2}$")
 TTL_CHOICES = (1, 7, 30)
-MIMES = {"image/jpeg": ".jpg", "image/png": ".png", "application/pdf": ".pdf", "audio/mp4": ".m4a", "audio/webm": ".webm", "audio/ogg": ".ogg"}
+MIMES = {"image/jpeg": ".jpg", "image/png": ".png", "application/pdf": ".pdf", "audio/mp4": ".m4a", "audio/webm": ".webm", "audio/ogg": ".ogg", "audio/wav": ".wav"}
 VOICE_MB = 4          # a voice message: up to 2 minutes; more is refused
 NOT_VOICE = (b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1", b"avif", b"avis", b"qt  ")   # pictures and films in the same container
 PNG_KEEP = {b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS", b"gAMA", b"cHRM", b"sRGB", b"iCCP", b"pHYs", b"sBIT"}
@@ -238,7 +238,11 @@ TEXT_48 = {
         dict(ask="❓ Needs an answer → ", ask_arm=". Write the question and send.", ask_ok="Question sent ❓",
              ask_fail="The message went out, but the «needs an answer» mark was not set", solved="Solved", withdraw="Withdraw the question", pass_up="Pass up ↑",
              rec="● Recording ", rec_max=" · up to 2:00", no_rec="Voice recording is not available on this device",
-             no_mic="No access to the microphone — allow it for FLOKTRON in the settings", rec_dropped="Recording erased",
+             no_mic="The microphone is blocked. iPhone: Settings → Safari → Microphone → «Ask» or «Allow», then close FLOKTRON and open it again. Android: the lock in the address bar → Permissions → Microphone.",
+             mic_none="No microphone found on this device", mic_busy="The microphone is in use by another app (a call, a recording) — close it and try again",
+             rec_nostart="Recording did not start — close FLOKTRON and open it again",
+             rec_retry="The recording was not saved on this phone. Press 🎤 again — another way will be tried.",
+             rec_dead="Voice recording does not work on this phone: the recording comes out empty. You can listen to voice messages and answer in text.", rec_dropped="Recording erased",
              rec_short="Too short — not sent", rec_long="The voice message is too long — up to 2 minutes", rec_bad="the recording was not recognised",
              voice="🎤 voice message", voice_fail="🎤 voice message — did not load, reload the page", rec_title="Record a voice message", send="Send",
              saved="Saved", dev_no="Notifications are not available here. iPhone: open FLOKTRON from its home-screen icon (Share → Add to Home Screen). Android: open the page in Chrome, not inside a messenger — ⋮ → «Install app», then open it from the icon. Computer: as an installed app.",
@@ -274,7 +278,11 @@ TEXT_48 = {
         dict(ask="❓ Vajadzīga atbilde → ", ask_arm=". Uzrakstiet jautājumu un nosūtiet.", ask_ok="Jautājums nosūtīts ❓",
              ask_fail="Ziņa aizgāja, bet atzīme «vajadzīga atbilde» netika uzlikta", solved="Atrisināts", withdraw="Noņemt jautājumu", pass_up="Nodot augstāk ↑",
              rec="● Ieraksts ", rec_max=" · līdz 2:00", no_rec="Šajā ierīcē balss ieraksts nav pieejams",
-             no_mic="Nav piekļuves mikrofonam — atļaujiet to FLOKTRON iestatījumos", rec_dropped="Ieraksts izdzēsts",
+             no_mic="Mikrofons ir aizliegts. iPhone: Iestatījumi → Safari → Mikrofons → «Jautāt» vai «Atļaut», tad aizveriet FLOKTRON un atveriet no jauna. Android: slēdzene adreses joslā → Atļaujas → Mikrofons.",
+             mic_none="Šajā ierīcē mikrofons nav atrasts", mic_busy="Mikrofonu izmanto cita programma (zvans, ieraksts) — aizveriet to un mēģiniet vēlreiz",
+             rec_nostart="Ieraksts nesākās — aizveriet FLOKTRON un atveriet no jauna",
+             rec_retry="Ieraksts šajā tālrunī nesaglabājās. Nospiediet 🎤 vēlreiz — tiks izmēģināts cits veids.",
+             rec_dead="Šajā tālrunī balss ieraksts nedarbojas: ieraksts ir tukšs. Balss ziņas var klausīties, atbildēt — ar tekstu.", rec_dropped="Ieraksts izdzēsts",
              rec_short="Pārāk īss — ieraksts nav nosūtīts", rec_long="Balss ziņa ir pārāk gara — līdz 2 minūtēm", rec_bad="ieraksts nav atpazīts",
              voice="🎤 balss ziņa", voice_fail="🎤 balss ziņa — neielādējās, pārlādējiet lapu", rec_title="Ierakstīt balss ziņu", send="Nosūtīt",
              saved="Saglabāts", dev_no="Šeit paziņojumi nav pieejami. iPhone: atveriet FLOKTRON no ikonas sākuma ekrānā (Kopīgot → Pievienot sākuma ekrānam). Android: atveriet lapu Chrome, nevis ziņapmaiņas lietotnē — ⋮ → «Instalēt lietotni», tad atveriet no ikonas. Datorā — kā instalētu lietotni.",
@@ -310,7 +318,11 @@ TEXT_48 = {
         dict(ask="❓ Нужен ответ → ", ask_arm=". Напишите вопрос и отправьте.", ask_ok="Вопрос отправлен ❓",
              ask_fail="Сообщение ушло, но пометка «нужен ответ» не поставилась", solved="Решено", withdraw="Снять вопрос", pass_up="Передать выше ↑",
              rec="● Запись ", rec_max=" · до 2:00", no_rec="На этом устройстве запись голоса недоступна",
-             no_mic="Нет доступа к микрофону — разрешите его для FLOKTRON в настройках", rec_dropped="Запись стёрта",
+             no_mic="Микрофон запрещён. iPhone: Настройки → Safari → Микрофон → «Спрашивать» или «Разрешить», потом закройте FLOKTRON и откройте снова. Android: замок в адресной строке → Разрешения → Микрофон.",
+             mic_none="Микрофон на этом устройстве не найден", mic_busy="Микрофон занят другой программой (звонок, запись) — закройте её и попробуйте снова",
+             rec_nostart="Запись не началась — закройте FLOKTRON и откройте снова",
+             rec_retry="Запись не сохранилась на этом телефоне. Нажмите 🎤 ещё раз — попробую другим способом.",
+             rec_dead="На этом телефоне запись голоса не работает: запись приходит пустой. Голосовые можно слушать, отвечать — текстом.", rec_dropped="Запись стёрта",
              rec_short="Слишком коротко — запись не отправлена", rec_long="Голосовое слишком длинное — до 2 минут", rec_bad="запись не распознана",
              voice="🎤 голосовое", voice_fail="🎤 голосовое — не загрузилось, обновите страницу", rec_title="Записать голосовое", send="Отправить",
              saved="Сохранено", dev_no="Здесь уведомления недоступны. iPhone: откройте FLOKTRON со значка на главном экране (Поделиться → На экран «Домой»). Android: откройте страницу в Chrome, не внутри мессенджера — ⋮ → «Установить приложение», потом откройте со значка. Компьютер — как установленное приложение.",
@@ -829,6 +841,8 @@ def sniff(data):
         return "audio/webm"
     if data[:4] == b"OggS":
         return "audio/ogg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WAVE":       # 0.81.2: the page's own recording, when the phone's recorder gives an empty file
+        return "audio/wav"
     return ""
 
 
@@ -2443,7 +2457,7 @@ STRICT_CSS = """body.st #ms{filter:blur(7px);-webkit-user-select:none;user-selec
 """
 
 JS_COMMON = """var U=%s,T=%s;function post(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':U},body:JSON.stringify(d)}).then(function(r){return r.json()})}
-function msg(t){var m=document.getElementById('msg');m.textContent=t;m.style.display='flex';clearTimeout(window._mt);window._mt=setTimeout(function(){m.style.display='none'},2500)}
+function msg(t){var m=document.getElementById('msg');m.textContent=t;m.style.display='flex';clearTimeout(window._mt);window._mt=setTimeout(function(){m.style.display='none'},Math.max(2500,String(t).length*70))}
 var _hid=0;document.addEventListener('visibilitychange',function(){if(document.hidden)_hid=Date.now();else if(_hid&&Date.now()-_hid>600000)location.reload()});"""
 
 E2E_JS = r"""var E2E=(function(){var S=crypto.subtle,en=new TextEncoder(),de=new TextDecoder(),ID='me-'+UID;
@@ -2519,7 +2533,7 @@ function close(){document.getElementById('md').style.display='none'}
 document.getElementById('mdx').onclick=close;
 function TG(){return fetch('/m/chat/targets',KH).then(function(r){return r.json()})}
 function keys(id){return fetch('/m/chat/keys?id='+id,KH).then(function(r){return r.json()}).then(function(r){if(!r.ok)throw new Error(T.no_access);return r.keys})}
-function magic(b){var a=new Uint8Array(b.slice(0,8));if(a[0]===0xFF&&a[1]===0xD8)return 'image/jpeg';if(a[0]===0x89&&a[1]===0x50&&a[2]===0x4E&&a[3]===0x47)return 'image/png';
+function magic(b){var a=new Uint8Array(b.slice(0,12));if(a[0]===0x52&&a[1]===0x49&&a[2]===0x46&&a[3]===0x46&&a[8]===0x57&&a[9]===0x41&&a[10]===0x56&&a[11]===0x45)return 'audio/wav';if(a[0]===0xFF&&a[1]===0xD8)return 'image/jpeg';if(a[0]===0x89&&a[1]===0x50&&a[2]===0x4E&&a[3]===0x47)return 'image/png';
 if(a[0]===0x25&&a[1]===0x50&&a[2]===0x44&&a[3]===0x46)return 'application/pdf';
 if(a[4]===0x66&&a[5]===0x74&&a[6]===0x79&&a[7]===0x70)return 'audio/mp4';if(a[0]===0x1A&&a[1]===0x45&&a[2]===0xDF&&a[3]===0xA3)return 'audio/webm';if(a[0]===0x4F&&a[1]===0x67&&a[2]===0x67&&a[3]===0x53)return 'audio/ogg';return ''}
 function sealSend(id,obj,bytes,reply){return E2E.ensure().then(function(){return keys(id)}).then(function(ks){return E2E.seal(ks,obj,bytes)}).then(function(x){
@@ -2601,21 +2615,31 @@ function send(){var t=tx.value.trim();if(!t)return;var b=document.getElementById
 var sd=document.getElementById('sd'),bar=document.getElementById('bar'),rec=null,rch=[],rst=null,rt0=0,rti=null,rsec=0,rdrop=false;
 function rmime(){var c=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];for(var i=0;i<c.length;i++)if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(c[i]))return c[i];return ''}
 function rtick(){rsec=Math.floor((Date.now()-rt0)/1000);document.getElementById('rct').textContent=T.rec+Math.floor(rsec/60)+':'+('0'+rsec%60).slice(-2)+(rsec>=100?T.rec_max:'');if(rsec>=120)recStop(false)}
-function recStart(){if(!navigator.mediaDevices||!window.MediaRecorder){msg(T.no_rec);return}
-navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){rst=st;var mt=rmime();try{rec=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:32000}:{})}catch(e){rec=new MediaRecorder(st)}
-rch=[];rdrop=false;rec.ondataavailable=function(e){if(e.data&&e.data.size)rch.push(e.data)};rec.onstop=recDone;rec.start();rt0=Date.now();rsec=0;bar.classList.add('rc');rtick();rti=setInterval(rtick,250)})
-.catch(function(){msg(T.no_mic)})}
-function recStop(drop){if(!rec)return;rdrop=drop;clearInterval(rti);rsec=Math.max(rsec,Math.round((Date.now()-rt0)/1000));try{rec.stop()}catch(e){}try{rst.getTracks().forEach(function(t){t.stop()})}catch(e){}bar.classList.remove('rc')}
-function recDone(){var mt=((rec&&rec.mimeType)||'audio/mp4').split(';')[0],ch=rch;rec=null;rch=[];if(rdrop){msg(T.rec_dropped);return}
-var b=new Blob(ch,{type:mt});if(rsec<1||!b.size){msg(T.rec_short);return}if(b.size>VMAX){msg(T.rec_long);return}
-var name='voice_'+Math.floor(rsec/60)+'-'+('0'+rsec%60).slice(-2)+(/mp4/.test(mt)?'.m4a':/ogg/.test(mt)?'.ogg':'.webm');msg(DM?T.sending_enc:T.sending);
+function WavRec(st){var AC=window.AudioContext||window.webkitAudioContext,ac=new AC(),src=ac.createMediaStreamSource(st),pr=(ac.createScriptProcessor||ac.createJavaScriptNode).call(ac,4096,1,1),buf=[],n=0,pk=0,sr=ac.sampleRate,k=Math.max(1,Math.round(sr/11025)),me={state:'inactive',mimeType:'audio/wav',ondataavailable:null,onstop:null,requestData:function(){},
+start:function(){me.state='recording';pr.onaudioprocess=function(e){var d=e.inputBuffer.getChannelData(0),o=new Int16Array(Math.floor(d.length/k));for(var i=0;i<o.length;i++){var s=0;for(var j=0;j<k;j++)s+=d[i*k+j];s=Math.max(-1,Math.min(1,s/k));o[i]=s<0?s*32768:s*32767;if(o[i]&&Math.abs(o[i])>pk)pk=Math.abs(o[i])}buf.push(o);n+=o.length};
+src.connect(pr);pr.connect(ac.destination);if(ac.state==='suspended'&&ac.resume)ac.resume()},
+stop:function(){me.state='inactive';try{pr.disconnect();src.disconnect()}catch(e){}pr.onaudioprocess=null;var h=new ArrayBuffer(44),v=new DataView(h),r=Math.round(sr/k);function w(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))}
+w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,r,true);v.setUint32(28,r*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+var b=(n&&pk)?new Blob([h].concat(buf),{type:'audio/wav'}):new Blob([]);try{ac.close()}catch(e){}setTimeout(function(){if(me.ondataavailable)me.ondataavailable({data:b});if(me.onstop)me.onstop()},0)}};return me}
+function recCan(){return !!(navigator.mediaDevices&&(window.MediaRecorder||window.AudioContext||window.webkitAudioContext))}
+function recStart(){if(!recCan()){msg(T.no_rec);return}
+navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){rst=st;var mt=window.MediaRecorder?rmime():'';var md=recMode(),pl=md>0,wv=(md>=2||!window.MediaRecorder)&&(window.AudioContext||window.webkitAudioContext);try{rec=wv?WavRec(st):pl?new MediaRecorder(st):new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:32000}:{})}catch(e){rec=window.MediaRecorder?new MediaRecorder(st):WavRec(st)}
+rch=[];rdrop=false;rec.ondataavailable=function(e){if(e.data&&e.data.size)rch.push(e.data)};rec.onstop=recDone;try{if(pl||wv)rec.start();else rec.start(1000)}catch(e){rec.start()}rt0=Date.now();rsec=0;bar.classList.add('rc');rtick();rti=setInterval(rtick,250)})
+.catch(function(e){var n=(e&&e.name)||'';msg(n==='NotAllowedError'||n==='SecurityError'?T.no_mic:n==='NotFoundError'||n==='OverconstrainedError'?T.mic_none:n==='NotReadableError'||n==='AbortError'?T.mic_busy:T.rec_nostart)})}
+function recStop(drop){if(!rec)return;rdrop=drop;clearInterval(rti);rsec=Math.max(rsec,Math.round((Date.now()-rt0)/1000));var r0=rec;try{if(rec.state==='recording'&&rec.requestData)rec.requestData()}catch(e){}try{rec.stop()}catch(e){}bar.classList.remove('rc');setTimeout(function(){if(rec===r0)recDone()},2500)}
+function recOff(){try{rst.getTracks().forEach(function(t){t.stop()})}catch(e){}}
+function recMode(){try{return +(localStorage.getItem('ft-rec')||0)}catch(e){return 0}}
+function recFail(){var n=Math.min(3,recMode()+1);try{localStorage.setItem('ft-rec',n)}catch(e){}msg(n<3?T.rec_retry:T.rec_dead)}
+function recDone(){if(!rec)return;if(!rdrop&&!rch.length&&!recDone.w){recDone.w=1;setTimeout(recDone,700);return}recDone.w=0;var mt=((rec&&rec.mimeType)||'audio/mp4').split(';')[0],ch=rch;rec=null;rch=[];recOff();if(rdrop){msg(T.rec_dropped);return}
+var b=new Blob(ch,{type:mt});if(rsec<1){msg(T.rec_short);return}if(!b.size){recFail();return}if(b.size>VMAX){msg(T.rec_long);return}
+var name='voice_'+Math.floor(rsec/60)+'-'+('0'+rsec%60).slice(-2)+(/mp4/.test(mt)?'.m4a':/ogg/.test(mt)?'.ogg':/wav/.test(mt)?'.wav':'.webm');msg(DM?T.sending_enc:T.sending);
 (DM?b.arrayBuffer().then(function(buf){var mm=magic(buf);if(!mm)throw new Error(T.rec_bad);return sealSend(C,{t:'',n:name,m:mm},buf)})
 :fetch('/m/chat/up?id='+C,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Floktron-Key':U,'X-Name':encodeURIComponent(name),'X-Caption':''},body:b}).then(function(r){return r.json()}))
 .then(function(r){if(r.ok)after(r,DM?T.sent_enc:T.sent);else msg(r.err)}).catch(function(e){msg((e&&e.message)||T.offline)})}
 document.getElementById('rcx').onclick=function(){recStop(true)};
 function sdi(){var t=(rec||tx.value.trim())?'➤':'🎤';if(sd.textContent!==t){sd.textContent=t;sd.title=t==='🎤'?T.rec_title:T.send}}
-if(window.MediaRecorder&&navigator.mediaDevices){setInterval(sdi,250);sdi()}
-sd.onclick=function(){if(rec){recStop(false);return}if(!tx.value.trim()&&window.MediaRecorder&&navigator.mediaDevices){recStart();return}send()};tx.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))send()});
+if(recCan()){setInterval(sdi,250);sdi()}
+sd.onclick=function(){if(rec){recStop(false);return}if(!tx.value.trim()&&recCan()){recStart();return}send()};tx.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))send()});
 tx.addEventListener('input',function(){tx.style.height='auto';tx.style.height=Math.min(140,tx.scrollHeight)+'px'});
 var ep=document.getElementById('ep');EM.forEach(function(e){var b=el('button','',e);b.onclick=function(){var a=tx.selectionStart==null?tx.value.length:tx.selectionStart,z=tx.selectionEnd==null?a:tx.selectionEnd;
 tx.value=tx.value.slice(0,a)+e+tx.value.slice(z);var p=a+e.length;tx.focus();tx.setSelectionRange(p,p)};ep.appendChild(b)});
