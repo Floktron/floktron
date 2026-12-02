@@ -31,7 +31,9 @@ import time
 import channels as C
 
 TEXT = {
-    "en": {"new_dev": "🔔 FLOKTRON: the page of «{name}» was opened from a new device.\n{dev}, country {cc}, {at}.\n"
+    "en": {"back_dev": "🔔 FLOKTRON: the page of «{name}» was opened from a device it was not opened from for {d} days or more.\n{dev}, country {cc}, {at}.\n"
+                       "Not you and not your person? Tap «Not me»: the old link stops working at once.",
+           "new_dev": "🔔 FLOKTRON: the page of «{name}» was opened from a new device.\n{dev}, country {cc}, {at}.\n"
                       "Not you or your person? «Not me — close»: the old link stops at once and the page is closed from outside.",
            "not_me": "🔒 Not me — close", "me": "✅ It's me", "open": "🔓 Open again", "out": "🔒 Sign out everywhere",
            "close": "⛔ Close the page", "leave": "Leave it", "newlink": "🔄 New link",
@@ -50,7 +52,9 @@ TEXT = {
                         "stuck refreshing, not an outsider. Closing the page closes it for your whole team.",
            "key_soon": "🔄 FLOKTRON: in {d} days the page link of «{name}» changes by itself. Easier now — tap, the new link comes here.",
            "key_auto": "🔄 FLOKTRON: the page link is {d} days old — changed it.", "key_new": "🔄 FLOKTRON: the link is changed."},
-    "lv": {"new_dev": "🔔 FLOKTRON: lapu «{name}» atvēra no jaunas ierīces.\n{dev}, valsts {cc}, {at}.\n"
+    "lv": {"back_dev": "🔔 FLOKTRON: lapu «{name}» atvēra no ierīces, no kuras tā nav atvērta {d} dienas vai ilgāk.\n{dev}, valsts {cc}, {at}.\n"
+                       "Ne jūs un ne jūsu cilvēks? Nospiediet «Ne es»: vecā saite uzreiz pārstāj darboties.",
+           "new_dev": "🔔 FLOKTRON: lapu «{name}» atvēra no jaunas ierīces.\n{dev}, valsts {cc}, {at}.\n"
                       "Ne jūs un ne jūsu cilvēks? «Ne es — aizvērt»: vecā saite uzreiz vairs nedarbojas, lapa no ārpuses aizvērta.",
            "not_me": "🔒 Ne es — aizvērt", "me": "✅ Tas esmu es", "open": "🔓 Atvērt atkal", "out": "🔒 Iziet visur",
            "close": "⛔ Aizvērt lapu", "leave": "Atstāt", "newlink": "🔄 Jauna saite",
@@ -69,7 +73,9 @@ TEXT = {
                         "bez apstājas atsvaidzina, nevis svešs. Aizverot lapu, tā aizveras visai komandai.",
            "key_soon": "🔄 FLOKTRON: pēc {d} dienām «{name}» lapas saite mainīsies pati. Ērtāk tagad — nospiediet, jaunā saite atnāks šeit.",
            "key_auto": "🔄 FLOKTRON: lapas saitei {d} dienas — nomainīju.", "key_new": "🔄 FLOKTRON: saite nomainīta."},
-    "ru": {"new_dev": "🔔 FLOKTRON: страницу «{name}» открыли с нового устройства.\n{dev}, страна {cc}, {at}.\n"
+    "ru": {"back_dev": "🔔 FLOKTRON: страницу «{name}» открыли с устройства, с которого её не открывали {d} дн. и дольше.\n{dev}, страна {cc}, {at}.\n"
+                       "Не вы и не ваш человек? Нажмите «Не я»: старая ссылка сразу перестанет работать.",
+           "new_dev": "🔔 FLOKTRON: страницу «{name}» открыли с нового устройства.\n{dev}, страна {cc}, {at}.\n"
                       "Не вы и не ваш человек? «Не я — закрыть»: старая ссылка сразу перестанет работать, страница снаружи закроется.",
            "not_me": "🔒 Не я — закрыть", "me": "✅ Это я", "open": "🔓 Открыть снова", "out": "🔒 Выйти везде",
            "close": "⛔ Закрыть страницу", "leave": "Оставить", "newlink": "🔄 Новая ссылка",
@@ -96,6 +102,58 @@ NEW_DEV_REPEAT = 6 * 3600     # the same new device — one message in 6 h at mo
 
 def gcfg(cfg):
     return {**DEFAULTS, **(((cfg.get("channels") or {}).get("web") or {}).get("guard") or {})}
+
+
+# ---------------------------------------------------------------- 0.85.4: a device nobody used for idle_days
+IDLE_DAYS = 7
+
+
+def idle_days(cfg):
+    """channels.web.passkey.idle_days (7): a device not used for that many days stops signing in and is asked about again.
+    0 — the rule is off. Anything unreadable — 7, never «no limit»."""
+    v = (((cfg.get("channels") or {}).get("web") or {}).get("passkey") or {}).get("idle_days")
+    if v is None:
+        return float(IDLE_DAYS)
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return float(IDLE_DAYS)
+    return v if 0 <= v <= 365 else float(IDLE_DAYS)
+
+
+def _when(s, now):
+    """«02.12 13:55» (no year, as older records keep it) or «28.11.2026 05:56» → a time; unreadable → None."""
+    s = str(s or "").strip()
+    try:
+        return datetime.datetime.strptime(s, "%d.%m.%Y %H:%M").timestamp()
+    except ValueError:
+        pass
+    try:
+        y = datetime.datetime.fromtimestamp(now).year
+        t = datetime.datetime.strptime(f"{s} {y}", "%d.%m %H:%M %Y")
+        if t.timestamp() > now + 86400:
+            t = t.replace(year=y - 1)
+        return t.timestamp()
+    except ValueError:
+        return None
+
+
+def last_used(rec, now, since):
+    """When a device was last used: ts (a number) → last → at → first → since (the day the rule started here)."""
+    try:
+        if rec.get("ts"):
+            return float(rec["ts"])
+    except (TypeError, ValueError):
+        pass
+    for k in ("last", "at", "first"):
+        t = _when(rec.get(k), now)
+        if t:
+            return t
+    return since
+
+
+def idle(rec, days, now, since):
+    return bool(days) and now - last_used(rec, now, since) > days * 86400
 
 
 PROXY_HEADERS = ("Cf-Ray", "Cf-Connecting-Ip", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "Forwarded")
@@ -334,7 +392,7 @@ class Guard:
                     if not p:
                         continue
                     if not yes:
-                        st["devices"].setdefault(p["pid"], {})[p["fp"]] = {"first": self.stamp(), "by": "me"}
+                        st["devices"].setdefault(p["pid"], {})[p["fp"]] = {"first": self.stamp(), "by": "me", "ts": int(time.time())}
                         self.save()
                         continue
                     u = self.rotate(p["pid"], True)
@@ -501,12 +559,19 @@ class Guard:
         with self.lock:
             st = self.load()
             known = st["devices"].setdefault(pid, {})
-            if fp in known:
-                known[fp]["last"] = self.stamp()
+            days = idle_days(self.cfg)
+            if days:                                          # 0.85.4: not opened for idle_days → no longer a «known» device
+                st.setdefault("idle_since", int(now))
+                for r in known.values():
+                    if not r.get("exp") and idle(r, days, now, st["idle_since"]):
+                        r["exp"] = int(now)
+            if fp in known and not known[fp].get("exp"):
+                known[fp]["last"], known[fp]["ts"] = self.stamp(), int(now)
                 self.save()
                 return
+            back = fp in known
             if not known:                                     # the very first device — remembered silently
-                known[fp] = {"first": self.stamp(), "by": "first"}
+                known[fp] = {"first": self.stamp(), "by": "first", "ts": int(now)}
                 self.save()
                 return
             if now - st["alerted"].get(f"{pid}|{fp}", 0) < NEW_DEV_REPEAT:
@@ -516,5 +581,5 @@ class Guard:
             st["pending"][key] = {"pid": pid, "fp": fp, "at": self.stamp()}
             self.save()
         t = self.t()
-        self.say(t["new_dev"].format(name=u["name"], dev=dev, cc=cc, at=self.stamp()),
+        self.say(t["back_dev" if back else "new_dev"].format(name=u["name"], dev=dev, cc=cc, at=self.stamp(), d=f"{days:g}"),
                  [(t["not_me"], f"fk:guard:dev-{key}:y"), (t["me"], f"fk:guard:dev-{key}:n")])

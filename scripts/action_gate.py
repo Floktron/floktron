@@ -139,7 +139,8 @@ def _signers(cfg):
         if not url.startswith("https://"):
             return {}
         creds = (C._read_json(os.path.join(C.data_dir(cfg), "passkeys.json")) or {}).get("creds") or {}
-        return {pid: creds[pid] for pid, u in C.people(cfg).items() if u.get("manager") and creds.get(pid)}
+        live = {pid: [x for x in creds.get(pid) or [] if not x.get("exp")] for pid, u in C.people(cfg).items() if u.get("manager")}
+        return {pid: lst for pid, lst in live.items() if lst}      # 0.85.4: a key closed after idle_days does not sign answers
     except Exception:  # noqa: BLE001
         return {}
 

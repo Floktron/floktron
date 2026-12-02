@@ -329,6 +329,8 @@ channels:                  # each person chooses where tasks come: Telegram, the
                                 #   e.g. {per_ip_min: 240, ban_min: 60, key_days: 90}; enabled: false = off (docs/CHANNELS.md)
     passkey: {}                 # 0.43 — sign-in by Face ID / fingerprint / phone code; each person turns it on once on the page
                                 #   {idle_min: 10, hours: 12}: phone put away 10 min → asks again; never longer than 12 h
+                                #   0.85.4: idle_days: 7 — a device nobody signed in from for 7 days stops signing in and is
+                                #   added again with «Allow» in Telegram; 0 = off (docs/CHANNELS.md)
                                 #   0.44: required from outside for everyone by default; required: false — each person decides
   chat:                         # 0.44 — the team chat on the same page (docs/TEAM_CHAT.md, docs/DATA_AND_LOGS.md)
     enabled: false              # people take part with chat: true; role: boss | head | lead | worker; team: "…"; reports_to: <id>

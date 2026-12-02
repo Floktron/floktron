@@ -10,7 +10,10 @@ code (a passkey, WebAuthn). Even with the person's link, nobody opens the page f
   • «➕ Add this device» — a second phone or a computer is added the same way, with «Allow» in Telegram;
   • Telegram: «🔐 Close sign-ins now» (every open session stops at once — a phone handed to someone) and
     «🔓 Turn off protection» (the phone was replaced and the page does not open);
-  • on this computer (127.0.0.1) and in the office network it never asks.
+  • on this computer (127.0.0.1) and in the office network it never asks;
+  • 0.85.4: a device nobody signed in from for channels.web.passkey.idle_days (7) days stops signing in. Its record
+    stays, marked, so the page does not become open without a check; it comes back with «➕ Add this device» and
+    «Allow» in Telegram. 0 — the rule is off.
 The secret of the face / finger stays in the phone (iCloud Keychain / Google Password Manager); only the public P-256 key
 comes here. The signature is checked in pure Python (no extra libraries). State: data/passkeys.json (0600).
 Docs: docs/CHANNELS.md «Protection from outside»."""
@@ -27,7 +30,7 @@ import urllib.parse
 from html import escape
 
 import channels as C
-from page_guard import safe_id, tunnel
+from page_guard import idle, idle_days, safe_id, tunnel
 
 # ---------------------------------------------------------------- P-256 / ECDSA (signature check)
 _P = 2**256 - 2**224 + 2**192 + 2**96 - 1
@@ -183,6 +186,10 @@ TEXT = {
            "allow": "✅ Allow", "no": "⛔ No",
            "tg_on": "🔐 FLOKTRON: sign-in protection is on for «{name}» ({dev}). The page opens by Face ID, fingerprint or phone code.\n"
                     "If the page stops opening — «Turn off protection».",
+           "idle": "Sign-in from this device is closed: it was not used for {d} days. Tap «➕ Add this device» below — the confirmation comes to the manager in Telegram.",
+           "idle_dev": "sign-in closed: not used", "idle_note": " A device nobody signed in from for {d} days stops signing in and is added again.",
+           "tg_idle": "🔐 FLOKTRON: sign-in to the page of «{name}» from the device «{dev}» is closed — it was not used for {d} days (last sign-in {last}).\n"
+                      "To bring it back: «➕ Add this device» on that device, the confirmation comes here.",
            "close_now": "🔐 Close sign-ins now", "turn_off": "🔓 Turn off protection",
            "tg_now": "🔐 FLOKTRON: all open sign-ins to the page of «{name}» are closed. The next one — only by Face ID, fingerprint or phone code.",
            "tg_off": "🔓 FLOKTRON: sign-in protection of «{name}» is off. Turn it on again — on the page."},
@@ -207,6 +214,10 @@ TEXT = {
            "allow": "✅ Atļaut", "no": "⛔ Nē",
            "tg_on": "🔐 FLOKTRON: «{name}» ieejas aizsardzība ieslēgta ({dev}). Lapa atveras ar Face ID, nospiedumu vai tālruņa kodu.\n"
                     "Ja lapa vairs neatveras — «Izslēgt aizsardzību».",
+           "idle": "Ieeja no šīs ierīces ir slēgta: tā nav lietota {d} dienas. Nospiediet «➕ Pievienot šo ierīci» zemāk — apstiprinājums atnāks vadītājam Telegram.",
+           "idle_dev": "ieeja slēgta: nav lietota", "idle_note": " Ierīce, no kuras neviens nav ienācis {d} dienas, vairs neienāk, un to pievieno no jauna.",
+           "tg_idle": "🔐 FLOKTRON: ieeja lapā «{name}» no ierīces «{dev}» ir slēgta — tā nav lietota {d} dienas (pēdējā ieeja {last}).\n"
+                      "Lai atgrieztu: šajā ierīcē «➕ Pievienot šo ierīci», apstiprinājums atnāks šeit.",
            "close_now": "🔐 Aizvērt ieejas tagad", "turn_off": "🔓 Izslēgt aizsardzību",
            "tg_now": "🔐 FLOKTRON: visas atvērtās ieejas «{name}» lapā aizvērtas. Nākamā — tikai ar Face ID, nospiedumu vai tālruņa kodu.",
            "tg_off": "🔓 FLOKTRON: «{name}» ieejas aizsardzība izslēgta. Ieslēgt atkal — lapā."},
@@ -231,6 +242,10 @@ TEXT = {
            "allow": "✅ Разрешить", "no": "⛔ Нет",
            "tg_on": "🔐 FLOKTRON: защита входа «{name}» включена ({dev}). Страница открывается по Face ID, отпечатку или коду телефона.\n"
                     "Если страница перестанет открываться — «Отключить защиту».",
+           "idle": "Вход с этого устройства закрыт: им не пользовались {d} дн. Нажмите «➕ Добавить это устройство» ниже — подтверждение придёт управляющему в Telegram.",
+           "idle_dev": "вход закрыт: не пользовались", "idle_note": " Устройство, с которого не входили {d} дн., входить перестаёт, и его добавляют заново.",
+           "tg_idle": "🔐 FLOKTRON: вход на страницу «{name}» с устройства «{dev}» закрыт — им не пользовались {d} дн. (последний вход {last}).\n"
+                      "Вернуть: на этом устройстве «➕ Добавить это устройство», подтверждение придёт сюда.",
            "close_now": "🔐 Закрыть входы сейчас", "turn_off": "🔓 Отключить защиту",
            "tg_now": "🔐 FLOKTRON: все открытые входы на страницу «{name}» закрыты. Следующий — только по Face ID, отпечатку или коду телефона.",
            "tg_off": "🔓 FLOKTRON: защита входа «{name}» отключена. Включить снова — на странице."},
@@ -248,6 +263,11 @@ def _js(v):
     return json.dumps(v, ensure_ascii=False).replace("<", "\\u003c")
 
 
+def live(creds):
+    """The keys that still sign in (0.85.4: without the ones closed after idle_days)."""
+    return [x for x in creds or [] if not x.get("exp")]
+
+
 class Passkeys:
     def __init__(self, cfg, guard=None):
         self.cfg = cfg
@@ -259,6 +279,8 @@ class Passkeys:
         self.path = os.path.join(C.data_dir(cfg), "passkeys.json")
         self.lock = threading.RLock()
         self.ch = {}             # pid → (challenge, until, "create" | "get")
+        self.days = idle_days(cfg)   # 0.85.4: a device not used for that many days stops signing in (0 — off)
+        self.swept = 0
 
     def t(self):
         return TEXT.get(C.lang_of(self.cfg)) or TEXT["en"]
@@ -273,8 +295,36 @@ class Passkeys:
         C._write_json(self.path, st)
 
     def enabled(self, pid):
+        """A key exists, a closed one too: the page from outside stays behind the check."""
         with self.lock:
             return bool(self.load()["creds"].get(pid))
+
+    def sweep(self, force=False, now=None):
+        """A key nobody signed in with for idle_days → marked «exp» (not accepted any more) and one line to the manager
+        in Telegram. Once in 10 minutes at most, unless force. → [(pid, device, last sign-in)]."""
+        if not self.days:
+            return []
+        now = now or time.time()
+        if not force and now - self.swept < 600:
+            return []
+        self.swept, out = now, []
+        with self.lock:
+            st = self.load()
+            changed = not st.get("idle_since")
+            st.setdefault("idle_since", int(now))
+            for pid, lst in st["creds"].items():
+                for x in lst:
+                    if not x.get("exp") and idle(x, self.days, now, st["idle_since"]):
+                        x["exp"] = int(now)
+                        changed = True
+                        out.append((pid, x.get("dev") or "", x.get("last") or x.get("at") or "—"))
+            if changed:
+                self.save(st)
+        if out:
+            t, people = self.t(), C.people(self.cfg)
+            for pid, dev, last in out:
+                self.say(t["tg_idle"].format(name=(people.get(pid) or {}).get("name") or pid, dev=dev or t["device"], d=f"{self.days:g}", last=last))
+        return out
 
     def rp(self):
         url = C.ccfg(self.cfg)["web"].get("public_url") or ""
@@ -312,7 +362,10 @@ class Passkeys:
 
     def locked(self, h, u):
         """From outside, protection on, no fresh check → only the «Open» page."""
-        return tunnel(h) and self.enabled(u["id"]) and self._session(h, u) is None
+        if not tunnel(h):
+            return False
+        self.sweep()
+        return self.enabled(u["id"]) and self._session(h, u) is None
 
     def refresh(self, h, u):
         """A live session from outside → the cookie for idle_min more ('' — nothing to extend)."""
@@ -374,6 +427,8 @@ class Passkeys:
             self.say(t["tg_ask"].format(name=u["name"], dev=device or t["device"], m=ASK_MIN),
                      [(t["allow"], f"fk:pk:ask-{aid}:y"), (t["no"], f"fk:pk:ask-{aid}:n")])
             return 200, {"ok": True, "id": aid}, None
+        if op in ("opts", "check"):
+            self.sweep(force=True)
         with self.lock:
             st = self.load()
         a = st["asks"].get(str(d.get("id") or d.get("ask") or ""))
@@ -390,7 +445,7 @@ class Passkeys:
             self.ch[pid] = (ch, time.time() + 300, "create")
             return 200, {"ok": True, "challenge": b64u(ch), "rp": {"id": rp, "name": "FLOKTRON"},
                          "user": {"id": b64u(hashlib.sha256(("floktron|" + pid).encode()).digest()[:16]), "name": f"floktron-{safe_id(pid)}",
-                                  "displayName": u["name"]}, "exclude": [x["id"] for x in st["creds"].get(pid, [])]}, None
+                                  "displayName": u["name"]}, "exclude": [x["id"] for x in live(st["creds"].get(pid))]}, None   # a closed key does not stop adding the device again
         if op == "reg":
             try:
                 cd, ok = self._client_data(d, "webauthn.create", pid, origin)
@@ -421,9 +476,10 @@ class Passkeys:
                 if not a or a.get("pid") != pid or a.get("state") != "ok":
                     return 403, {"ok": False, "err": t["need_ok"]}, None
                 a["state"] = "used"
-                lst = st["creds"].setdefault(pid, [])
-                lst.append({"id": b64u(cid), "x": hex(q[0]), "y": hex(q[1]), "count": cnt, "at": time.strftime("%d.%m.%Y %H:%M"), "dev": device[:60]})
-                st["creds"][pid] = lst[-5:]
+                lst = [x for x in st["creds"].get(pid, []) if not (x.get("exp") and x.get("dev") == device[:60])]   # the same device came back
+                lst.append({"id": b64u(cid), "x": hex(q[0]), "y": hex(q[1]), "count": cnt, "at": time.strftime("%d.%m.%Y %H:%M"), "dev": device[:60],
+                            "ts": int(time.time())})
+                st["creds"][pid] = live(lst)[-5:] + [x for x in lst if x.get("exp")][-5:]
                 self.save(st)
             self.say(t["tg_on"].format(name=u["name"], dev=device or t["device"]),
                      [(t["close_now"], f"fk:pk:now-{safe_id(pid)}:y"), (t["turn_off"], f"fk:pk:off-{safe_id(pid)}:y")])
@@ -432,11 +488,16 @@ class Passkeys:
             creds = st["creds"].get(pid, [])
             if not creds:
                 return 400, {"ok": False, "err": t["not_on"]}, None
+            creds = live(creds)
+            if not creds:                             # every key of this person is closed after idle_days
+                return 403, {"ok": False, "err": t["idle"].format(d=f"{self.days:g}")}, None
             ch = secrets.token_bytes(32)
             self.ch[pid] = (ch, time.time() + 300, "get")
             return 200, {"ok": True, "challenge": b64u(ch), "rpId": rp, "allow": [x["id"] for x in creds]}, None
         if op == "check":
             good = False
+            if any(x["id"] == d.get("id") and x.get("exp") for x in st["creds"].get(pid, [])):
+                return 403, {"ok": False, "err": t["idle"].format(d=f"{self.days:g}")}, None    # the term, not a guessed key
             try:
                 cd, ok = self._client_data(d, "webauthn.get", pid, origin)
                 ad, sig = ub64u(d.get("authenticatorData", "")), ub64u(d.get("signature", ""))
@@ -452,7 +513,7 @@ class Passkeys:
                             st = self.load()
                             for x in st["creds"].get(pid, []):
                                 if x["id"] == cr["id"]:
-                                    x["count"], x["last"] = cnt, time.strftime("%d.%m %H:%M")
+                                    x["count"], x["last"], x["ts"] = cnt, time.strftime("%d.%m %H:%M"), int(time.time())
                             self.save(st)
             except (ValueError, KeyError, IndexError, TypeError, AttributeError):
                 good = False
@@ -466,7 +527,7 @@ class Passkeys:
     def act_opts(self, pid, aid, fp, ans):
         """What the page needs to ask the phone for a signature under one answer to one action."""
         with self.lock:
-            creds = self.load()["creds"].get(pid, [])
+            creds = live(self.load()["creds"].get(pid))
         rp = self.rp()[0]
         if not creds or not rp:
             return None
@@ -518,9 +579,10 @@ class Passkeys:
         with self.lock:
             creds = self.load()["creds"].get(u["id"], [])
         if creds:
-            devs = ", ".join(escape(x.get("dev") or t["device"]) for x in creds)
+            devs = ", ".join(escape(x.get("dev") or t["device"]) + (f' ({escape(t["idle_dev"])})' if x.get("exp") else "") for x in creds)
+            note = escape(t["idle_note"].format(d=f"{self.days:g}")) if self.days else ""
             return (f'<h2>{escape(t["h"])}</h2><div class="card"><div class="muted" style="margin-bottom:10px">'
-                    + escape(t["on"]).replace("{devs}", devs).replace("{m}", f"{self.idle:g}") + '</div>'
+                    + escape(t["on"]).replace("{devs}", devs).replace("{m}", f"{self.idle:g}") + note + '</div>'
                     f'<button class="b p" id="pkon" style="width:100%">{escape(t["other"])}</button><div class="muted" id="pkonm" style="margin-top:8px"></div></div>'
                     + self._reg_js(u["key"], "pkon", "pkonm", t["other"]) +
                     "<script>(function(){var t=0;document.addEventListener('visibilitychange',function(){if(document.hidden)t=Date.now();"
