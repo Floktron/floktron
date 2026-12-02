@@ -31,7 +31,7 @@ Two steps cannot be done for someone else, by design:
 The invite counts in days (1–30, 7 by default). A link to the page has no expiry; it is protected by the sign-in on the
 phone and can be replaced with «🔗 New link» at any time.
 
-## Confirmed contacts (0.86)
+## Confirmed contacts (0.88)
 
 So that a made-up or mistyped address or number does not stay in the team unnoticed, the list shows under each
 e-mail and phone whether it is confirmed.

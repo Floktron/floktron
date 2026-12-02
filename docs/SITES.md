@@ -120,6 +120,24 @@ Then open «🏗 Sites» on the manager's page (from the office computer: the «
 add the first site. Agree in the company who marks the important spots — usually the crew leader, before the spot is
 covered.
 
+## A guest of one vehicle: the workshop (0.87)
+
+A workshop that services a van can see the passport of that van — and nothing else of the company.
+
+- **How.** Add the person in «👥 Team» on the desk as a worker **without a team**. Then open the vehicle →
+  «🔧 Guest (a workshop)» → choose the person → «Make a guest of this vehicle». Only the manager or a head of
+  department does this, and only for a vehicle or a machine — a building site has no guests.
+- **What the guest sees.** The passport of that vehicle (entries, photos, document deadlines, «before and after»,
+  print) and private messages with the manager and the people above them. Not the conversation of the crew and its
+  archive, not «Whole team», not the people, tasks, invoices or partners: every other page answers «not found».
+- **What the guest writes.** An entry is a proposal — a crew leader or above confirms it, as for any worker.
+- **Sign-in.** The same as for everyone: a private link and, from outside, sign-in protection on their own phone.
+  There is no page that opens without signing in.
+- **Taking off.** «Take off» closes the passport for them at once. The person stays a guest (`guest: []` in
+  `data/team.json`) — they never turn into a member who sees the team. To remove them completely, use «👥 Team».
+- A person already in a team, a crew leader, the accountant or a person written in `config.yaml` cannot be made a
+  guest: a guest is always a new person.
+
 ## What is kept, and where
 
 One SQLite file `sites.db` and the files of the passport in `channels.sites.dir` (default `~/.floktron/sites`), mode

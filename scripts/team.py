@@ -15,7 +15,7 @@ After Start, the bot and the page are linked by themselves (worktime_who) at onc
 People written in config.yaml channels.people are shown too; their details are changed in config.yaml, and on the
 desk they get «message» and «new link» only.
 
-Confirmed contacts (0.86) — so a made-up or mistyped address or number does not slip into the team:
+Confirmed contacts (0.88) — so a made-up or mistyped address or number does not slip into the team:
   • e-mail: when a person is added (the form field is «send» by default), when their address changes, and on
     «✉️ Confirm e-mail», FLOKTRON sends one letter in the person's language (mail.* as for all letters) with a link
     <channels.web.public_url>/m/ok?c=<token>. The link opens a page with a «Confirm» button (a POST — mail scanners
@@ -112,6 +112,8 @@ def as_channel_people(cfg):
         out[pid] = {"name": u.get("name") or pid, "channel": "web", "backup": [], "email": u.get("email") or "",
                     "time": bool(u.get("time")), "chat": True, "role": u.get("role") if u.get("role") in ROLES[:3] else "worker",
                     "team": u.get("team") or "", "reports_to": u.get("reports_to") or "", "accountant": u.get("role") == "accountant"}
+        if isinstance(u.get("guest"), list):                           # 0.87: a guest of a vehicle (scripts/sites.py)
+            out[pid]["guest"] = list(u["guest"])
         cid = str(u.get("worktime_who") or "") or chat_of(cfg, u)     # Start pressed → the same person at once,
         if cid:                                                         # not only after the desk list was opened
             out[pid]["worktime_who"] = cid
@@ -217,7 +219,7 @@ def view(cfg, today=None):
             "public": bool(C.ccfg(cfg)["web"].get("public_url"))}
 
 
-# ---------------------------------------------------------------- confirmed contacts (0.86)
+# ---------------------------------------------------------------- confirmed contacts (0.88)
 def _h(s):
     return hashlib.sha256(str(s).encode("utf-8")).hexdigest()
 
@@ -490,7 +492,7 @@ def op(cfg, d, lang="lv"):
             log(cfg, f"{pid}: added on the desk")
             lang = u.get("lang") or lang
             note = {}
-            if u.get("email") and d.get("confirm", True) is not False:     # 0.86: «confirm your address»
+            if u.get("email") and d.get("confirm", True) is not False:     # 0.88: «confirm your address»
                 st, r = send_confirm(cfg, mine, pid, "new person")
                 note = {"mail": r.get("sent_to") and "sent" or r.get("error"), "sent_to": r.get("sent_to", "")}
                 save(cfg, mine)
@@ -515,7 +517,7 @@ def op(cfg, d, lang="lv"):
                     else:
                         u[k] = v
                 out = {"ok": True}
-                if new_mail and d.get("confirm", True) is not False:          # 0.86: a new address — a new letter
+                if new_mail and d.get("confirm", True) is not False:          # 0.88: a new address — a new letter
                     st, r = send_confirm(cfg, mine, pid, "address changed")
                     out.update(mail=r.get("sent_to") and "sent" or r.get("error"), sent_to=r.get("sent_to", ""))
                 save(cfg, mine)
@@ -547,7 +549,7 @@ def op(cfg, d, lang="lv"):
                 save(cfg, mine)
                 if cid:
                     worktime.remove(wt_log(cfg), cid)
-                    pp = os.path.join(os.path.dirname(wt_log(cfg)), "worktime_phones.json")    # 0.86: the fingerprint goes too
+                    pp = os.path.join(os.path.dirname(wt_log(cfg)), "worktime_phones.json")    # 0.88: the fingerprint goes too
                     ph = worktime._read_json(pp)
                     if str(cid) in ph:
                         ph.pop(str(cid))
@@ -566,6 +568,31 @@ def op(cfg, d, lang="lv"):
     if o == "add":
         out.update(note)
     return 200, out
+
+
+def guest_set(cfg, pid, sid, on):
+    """0.87: make a person added on the desk a guest of the vehicle `sid` (on) or take them off it. → error code or "".
+    Only a worker without a team and not the accountant becomes a guest; taken off the last vehicle they stay a guest."""
+    pid, sid = str(pid or ""), int(sid)
+    with LOCK:
+        mine = load(cfg)
+        u = mine.get(pid)
+        if u is None:
+            return "in_config" if pid in {str(k) for k in _all_people(cfg)} else "no_person"
+        g = u.get("guest")
+        if on:
+            if not isinstance(g, list) and (u.get("team") or (u.get("role") or "worker") != "worker"):
+                return "not_free"
+            if any(str((x or {}).get("reports_to") or "") == pid for k, x in _all_people(cfg).items() if str(k) != pid):
+                return "has_reports"
+            u["guest"] = sorted(set([x for x in (g or []) if isinstance(x, int)] + [sid]))
+        else:
+            if not isinstance(g, list) or sid not in g:
+                return "no_person"
+            u["guest"] = [x for x in g if x != sid]
+        save(cfg, mine)
+        log(cfg, f"{pid}: {'guest of vehicle' if on else 'taken off vehicle'} {sid}")
+    return ""
 
 
 def http(cfg, method, body=None, lang="lv"):

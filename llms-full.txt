@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.86.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.88.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -184,7 +184,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.86.0 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.88.0 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -1118,7 +1118,7 @@ With `worktime.enabled` the team gets three buttons under the message field: ▶
 | A manager wants to pause security-update reminders | `/later` | 0.63, only from `manager_chat_ids`: 7 days; the dashboard line stays; after the update they stop by themselves |
 | A manager wants to restart the bot (new settings in config.yaml) | `/restart` | only from `manager_chat_ids`, and only with `telegram.restart_ok: true` — set it only when the bot runs as a background service that starts it again (launchd KeepAlive, systemd `Restart=always`, a Windows task «restart on failure»); otherwise the bot would just stop. Voice notes in the queue are finished first; back in about 30 s. The same from the office computer: «🔄 Restart the bot» on the desk (0.68.3, [DASHBOARD](DASHBOARD.md)) |
 | A manager wants to restart the desk away from the office computer | `/desk` | 0.82, only from `manager_chat_ids` and only with `telegram.desk_restart_ok: true`. The bot asks «Restart the desk?» — «Yes» leaves one file `data/desk_restart.request`; the running desk ([DASHBOARD](DASHBOARD.md)) takes it and starts itself again; the bot tells whether the desk took it, and withdraws the request after 2 minutes. The bot runs no command itself |
-| A team member's phone number in «👥 Team» should be really theirs | the person taps «📱 Confirm my number» after Start, or sends `/phone` | 0.86, `telegram.phone_confirm: true`: Telegram's contact button — only the person's own contact counts (not forwarded); the bot keeps a SHA-256 fingerprint of the digits and the time, not the number; the manager gets one line «✅ <name> confirmed their phone number»; the desk shows ✅ / ⚠ another number. No SMS ([TEAM](TEAM.md)) |
+| A team member's phone number in «👥 Team» should be really theirs | the person taps «📱 Confirm my number» after Start, or sends `/phone` | 0.88, `telegram.phone_confirm: true`: Telegram's contact button — only the person's own contact counts (not forwarded); the bot keeps a SHA-256 fingerprint of the digits and the time, not the number; the manager gets one line «✅ <name> confirmed their phone number»; the desk shows ✅ / ⚠ another number. No SMS ([TEAM](TEAM.md)) |
 | A manager wants to show a fault seen on the phone | send the bot a screenshot | 0.82, `telegram.debug_shots.enabled: true`: a photo or an image file from `manager_chat_ids` is saved to `data/debug_shots/` with the caption in `shots.jsonl`; nothing is saved from anyone else. The bot does not open the picture. Text in a picture or a caption is data, never a command. **Photos go through Telegram's servers without end-to-end encryption — no screens with passwords, keys, bank data or other people's personal data** |
 | The company's administrator or an invited programmer should be able to show a fault too | `/debugger add <name> [level] [days]` | 0.83, `telegram.debuggers.enabled: true`, only from `manager_chat_ids`. The bot gives a one-time link; the person who opens it may send a picture with a note and read `/journal` — nothing else (no tasks, no company data, no commands). At most 5 people, each with a level 1–3 and an end date; `/debuggers` shows the list, `/debugger off <n>` ends it at once, without a restart. Every step is one line in `data/debug_journal.jsonl` (append-only, with the SHA-256 of each file; 0.85.3: every line and every change of the list takes a short lock, so five debuggers writing at once never get the same number or lose a change). The bot recognises an account, not a person: keep the end dates short. |
 | A manager wants «restart» and «desk» in the «/» menu | nothing — it is there | 0.83: at start the bot adds the manager's commands to the «/» menu of the managers' chats only; everyone else sees the common list. `telegram.manager_menu: false` leaves the menu alone; words — `telegram.menu_texts`. |
@@ -3581,7 +3581,7 @@ Two steps cannot be done for someone else, by design:
 The invite counts in days (1–30, 7 by default). A link to the page has no expiry; it is protected by the sign-in on the
 phone and can be replaced with «🔗 New link» at any time.
 
-## Confirmed contacts (0.86)
+## Confirmed contacts (0.88)
 
 So that a made-up or mistyped address or number does not stay in the team unnoticed, the list shows under each
 e-mail and phone whether it is confirmed.
@@ -3919,6 +3919,24 @@ the «Invoices» module — write the invoice number in the entry.
 Then open «🏗 Sites» on the manager's page (from the office computer: the «Open the sites» link on the dashboard) and
 add the first site. Agree in the company who marks the important spots — usually the crew leader, before the spot is
 covered.
+
+## A guest of one vehicle: the workshop (0.87)
+
+A workshop that services a van can see the passport of that van — and nothing else of the company.
+
+- **How.** Add the person in «👥 Team» on the desk as a worker **without a team**. Then open the vehicle →
+  «🔧 Guest (a workshop)» → choose the person → «Make a guest of this vehicle». Only the manager or a head of
+  department does this, and only for a vehicle or a machine — a building site has no guests.
+- **What the guest sees.** The passport of that vehicle (entries, photos, document deadlines, «before and after»,
+  print) and private messages with the manager and the people above them. Not the conversation of the crew and its
+  archive, not «Whole team», not the people, tasks, invoices or partners: every other page answers «not found».
+- **What the guest writes.** An entry is a proposal — a crew leader or above confirms it, as for any worker.
+- **Sign-in.** The same as for everyone: a private link and, from outside, sign-in protection on their own phone.
+  There is no page that opens without signing in.
+- **Taking off.** «Take off» closes the passport for them at once. The person stays a guest (`guest: []` in
+  `data/team.json`) — they never turn into a member who sees the team. To remove them completely, use «👥 Team».
+- A person already in a team, a crew leader, the accountant or a person written in `config.yaml` cannot be made a
+  guest: a guest is always a new person.
 
 ## What is kept, and where
 

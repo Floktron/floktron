@@ -34,7 +34,7 @@ and the message turns into «✅ Closed · dd.mm hh:mm»; a text reply to a task
 Screenshots for troubleshooting (0.82, telegram.debug_shots, off by default): a photo or an image file from a manager is
 saved next to the bot's data (debug_shots/ + shots.jsonl) — from nobody else. /desk (0.82, telegram.desk_restart_ok): the
 manager restarts the desk from the phone after «Yes» — one request file, the desk takes it itself.
-Phone confirm (0.86, telegram.phone_confirm, off by default): right after Start by an invite the bot asks «📱 Confirm my
+Phone confirm (0.88, telegram.phone_confirm, off by default): right after Start by an invite the bot asks «📱 Confirm my
 number» (Telegram's contact button — the person's own number only) and keeps a fingerprint of the digits, not the number;
 /phone asks again. The desk «👥 Team» compares it with the phone typed there (docs/TEAM.md).
 The manager's own «/» menu (0.83, telegram.manager_menu): «restart» and «desk» are listed only in a manager's chat.

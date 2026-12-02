@@ -15,7 +15,7 @@
     GET  /a?p&k&a&s                  a button from a letter: a «Confirm» page only — mail scanners open links by
                                      themselves, so only the press on the page closes the task
     POST /a                          signature (HMAC) right → press (by=email)
-    GET  /m/ok?c=<token>  POST /m/ok  0.86: the link from the letter «confirm your e-mail address» (scripts/team.py) —
+    GET  /m/ok?c=<token>  POST /m/ok  0.88: the link from the letter «confirm your e-mail address» (scripts/team.py) —
                                      no personal key, only the token of that letter; GET shows a «Confirm» button, POST confirms
 Nothing else is served: no dashboard, no other files, no base. Each person sees only their own tasks (a private key of 32
 random characters each). A press needs the key in the X-Floktron-Key header, which another web site cannot know.
@@ -788,7 +788,7 @@ def make_handler(cfg):
                 to = {"tasks": "/m", "sites": "/m/site", "partners": "/m/partners", "place": "/m#place"}.get(self._q().get("p") or "", to)   # 0.49
                 return self._send(200, f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={to}"><a href="{to}">FLOKTRON</a>',
                                   extra={"Set-Cookie": f"fk_k={boss['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict"})
-            if path == "/m/ok":                           # 0.86: «confirm your e-mail address» — the token of the letter, not a page key
+            if path == "/m/ok":                           # 0.88: «confirm your e-mail address» — the token of the letter, not a page key
                 return self._ok(method)
             u = self._who()
             if not u:
@@ -826,6 +826,12 @@ def make_handler(cfg):
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if path != "/m/manifest.webmanifest":
                     return TC.locked(self, method)        # 0.49: a link → the sign-in screen /m, anything else → 403
+            if TC.is_guest(TC.people(cfg).get(u["id"])):      # 0.87: a guest of a vehicle — its passport and private messages, nothing else
+                if method == "GET" and path == "/m":
+                    return self._send(200, '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/m/site"><a href="/m/site">FLOKTRON</a>',
+                                      extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
+                if not (path == "/m/manifest.webmanifest" or path == "/m/site" or path.startswith("/m/site/") or path == "/m/chat" or path.startswith("/m/chat/")):
+                    return self._send(404, "not found", "text/plain")
             if path in ("/m/act/opts", "/m/act/answer"):      # 0.72: a manager's signed «yes / no» (scripts/action_gate.py)
                 if method != "POST" or not self.headers.get("X-Floktron-Key"):
                     return self._send(403, "forbidden", "text/plain")
