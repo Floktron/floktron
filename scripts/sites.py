@@ -203,7 +203,7 @@ def enabled(cfg):
 
 
 def own_key(text):
-    return "u_" + hashlib.sha1(text.encode("utf-8")).hexdigest()[:8]
+    return "u_" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
 
 
 def kinds(cfg):
