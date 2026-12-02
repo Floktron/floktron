@@ -325,6 +325,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
                                 #   (Tailscale Funnel); everything on it counts as from outside (docs/CHANNELS.md)
     guard: {}                   # 0.43 — from outside only: limits, «new device» in Telegram, «Close the page», link 90 days
                                 #   e.g. {per_ip_min: 240, ban_min: 60, key_days: 90}; enabled: false = off (docs/CHANNELS.md)
+    # team_phone: false         # 0.88.1 — «👥 Team» on the manager's own page /m/team is on by default; false turns it off (docs/TEAM.md)
     passkey: {}                 # 0.43 — sign-in by Face ID / fingerprint / phone code; each person turns it on once on the page
                                 #   {idle_min: 10, hours: 12}: phone put away 10 min → asks again; never longer than 12 h
                                 #   0.85.4: idle_days: 7 — a device nobody signed in from for 7 days stops signing in and is
