@@ -91,7 +91,11 @@ TEXT = {
         got="The point is taken", geo_no="No location given — it works without a point, the tape-measure reference matters more", point="📍 {lat}, {lon} · accuracy ±{a} m",
         ok_new="The site is added", ok_stage="The stage is saved", ok_save="Saved", ok_del="Deleted",
         e_manage="the manager or a head of department does this", e_name="the name?", e_exists="there is such a site already", e_nosite="no such site", e_stage="the stage?", e_date="the date?",
-        e_war="warranty: from 1 to 120 months", e_access="no access to the site", e_text="write what was done (the pipe, the depth, where it goes)", e_kind="choose the kind of work (not in the list — «other» and write your own)",
+        e_war="warranty: from 1 to 120 months", e_access="no access to the site",
+        g_h="🔧 Guest (a workshop)", g_none="No guest yet.", g_add="Make a guest of this vehicle", g_off="Take off", g_sure="Take this guest off the vehicle? Its passport closes for them at once.",
+        g_note="A guest signs in like everyone, with sign-in protection, and sees only the passport of this vehicle: no team conversations, no archive, no people, no tasks. What they did they propose as an entry — you confirm it. A guest is a new person added in «👥 Team» as a worker without a team.",
+        g_nobody="Nobody to choose: first add the person in «👥 Team» on the desk — a worker, no team.", g_ok="The guest sees this vehicle now", g_ok_off="Taken off",
+        g_err={"in_config": "this person is written in config.yaml — a guest is a person added in «👥 Team»", "no_person": "no such person", "not_free": "this person is already in a team of the company — a guest is a new person without a team", "has_reports": "people report to this person"}, e_text="write what was done (the pipe, the depth, where it goes)", e_kind="choose the kind of work (not in the list — «other» and write your own)",
         kind_pick="kind of work…", kind_other="other — I will write it myself", kind_own="the kind of work in your own words", e_noentry="no such entry",
         e_big="a file up to {n} MB", e_many="no more than {n} files in an entry", e_type="a photo (jpg, png) or a pdf", e_nomsg="no such message in the site's conversation",
         e_twice="this message is in the passport already", e_confirm="a crew leader or above confirms", e_del="the manager deletes (or the author — in the first 24 hours)",
@@ -150,7 +154,11 @@ TEXT = {
         got="Punkts ir", geo_no="Vieta nav dota — var arī bez punkta, piesaiste ar mērlenti ir svarīgāka", point="📍 {lat}, {lon} · precizitāte ±{a} m",
         ok_new="Objekts pievienots", ok_stage="Posms saglabāts", ok_save="Saglabāts", ok_del="Izdzēsts",
         e_manage="to dara vadītājs vai nodaļas vadītājs", e_name="nosaukums?", e_exists="šāds objekts jau ir", e_nosite="nav šāda objekta", e_stage="posms?", e_date="datums?",
-        e_war="garantija: no 1 līdz 120 mēnešiem", e_access="nav piekļuves objektam", e_text="uzraksti, kas izdarīts (caurule, dziļums, kurp iet)", e_kind="izvēlies darbu veidu (nav sarakstā — «cits» un ieraksti pats)",
+        e_war="garantija: no 1 līdz 120 mēnešiem", e_access="nav piekļuves objektam",
+        g_h="🔧 Viesis (autoserviss)", g_none="Viesa vēl nav.", g_add="Padarīt par šīs mašīnas viesi", g_off="Noņemt", g_sure="Noņemt šo viesi no mašīnas? Tās pase viņam aizvērsies uzreiz.",
+        g_note="Viesis ienāk kā visi, ar pieteikšanās aizsardzību, un redz tikai šīs mašīnas pasi: bez komandas sarakstes, arhīva, cilvēkiem un uzdevumiem. Izdarīto viņš piedāvā kā ierakstu — apstiprināt jūs. Viesis ir jauns cilvēks, pievienots «👥 Komanda» kā darbinieks bez brigādes.",
+        g_nobody="Nav, ko izvēlēties: vispirms pievienojiet cilvēku «👥 Komanda» uz pults — darbinieks, bez brigādes.", g_ok="Viesis tagad redz šo mašīnu", g_ok_off="Noņemts",
+        g_err={"in_config": "šis cilvēks ir config.yaml — viesis ir cilvēks, pievienots «👥 Komanda»", "no_person": "nav tāda cilvēka", "not_free": "šis cilvēks jau ir uzņēmuma brigādē — viesis ir jauns cilvēks bez brigādes", "has_reports": "viņam ir pakļauti cilvēki"}, e_text="uzraksti, kas izdarīts (caurule, dziļums, kurp iet)", e_kind="izvēlies darbu veidu (nav sarakstā — «cits» un ieraksti pats)",
         kind_pick="darbu veids…", kind_other="cits — ierakstīšu pats", kind_own="darbu veids saviem vārdiem", e_noentry="nav šāda ieraksta",
         e_big="fails līdz {n} MB", e_many="ne vairāk kā {n} faili ierakstā", e_type="foto (jpg, png) vai pdf", e_nomsg="objekta sarunā nav šādas ziņas",
         e_twice="šī ziņa jau ir pasē", e_confirm="apstiprina brigadieris vai augstāk", e_del="dzēš vadītājs (vai autors — pirmajās 24 stundās)",
@@ -210,7 +218,11 @@ TEXT = {
         got="Точка есть", geo_no="Место не дали — можно без точки, привязка рулеткой важнее", point="📍 {lat}, {lon} · точность ±{a} м",
         ok_new="Объект заведён", ok_stage="Этап сохранён", ok_save="Сохранено", ok_del="Удалено",
         e_manage="это делает управляющий или руководитель отдела", e_name="название?", e_exists="такой объект уже есть", e_nosite="нет такого объекта", e_stage="этап?", e_date="дата?",
-        e_war="гарантия: от 1 до 120 мес.", e_access="нет доступа к объекту", e_text="напиши, что сделано (труба, глубина, куда идёт)", e_kind="выбери вид работ (нет в списке — «другое» и впиши сам)",
+        e_war="гарантия: от 1 до 120 мес.", e_access="нет доступа к объекту",
+        g_h="🔧 Гость (автосервис)", g_none="Гостя пока нет.", g_add="Сделать гостем этой машины", g_off="Снять", g_sure="Снять гостя с машины? Её паспорт закроется для него сразу.",
+        g_note="Гость входит как все, с защитой входа, и видит только паспорт этой машины: без переписки команды, архива, людей и дел. Что сделал — предлагает записью, подтверждаете вы. Гость — новый человек, заведённый в «👥 Команде» работником без бригады.",
+        g_nobody="Выбирать некого: сначала заведите человека в «👥 Команде» на пульте — работник, без бригады.", g_ok="Гость теперь видит эту машину", g_ok_off="Снят",
+        g_err={"in_config": "этот человек записан в config.yaml — гость это человек, заведённый в «👥 Команде»", "no_person": "нет такого человека", "not_free": "этот человек уже в бригаде фирмы — гость это новый человек без бригады", "has_reports": "ему подчиняются люди"}, e_text="напиши, что сделано (труба, глубина, куда идёт)", e_kind="выбери вид работ (нет в списке — «другое» и впиши сам)",
         kind_pick="вид работ…", kind_other="другое — впишу сам", kind_own="вид работ своими словами", e_noentry="нет такой записи",
         e_big="файл до {n} МБ", e_many="не больше {n} файлов в записи", e_type="фото (jpg, png) или pdf", e_nomsg="нет такого сообщения в разговоре объекта",
         e_twice="это сообщение уже в паспорте", e_confirm="подтверждает бригадир или выше", e_del="удаляет управляющий (или автор — в первые сутки)",
@@ -482,8 +494,45 @@ def can_view(cfg, pid, s, P=None):
     P = P if P is not None else TC.people(cfg)
     if pid not in P or not s:
         return False
+    if TC.is_guest(P[pid]):                                   # 0.87: a guest (a workshop) — only the vehicles named for them
+        return is_veh(s) and s["id"] in P[pid]["guest"]
     cv = TC.conv(cfg, cid_of(s["team"])) or {"kind": "team", "team": s["team"], "a": "", "b": ""}
     return TC.can_see(cfg, pid, cv, P)
+
+
+def can_conv(cfg, pid, s, P=None):
+    """0.87: the conversation of the site (its archive, «from the conversation») — never for a guest."""
+    P = P if P is not None else TC.people(cfg)
+    return can_view(cfg, pid, s, P) and not TC.is_guest(P[pid])
+
+
+def guests(cfg, s, P=None):
+    P = P if P is not None else TC.people(cfg)
+    return sorted((i for i, u in P.items() if TC.is_guest(u) and s["id"] in u["guest"]), key=lambda i: P[i]["name"].lower())
+
+
+def guest_set(cfg, pid, sid, who, on):
+    """0.87: the manager or a head of department makes a person a guest of one vehicle, or takes them off. → error or ''."""
+    import team
+    t, s = tx(cfg), site(cfg, sid)
+    if not s or not is_veh(s) or not can_manage(cfg, pid) or not can_view(cfg, pid, s):
+        return t["e_access"]
+    err = team.guest_set(cfg, who, s["id"], on)
+    return t["g_err"].get(err, t["fail"]) if err else ""
+
+
+def guest_block(cfg, pid, s, P=None):
+    import team
+    t = tx(cfg)
+    P = P if P is not None else TC.people(cfg)
+    G = guests(cfg, s, P)
+    rows = "".join(f'<div class="l2"><b>{escape(P[i]["name"])}</b> <button class="sm np" data-op="{_op({"op": "guest_del", "sid": s["id"], "who": i})}" data-sure="{escape(t["g_sure"], True)}">{t["g_off"]}</button></div>' for i in G)
+    cand = sorted(((i, str(u.get("name") or i)) for i, u in team.load(cfg).items()
+                   if i not in G and (isinstance(u.get("guest"), list) or (not u.get("team") and (u.get("role") or "worker") == "worker"))), key=lambda x: x[1].lower())
+    add = (f'<div class="fm" id="gf"><select name="who">' + "".join(f'<option value="{escape(i, True)}">{escape(n)}</option>' for i, n in cand) + '</select>'   # the whole name: «Tester» alone is not recognised
+           f'<button class="sm" data-op="{_op({"op": "guest_add", "sid": s["id"]})}" data-form="gf">{t["g_add"]}</button></div>') if cand else f'<div class="muted">{t["g_nobody"]}</div>'
+    return (f'<details class="np"><summary>{t["g_h"]} · {len(G)}</summary><div class="card">' + (rows or f'<div class="muted">{t["g_none"]}</div>') + add
+            + f'<div class="muted">{t["g_note"]}</div></div></details>')
 
 
 def can_write(cfg, pid, s, P=None):
@@ -797,7 +846,7 @@ def add_file(cfg, pid, eid, data, name):
 def pin(cfg, pid, sid, mid, tag, ref):
     """📌 A message from the site's conversation (its text and its photos / pdf) → an entry of the passport."""
     t, s = tx(cfg), site(cfg, sid)
-    if not s or not can_view(cfg, pid, s):
+    if not s or not can_conv(cfg, pid, s):
         return None, t["e_access"]
     cid, mid = cid_of(s["team"]), _int(mid)
     with TC._L:
@@ -884,7 +933,7 @@ def entry_file(cfg, pid, fid):
 
 # ---------------------------------------------------------------- the archive of the conversation
 def months(cfg, pid, s):
-    if not can_view(cfg, pid, s):
+    if not can_conv(cfg, pid, s):
         return []
     with TC._L:
         con = TC._db(cfg)
@@ -899,7 +948,7 @@ def archive(cfg, pid, s, month="", q=""):
     """The messages of the site's conversation of a month or by a search: [{id, t, who, role, text, sys, att}] — only for a
     person who sees the conversation. Sealed private messages are never here: a site's conversation is a work one."""
     P = TC.people(cfg)
-    if not can_view(cfg, pid, s, P):
+    if not can_conv(cfg, pid, s, P):
         return []
     sql, a = "SELECT id, uid, ts, text, kind FROM msg WHERE conv=? AND kind!='e2e'", [cid_of(s["team"])]
     if re.match(r"^\d{4}-\d{2}$", month or ""):
@@ -1028,7 +1077,7 @@ def page_list(cfg, u):
                f'<div class="two" id="nv" hidden><input name="plate" maxlength="20" placeholder="{escape(t["plate"], True)}"><input name="model" maxlength="60" placeholder="{escape(t["model"], True)}"></div>'
                f'<select name="team"><option value="">{t["team_same"]}</option>' + "".join(f'<option>{escape(x)}</option>' for x in teams) + '</select>'
                f'<button class="sm" data-op="{_op({"op": "create"})}" data-form="nf">{t["add"]}</button><div class="muted">{t["new_note"]}</div></div></details>')
-    return (f'<div class="nav np"><a class="lk" href="/m">{t["back"]}</a><a class="lk" href="/m/chat">{t["chat"]}</a></div><h2>{t["card"]}</h2>'
+    return (f'<div class="nav np">' + ("" if TC.is_guest(P[pid]) else f'<a class="lk" href="/m">{t["back"]}</a>') + f'<a class="lk" href="/m/chat">{t["chat"]}</a></div><h2>{t["card"]}</h2>'
             + (rows or f'<div class="card muted">{t["none"]}</div>') + new + f'<div class="muted" style="margin-top:10px">{t["foot"].format(m=scfg(cfg)["keep_months"])}</div>')
 
 
@@ -1062,7 +1111,9 @@ def page_site(cfg, u, s, q="", tag=""):
                  f'<div class="muted">{t["v_stage_note" if veh else "stage_note"].format(m=scfg(cfg)["keep_months"])}</div></div></details>')
     due = due_block(cfg, pid, s, P) if veh else ""
     arch = ""
-    if not s["purged"]:
+    if veh and can_manage(cfg, pid, P):
+        due += guest_block(cfg, pid, s, P)
+    if not s["purged"] and can_conv(cfg, pid, s, P):
         arch = (f'<h2 class="np">{t["arch"]}</h2><div class="card np"><form method="get" action="/m/site/a" class="fm"><input type="hidden" name="id" value="{s["id"]}">'
                 f'<input name="q" maxlength="80" placeholder="{escape(t["search_a"], True)}"></form><div class="chips">'
                 + "".join(f'<a href="/m/site/a?id={s["id"]}&m={m}">{m[5:7]}.{m[:4]} · {n}</a>' for m, n in months(cfg, pid, s)) + '</div>'
@@ -1204,7 +1255,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
             return _send_page(h, cfg, u, shell, page_list(cfg, u))
         if path in ("/m/site/o", "/m/site/a", "/m/site/p", "/m/site/cmp"):
             s = S()
-            if not s or (path == "/m/site/cmp" and not is_veh(s)):
+            if not s or (path == "/m/site/cmp" and not is_veh(s)) or (path == "/m/site/a" and not can_conv(cfg, pid, s)):
                 return h._send(404, "not found", "text/plain")
             if path == "/m/site/cmp":
                 return _send_page(h, cfg, u, shell, page_cmp(cfg, u, s, q.get("a"), q.get("b")))
@@ -1261,6 +1312,8 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         err, msg = due_set(cfg, pid, d.get("sid"), d.get("what"), d.get("date"), d.get("note") or "", d.get("what_txt") or ""), t["ok_save"]
     elif op == "due_del":
         err, msg = due_del(cfg, pid, d.get("id")), t["ok_del"]
+    elif op in ("guest_add", "guest_del"):                    # 0.87: a guest of one vehicle (a workshop)
+        err, msg = guest_set(cfg, pid, d.get("sid"), d.get("who"), op == "guest_add"), t["g_ok" if op == "guest_add" else "g_ok_off"]
     return J(200 if not err else 400, {"ok": not err, "err": err, "msg": msg, "go": go, "id": rid})
 
 
