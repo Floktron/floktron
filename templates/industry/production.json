@@ -322,5 +322,25 @@
     "Which industry? (construction, logistics, wholesale, production, rental, services…)",
     "Which country and city do you work in?",
     "Name 3–5 competitors (company names as people write them)."
+  ],
+  "work_kinds": [
+    {"group": {"en": "Equipment", "lv": "Iekārtas", "ru": "Оборудование"}, "items": [
+      {"id": "setup", "en": "start-up / set-up", "lv": "palaišana / ieregulēšana", "ru": "запуск / наладка"},
+      {"id": "service", "en": "scheduled maintenance", "lv": "plānotā apkope", "ru": "плановое обслуживание"},
+      {"id": "repair", "en": "breakdown / repair", "lv": "bojājums / remonts", "ru": "поломка / ремонт"},
+      {"id": "part", "en": "part / tool replaced", "lv": "detaļas / instrumenta maiņa", "ru": "замена детали / инструмента"},
+      {"id": "calib", "en": "verification / calibration", "lv": "verificēšana / kalibrēšana", "ru": "поверка / калибровка"}
+    ]},
+    {"group": {"en": "Batch", "lv": "Partija", "ru": "Партия"}, "items": [
+      {"id": "rawin", "en": "raw material — receipt", "lv": "izejvielas — pieņemšana", "ru": "сырьё — приёмка"},
+      {"id": "batch", "en": "batch — release", "lv": "partija — izlaide", "ru": "партия — выпуск"},
+      {"id": "qc", "en": "quality control", "lv": "kvalitātes kontrole", "ru": "контроль качества"},
+      {"id": "defect", "en": "defect / complaint", "lv": "brāķis / reklamācija", "ru": "брак / рекламация"}
+    ]},
+    {"group": {"en": "Safety", "lv": "Drošība", "ru": "Безопасность"}, "items": [
+      {"id": "brief", "en": "safety briefing", "lv": "instruktāža", "ru": "инструктаж"},
+      {"id": "ppe", "en": "protective equipment check", "lv": "aizsardzības līdzekļu pārbaude", "ru": "проверка защитных средств"},
+      {"id": "incident", "en": "incident", "lv": "negadījums", "ru": "происшествие"}
+    ]}
   ]
 }

@@ -20,8 +20,8 @@ Off by default. It needs the team chat ([TEAM_CHAT.md](TEAM_CHAT.md)); everythin
 | Handed over · warranty and service (by the contract, default 12 months) | everything is kept; service visits are written to the same conversation. 30 days before the warranty ends the manager gets «time for the warranty check» |
 | Finally closed (the date of the final acceptance act) | kept 12 more months (`keep_months`); 30 days before the end the manager gets «move what matters to the passport»; then the conversation is deleted. The passport stays |
 
-- **The passport — «📌 An important spot».** The kind of work (sewerage, storm drain, drainage, water, heating,
-  electrics, shaft, gas, hatch, foundation, waterproofing, other), what was done, a **tape-measure reference** («3.2 m
+- **The passport — «📌 An important spot».** The kind of work (a short list in groups — see «The kinds of work» below;
+  not in the list → «other» and the person writes it in their own words), what was done, a **tape-measure reference** («3.2 m
   from the right corner of the garage»), the phone's point (coordinates and accuracy), photos or a pdf.
 - **Straight from the conversation.** In the archive every message has «📌 To the passport»: the text and its photos
   are copied into the passport and stay there after the conversation is deleted.
@@ -63,8 +63,34 @@ channels:
     warranty_months: 12     # the default; set per site at the handover
     keep_months: 12         # after the final acceptance act
     names: false
+    industry: construction  # which list of the kinds of work the form offers
+    kinds: []               # or your own list — see below
     dir: ""                 # default ~/.floktron/sites — keep it outside synced cloud folders
 ```
+
+## The kinds of work (0.84)
+
+The form offers a short list in groups, not two pages of every trade. The first line is «kind of work…» — an entry is
+not saved until a kind is chosen, so nothing lands under the first item by accident.
+
+- **By industry** — `industry:` takes the list from the industry pack (`templates/industry/<id>.json`, the field
+  `work_kinds`): `construction` (default: earthworks, foundation and shell, roof and facade, utilities, interior
+  finishing, yard and cleaning), `logistics`, `rental`, `production`, `wholesale`, `services`. A «site» does not have
+  to be a building: a company may name the crew conversation after a truck, a machine or a warehouse and keep the
+  same passport for it — the list then speaks its language (service, tyres, handover and return, stocktaking…).
+- **«other — I will write it myself»** — always the last line. A field opens for the kind of work in the person's own
+  words (up to 60 characters). The entry is shown, found and printed under those words.
+- **Your own list** — replaces the industry list:
+
+```yaml
+    kinds:
+      - {group: "Warehouse", items: ["racks", "gate / ramp", "forklift"]}
+      - {group: "Yard", items: ["snow", "lighting"]}
+```
+
+  Up to 12 groups of 40 lines. Write the words in your own language — they are shown as typed.
+- **Nothing is lost when the list changes.** Entries made before 0.84, and entries made with a kind that is no longer
+  offered, keep their label. The lists are text for a person to choose from — data, never instructions.
 
 Then open «🏗 Sites» on the manager's page (from the office computer: the «Open the sites» link on the dashboard) and
 add the first site. Agree in the company who marks the important spots — usually the crew leader, before the spot is

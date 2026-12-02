@@ -322,5 +322,21 @@
     "Which industry? (construction, logistics, wholesale, production, rental, services…)",
     "Which country and city do you work in?",
     "Name 3–5 competitors (company names as people write them)."
+  ],
+  "work_kinds": [
+    {"group": {"en": "Warehouse", "lv": "Noliktava", "ru": "Склад"}, "items": [
+      {"id": "recv", "en": "goods receipt", "lv": "preču pieņemšana", "ru": "приёмка товара"},
+      {"id": "ship", "en": "dispatch", "lv": "nosūtīšana", "ru": "отгрузка"},
+      {"id": "stock", "en": "stocktaking", "lv": "inventarizācija", "ru": "инвентаризация"},
+      {"id": "short", "en": "mix-up / shortage", "lv": "pārpratums / iztrūkums", "ru": "пересорт / недостача"},
+      {"id": "damage", "en": "damaged goods", "lv": "bojāta prece", "ru": "повреждение товара"},
+      {"id": "return", "en": "return from a client", "lv": "atgriešana no klienta", "ru": "возврат от клиента"}
+    ]},
+    {"group": {"en": "Premises and equipment", "lv": "Telpas un tehnika", "ru": "Помещение и техника"}, "items": [
+      {"id": "racks", "en": "racks", "lv": "plaukti", "ru": "стеллажи"},
+      {"id": "gate", "en": "gate / ramp", "lv": "vārti / rampa", "ru": "ворота / рампа"},
+      {"id": "forklift", "en": "forklift — service / repair", "lv": "iekrāvējs — apkope / remonts", "ru": "погрузчик — ТО / ремонт"},
+      {"id": "clean", "en": "cleaning", "lv": "uzkopšana", "ru": "уборка"}
+    ]}
   ]
 }

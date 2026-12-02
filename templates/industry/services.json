@@ -322,5 +322,18 @@
     "Which industry? (construction, logistics, wholesale, production, rental, services…)",
     "Which country and city do you work in?",
     "Name 3–5 competitors (company names as people write them)."
+  ],
+  "work_kinds": [
+    {"group": {"en": "Visit", "lv": "Izbraukums", "ru": "Выезд"}, "items": [
+      {"id": "diag", "en": "inspection / diagnostics", "lv": "apskate / diagnostika", "ru": "осмотр / диагностика"},
+      {"id": "done", "en": "work done", "lv": "darbs paveikts", "ru": "работа выполнена"},
+      {"id": "part", "en": "part replaced", "lv": "detaļas maiņa", "ru": "замена детали"},
+      {"id": "warranty", "en": "warranty case", "lv": "garantijas gadījums", "ru": "гарантийный случай"},
+      {"id": "again", "en": "repeat visit", "lv": "atkārtots izbraukums", "ru": "повторный выезд"}
+    ]},
+    {"group": {"en": "Documents", "lv": "Dokumenti", "ru": "Документы"}, "items": [
+      {"id": "act", "en": "act", "lv": "akts", "ru": "акт"},
+      {"id": "photos", "en": "before / after photos", "lv": "foto pirms / pēc", "ru": "фото до / после"}
+    ]}
   ]
 }

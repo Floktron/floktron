@@ -4,6 +4,25 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.84.0 — 02.12.2026 · the passport of a site: the kinds of work by industry, «other» in your own words
+- **Why** — the form of the passport offered eleven kinds of work, all of them pipes and cables. A crew that lays
+  tiles, plasters walls or cleans up at the end had nothing to choose but «other». A list of every trade would be two
+  pages long; a short list by stage with a free line is enough.
+- **The list in groups** (`scripts/sites.py`) — for construction: preparation and earthworks · foundation and shell ·
+  roof and facade · utilities (the eleven old kinds plus ventilation and low-voltage) · interior finishing (screed,
+  plaster, tiling, painting, plumbing fixtures, fitted furniture) · yard and cleaning. 29 lines.
+- **«other — I will write it myself»** — the last line opens a field for the kind of work in the person's own words
+  (60 characters). The entry is shown, found and printed under those words.
+- **«kind of work…» first** — an entry is not saved until a kind is chosen; before, a hurried tap saved it under the
+  first line of the list.
+- **Other industries** — `channels.sites.industry` takes the list from the industry pack: `logistics` (documents and
+  deadlines, maintenance, repairs, trip and cargo), `rental` (handover and return, maintenance, repairs, documents),
+  `production`, `wholesale`, `services`. New field `work_kinds` in the six `templates/industry/*.json` (EN / LV / RU).
+- **Your own list** — `channels.sites.kinds: [{group, items}]` replaces the industry list; words as you type them.
+- **Old entries** keep their kind and label; the base gets one new column (`entry.tag_txt`) on first start.
+- **What it does not do** — no separate passport of a vehicle with «before / after» comparison, no deadlines of
+  documents: the list only names the kinds of work. Nothing is sent anywhere; the lists are text, never instructions.
+- Tests: `tests/test_site_kinds.py` (6). Docs: `docs/SITES.md`, `docs/INDUSTRY_PACKS.md`.
 ## 0.83.1 — 02.12.2026 · partner letters: our own sent copy is not read back
 - **Why** — the second live test between two real mailboxes: both directions now work. One side effect: the sender's
   mailbox («All Mail») also holds its own sent letters, and since 0.78.2 they carry the signature as an attachment —

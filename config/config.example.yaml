@@ -347,6 +347,9 @@ channels:                  # each person chooses where tasks come: Telegram, the
     warranty_months: 12         # the default warranty; set per site at the handover
     keep_months: 12             # how long the conversation is kept after the final acceptance act; the passport stays
     names: false                # true = an entry of the passport shows the author's name, not only the role and the crew
+    industry: construction      # 0.84 — the kinds of work in the passport form: construction | logistics | rental | production |
+                                #   wholesale | services (templates/industry/<id>.json → work_kinds); «other» = own words
+    kinds: []                   # or your own list instead: - {group: "Warehouse", items: ["racks", "gate / ramp"]}
     map_url: "https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=19/{lat}/{lon}"   # the «map» link of a point; "" = no link
     dir: ""                     # the base and the files; default ~/.floktron/sites — keep it outside synced cloud folders
                                 # 0.49 — accountant: true on a person: labelled «Accountant» in the team chat and not in
