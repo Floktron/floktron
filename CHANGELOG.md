@@ -4,6 +4,16 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.85.6 — 02.12.2026 · an old iPhone is told plainly why there are no notifications
+- **Why** — a test on an iPhone SE with iOS 15: opened in Safari and from the home-screen icon, the page still said
+  «notifications are not available here» and repeated the home-screen instruction that had already been followed.
+  iPhone shows notifications from web apps only from iOS 16.4; older versions cannot, whatever the person does.
+- **Team chat → settings** (`scripts/team_chat.py`) — on iOS below 16.4 the «Notifications on this device» card says
+  which iOS the phone runs and points to «Call in Telegram» on the same page (one line from the bot when there is
+  something new). Every other device keeps the general instruction. EN / LV / RU.
+- **Test** — `tests/test_ios_old_notifications.py` (3): the line in every language names the real setting; the
+  version check comes before the general line; iOS 15.8 and 16.3 are «old», 16.4, 17, Android and Mac are not.
+
 ## 0.85.3 — 02.12.2026 · five debuggers at once: the journal and the list write one at a time
 - **Why** — a check before more people use the list of debuggers: five of them sending pictures and notes in the same
   minute, a background run working, the desk being pressed. The bot itself takes messages one by one, but the
