@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.84.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.85.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.84.0 · last update 02.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.85.0 · last update 02.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -213,7 +213,7 @@ A Telegram bot asks your customers a few questions and hands you ready leads; a 
 **Team chat on the same page**: the work talk around the tasks — the whole team, a crew or department, a private word, a conversation about one task; photos and pdf from a site, forwarding, reactions under a message and an emoji panel (system emoji only), an urgent message for one person with «Seen», a reminder and the way up the chain, and «make it a task» (the person gets ✅ / ⛔, the message shows the status). Each person sees only their own conversations by role and chain; the manager does not see other people's private conversations, which are end-to-end encrypted on the two phones. A private conversation hides in the background, and the two people can turn on a strict mode: the text is blurred until a finger is held on it, and the viewer's own name lies over the conversation — a screenshot stays possible, and the conversation says so. Everything stays on the company's own computer: no message log, no analytics, time limits for everything (30 / 90 / 7 days), from outside only with sign-in protection; on the way through the company's own tunnel its operator can technically see work messages; private ones are sealed on the phones. Optional (beta): HTTPS that ends on the company's own computer, so the tunnel operator sees only encrypted traffic ([CHANNELS](docs/CHANNELS.md)). FLOKTRON is software a company runs for its own internal work — the authors provide no communication service and nothing passes through them. Off by default ([TEAM_CHAT](docs/TEAM_CHAT.md); what is kept and logged, checkable line by line — [DATA_AND_LOGS](docs/DATA_AND_LOGS.md)).
 
 **WhatsApp → team chat**: for a team that is moving its work talk out of a personal messenger — a person writes to the company's separate work number in WhatsApp, and the message appears in the team chat as their ordinary work message. One way, into the chat: FLOKTRON sends nothing to WhatsApp and reads no groups; only numbers the manager listed are accepted; the company's computer asks the provider itself (no open address), and the text stays in the chat on that computer. Needs the company's own account at a provider. Off by default ([WHATSAPP_BRIDGE](docs/WHATSAPP_BRIDGE.md)).
-**Sites — the archive of a site's conversation and the passport of the site**: a crew conversation becomes the conversation of a site and is kept while the site lives — the whole building, the whole warranty and service time and 12 more months after the final acceptance act — instead of disappearing after 30 days. The crew leader marks important hidden spots in the passport before they are covered: the kind of work, what was done, a tape-measure reference, the phone's point, photos — or takes a message with its photo straight from the conversation. A worker proposes, the crew leader confirms. The archive by month, a search, and the passport on one page for printing. The passport stays after the conversation is deleted. Off by default ([SITES](docs/SITES.md)).
+**Sites — the archive of a site's conversation and the passport of the site**: a crew conversation becomes the conversation of a site and is kept while the site lives — the whole building, the whole warranty and service time and 12 more months after the final acceptance act — instead of disappearing after 30 days. The crew leader marks important hidden spots in the passport before they are covered: the kind of work, what was done, a tape-measure reference, the phone's point, photos — or takes a message with its photo straight from the conversation. A worker proposes, the crew leader confirms. The archive by month, a search, and the passport on one page for printing. The passport stays after the conversation is deleted. A site can also be a vehicle or a machine (0.85): its own kinds of work, the deadlines of its documents with a reminder 30 and 7 days before, and two entries with photos side by side — «before and after». Off by default ([SITES](docs/SITES.md)).
 **Connections — an outside accounting program sees only what you give it**: a program or service gets data only from the white list and only what the manager ticked (area, fields, months, read only; nothing by default), as a package with fingerprints, for a term. Every exchange is in a journal that shows a line changed afterwards; «off» lists everything the program ever received. Answers it sends back wait in a quarantine, checked against your own rows — a changed bank account or supplier can never be accepted; nothing reaches your base without your ✅. E-invoices (XML, EN 16931) are read without AI and checked like any other invoice. ([CONNECTIONS](docs/CONNECTIONS.md))
 
 **Partners and the company profile — linked companies, a link for an investor**: each company keeps its own FLOKTRON, with no central server. An invitation code that works once links two companies, and each sees only the fields the other ticked. Either side closes the access at once. An investor gets a page that closes by itself. Facts come only from official open data, with their date; company portals appear only as a «check it yourself» link. ([PARTNERS](docs/PARTNERS.md))
@@ -3696,7 +3696,8 @@ If the company turns on sites ([SITES.md](SITES.md), off by default), the crew c
 kept longer than the limits above: during the building, during the warranty, and 12 more months after the final
 acceptance act. After that it is deleted as a whole, with a line in the deletion journal (who, when, how many —
 never the text). Every other conversation keeps its usual limit. The page «🏗 Sites» shows each person the date
-until which the conversation of their site is kept.
+until which the conversation of their site is kept. For a vehicle added as a site (0.85) the same base keeps its
+plate, model and the dates its documents end, as a person typed them — nothing is asked from any registry.
 
 ## 4b. Partners and the company profile (0.51)
 
@@ -3861,6 +3862,30 @@ not saved until a kind is chosen, so nothing lands under the first item by accid
   Up to 12 groups of 40 lines. Write the words in your own language — they are shown as typed.
 - **Nothing is lost when the list changes.** Entries made before 0.84, and entries made with a kind that is no longer
   offered, keep their label. The lists are text for a person to choose from — data, never instructions.
+
+## A vehicle or a machine (0.85)
+
+A «site» can be a van, a truck, a trailer or a machine. When a site is added, choose «a vehicle / a machine» and write
+its plate (or inventory number) and model. Everything else is the same passport, with four differences:
+
+- **Its own kinds of work.** The form offers the list of the `rental` pack (handover and return, maintenance, repairs,
+  documents) — or of `logistics`, when that is the company's `industry:`. A building company with two vans gets the
+  right list for the vans and keeps the building list for its sites.
+- **«The state of the vehicle»** instead of the building stages: «in the fleet» → «written off» (sold, scrapped). No
+  warranty stage, no tape-measure reference, no phone's point; the second line of an entry is for the mileage / engine
+  hours and the invoice number. After «written off» the conversation is kept `keep_months`, the passport stays.
+- **«📅 Document deadlines».** The roadworthiness test, the insurance, the road toll / vignette, the tachograph
+  calibration, a licence or permit, the next service, or a document in your own words — a person enters the date it
+  ends (and a note: the policy number, where the paper is kept). The page shows the days left; the manager gets one
+  short line **30 days before, 7 days before and after the date has passed** — once each. A new date for the same
+  document replaces the old one and the reminders start again. A crew leader, a head of department or the manager
+  sets and removes deadlines. FLOKTRON does not ask any registry: the date is what the person typed.
+- **«↔ Before and after».** Two entries with photos side by side — by default the latest handover and the latest
+  return (without them the two latest entries with photos); any two entries can be chosen. It answers «when did this
+  scratch appear» from the photos the crew already took, kept without their hidden fields like every photo here.
+
+What it does not do: no link for an outside workshop, no reading of tachograph or driver-card data, no connection to
+the «Invoices» module — write the invoice number in the entry.
 
 Then open «🏗 Sites» on the manager's page (from the office computer: the «Open the sites» link on the dashboard) and
 add the first site. Agree in the company who marks the important spots — usually the crew leader, before the spot is

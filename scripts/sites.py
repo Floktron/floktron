@@ -18,6 +18,10 @@ and the manager write to it; a worker proposes (the crew leader confirms). A mes
 the site's conversation. An entry shows the role and the crew, not the worker's name (names: true shows it). Photos lose
 their hidden fields (as in the team chat); the point lives in the entry — not in the photo and not with the person.
 The archive by month and a search over the site's conversation and the passport. The passport prints from the browser.
+A vehicle or a machine (0.85) is kept the same way: «a vehicle / a machine» with its plate and model when it is added. Its
+passport takes the kinds of work of the rental or logistics pack (handover, return, damage, service, repairs), keeps the
+deadlines of its documents (the manager is reminded 30 and 7 days before and on the day after) and shows two entries
+with photos side by side — «before and after».
 
 Storage: one SQLite file in channels.sites.dir (default ~/.floktron/sites — keep it outside any synced cloud folder),
 mode 0600, secure_delete on; files next to it. Notifications are one short line in the person's own channel.
@@ -48,6 +52,10 @@ TAGS = ("sewer", "storm", "drain", "water", "heat", "electric", "shaft", "gas", 
 PACKS = os.path.join(os.path.dirname(HERE), "templates", "industry")
 OWN_GROUPS, OWN_ITEMS, OWN_LEN = 12, 40, 60
 STAGES = ("build", "warranty", "final")
+V_STAGES = ("build", "final")                    # a vehicle: in the fleet → written off
+V_PACKS = ("rental", "logistics")                # the packs whose kinds of work describe a vehicle
+DUES = ("inspect", "insur", "toll", "tacho", "permit", "service", "other")
+DUE_MAX = 30
 MAX_MB = 15
 MAX_FILES = 10
 MAP_URL = "https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=19/{lat}/{lon}"
@@ -91,6 +99,25 @@ TEXT = {
         n_prop="🏗 «{n}»: a worker proposed an entry for the passport of the site — confirm it («🏗 Sites»).",
         n_war="🏗 «{n}»: the warranty ends on {d} — time for the warranty check. After the final act set the stage «Finally closed».",
         n_del="🏗 «{n}»: the conversation of the site will be deleted on {d} ({m} months after the final act). Move what matters to the passport of the site — it stays.",
+        obj_site="a site (a building, a network)", obj_veh="a vehicle / a machine", plate="plate / inventory number", model="make and model",
+        stages_v={'build': 'in the fleet', 'final': 'written off'}, v_build="In the fleet: the whole conversation of the vehicle is kept.", v_build_s="in the fleet",
+        v_fin="Written off {d} · the conversation is kept until {p}, then it is deleted. The passport stays.",
+        v_gone="The conversation is deleted ({m} months after the write-off). The passport stays.", v_stage="The state of the vehicle", v_stage_save="Save the state",
+        v_stage_note="«Written off» — the date the vehicle left the fleet (sold, scrapped): the conversation is kept {m} months from it. The passport stays.",
+        v_passport="📘 The passport of the vehicle", v_spot="📌 An entry to the passport",
+        v_what="what happened: «handed over to the client, 84 210 km, fuel ¾, a scratch on the rear left door»", v_ref="mileage / engine hours, the invoice number (may be empty)",
+        v_empty="The passport is empty. Write the handover and the return with photos from every side, services and repairs — who did it and by which invoice.",
+        v_ptitle="The passport of the vehicle: {n}", v_pfinal=" · written off {d}",
+        v_pfoot="Photos are kept without their hidden fields. The date of an entry is set by the person who wrote it.", due="📅 Document deadlines",
+        dues={'inspect': 'roadworthiness test', 'insur': 'insurance', 'toll': 'road toll / vignette', 'tacho': 'tachograph calibration', 'permit': 'licence / permit', 'service': 'next service', 'other': 'other'},
+        due_pick="document…", due_own="the name in your own words", due_until="valid until", due_note="a note: the policy number, where the paper is kept", due_add="Save the deadline",
+        due_none="No deadlines yet. Enter the date a document ends — the manager is reminded 30 and 7 days before.", due_left="{n} days left", due_today="ends today",
+        due_late="expired {n} days ago", due_n="deadlines: {n}", due_del_q="Remove the deadline?", e_due="choose the document", e_duemax="no more than {n} deadlines for a vehicle",
+        e_nodue="no such deadline", e_lead="a crew leader or above does this", n_due="🚗 «{n}»: {w} is valid until {d} — {k} days left.", n_due_late="🚗 «{n}»: {w} expired on {d}.",
+        n_vdel="🚗 «{n}»: the conversation of the vehicle will be deleted on {d} ({m} months after the write-off). Move what matters to the passport — it stays.", cmp="↔ Before and after",
+        cmp_a="before", cmp_b="after", cmp_show="Show", cmp_none="Two entries with photos are needed to compare.",
+        cmp_note="By default: the latest handover and the latest return; without them — the two latest entries with photos.",
+        log_v={'new': 'vehicle added · conversation «{t}»', 'due': 'deadline: {w} until {d}', 'due_del': 'deadline removed: {w}'},
         push="🏗 FLOKTRON: new in «Sites»", why_del="site «{n}»: {m} months after the final act",
         log=dict(new="site added · crew «{t}»", stage="stage: {s} from {d}", war=", warranty {m} months", entry="passport: entry · {t}", prop="passport: proposal · {t}",
                  conf="passport: proposal confirmed", deleted="passport: entry deleted", purged="conversation deleted: {n} messages (the passport stays)"),
@@ -131,6 +158,26 @@ TEXT = {
         n_prop="🏗 «{n}»: darbinieks ieteica ierakstu objekta pasē — apstiprini («🏗 Objekti»).",
         n_war="🏗 «{n}»: garantija beidzas {d} — laiks garantijas apskatei. Pēc galīgā akta iestati posmu «Galīgi slēgts».",
         n_del="🏗 «{n}»: objekta sarakste tiks dzēsta {d} ({m} mēneši pēc galīgā akta). Svarīgo pārnes uz objekta pasi — tā paliek.",
+        obj_site="objekts (ēka, tīkli)", obj_veh="auto / tehnika", plate="numurs / inventāra numurs", model="marka un modelis", stages_v={'build': 'autoparkā', 'final': 'norakstīts'},
+        v_build="Autoparkā: transportlīdzekļa sarakste tiek glabāta visa.", v_build_s="autoparkā",
+        v_fin="Norakstīts {d} · sarakste tiek glabāta līdz {p}, pēc tam tiek dzēsta. Pase paliek.", v_gone="Sarakste izdzēsta ({m} mēneši pēc norakstīšanas). Pase paliek.",
+        v_stage="Transportlīdzekļa stāvoklis", v_stage_save="Saglabāt stāvokli",
+        v_stage_note="«Norakstīts» — datums, kad transportlīdzeklis atstāja autoparku (pārdots, utilizēts): no tā sarakste tiek glabāta {m} mēnešus. Pase paliek.",
+        v_passport="📘 Transportlīdzekļa pase", v_spot="📌 Ieraksts pasē", v_what="kas notika: «izsniegts klientam, 84 210 km, degviela ¾, skrāpējums uz kreisajām aizmugures durvīm»",
+        v_ref="nobraukums / motorstundas, rēķina numurs (var tukšu)",
+        v_empty="Pase vēl ir tukša. Pieraksti izsniegšanu un atgriešanu ar foto no visām pusēm, apkopes un remontus — kas darīja un pēc kura rēķina.",
+        v_ptitle="Transportlīdzekļa pase: {n}", v_pfinal=" · norakstīts {d}", v_pfoot="Foto tiek glabāti bez slēptajiem laukiem. Ieraksta datumu norāda tas, kurš to rakstīja.",
+        due="📅 Dokumentu termiņi",
+        dues={'inspect': 'tehniskā apskate', 'insur': 'apdrošināšana', 'toll': 'autoceļu lietošanas nodeva / vinjete', 'tacho': 'tahogrāfa kalibrēšana', 'permit': 'licence / atļauja', 'service': 'nākamā apkope', 'other': 'cits'},
+        due_pick="dokuments…", due_own="nosaukums saviem vārdiem", due_until="derīgs līdz", due_note="piezīme: polises numurs, kur glabājas dokuments", due_add="Saglabāt termiņu",
+        due_none="Termiņu vēl nav. Ieraksti datumu, kad dokuments beidzas — vadītājs saņem atgādinājumu 30 un 7 dienas iepriekš.", due_left="atlikušas {n} dienas",
+        due_today="beidzas šodien", due_late="beidzies pirms {n} dienām", due_n="termiņi: {n}", due_del_q="Noņemt termiņu?", e_due="izvēlies dokumentu",
+        e_duemax="ne vairāk kā {n} termiņi vienam transportlīdzeklim", e_nodue="nav šāda termiņa", e_lead="to dara brigadieris vai augstāk",
+        n_due="🚗 «{n}»: {w} ir derīgs līdz {d} — atlikušas {k} dienas.", n_due_late="🚗 «{n}»: {w} beidzās {d}.",
+        n_vdel="🚗 «{n}»: transportlīdzekļa sarakste tiks dzēsta {d} ({m} mēneši pēc norakstīšanas). Svarīgo pārnes uz pasi — tā paliek.", cmp="↔ Pirms un pēc", cmp_a="pirms", cmp_b="pēc",
+        cmp_show="Rādīt", cmp_none="Salīdzināšanai vajag divus ierakstus ar foto.",
+        cmp_note="Pēc noklusējuma: pēdējā izsniegšana un pēdējā atgriešana; ja to nav — divi pēdējie ieraksti ar foto.",
+        log_v={'new': 'transportlīdzeklis pievienots · saruna «{t}»', 'due': 'termiņš: {w} līdz {d}', 'due_del': 'termiņš noņemts: {w}'},
         push="🏗 FLOKTRON: jaunums sadaļā «Objekti»", why_del="objekts «{n}»: {m} mēneši pēc galīgā akta",
         log=dict(new="objekts pievienots · brigāde «{t}»", stage="posms: {s} no {d}", war=", garantija {m} mēn.", entry="pase: ieraksts · {t}", prop="pase: ieteikums · {t}",
                  conf="pase: ieteikums apstiprināts", deleted="pase: ieraksts izdzēsts", purged="sarakste izdzēsta: {n} ziņas (pase paliek)"),
@@ -171,6 +218,21 @@ TEXT = {
         n_prop="🏗 «{n}»: работник предложил запись в паспорт объекта — подтверди («🏗 Объекты»).",
         n_war="🏗 «{n}»: гарантия кончается {d} — пора гарантийный осмотр. После окончательного акта отметь этап «Окончательно закрыт».",
         n_del="🏗 «{n}»: переписка объекта удалится {d} ({m} мес. после окончательного акта). Важное перенеси в паспорт объекта — он останется.",
+        obj_site="объект (дом, сети)", obj_veh="машина / техника", plate="госномер / инвентарный номер", model="марка и модель", stages_v={'build': 'в парке', 'final': 'снята с учёта'},
+        v_build="В парке: переписка машины хранится вся.", v_build_s="в парке", v_fin="Снята с учёта {d} · переписка хранится до {p}, потом удаляется. Паспорт остаётся.",
+        v_gone="Переписка удалена ({m} мес. после снятия с учёта). Паспорт остаётся.", v_stage="Состояние машины", v_stage_save="Сохранить состояние",
+        v_stage_note="«Снята с учёта» — дата, когда машина ушла из парка (продана, списана): с неё переписка хранится {m} мес. Паспорт остаётся.", v_passport="📘 Паспорт машины",
+        v_spot="📌 Запись в паспорт", v_what="что произошло: «выдана клиенту, 84 210 км, топливо ¾, царапина на задней левой двери»", v_ref="пробег / моточасы, номер счёта (можно пусто)",
+        v_empty="В паспорте пока пусто. Записывай выдачу и возврат с фото со всех сторон, ТО и ремонты — кто делал и по какому счёту.", v_ptitle="Паспорт машины: {n}",
+        v_pfinal=" · снята с учёта {d}", v_pfoot="Фото хранятся без скрытых полей. Дату записи ставит тот, кто её написал.", due="📅 Сроки документов",
+        dues={'inspect': 'техосмотр', 'insur': 'страховка', 'toll': 'дорожный сбор / винетка', 'tacho': 'калибровка тахографа', 'permit': 'лицензия / разрешение', 'service': 'следующее ТО', 'other': 'другое'},
+        due_pick="документ…", due_own="название своими словами", due_until="действует до", due_note="заметка: номер полиса, где лежит бумага", due_add="Сохранить срок",
+        due_none="Сроков пока нет. Впиши дату, когда документ кончается — управляющему придёт напоминание за 30 и за 7 дней.", due_left="осталось {n} дн.", due_today="кончается сегодня",
+        due_late="истёк {n} дн. назад", due_n="сроки: {n}", due_del_q="Убрать срок?", e_due="выбери документ", e_duemax="не больше {n} сроков на одну машину", e_nodue="нет такого срока",
+        e_lead="это делает бригадир или выше", n_due="🚗 «{n}»: {w} действует до {d} — осталось {k} дн.", n_due_late="🚗 «{n}»: {w} — срок истёк {d}.",
+        n_vdel="🚗 «{n}»: переписка машины удалится {d} ({m} мес. после снятия с учёта). Важное перенеси в паспорт — он останется.", cmp="↔ До и после", cmp_a="до", cmp_b="после",
+        cmp_show="Показать", cmp_none="Для сравнения нужны две записи с фото.", cmp_note="По умолчанию: последняя выдача и последний возврат; если их нет — две последние записи с фото.",
+        log_v={'new': 'машина заведена · разговор «{t}»', 'due': 'срок: {w} до {d}', 'due_del': 'срок убран: {w}'},
         push="🏗 FLOKTRON: новое в «Объектах»", why_del="объект «{n}»: {m} мес. после окончательного акта",
         log=dict(new="объект заведён · бригада «{t}»", stage="этап: {s} с {d}", war=", гарантия {m} мес.", entry="паспорт: запись · {t}", prop="паспорт: предложение · {t}",
                  conf="паспорт: предложение подтверждено", deleted="паспорт: запись удалена", purged="переписка удалена: {n} сообщ. (паспорт остаётся)"),
@@ -206,12 +268,26 @@ def own_key(text):
     return "u_" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
 
 
-def kinds(cfg):
+def is_veh(s):
+    return bool(s) and s.get("kind") == "vehicle"
+
+
+def veh_pack(cfg):
+    """The pack whose kinds of work a vehicle takes: the company's own industry when it is rental or logistics, else rental."""
+    p = str((C.ccfg(cfg).get("sites") or {}).get("industry") or "")
+    return p if p in V_PACKS else "rental"
+
+
+def kinds(cfg, s=None):
     """The kinds of work offered in the passport form → [(group title, [(key, label), …]), …] in the company language.
     1) channels.sites.kinds — the company's own list: [{group: "Warehouse", items: ["racks", "gate / ramp"]}];
     2) else channels.sites.industry (default construction) → «work_kinds» of templates/industry/<id>.json;
-    3) else the kinds before 0.84. «other» is never in the list — the form adds it last, with a field for own words."""
-    s, lang, t = C.ccfg(cfg).get("sites") or {}, C.lang_of(cfg), tx(cfg)
+    3) else the kinds before 0.84. «other» is never in the list — the form adds it last, with a field for own words.
+    For a vehicle (s) — the list of the rental or logistics pack; the company's own list only when that is its industry."""
+    veh = is_veh(s)
+    s = C.ccfg(cfg).get("sites") or {}
+    if veh and str(s.get("industry") or "") not in V_PACKS:
+        return _pack_kinds(cfg, veh_pack(cfg))
     out = []
     own = s.get("kinds")
     if isinstance(own, list):
@@ -222,12 +298,12 @@ def kinds(cfg):
             items = [(own_key(x), x) for x in items if x]
             if items:
                 out.append((_one(g.get("group"), 40), items))
-    return out or _pack_kinds(cfg)
+    return out or _pack_kinds(cfg, veh_pack(cfg) if veh else None)
 
 
-def _pack_kinds(cfg):
+def _pack_kinds(cfg, pack=None):
     s, lang, t, out = C.ccfg(cfg).get("sites") or {}, C.lang_of(cfg), tx(cfg), []
-    pack = str(s.get("industry") or "construction")
+    pack = pack or str(s.get("industry") or "construction")
     if re.match(r"^[a-z_]{1,30}$", pack):
         try:
             with open(os.path.join(PACKS, pack + ".json"), encoding="utf-8") as f:
@@ -241,12 +317,13 @@ def _pack_kinds(cfg):
     return out or [("", [(k, t["tags"][k]) for k in TAGS if k != "other"])]
 
 
-def kind_labels(cfg):
+def kind_labels(cfg, s=None):
     """key → label: the kinds before 0.84, the industry list, the company's own list, «other» last — an entry keeps its
-    label when the company later switches to its own list. A key found nowhere reads as «other»."""
+    label when the company later switches to its own list. A key found nowhere reads as «other». For a vehicle (s) the
+    labels of its own list win («electric» reads «electrics», not «electrics / cables»)."""
     t = tx(cfg)
     d = {k: t["tags"][k] for k in TAGS if k != "other"}
-    for _, items in _pack_kinds(cfg) + kinds(cfg):
+    for _, items in _pack_kinds(cfg) + kinds(cfg) + (kinds(cfg, s) if is_veh(s) else []):
         d.update(items)
     d["other"] = t["tags"]["other"]
     return d
@@ -260,11 +337,11 @@ def kind_of(cfg, e, labels=None):
     return labels.get(e.get("tag")) or labels["other"]
 
 
-def kind_select(cfg):
+def kind_select(cfg, s=None):
     t = tx(cfg)
     return (f'<select name="tag" id="kind"><option value="" selected disabled>{escape(t["kind_pick"])}</option>'
             + "".join((f'<optgroup label="{escape(g, True)}">' if g else "") + "".join(f'<option value="{escape(k, True)}">{escape(v)}</option>' for k, v in items)
-                      + ("</optgroup>" if g else "") for g, items in kinds(cfg))
+                      + ("</optgroup>" if g else "") for g, items in kinds(cfg, s))
             + f'<option value="other">{escape(t["kind_other"])}</option></select>'
             f'<input name="tag_txt" id="kindt" maxlength="{OWN_LEN}" placeholder="{escape(t["kind_own"], True)}" hidden>')
 
@@ -295,7 +372,12 @@ CREATE TABLE IF NOT EXISTS entry(id INTEGER PRIMARY KEY AUTOINCREMENT, site INTE
 CREATE TABLE IF NOT EXISTS efile(fid TEXT PRIMARY KEY, entry INTEGER, name TEXT, mime TEXT, size INTEGER);
 CREATE TABLE IF NOT EXISTS slog(ts REAL, site INTEGER, by TEXT, what TEXT);
 CREATE TABLE IF NOT EXISTS sent(k TEXT PRIMARY KEY, ts REAL);
+CREATE TABLE IF NOT EXISTS due(id INTEGER PRIMARY KEY AUTOINCREMENT, site INTEGER, what TEXT, what_txt TEXT, date TEXT, note TEXT, by TEXT, ts REAL);
 """)
+    cols = [r[1] for r in con.execute("PRAGMA table_info(site)")]
+    for c in ("kind", "plate", "model"):                           # 0.85 — a vehicle / a machine as a kind of site
+        if c not in cols:
+            con.execute(f"ALTER TABLE site ADD COLUMN {c} TEXT")   # nosec B608 — the three fixed names above
     if "tag_txt" not in [r[1] for r in con.execute("PRAGMA table_info(entry)")]:
         con.execute("ALTER TABLE entry ADD COLUMN tag_txt TEXT")   # 0.84 — «other» in the person's own words
     if new:
@@ -415,7 +497,8 @@ def can_manage(cfg, pid, P=None):
     return (P.get(pid) or {}).get("role") in ("boss", "head")
 
 
-def create(cfg, pid, name, team):
+def create(cfg, pid, name, team, kind="", plate="", model=""):
+    """A new site; kind="vehicle" — a vehicle or a machine with its plate (or inventory number) and model."""
     t = tx(cfg)
     if not can_manage(cfg, pid):
         return None, t["e_manage"]
@@ -425,8 +508,10 @@ def create(cfg, pid, name, team):
         return None, t["e_name"]
     if _q(cfg, "SELECT 1 FROM site WHERE team=?", (team,), one=True):
         return None, t["e_exists"]
-    sid = _q(cfg, "INSERT INTO site(name,team,stage,war_m,created,by) VALUES(?,?,?,?,?,?)", (name, team, "build", scfg(cfg)["warranty_months"], time.time(), pid))
-    _log(cfg, sid, pid, t["log"]["new"].format(t=team))
+    veh = kind == "vehicle"
+    sid = _q(cfg, "INSERT INTO site(name,team,stage,war_m,created,by,kind,plate,model) VALUES(?,?,?,?,?,?,?,?,?)",
+             (name, team, "build", scfg(cfg)["warranty_months"], time.time(), pid, "vehicle" if veh else None, _one(plate, 20) if veh else None, _one(model, 60) if veh else None))
+    _log(cfg, sid, pid, (t["log_v"] if veh else t["log"])["new"].format(t=team))
     return sid, ""
 
 
@@ -436,7 +521,8 @@ def set_stage(cfg, pid, sid, stage, date, war_m=None):
         return t["e_nosite"]
     if not can_manage(cfg, pid):
         return t["e_manage"]
-    if stage not in STAGES:
+    veh = is_veh(s)
+    if stage not in (V_STAGES if veh else STAGES):
         return t["e_stage"]
     date = str(date or datetime.date.today().isoformat())
     try:
@@ -457,11 +543,25 @@ def set_stage(cfg, pid, sid, stage, date, war_m=None):
             return t["e_war"]
         _q(cfg, "UPDATE site SET stage='warranty', handed=?, war_m=?, final=NULL WHERE id=?", (date, m, s["id"]))
     else:
-        if not s["handed"]:
+        if not s["handed"] and not veh:
             _q(cfg, "UPDATE site SET handed=? WHERE id=?", (date, s["id"]))
         _q(cfg, "UPDATE site SET stage='final', final=? WHERE id=?", (date, s["id"]))
-    _log(cfg, s["id"], pid, t["log"]["stage"].format(s=t["stages"][stage], d=date) + (t["log"]["war"].format(m=m) if m else ""))
+    _log(cfg, s["id"], pid, t["log"]["stage"].format(s=stage_name(cfg, s, stage), d=date) + (t["log"]["war"].format(m=m) if m else ""))
     return ""
+
+
+def stage_name(cfg, s, stage=None):
+    t = tx(cfg)
+    return (t["stages_v"] if is_veh(s) else t["stages"]).get(stage or s["stage"]) or t["stages"][stage or s["stage"]]
+
+
+def ico(s):
+    return "🚗" if is_veh(s) else "🏗"
+
+
+def title_of(s):
+    """The name of a site; for a vehicle — with its plate and model."""
+    return " · ".join(x for x in (s["name"], s.get("plate") if is_veh(s) else "", s.get("model") if is_veh(s) else "") if x)
 
 
 def keep_convs(cfg, today=None):
@@ -523,10 +623,92 @@ def tick(cfg, now=None, force=False):
             if b and s["stage"] == "warranty" and war and (war - today).days <= 30 and _once(cfg, f"war|{s['id']}|{war}"):
                 _notify(cfg, b, t["n_war"].format(n=s["name"], d=_dm(war)))
             if b and gone and (gone - today).days <= 30 and _once(cfg, f"gone|{s['id']}|{gone}"):
-                _notify(cfg, b, t["n_del"].format(n=s["name"], d=_dm(gone), m=scfg(cfg)["keep_months"]))
+                _notify(cfg, b, t["n_vdel" if is_veh(s) else "n_del"].format(n=s["name"], d=_dm(gone), m=scfg(cfg)["keep_months"]))
+            if b and is_veh(s) and s["stage"] != "final":
+                due_tick(cfg, s, b, today)
         purge_due(cfg, today)
     except (sqlite3.Error, OSError, ValueError) as e:
         print(f"sites: tick — {str(e)[:80]}", file=sys.stderr)
+
+
+# ---------------------------------------------------------------- the deadlines of a vehicle's documents (0.85)
+def dues(cfg, sid):
+    return _q(cfg, "SELECT * FROM due WHERE site=? ORDER BY date, id", (_int(sid),))
+
+
+def due_name(cfg, d):
+    t = tx(cfg)
+    if d.get("what") == "other" and (d.get("what_txt") or "").strip():
+        return d["what_txt"].strip()
+    return t["dues"].get(d.get("what")) or t["dues"]["other"]
+
+
+def due_days(d, today=None):
+    return (datetime.date.fromisoformat(d["date"]) - (today or datetime.date.today())).days
+
+
+def due_state(cfg, d, today=None):
+    """→ (css class, words): late — expired, soon — 30 days or less, ok."""
+    t, k = tx(cfg), due_days(d, today)
+    if k < 0:
+        return "late", t["due_late"].format(n=-k)
+    return ("soon" if k <= 30 else "ok"), (t["due_today"] if k == 0 else t["due_left"].format(n=k))
+
+
+def due_set(cfg, pid, sid, what, date, note="", what_txt=""):
+    """The date a document of the vehicle ends. One line per document (a new date replaces the old one); «other» — by its name."""
+    t, s = tx(cfg), site(cfg, sid)
+    if not s or not is_veh(s) or not can_view(cfg, pid, s):
+        return t["e_access"]
+    if not can_write(cfg, pid, s):
+        return t["e_lead"]
+    if what not in DUES:
+        return t["e_due"]
+    what_txt = _one(what_txt, OWN_LEN) if what == "other" else ""
+    if what == "other" and not what_txt:
+        return t["e_due"]
+    date = str(date or "")
+    try:
+        datetime.date.fromisoformat(date)
+    except ValueError:
+        return t["e_date"]
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
+        return t["e_date"]
+    old = _q(cfg, "SELECT id FROM due WHERE site=? AND what=? AND COALESCE(what_txt,'')=?", (s["id"], what, what_txt), one=True)
+    if old:
+        _q(cfg, "DELETE FROM due WHERE id=?", (old["id"],))
+    elif len(dues(cfg, s["id"])) >= DUE_MAX:
+        return t["e_duemax"].format(n=DUE_MAX)
+    _q(cfg, "INSERT INTO due(site,what,what_txt,date,note,by,ts) VALUES(?,?,?,?,?,?,?)", (s["id"], what, what_txt or None, date, _one(note, 200), pid, time.time()))
+    _log(cfg, s["id"], pid, t["log_v"]["due"].format(w=what_txt or t["dues"][what], d=date))
+    return ""
+
+
+def due_del(cfg, pid, did):
+    t = tx(cfg)
+    d = _q(cfg, "SELECT * FROM due WHERE id=?", (_int(did),), one=True)
+    s = site(cfg, d["site"]) if d else None
+    if not d or not s or not can_view(cfg, pid, s):
+        return t["e_nodue"]
+    if not can_write(cfg, pid, s):
+        return t["e_lead"]
+    _q(cfg, "DELETE FROM due WHERE id=?", (d["id"],))
+    _log(cfg, s["id"], pid, t["log_v"]["due_del"].format(w=due_name(cfg, d)))
+    return ""
+
+
+def due_tick(cfg, s, boss, today):
+    """One line to the manager 30 days before, 7 days before and after the date has passed — once each for a date."""
+    t = tx(cfg)
+    for d in dues(cfg, s["id"]):
+        try:
+            k = due_days(d, today)
+        except ValueError:
+            continue
+        step = "late" if k < 0 else ("7" if k <= 7 else ("30" if k <= 30 else ""))
+        if step and _once(cfg, f"due|{d['id']}|{d['date']}|{step}"):
+            w = due_name(cfg, d)
+            _notify(cfg, boss, t["n_due_late"].format(n=s["name"], w=w, d=_dm(d["date"])) if k < 0 else t["n_due"].format(n=s["name"], w=w, d=_dm(d["date"]), k=k))
 
 
 # ---------------------------------------------------------------- the passport
@@ -560,7 +742,7 @@ def add_entry(cfg, pid, sid, d, src_msg=None):
     u = P[pid]
     if d.get("tag") == "":
         return None, t["e_kind"]
-    labels = kind_labels(cfg)
+    labels = kind_labels(cfg, s)
     tag = d.get("tag") if d.get("tag") in labels else "other"
     tag_txt = _one(d.get("tag_txt"), OWN_LEN) if tag == "other" else ""
     text = re.sub(r"[ \t]+", " ", str(d.get("text") or "")).strip()[:1500]
@@ -675,7 +857,7 @@ def confirm(cfg, pid, eid, ok):
 
 def entries(cfg, sid, q="", tag="", proposals=True):
     sql, a = "SELECT * FROM entry WHERE site=?", [_int(sid)]
-    labels = kind_labels(cfg)
+    labels = kind_labels(cfg, site(cfg, sid))
     if tag in labels:
         sql += " AND tag=?"
         a.append(tag)
@@ -750,6 +932,8 @@ CSS = """.lk{color:var(--acc);text-decoration:none;font-weight:600}.st{display:i
 .am{border-top:1px solid var(--line);padding:6px 0}.am .w{font-size:12px;font-weight:700;color:var(--acc)}.am img{max-width:100%;max-height:220px;border-radius:8px;display:block;margin-top:4px}.am .x{white-space:pre-wrap}
 .chips a{display:inline-block;margin:3px 4px 0 0;padding:4px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);font-size:14px}.chips a.on{background:var(--ink);color:#fff}
 .nav{display:flex;gap:10px;flex-wrap:wrap}
+.du{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;border-top:1px solid var(--line);padding:6px 0}.du:first-child{border-top:0}.du .k{font-weight:700;border-radius:6px;padding:0 7px;font-size:13px;background:#dcfce7;color:#166534}
+.du .k.soon{background:#fef3c7;color:#92400e}.du .k.late{background:#fee2e2;color:#991b1b}.cmp{display:flex;gap:8px;align-items:flex-start}.cmp>div{flex:1;min-width:0}.cmp img{max-width:100%;border-radius:8px;margin-top:6px;display:block}
 @media print{header,.np,#msg{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid;border-color:#ccc}}"""
 
 JS = """(function(){var K=%s,T=%s;function post(d){return fetch('/m/site/api',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){return r.json()})}
@@ -767,6 +951,8 @@ post(d).then(function(r){if(!r.ok){msg(r.err||T.fail);return}var fs=Array.protot
 var ch=Promise.resolve();fs.forEach(function(fi){ch=ch.then(function(){return shrink(fi)}).then(function(b){return fetch('/m/site/up?e='+r.id+'&n='+encodeURIComponent(fi.name||'photo'),{method:'POST',headers:{'X-Floktron-Key':K,'Content-Type':'application/octet-stream'},body:b})})});
 ch.then(function(){msg(T.saved);setTimeout(function(){location.reload()},700)})}).catch(function(){msg(T.offline)})};
 var ks=document.getElementById('kind'),kt=document.getElementById('kindt');if(ks&&kt)ks.onchange=function(){var o=ks.value==='other';kt.hidden=!o;if(o)kt.focus();else kt.value=''};
+var nk=document.getElementById('nk'),nv=document.getElementById('nv');if(nk&&nv)nk.onchange=function(){nv.hidden=nk.value!=='vehicle'};
+var dk=document.getElementById('duek'),dt=document.getElementById('duet');if(dk&&dt)dk.onchange=function(){var o=dk.value==='other';dt.hidden=!o;if(o)dt.focus();else dt.value=''};
 var pr=document.getElementById('prt');if(pr)pr.onclick=function(){window.print()}})();"""
 
 
@@ -801,7 +987,7 @@ def entry_html(cfg, e, pid, s, P, printing=False):
                     f'<button class="sm np" data-op="{_op({"op": "confirm", "id": e["id"], "ok": 0})}">{t["no_btn"]}</button>')
         if can_manage(cfg, pid, P) or (e["by_pid"] == pid and time.time() - e["ts"] < 86400):
             act += f'<button class="sm np" data-op="{_op({"op": "del", "id": e["id"]})}" data-sure="{escape(t["del_q"], True)}">{t["del_btn"]}</button>'
-    return (f'<div class="card je{" prop" if e["state"] == "prop" else ""}"><span class="tg">{escape(kind_of(cfg, e))}</span> <b>{_dm(e["date"])}</b>'
+    return (f'<div class="card je{" prop" if e["state"] == "prop" else ""}"><span class="tg">{escape(kind_of(cfg, e, kind_labels(cfg, s)))}</span> <b>{_dm(e["date"])}</b>'
             + (f' <span class="muted">{t["proposed"]}</span>' if e["state"] == "prop" else "")
             + f'<div style="white-space:pre-wrap;margin-top:4px">{escape(e["text"])}</div>' + (f'<div>📏 {escape(e["ref"])}</div>' if e["ref"] else "") + pt + fs
             + f'<div class="muted">{who}</div>{act}</div>')
@@ -809,6 +995,12 @@ def entry_html(cfg, e, pid, s, P, printing=False):
 
 def stage_info(cfg, s, short=False):
     t, (war, gone), m = tx(cfg), dates(cfg, s), scfg(cfg)["keep_months"]
+    if is_veh(s):
+        if s["stage"] != "final":
+            return t["v_build_s"] if short else t["v_build"]
+        if s["purged"]:
+            return t["s_gone_s"] if short else t["v_gone"].format(m=m)
+        return t["s_fin_s"].format(p=_dm(gone)) if short else t["v_fin"].format(d=_dm(s["final"]), p=_dm(gone))
     if s["stage"] == "build":
         return t["s_build_s"] if short else t["s_build"]
     if s["stage"] == "warranty":
@@ -823,13 +1015,17 @@ def page_list(cfg, u):
     all_ = sites(cfg)
     mine = [s for s in all_ if can_view(cfg, pid, s, P)]
     rows = "".join(
-        f'<a class="card" href="/m/site/o?id={s["id"]}" style="display:block;text-decoration:none;color:var(--ink)"><b>🏗 {escape(s["name"])}</b> '
-        f'<span class="st {s["stage"]}">{t["stages"][s["stage"]]}</span><div class="muted">{escape(stage_info(cfg, s, True))} · {t["in_pass"].format(n=len(entries(cfg, s["id"])))}</div></a>'
+        f'<a class="card" href="/m/site/o?id={s["id"]}" style="display:block;text-decoration:none;color:var(--ink)"><b>{ico(s)} {escape(title_of(s))}</b> '
+        f'<span class="st {s["stage"]}">{stage_name(cfg, s)}</span><div class="muted">{escape(stage_info(cfg, s, True))} · {t["in_pass"].format(n=len(entries(cfg, s["id"])))}'
+        + (f' · {t["due_n"].format(n=len(dues(cfg, s["id"])))}' if is_veh(s) else "") + '</div></a>'
         for s in mine)
     new = ""
     if can_manage(cfg, pid, P):
         teams = sorted({x["team"] for x in P.values() if x["team"]} - {s["team"] for s in all_})
-        new = (f'<details class="np"><summary>{t["new"]}</summary><div class="card fm" id="nf"><input name="name" maxlength="80" placeholder="{escape(t["name"], True)}">'
+        new = (f'<details class="np"><summary>{t["new"]}</summary><div class="card fm" id="nf">'
+               f'<select name="kind" id="nk"><option value="">{t["obj_site"]}</option><option value="vehicle">{t["obj_veh"]}</option></select>'
+               f'<input name="name" maxlength="80" placeholder="{escape(t["name"], True)}">'
+               f'<div class="two" id="nv" hidden><input name="plate" maxlength="20" placeholder="{escape(t["plate"], True)}"><input name="model" maxlength="60" placeholder="{escape(t["model"], True)}"></div>'
                f'<select name="team"><option value="">{t["team_same"]}</option>' + "".join(f'<option>{escape(x)}</option>' for x in teams) + '</select>'
                f'<button class="sm" data-op="{_op({"op": "create"})}" data-form="nf">{t["add"]}</button><div class="muted">{t["new_note"]}</div></div></details>')
     return (f'<div class="nav np"><a class="lk" href="/m">{t["back"]}</a><a class="lk" href="/m/chat">{t["chat"]}</a></div><h2>{t["card"]}</h2>'
@@ -841,34 +1037,104 @@ def page_site(cfg, u, s, q="", tag=""):
     today = datetime.date.today().isoformat()
     E, every = entries(cfg, s["id"], q, tag), entries(cfg, s["id"])
     base = f'/m/site/o?id={s["id"]}'
-    labels, used = kind_labels(cfg), {e["tag"] if e["tag"] in kind_labels(cfg) else "other" for e in every}
+    veh = is_veh(s)
+    labels = kind_labels(cfg, s)
+    used = {e["tag"] if e["tag"] in labels else "other" for e in every}
     chips = (f'<div class="chips np"><a href="{base}" class="{"" if tag else "on"}">{t["all"]}</a>'
              + "".join(f'<a href="{base}&tag={k}" class="{"on" if tag == k else ""}">{escape(v)}</a>' for k, v in labels.items() if k in used) + '</div>')
-    form = (f'<details class="np"{"" if every else " open"}><summary>{t["spot"]}{"" if can_write(cfg, pid, s, P) else t["propose"]}</summary>'
-            f'<form class="card fm" id="jf" data-sid="{s["id"]}">' + kind_select(cfg) +
-            f'<textarea name="text" maxlength="1500" placeholder="{escape(t["what"], True)}"></textarea><input name="ref" maxlength="300" placeholder="{escape(t["ref"], True)}">'
-            '<input type="hidden" name="lat"><input type="hidden" name="lon"><input type="hidden" name="acc">'
-            f'<div class="two"><button type="button" class="sm" id="gps">{t["gps"]}</button><input name="date" type="date" value="{today}"></div>'
-            f'<div class="muted" id="gpt">{t["gps_note"]}</div><input type="file" accept="image/*,application/pdf" multiple>'
+    form = (f'<details class="np"{"" if every else " open"}><summary>{t["v_spot" if veh else "spot"]}{"" if can_write(cfg, pid, s, P) else t["propose"]}</summary>'
+            f'<form class="card fm" id="jf" data-sid="{s["id"]}">' + kind_select(cfg, s) +
+            f'<textarea name="text" maxlength="1500" placeholder="{escape(t["v_what" if veh else "what"], True)}"></textarea>'
+            f'<input name="ref" maxlength="300" placeholder="{escape(t["v_ref" if veh else "ref"], True)}">'
+            + (f'<input name="date" type="date" value="{today}">' if veh else
+               '<input type="hidden" name="lat"><input type="hidden" name="lon"><input type="hidden" name="acc">'
+               f'<div class="two"><button type="button" class="sm" id="gps">{t["gps"]}</button><input name="date" type="date" value="{today}"></div>'
+               f'<div class="muted" id="gpt">{t["gps_note"]}</div>')
+            + '<input type="file" accept="image/*,application/pdf" multiple>'
             f'<div class="row"><button class="b y" type="submit">{t["save"]}</button></div></form></details>')
     stage = ""
     if can_manage(cfg, pid, P):
-        stage = (f'<details class="np"><summary>{t["stage"]}</summary><div class="card fm" id="sf"><select name="stage">'
-                 + "".join(f'<option value="{k}"{" selected" if s["stage"] == k else ""}>{t["stages"][k]}</option>' for k in STAGES) + '</select>'
-                 f'<div class="two"><input name="date" type="date" value="{today}"><input name="war" inputmode="numeric" maxlength="3" placeholder="{escape(t["war_m"], True)}"></div>'
-                 f'<button class="sm" data-op="{_op({"op": "stage", "sid": s["id"]})}" data-form="sf">{t["stage_save"]}</button>'
-                 f'<div class="muted">{t["stage_note"].format(m=scfg(cfg)["keep_months"])}</div></div></details>')
+        stage = (f'<details class="np"><summary>{t["v_stage" if veh else "stage"]}</summary><div class="card fm" id="sf"><select name="stage">'
+                 + "".join(f'<option value="{k}"{" selected" if s["stage"] == k else ""}>{stage_name(cfg, s, k)}</option>' for k in (V_STAGES if veh else STAGES)) + '</select>'
+                 + (f'<input name="date" type="date" value="{today}">' if veh else
+                    f'<div class="two"><input name="date" type="date" value="{today}"><input name="war" inputmode="numeric" maxlength="3" placeholder="{escape(t["war_m"], True)}"></div>')
+                 + f'<button class="sm" data-op="{_op({"op": "stage", "sid": s["id"]})}" data-form="sf">{t["v_stage_save" if veh else "stage_save"]}</button>'
+                 f'<div class="muted">{t["v_stage_note" if veh else "stage_note"].format(m=scfg(cfg)["keep_months"])}</div></div></details>')
+    due = due_block(cfg, pid, s, P) if veh else ""
     arch = ""
     if not s["purged"]:
         arch = (f'<h2 class="np">{t["arch"]}</h2><div class="card np"><form method="get" action="/m/site/a" class="fm"><input type="hidden" name="id" value="{s["id"]}">'
                 f'<input name="q" maxlength="80" placeholder="{escape(t["search_a"], True)}"></form><div class="chips">'
                 + "".join(f'<a href="/m/site/a?id={s["id"]}&m={m}">{m[5:7]}.{m[:4]} · {n}</a>' for m, n in months(cfg, pid, s)) + '</div>'
                 + (f'<div style="margin-top:6px"><a class="lk" href="/m/chat/c?id={cid_of(s["team"])}">{t["open_conv"]}</a></div>' if TC.conv(cfg, cid_of(s["team"])) else "") + '</div>')
-    return (f'<div class="nav np"><a class="lk" href="/m/site">{t["sites"]}</a><a class="lk" href="/m/site/p?id={s["id"]}">{t["print"]}</a></div>'
-            f'<h2>🏗 {escape(s["name"])} <span class="st {s["stage"]}">{t["stages"][s["stage"]]}</span></h2><div class="muted">{escape(stage_info(cfg, s))}</div>' + stage
-            + f'<h2>{t["passport"]}</h2>' + form
+    return (f'<div class="nav np"><a class="lk" href="/m/site">{t["sites"]}</a><a class="lk" href="/m/site/p?id={s["id"]}">{t["print"]}</a>'
+            + (f'<a class="lk" href="/m/site/cmp?id={s["id"]}">{t["cmp"]}</a>' if veh else "") + '</div>'
+            f'<h2>{ico(s)} {escape(title_of(s))} <span class="st {s["stage"]}">{stage_name(cfg, s)}</span></h2><div class="muted">{escape(stage_info(cfg, s))}</div>' + stage + due
+            + f'<h2>{t["v_passport" if veh else "passport"]}</h2>' + form
             + f'<form method="get" action="/m/site/o" class="fm np"><input type="hidden" name="id" value="{s["id"]}"><input name="q" maxlength="80" value="{escape(q, True)}" placeholder="{escape(t["search_p"], True)}"></form>'
-            + chips + ("".join(entry_html(cfg, e, pid, s, P) for e in E) or f'<div class="card muted">{t["nothing"] if (q or tag) else t["empty"]}</div>') + arch)
+            + chips + ("".join(entry_html(cfg, e, pid, s, P) for e in E) or f'<div class="card muted">{t["nothing"] if (q or tag) else t["v_empty" if veh else "empty"]}</div>') + arch)
+
+
+def due_block(cfg, pid, s, P=None, printing=False):
+    """«📅 Document deadlines» of a vehicle: the list with the days left and, for a crew leader or above, the form."""
+    t, D = tx(cfg), dues(cfg, s["id"])
+    w = not printing and can_write(cfg, pid, s, P)
+    rows = ""
+    for d in D:
+        try:
+            cls, words = due_state(cfg, d)
+        except ValueError:
+            continue
+        rows += (f'<div class="du"><b>{escape(due_name(cfg, d))}</b> <span>{t["due_until"]} {_dm(d["date"])}</span> <span class="k {cls}">{escape(words)}</span>'
+                 + (f'<span class="muted">{escape(d["note"])}</span>' if d["note"] else "")
+                 + (f'<button class="sm np" data-op="{_op({"op": "due_del", "id": d["id"]})}" data-sure="{escape(t["due_del_q"], True)}">{t["del_btn"]}</button>' if w else "") + '</div>')
+    form = ""
+    if w:
+        form = (f'<div class="fm np" id="df"><select name="what" id="duek"><option value="" selected disabled>{escape(t["due_pick"])}</option>'
+                + "".join(f'<option value="{k}">{escape(t["dues"][k])}</option>' for k in DUES) + '</select>'
+                f'<input name="what_txt" id="duet" maxlength="{OWN_LEN}" placeholder="{escape(t["due_own"], True)}" hidden>'
+                f'<div class="two"><input name="date" type="date" title="{escape(t["due_until"], True)}"><input name="note" maxlength="200" placeholder="{escape(t["due_note"], True)}"></div>'
+                f'<button class="sm" data-op="{_op({"op": "due", "sid": s["id"]})}" data-form="df">{t["due_add"]}</button></div>')
+    if printing and not rows:
+        return ""
+    return f'<h2>{t["due"]}</h2><div class="card">' + (rows or f'<div class="muted">{t["due_none"]}</div>') + form + '</div>'
+
+
+def cmp_pair(cfg, s, a=None, b=None):
+    """The two entries shown side by side → (before, after, all entries with photos, newest first). By default the latest
+    handover («out») and the latest return («back»); without them — the two latest entries with photos."""
+    E = [e for e in entries(cfg, s["id"], proposals=False) if any(f["mime"].startswith("image/") for f in e["files"])]
+    by = {e["id"]: e for e in E}
+    A, B = by.get(_int(a)), by.get(_int(b))
+    if not A and not B:
+        A = next((e for e in E if e["tag"] == "out"), None)
+        B = next((e for e in E if e["tag"] == "back"), None)
+        if not (A and B):
+            A, B = (E[1], E[0]) if len(E) > 1 else (None, None)
+    return A, B, E
+
+
+def page_cmp(cfg, u, s, a=None, b=None):
+    t = tx(cfg)
+    A, B, E = cmp_pair(cfg, s, a, b)
+    labels = kind_labels(cfg, s)
+    head = f'<div class="nav np"><a class="lk" href="/m/site/o?id={s["id"]}">← {escape(title_of(s))}</a></div><h2>{t["cmp"]}</h2>'
+    if len(E) < 2:
+        return head + f'<div class="card muted">{t["cmp_none"]}</div>'
+
+    def sel(name, cur):
+        return (f'<select name="{name}">' + "".join(
+            f'<option value="{e["id"]}"{" selected" if cur and cur["id"] == e["id"] else ""}>{_dm(e["date"])} · {escape(kind_of(cfg, e, labels))} · {escape(e["text"][:40])}</option>' for e in E) + '</select>')
+
+    def col(title, e):
+        if not e:
+            return f'<div><b>{title}</b></div>'
+        return (f'<div><b>{title}</b> · {_dm(e["date"])}<div><span class="tg">{escape(kind_of(cfg, e, labels))}</span></div>'
+                f'<div style="white-space:pre-wrap">{escape(e["text"])}</div>' + (f'<div class="muted">{escape(e["ref"])}</div>' if e["ref"] else "")
+                + "".join(f'<a href="/m/site/f/{f["fid"]}"><img src="/m/site/f/{f["fid"]}" alt="{t["photo"]}"></a>' for f in e["files"] if f["mime"].startswith("image/")) + '</div>')
+    return (head + f'<form method="get" action="/m/site/cmp" class="card fm np"><input type="hidden" name="id" value="{s["id"]}"><div class="two">' + sel("a", A) + sel("b", B)
+            + f'</div><button class="sm" type="submit">{t["cmp_show"]}</button><div class="muted">{t["cmp_note"]}</div></form>'
+            f'<div class="card cmp">' + col(t["cmp_a"], A) + col(t["cmp_b"], B) + '</div>')
 
 
 def page_arch(cfg, u, s, month="", q=""):
@@ -894,16 +1160,17 @@ def page_print(cfg, u, s):
     t, pid, P = tx(cfg), u["id"], TC.people(cfg)
     E = entries(cfg, s["id"], proposals=False)
     by = {}
-    labels = kind_labels(cfg)
+    veh = is_veh(s)
+    labels = kind_labels(cfg, s)
     order = list(labels)
     for e in sorted(E, key=lambda x: (order.index(x["tag"]) if x["tag"] in labels else len(order), kind_of(cfg, x, labels).lower(), x["date"])):
         by.setdefault(kind_of(cfg, e, labels), []).append(e)
     body = "".join(f'<h2>{escape(k)} · {len(v)}</h2>' + "".join(entry_html(cfg, e, pid, s, P, printing=True) for e in v) for k, v in by.items())
     return (f'<div class="nav np"><a class="lk" href="/m/site/o?id={s["id"]}">← {escape(s["name"])}</a><button class="sm" id="prt">{t["p_print"]}</button></div>'
-            f'<h1 style="font-size:22px;margin:12px 0 4px">{escape(t["p_title"].format(n=s["name"]))}</h1><div class="muted">{t["stages"][s["stage"]]}'
-            + (t["p_handed"].format(d=_dm(s["handed"])) if s["handed"] else "") + (t["p_final"].format(d=_dm(s["final"])) if s["final"] else "")
-            + t["p_n"].format(n=len(E), d=_dm(datetime.date.today())) + '</div>'
-            + (body or f'<div class="card muted">{t["p_none"]}</div>') + f'<div class="muted" style="margin-top:12px">{t["p_foot"]}</div>')
+            f'<h1 style="font-size:22px;margin:12px 0 4px">{escape(t["v_ptitle" if veh else "p_title"].format(n=title_of(s)))}</h1><div class="muted">{stage_name(cfg, s)}'
+            + (t["p_handed"].format(d=_dm(s["handed"])) if s["handed"] and not veh else "") + (t["v_pfinal" if veh else "p_final"].format(d=_dm(s["final"])) if s["final"] else "")
+            + t["p_n"].format(n=len(E), d=_dm(datetime.date.today())) + '</div>' + (due_block(cfg, pid, s, P, printing=True) if veh else "")
+            + (body or f'<div class="card muted">{t["p_none"]}</div>') + f'<div class="muted" style="margin-top:12px">{t["v_pfoot" if veh else "p_foot"]}</div>')
 
 
 def _send_page(h, cfg, u, shell, inner):
@@ -923,7 +1190,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
     if pid not in TC.people(cfg):
         return h._send(404, "not found", "text/plain")
     if tunnel and not pk.enabled(pid):                        # from outside — only with sign-in protection, as the team chat
-        if method == "GET" and path in ("/m/site", "/m/site/o", "/m/site/a", "/m/site/p"):
+        if method == "GET" and path in ("/m/site", "/m/site/o", "/m/site/a", "/m/site/p", "/m/site/cmp"):
             return h._send(200, TC.lock_page(cfg, shell))
         return TC.locked(h, method)
     tick(cfg)
@@ -935,10 +1202,12 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
     if method == "GET":
         if path == "/m/site":
             return _send_page(h, cfg, u, shell, page_list(cfg, u))
-        if path in ("/m/site/o", "/m/site/a", "/m/site/p"):
+        if path in ("/m/site/o", "/m/site/a", "/m/site/p", "/m/site/cmp"):
             s = S()
-            if not s:
+            if not s or (path == "/m/site/cmp" and not is_veh(s)):
                 return h._send(404, "not found", "text/plain")
+            if path == "/m/site/cmp":
+                return _send_page(h, cfg, u, shell, page_cmp(cfg, u, s, q.get("a"), q.get("b")))
             find = _one(q.get("q"), 80)
             if path == "/m/site/o":
                 return _send_page(h, cfg, u, shell, page_site(cfg, u, s, find, q.get("tag") or ""))
@@ -974,7 +1243,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         return J(400, {"ok": False, "err": t["fail"]})
     op, err, msg, go, rid = d.get("op"), t["fail"], "", "", None
     if op == "create":
-        rid, err = create(cfg, pid, d.get("name"), d.get("team"))
+        rid, err = create(cfg, pid, d.get("name"), d.get("team"), d.get("kind") or "", d.get("plate") or "", d.get("model") or "")
         msg, go = t["ok_new"], (f"/m/site/o?id={rid}" if rid else "")
     elif op == "stage":
         err, msg = set_stage(cfg, pid, d.get("sid"), d.get("stage"), d.get("date"), d.get("war") or None), t["ok_stage"]
@@ -988,6 +1257,10 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         err, msg = confirm(cfg, pid, d.get("id"), bool(d.get("ok"))), t["ok"]
     elif op == "del":
         err, msg = delete_entry(cfg, pid, d.get("id")), t["ok_del"]
+    elif op == "due":
+        err, msg = due_set(cfg, pid, d.get("sid"), d.get("what"), d.get("date"), d.get("note") or "", d.get("what_txt") or ""), t["ok_save"]
+    elif op == "due_del":
+        err, msg = due_del(cfg, pid, d.get("id")), t["ok_del"]
     return J(200 if not err else 400, {"ok": not err, "err": err, "msg": msg, "go": go, "id": rid})
 
 
@@ -1017,7 +1290,7 @@ def dash(cfg):
     for s in all_:
         war, gone = dates(cfg, s)
         E = entries(cfg, s["id"])
-        rows.append({"name": s["name"], "stage": t["stages"][s["stage"]], "n": sum(e["state"] == "ok" for e in E), "wait": sum(e["state"] == "prop" for e in E),
+        rows.append({"name": title_of(s), "stage": stage_name(cfg, s), "n": sum(e["state"] == "ok" for e in E), "wait": sum(e["state"] == "prop" for e in E),
                      "until": _dm(war) if s["stage"] == "warranty" and war else (_dm(gone) if gone else ""), "purged": bool(s["purged"])})
     return {"n": len(all_), "wait": sum(r["wait"] for r in rows), "rows": rows, "port": int(C.ccfg(cfg)["web"]["port"]), "L": t["d"]}
 
@@ -1027,7 +1300,7 @@ def main(argv=None):
     print(f"FLOKTRON · sites · {'on' if enabled(cfg) else 'off (channels.sites.enabled, channels.chat.enabled)'} · data: {home(cfg)}")
     for s in sites(cfg):
         war, gone = dates(cfg, s)
-        print(f"  {s['id']}: {s['name']} · {TEXT['en']['stages'][s['stage']]} · crew «{s['team']}» · warranty until {war or '—'} · conversation until {gone or '—'}")
+        print(f"  {s['id']}: {title_of(s)} · {(TEXT['en']['stages_v'] if is_veh(s) else TEXT['en']['stages'])[s['stage']]} · crew «{s['team']}» · warranty until {war or '—'} · conversation until {gone or '—'}")
     if "tick" in (argv if argv is not None else sys.argv[1:]):
         tick(cfg, force=True)
         print("tick: done")

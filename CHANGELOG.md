@@ -4,6 +4,27 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.85.0 — 02.12.2026 · the passport of a vehicle: document deadlines, «before and after»
+- **Why** — a rental or transport company keeps the photos of a van «before» and «after» in a messenger and on
+  somebody's phone, and the end of the insurance or the roadworthiness test in somebody's head. 0.84.0 gave such
+  companies the right kinds of work; the passport itself still spoke of building stages, warranty and tape measures.
+- **A vehicle / a machine as a kind of site** (`scripts/sites.py`) — chosen when the site is added, with the plate
+  (or inventory number) and the model. 🚗 in the list, the name with plate and model on every page and in print.
+- **Its own list and state** — the kinds of work of the `rental` pack (or `logistics`, when that is the company's
+  industry) even when the company's own industry is construction; «The state of the vehicle»: in the fleet → written
+  off, instead of building → warranty → final act. No tape-measure reference and no phone's point in the form: the
+  line is for the mileage / engine hours and the invoice number.
+- **«📅 Document deadlines»** — roadworthiness test, insurance, road toll / vignette, tachograph calibration, licence /
+  permit, next service, or a name in your own words; the date it ends and a note. The page shows the days left; the
+  manager gets one line 30 days before, 7 days before and after the date has passed — once each; a new date starts the
+  reminders again. Set by a crew leader or above. Printed with the passport.
+- **«↔ Before and after»** (`/m/site/cmp`) — two entries with photos side by side: by default the latest handover and
+  the latest return, or any two chosen from the list.
+- **Nothing changes for a building site.** The base gets three columns (`site.kind`, `plate`, `model`) and one table
+  (`due`) on first start.
+- **What it does not do** — no link for an outside workshop, no data from a tachograph or a driver card, no link to the
+  «Invoices» module, no request to any registry: a date is what a person typed.
+- Tests: `tests/test_site_vehicle.py` (7). Docs: `docs/SITES.md`.
 ## 0.84.0 — 02.12.2026 · the passport of a site: the kinds of work by industry, «other» in your own words
 - **Why** — the form of the passport offered eleven kinds of work, all of them pipes and cables. A crew that lays
   tiles, plasters walls or cleans up at the end had nothing to choose but «other». A list of every trade would be two

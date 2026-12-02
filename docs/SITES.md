@@ -92,6 +92,30 @@ not saved until a kind is chosen, so nothing lands under the first item by accid
 - **Nothing is lost when the list changes.** Entries made before 0.84, and entries made with a kind that is no longer
   offered, keep their label. The lists are text for a person to choose from — data, never instructions.
 
+## A vehicle or a machine (0.85)
+
+A «site» can be a van, a truck, a trailer or a machine. When a site is added, choose «a vehicle / a machine» and write
+its plate (or inventory number) and model. Everything else is the same passport, with four differences:
+
+- **Its own kinds of work.** The form offers the list of the `rental` pack (handover and return, maintenance, repairs,
+  documents) — or of `logistics`, when that is the company's `industry:`. A building company with two vans gets the
+  right list for the vans and keeps the building list for its sites.
+- **«The state of the vehicle»** instead of the building stages: «in the fleet» → «written off» (sold, scrapped). No
+  warranty stage, no tape-measure reference, no phone's point; the second line of an entry is for the mileage / engine
+  hours and the invoice number. After «written off» the conversation is kept `keep_months`, the passport stays.
+- **«📅 Document deadlines».** The roadworthiness test, the insurance, the road toll / vignette, the tachograph
+  calibration, a licence or permit, the next service, or a document in your own words — a person enters the date it
+  ends (and a note: the policy number, where the paper is kept). The page shows the days left; the manager gets one
+  short line **30 days before, 7 days before and after the date has passed** — once each. A new date for the same
+  document replaces the old one and the reminders start again. A crew leader, a head of department or the manager
+  sets and removes deadlines. FLOKTRON does not ask any registry: the date is what the person typed.
+- **«↔ Before and after».** Two entries with photos side by side — by default the latest handover and the latest
+  return (without them the two latest entries with photos); any two entries can be chosen. It answers «when did this
+  scratch appear» from the photos the crew already took, kept without their hidden fields like every photo here.
+
+What it does not do: no link for an outside workshop, no reading of tachograph or driver-card data, no connection to
+the «Invoices» module — write the invoice number in the entry.
+
 Then open «🏗 Sites» on the manager's page (from the office computer: the «Open the sites» link on the dashboard) and
 add the first site. Agree in the company who marks the important spots — usually the crew leader, before the spot is
 covered.
