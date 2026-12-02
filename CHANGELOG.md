@@ -23,6 +23,17 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   not confirmed. «✖ Take out» removes the fingerprint.
 - **What it does not do** — it does not check who owns a mailbox or a SIM card and does not look numbers up anywhere.
 - **Tests** — `tests/test_contact_confirm.py` (8, TEST · FICTIONAL). Docs: `docs/TEAM.md`, `docs/TELEGRAM.md`, `config.example.yaml`.
+## 0.88.4 — 03.12.2026 · the header of the desk stays on top
+- **Why** — on a long page, to restart the desk (or open «👥 Team», «🎙 Meetings», «☰ Sections») you had to scroll back
+  up first. A convenience fix asked for by a manager; nothing new is added.
+- **Sticky header** (`scripts/header.py`) — the row with the logo, the pinned buttons, «☰ Sections» and «⚙» stays at
+  the top of the window while the page scrolls. The tall blue band under it now is a separate strip that scrolls away
+  with the page, so the stuck row is low (≈ 64 px). The section tabs stand right under the row, a jump to a block
+  leaves room for it, and the «☰»/«⚙» menus open under the row at any scroll.
+- **Narrow window** (≤ 720 px) — the subtitle and «updated» are left out of the stuck row, the buttons get smaller, the
+  title is cut with «…»; pinned buttons that still do not fit stay in «☰ Sections», as before. No horizontal scroll.
+- **What it does not do** — no new action, no new request, no stored setting: the same buttons, the same key of the
+  page. The plain `dashboard.html` file (no desk) does not change.
 ## 0.88.1 — 03.12.2026 · «Team» on the manager's own page: add, change, take out — from the phone
 - **Why** — a new person often has to be added when the manager is on a site, not at the office computer. Until now
   «👥 Team» lived only on the desk.
