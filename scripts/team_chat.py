@@ -79,7 +79,7 @@ _RRATE = {}           # (folder, person) → [reaction times]
 
 TEXT = {
     "en": dict(
-        roles={"boss": "Manager", "head": "Head of department", "lead": "Crew leader", "worker": "Worker", "acct": "Accountant"},
+        roles={"boss": "Manager", "head": "Head of department", "lead": "Crew leader", "worker": "Worker", "acct": "Accountant", "guest": "Guest · workshop"},
         all="Whole team", empty="nothing yet", enc_last="🔒 encrypted", enc_msg="🔒 message", deleted="message deleted", file="file",
         device="device", no_access="no access", dm_plain="private conversations are encrypted only (reload the page)", empty_msg="empty message",
         too_often="too often — wait a minute", conv_busy="this conversation is very busy right now — wait a minute", day_full="you have sent {mb} MB of files today — the limit; try tomorrow or ask the manager", disk_full="the computer has little free space — files are not taken until it is freed",
@@ -122,7 +122,7 @@ TEXT = {
                 del_in="Delete after {n} d.", dm_title="Private conversation", clear_both="🗑 Clear for both",
                 clear_both_q="Erase the whole conversation for both of you? This cannot be undone.", no_access="No access")),
     "lv": dict(
-        roles={"boss": "Vadītājs", "head": "Nodaļas vadītājs", "lead": "Brigadieris", "worker": "Darbinieks", "acct": "Grāmatvedis"},
+        roles={"boss": "Vadītājs", "head": "Nodaļas vadītājs", "lead": "Brigadieris", "worker": "Darbinieks", "acct": "Grāmatvedis", "guest": "Viesis · serviss"},
         all="Visa komanda", empty="vēl tukšs", enc_last="🔒 šifrēts", enc_msg="🔒 ziņa", deleted="ziņa dzēsta", file="fails",
         device="ierīce", no_access="nav piekļuves", dm_plain="privātās sarunas — tikai šifrētas (pārlādējiet lapu)", empty_msg="tukša ziņa",
         too_often="pārāk bieži — uzgaidiet minūti", conv_busy="šajā sarunā šobrīd ļoti daudz ziņu — uzgaidiet minūti", day_full="šodien nosūtīti {mb} MB failu — tas ir limits; mēģiniet rīt vai jautājiet vadītājam", disk_full="datorā maz brīvas vietas — faili netiek pieņemti, kamēr vieta nav atbrīvota",
@@ -165,7 +165,7 @@ TEXT = {
                 del_in="Dzēst pēc {n} d.", dm_title="Privātā saruna", clear_both="🗑 Notīrīt abiem",
                 clear_both_q="Izdzēst visu saraksti jums abiem? Atcelt nevar.", no_access="Nav piekļuves")),
     "ru": dict(
-        roles={"boss": "Управляющий", "head": "Руководитель отдела", "lead": "Бригадир", "worker": "Работник", "acct": "Бухгалтер"},
+        roles={"boss": "Управляющий", "head": "Руководитель отдела", "lead": "Бригадир", "worker": "Работник", "acct": "Бухгалтер", "guest": "Гость · автосервис"},
         all="Вся команда", empty="пока пусто", enc_last="🔒 зашифровано", enc_msg="🔒 сообщение", deleted="сообщение удалено", file="файл",
         device="устройство", no_access="нет доступа", dm_plain="личные — только с шифрованием (обновите страницу)", empty_msg="пустое сообщение",
         too_often="слишком часто — подождите минуту", conv_busy="в этом разговоре сейчас очень много сообщений — подождите минуту", day_full="сегодня вы уже отправили {mb} МБ файлов — это предел; попробуйте завтра или спросите управляющего", disk_full="на компьютере мало свободного места — файлы не принимаются, пока его не освободят",
@@ -515,7 +515,8 @@ def people(cfg):
             continue
         r = "boss" if (u.get("manager") or b.get("role") == "boss") else (b.get("role") if b.get("role") in ROLES else "worker")
         out[pid] = dict(u, role=r, team=str(b.get("team") or "")[:60], reports_to=str(b.get("reports_to") or ""),
-                        accountant=r != "boss" and b.get("accountant") is True, team_chat=b.get("team_chat") is True)
+                        accountant=r != "boss" and b.get("accountant") is True, team_chat=b.get("team_chat") is True,
+                        guest=_guest_list(b) if r == "worker" else None)   # 0.87: a guest of one vehicle (scripts/sites.py)
     if memo is not None:
         memo[("tc", id(cfg))] = (base, {k: dict(v) for k, v in out.items()})
     return out
@@ -524,6 +525,8 @@ def people(cfg):
 def role_label(cfg, u):
     """0.49: the accountant (accountant: true) is shown as «Accountant», everyone else by their role."""
     t = tx(cfg)["roles"]
+    if is_guest(u):
+        return t["guest"]
     return t["acct"] if (u or {}).get("accountant") else t.get((u or {}).get("role"), t["worker"])
 
 
@@ -533,6 +536,21 @@ def _raw_key(raw, pid):
 
 def is_boss(u):
     return (u or {}).get("role") == "boss"
+
+
+def _guest_list(b):
+    """0.87: `guest: [site id, …]` of a person → the list of ids, or None when the person is not a guest.
+    An empty list is still a guest: taken off the last vehicle, the person does not become a member of the company."""
+    g = (b or {}).get("guest")
+    if not isinstance(g, list):
+        return None
+    return [int(x) for x in g if isinstance(x, int) or (isinstance(x, str) and x.isdigit())][:50]
+
+
+def is_guest(u):
+    """0.87: a guest of a vehicle (a workshop): sees only the passport of that vehicle and private messages with the
+    manager and the people above them — no team conversations, no «Whole team», no tasks, no other page."""
+    return isinstance((u or {}).get("guest"), list)
 
 
 def chain(cfg, pid, P=None):
@@ -564,6 +582,8 @@ def can_dm(cfg, a, b, P=None):
         return True
     if b in chain(cfg, a, P) or a in chain(cfg, b, P):
         return True
+    if is_guest(P[a]) or is_guest(P[b]):                  # 0.87: a guest writes only to the manager and those above them
+        return False
     return bool(P[a]["team"]) and P[a]["team"] == P[b]["team"]
 
 
@@ -572,6 +592,8 @@ def can_see(cfg, pid, cv, P=None):
     if pid not in P or not cv:
         return False
     u = P[pid]
+    if is_guest(u):                                       # 0.87: a guest — private messages only
+        return cv["kind"] == "dm" and pid in (cv["a"], cv["b"])
     if cv["kind"] == "all":                               # 0.49: the accountant is not in «Whole team» unless team_chat: true
         return not (u.get("accountant") and not u.get("team_chat"))
     if cv["kind"] == "dm":
@@ -605,7 +627,7 @@ def members(cfg, cv):
     if cv and cv["kind"] == "team":                       # 0.69.2: the same answer as can_see, without asking every person about
         inside = {i for i, x in P.items() if x["team"] == cv["team"]}     # every other person (250 people — 60 000 steps)
         above = _team_above(cfg, cv["team"], P)
-        return [i for i, x in P.items() if is_boss(x) or i in inside or i in above]
+        return [i for i, x in P.items() if (is_boss(x) or i in inside or i in above) and not is_guest(x)]
     return [i for i in P if can_see(cfg, i, cv, P)]
 
 
