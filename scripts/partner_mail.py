@@ -532,6 +532,8 @@ def ingest(raws, data, cfg, keys, today=None):
             continue
         msg = email.message_from_bytes(raw, policy=email.policy.default)
         fr = clean_addr(msg.get("From"))
+        if me and fr == me:
+            continue    # our own sent copy («All Mail», «Sent»): already archived when it was sent
         line = find_sig(msg)
         if not line:
             # ordinary mail — but never skipped silently when it is from a partner: a mail service may have

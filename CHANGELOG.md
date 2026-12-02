@@ -4,6 +4,13 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.83.1 — 02.12.2026 · partner letters: our own sent copy is not read back
+- **Why** — the second live test between two real mailboxes: both directions now work. One side effect: the sender's
+  mailbox («All Mail») also holds its own sent letters, and since 0.78.2 they carry the signature as an attachment —
+  so the sender's FLOKTRON read its own order back and wrote «refused: address» into the journal on every read.
+- **What** — `partner_mail.py read` skips letters whose sender is our own address: they were archived when they were
+  sent. A test covers it ([PARTNER_MAIL](docs/PARTNER_MAIL.md)).
+
 ## 0.83.0 — 02.12.2026 · trusted debuggers: a white list for screenshots; «restart» and «desk» in the manager's «/» menu
 - **Why** — more than one person works on an installation: the company's own administrator, an invited programmer.
   They do not have to sit at the company's computer to show a fault — but until now only a manager's picture was kept.
