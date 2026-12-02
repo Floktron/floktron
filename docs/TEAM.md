@@ -31,7 +31,7 @@ Two steps cannot be done for someone else, by design:
 The invite counts in days (1–30, 7 by default). A link to the page has no expiry; it is protected by the sign-in on the
 phone and can be replaced with «🔗 New link» at any time.
 
-## Confirmed contacts (0.88)
+## Confirmed contacts (0.89)
 
 So that a made-up or mistyped address or number does not stay in the team unnoticed, the list shows under each
 e-mail and phone whether it is confirmed.
@@ -73,3 +73,15 @@ Contacts are not shown on anyone's page and do not leave the computer. See [DATA
 - `channels.enabled: false` → no pages; the list still works, the message has only the bot invite.
 
 From the command line: `python3 scripts/team.py list`.
+
+## From the manager's phone (0.88.1)
+
+The manager's own page (`/m`) has the card «👥 Team». It opens `/m/team` — the same list and the same operations as on
+the desk: add a person, change the details, a new invite, a new link, the message to send, take a person out.
+
+- **Only the manager.** For everyone else the address answers «not found»; a head of department or an assistant keeps
+  using «👥 Team» on the desk of the office computer.
+- **Sign-in.** The same as the rest of the page: the private link and, from outside, sign-in protection — without it
+  turned on the page does not open from outside. Every request carries the key in its header.
+- **Contacts** are shown to the manager as on the desk and stay in `data/team.json` on the company's computer.
+- **Off:** `channels.web.team_phone: false`.

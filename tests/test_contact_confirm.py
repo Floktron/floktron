@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""TEST · FICTIONAL — confirmed contacts in «👥 Team» (0.88): the letter «confirm your address», the /m/ok page,
+"""TEST · FICTIONAL — confirmed contacts in «👥 Team» (0.89): the letter «confirm your address», the /m/ok page,
 the states on the desk, and the bot's «📱 Confirm my number». All people and addresses are made up; letters go to a file."""
 import datetime
 import hashlib

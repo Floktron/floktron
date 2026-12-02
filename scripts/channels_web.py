@@ -15,7 +15,7 @@
     GET  /a?p&k&a&s                  a button from a letter: a «Confirm» page only — mail scanners open links by
                                      themselves, so only the press on the page closes the task
     POST /a                          signature (HMAC) right → press (by=email)
-    GET  /m/ok?c=<token>  POST /m/ok  0.88: the link from the letter «confirm your e-mail address» (scripts/team.py) —
+    GET  /m/ok?c=<token>  POST /m/ok  0.89: the link from the letter «confirm your e-mail address» (scripts/team.py) —
                                      no personal key, only the token of that letter; GET shows a «Confirm» button, POST confirms
 Nothing else is served: no dashboard, no other files, no base. Each person sees only their own tasks (a private key of 32
 random characters each). A press needs the key in the X-Floktron-Key header, which another web site cannot know.
@@ -42,6 +42,7 @@ import sites as ST  # noqa: E402
 import partners as PT  # noqa: E402
 import invoices_page as IP  # noqa: E402  (0.58: supplier invoices for the accountant)
 import team_chat as TC  # noqa: E402
+import team as TM  # noqa: E402  (0.88.1: «Team» on the manager's own page)
 import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
 import lookalike  # noqa: E402  (0.68: look-alike letters, invisible characters, hidden links)
 
@@ -582,6 +583,10 @@ def extra_cards(cfg, u):
             out += mod.card(cfg, u, C.data_dir(cfg)) if mod is IP else mod.card(cfg, u)
         except Exception as e:  # noqa: BLE001
             print(f"channels_web: {mod.__name__} card — {str(e)[:80]}", file=sys.stderr)
+    try:
+        out += TM.phone_card(cfg, u)                      # 0.88.1: «👥 Team» for the manager
+    except Exception as e:  # noqa: BLE001
+        print(f"channels_web: team card — {str(e)[:80]}", file=sys.stderr)
     return out
 
 
@@ -788,7 +793,7 @@ def make_handler(cfg):
                 to = {"tasks": "/m", "sites": "/m/site", "partners": "/m/partners", "place": "/m#place"}.get(self._q().get("p") or "", to)   # 0.49
                 return self._send(200, f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={to}"><a href="{to}">FLOKTRON</a>',
                                   extra={"Set-Cookie": f"fk_k={boss['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict"})
-            if path == "/m/ok":                           # 0.88: «confirm your e-mail address» — the token of the letter, not a page key
+            if path == "/m/ok":                           # 0.89: «confirm your e-mail address» — the token of the letter, not a page key
                 return self._ok(method)
             u = self._who()
             if not u:
@@ -849,6 +854,32 @@ def make_handler(cfg):
                 if not ST.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
                 return ST.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
+            if path in ("/m/team", "/m/team/api"):        # 0.88.1: «👥 Team» on the manager's own page — the same operations as on the desk
+                if not u.get("manager") or not TM.phone_on(cfg):
+                    return self._send(404, "not found", "text/plain")
+                if PG.tunnel(self) and not pk.enabled(u["id"]):       # from outside — only with sign-in protection
+                    return TC.locked(self, method)
+                if path == "/m/team":
+                    if method != "GET":
+                        return self._send(404, "not found", "text/plain")
+                    inner, head = TM.phone_page(cfg, u)
+                    return self._send(200, pshell(cfg, TM.TX.get(C.lang_of(cfg), TM.TX["en"])["title"], inner, head))
+                if not self.headers.get("X-Floktron-Key") or not TC._origin_ok(self):
+                    return self._send(403, "forbidden", "text/plain")
+                d = None
+                if method == "POST":
+                    try:
+                        d = json.loads(self._body(20000) or "{}")
+                    except ValueError:
+                        return self._send(400, "bad request", "text/plain")
+                memo, C._REQ.memo = getattr(C._REQ, "memo", None), None      # the person just added must be seen at once:
+                try:                                                        # the people remembered for this request are from before
+                    code, res = TM.http(cfg, method, d, C.lang_of(cfg) if C.lang_of(cfg) in TM.MSG else "en")
+                finally:
+                    C._REQ.memo = memo
+                if method == "POST" and isinstance(d, dict):
+                    TM.log(cfg, f"from the manager's page: {str(d.get('op') or '')[:12]}")
+                return self._send(code, json.dumps(res, ensure_ascii=False), "application/json")
             if path == "/m/partners" or path.startswith("/m/partners/"):   # 0.51: partners and the company profile (scripts/partners.py)
                 if not PT.enabled(cfg):
                     return self._send(404, "not found", "text/plain")

@@ -237,7 +237,7 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
   restart_ok: false             # 0.57 — true only when the bot runs as a background service that starts it again: /restart for the manager
   desk_restart_ok: false        # 0.82 — /desk for the manager: restart the desk (scripts/desk.py) from the phone after «Yes»;
                                 # the bot only leaves data/desk_restart.request, the running desk takes it. desk_restart_texts: {} — your words
-  phone_confirm: false          # 0.88 — after Start by an invite the bot asks «📱 Confirm my number» (Telegram's contact button, own number
+  phone_confirm: false          # 0.89 — after Start by an invite the bot asks «📱 Confirm my number» (Telegram's contact button, own number
                                 # only); keeps a fingerprint, not the number; the desk «👥 Team» shows ✅ / ⚠. /phone asks again (docs/TEAM.md)
   debug_shots:                  # 0.82 — screenshots for troubleshooting: a photo or an image file from a MANAGER is saved here
     enabled: false              # from nobody else; photos travel through Telegram's servers — no screens with passwords, keys, bank data
@@ -327,6 +327,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
                                 #   (Tailscale Funnel); everything on it counts as from outside (docs/CHANNELS.md)
     guard: {}                   # 0.43 — from outside only: limits, «new device» in Telegram, «Close the page», link 90 days
                                 #   e.g. {per_ip_min: 240, ban_min: 60, key_days: 90}; enabled: false = off (docs/CHANNELS.md)
+    # team_phone: false         # 0.88.1 — «👥 Team» on the manager's own page /m/team is on by default; false turns it off (docs/TEAM.md)
     passkey: {}                 # 0.43 — sign-in by Face ID / fingerprint / phone code; each person turns it on once on the page
                                 #   {idle_min: 10, hours: 12}: phone put away 10 min → asks again; never longer than 12 h
                                 #   0.85.4: idle_days: 7 — a device nobody signed in from for 7 days stops signing in and is
