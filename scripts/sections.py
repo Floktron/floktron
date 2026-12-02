@@ -159,7 +159,7 @@ h3 .n~.wbtn{margin-left:4px}
 .wbtn button:hover,.wbtn .wpin.on{opacity:1;background:var(--bg)}
 .card.wpinned{box-shadow:inset 3px 0 0 #8B5CF6}
 .wmenu{position:absolute;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;min-width:220px;display:flex;flex-direction:column}
-.wmenu button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;font:14px inherit;font-family:inherit;color:inherit;cursor:pointer}.wmenu button:hover{background:var(--bg)}
+.wmenu button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;font-family:inherit;font-size:14px;color:inherit;cursor:pointer}.wmenu button:hover{background:var(--bg)}
 .wml{font-size:11.5px;color:var(--mut);padding:8px 10px 2px;border-top:1px solid var(--line);margin-top:4px}
 @media (max-width:520px){.sectab{padding:7px 10px;font-size:13.5px}.sectab .sn{max-width:120px;overflow:hidden;text-overflow:ellipsis}}
 """

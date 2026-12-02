@@ -510,10 +510,10 @@ if(window.IntersectionObserver){new IntersectionObserver(function(es){es.forEach
 document.addEventListener('click',function(){setTimeout(maybe,50)});maybe()})();"""
 
 CSS = """
-.nt-new{width:100%;min-height:74px;border:1px dashed #8B5CF6;border-radius:12px;padding:10px 12px;font:14px/1.45 inherit;font-family:inherit;background:var(--bg);color:var(--ink);resize:vertical;box-sizing:border-box}
+.nt-new{width:100%;min-height:74px;border:1px dashed #8B5CF6;border-radius:12px;padding:10px 12px;font-family:inherit;font-size:14px;line-height:1.45;background:var(--bg);color:var(--ink);resize:vertical;box-sizing:border-box}
 .nt-cnt{font-size:12px;color:var(--mut);text-align:right;min-height:14px}.nt-cnt.over{color:#b7791f;font-weight:600}
 .nt-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
-.nt-q,.nt-to,.nt-sel{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:14px inherit;font-family:inherit;background:var(--card);color:var(--ink)}.nt-q{flex:1;min-width:180px}
+.nt-q,.nt-to,.nt-sel{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-family:inherit;font-size:14px;background:var(--card);color:var(--ink)}.nt-q{flex:1;min-width:180px}
 .nt-b{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 11px;font:600 13px inherit;font-family:inherit;cursor:pointer;color:var(--ink)}
 .nt-b.pri,.nt-b.on{background:#8B5CF6;border-color:#8B5CF6;color:#fff}
 .nt-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.nt-tag{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--bg);color:var(--mut);font-weight:600;cursor:pointer}

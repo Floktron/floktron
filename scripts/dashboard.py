@@ -600,6 +600,7 @@ CSS = """
 :root{--ink:#14213a;--mut:#5f6b7a;--bg:#f3f3f3;--card:#fff;--line:#e3e6ea;--main:MAIN;--acc:#8B5CF6;--okc:OKC;
 --ok:#3f8f22;--okbg:#e9f5e3;--warn:#b7791f;--warnbg:#fdf3e1;--bad:#c53030;--badbg:#fdecec;--wait:#2b6cb0;--waitbg:#e8f0fa}
 @media (prefers-color-scheme:dark){:root{--ink:#e8edf4;--mut:#9aa6b5;--bg:#0f1724;--card:#182235;--line:#26334a;--okbg:#1d3320;--warnbg:#3a2e17;--badbg:#3b1d1d;--waitbg:#1b2c45}}
+@media (hover:none) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),textarea,select{font-size:16px!important}}
 *{box-sizing:border-box}body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
 a{color:inherit}header{background:var(--main);color:#fff;padding:18px 18px 54px;border-bottom:4px solid var(--acc)}
 .top{display:flex;align-items:center;gap:12px;max-width:1180px;margin:0 auto}.logo{width:38px;height:38px;flex:none}.logo svg{display:block;width:38px;height:38px}
