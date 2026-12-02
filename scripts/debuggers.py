@@ -16,6 +16,9 @@ a note and read the troubleshooting journal — from their own phone, without si
   • The manager turns a person off at any moment, without a restart: from then on the bot answers them like a stranger —
     with nothing. An end date does the same by itself.
   • The journal (debug_journal.jsonl) is append-only: number, time, who, level, kind, text, file, SHA-256 of the file.
+  • 0.85.1: every change of the list and every journal line takes a short OS lock (data/.debuggers.lock, runlock.py) —
+    five debuggers, the bot and any other FLOKTRON process write one at a time: numbers never repeat, a change of the
+    list is never lost under another one.
 
 Limits, said plainly: the bot recognises a Telegram ACCOUNT, not a phone and not a person. If a debugger's account is
 taken over, files from a «trusted» sender come from someone else — that is why the end date is mandatory and turning off
@@ -26,14 +29,30 @@ import hashlib
 import json
 import os
 import secrets
+from contextlib import contextmanager
 
 import durable
+from runlock import RunLock
 
 FILE, JOURNAL = "debuggers.json", "debug_journal.jsonl"
 LEVELS = (1, 2, 3)
 MAX_PEOPLE, LINK_HOURS, DAYS = 5, 48, 30
 MANAGER_LEVEL = 3
 FMT = "%Y-%m-%d %H:%M:%S"
+LOCK_FILE, LOCK_WAIT = ".debuggers.lock", 10
+
+
+@contextmanager
+def _turn(data_dir):
+    """One writer at a time — threads and processes alike (an OS lock, freed by the system even after a crash). A lock
+    not taken within LOCK_WAIT seconds (a stuck disk) does not lose the line: it is written anyway, as before 0.85.1."""
+    os.makedirs(data_dir, exist_ok=True)
+    lk = RunLock(os.path.join(data_dir, LOCK_FILE))
+    lk.acquire(wait=LOCK_WAIT, note=False)
+    try:
+        yield
+    finally:
+        lk.release()
 
 
 def _now(now=None):
@@ -90,6 +109,11 @@ def add(data_dir, name, level=1, days=DAYS, max_people=MAX_PEOPLE, link_hours=LI
         return "bad_name", None, None
     if level not in LEVELS:
         return "bad_level", None, None
+    with _turn(data_dir):
+        return _add(data_dir, name, level, days, max_people, link_hours, now)
+
+
+def _add(data_dir, name, level, days, max_people, link_hours, now):
     d = load(data_dir)
     if find(d, name, now):
         return "exists", None, None
@@ -102,14 +126,19 @@ def add(data_dir, name, level=1, days=DAYS, max_people=MAX_PEOPLE, link_hours=LI
          "link_until": (now + datetime.timedelta(hours=max(1, int(link_hours)))).strftime(FMT), "off": None}
     d["people"].append(p)
     save(data_dir, d)
-    log(data_dir, "manager", MANAGER_LEVEL, "grant", f"{name} · level {level} · until {p['until']}", now=now)
+    _log(data_dir, "manager", MANAGER_LEVEL, "grant", f"{name} · level {level} · until {p['until']}", now=now)
     return "ok", p, code
 
 
 def join(data_dir, code, chat_id, now=None):
     """The one-time link was opened. → (status, person): ok · unknown (wrong, used, expired or turned off — one answer
     for all of them, so that a guess learns nothing)."""
-    now, d, h = _now(now), load(data_dir), sha(code)
+    with _turn(data_dir):
+        return _join(data_dir, code, chat_id, _now(now))
+
+
+def _join(data_dir, code, chat_id, now):
+    d, h = load(data_dir), sha(code)
     for p in listed(d, now):
         if p.get("code_sha") and secrets.compare_digest(p["code_sha"], h):
             if p.get("chat") or str(p.get("link_until") or "") < now.strftime(FMT):
@@ -118,7 +147,7 @@ def join(data_dir, code, chat_id, now=None):
                 return "unknown", None                    # one account = one line on the list
             p["chat"], p["code_sha"], p["joined"] = str(chat_id), None, now.strftime(FMT)
             save(data_dir, d)
-            log(data_dir, p["name"], p["level"], "join", "", now=now)
+            _log(data_dir, p["name"], p["level"], "join", "", now=now)
             return "ok", p
     return "unknown", None
 
@@ -132,24 +161,26 @@ def who(data_dir, chat_id, now=None):
 
 
 def set_level(data_dir, key, level, now=None):
-    d = load(data_dir)
-    p = find(d, key, now)
-    if not p or level not in LEVELS:
-        return None
-    p["level"] = level
-    save(data_dir, d)
-    log(data_dir, "manager", MANAGER_LEVEL, "level", f"{p['name']} · level {level}", now=now)
+    with _turn(data_dir):
+        d = load(data_dir)
+        p = find(d, key, now)
+        if not p or level not in LEVELS:
+            return None
+        p["level"] = level
+        save(data_dir, d)
+        _log(data_dir, "manager", MANAGER_LEVEL, "level", f"{p['name']} · level {level}", now=now)
     return p
 
 
 def turn_off(data_dir, key, now=None):
-    d = load(data_dir)
-    p = find(d, key, now)
-    if not p:
-        return None
-    p["off"], p["code_sha"] = _now(now).strftime(FMT), None
-    save(data_dir, d)
-    log(data_dir, "manager", MANAGER_LEVEL, "revoke", p["name"], now=now)
+    with _turn(data_dir):
+        d = load(data_dir)
+        p = find(d, key, now)
+        if not p:
+            return None
+        p["off"], p["code_sha"] = _now(now).strftime(FMT), None
+        save(data_dir, d)
+        _log(data_dir, "manager", MANAGER_LEVEL, "revoke", p["name"], now=now)
     return p
 
 
@@ -168,19 +199,28 @@ def rows(data_dir):
 
 
 def log(data_dir, name, level, kind, text, file="", file_sha="", now=None):
-    """One more line at the end of the journal. Lines are never changed and never removed."""
+    """One more line at the end of the journal. Lines are never changed and never removed. 0.85.1: one writer at a time,
+    so two lines written in the same moment never get the same number."""
+    with _turn(data_dir):
+        return _log(data_dir, name, level, kind, text, file, file_sha, now)
+
+
+def _log(data_dir, name, level, kind, text, file="", file_sha="", now=None):
     os.makedirs(data_dir, exist_ok=True)
     path = os.path.join(data_dir, JOURNAL)
-    n = 1
+    n, cut = 1, False
     if os.path.exists(path):
-        with open(path, encoding="utf-8") as f:
-            n = sum(1 for _ in f) + 1
+        with open(path, "rb") as f:
+            raw = f.read()
+        n = raw.count(b"\n") + 1
+        cut = bool(raw) and not raw.endswith(b"\n")      # a line cut by a power cut: it stays, the new one starts below
+        n += cut
     row = {"n": n, "at": _now(now).strftime(FMT), "who": str(name), "level": int(level), "kind": kind,
            "text": str(text)[:1000]}
     if file:
         row["file"], row["sha256"] = file, file_sha
     with open(path, "a", encoding="utf-8") as f:
-        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        f.write(("\n" if cut else "") + json.dumps(row, ensure_ascii=False) + "\n")
     try:
         os.chmod(path, 0o600)
     except OSError:
