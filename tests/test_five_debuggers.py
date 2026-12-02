@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.85.1 — five trusted debuggers at once, while a background run works and the desk is used. TEST · FICTIONAL —
+"""0.85.3 — five trusted debuggers at once, while a background run works and the desk is used. TEST · FICTIONAL —
 fictional people and chats, a temporary folder, the desk on 127.0.0.1, no network.
 
 What is checked: the journal only grows and its numbers never repeat (threads and separate processes), no change of the

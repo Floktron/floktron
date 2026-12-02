@@ -34,7 +34,7 @@ class RunLock:
         self._fd = None
 
     def acquire(self, wait=0.0, note=True):
-        """Try once, without waiting (wait=0), or keep trying for up to `wait` seconds (0.85.1: short writes to one shared
+        """Try once, without waiting (wait=0), or keep trying for up to `wait` seconds (0.85.3: short writes to one shared
         file — a journal line, a small list — stand in line instead of overwriting each other). True = this process has
         the lock. note=False leaves the file empty (a lock for a few milliseconds needs no PID line)."""
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)

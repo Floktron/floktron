@@ -16,7 +16,7 @@ a note and read the troubleshooting journal — from their own phone, without si
   • The manager turns a person off at any moment, without a restart: from then on the bot answers them like a stranger —
     with nothing. An end date does the same by itself.
   • The journal (debug_journal.jsonl) is append-only: number, time, who, level, kind, text, file, SHA-256 of the file.
-  • 0.85.1: every change of the list and every journal line takes a short OS lock (data/.debuggers.lock, runlock.py) —
+  • 0.85.3: every change of the list and every journal line takes a short OS lock (data/.debuggers.lock, runlock.py) —
     five debuggers, the bot and any other FLOKTRON process write one at a time: numbers never repeat, a change of the
     list is never lost under another one.
 
@@ -45,7 +45,7 @@ LOCK_FILE, LOCK_WAIT = ".debuggers.lock", 10
 @contextmanager
 def _turn(data_dir):
     """One writer at a time — threads and processes alike (an OS lock, freed by the system even after a crash). A lock
-    not taken within LOCK_WAIT seconds (a stuck disk) does not lose the line: it is written anyway, as before 0.85.1."""
+    not taken within LOCK_WAIT seconds (a stuck disk) does not lose the line: it is written anyway, as before 0.85.3."""
     os.makedirs(data_dir, exist_ok=True)
     lk = RunLock(os.path.join(data_dir, LOCK_FILE))
     lk.acquire(wait=LOCK_WAIT, note=False)
@@ -199,7 +199,7 @@ def rows(data_dir):
 
 
 def log(data_dir, name, level, kind, text, file="", file_sha="", now=None):
-    """One more line at the end of the journal. Lines are never changed and never removed. 0.85.1: one writer at a time,
+    """One more line at the end of the journal. Lines are never changed and never removed. 0.85.3: one writer at a time,
     so two lines written in the same moment never get the same number."""
     with _turn(data_dir):
         return _log(data_dir, name, level, kind, text, file, file_sha, now)

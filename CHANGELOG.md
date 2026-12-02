@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.85.1 — 02.12.2026 · five debuggers at once: the journal and the list write one at a time
+## 0.85.3 — 02.12.2026 · five debuggers at once: the journal and the list write one at a time
 - **Why** — a check before more people use the list of debuggers: five of them sending pictures and notes in the same
   minute, a background run working, the desk being pressed. The bot itself takes messages one by one, but the
   journal numbered a new line by counting the lines already there, and the list was read, changed and written back
@@ -19,6 +19,14 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   5 joins at the same moment; one link opened by six accounts at once; five debuggers × 16 messages through the bot
   while the desk takes presses from 5 threads, another process writes, and a background run holds the system lock;
   one debugger flooding is cut at 30 a minute and the others still get in.
+## 0.85.2 — 02.12.2026 · every release carries its archive and SHA256SUMS
+- **Why** — an IT department or an antivirus maker needs one fixed file and its fingerprint to compare with. Until now
+  a release on GitHub had only the archives GitHub makes itself, with no fingerprint published by us.
+- **The release workflow** (`.github/workflows/release.yml`) now adds `floktron-X.Y.Z.zip`, `floktron-X.Y.Z.tar.gz`
+  (made by `git archive` from the release commit) and `SHA256SUMS` to every release. Nothing changes in the program.
+- **Docs** — how to check a download against `SHA256SUMS`: `docs/FOR_IT.md`, `docs/ANTIVIRUS.md`.
+- **What it does not do** — no code signing and no certificate; a fingerprint shows that a file is the one in the
+  release, not that the release is free of faults.
 ## 0.85.0 — 02.12.2026 · the passport of a vehicle: document deadlines, «before and after»
 - **Why** — a rental or transport company keeps the photos of a van «before» and «after» in a messenger and on
   somebody's phone, and the end of the insurance or the roadworthiness test in somebody's head. 0.84.0 gave such
