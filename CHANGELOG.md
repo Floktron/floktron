@@ -4,6 +4,21 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.85.7 — 02.12.2026 · the phone pages: a pinned bar with the quick links
+- **Why** — on a long page of tasks or in a long conversation, switching to the chat, the sites or the invoices meant
+  scrolling all the way up first. The desk on the office computer got its pinned bar in 0.85.5; the phone gets the same.
+- **What** — every phone page `/m…` of a signed-in person starts with one bar that stays on top while the page scrolls:
+  the logo (back to the tasks) and the quick links of this person's own sections — 📋 Tasks, 💬 Chat, 🏗 Sites,
+  🤝 Partners (manager), 🧾 Invoices (accountant). A red «🔴 Urgent · N» comes first while an urgent message waits for
+  this person's «Seen». The open section is marked in violet; on a narrow phone (320–375 px) the links scroll sideways.
+  Same style as the desk bar: a dark blue strip, white buttons.
+- **Old Safari** — iOS 15 has no `overflow-x:clip`; there `overflow-x:hidden` on both `html` and `body` turned the body
+  into a scroll box and a pinned bar scrolled away with the page. The page now leaves `html` visible where `clip` is
+  missing.
+- **Not changed** — who may open what: the bar holds only links, each section checks the person as before. The
+  sign-in screens (Face ID / fingerprint / code) keep the plain header and show no links.
+- `scripts/channels_web.py` (`nav_links`, `nav_bar`), `docs/CHANNELS.md`; `tests/test_phone_bar.py` (5).
+
 ## 0.85.3 — 02.12.2026 · five debuggers at once: the journal and the list write one at a time
 - **Why** — a check before more people use the list of debuggers: five of them sending pictures and notes in the same
   minute, a background run working, the desk being pressed. The bot itself takes messages one by one, but the
