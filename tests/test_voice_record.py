@@ -30,3 +30,8 @@ def test_texts_in_three_languages():
         assert src.count(key) == 3, key
     assert "allow it for FLOKTRON in the settings" not in src                       # a web app has no line of its own in the phone settings
     assert src.count("Safari") >= 3
+
+
+def test_field_shrinks_back_after_send():
+    js = TC.CONV_JS                                                                 # the field grows while a long text is typed and returns to one line once it is sent
+    assert js.count("tx.value='';tx.style.height='';") == 3 and js.count("tx.value='';") == 3

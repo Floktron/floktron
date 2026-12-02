@@ -14,6 +14,7 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   listening still does. The microphone is released after the recording is assembled, not before.
 - A refused microphone now names the way: a web app's permission is a browser setting (iPhone: Settings → Safari →
   Microphone), there is no FLOKTRON line in the phone's list of apps. A long notice stays on the screen long enough to read.
+- The message field grows while a long text is typed; after «Send» it now returns to one line (it stayed tall until the page was reloaded).
 - The computer accepts `audio/wav` as a voice message (checked by content, like the other types).
 - Tests: `tests/test_voice_record.py`.
 
