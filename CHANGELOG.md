@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.88.6 — 03.12.2026 · «🎙 Meetings»: a calendar meeting set in another time zone gets its name
+## 0.88.5 — 03.12.2026 · «🎙 Meetings»: a calendar meeting set in another time zone gets its name
 - **Why** — the name and time of a meeting card come from the calendar (`data/meetings.json`). A meeting written there
   with another time zone (a call set «by New York time», `…-05:00`) was compared with the local time of the saved
   files as if both were the same clock, so such a recording could miss its calendar name and get the file name.
