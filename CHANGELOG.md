@@ -27,6 +27,18 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - Tests: `tests/test_phone_debug.py` — only the manager, off by default, album, file name as a path, not a picture,
   too big, keep days, a caption with commands, «Yes» / «No», a forged press, a desk that is not running, one request —
   one restart, a stale request.
+## 0.81.3 — 02.12.2026 · the chat list fits a phone; a page from the dashboard opens in its own tab
+- **Why** — in the company where FLOKTRON runs, the manager wrote: on a phone the chat page starts with a long list of
+  people and conversations — with ten people it already takes several screens to reach anything, a company of a
+  hundred would not scroll it. And on the office computer every click on a dashboard link opened one more tab, all
+  called the same, so it was hard to tell which one to close.
+- **Chat list** — a search on top finds a name, a position, a crew or a conversation, folded ones too. Conversations
+  are one card with a line each: the whole team, every one with new messages and the freshest; the rest are under
+  «All conversations · N more». «Write privately» is folded and comes after the conversations.
+- **Tabs** — the dashboard opens the chat, «Confirm place», sites and partners each in a tab of its own name; a second
+  click goes to that tab instead of opening a new one. The tab title already names the page («FLOKTRON · Team chat»).
+  Closing a tab stops nothing: the program runs on the computer without the page.
+- Tests: `tests/test_chat_list_order.py`.
 
 ## 0.81.2 — 02.12.2026 · a voice message can be recorded on an older iPhone
 - **Why** — in the company where FLOKTRON runs, on an iPhone SE with iOS 15 the recording counted the seconds and then
