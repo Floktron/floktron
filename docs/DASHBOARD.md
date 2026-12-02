@@ -74,6 +74,10 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   button, with the same key of the page and the same question. A button of your own (a link, a command) cannot be
   added here. Kept in `data/desk_header.json` — two lists of button names, checked by the desk before it is written —
   so the header is the same in every browser on this computer.
+  **The header stays on top** (0.85.5): scroll down a long page and the row of buttons stays where it is — «🔄 Restart
+  the desk» in «⚙», «👥 Team», «☰ Sections» are one click away; the blue band under it scrolls with the page, the
+  section tabs stand right under it and the menus open under it. In a narrow window the subtitle and «updated» are
+  left out of the row and the buttons get smaller.
 - **Your own buttons and groups** (0.71) — «⚙ → My buttons and groups» (also at the bottom of «☰ Sections»): a manager
   adds the links the company opens every day — the bank, the accounting portal, a shared table. A button is an icon,
   a name, an **https:// address** and, if you like, a group; the groups appear in «☰ Sections» under their own
