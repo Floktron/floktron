@@ -98,6 +98,7 @@ TEXT = {
         tg_u="🔴 Urgent — you are awaited in the team chat", tg_d="📌 A new task for you", tg_tail=" — open FLOKTRON on your phone.", d_late="task not opened for 2 h",
         new_dev="🔐 {n}: a new device ({l})", ttl_set="⏱ {n}: messages are deleted after {d} d.", auto="older than {d} d.",
         title="Team chat", back_tasks="← Tasks", none="No conversations yet.", write_dm="Write privately",
+        find="🔍 Find: a name, a position, a crew, a conversation", more_convs="All conversations · {n} more", people_n="{n} people",
         team_dms="🔒 Private conversations in the team", team_dms_note="The content is encrypted on their phones — you only see that a conversation is going on.",
         last="last", n7="in 7 days", foot="Work conversations are kept on the company's computer and delete themselves after {k} days. Private ones are "
         "encrypted on the phones and deleted after {d} d. (you can change it). No amounts, bank details or passwords here.",
@@ -140,6 +141,7 @@ TEXT = {
         tg_u="🔴 Steidzami — jūs gaida sarunās", tg_d="📌 Jums jauns uzdevums", tg_tail=" — atveriet FLOKTRON telefonā.", d_late="uzdevums nav atvērts 2 h",
         new_dev="🔐 {n}: jauna ierīce ({l})", ttl_set="⏱ {n}: ziņas tiek dzēstas pēc {d} d.", auto="vecāks par {d} d.",
         title="Komandas sarakste", back_tasks="← Uzdevumi", none="Sarunu vēl nav.", write_dm="Rakstīt privāti",
+        find="🔍 Atrast: vārds, amats, brigāde, saruna", more_convs="Visas sarunas · vēl {n}", people_n="{n} cilv.",
         team_dms="🔒 Privātās sarunas komandā", team_dms_note="Saturs ir šifrēts viņu tālruņos — redzams tikai tas, ka saruna notiek.",
         last="pēdējā", n7="7 dienās", foot="Darba sarunas glabājas uzņēmuma datorā un pašas dzēšas pēc {k} dienām. Privātās ir šifrētas tālruņos "
         "un dzēšas pēc {d} d. (var mainīt). Summas, rekvizītus un paroles šeit nerakstām.",
@@ -182,6 +184,7 @@ TEXT = {
         tg_u="🔴 Срочно — вас ждут во «Связи»", tg_d="📌 Вам новое дело", tg_tail=" — откройте FLOKTRON на телефоне.", d_late="дело не открыто 2 ч",
         new_dev="🔐 {n}: новое устройство ({l})", ttl_set="⏱ {n}: сообщения удаляются через {d} дн.", auto="старше {d} дн.",
         title="Переписка команды", back_tasks="← Дела", none="Разговоров пока нет.", write_dm="Написать лично",
+        find="🔍 Найти: имя, должность, бригада, разговор", more_convs="Все разговоры · ещё {n}", people_n="{n} чел.",
         team_dms="🔒 Личные разговоры команды", team_dms_note="Содержание зашифровано на их телефонах — видно только, что разговор идёт.",
         last="последнее", n7="за 7 дн.", foot="Рабочие разговоры хранятся на компьютере компании и удаляются сами через {k} дней. Личные — "
         "зашифрованы на телефонах, удаляются через {d} дн. (можно поменять). Суммы, реквизиты и пароли сюда не пишем.",
@@ -2416,6 +2419,10 @@ CSS = """.cv{display:block;text-decoration:none;color:var(--ink)}.cv .u{float:ri
 .rk{display:none;gap:2px;margin-top:5px;flex-wrap:wrap}.rk button{border:0;background:none;font-size:22px;padding:2px 5px;cursor:pointer}
 #em{border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:20px;padding:0 8px}#ep{display:none;flex-wrap:wrap;gap:2px;margin-bottom:6px;max-height:128px;overflow:auto}#ep button{border:0;background:none;font-size:24px;padding:3px 6px;cursor:pointer}
 .m.urg{border:2px solid #dc2626}.ur{display:none;font-size:13px;font-weight:700;color:#dc2626;margin-top:5px}.m.me .ur{color:#fecaca}.ur button{margin-left:8px;border:0;border-radius:999px;background:#dc2626;color:#fff;font-size:14px;font-weight:700;padding:5px 14px}#ug{border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:18px;padding:0 8px}#bar.ug #ug{background:#dc2626;border-color:#dc2626}#bar.ug #tx{border:2px solid #dc2626}#ugl{display:none;font-size:13px;font-weight:700;color:#dc2626;margin-bottom:6px}#bar.ug #ugl{display:block}
+#pq{display:block;width:100%;box-sizing:border-box;padding:10px 12px;margin:0 0 10px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px;background:var(--card);color:var(--ink)}
+.cl{padding:4px 12px}.cvr{display:block;text-decoration:none;color:var(--ink);padding:9px 0;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cl>a.cvr:last-of-type{border-bottom:0}
+.cvr b{font-weight:600}.cvr .l{color:var(--mut);font-size:14px;margin-left:6px}.cvr .u{float:right;background:var(--acc);color:#fff;border-radius:999px;font-size:13px;font-weight:700;padding:1px 9px;margin-left:6px}.cvr .mu{float:right;margin-left:6px;opacity:.6}
+#cvm>summary,#ppl>summary{cursor:pointer}#cvm>summary{color:var(--acc);font-weight:600;padding:10px 0}#cvm .cvr:first-of-type{border-top:1px solid var(--line)}#ppl .pp{margin-top:8px}
 .pp{display:flex;flex-wrap:wrap;gap:6px}.pp button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:14px}
 .vp{display:none;margin-top:6px;font-size:14px;font-weight:700;color:#b45309}.m.me .vp{color:#fcd34d}.vp button{margin-left:8px;border:0;border-radius:999px;background:#b45309;color:#fff;font-weight:700;font-size:14px;padding:5px 12px}.vp button.g{background:#4A9928}
 .m.vq{box-shadow:0 0 0 2px #f59e0b}#bar.vq #tx{box-shadow:0 0 0 2px #f59e0b}#bar.vq #ugl{display:block;color:#b45309}#vq{border:1px solid var(--line);background:var(--card);border-radius:12px}#bar.vq #vq{background:#f59e0b;border-color:#f59e0b}
@@ -2519,6 +2526,10 @@ bts.onclick=function(){post('/m/chat/push/test',{}).then(function(r){msg(r.ok?T.
 bst();if(window.Notification&&Notification.permission==='granted')fkPush(false).then(bst)}"""
 
 LIST_JS = """if(E2E.ok)E2E.ensure().catch(function(){});
+var pq=document.getElementById('pq');if(pq)pq.oninput=function(){var q=pq.value.toLowerCase().trim(),np=0,nm=0,m=document.getElementById('cvm'),pp=document.getElementById('ppl');
+document.querySelectorAll('a.cvr').forEach(function(a){var ok=!q||a.getAttribute('data-q').indexOf(q)>=0;a.style.display=ok?'':'none';if(ok&&m&&m.contains(a))nm++});
+document.querySelectorAll('#ppl button[data-to]').forEach(function(b){var ok=!q||b.getAttribute('data-q').indexOf(q)>=0;b.style.display=ok?'':'none';if(ok)np++});
+if(m){m.style.display=(q&&!nm)?'none':'';if(q)m.open=nm>0}if(pp){pp.style.display=(q&&!np)?'none':'';if(q)pp.open=np>0}};
 document.querySelectorAll('button[data-to]').forEach(function(b){b.onclick=function(){post('/m/chat/open',{to:b.getAttribute('data-to')}).then(function(r){if(r.id)location.href='/m/chat/c?id='+r.id;else msg(r.err||T.no_access)})}});
 setInterval(function(){if(!document.hidden)location.reload()},30000);"""
 
@@ -2663,21 +2674,50 @@ def _page(cfg, shell, inner, nonce, js):
     return shell(cfg, tx(cfg)["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}{CUR_CSS}{STRICT_CSS}</style>")
 
 
+def conv_rows(t, L, top=5):
+    """0.81.3: the conversations in one card, a line each. On top «the whole team», every one with new messages and the
+    freshest (top in all); the rest under «All conversations · N more» (folded). The search on top finds the folded ones too —
+    with 100 people the page no longer has to be scrolled through screens of names before anything can be done."""
+    if not L:
+        return ""
+
+    def row(x):
+        q = escape((x["title"] + " " + (x["last"] or "")).lower(), True)
+        return (f'<a class="cvr" data-q="{q}" href="/m/chat/c?id={escape(x["id"], True)}">' + (f'<span class="u">{x["unread"]}</span>' if x["unread"] else "")
+                + (f'<span class="mu" title="{escape(t["muted"], True)}">🔕</span>' if x["mute"] else "")
+                + f'<b>{escape(x["title"])}</b><span class="l">{escape(x["last"]) or t["empty"]}</span></a>')
+    if len(L) <= top + 2:
+        return '<div class="card cl">' + "".join(row(x) for x in L) + '</div>'
+    first = [x for x in L if x["kind"] == "all" or x["unread"]]
+    for x in sorted(L, key=lambda x: -x["ts"]):
+        if len(first) >= top:
+            break
+        if x not in first:
+            first.append(x)
+    ids = {x["id"] for x in first}
+    rest = [x for x in L if x["id"] not in ids]
+    first.sort(key=lambda x: (x["kind"] != "all", -x["unread"], -x["ts"]))
+    return ('<div class="card cl">' + "".join(row(x) for x in first)
+            + (f'<details id="cvm"><summary>{escape(t["more_convs"].format(n=len(rest)))}</summary>' + "".join(row(x) for x in rest) + '</details>' if rest else "")
+            + '</div>')
+
+
 def page_list(cfg, u, shell):
     t, s, pid = tx(cfg), scfg(cfg), u["id"]
     nonce = secrets.token_urlsafe(12)
     P = people(cfg)
-    rows = "".join(f'<a class="card cv" href="/m/chat/c?id={escape(x["id"], True)}">' + (f'<span class="u">{x["unread"]}</span>' if x["unread"] else "")
-                   + (f'<span class="mu" title="{escape(t["muted"], True)}">🔕</span>' if x["mute"] else "")
-                   + f'<b>{escape(x["title"])}</b><div class="l">{escape(x["last"]) or t["empty"]}</div></a>' for x in list_for(cfg, pid))
-    ppl = "".join(f'<button data-to="{escape(i, True)}">{escape(n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span></button>'
-                  for i, n, r, tm in contacts(cfg, pid))
+    rows = conv_rows(t, list_for(cfg, pid))
+    cs = contacts(cfg, pid)
+    ppl = "".join(f'<button data-to="{escape(i, True)}" data-q="{escape((n + " " + r + " " + tm).lower(), True)}">{escape(n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span></button>'
+                  for i, n, r, tm in cs)
     tdm = team_dms(cfg, pid)
     inner = (f'<div class="top"><a href="/m">{t["back_tasks"]}</a><span class="muted">· {escape(first_name(u, pid))} · {role_label(cfg, P[pid])}</span></div>'
              f'<h2>{t["card"]}<a class="nl" href="/m/chat/prefs">{t["notif"]}</a></h2>' + _banner(cfg, pid)
              + (f'<div class="card muted">{escape(t["quiet_card"].format(t=quiet_txt(cfg, pid)))} <a href="/m/chat/prefs">{t["tune2"]}</a></div>' if quiet(cfg, pid) else "")
+             + f'<input id="pq" type="search" autocomplete="off" placeholder="{escape(t["find"], True)}">'
              + (rows or f'<div class="card muted">{t["none"]}</div>')
-             + (f'<h2>{t["write_dm"]}</h2><div class="card pp">{ppl}</div>' if ppl else "")
+             + (f'<details class="card" id="ppl"><summary><b>{t["write_dm"]}</b> <span class="muted">· {t["people_n"].format(n=len(cs))}</span></summary>'
+                f'<div class="pp">{ppl}</div></details>' if ppl else "")
              + ((f'<h2>{t["team_dms"]}</h2><div class="card">' + "".join(
                  f'<div class="l2">{escape(x["a"])} ↔ {escape(x["b"])} <span class="muted">· {t["last"]} {escape(x["last"])} · {t["n7"]}: {x["n7"]}</span></div>' for x in tdm)
                  + f'<div class="muted" style="margin-top:6px">{t["team_dms_note"]}</div></div>') if tdm else "")
