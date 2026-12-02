@@ -1,6 +1,8 @@
 name: release
 # When the version in README.md ("Version X.Y.Z") is new, this makes the tag vX.Y.Z and a GitHub Release
 # whose text is that version's section of CHANGELOG.md. Runs after every push to main; does nothing if the release exists.
+# Every release also carries floktron-X.Y.Z.zip, floktron-X.Y.Z.tar.gz (made by `git archive` from the release commit)
+# and SHA256SUMS, so an IT department or an antivirus maker can compare a file with the official one.
 on:
   push:
     branches: [main]
@@ -37,3 +39,14 @@ jobs:
         run: |
           title="FLOKTRON $(head -1 notes.md | sed 's/^## //')"
           gh release create "v${{ steps.v.outputs.v }}" --target "$GITHUB_SHA" --title "$title" --notes-file notes.md
+      - name: Release archive and fingerprints
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.v.outputs.v }}"
+          if gh release view "v$v" --json assets --jq '.assets[].name' | grep -qx SHA256SUMS; then exit 0; fi
+          git archive --format=zip --prefix="floktron-$v/" -o "floktron-$v.zip" "$GITHUB_SHA"
+          git archive --format=tar.gz --prefix="floktron-$v/" -o "floktron-$v.tar.gz" "$GITHUB_SHA"
+          sha256sum "floktron-$v.zip" "floktron-$v.tar.gz" > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "v$v" "floktron-$v.zip" "floktron-$v.tar.gz" SHA256SUMS --clobber
