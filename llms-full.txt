@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.90.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.91.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -184,11 +184,11 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.90.0 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.91.0 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
-**Three levels of change, the core guard and the daily check**: settings are yours to change, your own scripts live in the folder `my_addons/`, the core changes with an update. Once a day the program compares its own files with the list of the release (`core.sha256`) and shows on the dashboard which are changed, missing or not from the release; «keep these changes» and «switch the guard off» wait for the manager's «yes» on the phone. A daily check (core, runs, journal, disk, backup) goes to the dashboard and, as one short line, to the manager's Telegram. It reads only and does not lock files — [docs/CORE_GUARD.md](docs/CORE_GUARD.md).
+**Three levels of change, the core guard and the daily check**: (0.91: the files that say who may do what — the team and the debuggers' list — are sealed too; a change made past FLOKTRON is not applied until a manager answers «Keep» or «Put back») settings are yours to change, your own scripts live in the folder `my_addons/`, the core changes with an update. Once a day the program compares its own files with the list of the release (`core.sha256`) and shows on the dashboard which are changed, missing or not from the release; «keep these changes» and «switch the guard off» wait for the manager's «yes» on the phone. A daily check (core, runs, journal, disk, backup) goes to the dashboard and, as one short line, to the manager's Telegram. It reads only and does not lock files — [docs/CORE_GUARD.md](docs/CORE_GUARD.md).
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
@@ -3667,6 +3667,8 @@ it shows that the person opened that mailbox, or that their own Telegram account
 
 - `data/team.json` (owner-only): the people added on the desk — name, role, team, reports to, phone, e-mail,
   @username, note, work time, the invite code and its date. The previous version is kept as `data/team.json.bak`.
+  Since 0.91 the file is sealed: a change made past the desk and the bot is not applied until a manager answers
+  «Keep» or «Put back» ([CORE_GUARD.md](CORE_GUARD.md)).
 - `data/team.log`: one line per change with the person's **id only** — never a phone, an e-mail or a name.
 - `config.yaml` is never rewritten. People written in `channels.people` there are shown in the list too; their details
   are changed in `config.yaml`, and on the desk they get «✉️ Message» and «🔗 New link». The same id in both — the one in
@@ -3825,7 +3827,9 @@ addresses, phones, IBANs, card numbers and personal codes shortened and page key
 People added on the desk with «👥 Team» (0.65, [TEAM.md](TEAM.md)) are in `data/team.json` (mode 0600): name, role,
 team, reports to, phone, e-mail, the @username for the bot, a note, work time yes / no, the invite code and its date; the
 previous version is `data/team.json.bak`. `data/team.log` has one line per change with the person's id only — never a
-phone, an e-mail or a name. «Take out» removes the person from `team.json`, from work time and the unused invite.
+phone, an e-mail or a name. Since 0.91 `team.json` and `debuggers.json` are sealed: `data/rights_journal.jsonl`
+(file, fingerprint, ids and field names of what changed — no names, no contacts) and `data/rights_backups/` (the last
+30 sealed contents of each, mode 0600) — [CORE_GUARD.md](CORE_GUARD.md). «Take out» removes the person from `team.json`, from work time and the unused invite.
 
 If the company adds a connection ([CONNECTIONS.md](CONNECTIONS.md), none by default), `data/connections/` holds the
 white list with rights and answers (`connections.json`, mode 0600), the journal of exchanges (`journal.jsonl`: time,
@@ -5004,6 +5008,34 @@ Any change of a core file changes its fingerprint. Before a commit:
     python3 scripts/build_llms_full.py && python3 scripts/core_guard.py --build
 
 `tests/test_core_guard.py` fails while `core.sha256` is stale. Tests: fictional data only, no network.
+
+## The guard of the rights files (0.91)
+
+`scripts/rights_guard.py` · always on · nothing to set up
+
+Two small files say who belongs to the company and what each person may do: `data/team.json` (the people added on the
+desk — [TEAM.md](TEAM.md)) and `data/debuggers.json` (the white list of trusted debuggers — [TELEGRAM.md](TELEGRAM.md)).
+They are kept the way the core is:
+
+| Step | What happens |
+|---|---|
+| seal | every change FLOKTRON itself makes (the desk, the bot) ends with one line of `data/rights_journal.jsonl`: the file, the SHA-256 fingerprint of its new content and what changed — ids and field names only, never a name, a phone or an e-mail. The journal is a chain of fingerprints: a line removed, changed or put in between is found |
+| copy | the content of every sealed state goes to `data/rights_backups/` (the last 30 of each file, owner-only) |
+| compare | every time the file is read, its fingerprint is compared with the last seal |
+| not applied | different, damaged or gone → FLOKTRON goes on with the last sealed content. A level raised by hand stays as it was; a damaged file is not an empty team |
+| tell | the managers get one Telegram message: what changed, and «✅ Keep the change» / «↩️ Put back». The row **rights** of the daily check turns red |
+| decide | only a manager: the button in their own chat (it carries the fingerprint it was asked about — a file changed again asks again), or on the computer `python3 scripts/rights_guard.py --back team.json` / `--keep team.json` (the second asks the manager on the phone first) |
+
+A change FLOKTRON makes while such a finding waits goes over the content found; that content is set aside in
+`data/rights_backups/<file>.rejected.<time>` and the managers are told all the same.
+
+`telegram.rights_guard.extra: ["/full/path/people.json"]` puts other JSON files of your own under the same guard; a
+program that writes such a file wraps the write in `rights_guard.writing(path)`.
+
+**What it does not do.** All of this lives in a folder on your computer. A person or a program with the rights of your
+user account can change the file, the copies and the journal together. The guard finds a change made past FLOKTRON and
+does not apply it without a manager; it does not make such a change impossible. People written in `config.yaml` are
+settings (level 1) and are not under this guard.
 
 
 ===== FILE: docs/RESTORE_POINTS.md =====

@@ -253,6 +253,9 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
     days: 30                    # the end date of a line when the manager gives none
     link_hours: 48              # how long the one-time link can be opened
     texts: {}                   # your own words (see DBG_TEXT in scripts/bot/telegram_bot.py)
+  rights_guard:                 # 0.91 — data/team.json and data/debuggers.json are sealed; a change made past FLOKTRON is not applied (docs/CORE_GUARD.md)
+    extra: []                   # other JSON files of your own to keep the same way (full paths, or relative to this file)
+    tell: true                  # one message to the managers with «Keep the change» / «Put back»
   manager_menu: true            # 0.83 — «restart», «desk», «debuggers» in the «/» menu of the managers' chats only; false = leave the menu alone
   menu_texts: {}                # your own words: restart, desk, debuggers, journal
   team_texts: {}                # your own words for the team chat: help, closed_y, closed_n, toast, reply_closed, already

@@ -213,16 +213,16 @@ def test_another_file_of_the_company_can_be_guarded_too(tmp_path):
     the journal — only that they changed."""
     p = str(tmp_path / "own" / "people.json")
     os.makedirs(os.path.dirname(p))
-    body = {"users": {"anna": {"role": "worker", "phone": "+371 20000000", "web_token": "tok-TEST-1"}}, "web": {"lan": False}}
+    body = {"users": {"anna": {"role": "worker", "phone": "+371 20000000", "page_key": "tok-TEST-1"}}, "web": {"lan": False}}
     with RG.writing(p, "own tool"):
         with open(p, "w", encoding="utf-8") as f:
             json.dump(body, f)
     assert RG.read(p)[0] == "ok"
-    _edit(p, lambda x: x["users"]["anna"].update(role="boss", web_token="tok-TEST-2", phone="+371 20000001"))
+    _edit(p, lambda x: x["users"]["anna"].update(role="boss", page_key="tok-TEST-2", phone="+371 20000001"))
     st, raw = RG.read(p)
     assert st == "changed" and json.loads(raw)["users"]["anna"]["role"] == "worker"
     what = RG.findings(os.path.dirname(p))["people.json"]["what"]
-    assert "role worker→boss" in what and "web_token" in what and "phone" in what
+    assert "role worker→boss" in what and "page_key" in what and "phone" in what
     assert "tok-TEST" not in what and "2000000" not in what
     assert "accepted" in RG.press([p], [b for _, b in RG.buttons(os.path.dirname(p), "people.json") if ":k:" in b][0])
     assert RG.status(os.path.dirname(p))["st"] == "ok"

@@ -4,6 +4,32 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.91.0 — 03.12.2026 · the files that say who may do what are sealed: a change made past FLOKTRON is not applied
+- **Why** — two small files say who belongs to the company and what each person may do: `data/team.json` (the people
+  added on the desk: role, team, who they report to, work time) and `data/debuggers.json` (the white list of trusted
+  debuggers: level, end date). A line changed in them by hand — or by an AI assistant asked to «fix» something — was
+  taken as the new truth: a debugger's level 1 could become 3 without anyone knowing. And a damaged `team.json` was
+  read as an empty team without a word.
+- **What** (new `scripts/rights_guard.py`, always on, nothing to set up) —
+  - **seal**: every change FLOKTRON itself makes (the desk, the bot) ends with one line of `data/rights_journal.jsonl`
+    — the file, the SHA-256 fingerprint of its new content, what changed (ids and field names only: no names, no
+    contacts). The journal is a chain of fingerprints, like the journal of confirmed actions;
+  - **copy**: the content of every sealed state is kept in `data/rights_backups/` (the last 30 of each file, owner-only);
+  - **compare**: every time the file is read, its fingerprint is compared with the last seal. Different, damaged or
+    gone → the change is **not applied**: FLOKTRON goes on with the last sealed content, and the managers get one
+    Telegram message — what changed, and two buttons: «✅ Keep the change» / «↩️ Put back». A button works only in a
+    manager's own chat and only for the content it was asked about;
+  - a row **rights** in the daily check (`scripts/health.py`): the files against their seals and the chain of the journal;
+  - on the computer: `python3 scripts/rights_guard.py` (the state), `--check`, `--back team.json`, and
+    `--keep team.json` — which asks the manager on the phone first (`scripts/action_gate.py`, new action `rights-keep`);
+  - `telegram.rights_guard.extra` — other JSON files of your own to keep the same way.
+- **What it does not do** — all of this lives in a folder on your computer. A person or a program with the rights of
+  your user account can change the file, the copies and the journal together. The guard finds a change made past
+  FLOKTRON and does not apply it without a manager; it does not make such a change impossible. People written in
+  `config.yaml` are settings (level 1) and are not under this guard.
+- **A file from before 0.91** is sealed as it is at the first read («baseline» in the journal) — nothing to do after the update.
+- Tests: `tests/test_rights_guard.py` (12, fictional people). docs: [CORE_GUARD.md](docs/CORE_GUARD.md) «The guard of the rights files».
+
 ## 0.90.0 — 03.12.2026 · calls in the team chat: voice and video, one to one · the top line of a conversation stays in sight
 - **Why** — a person who is already writing to a colleague in a private conversation wants to call them right there,
   without leaving for another app. Tried in a real company on 03.12 on an iPhone with iOS 15, a newer iPhone and an
