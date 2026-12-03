@@ -137,3 +137,20 @@ archive, not of the `.tgz` — compare after unpacking, or check `codesign -dv` 
 
 A real phone network (the tunnel test above ran from one computer), the sign-in with Face ID (the test treats everyone as signed in), Telegram
 itself (the `bot` scenario simulates it with 150 ms per call), the desk (one person on this computer). The real computer — run the script on it; the numbers are its own.
+
+## Pictures sent to the bot at the same minute (0.92)
+
+A test stand, fictional people, Telegram replaced by a stand-in (0.15 s for a call, 0.25 s for a photo, 1.2 s for a
+picture sent as a file). Everyone sends three photos, one file and two notes at the same minute. Your numbers depend on
+the connection.
+
+| People | Last answer before | Last answer in 0.92 | The bot is busy before | in 0.92 |
+|---|---|---|---|---|
+| 5 | 18 s | 6 s | 18 s | 1.5 s |
+| 10 | 37 s | 11 s | 37 s | 3 s |
+| 20 | 74 s | 23 s | 74 s | 6 s |
+| 30 | 110 s | 34 s | 110 s | 9 s |
+
+Before, the bot fetched every picture itself and everybody waited in one line. Now three background workers fetch the
+pictures; notes, «Start» / «End» and buttons are answered at once. No picture lost, no number of the journal given
+twice, no EXIF left in a kept picture.

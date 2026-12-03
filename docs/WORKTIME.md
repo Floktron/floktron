@@ -39,7 +39,7 @@ point, this is a check, not proof.
 
 A night shift (22:00 → 06:30) is one shift on the day it started; night hours are counted separately.
 
-**Not everyone marks time** (0.91.1). A person added in «👥 Team» with «work time: no» gets no Start / Pause / End
+**Not everyone marks time** (0.92.1). A person added in «👥 Team» with «work time: no» gets no Start / Pause / End
 buttons, no location request and no «Still at work?» in the bot — the card and the bot say the same. Switched to «yes»
 in the card, the buttons are back at the person's next message; no restart. People written only in `config.yaml` are
 not touched. `worktime.off_file` (optional) — `{"off": [chat ids]}` kept by another program.
