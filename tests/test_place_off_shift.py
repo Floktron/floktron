@@ -81,6 +81,27 @@ def test_purge_keeps_the_latest_choice(tmp_path):
     assert len(rows) == 2 and PC.consented(p) == {"1", "2"}
 
 
+def test_quiet_cmd_is_the_owners_command_and_a_failure_means_quiet(tmp_path):
+    c = {**CF, "quiet_cmd": ["python3", "my_quiet.py"]}
+    assert PC.quiet_cmd(CF, "5001") is None                                           # no command — the page settings decide
+    assert PC.quiet_cmd(c, "5001") == ["python3", "my_quiet.py", "5001"]
+    assert PC.quiet_cmd({**CF, "quiet_cmd": "python3 my_quiet.py"}, "-77") == ["python3", "my_quiet.py", "-77"]
+    assert PC.quiet_cmd(c, "5001; rm -rf /") == []                                    # an odd id never reaches the command
+    b = bot(tmp_path)
+    say = tmp_path / "say.py"
+    say.write_text("import sys\nprint('quiet' if sys.argv[1] == '2' else 'no')\n", encoding="utf-8")
+    b.wt["worktime"]["place_check"] = {"enabled": True, "quiet_cmd": [sys.executable, str(say)]}
+    assert b.pc_quiet("2") is True and b.pc_quiet("1") is False
+    b.wt["worktime"]["place_check"]["quiet_cmd"] = ["python3", str(say)]            # «python3» = the bot's own Python
+    assert b.pc_quiet("2") is True and b.pc_quiet("1") is False
+    b.wt["worktime"]["place_check"]["quiet_cmd"] = [sys.executable, str(tmp_path / "missing.py")]
+    assert b.pc_quiet("1") is True                                                    # failed → do not send
+    b.wt["worktime"]["place_check"]["quiet_cmd"] = [str(tmp_path / "no-such-program")]
+    assert b.pc_quiet("1") is True
+    b.wt["worktime"]["place_check"]["quiet_cmd"] = []
+    assert b.pc_quiet("1") is False                                                   # nothing known → not quiet
+
+
 # ---------------------------------------------------------------- the bot
 def test_bot_switch_and_request_outside_shift(tmp_path, monkeypatch):
     b = bot(tmp_path)

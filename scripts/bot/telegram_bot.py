@@ -1288,6 +1288,19 @@ class Bot:
     def pc_quiet(self, who):
         """The person's own quiet time from their page settings (quiet hours / «quiet»); none known → not quiet."""
         try:
+            import place_check
+            cmd = place_check.quiet_cmd(self.pc_cfg(), who)      # the owner's own command, when quiet settings live elsewhere
+            if cmd is not None:
+                if not cmd:
+                    return True
+                if cmd[0] in ("python", "python3"):              # the same Python the bot runs on
+                    cmd[0] = sys.executable
+                try:                                             # a command that fails or takes over 10 s counts as quiet:
+                    r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
+                    return r.returncode != 0 or r.stdout.strip().lower().startswith("quiet")
+                except Exception as e:  # noqa: BLE001           # outside the shift a doubt means «do not send»
+                    print(f"{now_str()} place quiet command: {type(e).__name__}")
+                    return True
             import place_page
             return place_page.quiet_of(load_yaml(self.config_path) if self.config_path else {}, who)
         except Exception as e:  # noqa: BLE001

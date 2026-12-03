@@ -17,7 +17,9 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   - with the switch on, the **manager** (only the manager — not a dispatcher or foreman) sees the person with 🌙 in
     `/mesto` and on the page; the request starts with «🌙 Outside working time. You may say no — no reason needed.»;
   - in the person's **quiet time** (quiet hours or «quiet» on their page) nothing is sent, «🔴 Urgent» too — the
-    manager reads «quiet time now — not sent»; an 🔴 Urgent message in the team chat comes through as before;
+    manager reads «quiet time now — not sent»; an 🔴 Urgent message in the team chat comes through as before
+    (quiet settings kept outside this config: `worktime.place_check.quiet_cmd`, your own command — a failure
+    counts as quiet);
   - at most `worktime.place_check.off_shift_day` (3) requests outside the shift per person in 24 hours;
   - «✖ Not now» and no answer read the same to the manager — «🌙 place not received» — in the bot, on the page and
     on the desk; the person's own log shows what really happened;
@@ -25,7 +27,7 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **What it does not do** — nothing changes for requests on shift; no background tracking; the manager cannot turn
   the switch on for anyone; it is not an emergency service. Why consent and not more: EDPB guidelines 05/2020 on
   consent, points 21–22 — [WORKTIME](docs/WORKTIME.md#confirm-place--one-point-on-request).
-- Nothing to set up (the switch exists where «Confirm place» is on). Tests: `tests/test_place_off_shift.py` (9,
+- Nothing to set up (the switch exists where «Confirm place» is on). Tests: `tests/test_place_off_shift.py` (10,
   fictional people).
 
 ## 0.92.2 — 03.12.2026 · calls: the relay answers — the request names the program

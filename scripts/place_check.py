@@ -37,6 +37,7 @@ Config (worktime: in config.yaml) — off by default:
       repeat_min: 30
       keep_days: 60
       off_shift_day: 3      # 0.94: requests outside the shift per person in 24 h (only to people who allowed them)
+      quiet_cmd: []         # 0.94: only if quiet settings live outside this config — your own command, see quiet_cmd()
 
 Standard library only. No network.
 """
@@ -51,7 +52,9 @@ import durable  # a power cut never leaves an empty file
 
 FMT = "%Y-%m-%d %H:%M:%S"
 FILE = "place_checks.jsonl"
-DEFAULTS = {"enabled": False, "requesters": [], "answer_min": 15, "repeat_min": 30, "keep_days": 60, "off_shift_day": 3}
+DEFAULTS = {"enabled": False, "requesters": [], "answer_min": 15, "repeat_min": 30, "keep_days": 60, "off_shift_day": 3,
+            "quiet_cmd": []}
+WHO_RX = re.compile(r"^-?[\w][\w.\-]{0,39}$")
 _LOCK = threading.Lock()
 
 TEXT = {
@@ -279,6 +282,20 @@ def off_count(path, who, now=None):
     """Requests outside the shift to this person in the last 24 hours."""
     now = _now(now)
     return sum(1 for r in requests(path).values() if r.get("who") == str(who) and r.get("off") and _age_min(r, now) < 24 * 60)
+
+
+def quiet_cmd(c, who):
+    """worktime.place_check.quiet_cmd — for an installation where people's quiet settings live outside this config.
+    → the words of the command the OWNER wrote in the settings, with the person's id as the last word; None = no
+    command set; [] = the id is not a plain id (the caller treats it as quiet). This module starts nothing itself:
+    the bot runs the command (never through a shell) and reads «quiet» from its first line."""
+    cmd = c.get("quiet_cmd")
+    if isinstance(cmd, str):
+        import shlex
+        cmd = shlex.split(cmd)
+    if not (isinstance(cmd, list) and cmd):
+        return None
+    return [str(x) for x in cmd] + [str(who)] if WHO_RX.match(str(who)) else []
 
 
 def can_ask(c, path, who, on_shift, allowed, now=None, manager=False, quiet=False):
