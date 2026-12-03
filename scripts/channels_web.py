@@ -15,6 +15,8 @@
     GET  /a?p&k&a&s                  a button from a letter: a «Confirm» page only — mail scanners open links by
                                      themselves, so only the press on the page closes the task
     POST /a                          signature (HMAC) right → press (by=email)
+    GET  /m/ok?c=<token>  POST /m/ok  0.89: the link from the letter «confirm your e-mail address» (scripts/team.py) —
+                                     no personal key, only the token of that letter; GET shows a «Confirm» button, POST confirms
 Nothing else is served: no dashboard, no other files, no base. Each person sees only their own tasks (a private key of 32
 random characters each). A press needs the key in the X-Floktron-Key header, which another web site cannot know.
 From the phone outside this computer: channels.web.public_url (your own Cloudflare Tunnel, docs/CHANNELS.md) or
@@ -865,6 +867,8 @@ def make_handler(cfg):
                 to = {"tasks": "/m", "sites": "/m/site", "partners": "/m/partners", "place": "/m#place"}.get(self._q().get("p") or "", to)   # 0.49
                 return self._send(200, f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={to}"><a href="{to}">FLOKTRON</a>',
                                   extra={"Set-Cookie": f"fk_k={boss['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict"})
+            if path == "/m/ok":                           # 0.89: «confirm your e-mail address» — the token of the letter, not a page key
+                return self._ok(method)
             u = self._who()
             if not u:
                 guard.bad_key(self)
@@ -1039,6 +1043,23 @@ def make_handler(cfg):
                         left -= len(ch)
             except (BrokenPipeError, ConnectionResetError):
                 pass                                   # the phone skipped ahead or closed — normal
+
+        def _ok(self, method):
+            import team as TM
+            if method not in ("GET", "POST"):
+                return self._send(404, "not found", "text/plain")
+            f = self._q() if method == "GET" else {k: v[0] for k, v in urllib.parse.parse_qs(self._body(2000)).items()}
+            tok = f.get("c", "")
+            st, lang, m = TM.confirm(cfg, tok, apply=(method == "POST"))
+            if st == "bad":
+                guard.bad_key(self)
+            L = TM.OKPAGE.get(lang) or TM.OKPAGE["en"]
+            if st == "ask":
+                inner = (f'<p class="big">{escape(L[0].format(m=m))}</p><form method="post" action="/m/ok">'
+                         f'<input type="hidden" name="c" value="{escape(tok, True)}"><button class="b y" type="submit">{escape(L[1])}</button></form>')
+            else:
+                inner = f'<p class="big">{escape({"ok": L[2], "expired": L[4]}.get(st, L[3]))}</p>'
+            return self._send(200, shell(cfg, "FLOKTRON", inner), extra={"X-Robots-Tag": "noindex"})
 
         def _a(self, method, t):
             f = self._q() if method == "GET" else {k: v[0] for k, v in urllib.parse.parse_qs(self._body(2000)).items()}

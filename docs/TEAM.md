@@ -31,6 +31,31 @@ Two steps cannot be done for someone else, by design:
 The invite counts in days (1–30, 7 by default). A link to the page has no expiry; it is protected by the sign-in on the
 phone and can be replaced with «🔗 New link» at any time.
 
+## Confirmed contacts (0.89)
+
+So that a made-up or mistyped address or number does not stay in the team unnoticed, the list shows under each
+e-mail and phone whether it is confirmed.
+
+**E-mail.** When a person is added (the form field «Letter "confirm your address"» is «send» by default), when their
+address changes, and on «✉️ Confirm e-mail», FLOKTRON sends one letter in the person's language through the same mail
+settings as all its letters (`mail.*`). The manager typed this address for this person, so the mail gate lets it through
+([MAIL_GATE.md](MAIL_GATE.md)). The letter has one link, `<channels.web.public_url>/m/ok?c=<token>`; it opens a page
+with a «Confirm» button. Only the press confirms — a mail scanner that opens links by itself confirms nothing.
+
+- The token is kept only as a SHA-256 fingerprint in `data/team.json`; it works 7 days and once.
+- At most 3 letters a person a day. Without `channels.web.public_url` (https) no letter is sent — the link would not open.
+- The confirmation belongs to the address: a changed address is «not confirmed» again.
+- States: ✅ confirmed · ✉️ letter sent — waiting · ⌛ the link expired · ⚠ the letter did not go out · not confirmed.
+
+**Phone — no SMS.** With `telegram.phone_confirm: true` the bot asks once, right after Start, «📱 Confirm my number»
+(Telegram's own contact button) or «Later». Only the person's own contact counts (not forwarded, not someone else's).
+The bot keeps a SHA-256 fingerprint of the digits and the time in `worktime_phones.json` next to the work-time files —
+not the number. The list compares it with the phone written on the desk: ✅ confirmed in Telegram · ⚠ another number
+in Telegram · not confirmed. A person who joined earlier sends `/phone` to the bot. «✖ Take out» removes the fingerprint.
+
+What it does not do: it does not check who owns the mailbox or the SIM card, and it does not look numbers up anywhere —
+it shows that the person opened that mailbox, or that their own Telegram account carries that number.
+
 ## Where it is kept
 
 - `data/team.json` (owner-only): the people added on the desk — name, role, team, reports to, phone, e-mail,

@@ -4,6 +4,25 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.89.0 — 03.12.2026 · confirmed contacts in «👥 Team»: a letter for the e-mail, Telegram for the phone
+- **Why** — a manager types a person's e-mail and phone on the desk; a typo or a made-up contact stayed unnoticed until
+  a letter bounced or a call went nowhere. Now the list shows under each contact whether it is confirmed.
+- **E-mail** (`scripts/team.py`) — when a person is added (form field «Letter "confirm your address"», «send» by
+  default), when the address changes, and on «✉️ Confirm e-mail», FLOKTRON sends one letter in the person's language
+  through `mail.*` with a link `<channels.web.public_url>/m/ok?c=<token>`. The manager typed this address, so the mail
+  gate lets it through for this letter. The token is kept only as a SHA-256 fingerprint, works 7 days and once; at most
+  3 letters a person a day; a changed address is «not confirmed» again. States: ✅ confirmed · ✉️ sent — waiting ·
+  ⌛ expired · ⚠ did not go out · not confirmed.
+- **The page from the letter** (`scripts/channels_web.py`, `/m/ok`) — no personal key, only the token of that letter;
+  GET shows a «Confirm» button, only the POST confirms (mail scanners open links by themselves). A wrong token counts
+  with the page guard like a wrong key.
+- **Phone — no SMS** (`scripts/bot/telegram_bot.py`, `telegram.phone_confirm`, off by default) — right after Start by
+  an invite the bot asks «📱 Confirm my number» (Telegram's contact button) or «Later»; `/phone` asks again. Only the
+  person's own contact counts (not forwarded). The bot keeps a SHA-256 fingerprint of the digits and the time in
+  `worktime_phones.json`, not the number; the desk compares it with the phone typed there: ✅ / ⚠ another number /
+  not confirmed. «✖ Take out» removes the fingerprint.
+- **What it does not do** — it does not check who owns a mailbox or a SIM card and does not look numbers up anywhere.
+- **Tests** — `tests/test_contact_confirm.py` (8, TEST · FICTIONAL). Docs: `docs/TEAM.md`, `docs/TELEGRAM.md`, `config.example.yaml`.
 ## 0.88.6 — 03.12.2026 · the phone pages: a pinned bar with the quick links
 - **Why** — on a long page of tasks or in a long conversation, switching to the chat, the sites or the invoices meant
   scrolling all the way up first. The desk got its pinned bar in 0.88.4; the phone gets the same.

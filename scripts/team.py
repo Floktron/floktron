@@ -15,15 +15,28 @@ After Start, the bot and the page are linked by themselves (worktime_who) at onc
 People written in config.yaml channels.people are shown too; their details are changed in config.yaml, and on the
 desk they get «message» and «new link» only.
 
+Confirmed contacts (0.89) — so a made-up or mistyped address or number does not slip into the team:
+  • e-mail: when a person is added (the form field is «send» by default), when their address changes, and on
+    «✉️ Confirm e-mail», FLOKTRON sends one letter in the person's language (mail.* as for all letters) with a link
+    <channels.web.public_url>/m/ok?c=<token>. The link opens a page with a «Confirm» button (a POST — mail scanners
+    that open links by themselves confirm nothing). Only a SHA-256 fingerprint of the token is kept, for 7 days; at most
+    3 letters a person a day; the confirmation belongs to that address — a new address is «not confirmed» again.
+  • phone: no SMS. With telegram.phone_confirm the bot asks after Start «📱 Confirm my number» (Telegram's own
+    contact button — only the person's own number) and keeps a fingerprint of the digits, not the number; the list
+    compares it with the phone written here: ✅ confirmed / ⚠ another number in Telegram / not confirmed. /phone asks again.
+The list shows the state under each contact. Only people added on the desk (data/team.json) take part.
+
 Contacts (phone, e-mail, @username) stay in data/team.json on this computer: not in the log, not on other people's
 pages. The log line says only the person's id. Every change keeps the previous file as data/team.json.bak.
 
     python3 scripts/team.py list      # who is in the team and how far they are connected
 """
 import datetime
+import hashlib
 import json
 import os
 import re
+import secrets
 import sys
 import threading
 import unicodedata
@@ -41,6 +54,8 @@ TG_RX = re.compile(r"^[A-Za-z][A-Za-z0-9_]{4,31}$")
 CYR = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
                "a b v g d e e zh z i y k l m n o p r s t u f h ts ch sh sch _ y _ e yu ya".split()))
 _CACHE = {}
+CONFIRM_DAYS, CONFIRM_PER_DAY = 7, 3
+OUTBOX = None          # tests: a folder — letters go to OUTBOX/team_mail.jsonl instead of the mail server
 
 
 # ---------------------------------------------------------------- the file
@@ -193,12 +208,180 @@ def view(cfg, today=None):
         else:
             st = "config"
         role = "boss" if boss else ("accountant" if b.get("accountant") is True else (b.get("role") if b.get("role") in ROLES else "worker"))
+        ms, pst = (mail_state(m, today), phone_state(cfg, m)) if m else ("", "")
         out.append({"id": pid, "name": b.get("name") or pid, "role": role, "team": b.get("team") or "",
                     "reports_to": b.get("reports_to") or "", "email": (m or b).get("email") or "",
                     "phone": (m or {}).get("phone") or "", "tg": (m or {}).get("tg") or "", "note": (m or {}).get("note") or "",
-                    "lang": (m or {}).get("lang") or "", "time": bool((m or b).get("time")), "desk": bool(m), "status": st, "until": (m or {}).get("until") or ""})
+                    "lang": (m or {}).get("lang") or "", "time": bool((m or b).get("time")), "desk": bool(m), "status": st, "until": (m or {}).get("until") or "",
+                    "mail_st": ms, "mail_on": _ddmm((m or {}).get("email_ok") or ((m or {}).get("email_chk") or {}).get("sent")),
+                    "phone_st": pst, "phone_on": _ddmm(((_phones(cfg).get(str((m or {}).get("worktime_who") or "")) or {}).get("ts")))})
     return {"ok": True, "people": out, "bot": bool(bot_name(cfg)), "pages": C.enabled(cfg),
             "public": bool(C.ccfg(cfg)["web"].get("public_url"))}
+
+
+# ---------------------------------------------------------------- confirmed contacts (0.89)
+def _h(s):
+    return hashlib.sha256(str(s).encode("utf-8")).hexdigest()
+
+
+def _ddmm(iso):
+    return ".".join(reversed(str(iso or "")[:10].split("-")[1:])) if iso else ""
+
+
+def _phones(cfg):
+    import worktime
+    return worktime._read_json(os.path.join(os.path.dirname(wt_log(cfg)), "worktime_phones.json"))
+
+
+def mail_state(u, today=None):
+    """'' no address · ok · sent · expired · err · no."""
+    e = str((u or {}).get("email") or "").strip().lower()
+    if not e:
+        return ""
+    if str(u.get("email_ok_for") or "").lower() == e:
+        return "ok"
+    ch = u.get("email_chk") if isinstance(u.get("email_chk"), dict) else {}
+    if str(ch.get("for") or "").lower() != e:
+        return "no"
+    if ch.get("err"):
+        return "err"
+    if (ch.get("until") or "9") < (today or datetime.date.today().isoformat()):
+        return "expired"
+    return "sent"
+
+
+def phone_state(cfg, u):
+    """'' no phone · ok · diff · no (joined the bot, not confirmed) · wait (not in the bot yet)."""
+    d = re.sub(r"\D", "", str((u or {}).get("phone") or ""))
+    if not d:
+        return ""
+    cid = str(u.get("worktime_who") or "") or chat_of(cfg, u)
+    rec = _phones(cfg).get(cid) if cid else None
+    if not isinstance(rec, dict):
+        return "no" if cid else "wait"
+    if rec.get("h") == _h(d) or (len(d) <= 8 and rec.get("h8") == _h(d[-8:])):    # a local number without the country code
+        return "ok"
+    return "diff"
+
+
+CMAIL = {
+    "lv": ("Apstipriniet e-pasta adresi — FLOKTRON", "Labdien, {first}!",
+           "Jūs pievienoja darba sistēmai FLOKTRON un norādīja šo e-pasta adresi. Lūdzu, apstipriniet, ka tā ir jūsu: atveriet saiti un nospiediet «Apstiprināt».",
+           "Apstiprināt adresi", "Saite derīga līdz {until}. Ja šo vēstuli negaidījāt, neko nedariet — adrese netiks apstiprināta."),
+    "ru": ("Подтвердите адрес e-mail — FLOKTRON", "Здравствуйте, {first}!",
+           "Вас добавили в рабочую систему FLOKTRON и указали этот адрес e-mail. Подтвердите, пожалуйста, что он ваш: откройте ссылку и нажмите «Подтвердить».",
+           "Подтвердить адрес", "Ссылка действует до {until}. Если вы не ждали этого письма, ничего не делайте — адрес не будет подтверждён."),
+    "en": ("Confirm your e-mail address — FLOKTRON", "Hello {first},",
+           "You have been added to the FLOKTRON work system with this e-mail address. Please confirm that it is yours: open the link and press “Confirm”.",
+           "Confirm address", "The link is valid until {until}. If you did not expect this e-mail, do nothing — the address will not be confirmed."),
+}
+OKPAGE = {
+    "lv": ("Apstiprināt e-pasta adresi {m}?", "Apstiprināt", "✅ Paldies! Adrese apstiprināta. Logu var aizvērt.",
+           "Saite neder vai jau izmantota.", "Saite novecojusi — palūdziet atsūtīt jaunu vēstuli."),
+    "ru": ("Подтвердить адрес {m}?", "Подтвердить", "✅ Спасибо! Адрес подтверждён. Окно можно закрыть.",
+           "Ссылка не подходит или уже использована.", "Ссылка устарела — попросите прислать новое письмо."),
+    "en": ("Confirm the e-mail address {m}?", "Confirm", "✅ Thank you! The address is confirmed. You can close this window.",
+           "This link does not work or has already been used.", "This link has expired — ask for a new e-mail."),
+}
+
+
+def _mask(e):
+    a, _, d = str(e or "").partition("@")
+    return (a[:1] + "•••@" + d) if d else "•••"
+
+
+def confirm_letter(cfg, u, link, until, lang):
+    from email.message import EmailMessage
+    from html import escape as E
+    L = CMAIL.get(lang) or CMAIL["en"]
+    first = (u.get("name") or "").split()[0] if (u.get("name") or "").split() else ""
+    hi, body, btn = L[1].format(first=first), L[2], L[3]
+    tail = L[4].format(until=".".join(reversed(until.split("-"))))
+    mail = cfg.get("mail") or {}
+    msg = EmailMessage()
+    msg["From"] = mail.get("from") or mail.get("user") or ""
+    msg["To"] = u["email"]
+    msg["Subject"] = L[0]
+    if mail.get("reply_to"):
+        msg["Reply-To"] = mail["reply_to"]
+    msg.set_content(f"{hi}\n\n{body}\n\n{link}\n\n{tail}\n")
+    msg.add_alternative(f'<div style="font-family:Arial,sans-serif;font-size:15px;color:#1A365D;max-width:520px"><p>{E(hi)}</p><p>{E(body)}</p>'
+                        f'<p style="margin:22px 0"><a href="{E(link)}" style="background:#1A365D;color:#fff;text-decoration:none;padding:11px 20px;'
+                        f'border-radius:8px;display:inline-block;font-weight:600">{E(btn)}</a></p>'
+                        f'<p style="font-size:13px;color:#717171">{E(tail)}<br>{E(link)}</p></div>', subtype="html")
+    return msg
+
+
+def _send(cfg, msg):
+    """→ '' sent, or a short reason. OUTBOX (tests) — written to a file, nothing leaves."""
+    if OUTBOX:
+        with open(os.path.join(OUTBOX, "team_mail.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps({"to": msg["To"], "subject": msg["Subject"], "text": msg.get_body(("plain",)).get_content()}, ensure_ascii=False) + "\n")
+        return ""
+    if not (cfg.get("mail") or {}).get("user") and not (cfg.get("mail") or {}).get("smtp_host"):
+        return "mail is not set up (config.yaml → mail)"
+    try:
+        from mail.send import Sender
+        with Sender(cfg.get("mail") or {}, cfg) as s:
+            s.send(msg, approved=[msg["To"]])       # the manager typed this address on the desk for this person
+        return ""
+    except Exception as e:  # noqa: BLE001 — the reason is shown on the desk; the letter can be sent again
+        return (str(e) or type(e).__name__)[:80]
+
+
+def send_confirm(cfg, mine, pid, why="button"):
+    """One letter «confirm your address». The caller holds LOCK and saves `mine`. → (status, dict)."""
+    import channels as C
+    u = mine.get(pid)
+    if u is None:
+        return 400, {"ok": False, "error": "in_config"}
+    e = str(u.get("email") or "").strip()
+    if not e:
+        return 400, {"ok": False, "error": "no_email"}
+    if mail_state(u) == "ok":
+        return 400, {"ok": False, "error": "already"}
+    pub = (C.ccfg(cfg)["web"].get("public_url") or "").rstrip("/")
+    if not pub.startswith("https://"):
+        return 400, {"ok": False, "error": "no_public"}
+    today = datetime.date.today()
+    ch = u.get("email_chk") if isinstance(u.get("email_chk"), dict) else {}
+    n = int(ch.get("n") or 0) if ch.get("day") == today.isoformat() else 0
+    if n >= CONFIRM_PER_DAY:
+        return 429, {"ok": False, "error": "limit"}
+    tok = secrets.token_urlsafe(24)
+    until = (today + datetime.timedelta(days=CONFIRM_DAYS)).isoformat()
+    err = _send(cfg, confirm_letter(cfg, u, f"{pub}/m/ok?c={tok}", until, u.get("lang") or C.lang_of(cfg)))
+    u["email_chk"] = {"for": e, "h": _h(tok), "until": until, "sent": datetime.datetime.now().isoformat(timespec="minutes"),
+                      "day": today.isoformat(), "n": n + 1, "err": err}
+    log(cfg, f"{pid}: letter «confirm your address» ({why}) " + ("NOT sent" if err else "sent"))
+    if err:
+        return 502, {"ok": False, "error": "mail_fail", "why": err}
+    return 200, {"ok": True, "sent_to": _mask(e)}
+
+
+def confirm(cfg, tok, apply=True):
+    """The link from the letter. apply=False — only look (the page with the button). → (bad|expired|ask|ok, lang, masked address)."""
+    import channels as C
+    if not re.match(r"^[A-Za-z0-9_\-]{20,64}$", str(tok or "")):
+        return "bad", C.lang_of(cfg), ""
+    h = _h(tok)
+    with LOCK:
+        mine = load(cfg)
+        for pid, u in mine.items():
+            ch = u.get("email_chk") if isinstance(u.get("email_chk"), dict) else {}
+            if not (ch.get("h") and secrets.compare_digest(ch["h"], h) and str(ch.get("for") or "").lower() == str(u.get("email") or "").strip().lower()):
+                continue
+            lang, m = u.get("lang") or C.lang_of(cfg), _mask(u.get("email"))
+            if (ch.get("until") or "") < datetime.date.today().isoformat():
+                return "expired", lang, m
+            if not apply:
+                return "ask", lang, m
+            u["email_ok"], u["email_ok_for"] = datetime.datetime.now().isoformat(timespec="minutes"), str(u.get("email") or "").strip()
+            u.pop("email_chk", None)
+            save(cfg, mine)
+            log(cfg, f"{pid}: e-mail confirmed by the link in the letter")
+            return "ok", lang, m
+    return "bad", C.lang_of(cfg), ""
 
 
 # ---------------------------------------------------------------- the message for the person
@@ -308,6 +491,11 @@ def op(cfg, d, lang="lv"):
             save(cfg, mine)
             log(cfg, f"{pid}: added on the desk")
             lang = u.get("lang") or lang
+            note = {}
+            if u.get("email") and d.get("confirm", True) is not False:     # 0.89: «confirm your address»
+                st, r = send_confirm(cfg, mine, pid, "new person")
+                note = {"mail": r.get("sent_to") and "sent" or r.get("error"), "sent_to": r.get("sent_to", "")}
+                save(cfg, mine)
         else:
             pid = str(d.get("id") or "")
             if pid not in raw:
@@ -319,14 +507,26 @@ def op(cfg, d, lang="lv"):
                 err, f = _check(d, raw, pid)
                 if err:
                     return 400, {"ok": False, "error": err}
+                new_mail = bool(f["email"]) and f["email"].lower() != str(u.get("email") or "").strip().lower()
+                if f["email"].lower() != str(u.get("email_ok_for") or "").lower():
+                    u.pop("email_ok", None)
+                    u.pop("email_ok_for", None)
                 for k, v in f.items():
                     if v in ("", None) and k != "time":
                         u.pop(k, None)
                     else:
                         u[k] = v
+                out = {"ok": True}
+                if new_mail and d.get("confirm", True) is not False:          # 0.89: a new address — a new letter
+                    st, r = send_confirm(cfg, mine, pid, "address changed")
+                    out.update(mail=r.get("sent_to") and "sent" or r.get("error"), sent_to=r.get("sent_to", ""))
                 save(cfg, mine)
                 log(cfg, f"{pid}: details changed on the desk")
-                return 200, {"ok": True}
+                return 200, out
+            if o == "confirm_mail":
+                st, r = send_confirm(cfg, mine, pid)
+                save(cfg, mine)
+                return st, r
             if o == "invite":
                 if u.get("worktime_who") or chat_of(cfg, u):
                     return 400, {"ok": False, "error": "joined"}
@@ -349,6 +549,11 @@ def op(cfg, d, lang="lv"):
                 save(cfg, mine)
                 if cid:
                     worktime.remove(wt_log(cfg), cid)
+                    pp = os.path.join(os.path.dirname(wt_log(cfg)), "worktime_phones.json")    # 0.89: the fingerprint goes too
+                    ph = worktime._read_json(pp)
+                    if str(cid) in ph:
+                        ph.pop(str(cid))
+                        worktime._write_json(pp, ph)
                 if code:
                     ip = worktime.invites_path(wt_log(cfg))
                     inv = worktime._read_json(ip)
@@ -359,7 +564,10 @@ def op(cfg, d, lang="lv"):
                 return 200, {"ok": True}
             elif o != "message":
                 return 400, {"ok": False, "error": "bad"}
-    return 200, {"ok": True, "id": pid, "message": message(cfg, pid, lang)}
+    out = {"ok": True, "id": pid, "message": message(cfg, pid, lang)}
+    if o == "add":
+        out.update(note)
+    return 200, out
 
 
 def guest_set(cfg, pid, sid, on):
@@ -395,7 +603,11 @@ def http(cfg, method, body=None, lang="lv"):
 
 # ---------------------------------------------------------------- the page bits (texts + script served as /team.js)
 TX = {
-    "en": dict(btn="👥 Team", title="👥 Team", add="➕ Add a person", new="➕ New person", save_add="Save and make an invite", save="Save",
+    "en": dict(f_confirm="Letter «confirm your address» to the e-mail", f_confirm_e="If the e-mail is new — letter «confirm your address»", send="send", nosend="do not send",
+               cm="✉️ Confirm e-mail", cm2="✉️ Send the letter again", cm_sent="✉️ The letter to confirm the e-mail went to {m}",
+               mst={"ok": "✅ confirmed {d}", "sent": "✉️ letter sent {d} — waiting", "expired": "⌛ the link in the letter expired", "err": "⚠ the letter did not go out", "no": "not confirmed"},
+               pst={"ok": "✅ confirmed in Telegram {d}", "diff": "⚠ another number in Telegram — check it", "no": "not confirmed — the person can send /phone to the bot", "wait": "not confirmed — after Start in Telegram"},
+               btn="👥 Team", title="👥 Team", add="➕ Add a person", new="➕ New person", save_add="Save and make an invite", save="Save",
                cancel="Cancel", close="✕ Close", back="← Tasks", card="👥 Team", card_sub="· add, change, take out",
                sub_phone="The same «Team» as on the desk, for the manager only. Contacts stay in data/team.json on the company's computer. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.", lang="message language", edit="✏️ Change", msg="✉️ Message", inv="⏳ New invite",
                key="🔗 New link", rm="✖ Take out", copy="📋 Copy", copied="✅ Copied", copy_keys="Text selected — press ⌘C / Ctrl+C", saved="✅ Saved: ",
@@ -411,13 +623,17 @@ TX = {
                ask_key="Make a new personal link for «{n}»? The old link and notifications stop working at once.",
                ask_rm="Take «{n}» out of the team? The page, the team chat and work time close at once. Messages and hours already in the log stay.",
                pages_off="Personal pages are off (config.yaml → channels.enabled: false) — the message has only the bot invite.",
-               err={"name": "Write the name and surname", "same_name": "A person with this name is already here", "reports_to": "No such person to report to",
+               err={"no_email": "This person has no e-mail", "already": "The address is already confirmed", "no_public": "No outside address of the page (channels.web.public_url) — the link in the letter would not open", "limit": "3 letters to this person today already — the next one tomorrow", "mail_fail": "The letter did not go out — check mail.* and the address", "name": "Write the name and surname", "same_name": "A person with this name is already here", "reports_to": "No such person to report to",
                     "circle": "That makes a circle: this person is above them", "phone": "Phone: digits only, + allowed (7–15 digits)",
                     "email": "The e-mail does not look right", "plang": "Language: LV, RU or EN", "tg": "Telegram @username is optional — leave it empty if there is none (the invite link connects the person). Username: latin letters, digits, _ (5–32)",
                     "in_config": "This person is written in config.yaml — change them there", "joined": "Already joined the bot — no invite needed",
                     "no_bot": "telegram.bot_username is empty in config.yaml", "has_reports": "People report to this person — give them another head first",
                     "pages_off": "Personal pages are off", "no_person": "No such person", "bad": "Not saved", "net": "Not saved — is the desk running?"}),
-    "ru": dict(btn="👥 Команда", title="👥 Команда", add="➕ Добавить сотрудника", new="➕ Новый сотрудник", save_add="Сохранить и сделать приглашение", save="Сохранить",
+    "ru": dict(f_confirm="Письмо «подтвердите адрес» на e-mail", f_confirm_e="Если e-mail новый — письмо «подтвердите адрес»", send="послать", nosend="не посылать",
+               cm="✉️ Подтвердить почту", cm2="✉️ Письмо ещё раз", cm_sent="✉️ Письмо для подтверждения e-mail ушло на {m}",
+               mst={"ok": "✅ подтверждена {d}", "sent": "✉️ письмо ушло {d} — ждём", "expired": "⌛ ссылка в письме истекла", "err": "⚠ письмо не ушло", "no": "не подтверждена"},
+               pst={"ok": "✅ подтверждён в Telegram {d}", "diff": "⚠ в Telegram другой номер — проверьте", "no": "не подтверждён — человек может написать боту /phone", "wait": "не подтверждён — после Start в Telegram"},
+               btn="👥 Команда", title="👥 Команда", add="➕ Добавить сотрудника", new="➕ Новый сотрудник", save_add="Сохранить и сделать приглашение", save="Сохранить",
                cancel="Отмена", close="✕ Закрыть", back="← Дела", card="👥 Команда", card_sub="· добавить, изменить, убрать",
                sub_phone="Та же «Команда», что на пульте, только для управляющего. Контакты — только в data/team.json на компьютере фирмы. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.", lang="язык сообщения", edit="✏️ Изменить", msg="✉️ Сообщение", inv="⏳ Новое приглашение",
                key="🔗 Новая ссылка", rm="✖ Убрать", copy="📋 Копировать", copied="✅ Скопировано", copy_keys="Текст выделен — нажмите ⌘C / Ctrl+C", saved="✅ Сохранено: ",
@@ -433,13 +649,17 @@ TX = {
                ask_key="Сделать новую личную ссылку для «{n}»? Старая ссылка и уведомления сразу перестанут работать.",
                ask_rm="Убрать «{n}» из команды? Страница, «Связь» и учёт времени закроются сразу. Переписка и часы в журнале останутся.",
                pages_off="Личные страницы выключены (config.yaml → channels.enabled: false) — в сообщении только приглашение в бот.",
-               err={"name": "Нужно имя и фамилия", "same_name": "Человек с таким именем уже есть", "reports_to": "Нет такого руководителя",
+               err={"no_email": "У человека нет e-mail", "already": "Адрес уже подтверждён", "no_public": "Нет адреса страницы снаружи (channels.web.public_url) — ссылку из письма не открыть", "limit": "Сегодня этому человеку уже 3 письма — следующее завтра", "mail_fail": "Письмо не ушло — проверьте mail.* и адрес", "name": "Нужно имя и фамилия", "same_name": "Человек с таким именем уже есть", "reports_to": "Нет такого руководителя",
                     "circle": "Получается круг: этот руководитель подчиняется ему(ей)", "phone": "Телефон: только цифры, можно с + (7–15 цифр)",
                     "email": "E-mail выглядит неверно", "plang": "Язык: LV, RU или EN", "tg": "Telegram @ник не обязателен — если ника нет, оставьте поле пустым (связь идёт по ссылке-приглашению). Ник: латиница, цифры, _ (5–32 знака)",
                     "in_config": "Этот человек записан в config.yaml — меняется там", "joined": "Уже вошёл(ла) в бот — приглашение не нужно",
                     "no_bot": "В config.yaml пустой telegram.bot_username", "has_reports": "Ему(ей) подчиняются люди — сначала смените им руководителя",
                     "pages_off": "Личные страницы выключены", "no_person": "Нет такого человека", "bad": "Не сохранилось", "net": "Не сохранилось — пульт запущен?"}),
-    "lv": dict(btn="👥 Komanda", title="👥 Komanda", add="➕ Pievienot darbinieku", new="➕ Jauns darbinieks", save_add="Saglabāt un izveidot ielūgumu", save="Saglabāt",
+    "lv": dict(f_confirm="Vēstule «apstipriniet adresi» uz e-pastu", f_confirm_e="Ja e-pasts jauns — vēstule «apstipriniet adresi»", send="sūtīt", nosend="nesūtīt",
+               cm="✉️ Apstiprināt e-pastu", cm2="✉️ Vēstule vēlreiz", cm_sent="✉️ Vēstule e-pasta apstiprināšanai nosūtīta uz {m}",
+               mst={"ok": "✅ apstiprināts {d}", "sent": "✉️ vēstule nosūtīta {d} — gaidām", "expired": "⌛ saite vēstulē beigusies", "err": "⚠ vēstule netika nosūtīta", "no": "nav apstiprināts"},
+               pst={"ok": "✅ apstiprināts Telegram {d}", "diff": "⚠ Telegram cits numurs — pārbaudiet", "no": "nav apstiprināts — cilvēks var botam uzrakstīt /phone", "wait": "nav apstiprināts — pēc Start Telegram"},
+               btn="👥 Komanda", title="👥 Komanda", add="➕ Pievienot darbinieku", new="➕ Jauns darbinieks", save_add="Saglabāt un izveidot ielūgumu", save="Saglabāt",
                cancel="Atcelt", close="✕ Aizvērt", back="← Uzdevumi", card="👥 Komanda", card_sub="· pievienot, labot, izņemt",
                sub_phone="Tā pati «Komanda», kas uz pults, tikai vadītājam. Kontakti — tikai data/team.json uzņēmuma datorā. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.", lang="ziņas valoda", edit="✏️ Labot", msg="✉️ Ziņa", inv="⏳ Jauns ielūgums",
                key="🔗 Jauna saite", rm="✖ Izņemt", copy="📋 Kopēt", copied="✅ Nokopēts", copy_keys="Teksts iezīmēts — nospiediet ⌘C / Ctrl+C", saved="✅ Saglabāts: ",
@@ -455,7 +675,7 @@ TX = {
                ask_key="Izveidot jaunu personīgo saiti «{n}»? Vecā saite un paziņojumi uzreiz pārstās darboties.",
                ask_rm="Izņemt «{n}» no komandas? Lapa, sarakste un darba laiks aizvērsies uzreiz. Ziņas un stundas žurnālā paliks.",
                pages_off="Personīgās lapas izslēgtas (config.yaml → channels.enabled: false) — ziņā ir tikai ielūgums botā.",
-               err={"name": "Ierakstiet vārdu un uzvārdu", "same_name": "Cilvēks ar šādu vārdu jau ir", "reports_to": "Nav tāda vadītāja",
+               err={"no_email": "Cilvēkam nav e-pasta", "already": "Adrese jau apstiprināta", "no_public": "Nav lapas ārējās adreses (channels.web.public_url) — saite vēstulē neatvērsies", "limit": "Šodien šim cilvēkam jau 3 vēstules — nākamā rīt", "mail_fail": "Vēstule netika nosūtīta — pārbaudiet mail.* un adresi", "name": "Ierakstiet vārdu un uzvārdu", "same_name": "Cilvēks ar šādu vārdu jau ir", "reports_to": "Nav tāda vadītāja",
                     "circle": "Sanāk aplis: šis vadītājs ir pakļauts viņam", "phone": "Telefons: tikai cipari, var ar + (7–15 cipari)",
                     "email": "E-pasts izskatās nepareizs", "plang": "Valoda: LV, RU vai EN", "tg": "Telegram @lietotājvārds nav obligāts — ja tāda nav, atstājiet tukšu (saista uzaicinājuma saite). Vārds: latīņu burti, cipari, _ (5–32)",
                     "in_config": "Šis cilvēks ir config.yaml — labo tur", "joined": "Jau pievienojies botam — ielūgums nav vajadzīgs",
@@ -490,10 +710,13 @@ function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'})
  var tb=el('table',{'class':'tm-t'}),tr=el('tr');X.h.forEach(function(s){tr.appendChild(el('th',null,s))});tb.appendChild(tr);var names={};d.people.forEach(function(p){names[p.id]=p.name});
  d.people.forEach(function(p){var r=el('tr'),a=el('td');a.appendChild(el('div',{'class':'tm-b'},p.name));if(p.note)a.appendChild(el('div',{'class':'tm-s'},p.note));r.appendChild(a);
   var c2=el('td');c2.appendChild(el('div',null,(X.roles[p.role]||p.role)+(p.team?' · '+p.team:'')));if(p.reports_to&&names[p.reports_to])c2.appendChild(el('div',{'class':'tm-s'},'→ '+names[p.reports_to]));r.appendChild(c2);
-  var c3=el('td',{'class':'tm-s'});[p.phone,p.email,p.tg].forEach(function(v){if(v)c3.appendChild(el('div',null,v))});if(p.lang)c3.appendChild(el('div',null,X.f_lang+': '+p.lang.toUpperCase()));r.appendChild(c3);r.appendChild(el('td',{'class':'tm-s'},p.role==='boss'?'':stw(p)));
+  var c3=el('td',{'class':'tm-s'});function CS(v,w,k){if(!v)return;c3.appendChild(el('div',null,v));if(w)c3.appendChild(el('div',{'class':'tm-c'+(k==='ok'?' tm-ok':(k==='err'||k==='diff'?' tm-bad':''))},w))}
+  function SW(map,k,d){return k?((map||{})[k]||'').replace('{d}',d||''):''}CS(p.phone,SW(X.pst,p.phone_st,p.phone_on),p.phone_st);CS(p.email,SW(X.mst,p.mail_st,p.mail_on),p.mail_st);CS(p.tg);if(p.lang)c3.appendChild(el('div',null,X.f_lang+': '+p.lang.toUpperCase()));r.appendChild(c3);r.appendChild(el('td',{'class':'tm-s'},p.role==='boss'?'':stw(p)));
   var ac=el('td');function B(lbl,o,ask,title){var k=el('button',{type:'button','class':'tm-k'},lbl);k.onclick=function(){if(ask&&!confirm(ask.replace('{n}',p.name)))return;
    api('POST',{op:o,id:p.id,lang:(LANGT?LANG:(p.lang||LANG))}).then(function(j){if(o==='remove')return load();load(j.message?msgBox(j.message,o==='newkey'?X.m_key:X.m_msg):null)}).catch(function(e){alert(e.message)})};ac.appendChild(k)}
   if(p.desk){var ed=el('button',{type:'button','class':'tm-k'},X.edit);ed.onclick=function(){var row=el('tr'),cell=el('td',{colspan:'5'});row.appendChild(cell);r.parentNode.insertBefore(row,r.nextSibling);form(p,cell)};ac.appendChild(ed)}
+  if(p.desk&&p.mail_st&&p.mail_st!=='ok'){var cm=el('button',{type:'button','class':'tm-k'},p.mail_st==='sent'?X.cm2:X.cm);cm.onclick=function(){cm.disabled=true;
+   api('POST',{op:'confirm_mail',id:p.id}).then(function(j){load(el('p',{'class':'tm-ok'},X.cm_sent.replace('{m}',j.sent_to||'')))}).catch(function(e){cm.disabled=false;alert(e.message)})};ac.appendChild(cm)}
   if(p.role!=='boss'){B(X.msg,'message');if(p.desk&&p.status!=='linked'&&d.bot)B(X.inv,'invite');if(d.pages)B(X.key,'newkey',X.ask_key);if(p.desk)B(X.rm,'remove',X.ask_rm)}
   r.appendChild(ac);tb.appendChild(r)});bx.appendChild(tb)}
 function form(P,host){var old=bx.querySelector('.tm-f');if(old)old.remove();var f=el('div',{'class':'tm-f'});f.appendChild(el('div',{'class':'tm-b'},P?'✏️ '+P.name:X.new));var g=el('div',{'class':'tm-g'});f.appendChild(g);var F={};
@@ -502,11 +725,11 @@ function form(P,host){var old=bx.querySelector('.tm-f');if(old)old.remove();var 
  inp('name',X.f_name,{maxlength:'60'});sel('role',X.f_role,['worker','lead','head','accountant'].map(function(k){return[k,X.roles[k]]}),'worker');inp('team',X.f_team,{maxlength:'40'});
  sel('reports_to',X.f_rep,D0.people.filter(function(p){return!P||p.id!==P.id}).map(function(p){return[p.id,p.name]}),(D0.people.filter(function(p){return p.role==='boss'})[0]||{}).id);
  inp('phone',X.f_phone,{maxlength:'20',inputmode:'tel',placeholder:'+371…'});inp('email',X.f_email,{maxlength:'120',type:'email'});inp('tg',X.f_tg,{maxlength:'33',placeholder:'@'});sel('plang',X.f_lang,[['',X.lang_top],['lv','LV · latviešu'],['ru','RU · русский'],['en','EN · English']],'');inp('note',X.f_note,{maxlength:'80'});
- sel('time',X.f_time,[['0',X.no],['1',X.yes]],'0');if(!P&&D0.bot)sel('days',X.f_days,[2,7,14].map(function(n){return[String(n),X.days.replace('{n}',n)]}),'7');
+ sel('time',X.f_time,[['0',X.no],['1',X.yes]],'0');sel('confirm',P?X.f_confirm_e:X.f_confirm,[['1',X.send],['0',X.nosend]],'1');if(!P&&D0.bot)sel('days',X.f_days,[2,7,14].map(function(n){return[String(n),X.days.replace('{n}',n)]}),'7');
  if(P){['name','team','phone','email','tg','note'].forEach(function(k){F[k].value=P[k]||''});F.role.value=P.role;if(P.reports_to)F.reports_to.value=P.reports_to;F.time.value=P.time?'1':'0';F.plang.value=P.lang||''}
  var go=el('button',{type:'button','class':'tm-k p tm-big'},P?X.save:X.save_add),no=el('button',{type:'button','class':'tm-k'},X.cancel);no.onclick=function(){f.remove();if(host)host.parentNode.remove()};
- go.onclick=function(){var q={op:P?'edit':'add',lang:LANG};if(P)q.id=P.id;for(var k in F)q[k]=F[k].value;q.time=q.time==='1';q.days=+q.days||7;go.disabled=true;
-  api('POST',q).then(function(j){if(P)return load(el('p',{'class':'tm-ok'},X.saved+q.name));load(msgBox(j.message,X.m_new))}).catch(function(e){go.disabled=false;alert(e.message)})};
+ go.onclick=function(){var q={op:P?'edit':'add',lang:LANG};if(P)q.id=P.id;for(var k in F)q[k]=F[k].value;q.time=q.time==='1';q.confirm=q.confirm!=='0';q.days=+q.days||7;go.disabled=true;
+  api('POST',q).then(function(j){var mn=j.mail==='sent'?X.cm_sent.replace('{m}',j.sent_to||''):(j.mail?'⚠ '+((X.err||{})[j.mail]||j.mail):'');if(P)return load(el('p',{'class':'tm-ok'},X.saved+q.name+(mn?' · '+mn:'')));load(msgBox(j.message,(mn?mn+'. ':'')+X.m_new))}).catch(function(e){go.disabled=false;alert(e.message)})};
  f.appendChild(go);f.appendChild(no);(host||bx).appendChild(f);F.name.focus()}
 function load(extra){return api('GET').then(function(d){render(d,extra)}).catch(function(e){bx.textContent='';bx.appendChild(el('p',null,e.message))})}
 btn.onclick=function(){ov.style.display='block';load()};if(W.page)btn.onclick()})();"""
@@ -516,7 +739,7 @@ CSS = (".tm-btn{margin-left:auto;margin-right:12px;align-self:center;background:
        ".tm-ov{display:none;position:fixed;inset:0;background:rgba(26,54,93,.55);z-index:9999;overflow:auto;padding:24px 12px}"
        ".tm-bx{max-width:860px;margin:0 auto;background:#fff;color:#1A365D;border-radius:12px;padding:20px 22px;font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.3)}"
        ".tm-h{display:flex;align-items:center;gap:10px}.tm-h h2{margin:0;font-size:21px;flex:1}.tm-s{font-size:13px;color:#717171}.tm-w{color:#a15c00}.tm-b{font-weight:600}"
-       ".tm-ok{color:#4A9928;font-weight:600}.tm-t{width:100%;border-collapse:collapse;margin-top:12px}.tm-t td,.tm-t th{padding:7px 8px;border-bottom:1px solid #e5e5e5;text-align:left;vertical-align:top}"
+       ".tm-ok{color:#4A9928;font-weight:600}.tm-c{font-size:12px;margin:-1px 0 4px;color:#717171}.tm-c.tm-ok{font-weight:400;color:#4A9928}.tm-c.tm-bad{color:#b42318}.tm-t{width:100%;border-collapse:collapse;margin-top:12px}.tm-t td,.tm-t th{padding:7px 8px;border-bottom:1px solid #e5e5e5;text-align:left;vertical-align:top}"
        ".tm-t th{color:#717171;font-weight:600;font-size:13px}.tm-k{background:#f3f3f3;border:1px solid #d5d5d5;border-radius:7px;padding:5px 9px;margin:2px 3px 2px 0;cursor:pointer;font:inherit;font-size:13px}"
        ".tm-k.p{background:#1A365D;color:#fff;border-color:#1A365D}.tm-big{font-size:15px;padding:8px 14px;margin-top:10px}"
        ".tm-f{margin-top:14px;padding:14px;border:1px solid #d5d5d5;border-radius:10px;background:#fafafa}.tm-f label{display:block;margin:8px 0 3px;font-size:13px;color:#717171}"

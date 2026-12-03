@@ -237,6 +237,8 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
   restart_ok: false             # 0.57 — true only when the bot runs as a background service that starts it again: /restart for the manager
   desk_restart_ok: false        # 0.82 — /desk for the manager: restart the desk (scripts/desk.py) from the phone after «Yes»;
                                 # the bot only leaves data/desk_restart.request, the running desk takes it. desk_restart_texts: {} — your words
+  phone_confirm: false          # 0.89 — after Start by an invite the bot asks «📱 Confirm my number» (Telegram's contact button, own number
+                                # only); keeps a fingerprint, not the number; the desk «👥 Team» shows ✅ / ⚠. /phone asks again (docs/TEAM.md)
   debug_shots:                  # 0.82 — screenshots for troubleshooting: a photo or an image file from a MANAGER is saved here
     enabled: false              # from nobody else; photos travel through Telegram's servers — no screens with passwords, keys, bank data
     dir: "debug_shots"          # relative = inside data_dir; one line per picture in shots.jsonl (time, file, caption)
