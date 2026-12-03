@@ -828,7 +828,8 @@ def remind_page(cfg, who, text, outbox=None):
 
 def untracked(cfg, log):
     """Chat ids of people whose work time is switched off in «👥 Team» (work time: no) — the bot shows them no
-    Start / Pause / End buttons and sends no «Still at work?». People written only in config.yaml are not touched.
+    Start / Pause / End buttons and sends no «Still at work?». Other people written only in config.yaml are not touched;
+    the manager (channels.people, `manager: true`) is: without `time: true` the manager has no buttons either (0.99.6).
     cfg = the whole config.yaml. + worktime.off_file: {"off": [chat ids]} kept by another program (optional)."""
     out = set()
     try:
@@ -839,6 +840,20 @@ def untracked(cfg, log):
                 out.add(str(cid))
     except Exception as e:  # noqa: BLE001 — a broken team file never switches the buttons off for everyone
         print(f"worktime untracked: {str(e)[:100]}")
+    try:        # 0.99.6: the manager is a person like any other — `time: true` in channels.people, or no buttons either
+        import channels as C
+        raw = (cfg.get("channels") or {}).get("people") or {}
+        bosses = {str(k): (u or {}) for k, u in raw.items() if (u or {}).get("manager") is True or (u or {}).get("role") == "boss"}
+        if C.enabled(cfg):
+            for pid, u in bosses.items():
+                if u.get("time"):
+                    continue
+                own = {str(x) for x in (u.get("tg_chat"), u.get("worktime_who")) if str(x or "").lstrip("-").isdigit()}
+                if not own and len(bosses) == 1:        # one manager, not linked by hand → the bot's manager chats are theirs
+                    own = {str(x) for x in (cfg.get("telegram") or {}).get("manager_chat_ids") or []}
+                out |= own
+    except Exception as e:  # noqa: BLE001
+        print(f"worktime untracked (manager): {str(e)[:100]}")
     f = (cfg.get("worktime") or {}).get("off_file")
     if f:
         f = os.path.expanduser(str(f))

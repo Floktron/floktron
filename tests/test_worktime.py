@@ -422,3 +422,16 @@ def test_untracked_reads_the_team_page(tmp_path):
                     "boris": {"name": "Boris TEST", "time": True, "worktime_who": "222"},
                     "nochat": {"name": "Carl TEST", "time": False}})
     assert wt.untracked(cfg, os.path.join(os.path.dirname(team.path(cfg)), "worktime.jsonl")) == {"111"}
+
+
+def test_the_manager_without_work_time_has_no_buttons_either(tmp_path):
+    """0.99.6: the manager's card says «work time: no» — the bot must not show the manager Start / Pause / End."""
+    base = {"_path": str(tmp_path / "config.yaml"), "telegram": {"data_dir": str(tmp_path), "manager_chat_ids": [999]},
+            "worktime": {"enabled": True}}
+    log = str(tmp_path / "worktime.jsonl")
+    ch = lambda **boss: {"enabled": True, "people": {"boss": {"name": "Anna TEST", "manager": True, **boss},  # noqa: E731
+                                                     "w1": {"name": "Boris TEST", "tg_chat": "555"}}}
+    assert wt.untracked({**base, "channels": ch()}, log) == {"999"}                  # the only manager → the bot's manager chat
+    assert wt.untracked({**base, "channels": ch(time=True)}, log) == set()           # the manager marks time → buttons stay
+    assert wt.untracked({**base, "channels": ch(tg_chat="777")}, log) == {"777"}     # linked by hand → that chat
+    assert wt.untracked(base, log) == set()                                          # no channels → nothing changes
