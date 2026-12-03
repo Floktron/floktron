@@ -23,7 +23,8 @@ Confirmed contacts (0.89) — so a made-up or mistyped address or number does no
     3 letters a person a day; the confirmation belongs to that address — a new address is «not confirmed» again.
   • phone: no SMS. With telegram.phone_confirm the bot asks after Start «📱 Confirm my number» (Telegram's own
     contact button — only the person's own number) and keeps a fingerprint of the digits, not the number; the list
-    compares it with the phone written here: ✅ confirmed / ⚠ another number in Telegram / not confirmed. /phone asks again.
+    compares it with the phone written here: ✅ confirmed / ⚠ another number in Telegram / not confirmed. /phone asks again;
+    0.89.3: «📱 Confirm phone» on the desk — the bot sends the same request to a person who already joined (≤3 a day).
 The list shows the state under each contact. Only people added on the desk (data/team.json) take part.
 
 Contacts (phone, e-mail, @username) stay in data/team.json on this computer: not in the log, not on other people's
@@ -214,9 +215,11 @@ def view(cfg, today=None):
                     "phone": (m or {}).get("phone") or "", "tg": (m or {}).get("tg") or "", "note": (m or {}).get("note") or "",
                     "lang": (m or {}).get("lang") or "", "time": bool((m or b).get("time")), "desk": bool(m), "status": st, "until": (m or {}).get("until") or "",
                     "mail_st": ms, "mail_on": _ddmm((m or {}).get("email_ok") or ((m or {}).get("email_chk") or {}).get("sent")),
-                    "phone_st": pst, "phone_on": _ddmm(((_phones(cfg).get(str((m or {}).get("worktime_who") or "")) or {}).get("ts")))})
+                    "phone_st": pst, "phone_on": _ddmm(((m or {}).get("phone_ask") or {}).get("sent") if pst in ("asked", "perr")
+                                                       else ((_phones(cfg).get(str((m or {}).get("worktime_who") or "")) or {}).get("ts")))})
     return {"ok": True, "people": out, "bot": bool(bot_name(cfg)), "pages": C.enabled(cfg),
-            "public": bool(C.ccfg(cfg)["web"].get("public_url"))}
+            "public": bool(C.ccfg(cfg)["web"].get("public_url")),
+            "phone_ask": bool((cfg.get("telegram") or {}).get("phone_confirm"))}
 
 
 # ---------------------------------------------------------------- confirmed contacts (0.89)
@@ -258,7 +261,12 @@ def phone_state(cfg, u):
     cid = str(u.get("worktime_who") or "") or chat_of(cfg, u)
     rec = _phones(cfg).get(cid) if cid else None
     if not isinstance(rec, dict):
-        return "no" if cid else "wait"
+        if not cid:
+            return "wait"
+        pa = u.get("phone_ask") if isinstance(u.get("phone_ask"), dict) else {}
+        if pa.get("for") == _h(d) and pa.get("chat") == cid:             # 0.89.3: the desk asked the bot to ask the person
+            return "perr" if pa.get("err") else "asked"
+        return "no"
     if rec.get("h") == _h(d) or (len(d) <= 8 and rec.get("h8") == _h(d[-8:])):    # a local number without the country code
         return "ok"
     return "diff"
@@ -327,6 +335,58 @@ def _send(cfg, msg):
         return ""
     except Exception as e:  # noqa: BLE001 — the reason is shown on the desk; the letter can be sent again
         return (str(e) or type(e).__name__)[:80]
+
+
+def _tg_send(cfg, chat_id, text, markup):
+    """0.89.3: one message from the bot → '' or a short reason. OUTBOX (tests) — written to a file, nothing leaves."""
+    if OUTBOX:
+        with open(os.path.join(OUTBOX, "team_tg.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps({"chat": str(chat_id), "text": text, "markup": markup}, ensure_ascii=False) + "\n")
+        return ""
+    tg = cfg.get("telegram") or {}
+    try:
+        from bot.telegram_bot import Api, token_from
+        p = {"chat_id": str(chat_id), "text": text[:3900], "reply_markup": markup}
+        if tg.get("protect_content", True) is not False:
+            p["protect_content"] = True
+        Api(token_from(tg), timeout=20).call("sendMessage", **p)
+    except Exception as e:  # noqa: BLE001 — the reason is shown on the desk; the request can be sent again
+        return f"Telegram: {(str(e) or type(e).__name__)[:80]}"
+    return ""
+
+
+def send_phone_ask(cfg, mine, pid):
+    """0.89.3: the bot asks a person who already joined it to confirm the number with Telegram's contact button — the same
+    message as right after Start; the answer goes to the bot (telegram.phone_confirm). The caller holds LOCK and saves `mine`."""
+    import channels as C
+    from bot.telegram_bot import PHONE_TEXT
+    u = mine.get(pid)
+    if u is None:
+        return 400, {"ok": False, "error": "in_config"}
+    d = re.sub(r"\D", "", str(u.get("phone") or ""))
+    if not d:
+        return 400, {"ok": False, "error": "no_phone"}
+    cid = str(u.get("worktime_who") or "") or chat_of(cfg, u)
+    if not cid:
+        return 400, {"ok": False, "error": "not_joined"}
+    if not (cfg.get("telegram") or {}).get("phone_confirm"):
+        return 400, {"ok": False, "error": "phone_off"}
+    if phone_state(cfg, u) == "ok":
+        return 400, {"ok": False, "error": "phone_ok"}
+    today = datetime.date.today().isoformat()
+    pa = u.get("phone_ask") if isinstance(u.get("phone_ask"), dict) else {}
+    n = int(pa.get("n") or 0) if pa.get("day") == today else 0
+    if n >= CONFIRM_PER_DAY:
+        return 429, {"ok": False, "error": "limit_tg"}
+    L = PHONE_TEXT.get(u.get("lang") or C.lang_of(cfg)) or PHONE_TEXT["en"]
+    err = _tg_send(cfg, cid, L["ask"], {"keyboard": [[{"text": L["btn"], "request_contact": True}], [{"text": L["later"]}]],
+                                        "resize_keyboard": True, "one_time_keyboard": True})
+    u["phone_ask"] = {"for": _h(d), "chat": cid, "sent": datetime.datetime.now().isoformat(timespec="minutes"),
+                      "day": today, "n": n + 1, "err": err}
+    log(cfg, f"{pid}: the bot asked to confirm the phone number " + ("— NOT sent" if err else ""))
+    if err:
+        return 502, {"ok": False, "error": "tg_fail", "why": err}
+    return 200, {"ok": True}
 
 
 def send_confirm(cfg, mine, pid, why="button"):
@@ -527,6 +587,10 @@ def op(cfg, d, lang="lv"):
                 st, r = send_confirm(cfg, mine, pid)
                 save(cfg, mine)
                 return st, r
+            if o == "confirm_phone":                      # 0.89.3: the bot asks the person to confirm the number
+                st, r = send_phone_ask(cfg, mine, pid)
+                save(cfg, mine)
+                return st, r
             if o == "invite":
                 if u.get("worktime_who") or chat_of(cfg, u):
                     return 400, {"ok": False, "error": "joined"}
@@ -606,7 +670,8 @@ TX = {
     "en": dict(f_confirm="Letter «confirm your address» to the e-mail", f_confirm_e="If the e-mail is new — letter «confirm your address»", send="send", nosend="do not send",
                cm="✉️ Confirm e-mail", cm2="✉️ Send the letter again", cm_sent="✉️ The letter to confirm the e-mail went to {m}",
                mst={"ok": "✅ confirmed {d}", "sent": "✉️ letter sent {d} — waiting", "expired": "⌛ the link in the letter expired", "err": "⚠ the letter did not go out", "no": "not confirmed"},
-               pst={"ok": "✅ confirmed in Telegram {d}", "diff": "⚠ another number in Telegram — check it", "no": "not confirmed — the person can send /phone to the bot", "wait": "not confirmed — after Start in Telegram"},
+               pst={"ok": "✅ confirmed in Telegram {d}", "diff": "⚠ another number in Telegram — check it", "no": "not confirmed — press «📱 Confirm phone» or the person sends /phone to the bot", "wait": "not confirmed — after Start in Telegram", "asked": "📱 the bot asked {d} — waiting", "perr": "⚠ the request did not go out in Telegram"},
+               cp="📱 Confirm phone", cp2="📱 Ask again", cp_sent="📱 The bot asked the person in Telegram to confirm the number",
                btn="👥 Team", title="👥 Team", add="➕ Add a person", new="➕ New person", save_add="Save and make an invite", save="Save",
                cancel="Cancel", close="✕ Close", back="← Tasks", card="👥 Team", card_sub="· add, change, take out",
                sub_phone="The same «Team» as on the desk, for the manager only. Contacts stay in data/team.json on the company's computer. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.", lang="message language", edit="✏️ Change", msg="✉️ Message", inv="⏳ New invite",
@@ -623,7 +688,7 @@ TX = {
                ask_key="Make a new personal link for «{n}»? The old link and notifications stop working at once.",
                ask_rm="Take «{n}» out of the team? The page, the team chat and work time close at once. Messages and hours already in the log stay.",
                pages_off="Personal pages are off (config.yaml → channels.enabled: false) — the message has only the bot invite.",
-               err={"no_email": "This person has no e-mail", "already": "The address is already confirmed", "no_public": "No outside address of the page (channels.web.public_url) — the link in the letter would not open", "limit": "3 letters to this person today already — the next one tomorrow", "mail_fail": "The letter did not go out — check mail.* and the address", "name": "Write the name and surname", "same_name": "A person with this name is already here", "reports_to": "No such person to report to",
+               err={"no_phone": "This person has no phone number", "not_joined": "The person has not joined the bot yet — an invite and Start first", "phone_off": "Phone confirm is off (config.yaml → telegram.phone_confirm)", "phone_ok": "The number is already confirmed", "limit_tg": "3 requests to this person today already — the next one tomorrow", "tg_fail": "The request did not go out — is the bot set up?", "no_email": "This person has no e-mail", "already": "The address is already confirmed", "no_public": "No outside address of the page (channels.web.public_url) — the link in the letter would not open", "limit": "3 letters to this person today already — the next one tomorrow", "mail_fail": "The letter did not go out — check mail.* and the address", "name": "Write the name and surname", "same_name": "A person with this name is already here", "reports_to": "No such person to report to",
                     "circle": "That makes a circle: this person is above them", "phone": "Phone: digits only, + allowed (7–15 digits)",
                     "email": "The e-mail does not look right", "plang": "Language: LV, RU or EN", "tg": "Telegram @username is optional — leave it empty if there is none (the invite link connects the person). Username: latin letters, digits, _ (5–32)",
                     "in_config": "This person is written in config.yaml — change them there", "joined": "Already joined the bot — no invite needed",
@@ -632,7 +697,8 @@ TX = {
     "ru": dict(f_confirm="Письмо «подтвердите адрес» на e-mail", f_confirm_e="Если e-mail новый — письмо «подтвердите адрес»", send="послать", nosend="не посылать",
                cm="✉️ Подтвердить почту", cm2="✉️ Письмо ещё раз", cm_sent="✉️ Письмо для подтверждения e-mail ушло на {m}",
                mst={"ok": "✅ подтверждена {d}", "sent": "✉️ письмо ушло {d} — ждём", "expired": "⌛ ссылка в письме истекла", "err": "⚠ письмо не ушло", "no": "не подтверждена"},
-               pst={"ok": "✅ подтверждён в Telegram {d}", "diff": "⚠ в Telegram другой номер — проверьте", "no": "не подтверждён — человек может написать боту /phone", "wait": "не подтверждён — после Start в Telegram"},
+               pst={"ok": "✅ подтверждён в Telegram {d}", "diff": "⚠ в Telegram другой номер — проверьте", "no": "не подтверждён — нажмите «📱 Подтвердить телефон» или человек пишет боту /phone", "wait": "не подтверждён — после Start в Telegram", "asked": "📱 бот попросил {d} — ждём", "perr": "⚠ просьба в Telegram не ушла"},
+               cp="📱 Подтвердить телефон", cp2="📱 Попросить ещё раз", cp_sent="📱 Бот попросил человека подтвердить номер в Telegram",
                btn="👥 Команда", title="👥 Команда", add="➕ Добавить сотрудника", new="➕ Новый сотрудник", save_add="Сохранить и сделать приглашение", save="Сохранить",
                cancel="Отмена", close="✕ Закрыть", back="← Дела", card="👥 Команда", card_sub="· добавить, изменить, убрать",
                sub_phone="Та же «Команда», что на пульте, только для управляющего. Контакты — только в data/team.json на компьютере фирмы. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.", lang="язык сообщения", edit="✏️ Изменить", msg="✉️ Сообщение", inv="⏳ Новое приглашение",
@@ -649,7 +715,7 @@ TX = {
                ask_key="Сделать новую личную ссылку для «{n}»? Старая ссылка и уведомления сразу перестанут работать.",
                ask_rm="Убрать «{n}» из команды? Страница, «Связь» и учёт времени закроются сразу. Переписка и часы в журнале останутся.",
                pages_off="Личные страницы выключены (config.yaml → channels.enabled: false) — в сообщении только приглашение в бот.",
-               err={"no_email": "У человека нет e-mail", "already": "Адрес уже подтверждён", "no_public": "Нет адреса страницы снаружи (channels.web.public_url) — ссылку из письма не открыть", "limit": "Сегодня этому человеку уже 3 письма — следующее завтра", "mail_fail": "Письмо не ушло — проверьте mail.* и адрес", "name": "Нужно имя и фамилия", "same_name": "Человек с таким именем уже есть", "reports_to": "Нет такого руководителя",
+               err={"no_phone": "У человека нет телефона", "not_joined": "Человек ещё не вошёл в бот — сначала приглашение и Start", "phone_off": "Подтверждение номера выключено (config.yaml → telegram.phone_confirm)", "phone_ok": "Номер уже подтверждён", "limit_tg": "Сегодня этому человеку уже 3 просьбы — следующая завтра", "tg_fail": "Просьба не ушла — бот настроен?", "no_email": "У человека нет e-mail", "already": "Адрес уже подтверждён", "no_public": "Нет адреса страницы снаружи (channels.web.public_url) — ссылку из письма не открыть", "limit": "Сегодня этому человеку уже 3 письма — следующее завтра", "mail_fail": "Письмо не ушло — проверьте mail.* и адрес", "name": "Нужно имя и фамилия", "same_name": "Человек с таким именем уже есть", "reports_to": "Нет такого руководителя",
                     "circle": "Получается круг: этот руководитель подчиняется ему(ей)", "phone": "Телефон: только цифры, можно с + (7–15 цифр)",
                     "email": "E-mail выглядит неверно", "plang": "Язык: LV, RU или EN", "tg": "Telegram @ник не обязателен — если ника нет, оставьте поле пустым (связь идёт по ссылке-приглашению). Ник: латиница, цифры, _ (5–32 знака)",
                     "in_config": "Этот человек записан в config.yaml — меняется там", "joined": "Уже вошёл(ла) в бот — приглашение не нужно",
@@ -658,7 +724,8 @@ TX = {
     "lv": dict(f_confirm="Vēstule «apstipriniet adresi» uz e-pastu", f_confirm_e="Ja e-pasts jauns — vēstule «apstipriniet adresi»", send="sūtīt", nosend="nesūtīt",
                cm="✉️ Apstiprināt e-pastu", cm2="✉️ Vēstule vēlreiz", cm_sent="✉️ Vēstule e-pasta apstiprināšanai nosūtīta uz {m}",
                mst={"ok": "✅ apstiprināts {d}", "sent": "✉️ vēstule nosūtīta {d} — gaidām", "expired": "⌛ saite vēstulē beigusies", "err": "⚠ vēstule netika nosūtīta", "no": "nav apstiprināts"},
-               pst={"ok": "✅ apstiprināts Telegram {d}", "diff": "⚠ Telegram cits numurs — pārbaudiet", "no": "nav apstiprināts — cilvēks var botam uzrakstīt /phone", "wait": "nav apstiprināts — pēc Start Telegram"},
+               pst={"ok": "✅ apstiprināts Telegram {d}", "diff": "⚠ Telegram cits numurs — pārbaudiet", "no": "nav apstiprināts — nospiediet «📱 Apstiprināt tālruni» vai cilvēks raksta botam /phone", "wait": "nav apstiprināts — pēc Start Telegram", "asked": "📱 bots palūdza {d} — gaidām", "perr": "⚠ lūgums Telegram netika nosūtīts"},
+               cp="📱 Apstiprināt tālruni", cp2="📱 Palūgt vēlreiz", cp_sent="📱 Bots palūdza cilvēkam apstiprināt numuru Telegram",
                btn="👥 Komanda", title="👥 Komanda", add="➕ Pievienot darbinieku", new="➕ Jauns darbinieks", save_add="Saglabāt un izveidot ielūgumu", save="Saglabāt",
                cancel="Atcelt", close="✕ Aizvērt", back="← Uzdevumi", card="👥 Komanda", card_sub="· pievienot, labot, izņemt",
                sub_phone="Tā pati «Komanda», kas uz pults, tikai vadītājam. Kontakti — tikai data/team.json uzņēmuma datorā. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.", lang="ziņas valoda", edit="✏️ Labot", msg="✉️ Ziņa", inv="⏳ Jauns ielūgums",
@@ -675,7 +742,7 @@ TX = {
                ask_key="Izveidot jaunu personīgo saiti «{n}»? Vecā saite un paziņojumi uzreiz pārstās darboties.",
                ask_rm="Izņemt «{n}» no komandas? Lapa, sarakste un darba laiks aizvērsies uzreiz. Ziņas un stundas žurnālā paliks.",
                pages_off="Personīgās lapas izslēgtas (config.yaml → channels.enabled: false) — ziņā ir tikai ielūgums botā.",
-               err={"no_email": "Cilvēkam nav e-pasta", "already": "Adrese jau apstiprināta", "no_public": "Nav lapas ārējās adreses (channels.web.public_url) — saite vēstulē neatvērsies", "limit": "Šodien šim cilvēkam jau 3 vēstules — nākamā rīt", "mail_fail": "Vēstule netika nosūtīta — pārbaudiet mail.* un adresi", "name": "Ierakstiet vārdu un uzvārdu", "same_name": "Cilvēks ar šādu vārdu jau ir", "reports_to": "Nav tāda vadītāja",
+               err={"no_phone": "Cilvēkam nav tālruņa", "not_joined": "Cilvēks vēl nav pievienojies botam — vispirms ielūgums un Start", "phone_off": "Numura apstiprināšana izslēgta (config.yaml → telegram.phone_confirm)", "phone_ok": "Numurs jau apstiprināts", "limit_tg": "Šodien šim cilvēkam jau 3 lūgumi — nākamais rīt", "tg_fail": "Lūgums netika nosūtīts — vai bots ir iestatīts?", "no_email": "Cilvēkam nav e-pasta", "already": "Adrese jau apstiprināta", "no_public": "Nav lapas ārējās adreses (channels.web.public_url) — saite vēstulē neatvērsies", "limit": "Šodien šim cilvēkam jau 3 vēstules — nākamā rīt", "mail_fail": "Vēstule netika nosūtīta — pārbaudiet mail.* un adresi", "name": "Ierakstiet vārdu un uzvārdu", "same_name": "Cilvēks ar šādu vārdu jau ir", "reports_to": "Nav tāda vadītāja",
                     "circle": "Sanāk aplis: šis vadītājs ir pakļauts viņam", "phone": "Telefons: tikai cipari, var ar + (7–15 cipari)",
                     "email": "E-pasts izskatās nepareizs", "plang": "Valoda: LV, RU vai EN", "tg": "Telegram @lietotājvārds nav obligāts — ja tāda nav, atstājiet tukšu (saista uzaicinājuma saite). Vārds: latīņu burti, cipari, _ (5–32)",
                     "in_config": "Šis cilvēks ir config.yaml — labo tur", "joined": "Jau pievienojies botam — ielūgums nav vajadzīgs",
@@ -710,13 +777,15 @@ function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'})
  var tb=el('table',{'class':'tm-t'}),tr=el('tr');X.h.forEach(function(s){tr.appendChild(el('th',null,s))});tb.appendChild(tr);var names={};d.people.forEach(function(p){names[p.id]=p.name});
  d.people.forEach(function(p){var r=el('tr'),a=el('td');a.appendChild(el('div',{'class':'tm-b'},p.name));if(p.note)a.appendChild(el('div',{'class':'tm-s'},p.note));r.appendChild(a);
   var c2=el('td');c2.appendChild(el('div',null,(X.roles[p.role]||p.role)+(p.team?' · '+p.team:'')));if(p.reports_to&&names[p.reports_to])c2.appendChild(el('div',{'class':'tm-s'},'→ '+names[p.reports_to]));r.appendChild(c2);
-  var c3=el('td',{'class':'tm-s'});function CS(v,w,k){if(!v)return;c3.appendChild(el('div',null,v));if(w)c3.appendChild(el('div',{'class':'tm-c'+(k==='ok'?' tm-ok':(k==='err'||k==='diff'?' tm-bad':''))},w))}
+  var c3=el('td',{'class':'tm-s'});function CS(v,w,k){if(!v)return;c3.appendChild(el('div',null,v));if(w)c3.appendChild(el('div',{'class':'tm-c'+(k==='ok'?' tm-ok':(k==='err'||k==='perr'||k==='diff'?' tm-bad':''))},w))}
   function SW(map,k,d){return k?((map||{})[k]||'').replace('{d}',d||''):''}CS(p.phone,SW(X.pst,p.phone_st,p.phone_on),p.phone_st);CS(p.email,SW(X.mst,p.mail_st,p.mail_on),p.mail_st);CS(p.tg);if(p.lang)c3.appendChild(el('div',null,X.f_lang+': '+p.lang.toUpperCase()));r.appendChild(c3);r.appendChild(el('td',{'class':'tm-s'},p.role==='boss'?'':stw(p)));
   var ac=el('td');function B(lbl,o,ask,title){var k=el('button',{type:'button','class':'tm-k'},lbl);k.onclick=function(){if(ask&&!confirm(ask.replace('{n}',p.name)))return;
    api('POST',{op:o,id:p.id,lang:(LANGT?LANG:(p.lang||LANG))}).then(function(j){if(o==='remove')return load();load(j.message?msgBox(j.message,o==='newkey'?X.m_key:X.m_msg):null)}).catch(function(e){alert(e.message)})};ac.appendChild(k)}
   if(p.desk){var ed=el('button',{type:'button','class':'tm-k'},X.edit);ed.onclick=function(){var row=el('tr'),cell=el('td',{colspan:'5'});row.appendChild(cell);r.parentNode.insertBefore(row,r.nextSibling);form(p,cell)};ac.appendChild(ed)}
   if(p.desk&&p.mail_st&&p.mail_st!=='ok'){var cm=el('button',{type:'button','class':'tm-k'},p.mail_st==='sent'?X.cm2:X.cm);cm.onclick=function(){cm.disabled=true;
    api('POST',{op:'confirm_mail',id:p.id}).then(function(j){load(el('p',{'class':'tm-ok'},X.cm_sent.replace('{m}',j.sent_to||'')))}).catch(function(e){cm.disabled=false;alert(e.message)})};ac.appendChild(cm)}
+  if(p.desk&&p.status==='linked'&&d.phone_ask&&p.phone_st&&p.phone_st!=='ok'&&p.phone_st!=='wait'){var cq=el('button',{type:'button','class':'tm-k'},p.phone_st==='asked'?X.cp2:X.cp);cq.onclick=function(){cq.disabled=true;
+   api('POST',{op:'confirm_phone',id:p.id}).then(function(){load(el('p',{'class':'tm-ok'},X.cp_sent))}).catch(function(e){cq.disabled=false;alert(e.message)})};ac.appendChild(cq)}
   if(p.role!=='boss'){B(X.msg,'message');if(p.desk&&p.status!=='linked'&&d.bot)B(X.inv,'invite');if(d.pages)B(X.key,'newkey',X.ask_key);if(p.desk)B(X.rm,'remove',X.ask_rm)}
   r.appendChild(ac);tb.appendChild(r)});bx.appendChild(tb)}
 function form(P,host){var old=bx.querySelector('.tm-f');if(old)old.remove();var f=el('div',{'class':'tm-f'});f.appendChild(el('div',{'class':'tm-b'},P?'✏️ '+P.name:X.new));var g=el('div',{'class':'tm-g'});f.appendChild(g);var F={};

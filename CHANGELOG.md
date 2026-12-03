@@ -4,6 +4,15 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.89.3 — 03.12.2026 · «📱 Confirm phone» in «👥 Team»: the bot asks a person who already joined
+- **Why** — the phone request came only right after Start; people who joined the bot earlier had to know about `/phone`.
+- **What** (`scripts/team.py`) — for a person who has joined the bot and whose number is not confirmed, the desk shows
+  «📱 Confirm phone». The bot sends the person the same message as after Start, in the person's language, with Telegram's
+  contact button and «Later»; the answer goes to the bot (`telegram.phone_confirm`, 0.89). The list shows «📱 the bot
+  asked DD.MM — waiting». At most 3 requests a person a day; the request keeps only a fingerprint of the number it was
+  for, so a changed number is «not confirmed» again. Off unless `telegram.phone_confirm: true`.
+- **Tests** — `tests/test_contact_confirm.py` (a fictional person; the message goes to a file).
+
 ## 0.89.0 — 03.12.2026 · confirmed contacts in «👥 Team»: a letter for the e-mail, Telegram for the phone
 - **Why** — a manager types a person's e-mail and phone on the desk; a typo or a made-up contact stayed unnoticed until
   a letter bounced or a call went nowhere. Now the list shows under each contact whether it is confirmed.

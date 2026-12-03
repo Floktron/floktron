@@ -118,12 +118,49 @@ def test_phone_states_from_the_bot_fingerprint(cfg):
     assert team.op(cfg, {"op": "remove", "id": "ok"})[0] == 200 and "901" not in worktime._read_json(pp)
 
 
+def tgs():
+    p = os.path.join(team.OUTBOX, "team_tg.jsonl")
+    return [json.loads(x) for x in open(p, encoding="utf-8")] if os.path.exists(p) else []
+
+
+def test_the_desk_asks_the_bot_to_ask_for_the_number(cfg):
+    """0.89.3: «📱 Confirm phone» — for a person who joined the bot before phone confirm was on."""
+    team.op(cfg, {"op": "add", "name": "Igo TEST", "phone": "+37120000031", "plang": "ru"})
+    team.op(cfg, {"op": "add", "name": "Navbota TEST", "phone": "+37120000032"})
+    team.op(cfg, {"op": "add", "name": "Beztel TEST"})
+    d = team.load(cfg)
+    d["igo"]["worktime_who"] = "931"
+    team.save(cfg, d)
+    assert team.op(cfg, {"op": "confirm_phone", "id": "igo"})[1]["error"] == "phone_off"
+    cfg["telegram"]["phone_confirm"] = True
+    assert team.view(cfg)["phone_ask"] is True
+    st, r = team.op(cfg, {"op": "confirm_phone", "id": "igo"})
+    T = tgs()
+    assert st == 200 and r["ok"] and len(T) == 1 and T[0]["chat"] == "931" and "Подтвердите" in T[0]["text"]
+    kb = T[0]["markup"]["keyboard"]
+    assert kb[0][0]["request_contact"] is True and kb[1][0]["text"] == "Позже"
+    p = person(cfg, "igo")
+    assert p["phone_st"] == "asked" and p["phone_on"] == datetime.date.today().strftime("%d.%m")
+    raw = open(team.path(cfg), encoding="utf-8").read()
+    assert "20000031" in raw and raw.count("20000031") == 1                # the number itself only once, the request keeps a fingerprint
+    assert [team.op(cfg, {"op": "confirm_phone", "id": "igo"})[0] for _ in range(3)] == [200, 200, 429]
+    assert team.op(cfg, {"op": "confirm_phone", "id": "navbota"})[1]["error"] == "not_joined" and len(tgs()) == 3
+    assert team.op(cfg, {"op": "confirm_phone", "id": "beztel"})[1]["error"] == "no_phone"
+    assert team.op(cfg, {"op": "confirm_phone", "id": "manager"})[1]["error"] == "in_config"
+    team.op(cfg, {"op": "edit", "id": "igo", "name": "Igo TEST", "phone": "+37120000039"})
+    assert person(cfg, "igo")["phone_st"] == "no"                          # a new number — the old request does not count
+    pp = os.path.join(os.path.dirname(team.wt_log(cfg)), "worktime_phones.json")
+    worktime._write_json(pp, {"931": {"h": H("37120000039"), "h8": H("20000039"), "ts": "2026-12-03T11:50"}})
+    assert person(cfg, "igo")["phone_st"] == "ok" and team.op(cfg, {"op": "confirm_phone", "id": "igo"})[1]["error"] == "phone_ok"
+
+
 def test_desk_script_and_texts():
     for lg in ("en", "ru", "lv"):
         X = team.TX[lg]
-        assert set(X["mst"]) == {"ok", "sent", "expired", "err", "no"} and set(X["pst"]) == {"ok", "diff", "no", "wait"}
-        assert all(k in X["err"] for k in ("no_email", "already", "no_public", "limit", "mail_fail"))
-    assert "confirm_mail" in team.JS and "q.confirm" in team.JS and "X.pst" in team.JS
+        assert set(X["mst"]) == {"ok", "sent", "expired", "err", "no"} and set(X["pst"]) == {"ok", "diff", "no", "wait", "asked", "perr"}
+        assert all(k in X["err"] for k in ("no_email", "already", "no_public", "limit", "mail_fail", "no_phone", "not_joined", "phone_off", "phone_ok", "limit_tg", "tg_fail"))
+        assert X["cp"] and X["cp2"] and X["cp_sent"]
+    assert "confirm_mail" in team.JS and "q.confirm" in team.JS and "X.pst" in team.JS and "confirm_phone" in team.JS
 
 
 def test_the_page_from_the_letter(cfg, tmp_path):
