@@ -4,6 +4,25 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.3 — 03.12.2026 · an old iPhone gets in right after Face ID
+- **Why** — on an iPhone SE (iOS 15.8.4, the app on the Home Screen) a person tapped «Add this device», the manager
+  allowed it in Telegram, the page said «Allowed», and nothing more happened; after the app was closed and opened
+  again «Open» asked the fingerprint and let the person in. The log showed five permissions and no added key: the
+  «Continue» step never reached the server, and the phone already had its key. An iPhone 12 Pro was not affected.
+- **Straight from the tap** (`scripts/passkey.py`) — the page fetches what the phone needs ahead of the tap («Open»
+  when the closed page loads, «Continue» as soon as Telegram allowed), so the Face ID / fingerprint question is asked
+  in the tap itself. Several challenges for one person are valid at once, each still works once.
+- **Already added** — «Add this device» on a device that has its key answers «This device is already added. Tap
+  «Open» above» instead of «Cancelled, or already added».
+- **A one-time pass** (`scripts/channels_web.py`) — after a successful check the page goes to `?pk=<pass>` instead of
+  a plain reload: 60 seconds, once, GET only, only for its own person, kept in memory; the page that opens by it sets
+  the session cookie itself. If the lock still shows right after «Done», the page says to close the app completely
+  and open it again (EN / LV / RU).
+- **The log** — when the phone refuses, one line: `passkey: <person> — the device refused: create|get|lock <error
+  name>` (letters only, at most once in 20 seconds).
+- **What it does not do** — nothing opens without the phone's own check; the pass replaces only the reload.
+- **Tests** — `tests/test_page_guard.py::test_after_face_id_the_page_opens_without_the_cookie`. Docs: `docs/CHANNELS.md`.
+
 ## 0.99.0 — 03.12.2026 · the review queue: what the manager and the debuggers send to the bot waits under a number until it is answered
 - **Why** — a manager or a trusted debugger sends a screenshot with a note to say «this does not work». The bot kept
   the picture and answered «saved»; what happened to it next depended on somebody remembering to look. The sender

@@ -894,7 +894,10 @@ def make_handler(cfg):
                 code, res, extra = pk.api(self, path[len("/m/pk/"):], d if isinstance(d, dict) else {}, u, " · ".join(PG.device_of(self)))
                 return self._send(code, json.dumps(res, ensure_ascii=False), "application/json", extra)
             sec = "; Secure" if (C.ccfg(cfg)["web"].get("public_url") or "").startswith("https") else ""
-            if pk.locked(self, u):                        # from outside: first Face ID / fingerprint / code
+            pas = self._q().get("pk") if method == "GET" else ""
+            if pas and pk.redeem(u, pas):                 # 0.99.3: right after Face ID — the one-time pass, not the cookie of the fetch (iOS 15)
+                self._pk_cookie = pk.cookie(u)
+            elif pk.locked(self, u):                      # from outside: first Face ID / fingerprint / code
                 if method == "GET" and path in ("/m", "/m/chat", "/m/chat/c", "/m/chat/prefs"):
                     return self._send(200, pshell(cfg, PK.TEXT.get(C.lang_of(cfg), PK.TEXT["en"])["h"], pk.lock_inner(u)),
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
