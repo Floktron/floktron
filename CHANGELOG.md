@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.88.5 — 03.12.2026 · the phone pages: a pinned bar with the quick links
+## 0.88.6 — 03.12.2026 · the phone pages: a pinned bar with the quick links
 - **Why** — on a long page of tasks or in a long conversation, switching to the chat, the sites or the invoices meant
   scrolling all the way up first. The desk got its pinned bar in 0.88.4; the phone gets the same.
 - **What** — every phone page `/m…` of a signed-in person starts with one bar that stays on top while the page scrolls:
@@ -18,6 +18,13 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **Not changed** — who may open what: the bar holds only links, each section checks the person as before. The
   sign-in screens (Face ID / fingerprint / code) keep the plain header and show no links.
 - `scripts/channels_web.py` (`nav_links`, `nav_bar`), `docs/CHANNELS.md`; `tests/test_phone_bar.py` (7).
+## 0.88.5 — 03.12.2026 · «🎙 Meetings»: a calendar meeting set in another time zone gets its name
+- **Why** — the name and time of a meeting card come from the calendar (`data/meetings.json`). A meeting written there
+  with another time zone (a call set «by New York time», `…-05:00`) was compared with the local time of the saved
+  files as if both were the same clock, so such a recording could miss its calendar name and get the file name.
+- **Fix** (`scripts/meeting_notes.py`, `calendar_match`) — a calendar time that carries a time zone is first brought
+  to the clock of this computer; a time without a zone is taken as local, as before. Nothing else changes.
+- **Test** (`tests/test_meeting_notes.py`) — a recording of a call set in a zone eight hours away gets its name.
 ## 0.88.4 — 03.12.2026 · the header of the desk stays on top
 - **Why** — on a long page, to restart the desk (or open «👥 Team», «🎙 Meetings», «☰ Sections») you had to scroll back
   up first. A convenience fix asked for by a manager; nothing new is added.

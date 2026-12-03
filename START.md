@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.88.5. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.88.6. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.88.5 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.88.6 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3004,7 +3004,7 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   install — the page then says so; tap ⋮ → «Open in browser» first). Use Chrome, not the Samsung browser: the app
   the Samsung browser builds may be blocked by Google Play Protect as «built for an older version of Android». It opens like an app, with your key inside the icon.
   The link carries the key, so the home-screen app stays signed in.
-- At the top (0.88.5): a pinned bar that stays while the page scrolls — the logo (back to the tasks) and the quick
+- At the top (0.88.6): a pinned bar that stays while the page scrolls — the logo (back to the tasks) and the quick
   links of this person's own sections: 📋 Tasks, 💬 Chat, 🏗 Sites, 👥 Team and 🤝 Partners (manager), 🧾 Invoices (accountant). If an
   urgent message waits for this person's «Seen», a red «🔴 Urgent · N» comes first. The open section is marked. On a
   narrow phone the links scroll sideways. Only links: each section still checks who may open it. The sign-in screens

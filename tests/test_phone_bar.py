@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.88.5 — the pinned bar on the phone pages: the logo and the quick links stay on top while the page scrolls.
+"""0.88.6 — the pinned bar on the phone pages: the logo and the quick links stay on top while the page scrolls.
 Each person sees only the links of their own sections; urgent goes first; the sign-in screens keep the plain header.
 TEST · FICTIONAL data only."""
 import re
