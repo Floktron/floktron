@@ -32,7 +32,8 @@ The team (manager_chat_ids, team_chat_ids, voice users) never gets the client di
 tasks come one per message with two buttons ✅ / ⛔ (scripts/task_notice.py) — a press is written to data/task_actions.jsonl
 and the message turns into «✅ Closed · dd.mm hh:mm»; a text reply to a task message closes it with the comment. /client — try the dialog.
 Screenshots for troubleshooting (0.82, telegram.debug_shots, off by default): a photo or an image file from a manager is
-saved next to the bot's data (debug_shots/ + shots.jsonl) — from nobody else. /desk (0.82, telegram.desk_restart_ok): the
+saved next to the bot's data (debug_shots/ + shots.jsonl) — from nobody else; 0.89.4: without EXIF / location, a picture
+sent «as a file» shrunk to max_px, at most max_mb. /desk (0.82, telegram.desk_restart_ok): the
 manager restarts the desk from the phone after «Yes» — one request file, the desk takes it itself.
 Phone confirm (0.89, telegram.phone_confirm, off by default): right after Start by an invite the bot asks «📱 Confirm my
 number» (Telegram's contact button — the person's own number only) and keeps a fingerprint of the digits, not the number;
@@ -152,7 +153,9 @@ SHOT_TEXT = {  # replies to the manager who sent a screenshot (override in teleg
     "saved": "✅ Screenshot saved: {file}",
     "failed": "⚠️ The screenshot was not saved — please send it again.",
     "too_big": "⚠️ This file is too big for the bot (20 MB at most).",
+    "as_photo": "⚠️ This picture was not kept — please send it again as a photo, not as a file.",
 }
+SHOT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}_\d+\.[a-z]{3,4}$")   # only the bot's own picture names
 
 
 DESK_TEXT = {  # /desk — the manager restarts the desk from the phone (override in telegram.desk_restart_texts)
@@ -1532,7 +1535,9 @@ class Bot:
 
     def on_shot(self, chat_id, msg, dbg=None):
         """0.82: save the picture next to the bot's data: <day>_<time>_<n><ext> + one line in shots.jsonl (time, file, caption).
-        Nothing is sent anywhere; files older than keep_days are removed on the next picture."""
+        Nothing is sent anywhere; files older than keep_days (30) are removed on the next picture.
+        0.89.4 — keep the least: no EXIF / location / XMP in any picture, a picture sent «as a file» becomes a JPEG of at most
+        max_px (1600) on the long side, and the folder stays under max_mb (300) — the oldest pictures go first."""
         c, t = self.shots_cfg(), {**SHOT_TEXT, **(self.shots_cfg().get("texts") or {})}
         file_id, ext, size = self.shot_media(msg)
         if not file_id or size > 20_000_000:             # Telegram gives bots files up to 20 MB
@@ -1551,6 +1556,15 @@ class Bot:
         except (BotError, OSError, KeyError) as e:
             print(f"{now_str()} shot: not saved ({type(e).__name__})")
             return self.send(chat_id, t["failed"])
+        try:
+            name, why = self.shot_tidy(d, name, bool(msg.get("document")), c)
+        except OSError as e:
+            print(f"{now_str()} shot: not tidied ({type(e).__name__})")
+            self._shot_drop(os.path.join(d, name))
+            return self.send(chat_id, t["failed"])
+        if why:
+            return self.send(chat_id, t[why])
+        self.shots_cap(d, c.get("max_mb", 300), name)
         row = {"at": now.strftime("%Y-%m-%d %H:%M:%S"), "file": name, "caption": str(msg.get("caption") or "")[:1000]}
         if dbg:
             row["from"], row["level"] = dbg["name"], dbg["level"]
@@ -1703,11 +1717,115 @@ class Bot:
         return cmds
 
     @staticmethod
+    def _shot_drop(path):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+    def shot_tidy(self, d, name, as_file, c):
+        """0.89.4: what stays on the disk is the least the troubleshooting needs. Telegram already sends a «photo» small and
+        without EXIF; a picture sent «as a file» is the phone's original — several MB, with the place it was taken. Such a
+        picture becomes a JPEG of at most max_px on the long side (Pillow if installed, else sips on a Mac); a HEIC / WebP /
+        GIF that cannot be converted here, or a file that is not a picture at all, is removed. Then EXIF, location, XMP and
+        comments are cut from every JPEG / PNG (the picture itself is untouched). The bot never reads what is in the picture.
+        Returns (file name, '' or the key of the text for the sender)."""
+        import team_chat as TC
+        path = os.path.join(d, name)
+        px = int(c.get("max_px", 1600) or 0)
+        with open(path, "rb") as f:
+            data = f.read()
+        mime = TC.sniff(data)
+        if as_file and px > 0:
+            out = os.path.join(d, os.path.splitext(name)[0] + ".jpg")
+            tmp = out + ".part"
+            if self.shot_shrink(path, tmp, px):
+                if path != out:
+                    self._shot_drop(path)
+                durable.replace(tmp, out)
+                path, name = out, os.path.basename(out)
+                with open(path, "rb") as f:
+                    data = f.read()
+                mime = TC.sniff(data)
+            else:
+                self._shot_drop(tmp)
+        if as_file and mime not in ("image/jpeg", "image/png"):
+            self._shot_drop(path)
+            print(f"{now_str()} shot: a file that could not be made a plain picture — removed")
+            return name, "as_photo"
+        clean = TC.strip_jpeg(data) if mime == "image/jpeg" else TC.strip_png(data) if mime == "image/png" else data
+        if clean != data:
+            fd = os.open(path + ".part", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o600)
+            with os.fdopen(fd, "wb") as f:
+                f.write(clean)
+            durable.replace(path + ".part", path)
+        os.chmod(path, 0o600)
+        return name, ""
+
+    @staticmethod
+    def shot_shrink(src, dst, px):
+        """A smaller JPEG copy without any metadata, at most px on the long side; False = nothing here can do it."""
+        try:
+            from PIL import Image, ImageOps
+        except ImportError:
+            Image = None
+        if Image is not None:
+            try:
+                Image.MAX_IMAGE_PIXELS = 60_000_000          # a phone picture is 12–48 MP; more is refused, not decoded
+                with Image.open(src) as im:
+                    im = ImageOps.exif_transpose(im)         # the picture stays upright once the EXIF is gone
+                    im.thumbnail((px, px))
+                    if im.mode not in ("RGB", "L"):
+                        im = im.convert("RGB")
+                    im.save(dst, "JPEG", quality=82, optimize=True)
+                return True
+            except Exception:  # noqa: BLE001 — Pillow cannot read it (HEIC without a plugin, a broken file): try sips
+                pass
+        import shutil
+        if sys.platform == "darwin" and shutil.which("sips"):
+            try:
+                r = subprocess.run(["sips", "-Z", str(px), "-s", "format", "jpeg", "-s", "formatOptions", "82", src,
+                                    "--out", dst], capture_output=True, timeout=60)
+                return r.returncode == 0 and os.path.exists(dst) and os.path.getsize(dst) > 0
+            except (OSError, subprocess.SubprocessError):
+                return False
+        return False
+
+    @staticmethod
+    def shots_cap(d, max_mb, keep=None):
+        """0.89.4: the folder holds at most max_mb of the bot's own pictures; the oldest go first (never `keep`, the one
+        just saved). 0 = no limit. Lines of removed pictures leave shots.jsonl too."""
+        try:
+            cap = float(max_mb or 0) * 1048576
+        except (TypeError, ValueError):
+            cap = 300 * 1048576
+        if cap <= 0:
+            return []
+        own = sorted(fn for fn in os.listdir(d) if SHOT_RE.match(fn))
+        total = sum(os.path.getsize(os.path.join(d, fn)) for fn in own)
+        gone = []
+        for fn in own:
+            if total <= cap:
+                break
+            if fn == keep:
+                continue
+            total -= os.path.getsize(os.path.join(d, fn))
+            Bot._shot_drop(os.path.join(d, fn))
+            gone.append(fn)
+        idx = os.path.join(d, "shots.jsonl")
+        if gone and os.path.exists(idx):
+            rows = [x for x in open(idx, encoding="utf-8").read().splitlines() if x.strip()]
+            keep_rows = [x for x in rows if not any(f'"file": "{g}"' in x for g in gone)]
+            with open(idx, "w", encoding="utf-8") as f:
+                f.write("".join(x + "\n" for x in keep_rows))
+        return gone
+
+    @staticmethod
     def shots_prune(d, keep_days, now):
         """Only our own files (<date>_<time>_<n>.<ext>) older than keep_days; shots.jsonl keeps the same period."""
         limit = (now - datetime.timedelta(days=max(1, keep_days))).strftime("%Y-%m-%d")
         for fn in os.listdir(d):
-            if re.match(r"^\d{4}-\d{2}-\d{2}_\d{6}_\d+\.[a-z]{3,4}$", fn) and fn[:10] < limit:
+            if SHOT_RE.match(fn) and fn[:10] < limit:
                 try:
                     os.remove(os.path.join(d, fn))
                 except OSError:
