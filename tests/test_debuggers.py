@@ -204,7 +204,7 @@ def test_manager_menu_follows_the_settings(tmp_path):
 
 
 def test_team_member_can_be_a_debugger_too(tmp_path):
-    """0.89.9: a worker's own phone is the test phone — the link works in the work chat, a picture goes to troubleshooting,
+    """0.89.7: a worker's own phone is the test phone — the link works in the work chat, a picture goes to troubleshooting,
     everything else stays the work chat."""
     b, api = bot(tmp_path)
     b.handle(msg(777, "/start dbg-abcdefgh12345678"))                # a wrong code: nothing joins

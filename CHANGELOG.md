@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.89.9 — 03.12.2026 · a team member can be a trusted debugger too
+## 0.89.7 — 03.12.2026 · a team member can be a trusted debugger too
 - **Why** — in a real company the test phone belongs to a worker who is already in the bot's team. The manager added
   him with `/debugger add`, he opened the one-time link — and the bot answered with the work chat's help and saved no
   picture: the debugger's way was open only to a chat outside the team.
