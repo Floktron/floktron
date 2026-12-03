@@ -278,7 +278,8 @@ def _turn_key():
 def _fetch(kt):
     req = urllib.request.Request(f"https://rtc.live.cloudflare.com/v1/turn/keys/{urllib.parse.quote(kt[0])}/credentials/generate-ice-servers",
                                  data=json.dumps({"ttl": 21600}).encode(), method="POST",
-                                 headers={"Authorization": "Bearer " + kt[1], "Content-Type": "application/json"})
+                                 headers={"Authorization": "Bearer " + kt[1], "Content-Type": "application/json", "Accept": "application/json",
+                                          "User-Agent": "FLOKTRON-calls"})   # 0.92.2: the relay refuses a request with no program name (403)
     with urllib.request.urlopen(req, timeout=8) as f:  # nosec B310 — a fixed https address
         return json.loads(f.read().decode("utf-8"))
 
