@@ -41,8 +41,10 @@ who is above them.
 | Private | only the two people. **The manager does not see other people's private conversations** — only that one is going on |
 | About a task | the person who opened it, everyone above them, the manager |
 
-Who can write privately to whom: to and from the manager — anyone; others — up and down their own chain and inside
-their own crew.
+Who can write privately to whom (0.98): everyone in the team chat — to everyone, in any crew. A guest — only to the
+manager and the people above them, as before. A **task** can still be given only up and down one's own chain and
+inside one's own crew. `channels.chat.private: near` brings the earlier rule for private messages back (the manager,
+one's own chain, one's own crew).
 
 Who can delete: one's own message — anyone; any work message or a whole work conversation — the manager; a private
 conversation — either of the two, for both.
