@@ -214,7 +214,11 @@ def _log(data_dir, name, level, kind, text, file="", file_sha="", now=None):
     os.makedirs(data_dir, exist_ok=True)
     path = os.path.join(data_dir, JOURNAL)
     n, cut = 1, False
-    if os.path.exists(path):
+    st = _stat(path)
+    hit = _COUNT.get(path)
+    if st and hit and hit[0] == st:                      # 0.92: nobody wrote since our last line — no need to read it all again
+        n = hit[1] + 1
+    elif st:
         with open(path, "rb") as f:
             raw = f.read()
         n = raw.count(b"\n") + 1
@@ -230,7 +234,21 @@ def _log(data_dir, name, level, kind, text, file="", file_sha="", now=None):
         os.chmod(path, 0o600)
     except OSError:
         pass
+    st = _stat(path)
+    if st:
+        _COUNT[path] = (st, n)
     return row
+
+
+_COUNT = {}   # journal path → ((size, time), the number of its last line) — 0.92: a line costs the same at 1 000 and at 1 000 000
+
+
+def _stat(path):
+    try:
+        x = os.stat(path)
+        return (x.st_size, x.st_mtime_ns)
+    except OSError:
+        return None
 
 
 def visible(data_dir, name, level, last=10):
