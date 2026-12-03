@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""FLOKTRON · bridge_watch.py — the mail bridge of Proton Mail is open before a mail run (0.99.9).
+"""FLOKTRON · bridge_watch.py — the mail bridge of Proton Mail is open before a mail run (0.99.11).
 
 With `mail.provider: proton_bridge` every letter goes through the Proton Mail Bridge program on this computer. When
 Bridge is closed (after an update, a restart of the computer, a crash) the mail runs fail until a person opens it —

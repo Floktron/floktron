@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.99.9: notes for iPhones — the page opened inside another app, and Safari without the Home Screen icon. TEST · FICTIONAL."""
+"""0.99.11: notes for iPhones — the page opened inside another app, and Safari without the Home Screen icon. TEST · FICTIONAL."""
 import os
 import sys
 
@@ -34,3 +34,4 @@ def test_home_screen_note_only_on_iphone():
         n = CW.home_note(t, _H(SAFARI))
         assert 'id="fkhome"' in n and "navigator.standalone" in n and "display:none" in n   # the phone decides; hidden until then
         assert CW.home_note(t, _H(ANDROID)) == ""
+        assert CW.home_note(t, _H(SE15)) == ""                        # iOS below 16.4: the icon would not bring notifications — no promise

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.99.9: updates.channel — stable (default) tells only of stable releases, latest of every one; a security fix that
+"""0.99.11: updates.channel — stable (default) tells only of stable releases, latest of every one; a security fix that
 concerns this copy comes at once on both. TEST · FICTIONAL release notes, no network."""
 import os
 import sys

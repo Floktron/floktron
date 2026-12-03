@@ -14,7 +14,7 @@ collecting your contact details**.
 | In the bot | `/version` — your version, the newest one and when it was checked (managers only); 0.63: whether your version is affected by a security fix; `/later` pauses the security reminders for 7 days. |
 | On the dashboard | 0.63: one line on top — a new version (grey), a security update that concerns you (amber/red), «updated» (green). |
 
-## Two channels: stable and latest (0.99.9)
+## Two channels: stable and latest (0.99.11)
 FLOKTRON changes fast — often several versions a week. A company does not need every one of them.
 
 | `updates.channel` | What the manager is told about | For whom |

@@ -211,7 +211,7 @@ def _people_load(cfg):
                 s["key"] = secrets.token_urlsafe(24)
                 s["key_at"] = int(time.time())
                 changed = True
-            if not s.get("key_at"):                       # 0.99.9: when the link was made (an older copy: counted from now)
+            if not s.get("key_at"):                       # 0.99.11: when the link was made (an older copy: counted from now)
                 s["key_at"] = int(time.time())
                 changed = True
             if not s.get("topic"):

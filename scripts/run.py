@@ -165,7 +165,7 @@ def main():
         with open(LOG, "a", encoding="utf-8") as f:
             f.write(f"\n=== {datetime.datetime.now():%Y-%m-%d %H:%M} {job}\n")
             f.flush()
-            if job in MAIL_JOBS:        # 0.99.9: Proton Mail Bridge closed → start it once, tell the manager once
+            if job in MAIL_JOBS:        # 0.99.11: Proton Mail Bridge closed → start it once, tell the manager once
                 try:
                     import bridge_watch
                     import channels as C

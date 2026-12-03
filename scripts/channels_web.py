@@ -546,7 +546,7 @@ IOS_RX = re.compile(r"iPhone|iPad|iPod")
 
 
 def ios_inapp(ua):
-    """0.99.9: an iPhone app's own built-in browser (WhatsApp, Telegram, Viber and the like): WebKit without the «Safari/»
+    """0.99.11: an iPhone app's own built-in browser (WhatsApp, Telegram, Viber and the like): WebKit without the «Safari/»
     word Safari, Chrome and Firefox for iPhone all carry, or a known in-app marker. Not perfect — an app that opens Safari's
     own view looks like Safari; the Home Screen note below catches those."""
     if not IOS_RX.search(ua or ""):
@@ -555,7 +555,7 @@ def ios_inapp(ua):
 
 
 def note_key(h):
-    """Which note goes on top of the page: «inapp», «inapp_ios» (0.99.9), «samsung» (its home-screen app is built for an
+    """Which note goes on top of the page: «inapp», «inapp_ios» (0.99.11), «samsung» (its home-screen app is built for an
     old Android and Google Play Protect may block it — Chrome's is not) or none."""
     try:
         if ios_inapp(h.headers.get("User-Agent") or ""):
@@ -571,10 +571,14 @@ def note_key(h):
 
 
 def home_note(t, h):
-    """0.99.9: an iPhone in Safari, the page not on the Home Screen → no notifications at all on iOS. The page itself knows
+    """0.99.11: an iPhone in Safari, the page not on the Home Screen → no notifications at all on iOS. The page itself knows
     (navigator.standalone), so the note is hidden and shown by the phone; «Hide» keeps it away on this phone."""
     try:
-        if not IOS_RX.search(h.headers.get("User-Agent") or ""):
+        ua = h.headers.get("User-Agent") or ""
+        if not IOS_RX.search(ua):
+            return ""
+        m = re.search(r"OS (\d+)[_.](\d+)", ua)
+        if m and (int(m.group(1)), int(m.group(2))) < (16, 4):   # below iOS 16.4 the icon brings no notifications (0.99.10 says so in the chat settings)
             return ""
     except Exception:
         return ""

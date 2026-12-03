@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.99.9: a personal page link turns sign-in protection on only for `invite_hours` (24) after it was made, until the
+"""0.99.11: a personal page link turns sign-in protection on only for `invite_hours` (24) after it was made, until the
 first phone is added. TEST · FICTIONAL — fictional people, no network: Telegram is a list in memory."""
 import json
 import os

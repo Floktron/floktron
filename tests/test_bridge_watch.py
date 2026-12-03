@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.99.9: Proton Mail Bridge closed before a mail run → started once, the manager told once. TEST · FICTIONAL, no network,
+"""0.99.11: Proton Mail Bridge closed before a mail run → started once, the manager told once. TEST · FICTIONAL, no network,
 no program is started: the probe, the start and the message are stand-ins."""
 import os
 import sys

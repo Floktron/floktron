@@ -304,7 +304,7 @@ class Passkeys:
         self.hours = float(pk.get("hours") or 12)
         self.required = pk.get("required") is not False   # 0.44: from outside the page opens only with sign-in protection, for everyone
         inv = pk.get("invite_hours", 24)
-        self.invite = float(24 if inv is None or inv is True else (inv or 0))   # 0.99.9: a link turns sign-in on only this long (0 — no limit)
+        self.invite = float(24 if inv is None or inv is True else (inv or 0))   # 0.99.11: a link turns sign-in on only this long (0 — no limit)
         self.path = os.path.join(C.data_dir(cfg), "passkeys.json")
         self.lock = threading.RLock()
         self.ch = {}             # pid → [(challenge, until, "create" | "get"), …] — several at once: the page asks ahead of the tap
@@ -331,7 +331,7 @@ class Passkeys:
             return bool(self.load()["creds"].get(pid))
 
     def invite_over(self, u, now=None):
-        """0.99.9: a link nobody has added a phone with yet turns sign-in protection on only for `invite_hours` (24) after
+        """0.99.11: a link nobody has added a phone with yet turns sign-in protection on only for `invite_hours` (24) after
         it was made. A link forwarded to a group chat a week later no longer lets a stranger ask for «Allow». A person who
         already has a device (a closed one too) adds the next one as before — the manager's «Allow» in Telegram."""
         if not self.invite or not u.get("key_at"):
@@ -498,7 +498,7 @@ class Passkeys:
         if not rp:
             return 400, {"ok": False, "err": t["https"]}, None
         if op == "ask":
-            if self.invite_over(u):                   # 0.99.9: an old first link — no request to the manager at all
+            if self.invite_over(u):                   # 0.99.11: an old first link — no request to the manager at all
                 return 403, {"ok": False, "err": t["invite_old"].format(h=f"{self.invite:g}")}, None
             aid = secrets.token_hex(4)
             with self.lock:
@@ -690,7 +690,7 @@ class Passkeys:
                     + self._reg_js(u["key"], "pkon", "pkonm", t["other"]) +
                     "<script>(function(){var t=0;document.addEventListener('visibilitychange',function(){if(document.hidden)t=Date.now();"
                     "else if(t&&Date.now()-t>" + str(int(self.idle * 60000)) + ")location.reload()})})();</script>")   # back from the background after a pause → the lock
-        if self.invite_over(u):                           # 0.99.9: no button — the link is too old to turn sign-in on
+        if self.invite_over(u):                           # 0.99.11: no button — the link is too old to turn sign-in on
             return (f'<h2>{escape(t["h"])}</h2><div class="card"><div class="muted">'
                     f'{escape(t["invite_old"].format(h=f"{self.invite:g}"))}</div></div>')
         return (f'<h2>{escape(t["h"])}</h2><div class="card"><div class="muted" style="margin-bottom:10px">{escape(t["off"])}</div>'

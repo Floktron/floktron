@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.99.9 — 03.12.2026 · reliability: a link with a time limit, iPhone notes, a stable channel, the mail bridge watched
+## 0.99.11 — 04.12.2026 · reliability: a link with a time limit, iPhone notes, a stable channel, the mail bridge watched
 - **Why** — an outside review named the weak places of a program that lives on one office computer. Checked against
   the code: some are already closed, five are worth closing now.
 - **A link with a time limit** (`scripts/passkey.py`, `scripts/channels.py`) — from outside, a person's link turns
@@ -17,7 +17,8 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **iPhone notes** (`scripts/channels_web.py`) — the page opened inside an iPhone app (WhatsApp, Telegram and the like)
   says «Open in Safari» with iPhone steps (before, only Android was recognised and told about Chrome). An iPhone in
   Safari without the Home Screen icon gets «Add to Home Screen — without it the iPhone shows no notifications» — the
-  phone itself decides (`navigator.standalone`), «Hide» keeps it away on that phone.
+  phone itself decides (`navigator.standalone`), «Hide» keeps it away on that phone; not shown below iOS 16.4, where the icon
+  brings no notifications (0.99.10).
 - **A stable channel** (`scripts/update_check.py`, `prompts/58_update.md`, `docs/UPDATES.md`) — `updates.channel:
   stable` (default): the manager hears only of stable releases (about once in two weeks, a version that has run in a
   real company for a week or more; its notes carry `Channel: stable`) and «update FLOKTRON» goes to that version.
@@ -29,6 +30,15 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **Honest texts** — `docs/REQUIREMENTS.md`: the workplace is one computer plus a UPS, a router with a backup SIM and
   a copy kept outside the office; the database line no longer says «more than 20 people» (load-tested up to 250).
 - Tests: `test_invite_link.py`, `test_iphone_notes.py`, `test_update_channel.py`, `test_bridge_watch.py`.
+## 0.99.10 — 03.12.2026 · an old iPhone is told plainly why there are no notifications
+- **Why** — a test on an iPhone SE with iOS 15: opened in Safari and from the home-screen icon, the page still said
+  «notifications are not available here» and repeated the home-screen instruction that had already been followed.
+  iPhone shows notifications from web apps only from iOS 16.4; older versions cannot, whatever the person does.
+- **Team chat → settings** (`scripts/team_chat.py`) — on iOS below 16.4 the «Notifications on this device» card says
+  which iOS the phone runs and points to «Call in Telegram» on the same page (one line from the bot when there is
+  something new). Every other device keeps the general instruction. EN / LV / RU.
+- **Test** — `tests/test_ios_old_notifications.py` (3): the line in every language names the real setting; the
+  version check comes before the general line; iOS 15.8 and 16.3 are «old», 16.4, 17, Android and Mac are not.
 
 ## 0.99.6 — 03.12.2026 · the manager without work time has no work-time buttons in the bot either
 - **Why** — 0.92.1 made the bot follow the card: «work time: no» → no ▶ Start / ⏸ Pause / ⏹ End. The manager was left

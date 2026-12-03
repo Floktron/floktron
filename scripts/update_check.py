@@ -111,7 +111,7 @@ MAX_LEN = 220           # characters per point
 SEC_RX = re.compile(r"^[ \t]*(?:[-*][ \t]+)?\**[ \t]*Security[ \t]*:?[ \t]*\**[ \t]*(critical|important)\b[ \t]*[—–:-]?[ \t]*(.*)$",
                     re.I | re.M)
 AFF_RX = re.compile(r"[;,.]?\s*affects\s+v?(\d+\.\d+\.\d+)\s*(?:[–—-]|to|\.\.)\s*v?(\d+\.\d+\.\d+)\s*\.?\s*$", re.I)
-# 0.99.9: the stable channel — about once in two weeks one release that has run in a real company for a week or more
+# 0.99.11: the stable channel — about once in two weeks one release that has run in a real company for a week or more
 # carries this plain line in its notes. updates.channel: stable (default) → news only of such releases; latest → every release.
 STABLE_RX = re.compile(r"^[ \t]*(?:[-*][ \t]+)?\**[ \t]*Channel[ \t]*:[ \t]*\**[ \t]*stable\b", re.I | re.M)
 LEVELS = {"important": 1, "critical": 2}
@@ -276,7 +276,7 @@ def channel_of(up):
 
 
 def for_channel(news, releases, channel, sec):
-    """0.99.9: what this copy is told about. latest — every newer release. stable — only the stable ones; a security fix
+    """0.99.11: what this copy is told about. latest — every newer release. stable — only the stable ones; a security fix
     that concerns this copy always comes at once, with everything newer. No release marked stable at all yet (a new
     channel) → like latest, so nobody is left without news."""
     if channel == "latest" or sec:

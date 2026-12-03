@@ -213,7 +213,7 @@ link never sees them.
 for themselves; it needs `public_url` with https):
 
 1. On the page (opened through your address) — «🔐 Turn on sign-in protection». The manager gets «Allow?» in Telegram
-   with the device type — so a stranger with a leaked link cannot add their own face. 0.99.9: the request also says
+   with the device type — so a stranger with a leaked link cannot add their own face. 0.99.11: the request also says
    whether it is the person's first device and how old the link is; a link older than a day gets a ⚠️ line.
    **A link turns protection on only for `passkey.invite_hours` (24) after it was made**, as long as no phone was added
    with it yet: a link forwarded to a group chat a week later no longer even sends «Allow?» — the page says «ask your
