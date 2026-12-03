@@ -183,3 +183,15 @@ def test_start_links_the_page_at_once_without_opening_the_desk(tmp_path):
     assert worktime.join_check(team.wt_log(cfg), {}, code, "900000002")[1] == "ok"
     P = channels.people(cfg)
     assert P["dmitrijs"]["worktime_who"] == "900000002" and P["dmitrijs"]["tg_chat"] == "900000002"
+
+
+def test_the_person_form_warns_before_unsaved_changes_are_lost():
+    """A card closed by mistake or a power cut must not lose what was typed: a question before «Cancel» / «Close» /
+    leaving the page, and a draft kept in the browser (24 h) that is offered again — in LV, RU and EN."""
+    import team
+    js = team.JS
+    assert "beforeunload" in js and "confirm(X.ask_drop)" in js and "localStorage.setItem(DK" in js and "864e5" in js
+    assert "no.onclick=function(){if(!drop())return;" in js and "function shut(){if(!drop())return;" in js
+    assert "DIRTY=null;dset(null)" in js                      # saved → the draft is gone
+    for lang in ("en", "ru", "lv"):
+        assert all(team.TX[lang].get(k) for k in ("ask_drop", "draft", "draft_new", "draft_go", "draft_no", "unsaved"))

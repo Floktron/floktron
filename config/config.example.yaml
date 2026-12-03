@@ -291,6 +291,8 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
     repeat_min: 30
     keep_days: 60
   remind_at: "20:00"            # «Still at work?» to whoever has not ended
+  # off_file: ""                # optional: {"off": [chat ids]} kept by another program — no work-time buttons for them.
+                                #   People added in «👥 Team» with «work time: no» get none anyway (0.92.1)
   day_hours: 8                  # more in one day = overtime
   night: ["22:00", "06:00"]
   holidays: []                  # your public holidays, "YYYY-MM-DD"
