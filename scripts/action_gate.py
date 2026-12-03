@@ -43,6 +43,7 @@ KINDS = {                      # the one list of actions that wait for a person
     "core-keep": "keep changed files of the program as they are",       # scripts/core_guard.py
     "core-guard-off": "switch the core guard off",
     "addon-on": "switch on an add-on of your own",                       # scripts/addons.py
+    "rights-keep": "accept a rights file changed past FLOKTRON",          # scripts/rights_guard.py
 }
 T = {"en": dict(page="Open your FLOKTRON page on the phone — the question is at the top. The answer is given with Face ID / fingerprint / the phone's code.", ask="🔐 FLOKTRON asks: {what}\n{text}\n\nAsked on the company computer at {at}. If it was not you — press «No».",
                 yes="✅ Allow", no="⛔ No", wait="⏳ Waiting for the manager's answer on the phone ({id}). Run the same command again after «Allow».",
@@ -65,11 +66,11 @@ T = {"en": dict(page="Open your FLOKTRON page on the phone — the question is a
 WHAT = {"ru": {"quarantine-accept": "принять ответ внешнего сервиса в вашу базу", "iban-ok": "подтвердить банковский счёт поставщика",
                "trust": "внести поставщика в белый список", "expected": "выпустить задержанный документ к оплате",
                "grant": "дать внешней программе права на раздел", "export": "выдать пакет внешней программе",
-               "core-keep": "оставить изменённые файлы программы как есть", "core-guard-off": "выключить сторож ядра", "addon-on": "включить своё дополнение"},
+               "core-keep": "оставить изменённые файлы программы как есть", "core-guard-off": "выключить сторож ядра", "rights-keep": "принять файл прав, изменённый мимо FLOKTRON", "addon-on": "включить своё дополнение"},
         "lv": {"quarantine-accept": "pieņemt ārēja servisa atbildi jūsu bāzē", "iban-ok": "apstiprināt piegādātāja bankas kontu",
                "trust": "iekļaut piegādātāju baltajā sarakstā", "expected": "atlaist aizturēto dokumentu apmaksai",
                "grant": "dot ārējai programmai tiesības uz sadaļu", "export": "izsniegt paketi ārējai programmai",
-               "core-keep": "atstāt mainītos programmas failus, kā ir", "core-guard-off": "izslēgt kodola sargu", "addon-on": "ieslēgt savu papildinājumu"}}
+               "core-keep": "atstāt mainītos programmas failus, kā ir", "core-guard-off": "izslēgt kodola sargu", "rights-keep": "pieņemt tiesību failu, kas mainīts garām FLOKTRON", "addon-on": "ieslēgt savu papildinājumu"}}
 
 
 def _lang(cfg):
