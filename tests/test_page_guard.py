@@ -335,3 +335,64 @@ def test_wrong_keys_from_office_network_make_the_address_wait(tmp_path, monkeypa
     r = g.enter(h)
     assert r and r[0] == 429
     assert g.enter(_H("127.0.0.1")) is None          # the office computer itself is never locked out
+
+
+def test_after_face_id_the_page_opens_without_the_cookie(web):
+    """0.99.3: an old iPhone (iOS 15, the app on the Home Screen) did not send on the reload the cookie the fetch had just set —
+    the page stayed closed until the app was restarted. Now Face ID gives a one-time pass for the very next page load."""
+    cfg, req, press, sent, srv = web
+    js = lambda r: json.loads(r[1]) if r[1].startswith("{") else {}   # noqa: E731
+    page = "/m?k=" + k(cfg)
+    assert "TEST task" in req("GET", page)[1]                                          # protection not on yet
+    press("fk:pk:ask-none:y", chat="web")                                              # the presses file exists → the guard reads from its end
+    req("GET", page)
+    a = js(req("POST", "/m/pk/ask"))
+    press(f"fk:pk:ask-{a['id']}:y")
+    assert js(req("POST", "/m/pk/status", {"id": a["id"]}))["state"] == "ok"
+    o = js(req("POST", "/m/pk/reg-opts", {"id": a["id"]}))
+    cose = ce({1: 2, 3: -7, -1: 1, -2: Q[0].to_bytes(32, "big"), -3: Q[1].to_bytes(32, "big")})
+    ad = RPH + bytes([0x45]) + (0).to_bytes(4, "big") + b"\0" * 16 + len(CID).to_bytes(2, "big") + CID + cose
+    r = js(req("POST", "/m/pk/reg", {"ask": a["id"], "id": PK.b64u(CID), "clientDataJSON": PK.b64u(cdata("webauthn.create", o["challenge"])),
+                                     "attestationObject": PK.b64u(ce({"fmt": "none", "attStmt": {}, "authData": ad}))}))
+    assert r["ok"] and len(r["go"]) >= 16
+    st, body, setc = req("GET", page + "&pk=" + r["go"])                              # no cookie at all — the pass alone
+    assert st == 200 and "TEST task" in body and "fk_s=" in setc                       # opens, and the session cookie comes with the page
+    s0 = next(x.strip().split(";")[0] for x in setc.split(",") if x.strip().startswith("fk_s="))
+    assert "TEST task" in req("GET", page, cookie=s0)[1]                               # and goes on by the cookie
+    assert "TEST task" not in req("GET", page + "&pk=" + r["go"])[1]                   # once only
+    assert "TEST task" not in req("GET", page + "&pk=forged")[1]
+    o = js(req("POST", "/m/pk/opts"))                                                  # «Open»: Face ID on a device already added
+    ad = RPH + bytes([0x05]) + (1).to_bytes(4, "big")
+    cd = cdata("webauthn.get", o["challenge"])
+    r = js(req("POST", "/m/pk/check", {"id": PK.b64u(CID), "clientDataJSON": PK.b64u(cd), "authenticatorData": PK.b64u(ad),
+                                       "signature": PK.b64u(sign(ad + hashlib.sha256(cd).digest()))}))
+    assert r["ok"] and r["go"]
+    pks = srv.RequestHandlerClass.passkeys
+    assert not pks.redeem(C.people(cfg)["site1"], r["go"])                             # another person — not by this pass
+    assert "TEST task" not in req("GET", page + "&pk=" + r["go"])[1]                   # and the pass is spent
+    x = pks.pass_for(C.people(cfg)["manager"])
+    pks.tk[x] = (pks.tk[x][0], time.time() - 1)
+    assert "TEST task" not in req("GET", page + "&pk=" + x)[1]                         # older than 60 s — no
+    lock = req("GET", page)[1]
+    assert "inn(x)" in lock and "location.reload()},900" not in lock                   # the page goes in by the pass
+    assert "if(o&&Date.now()-PT<240000){ask(o).catch(bad);return}" in lock             # the request to the phone goes straight from the tap
+    assert "InvalidStateError" in lock and "This device is already added. Tap «Open» above." in lock
+    o1, o2 = js(req("POST", "/m/pk/opts")), js(req("POST", "/m/pk/opts"))               # the page asks ahead; two devices do not disturb each other
+
+    def check(o, n):
+        ad = RPH + bytes([0x05]) + n.to_bytes(4, "big")
+        cd = cdata("webauthn.get", o["challenge"])
+        return req("POST", "/m/pk/check", {"id": PK.b64u(CID), "clientDataJSON": PK.b64u(cd), "authenticatorData": PK.b64u(ad),
+                                           "signature": PK.b64u(sign(ad + hashlib.sha256(cd).digest()))})[0]
+    assert check(o1, 2) == 200 and check(o2, 3) == 200 and check(o1, 4) == 403         # each challenge once
+    seen = []
+    import builtins
+    old = builtins.print
+    builtins.print = lambda *a, **k: seen.append(" ".join(map(str, a)))
+    try:
+        assert js(req("POST", "/m/pk/note", {"k": "create", "e": "NotAllowedError"}))["ok"]
+        req("POST", "/m/pk/note", {"k": "<b>", "e": "<script>x</script>"})             # the second line within 20 s is not written
+    finally:
+        builtins.print = old
+    assert [x for x in seen if "the device refused" in x] == ["passkey: manager — the device refused: create NotAllowedError (LV · iPhone · Safari)"]
+    assert "Close the app completely" in lock                                           # and, if still closed, says to restart the app
