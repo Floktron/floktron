@@ -14,6 +14,10 @@ A fault here never hides the page.
 
 POST /m/place/ask {who, urgent}   — the requester
 POST /m/place/ans {id, ans: send|no, lat, lon, acc} — the worker
+POST /m/place/consent {on}        — 0.94: the person's own switch «🌙 place requests outside my shift» (off by default)
+
+0.94 — outside the shift: the manager (only the manager) also sees the people who allowed it themselves, marked 🌙;
+in their quiet time the request is not sent at all; «Not now» and no answer read «place not received».
 """
 import datetime
 import json
@@ -30,7 +34,7 @@ ID_RX = re.compile(r"^pc-[0-9a-f]{8}$")
 TG_SEND = None   # tests put a function here: (cfg, chat, text, markup, silent) → "" | error
 
 TEXT = {
-    "en": dict(head="📍 Confirm place", only="Only people on shift. A request goes — the person decides whether to send one point.",
+    "en": dict(off_note="🌙 — outside the shift: the person allowed it; in their quiet time nothing goes.", head="📍 Confirm place", only="Only people on shift. A request goes — the person decides whether to send one point.",
                urgent="🔴 Urgent — signals in quiet hours too", rules="Answer — {a} min, at most once per {r} min per person, kept {k} days.",
                urg="🔴 URGENT", left="You can answer for {m} more min.", mine="📍 Place requests about you", mine_n="Kept {k} days. The place goes only when you tap.",
                map="map ↗", off_site="off site", gone="The request is gone — the time to answer passed or it was answered.",
@@ -41,7 +45,7 @@ TEXT = {
                p_r="📍 An answer to your place request",
                desk_ask="📍 Ask for a place · on shift {n}", desk_none="No requests yet.",
                desk_note="Only people on shift; the person decides whether to send one point. The map is on the page behind the button — no coordinates here."),
-    "ru": dict(head="📍 Подтвердить место", only="Только кто на смене. Уйдёт просьба — человек сам решает, отправить ли одну точку.",
+    "ru": dict(off_note="🌙 — вне смены: человек сам разрешил; в его тихое время запрос не уходит.", head="📍 Подтвердить место", only="Только кто на смене. Уйдёт просьба — человек сам решает, отправить ли одну точку.",
                urgent="🔴 Срочно — сигнал и в тихие часы", rules="Ответ — {a} мин, не чаще раза в {r} мин на человека, хранится {k} дней.",
                urg="🔴 СРОЧНО", left="Ответить можно ещё {m} мин.", mine="📍 Запросы места о вас", mine_n="Хранится {k} дней. Место уходит только по вашему нажатию.",
                map="карта ↗", off_site="вне объекта", gone="Запроса уже нет — время ответа прошло или он отвечен.",
@@ -52,7 +56,7 @@ TEXT = {
                p_r="📍 Пришёл ответ на запрос места",
                desk_ask="📍 Запросить место · на смене {n}", desk_none="Запросов пока не было.",
                desk_note="Только кто на смене; человек сам решает, отправить ли одну точку. Карта — на странице по кнопке, здесь координат нет."),
-    "lv": dict(head="📍 Apstiprināt vietu", only="Tikai maiņā esošie. Aiziet lūgums — cilvēks pats izlemj, vai sūtīt vienu punktu.",
+    "lv": dict(off_note="🌙 — ārpus maiņas: cilvēks pats atļāva; viņa klusajā laikā pieprasījums neaiziet.", head="📍 Apstiprināt vietu", only="Tikai maiņā esošie. Aiziet lūgums — cilvēks pats izlemj, vai sūtīt vienu punktu.",
                urgent="🔴 Steidzami — signāls arī klusajās stundās", rules="Atbilde — {a} min, ne biežāk kā reizi {r} min vienam cilvēkam, glabā {k} dienas.",
                urg="🔴 STEIDZAMI", left="Atbildēt var vēl {m} min.", mine="📍 Vietas pieprasījumi par jums", mine_n="Glabā {k} dienas. Vieta aiziet tikai pēc jūsu pieskāriena.",
                map="karte ↗", off_site="ārpus objekta", gone="Pieprasījuma vairs nav — atbildes laiks pagāja vai tas ir atbildēts.",
@@ -104,14 +108,20 @@ def by_of(cfg, u):
     return "web:" + u["id"]
 
 
+def _cand(cfg, log, everyone=False):
+    """Work-time id → {name, pid}: the bot's people + page people with time (everyone=True: every page person, 0.94)."""
+    cand = {str(k): {"name": str(v), "pid": None} for k, v in W.people(cfg, log).items()}
+    for pid, u in C.people(cfg).items():
+        if u.get("time") or (everyone and not u.get("manager")):
+            cand.setdefault(str(u["worktime_who"]), {"name": u["name"], "pid": None})["pid"] = pid
+    return cand
+
+
 def on_shift(cfg, me=None, now=None, data=None):
     """Who is on shift now: work-time id → {name, pid (channels id or None)}. The bot's people + page people with time."""
     now = now or datetime.datetime.now()
     log = W.events_path(cfg, data)
-    cand = {str(k): {"name": str(v), "pid": None} for k, v in W.people(cfg, log).items()}
-    for pid, u in C.people(cfg).items():
-        if u.get("time"):
-            cand.setdefault(str(u["worktime_who"]), {"name": u["name"], "pid": None})["pid"] = pid
+    cand = _cand(cfg, log)
     evs = W.read(log)
     out = {}
     for who, x in cand.items():
@@ -124,6 +134,30 @@ def on_shift(cfg, me=None, now=None, data=None):
         if st in ("work", "pause"):
             out[who] = x
     return out
+
+
+def off_ok(cfg, me=None, now=None, data=None, on=None):
+    """0.94: people NOT on shift who allowed place requests outside the shift themselves → {id: {name, pid}}."""
+    log = W.events_path(cfg, data)
+    on = on_shift(cfg, me, now, data) if on is None else on
+    ok = PC.consented(PC.path_for(log))
+    return {w: x for w, x in _cand(cfg, log, True).items() if w in ok and w not in on and w != me}
+
+
+def pid_of(cfg, who):
+    """The channels id of the person with this work-time id (or None)."""
+    try:
+        for pid, u in C.people(cfg).items():
+            if str(u.get("worktime_who")) == str(who):
+                return pid
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def quiet_of(cfg, who):
+    """The person's own quiet time (quiet hours / «quiet» on their page); for the bot too. Unknown → not quiet."""
+    return _quiet(cfg, pid_of(cfg, who))
 
 
 # ---------------------------------------------------------------- signals
@@ -174,9 +208,11 @@ def notify_worker(cfg, rec, pid):
     c, lg = pcfg(cfg), lang(cfg)
     L = PC.texts(lg)
     urg, q = bool(rec.get("urgent")), _quiet(cfg, pid)
+    if rec.get("off") and q:                       # 0.94: outside the shift nothing goes in quiet time (can_ask stops it first)
+        return []
     res = []
     if str(rec["who"]).lstrip("-").isdigit():
-        t = (TEXT[lg]["urg"] + ". " if urg else "") + L["ask"].format(by=rec["by_name"], k=c["keep_days"])
+        t = (TEXT[lg]["urg"] + ". " if urg else "") + PC.ask_text(lg, rec, c["keep_days"])
         e = _tg(cfg, rec["who"], t, PC.ask_keyboard(lg), silent=q and not urg)
         res.append("telegram" if not e else e)
     if pid and (urg or not q):
@@ -206,16 +242,29 @@ def handle(cfg, u, path, d, now=None):
         if not can_request(cfg, u):
             return 403, {"ok": False, "err": L["not_allowed"]}
         who = str(d.get("who") or "")[:40]
-        on = on_shift(cfg, str(u.get("worktime_who") or u["id"]), now)
-        name = (on.get(who) or {}).get("name") or who
-        ok, why, v = PC.can_ask(c, fp, who, who in on, True, now)
+        me = str(u.get("worktime_who") or u["id"])
+        on = on_shift(cfg, me, now)
+        shift = who in on
+        off = {} if shift else off_ok(cfg, me, now, on=on)
+        x = on.get(who) or off.get(who) or {}
+        name = x.get("name") or who
+        ok, why, v = PC.can_ask(c, fp, who, shift, True, now, manager=bool(u.get("manager")),
+                                quiet=not shift and _quiet(cfg, x.get("pid") or pid_of(cfg, who)))
         if not ok:
             return 200, {"ok": False, "err": L[why].format(n=name, **v)}
-        rec = PC._append(fp, {"id": "pc-" + secrets.token_hex(4), "t": PC._ts(now), "ev": "ask", "by": by_of(cfg, u),
-                              "by_name": PC._clean(u.get("name") or L["boss"]), "by_web": u["id"], "who": who,
-                              "name": PC._clean(name), "via": "web", "urgent": bool(d.get("urgent"))})
-        notify_worker(cfg, rec, on[who]["pid"])
+        rec = {"id": "pc-" + secrets.token_hex(4), "t": PC._ts(now), "ev": "ask", "by": by_of(cfg, u),
+               "by_name": PC._clean(u.get("name") or L["boss"]), "by_web": u["id"], "who": who,
+               "name": PC._clean(name), "via": "web", "urgent": bool(d.get("urgent"))}
+        if not shift:
+            rec["off"] = True
+        rec = PC._append(fp, rec)
+        notify_worker(cfg, rec, x.get("pid"))
         return 200, {"ok": True, "msg": L["asked"].format(n=name, m=c["answer_min"])}
+    if path == "/m/place/consent":                  # 0.94: only the person's own switch, with their own key
+        who = str(u.get("worktime_who") or u["id"])
+        on = bool(d.get("on"))
+        PC.set_consent(fp, who, on, "web", now)
+        return 200, {"ok": True, "on": on, "msg": L["c_on_done"].format(d=c["off_shift_day"], k=c["keep_days"]) if on else L["c_off_done"]}
     if path == "/m/place/ans":
         who = str(u.get("worktime_who") or u["id"])
         o = PC.open_for(fp, who, now, c["answer_min"])
@@ -266,10 +315,12 @@ def _js(u, T):
             "})();</script>") % (json.dumps(u["key"]), json.dumps(w, ensure_ascii=False).replace("<", "\\u003c"))
 
 
-def _status(r, c, now, L, T):
+def _status(r, c, now, L, T, boss=False):
     st = r["status"]
     if st == "open" and PC._age_min(r, now) > c["answer_min"]:
         st = "timeout"
+    if boss and r.get("off") and st in ("declined", "timeout"):     # 0.94: the manager does not see «no» apart from silence
+        return "🌙 " + L["r_not_got"]
     if st == "sent":
         a = f' ±{r["acc"]} m' if r.get("acc") else ""
         site = (" · ✅ " + escape(r["site"])) if r.get("site") and r.get("inside") else (" · ⚠ " + T["off_site"] if r.get("site") else "")
@@ -291,7 +342,7 @@ def worker_card(cfg, u, now=None):
     h = ""
     if o:
         left = max(1, int(c["answer_min"] - PC._age_min(o, now)))
-        t = escape(L["ask"].format(by=o.get("by_name") or L["boss"], k=c["keep_days"])).replace("\n", "<br>")
+        t = escape(PC.ask_text(lg, o, c["keep_days"])).replace("\n", "<br>")
         h = (CSS + f'<div class="card" id="pcw" data-id="{escape(o["id"], True)}" style="border-left:4px solid {"#dc2626" if o.get("urgent") else "#4A9928"}">'
              + (f'<div style="color:#dc2626;font-weight:700">{T["urg"]}</div>' if o.get("urgent") else "")
              + f'<div>{t}</div><div class="muted" style="margin-top:6px">{T["left"].format(m=left)}</div>'
@@ -302,7 +353,23 @@ def worker_card(cfg, u, now=None):
                        for r in sorted(mine, key=lambda r: r["t"])[-5:][::-1])
         h += (("" if o else CSS) + f'<details class="card"><summary>{T["mine"]} · {len(mine)}</summary>{rows}'
               f'<div class="muted" style="margin-top:6px">{T["mine_n"].format(k=c["keep_days"])}</div></details>')
+    if not u.get("manager"):                        # 0.94: the person's own switch — off until they turn it on
+        h += ("" if CSS in h else CSS) + consent_card(c, u, fp, who, lg)
     return h + (_js(u, T) if o else "")
+
+
+def consent_card(c, u, fp, who, lg):
+    L = PC.texts(lg)
+    on = PC.consent(fp, who)[0]
+    info = escape(L["c_info"].format(d=c["off_shift_day"], k=c["keep_days"]))
+    return (f'<details class="card" id="pco"><summary>{escape(PC.consent_line(fp, who, lg))}</summary>'
+            f'<div class="muted" style="margin-top:6px">{info}</div>'
+            f'<div class="pcb"><button class="{"pcn" if on else "pcp"}" data-co="{0 if on else 1}">{escape(L["c_no"] if on else L["c_yes"])}</button></div></details>'
+            "<script>(function(){var b=document.querySelector('button[data-co]');if(!b)return;b.onclick=function(){b.disabled=true;"
+            "fetch('/m/place/consent',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':%s},"
+            "body:JSON.stringify({on:b.getAttribute('data-co')==='1'})}).then(function(r){return r.json()}).then(function(r){"
+            "var m=document.getElementById('msg');if(m&&r.msg){m.textContent=r.msg;m.style.display='flex'}setTimeout(function(){location.reload()},2500)})"
+            ".catch(function(){b.disabled=false})}})();</script>") % json.dumps(u["key"])
 
 
 def boss_card(cfg, u, now=None):
@@ -313,14 +380,18 @@ def boss_card(cfg, u, now=None):
     lg = lang(cfg)
     L, T = PC.texts(lg), TEXT[lg]
     now = now or datetime.datetime.now()
-    on = on_shift(cfg, str(u.get("worktime_who") or u["id"]), now)
+    me = str(u.get("worktime_who") or u["id"])
+    on = on_shift(cfg, me, now)
+    off = off_ok(cfg, me, now, on=on) if u.get("manager") else {}     # 0.94: outside the shift — only the manager
     btns = "".join(f'<button class="pcp" data-pw="{escape(w, True)}">📍 {escape(x["name"].split()[0] if x["name"].split() else w)}</button>'
                    for w, x in sorted(on.items(), key=lambda i: i[1]["name"]))
+    btns += "".join(f'<button class="pcn" data-pw="{escape(w, True)}">🌙 {escape(x["name"].split()[0] if x["name"].split() else w)}</button>'
+                    for w, x in sorted(off.items(), key=lambda i: i[1]["name"]))
     last = sorted(PC.requests(log_path(cfg)).values(), key=lambda r: r["t"])[-5:][::-1]
     rows = "".join(f'<div class="pcr"><span>{escape(r["t"][11:16])} · {escape((r.get("name") or "").split()[0] if (r.get("name") or "").split() else "")}'
-                   f'{" 🔴" if r.get("urgent") else ""}</span><span>{_status(r, c, now, L, T)}</span></div>' for r in last)
+                   f'{" 🔴" if r.get("urgent") else ""}{" 🌙" if r.get("off") else ""}</span><span>{_status(r, c, now, L, T, True)}</span></div>' for r in last)
     return (CSS + f'<h2 id="place">{T["head"]}</h2><div class="card">'
-            + (f'<div class="muted">{T["only"]}</div><div class="pcb">{btns}</div>'
+            + (f'<div class="muted">{T["only"]}{(" " + T["off_note"]) if off else ""}</div><div class="pcb">{btns}</div>'
                f'<label style="display:block;margin-top:10px"><input type="checkbox" id="pcu"> {T["urgent"]}</label>'
                if btns else f'<div class="muted">{escape(L["nobody"])}</div>')
             + (f'<div style="margin-top:10px">{rows}</div>' if rows else "")
@@ -349,6 +420,8 @@ def summary(cfg, now=None, k=5, data=None):
         st = r["status"]
         if st == "open" and PC._age_min(r, now) > c["answer_min"]:
             st = "timeout"
+        if r.get("off") and st in ("declined", "timeout"):
+            st = "not_got"
         out.append(dict(name=r.get("name") or r.get("who"), when=r["t"][5:16], st=st, urgent=bool(r.get("urgent")),
                         txt=L["r_" + st] + (f' ±{r["acc"]} m' if st == "sent" and r.get("acc") else "")))
     try:

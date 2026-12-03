@@ -4,7 +4,30 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.92.0 — 03.12.2026 · pictures sent to the bot are fetched in the background · a journal line costs the same in a long journal
+## 0.94.0 — 03.12.2026 · «📍 Confirm place» outside the shift — only when the person allows it
+- **Why** — a person on a forest road without an address, or simply «where are you, I can't see you» after work: the
+  manager needs one point, and finding «share location» in the phone's settings at that moment is hard. Until now a
+  request went only to people on shift.
+- **What** (`scripts/place_check.py`, `scripts/place_page.py`, `scripts/bot/telegram_bot.py`) —
+  - each person has their own switch **«🌙 Place requests outside my shift»**, **off by default**; only the person turns
+    it on or off — `/mesto` in the bot (a button under their own log) or the card on their page /m (new
+    `POST /m/place/consent`); turning it on shows what it means, ending with «this is not an emergency service — in
+    danger call 112»; every change is a line in `data/place_checks.jsonl` (who, when, bot or page), older changes are
+    cleaned after `keep_days`, the latest choice stays;
+  - with the switch on, the **manager** (only the manager — not a dispatcher or foreman) sees the person with 🌙 in
+    `/mesto` and on the page; the request starts with «🌙 Outside working time. You may say no — no reason needed.»;
+  - in the person's **quiet time** (quiet hours or «quiet» on their page) nothing is sent, «🔴 Urgent» too — the
+    manager reads «quiet time now — not sent»; an 🔴 Urgent message in the team chat comes through as before;
+  - at most `worktime.place_check.off_shift_day` (3) requests outside the shift per person in 24 hours;
+  - «✖ Not now» and no answer read the same to the manager — «🌙 place not received» — in the bot, on the page and
+    on the desk; the person's own log shows what really happened;
+  - the point is not a «Start», work time is not counted.
+- **What it does not do** — nothing changes for requests on shift; no background tracking; the manager cannot turn
+  the switch on for anyone; it is not an emergency service. Why consent and not more: EDPB guidelines 05/2020 on
+  consent, points 21–22 — [WORKTIME](docs/WORKTIME.md#confirm-place--one-point-on-request).
+- Nothing to set up (the switch exists where «Confirm place» is on). Tests: `tests/test_place_off_shift.py` (9,
+  fictional people).
+ · pictures sent to the bot are fetched in the background · a journal line costs the same in a long journal
 - **Why** — the bot takes messages one by one. A picture is a download, and while it was fetched everybody else waited:
   with ten people sending three pictures, a file and two notes each at the same minute, the last answer came after
   about 37 seconds; with thirty people — after about 110 (a measurement on a test stand with fictional people, Telegram

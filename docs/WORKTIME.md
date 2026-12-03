@@ -154,6 +154,7 @@ worktime:
     answer_min: 15        # no answer → «not confirmed»
     repeat_min: 30        # one request per person per 30 min
     keep_days: 60         # the log is cleaned after this
+    off_shift_day: 3      # 0.94: outside the shift (only people who allowed it), per person in 24 h
 ```
 
 **On the page /m (0.81).** With the page on (`channels`, [CHANNELS](CHANNELS.md)) the same request works without
@@ -173,6 +174,30 @@ on vehicle tracking 2020, CNIL 2023) asks for necessity, working time only, tell
 keeping time. Your company decides its own rules (legal basis, notice to the team, keeping time) — FLOKTRON gives the
 small default above. Like the start point, a place is a check, not proof: a phone can stay in a car.
 
+**Outside the shift — only when the person allows it (0.94).** Sometimes the manager needs to reach a person who is
+not at work: a forest road without an address, «where are you, I can't see you». Each person has their own switch
+**🌙 Place requests outside my shift**, **off** by default. Only the person turns it on or off: `/mesto` in the bot
+(a button under their own log) or the card «🌙 …» on their page /m. Turning it on shows what it means: only the
+manager can ask, each time the person decides, no reason needed, quiet time is respected, at most `off_shift_day`
+a day, kept `keep_days`, it is not an emergency service — in danger call 112. Every change of the switch is a line
+in the log (who, when, where) — the company can show the choice was the person's own.
+
+With the switch on, the manager's `/mesto` and the manager's page list the person with 🌙 next to the people on shift.
+The request starts with «🌙 Outside working time. You may say no — no reason needed.» and has the same two buttons.
+- only a **manager** asks outside the shift — a dispatcher or foreman in `requesters` asks only people on shift;
+- in the person's **quiet time** (quiet hours or «quiet» on their page, [TEAM_CHAT](TEAM_CHAT.md)) the request is not
+  sent at all — «🔴 Urgent» too; the manager reads «quiet time now — not sent» and can write an 🔴 Urgent message in
+  the team chat, which comes through as before. A person without a page has no quiet time known to FLOKTRON;
+- at most `off_shift_day` (3) requests outside the shift per person in 24 hours, and the usual `repeat_min`;
+- «✖ Not now» and no answer read the same to the manager: **«🌙 place not received»** (bot, page and desk); the
+  person's own log shows what really happened;
+- the point is not a «Start», work time is not counted; the record is marked 🌙 and kept `keep_days` like the others.
+
+Why so: outside working hours the company has no work purpose of its own, so the basis is the person's choice. The
+EDPB guidelines on consent (05/2020, points 21–22) say that an employee's consent is valid only where saying no has
+no consequence at all — the switch is off by default, the person turns it off with one tap, and a «no» cannot be
+told from silence. Your company decides its own rules and tells the team; FLOKTRON gives this small default.
+
 ## Personal data — keep it small
 
 Working-time records are an employer's duty in many countries (in the EU see the Court of Justice judgment C-55/18,
@@ -184,6 +209,7 @@ Working-time records are an employer's duty in many countries (in the EU see the
 | one location point at «Start», only with `geo: true`; the site name and the distance | location during the day, routes, live tracking |
 | manager corrections with the reason | anything from the phone besides the tapped button |
 | «Confirm place» (only with `place_check.enabled`): who asked, when, the answer, one point with accuracy — cleaned after `keep_days` | any point the person did not send |
+| 0.94: the person's own switch «place requests outside my shift» — on/off, when, bot or page; older changes cleaned after `keep_days`, the latest choice stays | a reason for «Not now» |
 
 Before you switch `geo` on, tell the team in writing what is kept, why and for how long (your privacy notice or work
 rules), and decide how long you keep `data/worktime.jsonl`. A forwarded location is refused; a location chosen by hand

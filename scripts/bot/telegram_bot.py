@@ -721,6 +721,8 @@ class Bot:
                 return self.on_desk_button(q)
             if str(q.get("data", "")).startswith("pl:"):     # «📍 Confirm place»: the requester picked a person
                 return self.on_pc_button(q)
+            if str(q.get("data", "")).startswith("po:"):     # 0.94: the person's own switch «place requests outside my shift»
+                return self.on_pc_consent(q)
             try:
                 self.api.call("answerCallbackQuery", callback_query_id=q["id"])
             except BotError:
@@ -1195,16 +1197,21 @@ class Bot:
         if cmd in ("/mesto", "/place"):
             arg = text.split(None, 1)[1].strip() if " " in text.strip() else ""
             if not self.pc_allowed(chat_id) or arg in ("moi", "me", "mans"):
-                return self.send(chat_id, place_check.mine(self.pc_path(), chat_id, lang, c["keep_days"]))
+                return self.send(chat_id, place_check.mine(self.pc_path(), chat_id, lang, c["keep_days"]) + "\n\n"
+                                 + place_check.consent_line(self.pc_path(), chat_id, lang),
+                                 markup=place_check.consent_keyboard(self.pc_path(), chat_id, lang))
             on = self.pc_on_shift()
+            off = self.pc_off_ok(on) if str(chat_id) in self.managers else {}    # 0.94: outside the shift — only the manager
             if arg:
-                hit = [w for w, n in on.items() if w == arg or n.lower().startswith(arg.lower())]
+                both = {**off, **on}
+                hit = [w for w, n in both.items() if w == arg or n.lower().startswith(arg.lower())]
                 if len(hit) == 1:
                     return self.pc_ask(chat_id, msg.get("from") or {}, hit[0])
-            if not on:
+            if not on and not off:
                 return self.send(chat_id, L["nobody"])
             kb = [[{"text": f"📍 {n}"[:60], "callback_data": f"pl:{w}"[:64]}] for w, n in sorted(on.items(), key=lambda x: x[1])]
-            return self.send(chat_id, L["pick"], markup={"inline_keyboard": kb})
+            kb += [[{"text": f"🌙 {n}"[:60], "callback_data": f"pl:{w}"[:64]}] for w, n in sorted(off.items(), key=lambda x: x[1])]
+            return self.send(chat_id, L["pick_off"] if off else L["pick"], markup={"inline_keyboard": kb})
         o = place_check.open_for(self.pc_path(), chat_id, None, c["answer_min"])
         if not o:
             return False
@@ -1231,18 +1238,51 @@ class Bot:
         c = self.pc_cfg()
         on = self.pc_on_shift()
         name = on.get(str(who)) or self.wt_name(who, {})
-        ok, why, v = place_check.can_ask(c, self.pc_path(), who, str(who) in on, self.pc_allowed(chat_id))
+        shift = str(who) in on
+        ok, why, v = place_check.can_ask(c, self.pc_path(), who, shift, self.pc_allowed(chat_id), None,
+                                         manager=str(chat_id) in self.managers, quiet=not shift and self.pc_quiet(who))
         if not ok:
             return self.send(chat_id, L[why].format(n=name, **v))
         by = self.wt_name(chat_id, frm or {})
         if not by or str(by).lstrip("-").isdigit():      # a manager who is not in the work-time list
             by = L["boss"]
-        place_check.ask(self.pc_path(), chat_id, by, who, name)
+        rec = place_check.ask(self.pc_path(), chat_id, by, who, name, off=not shift)
         try:
-            self.send(int(who), L["ask"].format(by=by, k=c["keep_days"]), markup=place_check.ask_keyboard(lang))
+            self.send(int(who), place_check.ask_text(lang, rec, c["keep_days"]), markup=place_check.ask_keyboard(lang))
         except BotError as e:
             print(f"{now_str()} place request {who}: {e}")
         return self.send(chat_id, L["asked"].format(n=name, m=c["answer_min"]))
+
+    def pc_off_ok(self, on=None):
+        """0.94: people NOT on shift who allowed place requests outside the shift themselves → {id: name}."""
+        import place_check
+        on = self.pc_on_shift() if on is None else on
+        people = {str(k): str(v) for k, v in (self.wt["worktime"].get("people") or {}).items()}
+        ok = place_check.consented(self.pc_path())
+        return {w: n for w, n in people.items() if w in ok and w not in on}
+
+    def pc_quiet(self, who):
+        """The person's own quiet time from their page settings (quiet hours / «quiet»); none known → not quiet."""
+        try:
+            import place_page
+            return place_page.quiet_of(load_yaml(self.config_path) if self.config_path else {}, who)
+        except Exception as e:  # noqa: BLE001
+            print(f"{now_str()} place quiet {who}: {e}")
+            return False
+
+    def on_pc_consent(self, q):
+        """«🌙 Allow / stop requests outside my shift» — only the person's own chat changes their own switch."""
+        import place_check
+        chat_id = q["message"]["chat"]["id"]
+        self.later("answerCallbackQuery", callback_query_id=q["id"])
+        if not self.wt_on or not self.pc_cfg().get("enabled") or str(chat_id) not in self.team or self.flood(chat_id):
+            return
+        lang = self.wt["company"].get("language", "en")
+        L, c = place_check.texts(lang), self.pc_cfg()
+        on = str(q.get("data") or "") == "po:1"
+        place_check.set_consent(self.pc_path(), chat_id, on, "telegram")
+        return self.send(chat_id, L["c_on_done"].format(d=c["off_shift_day"], k=c["keep_days"]) if on else L["c_off_done"],
+                         markup=place_check.consent_keyboard(self.pc_path(), chat_id, lang))
 
     def pc_tell(self, chat, text):
         if not str(chat).lstrip("-").isdigit():      # 0.81: asked from the page by a person without Telegram — the page shows the answer
