@@ -65,12 +65,12 @@ def test_keep_accepts_and_back_returns(tmp_path):
     _edit(TM.path(cfg), lambda x: x["people"]["anna"].update(role="head"))
     TM.load(cfg)
     keep = [b for _, b in RG.buttons(d, "team.json") if b.startswith("rg:k:")][0]
-    assert "accepted" in RG.press(d, keep)
+    assert "accepted" in RG.press([TM.path(cfg)], keep)
     assert TM.load(cfg)["anna"]["role"] == "head" and "team.json" not in RG.findings(d)
     _edit(TM.path(cfg), lambda x: x["people"].pop("juris"))
     assert "juris" in TM.load(cfg)
     back = [b for _, b in RG.buttons(d, "team.json") if b.startswith("rg:b:")][0]
-    assert "is back" in RG.press(d, back)
+    assert "is back" in RG.press([TM.path(cfg)], back)
     assert "juris" in TM.load(cfg) and RG.read(TM.path(cfg))[0] == "ok"
     assert [f for f in os.listdir(os.path.join(d, RG.BACKUPS)) if ".rejected." in f]
     assert S.verify_journal(os.path.join(d, RG.JOURNAL))[0]
@@ -85,7 +85,7 @@ def test_an_old_button_does_not_accept_a_newer_change(tmp_path):
     TM.load(cfg)
     keep = [b for _, b in RG.buttons(d, "team.json") if b.startswith("rg:k:")][0]
     _edit(TM.path(cfg), lambda x: x["people"]["anna"].update(role="boss"))
-    assert "changed again" in RG.press(d, keep)
+    assert "changed again" in RG.press([TM.path(cfg)], keep)
     assert TM.load(cfg)["anna"]["role"] == "worker"
     assert "role worker→boss" in RG.findings(d)["team.json"]["what"]
 
@@ -185,7 +185,7 @@ def test_the_bot_tells_the_managers_once_and_takes_only_their_press(tmp_path):
     asks = [p for m, p in api.sent if m == "sendMessage"]
     assert len(asks) == 1 and asks[0]["chat_id"] == 111 and "level 1→3" in asks[0]["text"]
     data = asks[0]["reply_markup"]["inline_keyboard"][0][0]["callback_data"]
-    assert data.startswith("rg:k:1:")
+    assert data.startswith("rg:k:" + RG.pid(os.path.join(d, D.FILE)) + ":")
 
     def press(chat):
         bot.handle({"update_id": 1, "callback_query": {"id": "q", "data": data, "from": {"id": chat},
@@ -206,3 +206,23 @@ def test_health_has_a_rights_row(tmp_path):
     _edit(TM.path(cfg), lambda x: x["people"]["anna"].update(role="head"))
     r = health.check_rights(cfg, d)
     assert r["st"] == "bad" and r["fix"] == "python3 scripts/rights_guard.py"
+
+
+def test_another_file_of_the_company_can_be_guarded_too(tmp_path):
+    """telegram.rights_guard.extra: any JSON file whose writers use rights_guard.writing. Contacts and keys never reach
+    the journal — only that they changed."""
+    p = str(tmp_path / "own" / "people.json")
+    os.makedirs(os.path.dirname(p))
+    body = {"users": {"anna": {"role": "worker", "phone": "+371 20000000", "web_token": "tok-TEST-1"}}, "web": {"lan": False}}
+    with RG.writing(p, "own tool"):
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(body, f)
+    assert RG.read(p)[0] == "ok"
+    _edit(p, lambda x: x["users"]["anna"].update(role="boss", web_token="tok-TEST-2", phone="+371 20000001"))
+    st, raw = RG.read(p)
+    assert st == "changed" and json.loads(raw)["users"]["anna"]["role"] == "worker"
+    what = RG.findings(os.path.dirname(p))["people.json"]["what"]
+    assert "role worker→boss" in what and "web_token" in what and "phone" in what
+    assert "tok-TEST" not in what and "2000000" not in what
+    assert "accepted" in RG.press([p], [b for _, b in RG.buttons(os.path.dirname(p), "people.json") if ":k:" in b][0])
+    assert RG.status(os.path.dirname(p))["st"] == "ok"

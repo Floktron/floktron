@@ -910,8 +910,11 @@ class Bot:
         return self.later("editMessageText", chat_id=chat_id, message_id=mid, text=t["sent"])
 
     # ---- 0.91: the guard of the rights files (scripts/rights_guard.py) — team.json, debuggers.json
-    def rights_dirs(self):
-        return sorted({os.path.dirname(os.path.abspath(self.store.state_path)), os.path.abspath(self.dbg_dir())})
+    def rights_paths(self):
+        import rights_guard
+        d = os.path.dirname(os.path.abspath(self.store.state_path))
+        extra = (self.cfg.get("rights_guard") or {}).get("extra") or []
+        return [os.path.join(d, n) for n in rights_guard.FILES] + [os.path.abspath(os.path.expanduser(str(x))) for x in extra if x]
 
     def rights_lang(self):
         return str((self.cfg.get("_company") or {}).get("language") or "en")
@@ -919,21 +922,22 @@ class Bot:
     def rights_due(self):
         """Once per turn of the loop: are the rights files what FLOKTRON sealed last? A change made past FLOKTRON is not
         applied (the readers take the last sealed content); here the managers get one message with «Keep» / «Put back»."""
-        if not self.managers:
+        if not self.managers or (self.cfg.get("rights_guard") or {}).get("tell") is False:
             return
         try:
             import rights_guard
-            for d in self.rights_dirs():
-                rights_guard.scan(d)
-                for name, f in sorted(rights_guard.findings(d).items()):
-                    if f.get("told") or name not in rights_guard.FILES:
-                        continue
-                    text = rights_guard.message(d, name, self.rights_lang())
-                    kb = [[{"text": lab, "callback_data": data}] for lab, data in rights_guard.buttons(d, name, self.rights_lang())]
-                    for m in self.managers:
-                        self.send(int(m), text, keyboard=kb or None, protect=True)
-                    rights_guard.told(d, name)
-                    print(f"{now_str()} rights guard: {name} — {f.get('state')}")
+            for path in self.rights_paths():
+                d, name = os.path.dirname(path), os.path.basename(path)
+                rights_guard.read(path)
+                f = rights_guard.findings(d).get(name)
+                if not f or f.get("told"):
+                    continue
+                text = rights_guard.message(d, name, self.rights_lang())
+                kb = [[{"text": lab, "callback_data": data}] for lab, data in rights_guard.buttons(d, name, self.rights_lang())]
+                for m in self.managers:
+                    self.send(int(m), text, keyboard=kb or None, protect=True)
+                rights_guard.told(d, name)
+                print(f"{now_str()} rights guard: {name} — {f.get('state')}")
         except Exception as e:  # noqa: BLE001 — the guard must never stop the bot
             print(f"{now_str()} rights guard: {type(e).__name__}")
 
@@ -945,9 +949,7 @@ class Bot:
         if str(chat_id) not in self.managers:
             return
         import rights_guard
-        ans = ""
-        for d in self.rights_dirs():
-            ans = ans or rights_guard.press(d, q.get("data"), self.rights_lang())
+        ans = rights_guard.press(self.rights_paths(), q.get("data"), self.rights_lang())
         if ans:
             print(f"{now_str()} rights guard: a manager answered — {ans[:60]}")
             self.later("editMessageText", chat_id=chat_id, message_id=q["message"].get("message_id"),

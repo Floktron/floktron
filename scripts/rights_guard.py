@@ -15,6 +15,8 @@ What this guard does, the same way the core guard does it for the program files:
   compare   every time the file is read, its fingerprint is compared with the last seal. Different → the change was
             not made by FLOKTRON. It is NOT applied: FLOKTRON goes on with the last sealed content and the managers get
             one message with two buttons — «Keep the change» / «Put back». The same when the file is damaged or gone.
+  more      telegram.rights_guard.extra in config.yaml: other JSON files of your own to keep the same way (full paths).
+            Every program that writes such a file wraps the write in rights_guard.writing(path).
   decide    only a manager decides: the button in their own Telegram chat, or on this computer
                 python3 scripts/rights_guard.py --keep team.json     (asks the manager on the phone — action_gate.py)
                 python3 scripts/rights_guard.py --back team.json     (back to the last sealed content; no question)
@@ -159,6 +161,30 @@ def _dbg_view(raw):
             for p in (d.get("people") or []) if isinstance(p, dict)}
 
 
+SHOWN = {"role", "level", "until", "time", "team", "reports_to", "manager", "boss", "accountant", "channel", "off", "tasks", "chat"}
+
+
+def _any_view(raw):
+    """Any other JSON file put under the guard (telegram.rights_guard.extra): {id: {field: value}} of its «people» /
+    «users» (else of its top level). Only the fields in SHOWN are kept readable; of every other value only a short
+    fingerprint — the journal says THAT a contact or a key changed, never what it is."""
+    d = json.loads(raw.decode("utf-8"))
+    if not isinstance(d, dict):
+        raise ValueError
+    rows = {}
+    for sect in ("people", "users"):
+        if isinstance(d.get(sect), dict):
+            rows.update({str(k): v for k, v in d[sect].items()})
+    rest = {k: v for k, v in d.items() if k not in ("people", "users") or not isinstance(v, dict)}
+    rows["(settings)"] = rest
+    out = {}
+    for k, u in rows.items():
+        u = u if isinstance(u, dict) else {"value": u}
+        out[k] = {str(f): (str(v) if f in SHOWN and isinstance(v, (str, int, float, bool, type(None))) else
+                           "#" + sha(json.dumps(v, ensure_ascii=False, sort_keys=True).encode("utf-8"))[:6]) for f, v in u.items()}
+    return out
+
+
 VIEWS = {"team.json": _team_view, "debuggers.json": _dbg_view}
 
 
@@ -167,7 +193,7 @@ def view(name, raw):
     if raw is None:
         return None
     try:
-        v = VIEWS[name](raw)
+        v = VIEWS.get(name, _any_view)(raw)
         return v if isinstance(v, dict) else None
     except (ValueError, AttributeError, TypeError, KeyError, UnicodeDecodeError):
         return None
@@ -181,7 +207,9 @@ def diff(name, old, new, limit=12):
     out = ["+" + k for k in b if k not in a] + ["−" + k for k in a if k not in b]
     for k in b:
         if k in a and a[k] != b[k]:
-            out.append(k + ": " + ", ".join(f"{f} {a[k].get(f) or '—'}→{b[k].get(f) or '—'}" for f in b[k] if a[k].get(f) != b[k].get(f)))
+            fields = [f for f in list(b[k]) + [f for f in a[k] if f not in b[k]] if a[k].get(f) != b[k].get(f)]
+            out.append(k + ": " + ", ".join(f if str(a[k].get(f) or b[k].get(f)).startswith("#") else
+                                            f"{f} {a[k].get(f) or '—'}→{b[k].get(f) or '—'}" for f in fields))
     more = len(out) - limit
     return "; ".join(out[:limit]) + (f"; … +{more}" if more > 0 else "") if out else "no change of rights (other details only)"
 
@@ -206,7 +234,7 @@ def seals(d):
     out = {}
     for p in (path[:-len(".jsonl")] + ".1.jsonl", path):
         for r in S.read_journal(p):
-            if r.get("file") in FILES and r.get("sha"):
+            if r.get("file") and r.get("sha"):
                 out[r["file"]] = r["sha"]
     _SEALS[path] = (key, out)
     return out
@@ -259,14 +287,14 @@ def writing(path, why="saved"):
     with _turn(d):
         _SEALS.pop(_journal(d), None)
         before, sealed, over = _read(path), seals(d).get(name), None
-        if name in FILES and before is not None and sealed and sha(before) != sealed:
+        if before is not None and sealed and sha(before) != sealed:
             over = {"found": sha(before), "state": "replaced", "since": _now(), "copy": True,
                     "what": diff(name, copy_of(d, name, sealed), before)[:600]}
             _write(os.path.join(d, BACKUPS, f"{name}.rejected.{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}"), before)
             S.journal(_journal(d), file=name, sha=sealed, why="a change made past FLOKTRON was written over", what=over["what"])
         yield
         raw = _read(path)
-        if raw is not None and name in FILES:
+        if raw is not None:
             _seal(d, name, raw, why)
             if over:
                 _finding(d, name, over)
@@ -349,7 +377,7 @@ def read(path, now=None):
 def scan(d):
     """Look at every guarded file of this folder → [(name, state)] for the files that are there or were sealed."""
     out = []
-    for name in FILES:
+    for name in list(FILES) + sorted(n for n in seals(d) if n not in FILES):
         st, _ = read(os.path.join(d, name))
         if st != "none":
             out.append((name, st))
@@ -410,24 +438,30 @@ def message(d, name, lang="en"):
     return t[f.get("state") if f.get("state") in ("changed", "broken", "gone") else "changed"].format(file=name, what=f.get("what") or "")
 
 
+def pid(path):
+    """A short stable id of a guarded file for a button (callback data is at most 64 bytes)."""
+    return sha(os.path.abspath(path).encode("utf-8"))[:8]
+
+
 def buttons(d, name, lang="en"):
     f, t = findings(d).get(name) or {}, texts(lang)
     if not f or f.get("state") == "replaced":
         return []
-    i, tag = FILES.index(name), (f.get("found") or "gone")[:8]
+    i, tag = pid(os.path.join(d, name)), (f.get("found") or "gone")[:8]
     row = [(t["back"], f"rg:b:{i}:{tag}")] if f.get("copy") else []
     return ([(t["keep"], f"rg:k:{i}:{tag}")] if f.get("state") == "changed" or (f.get("state") == "broken" and not f.get("copy")) else []) + row
 
 
-def press(d, data, lang="en"):
-    """A manager's button «rg:<k|b>:<file index>:<first 8 of the found fingerprint>» → the answer text."""
+def press(paths, data, lang="en"):
+    """A manager's button «rg:<k|b>:<file id>:<first 8 of the found fingerprint>» → the answer text ('' — not ours)."""
     t = texts(lang)
     try:
         _, op, i, tag = str(data).split(":")
-        name = FILES[int(i)]
+        path = [p for p in paths if pid(p) == i][0]
     except (ValueError, IndexError):
         return ""
-    read(os.path.join(d, name))                           # what is there NOW — not what was there when the question was asked
+    d, name = os.path.dirname(os.path.abspath(path)), os.path.basename(path)
+    read(path)                                            # what is there NOW — not what was there when the question was asked
     f = findings(d).get(name)
     if not f or f.get("state") == "replaced":
         return t["stale"].format(file=name)
@@ -482,8 +516,8 @@ def main(argv=None):
     for name, op in ((a.keep, "keep"), (a.back, "back")):
         if not name:
             continue
-        if name not in FILES:
-            print("⚠️ " + " | ".join(FILES))
+        if os.path.basename(name) != name or (name not in FILES and name not in seals(d)):
+            print("⚠️ " + " | ".join(sorted(set(FILES) | set(seals(d)))))
             return 2
         if op == "keep":
             st, _ = read(os.path.join(d, name))
