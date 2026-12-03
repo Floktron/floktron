@@ -458,6 +458,76 @@ def shell(cfg, title, inner, head=""):
             '<div id="msg"></div></body></html>')
 
 
+# 0.88.6: the pinned bar on the phone — the logo and the quick links stay on top while the page scrolls, in the style of
+# the pinned bar of the desk (0.88.4): a dark blue strip, white buttons, the open section in violet, «🔴 Urgent · N» first.
+# Only links: what a person may open is still decided by each section itself.
+HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
+NAV_T = {
+    'en': dict(tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
+    'lv': dict(tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
+    'ru': dict(tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
+}
+NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;'
+           'margin:0 -16px 10px;padding:8px 0 8px 12px;background:#1A365D;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}'
+           '.fkh .fkl{display:flex;align-items:center;gap:8px;flex:none;color:#fff;text-decoration:none}'
+           '.fkh img{width:30px;height:30px;border-radius:8px;flex:none}.fkh h1{font-size:17px;margin:0;color:#fff;letter-spacing:.02em}'
+           '.fkn{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 3px 2px;'
+           '-webkit-mask-image:linear-gradient(to right,#000 90%,transparent);mask-image:linear-gradient(to right,#000 90%,transparent)}'
+           '.fkn::-webkit-scrollbar{display:none}'
+           '.fkn a{flex:none;background:#fff;color:#1A365D;border-radius:8px;padding:7px 11px;font-size:14px;font-weight:600;line-height:1.2;'
+           'text-decoration:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}'
+           '.fkn a.on{background:#8B5CF6;color:#fff}.fkn a.u{background:#dc2626;color:#fff}'
+           '@media (max-width:519px){.fkh h1{display:none}}'
+           'html{scroll-padding-top:64px}'
+           # iOS 15 Safari has no overflow-x:clip; «hidden» on both html and body makes body a scroll box and the bar scrolls away
+           '@supports not (overflow-x:clip){html{overflow-x:visible!important}}')
+
+
+def nav_links(cfg, u, path):
+    """The quick links this person has: [(href, label, kind)], kind "u" = urgent. A fault in a section only drops its link."""
+    t = NAV_T.get(C.lang_of(cfg)) or NAV_T["en"]
+    pid, out = u["id"], []
+    try:
+        chat = TC.enabled(cfg) and pid in TC.people(cfg)
+    except Exception:  # noqa: BLE001
+        chat = False
+    if chat:
+        try:
+            ur = TC.urgent_open(cfg, pid)
+            if ur:
+                out.append(("/m/chat/c?id=" + urllib.parse.quote(str(ur[0]["cid"])), t["urgent"].format(n=len(ur)), "u"))
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        guest = bool(TC.is_guest(TC.people(cfg).get(pid)))  # 0.87: a guest of a vehicle has no page of tasks
+    except Exception:  # noqa: BLE001
+        guest = False
+    if not guest:
+        out.append(("/m", t["tasks"], ""))
+    if chat:
+        out.append(("/m/chat", t["chat"], ""))
+    for ok, href, key in ((lambda: chat and bool(ST.card(cfg, u)), "/m/site", "sites"),   # only with a site to see or to manage — as the card
+                          (lambda: not guest and bool(u.get("manager")) and TM.phone_on(cfg), "/m/team", "team"),   # 0.88.1
+                          (lambda: not guest and PT.enabled(cfg) and bool(u.get("manager")), "/m/partners", "partners"),
+                          (lambda: not guest and bool(u.get("accountant")), "/m/invoices", "invoices")):
+        try:
+            if ok():
+                out.append((href, t[key], ""))
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
+def nav_bar(cfg, u, path):
+    """The pinned bar: the logo (home = the tasks page) and the quick links; the open section is marked."""
+    t = NAV_T.get(C.lang_of(cfg)) or NAV_T["en"]
+    links = nav_links(cfg, u, path)
+    cur = next((h for h, _, k in links if not k and h != "/m" and (path == h or path.startswith(h + "/"))), "/m" if path == "/m" else "")
+    a = "".join(f'<a href="{escape(h, True)}" class="{"u" if k else ("on" if h == cur else "")}"'
+                + (' aria-current="page"' if h == cur and not k else "") + f'>{escape(x)}</a>' for h, x, k in links)
+    return (f'<style>{NAV_CSS}</style><header class="fkh"><a class="fkl" href="/m" aria-label="FLOKTRON"><img src="/m/icon.png" alt="">'
+            f'<h1>FLOKTRON</h1></a><nav class="fkn" aria-label="{escape(t["nav"], True)}">{a}</nav></header>')
+
 # 0.68.1: Android — the manifest with the person's key on every page, and a note inside another app's built-in browser
 INAPP_RX = re.compile(r"; wv\)|Telegram|FBAN|FBAV|Instagram", re.I)
 
@@ -714,11 +784,14 @@ def make_handler(cfg):
         timeout = 30                      # 0.55.2: a connection that sends nothing for 30 s is closed (it held a thread for ever)
         sys_version = ""                  # 0.52: no Python version in the Server header
         _pk_cookie = ""
+        _nav = ""                         # 0.88.6: the pinned bar, set once the person is known and signed in
 
         def log_message(self, *a):
             pass
 
         def _send(self, code, body, ctype="text/html; charset=utf-8", extra=None):
+            if self._nav and isinstance(body, str) and ctype.startswith("text/html") and HDR in body:
+                body = body.replace(HDR, self._nav, 1)     # 0.88.6: the pinned bar with the quick links
             b = body if isinstance(body, bytes) else body.encode("utf-8")
             if ctype.startswith("text/html") and not any(k.lower() == "content-security-policy" for k in (extra or {})):
                 b, csp = page_csp(b)                      # 0.67: the task page and the sign-in page too, not only the chat
@@ -756,6 +829,7 @@ def make_handler(cfg):
         def _guarded(self, method):
             """0.43: first the guard (only requests from outside), then the page."""
             self._pk_cookie = ""
+            self._nav = ""
             with C.request_scope():                       # 0.69.2: the guard and the page share one look at the people
                 g = guard.enter(self)
                 if g:
@@ -837,6 +911,10 @@ def make_handler(cfg):
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if not (path == "/m/manifest.webmanifest" or path == "/m/site" or path.startswith("/m/site/") or path == "/m/chat" or path.startswith("/m/chat/")):
                     return self._send(404, "not found", "text/plain")
+            try:                                          # 0.88.6: only now — the sign-in screens keep the plain header
+                self._nav = nav_bar(cfg, u, path)
+            except Exception as e:  # noqa: BLE001 — never breaks the page
+                print(f"channels_web: pinned bar — {str(e)[:80]}", file=sys.stderr)
             if path in ("/m/act/opts", "/m/act/answer"):      # 0.72: a manager's signed «yes / no» (scripts/action_gate.py)
                 if method != "POST" or not self.headers.get("X-Floktron-Key"):
                     return self._send(403, "forbidden", "text/plain")
