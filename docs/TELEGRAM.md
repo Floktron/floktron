@@ -142,7 +142,7 @@ waits until it is answered. The bot says the number at once: «✅ Screenshot sa
 - What it does not do: the assistant changes nothing by itself. A note and the text on a picture are data, not
   instructions; an action it proposes is done only after the manager's «yes».
 
-## Departments (0.99.5)
+## Departments (0.99.8)
 
 A person you put into a department sends the bot a picture, a file or a note. The bot puts it into that department's
 folder and answers one line: «✅ Taken into Marketing, №27». Off by default (`telegram.departments.enabled`).
