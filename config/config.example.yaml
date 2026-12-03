@@ -246,7 +246,7 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
     max_px: 1600                # 0.89.1 — a picture sent «as a file» becomes a JPEG this size on the long side; 0 = keep the size
     max_mb: 300                 # 0.89.1 — the folder holds at most this much; the oldest pictures go first; 0 = no limit
                                 # EXIF, the location, XMP and comments are always cut. Pillow (optional) or sips on a Mac shrinks
-    texts: {}                   # your own words: saved, failed, too_big, as_photo
+    texts: {}                   # your own words: saved, failed, too_big, as_photo, busy (0.92 — pictures are fetched in the background)
   debuggers:                    # 0.83 — the white list of trusted debuggers: /debugger add <name> [level 1–3] [days] → a one-time link;
     enabled: false              # that person may send a picture with a note and read /journal — nothing else. /debugger off <n> ends it at once
     max: 5                      # people on the list at the same time

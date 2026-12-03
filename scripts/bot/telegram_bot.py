@@ -148,11 +148,13 @@ def update_check_affected(sec, cur):
     return update_check.affected(sec, cur, sec.get("version"))
 
 
+SHOT_WORKERS = 3          # 0.92: pictures fetched at once in the background (a picture is a download, not a calculation)
 SHOT_EXT = (".png", ".jpg", ".jpeg", ".heic", ".webp", ".gif")
 SHOT_TEXT = {  # replies to the manager who sent a screenshot (override in telegram.debug_shots.texts)
     "saved": "✅ Screenshot saved: {file}",
     "failed": "⚠️ The screenshot was not saved — please send it again.",
     "too_big": "⚠️ This file is too big for the bot (20 MB at most).",
+    "busy": "⏳ Too many pictures are waiting — please send this one a bit later.",
     "as_photo": "⚠️ This picture was not kept — please send it again as a photo, not as a file.",
 }
 SHOT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}_\d+\.[a-z]{3,4}$")   # only the bot's own picture names
@@ -1598,19 +1600,60 @@ class Bot:
         file_id, ext, size = self.shot_media(msg)
         if not file_id or size > 20_000_000:             # Telegram gives bots files up to 20 MB
             return self.send(chat_id, t["too_big"])
+        if getattr(self, "shot_async", False):           # 0.92: --loop — pictures are fetched in the background, the bot keeps answering
+            import queue
+            try:
+                return self._shot_queue().put_nowait((chat_id, msg, dbg))
+            except queue.Full:
+                return self.send(chat_id, t["busy"])
+        return self._shot_job(chat_id, msg, dbg)
+
+    def _shot_queue(self):
+        """0.92: a few background workers fetch the pictures. Before, ten people sending a picture each kept everyone waiting
+        for the downloads one after another — «Start» / «End», notes and buttons stood behind them."""
+        if getattr(self, "_sq", None) is None:
+            import queue
+            import threading
+            self._sq = queue.Queue(maxsize=300)
+
+            def work():
+                while True:
+                    job = self._sq.get()
+                    try:
+                        self._shot_job(*job)
+                    except Exception as e:  # noqa: BLE001 — one bad picture must not stop the queue
+                        print(f"{now_str()} shot: {type(e).__name__} {str(e)[:120]}")
+                    finally:
+                        self._sq.task_done()
+            for _ in range(SHOT_WORKERS):
+                threading.Thread(target=work, daemon=True).start()
+        return self._sq
+
+    def _shot_lock(self):
+        if getattr(self, "_sl", None) is None:
+            import threading
+            self._sl = threading.Lock()
+        return self._sl
+
+    def _shot_job(self, chat_id, msg, dbg=None):
+        c, t = self.shots_cfg(), {**SHOT_TEXT, **(self.shots_cfg().get("texts") or {})}
+        file_id, ext, size = self.shot_media(msg)
         d = self.shots_dir()
         os.makedirs(d, mode=0o700, exist_ok=True)
         now = datetime.datetime.now()
-        self.shots_prune(d, int(c.get("keep_days") or 30), now)
-        base, n = now.strftime("%Y-%m-%d_%H%M%S"), 1
-        while os.path.exists(os.path.join(d, f"{base}_{n}{ext}")):
-            n += 1
-        name = f"{base}_{n}{ext}"
+        with self._shot_lock():                          # one at a time: the name is taken before the download starts
+            self.shots_prune(d, int(c.get("keep_days") or 30), now)
+            base, n = now.strftime("%Y-%m-%d_%H%M%S"), 1
+            while any(os.path.exists(os.path.join(d, f"{base}_{n}{e}")) for e in SHOT_EXT + (".img",)):
+                n += 1                                   # the same number is not given twice, whatever the picture's kind
+            name = f"{base}_{n}{ext}"
+            os.close(os.open(os.path.join(d, name), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
         try:
             self.api.download(file_id, os.path.join(d, name))
             os.chmod(os.path.join(d, name), 0o600)
         except (BotError, OSError, KeyError) as e:
             print(f"{now_str()} shot: not saved ({type(e).__name__})")
+            self._shot_drop(os.path.join(d, name))
             return self.send(chat_id, t["failed"])
         try:
             name, why = self.shot_tidy(d, name, bool(msg.get("document")), c)
@@ -1620,12 +1663,15 @@ class Bot:
             return self.send(chat_id, t["failed"])
         if why:
             return self.send(chat_id, t[why])
-        self.shots_cap(d, c.get("max_mb", 300), name)
         row = {"at": now.strftime("%Y-%m-%d %H:%M:%S"), "file": name, "caption": str(msg.get("caption") or "")[:1000]}
         if dbg:
             row["from"], row["level"] = dbg["name"], dbg["level"]
-        with open(os.path.join(d, "shots.jsonl"), "a", encoding="utf-8") as f:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        if msg.get("media_group_id"):                    # 0.92: several pictures sent as one album — Telegram puts the note on the
+            row["group"] = str(msg["media_group_id"])[:40]   # first one only; the same «group» says they belong together
+        with self._shot_lock():
+            self.shots_cap(d, c.get("max_mb", 300), name)
+            with open(os.path.join(d, "shots.jsonl"), "a", encoding="utf-8") as f:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
         print(f"{now_str()} shot saved: {name}" + (" (a debugger)" if dbg else ""))
         if self.dbg_on():                                # the shared journal: who, what file, its fingerprint
             import debuggers
@@ -2068,6 +2114,7 @@ class Bot:
                 time.sleep(15)
                 continue
             self.voice_async = not once
+            self.shot_async = not once
             if not once:
                 self.senders()
             for u in ups or []:

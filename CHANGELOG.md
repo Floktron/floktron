@@ -4,6 +4,30 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.92.0 — 03.12.2026 · pictures sent to the bot are fetched in the background · a journal line costs the same in a long journal
+- **Why** — the bot takes messages one by one. A picture is a download, and while it was fetched everybody else waited:
+  with ten people sending three pictures, a file and two notes each at the same minute, the last answer came after
+  about 37 seconds; with thirty people — after about 110 (a measurement on a test stand with fictional people, Telegram
+  replaced by a stand-in; your numbers depend on the connection). And every line of the debuggers' journal read the
+  whole journal again to find its number: 14 ms at 100 000 lines, 232 ms at a million.
+- **What** —
+  - **pictures in the background** (`scripts/bot/telegram_bot.py`): in the running bot a screenshot is put in a queue
+    and fetched by three background workers, like voice notes since 0.55.2. Notes, «Start» / «End» and buttons are
+    answered at once. On the same stand: ten people — the last answer after about 11 seconds instead of 37, thirty —
+    about 34 instead of 110; the bot itself is busy 3 and 9 seconds instead of 37 and 110;
+  - a picture's name is taken before the download starts, so two pictures of the same second never get one name — also
+    when one is a photo and the other a file; a download that failed leaves no empty file;
+  - several pictures sent as one album: Telegram puts the note on the first picture only, so each line of
+    `shots.jsonl` now carries the same `group` — whoever reads the pictures sees that the note is about all of them;
+  - more than 300 pictures waiting → a plain answer «please send this one a bit later» (your words:
+    `telegram.debug_shots.texts.busy`);
+  - **the journal** (`scripts/debuggers.py`): the number of the last line is remembered while nobody else wrote to the
+    file (its size and time are compared under the same lock as before); another process wrote → it is counted again.
+    A line now takes well under a millisecond at a million lines. Numbers stay in order and never repeat.
+- **What it does not do** — the order of the «saved» answers can differ from the order the pictures were sent in (each
+  answer names its file). `/journal` still reads the whole journal. `--once` and tests work as before, one by one.
+- Nothing to set up. Tests: `tests/test_shots_background.py` (6, fictional people).
+
 ## 0.91.0 — 03.12.2026 · the files that say who may do what are sealed: a change made past FLOKTRON is not applied
 - **Why** — two small files say who belongs to the company and what each person may do: `data/team.json` (the people
   added on the desk: role, team, who they report to, work time) and `data/debuggers.json` (the white list of trusted
