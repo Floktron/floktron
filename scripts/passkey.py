@@ -177,7 +177,7 @@ TEXT = {
            "no_api": "This browser cannot sign in by face, fingerprint or phone code", "allowed": "Allowed ✅ Tap «Continue».",
            "cont": "Continue", "said_no": "«No» was tapped in Telegram.", "late": "Time is up — start again.",
            "wait": "Confirm in Telegram (a message from FLOKTRON)…", "done": "Done 🔐",
-           "cancel": "Cancelled, or this device is already added — tap again", "fail": "Did not work. A new device? Tap «Add this device» below.",
+            
            "https": "Sign-in by face, fingerprint or code works only through your https address (channels.web.public_url)",
            "need_ok": "Permission in Telegram is needed", "retry": "Did not work — try again", "not_on": "Sign-in protection is not on",
            "no_match": "Did not match — try again", "device": "device",
@@ -192,7 +192,11 @@ TEXT = {
                       "To bring it back: «➕ Add this device» on that device, the confirmation comes here.",
            "close_now": "🔐 Close sign-ins now", "turn_off": "🔓 Turn off protection",
            "tg_now": "🔐 FLOKTRON: all open sign-ins to the page of «{name}» are closed. The next one — only by Face ID, fingerprint or phone code.",
-           "tg_off": "🔓 FLOKTRON: sign-in protection of «{name}» is off. Turn it on again — on the page."},
+           "tg_off": "🔓 FLOKTRON: sign-in protection of «{name}» is off. Turn it on again — on the page.",
+           "again": "Did not work. Tap «Continue» once more. No luck — close the app completely and open it again.",
+           "have": "This device is already added. Tap «Open» above.", "have2": "This device is already added — no need to add it twice.",
+           "fail": "Did not work. Tap «Open» once more. A new device? Tap «Add this device» below.",
+           "restart": "Still not open after «Done»? Close the app completely (swipe it away) and open it again — it asks Face ID, fingerprint or code and lets you in."},
     "lv": {"h": "Ieejas aizsardzība",
            "off": "Pat ar jūsu saiti neviens neatvērs šo lapu bez jūsu sejas, pirksta vai tālruņa koda. Tālrunis pats izvēlas veidu: "
                   "Face ID, pirkstu nospiedumu vai ekrāna bloķēšanas kodu. Ieslēgšanu apstiprina Telegram.",
@@ -205,7 +209,7 @@ TEXT = {
            "no_api": "Šis pārlūks neprot ieeju ar seju, nospiedumu vai tālruņa kodu", "allowed": "Atļauts ✅ Nospiediet «Turpināt».",
            "cont": "Turpināt", "said_no": "Telegram nospieda «Nē».", "late": "Laiks beidzies — sāciet no jauna.",
            "wait": "Apstipriniet Telegram (ziņa no FLOKTRON)…", "done": "Gatavs 🔐",
-           "cancel": "Atcelts vai šī ierīce jau pievienota — nospiediet vēlreiz", "fail": "Nesanāca. Jauna ierīce? Nospiediet «Pievienot šo ierīci» zemāk.",
+            
            "https": "Ieeja ar seju, nospiedumu vai kodu darbojas tikai caur jūsu https adresi (channels.web.public_url)",
            "need_ok": "Vajadzīga atļauja Telegram", "retry": "Nesanāca — mēģiniet vēlreiz", "not_on": "Ieejas aizsardzība nav ieslēgta",
            "no_match": "Neder — mēģiniet vēlreiz", "device": "ierīce",
@@ -220,7 +224,11 @@ TEXT = {
                       "Lai atgrieztu: šajā ierīcē «➕ Pievienot šo ierīci», apstiprinājums atnāks šeit.",
            "close_now": "🔐 Aizvērt ieejas tagad", "turn_off": "🔓 Izslēgt aizsardzību",
            "tg_now": "🔐 FLOKTRON: visas atvērtās ieejas «{name}» lapā aizvērtas. Nākamā — tikai ar Face ID, nospiedumu vai tālruņa kodu.",
-           "tg_off": "🔓 FLOKTRON: «{name}» ieejas aizsardzība izslēgta. Ieslēgt atkal — lapā."},
+           "tg_off": "🔓 FLOKTRON: «{name}» ieejas aizsardzība izslēgta. Ieslēgt atkal — lapā.",
+           "again": "Nesanāca. Nospiediet «Turpināt» vēlreiz. Nepalīdz — pilnībā aizveriet lietotni un atveriet vēlreiz.",
+           "have": "Šī ierīce jau ir pievienota. Nospiediet «Atvērt» augstāk.", "have2": "Šī ierīce jau ir pievienota — otrreiz pievienot nevajag.",
+           "fail": "Nesanāca. Nospiediet «Atvērt» vēlreiz. Jauna ierīce? Nospiediet «Pievienot šo ierīci» zemāk.",
+           "restart": "Pēc «Gatavs» neatveras? Pilnībā aizveriet lietotni (pavelciet prom) un atveriet vēlreiz — tā prasīs Face ID, nospiedumu vai kodu un ielaidīs."},
     "ru": {"h": "Защита входа",
            "off": "Даже с вашей ссылкой никто не откроет эту страницу без вашего лица, пальца или кода телефона. Телефон сам выберет способ: "
                   "Face ID, отпечаток или код блокировки экрана. Включение подтверждается в Telegram.",
@@ -233,7 +241,7 @@ TEXT = {
            "no_api": "Этот браузер не умеет вход по лицу, отпечатку или коду телефона", "allowed": "Разрешено ✅ Нажмите «Продолжить».",
            "cont": "Продолжить", "said_no": "В Telegram нажали «Нет».", "late": "Время вышло — начните заново.",
            "wait": "Подтвердите в Telegram (сообщение от FLOKTRON)…", "done": "Готово 🔐",
-           "cancel": "Отменено или это устройство уже добавлено — нажмите ещё раз", "fail": "Не вышло. Новое устройство? Нажмите «Добавить это устройство» ниже.",
+            
            "https": "Вход по лицу, отпечатку или коду работает только через ваш https-адрес (channels.web.public_url)",
            "need_ok": "Нужно разрешение в Telegram", "retry": "Не получилось — попробуйте ещё раз", "not_on": "Защита входа не включена",
            "no_match": "Не подошло — попробуйте ещё раз", "device": "устройство",
@@ -248,7 +256,11 @@ TEXT = {
                       "Вернуть: на этом устройстве «➕ Добавить это устройство», подтверждение придёт сюда.",
            "close_now": "🔐 Закрыть входы сейчас", "turn_off": "🔓 Отключить защиту",
            "tg_now": "🔐 FLOKTRON: все открытые входы на страницу «{name}» закрыты. Следующий — только по Face ID, отпечатку или коду телефона.",
-           "tg_off": "🔓 FLOKTRON: защита входа «{name}» отключена. Включить снова — на странице."},
+           "tg_off": "🔓 FLOKTRON: защита входа «{name}» отключена. Включить снова — на странице.",
+           "again": "Не вышло. Нажмите «Продолжить» ещё раз. Не помогает — закройте приложение полностью и откройте снова.",
+           "have": "Это устройство уже добавлено. Нажмите «Открыть» выше.", "have2": "Это устройство уже добавлено — добавлять второй раз не нужно.",
+           "fail": "Не вышло. Нажмите «Открыть» ещё раз. Новое устройство? Нажмите «Добавить это устройство» ниже.",
+           "restart": "Не открылось после «Готово»? Закройте приложение полностью (смахните вверх) и откройте снова — спросит Face ID, отпечаток или код и пустит."},
 }
 ASK_MIN = 10       # «Allow» in Telegram is valid 10 minutes
 
@@ -256,6 +268,9 @@ JS_B64 = ("function b2u(b){b=new Uint8Array(b);var s='';for(var i=0;i<b.length;i
           "return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}"
           "function u2b(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var b=atob(s),a=new Uint8Array(b.length);"
           "for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer}"
+          "function inn(x){try{sessionStorage.setItem('fk-pk',String(Date.now()))}catch(e){}if(!x||!x.go){location.reload();return}"
+          "var q=location.search.replace(/([?&])pk=[^&]*&?/,'$1').replace(/[?&]$/,'');location.replace(location.pathname+q+(q?'&':'?')+'pk='+encodeURIComponent(x.go)+location.hash)}"
+          "function nt(k,e){try{fp('/m/pk/note',{k:k,e:(e&&e.name)||''})}catch(_){}}"
           "function fp(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d||{})}).then(function(r){return r.json()})}")
 
 
@@ -278,9 +293,11 @@ class Passkeys:
         self.required = pk.get("required") is not False   # 0.44: from outside the page opens only with sign-in protection, for everyone
         self.path = os.path.join(C.data_dir(cfg), "passkeys.json")
         self.lock = threading.RLock()
-        self.ch = {}             # pid → (challenge, until, "create" | "get")
+        self.ch = {}             # pid → [(challenge, until, "create" | "get"), …] — several at once: the page asks ahead of the tap
+        self.noted = {}          # pid → the time of the last «the phone refused» line
         self.days = idle_days(cfg)   # 0.85.4: a device not used for that many days stops signing in (0 — off)
         self.swept = 0
+        self.tk = {}             # 0.99.3: one-time pass after Face ID → (pid, until); the next page load opens by it, not by the cookie of a fetch
 
     def t(self):
         return TEXT.get(C.lang_of(self.cfg)) or TEXT["en"]
@@ -374,6 +391,22 @@ class Passkeys:
         start = self._session(h, u)
         return self.cookie(u, start) if start else ""
 
+    def pass_for(self, u):
+        """0.99.3: a one-time pass for the very next page load (60 s). Old iPhones (iOS 15) do not always send on the reload
+        the cookie a fetch has just set — the page stayed closed until the app was restarted."""
+        x = secrets.token_urlsafe(16)
+        now = time.time()
+        with self.lock:
+            self.tk = {k: v for k, v in self.tk.items() if v[1] > now}
+            self.tk[x] = (u["id"], now + 60)
+        return x
+
+    def redeem(self, u, x):
+        """The pass from the address → True once, for its own person, within 60 s."""
+        with self.lock:
+            v = self.tk.pop(str(x or ""), None)
+        return bool(v and v[0] == u["id"] and v[1] > time.time())
+
     # ------------------------------------------------------------ presses from Telegram (via page_guard)
     def on_press(self, key, yes):
         """ask-<id> — allow turning on; now-<pid> — close every open sign-in; off-<pid> — turn protection off.
@@ -405,10 +438,27 @@ class Passkeys:
     def _client_data(self, d, typ, pid, origin):
         cd = ub64u(d.get("clientDataJSON", ""))
         j = json.loads(cd)
-        ch, until, kind = self.ch.pop(pid, (b"", 0, ""))
-        ok = (j.get("type") == typ and until > time.time() and kind == typ.split(".")[1] and bool(ch)
-              and hmac.compare_digest(ub64u(j.get("challenge", "")), ch) and j.get("origin") == origin)
-        return cd, ok
+        got, want, now, hit, keep = ub64u(j.get("challenge", "")), typ.split(".")[1], time.time(), False, []
+        with self.lock:
+            for ch, until, kind in self._chs(pid):
+                if until <= now:
+                    continue
+                if not hit and kind == want and ch and hmac.compare_digest(got, ch):
+                    hit = True                        # one challenge — one use
+                    continue
+                keep.append((ch, until, kind))
+            self.ch[pid] = keep
+        return cd, bool(hit and j.get("type") == typ and j.get("origin") == origin)
+
+    def _chs(self, pid):
+        v = self.ch.get(pid) or []
+        return [v] if isinstance(v, tuple) else list(v)
+
+    def _new_ch(self, pid, kind):
+        ch, now = secrets.token_bytes(32), time.time()
+        with self.lock:
+            self.ch[pid] = [x for x in self._chs(pid) if x[1] > now][-7:] + [(ch, now + 300, kind)]
+        return ch
 
     def api(self, h, op, d, u, device=""):
         """→ (code, dict, extra headers)."""
@@ -427,6 +477,13 @@ class Passkeys:
             self.say(t["tg_ask"].format(name=u["name"], dev=device or t["device"], m=ASK_MIN),
                      [(t["allow"], f"fk:pk:ask-{aid}:y"), (t["no"], f"fk:pk:ask-{aid}:n")])
             return 200, {"ok": True, "id": aid}, None
+        if op == "note":                              # the phone refused (no Face ID window / cancelled): one line for the log, at most once in 20 s
+            kind = d.get("k") if d.get("k") in ("create", "get", "lock") else "?"
+            name = re.sub(r"[^A-Za-z]", "", str(d.get("e") or ""))[:30] or "?"
+            if time.time() - self.noted.get(pid, 0) > 20:
+                self.noted[pid] = time.time()
+                print(f"passkey: {pid} — the device refused: {kind} {name} ({device[:40]})")
+            return 200, {"ok": True}, None
         if op in ("opts", "check"):
             self.sweep(force=True)
         with self.lock:
@@ -441,8 +498,7 @@ class Passkeys:
         if op == "reg-opts":
             if not a or a.get("state") != "ok" or a.get("until", 0) < time.time():
                 return 403, {"ok": False, "err": t["need_ok"]}, None
-            ch = secrets.token_bytes(32)
-            self.ch[pid] = (ch, time.time() + 300, "create")
+            ch = self._new_ch(pid, "create")
             return 200, {"ok": True, "challenge": b64u(ch), "rp": {"id": rp, "name": "FLOKTRON"},
                          "user": {"id": b64u(hashlib.sha256(("floktron|" + pid).encode()).digest()[:16]), "name": f"floktron-{safe_id(pid)}",
                                   "displayName": u["name"]}, "exclude": [x["id"] for x in live(st["creds"].get(pid))]}, None   # a closed key does not stop adding the device again
@@ -483,7 +539,7 @@ class Passkeys:
                 self.save(st)
             self.say(t["tg_on"].format(name=u["name"], dev=device or t["device"]),
                      [(t["close_now"], f"fk:pk:now-{safe_id(pid)}:y"), (t["turn_off"], f"fk:pk:off-{safe_id(pid)}:y")])
-            return 200, {"ok": True}, {"Set-Cookie": self.cookie(u)}
+            return 200, {"ok": True, "go": self.pass_for(u)}, {"Set-Cookie": self.cookie(u)}
         if op == "opts":
             creds = st["creds"].get(pid, [])
             if not creds:
@@ -491,8 +547,7 @@ class Passkeys:
             creds = live(creds)
             if not creds:                             # every key of this person is closed after idle_days
                 return 403, {"ok": False, "err": t["idle"].format(d=f"{self.days:g}")}, None
-            ch = secrets.token_bytes(32)
-            self.ch[pid] = (ch, time.time() + 300, "get")
+            ch = self._new_ch(pid, "get")
             return 200, {"ok": True, "challenge": b64u(ch), "rpId": rp, "allow": [x["id"] for x in creds]}, None
         if op == "check":
             good = False
@@ -521,7 +576,7 @@ class Passkeys:
                 if self.guard:
                     self.guard.bad_key(h)
                 return 403, {"ok": False, "err": t["no_match"]}, None
-            return 200, {"ok": True}, {"Set-Cookie": self.cookie(u)}
+            return 200, {"ok": True, "go": self.pass_for(u)}, {"Set-Cookie": self.cookie(u)}
         return 404, {"ok": False}, None
 
     def act_opts(self, pid, aid, fp, ans):
@@ -536,22 +591,28 @@ class Passkeys:
     # ------------------------------------------------------------ HTML
     def _reg_js(self, key, bid, mid, label):
         t = self.t()
-        return ('<script>(function(){var K=' + _js(key) + ',T=' + _js({k: t[k] for k in ("no_api", "allowed", "cont", "said_no", "late", "wait", "done", "cancel")})
+        return ('<script>(function(){var K=' + _js(key) + ',T=' + _js({k: t[k] for k in ("no_api", "allowed", "cont", "said_no", "late", "wait", "done", "again", "have", "have2")})
                 + ';' + JS_B64 +
                 "var m=document.getElementById('" + mid + "'),b=document.getElementById('" + bid + "'),A='',L=" + _js(label) + ";"
                 "if(!window.PublicKeyCredential){b.disabled=true;m.textContent=T.no_api;return}"
+                "var O=null,OT=0;"
+                "function pre(){fp('/m/pk/reg-opts',{id:A}).then(function(o){if(o&&o.ok){O=o;OT=Date.now()}}).catch(function(){})}"
                 "function wait(){fp('/m/pk/status',{id:A}).then(function(s){if(s.state==='ok'){m.textContent=T.allowed;"
-                "b.disabled=false;b.textContent=T.cont;b.onclick=reg}else if(s.state==='wait'){setTimeout(wait,3000)}"
+                "pre();b.disabled=false;b.textContent=T.cont;b.onclick=reg}else if(s.state==='wait'){setTimeout(wait,3000)}"
                 "else{m.textContent=s.state==='no'?T.said_no:T.late;b.disabled=false;b.textContent=L;b.onclick=ask}})}"
                 "function ask(){b.disabled=true;fp('/m/pk/ask').then(function(r){if(!r.ok){m.textContent=r.err;b.disabled=false;return}"
                 "A=r.id;m.textContent=T.wait;wait()})}"
-                "function reg(){b.disabled=true;fp('/m/pk/reg-opts',{id:A}).then(function(o){if(!o.ok){m.textContent=o.err;return}"
-                "return navigator.credentials.create({publicKey:{challenge:u2b(o.challenge),rp:o.rp,user:{id:u2b(o.user.id),name:o.user.name,displayName:o.user.displayName},"
+                "function mk(o){return navigator.credentials.create({publicKey:{challenge:u2b(o.challenge),rp:o.rp,user:{id:u2b(o.user.id),name:o.user.name,displayName:o.user.displayName},"
                 "pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{userVerification:'required',residentKey:'preferred'},attestation:'none',timeout:60000,"
                 "excludeCredentials:o.exclude.map(function(i){return{type:'public-key',id:u2b(i)}})}}).then(function(c){var r=c.response;"
                 "return fp('/m/pk/reg',{ask:A,id:c.id,clientDataJSON:b2u(r.clientDataJSON),attestationObject:b2u(r.attestationObject)})})"
-                ".then(function(x){if(x&&x.ok){m.textContent=T.done;setTimeout(function(){location.reload()},900)}else if(x){m.textContent=x.err;b.disabled=false}})})"
-                ".catch(function(){m.textContent=T.cancel;b.disabled=false})}"
+                ".then(function(x){if(x&&x.ok){m.textContent=T.done;setTimeout(function(){inn(x)},900)}else if(x){m.textContent=x.err;b.disabled=false}})}"
+                "function bad(e){nt('create',e);b.disabled=false;var o=document.getElementById('pko');"
+                "if(e&&e.name==='InvalidStateError'){m.textContent=o?T.have:T.have2;b.textContent=L;b.onclick=ask;if(o&&o.scrollIntoView)o.scrollIntoView()}"
+                "else{m.textContent=T.again;pre()}}"
+                "function reg(){b.disabled=true;var o=O;O=null;"          # 0.99.3: the request to the phone goes straight from the tap
+                "if(o&&Date.now()-OT<240000){mk(o).catch(bad);return}"
+                "fp('/m/pk/reg-opts',{id:A}).then(function(o){if(!o.ok){m.textContent=o.err;b.disabled=false;b.textContent=L;b.onclick=ask;return}return mk(o)}).catch(bad)}"
                 "b.onclick=ask;})();</script>")
 
     def lock_inner(self, u):
@@ -563,13 +624,19 @@ class Passkeys:
                 f'<p class="muted" id="pkm" style="margin-top:12px">{escape(t["help"])}</p></div>'
                 f'<div class="card"><div class="muted" style="margin-bottom:10px">{escape(t["new"])}</div>'
                 f'<button class="b p" id="pka" style="width:100%">{escape(t["add"])}</button><div class="muted" id="pkam" style="margin-top:8px"></div></div>'
-                '<script>(function(){var K=' + _js(u["key"]) + ',F=' + _js(t["fail"]) + ';' + JS_B64 +
-                "function go(){var m=document.getElementById('pkm');fp('/m/pk/opts').then(function(o){if(!o.ok){m.textContent=o.err;return}"
-                "return navigator.credentials.get({publicKey:{challenge:u2b(o.challenge),rpId:o.rpId,userVerification:'required',timeout:60000,"
+                '<script>(function(){var K=' + _js(u["key"]) + ',F=' + _js(t["fail"]) + ',R=' + _js(t["restart"]) + ';' + JS_B64 +
+                "var m=document.getElementById('pkm'),P=null,PT=0;"
+                "function pre(){fp('/m/pk/opts').then(function(o){if(o&&o.ok){P=o;PT=Date.now()}}).catch(function(){})}"
+                "function ask(o){return navigator.credentials.get({publicKey:{challenge:u2b(o.challenge),rpId:o.rpId,userVerification:'required',timeout:60000,"
                 "allowCredentials:o.allow.map(function(i){return{type:'public-key',id:u2b(i)}})}}).then(function(c){var r=c.response;"
                 "return fp('/m/pk/check',{id:c.id,clientDataJSON:b2u(r.clientDataJSON),authenticatorData:b2u(r.authenticatorData),signature:b2u(r.signature)})})"
-                ".then(function(x){if(x&&x.ok)location.reload();else if(x)m.textContent=x.err})}).catch(function(){m.textContent=F})}"
-                "document.getElementById('pko').onclick=go;})();</script>" + self._reg_js(u["key"], "pka", "pkam", t["add"]))
+                ".then(function(x){if(x&&x.ok)inn(x);else if(x){m.textContent=x.err;pre()}})}"
+                "function bad(e){nt('get',e);m.textContent=F;pre()}"
+                "function go(){var o=P;P=null;if(o&&Date.now()-PT<240000){ask(o).catch(bad);return}"      # 0.99.3: straight from the tap
+                "fp('/m/pk/opts').then(function(o){if(!o.ok){m.textContent=o.err;return}return ask(o)}).catch(bad)}"
+                "document.getElementById('pko').onclick=go;if(window.PublicKeyCredential)pre();"
+                "try{var w=+sessionStorage.getItem('fk-pk');if(w&&Date.now()-w<180000){sessionStorage.removeItem('fk-pk');nt('lock',{name:'StillLocked'});"
+                "m.textContent=R;m.style.color='#b45309'}}catch(e){}})();</script>" + self._reg_js(u["key"], "pka", "pkam", t["add"]))
 
     def page_block(self, u):
         """The card on the page: turn on / on + add another device. Only when the page has an https address."""
