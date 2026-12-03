@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.89.3 — 03.12.2026 · «📱 Confirm phone» in «👥 Team»: the bot asks a person who already joined
+## 0.89.4 — 03.12.2026 · «📱 Confirm phone» in «👥 Team»: the bot asks a person who already joined
 - **Why** — the phone request came only right after Start; people who joined the bot earlier had to know about `/phone`.
 - **What** (`scripts/team.py`) — for a person who has joined the bot and whose number is not confirmed, the desk shows
   «📱 Confirm phone». The bot sends the person the same message as after Start, in the person's language, with Telegram's

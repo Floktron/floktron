@@ -124,7 +124,7 @@ def tgs():
 
 
 def test_the_desk_asks_the_bot_to_ask_for_the_number(cfg):
-    """0.89.3: «📱 Confirm phone» — for a person who joined the bot before phone confirm was on."""
+    """0.89.4: «📱 Confirm phone» — for a person who joined the bot before phone confirm was on."""
     team.op(cfg, {"op": "add", "name": "Igo TEST", "phone": "+37120000031", "plang": "ru"})
     team.op(cfg, {"op": "add", "name": "Navbota TEST", "phone": "+37120000032"})
     team.op(cfg, {"op": "add", "name": "Beztel TEST"})

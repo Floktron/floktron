@@ -24,7 +24,7 @@ Confirmed contacts (0.89) — so a made-up or mistyped address or number does no
   • phone: no SMS. With telegram.phone_confirm the bot asks after Start «📱 Confirm my number» (Telegram's own
     contact button — only the person's own number) and keeps a fingerprint of the digits, not the number; the list
     compares it with the phone written here: ✅ confirmed / ⚠ another number in Telegram / not confirmed. /phone asks again;
-    0.89.3: «📱 Confirm phone» on the desk — the bot sends the same request to a person who already joined (≤3 a day).
+    0.89.4: «📱 Confirm phone» on the desk — the bot sends the same request to a person who already joined (≤3 a day).
 The list shows the state under each contact. Only people added on the desk (data/team.json) take part.
 
 Contacts (phone, e-mail, @username) stay in data/team.json on this computer: not in the log, not on other people's
@@ -264,7 +264,7 @@ def phone_state(cfg, u):
         if not cid:
             return "wait"
         pa = u.get("phone_ask") if isinstance(u.get("phone_ask"), dict) else {}
-        if pa.get("for") == _h(d) and pa.get("chat") == cid:             # 0.89.3: the desk asked the bot to ask the person
+        if pa.get("for") == _h(d) and pa.get("chat") == cid:             # 0.89.4: the desk asked the bot to ask the person
             return "perr" if pa.get("err") else "asked"
         return "no"
     if rec.get("h") == _h(d) or (len(d) <= 8 and rec.get("h8") == _h(d[-8:])):    # a local number without the country code
@@ -338,7 +338,7 @@ def _send(cfg, msg):
 
 
 def _tg_send(cfg, chat_id, text, markup):
-    """0.89.3: one message from the bot → '' or a short reason. OUTBOX (tests) — written to a file, nothing leaves."""
+    """0.89.4: one message from the bot → '' or a short reason. OUTBOX (tests) — written to a file, nothing leaves."""
     if OUTBOX:
         with open(os.path.join(OUTBOX, "team_tg.jsonl"), "a", encoding="utf-8") as f:
             f.write(json.dumps({"chat": str(chat_id), "text": text, "markup": markup}, ensure_ascii=False) + "\n")
@@ -356,7 +356,7 @@ def _tg_send(cfg, chat_id, text, markup):
 
 
 def send_phone_ask(cfg, mine, pid):
-    """0.89.3: the bot asks a person who already joined it to confirm the number with Telegram's contact button — the same
+    """0.89.4: the bot asks a person who already joined it to confirm the number with Telegram's contact button — the same
     message as right after Start; the answer goes to the bot (telegram.phone_confirm). The caller holds LOCK and saves `mine`."""
     import channels as C
     from bot.telegram_bot import PHONE_TEXT
@@ -587,7 +587,7 @@ def op(cfg, d, lang="lv"):
                 st, r = send_confirm(cfg, mine, pid)
                 save(cfg, mine)
                 return st, r
-            if o == "confirm_phone":                      # 0.89.3: the bot asks the person to confirm the number
+            if o == "confirm_phone":                      # 0.89.4: the bot asks the person to confirm the number
                 st, r = send_phone_ask(cfg, mine, pid)
                 save(cfg, mine)
                 return st, r
