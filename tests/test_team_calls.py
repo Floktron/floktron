@@ -218,6 +218,20 @@ def test_relay(cfg, monkeypatch):
         asked.append(kt)
         return {"iceServers": [{"urls": ["stun:stun.example:3478", "turn:turn.example:3478?transport=udp", "turn:turn.example:53?transport=udp"], "username": "u-TEST", "credential": "c-TEST"}]}
     monkeypatch.setattr(TL, "FETCH", fake)
+    sent = {}
+
+    class _R:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b'{"iceServers": []}'
+    monkeypatch.setattr(TL.urllib.request, "urlopen", lambda req, timeout=0: sent.update(req.header_items()) or _R())
+    assert TL._fetch(("KEYID-TEST", "TOKEN-TEST")) == {"iceServers": []}
+    assert sent.get("User-agent") == "FLOKTRON-calls"                                   # 0.92.2: without a program name the relay answers 403
     monkeypatch.setenv("FLOKTRON_TURN", "KEYID-TEST:TOKEN-TEST")
     assert TL.ice(cfg) == base and asked == []                                          # turn is not asked for — nobody is called
     cfg["channels"]["chat"]["calls"]["turn"] = "cloudflare"
@@ -287,7 +301,7 @@ def test_statement_nothing_but_a_service_line(cfg):
     with open(os.path.join(ROOT, "scripts", "team_calls.py"), encoding="utf-8") as f:
         src = f.read()
     body = src.split("def main(", 1)[0]
-    assert "print(" not in body and ".log(" not in body and "import logging" not in src and "User-Agent" not in src and "userAgent" not in src
+    assert "print(" not in body and ".log(" not in body and "import logging" not in src and 'get("User-Agent")' not in src and "userAgent" not in src   # the browser's name is never read
     assert "CREATE TABLE" not in src and "open(" not in body.replace("urlopen(", "")     # no table, no file
     assert re.findall(r"https?://[\w.\-]+", src) == ["https://rtc.live.cloudflare.com"]  # the one outside address: the relay, only when asked for
     assert sorted(os.listdir(TC.home(cfg))) == ["chat.db"]

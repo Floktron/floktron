@@ -4,6 +4,14 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.92.2 — 03.12.2026 · calls: the relay answers — the request names the program
+- **Why** — the first call «in the field» (one phone in a mobile network) did not connect: the two phones could not
+  reach each other directly, and the relay (`turn: cloudflare`) refused the request for a login with 403 although the
+  key was right — the request carried no program name. Seen in a real company on 03.12, fixed and tried there.
+- **What** (`scripts/team_calls.py`) — the request for the relay login names the program (`FLOKTRON-calls`). Nothing
+  else changes: a phone still gets a six-hour login, never the key; the browser's name is still not read.
+- **Tests** — `tests/test_team_calls.py::test_relay` checks the header (TEST · FICTIONAL).
+
 ## 0.92.1 — 03.12.2026 · «work time: no» in «👥 Team» means no work-time buttons in the bot · the person form warns before unsaved changes are lost
 - **Why** — a manager opened a person in «👥 Team», saw «Work time: no» — and the same person still had ▶ Start (with
   the location request) / ⏸ Pause / ⏹ End under the chat with the bot: the bot showed the buttons to everyone who
