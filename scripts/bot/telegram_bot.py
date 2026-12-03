@@ -32,7 +32,7 @@ The team (manager_chat_ids, team_chat_ids, voice users) never gets the client di
 tasks come one per message with two buttons ✅ / ⛔ (scripts/task_notice.py) — a press is written to data/task_actions.jsonl
 and the message turns into «✅ Closed · dd.mm hh:mm»; a text reply to a task message closes it with the comment. /client — try the dialog.
 Screenshots for troubleshooting (0.82, telegram.debug_shots, off by default): a photo or an image file from a manager is
-saved next to the bot's data (debug_shots/ + shots.jsonl) — from nobody else; 0.89.4: without EXIF / location, a picture
+saved next to the bot's data (debug_shots/ + shots.jsonl) — from nobody else; 0.89.1: without EXIF / location, a picture
 sent «as a file» shrunk to max_px, at most max_mb. /desk (0.82, telegram.desk_restart_ok): the
 manager restarts the desk from the phone after «Yes» — one request file, the desk takes it itself.
 Phone confirm (0.89, telegram.phone_confirm, off by default): right after Start by an invite the bot asks «📱 Confirm my
@@ -1536,7 +1536,7 @@ class Bot:
     def on_shot(self, chat_id, msg, dbg=None):
         """0.82: save the picture next to the bot's data: <day>_<time>_<n><ext> + one line in shots.jsonl (time, file, caption).
         Nothing is sent anywhere; files older than keep_days (30) are removed on the next picture.
-        0.89.4 — keep the least: no EXIF / location / XMP in any picture, a picture sent «as a file» becomes a JPEG of at most
+        0.89.1 — keep the least: no EXIF / location / XMP in any picture, a picture sent «as a file» becomes a JPEG of at most
         max_px (1600) on the long side, and the folder stays under max_mb (300) — the oldest pictures go first."""
         c, t = self.shots_cfg(), {**SHOT_TEXT, **(self.shots_cfg().get("texts") or {})}
         file_id, ext, size = self.shot_media(msg)
@@ -1724,7 +1724,7 @@ class Bot:
             pass
 
     def shot_tidy(self, d, name, as_file, c):
-        """0.89.4: what stays on the disk is the least the troubleshooting needs. Telegram already sends a «photo» small and
+        """0.89.1: what stays on the disk is the least the troubleshooting needs. Telegram already sends a «photo» small and
         without EXIF; a picture sent «as a file» is the phone's original — several MB, with the place it was taken. Such a
         picture becomes a JPEG of at most max_px on the long side (Pillow if installed, else sips on a Mac); a HEIC / WebP /
         GIF that cannot be converted here, or a file that is not a picture at all, is removed. Then EXIF, location, XMP and
@@ -1793,7 +1793,7 @@ class Bot:
 
     @staticmethod
     def shots_cap(d, max_mb, keep=None):
-        """0.89.4: the folder holds at most max_mb of the bot's own pictures; the oldest go first (never `keep`, the one
+        """0.89.1: the folder holds at most max_mb of the bot's own pictures; the oldest go first (never `keep`, the one
         just saved). 0 = no limit. Lines of removed pictures leave shots.jsonl too."""
         try:
             cap = float(max_mb or 0) * 1048576

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.89.4 «Keep the least»: a troubleshooting screenshot loses its EXIF / location, a picture sent «as a file» becomes a
+"""0.89.1 «Keep the least»: a troubleshooting screenshot loses its EXIF / location, a picture sent «as a file» becomes a
 small JPEG, pictures live 30 days and the folder stays under max_mb. All names and chats are TEST · FICTIONAL."""
 import io
 import json

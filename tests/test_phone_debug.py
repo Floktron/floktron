@@ -69,7 +69,7 @@ def test_image_file_name_is_never_used_as_a_path(tmp_path):
     names = [f for f in os.listdir(d) if f != "shots.jsonl"]
     assert len(names) == 1 and names[0].endswith("_1.png") and not os.path.exists(tmp_path / "x.PNG")
     b.handle(msg(999, document={"file_id": "odd", "mime_type": "image/x-unknown", "file_name": "a.exe", "file_size": 5}))
-    assert not any(f.endswith((".img", ".exe")) for f in os.listdir(d))   # 0.89.4: not a plain picture — not kept
+    assert not any(f.endswith((".img", ".exe")) for f in os.listdir(d))   # 0.89.1: not a plain picture — not kept
     assert "as a photo" in api.to(999)[-1]["text"]
 
 

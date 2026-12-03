@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.89.4 — 03.12.2026 · troubleshooting screenshots: no location, smaller files, a size limit
+## 0.89.1 — 03.12.2026 · troubleshooting screenshots: no location, smaller files, a size limit
 - **Why** — a screenshot sent to the bot «as a photo» arrives small (≈85 KB in a real company over two days, 14 pictures)
   and without EXIF: Telegram shrinks it and drops the metadata. A picture sent «as a file» is the phone's original:
   several MB, with the place and time it was taken. Five active testers sending files could fill gigabytes a month and
