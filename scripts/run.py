@@ -65,6 +65,9 @@ JOBS = {
 }
 
 
+MAIL_JOBS = {"morning", "collect", "deadline", "evening", "mail", "summary"}   # runs that read or send letters
+
+
 def excel_has_open(path):
     """Excel / LibreOffice leave a lock file next to an open workbook."""
     d, n = os.path.split(path)
@@ -162,6 +165,15 @@ def main():
         with open(LOG, "a", encoding="utf-8") as f:
             f.write(f"\n=== {datetime.datetime.now():%Y-%m-%d %H:%M} {job}\n")
             f.flush()
+            if job in MAIL_JOBS:        # 0.99.9: Proton Mail Bridge closed → start it once, tell the manager once
+                try:
+                    import bridge_watch
+                    import channels as C
+                    bridge_watch.check(C.load_cfg(), DATA, send=bridge_watch._send)
+                except FileNotFoundError:
+                    pass
+                except Exception as e:  # noqa: BLE001 — never stops the run
+                    f.write(f"bridge_watch: {str(e)[:120]}\n")
             r = logged([sys.executable, os.path.join(HERE, JOBS[job][0])] + JOBS[job][1:] + sys.argv[2:], f)
             f.write(f"--- exit {r.returncode}\n")
             if r.returncode:            # 0.64: blocked by protection? one plain «hint:» line (docs/ANTIVIRUS.md)

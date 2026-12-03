@@ -38,6 +38,7 @@ import re
 import secrets
 import sys
 import threading
+import time
 import urllib.parse
 import urllib.request
 from email.message import EmailMessage
@@ -208,6 +209,10 @@ def _people_load(cfg):
             s = st.setdefault(pid, {})
             if not s.get("key"):
                 s["key"] = secrets.token_urlsafe(24)
+                s["key_at"] = int(time.time())
+                changed = True
+            if not s.get("key_at"):                       # 0.99.9: when the link was made (an older copy: counted from now)
+                s["key_at"] = int(time.time())
                 changed = True
             if not s.get("topic"):
                 s["topic"] = "floktron-" + secrets.token_hex(12)
@@ -217,7 +222,7 @@ def _people_load(cfg):
                         "backup": [x for x in (b.get("backup") or ["web", "email"]) if x in CHANNELS],
                         "email": b.get("email") or "", "push": bool(s.get("push", b.get("push", False))),
                         "tasks": b.get("tasks", True) is not False, "time": bool(b.get("time")), "manager": b.get("manager") is True, "accountant": b.get("accountant") is True, "audio": b.get("audio") is True,
-                        "worktime_who": str(b.get("worktime_who") or pid), "tg_chat": str(b.get("tg_chat") or ""), "key": s["key"], "topic": s["topic"]}
+                        "worktime_who": str(b.get("worktime_who") or pid), "tg_chat": str(b.get("tg_chat") or ""), "key": s["key"], "key_at": int(s["key_at"]), "topic": s["topic"]}
         if changed:
             _write_json(p["state"], st)
         _PEOPLE[p["state"]] = ((_stamp(p["state"]), fp[1]), out)
@@ -248,7 +253,7 @@ def new_key(cfg, pid, topic=True):
     p = paths(cfg)
     with LOCK:
         st = _read_json(p["state"])
-        new = {"key": secrets.token_urlsafe(24)}
+        new = {"key": secrets.token_urlsafe(24), "key_at": int(time.time())}
         if topic:
             new["topic"] = "floktron-" + secrets.token_hex(12)
         st.setdefault(str(pid), {}).update(new)

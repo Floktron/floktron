@@ -4,6 +4,32 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.9 — 03.12.2026 · reliability: a link with a time limit, iPhone notes, a stable channel, the mail bridge watched
+- **Why** — an outside review named the weak places of a program that lives on one office computer. Checked against
+  the code: some are already closed, five are worth closing now.
+- **A link with a time limit** (`scripts/passkey.py`, `scripts/channels.py`) — from outside, a person's link turns
+  sign-in protection on only for `channels.web.passkey.invite_hours` (24) after it was made, as long as no phone was
+  added with it. Later the page says «ask your manager for a new link» and no «Allow?» reaches Telegram at all — a link
+  forwarded to a group chat a week later cannot be used to add a stranger's face. The «Allow?» message now also says
+  whether it is the person's first device and how old the link is (older than a day → a ⚠️ line). A person who already
+  has a device adds the next one as before. A link made before this version counts its 24 hours from the update.
+  `invite_hours: 0` — no limit. The office network is not changed.
+- **iPhone notes** (`scripts/channels_web.py`) — the page opened inside an iPhone app (WhatsApp, Telegram and the like)
+  says «Open in Safari» with iPhone steps (before, only Android was recognised and told about Chrome). An iPhone in
+  Safari without the Home Screen icon gets «Add to Home Screen — without it the iPhone shows no notifications» — the
+  phone itself decides (`navigator.standalone`), «Hide» keeps it away on that phone.
+- **A stable channel** (`scripts/update_check.py`, `prompts/58_update.md`, `docs/UPDATES.md`) — `updates.channel:
+  stable` (default): the manager hears only of stable releases (about once in two weeks, a version that has run in a
+  real company for a week or more; its notes carry `Channel: stable`) and «update FLOKTRON» goes to that version.
+  `latest` — every release, as before. A security fix that concerns this copy comes at once on both. Until the first
+  stable release is published, `stable` works like `latest`.
+- **The mail bridge watched** (`scripts/bridge_watch.py`, `scripts/run.py`) — with `mail.provider: proton_bridge`,
+  before each mail run: Bridge closed → started once (macOS, Windows, Linux), at most once in 30 minutes; still closed
+  → one message to the manager, and one more when it works again. `mail.bridge_watch: false` — off.
+- **Honest texts** — `docs/REQUIREMENTS.md`: the workplace is one computer plus a UPS, a router with a backup SIM and
+  a copy kept outside the office; the database line no longer says «more than 20 people» (load-tested up to 250).
+- Tests: `test_invite_link.py`, `test_iphone_notes.py`, `test_update_channel.py`, `test_bridge_watch.py`.
+
 ## 0.99.6 — 03.12.2026 · the manager without work time has no work-time buttons in the bot either
 - **Why** — 0.92.1 made the bot follow the card: «work time: no» → no ▶ Start / ⏸ Pause / ⏹ End. The manager was left
   out on purpose, so that the manager's own buttons would not disappear. The result was the same mismatch one level

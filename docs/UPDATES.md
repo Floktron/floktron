@@ -14,6 +14,19 @@ collecting your contact details**.
 | In the bot | `/version` — your version, the newest one and when it was checked (managers only); 0.63: whether your version is affected by a security fix; `/later` pauses the security reminders for 7 days. |
 | On the dashboard | 0.63: one line on top — a new version (grey), a security update that concerns you (amber/red), «updated» (green). |
 
+## Two channels: stable and latest (0.99.9)
+FLOKTRON changes fast — often several versions a week. A company does not need every one of them.
+
+| `updates.channel` | What the manager is told about | For whom |
+|---|---|---|
+| `stable` (default) | only **stable** releases — about once in two weeks, a version that has run in a real company for a week or more without being taken back | a company that wants calm |
+| `latest` | every release, the same day | those who test new things first |
+
+- A **security fix that concerns your version comes at once on both channels** — it never waits for the next stable release.
+- «Update FLOKTRON» on `stable` goes to the newest stable release, not to the newest commit (`prompts/58_update.md`).
+- Before every update a backup is made; if something goes wrong, the backup brings the old state back (below).
+- A stable release has the plain line `Channel: stable` in its notes. Until the first one is published, `stable` works like `latest`.
+
 ## Security updates (0.63)
 A release that closes a security hole has one line in its notes (the CHANGELOG section of that version):
 
@@ -59,6 +72,7 @@ move / backup buttons install from `requirements-move-lock.txt` with fingerprint
 release, not who published it — a signature with the company's own offline key is planned.
 
 ## Switch it off, or follow releases yourself
+- `updates.channel: latest` — news of every release; `stable` (default) — only stable ones and security fixes.
 - `updates.check: false` in `config/config.yaml` — FLOKTRON never asks GitHub. `updates.mail: false` / `updates.telegram: false`
   switch off one of the two messages.
 - Follow the releases without FLOKTRON: on GitHub press **Watch → Custom → Releases** on
