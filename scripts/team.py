@@ -66,43 +66,56 @@ def path(cfg):
 
 
 def load(cfg):
-    """{id: person} added on the desk. Cached by file time — channels.ccfg() reads it often."""
+    """{id: person} added on the desk. Cached by file time — channels.ccfg() reads it often.
+    0.91: the content comes through rights_guard.read — a file changed past FLOKTRON, damaged or gone is not applied:
+    the last sealed content is used and the managers are told (scripts/rights_guard.py)."""
+    import rights_guard
     p = path(cfg)
-    try:
-        m = os.path.getmtime(p)
-    except OSError:
+    key = tuple(_stamp(x) for x in (p, os.path.join(os.path.dirname(p), rights_guard.JOURNAL)))
+    if key == (None, None):
         return {}
     hit = _CACHE.get(p)
-    if hit and hit[0] == m:
+    if hit and hit[0] == key:
         return {k: dict(v) for k, v in hit[1].items()}
     try:
-        with open(p, encoding="utf-8") as f:
-            d = json.load(f)
+        raw = rights_guard.read(p)[1]
+        d = json.loads(raw.decode("utf-8")) if raw is not None else {}
         d = {str(k): v for k, v in (d.get("people") or {}).items() if PID_RX.match(str(k)) and isinstance(v, dict)}
     except (OSError, ValueError, AttributeError):
         d = {}
-    _CACHE[p] = (m, d)
+    key = tuple(_stamp(x) for x in (p, os.path.join(os.path.dirname(p), rights_guard.JOURNAL)))   # a first read seals
+    _CACHE[p] = (key, d)
     return {k: dict(v) for k, v in d.items()}
 
 
-def save(cfg, people_):
+def _stamp(p):
+    try:
+        st = os.stat(p)
+        return (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
+def save(cfg, people_, why="saved"):
+    import rights_guard
     p = path(cfg)
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    if os.path.exists(p):
-        with open(p, "rb") as f:
-            old = f.read()
-        fd = os.open(p + ".bak", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "wb") as f:
-            f.write(old)
-    tmp = p + ".tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump({"v": 1, "people": people_}, f, ensure_ascii=False, indent=1)
-    durable.replace(tmp, p)
-    try:
-        os.chmod(p, 0o600)
-    except OSError:
-        pass
+    with rights_guard.writing(p, why):                   # 0.91: one writer at a time, the new content is sealed
+        if os.path.exists(p):
+            with open(p, "rb") as f:
+                old = f.read()
+            fd = os.open(p + ".bak", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "wb") as f:
+                f.write(old)
+        tmp = p + ".tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump({"v": 1, "people": people_}, f, ensure_ascii=False, indent=1)
+        durable.replace(tmp, p)
+        try:
+            os.chmod(p, 0o600)
+        except OSError:
+            pass
     _CACHE.pop(p, None)
 
 

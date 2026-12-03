@@ -48,8 +48,10 @@ this page is written so it can be handed to them as it is.
 | Devices that asked for system notifications: the address the device's own browser gave for them and the device's two public values a notification is sealed with | the same base; the sender's own key is one file next to it, `push_key.json`, mode 0600, made when the first device asks | until the person's device unsubscribes (5 devices per person) | the program | table `push`, `push_sub()`, `scripts/web_push.py` |
 | The number of invoices and tasks that came to a person since they last opened their page (0.77.1): who and how many. No text, no name, no sum | the same base | until the person opens their page `/m` | the program (the number on the app icon) | table `box`, `box_add()`, `box_clear()`; `tests/test_app_icon.py` |
 | Deletion journal: who, when, in which conversation, how many messages. **Never the text** | the same base | 365 days (`log_days`) | the manager (through the base) | table `dellog`, `delete()`, `clear()`, `purge()` |
+| A voice or video call between the two people of a private conversation (0.90, only if the company switched calls on) | nothing but one service line in that conversation: «📞 Call · 2:15», «📞 Missed call from …», «📞 Call declined», «📞 The call did not connect» (📹 for video). The invitation and the connection data live in the memory of the page server while the call lasts | the line lives as long as the messages of that conversation | the two people | `scripts/team_calls.py`, `_line()`; test «nothing but a service line» |
 
 There are no other tables (test «statement tables»).
+
 
 ## 2. What goes into the program's log
 
@@ -69,6 +71,7 @@ There are no other tables (test «statement tables»).
 | No analytics, counters, outside scripts or fonts | the page policy `default-src 'none'; connect-src 'self'`; the same test |
 | A push notification has no name and no text | it is always one fixed line: «New message», «💬 New in the team chat», «🔴 Urgent — open the team chat», «❓ Your answer is awaited in the team chat», «🧾 A new invoice is waiting to be read», «📌 A new task is waiting for your answer» (0.77.1), «📣 No posts for a while — anything to share?» (0.78), or the test line a person sends to their own device; tests «push has no name and no text», «urgent who may», «device notification has no name and no text». A reaction sends no push at all |
 | Nothing is sent to a device that did not ask | a person turns notifications on themselves, on their own device; only the delivery services of browsers are accepted as an address, any other is refused; `device_push: false` turns it off for the whole company; the same test |
+| A call is not recorded and its sound and picture never pass through the company's computer | they go between the two browsers, sealed by the browsers themselves (WebRTC, DTLS-SRTP); the computer only passes the invitation and the connection data. There is no table of calls, no log line, no browser name. `team_calls.py` holds no code that could save sound; tests in `tests/test_team_calls.py` |
 | A voice message is not turned into text and goes nowhere else | there is no speech recognition; the recording goes from the page to the company's computer and stays there; test «voice message» |
 | Emoji are the phone's or computer's own | the six reactions and the emoji panel are plain characters; no pictures, fonts or libraries are loaded; test «reactions on the page» |
 | Plain text into a private conversation is not accepted | the server refuses it; tests «private …» |
@@ -81,6 +84,7 @@ There are no other tables (test «statement tables»).
 |---|---|
 | Sign-in protection (a separate module, not the chat) | remembers for each person «country · device type · browser» and the time of the first and last sign-in — to warn about a new device. The address (IP) is used only in memory to limit request rate and is not written to disk ([CHANNELS.md](CHANNELS.md)) |
 | The way through the internet | the page comes from the company's computer through a protected tunnel (HTTPS). The tunnel operator can technically see work messages on the way; private ones are sealed on the devices, which protects them from reading on the way, but the page code also comes through the tunnel, so not from an operator who changes it. With the optional door where HTTPS ends on the company's computer (0.52, beta, [CHANNELS](CHANNELS.md)) the operator sees only encrypted traffic, its time and size. Hence the rule: no amounts, bank details or passwords in work conversations |
+| Calls (only if the company switched them on) | to find each other the two phones ask a public STUN server for their own outside address: that server and the other phone see the phone's network address. Where a direct connection is impossible a relay is needed (`turn: cloudflare`, the company's own key): the sealed stream then goes through the relay's operator, who cannot open it but sees that a call is going on, between which addresses and how long. Restarting the page ends the calls in progress. One to one only |
 | System notifications on a device (only if the person turns them on) | to wake a closed app the notification has to pass through the delivery service of that device's browser — there is no other way. It is sealed for the device: the service sees that something went to this device and when, not what is in it. Inside are only the kind (a message, a question, urgent), a number for the app icon and one fixed line |
 | A voice message in a work conversation | it is kept as a sound file on the company's computer, like a work text — not sealed. In a private conversation it is sealed on the phone like any private file |
 | The page itself | it is served by the company's computer. End-to-end encryption does not protect against someone who changes the program on that computer |
@@ -123,7 +127,9 @@ addresses, phones, IBANs, card numbers and personal codes shortened and page key
 People added on the desk with «👥 Team» (0.65, [TEAM.md](TEAM.md)) are in `data/team.json` (mode 0600): name, role,
 team, reports to, phone, e-mail, the @username for the bot, a note, work time yes / no, the invite code and its date; the
 previous version is `data/team.json.bak`. `data/team.log` has one line per change with the person's id only — never a
-phone, an e-mail or a name. «Take out» removes the person from `team.json`, from work time and the unused invite.
+phone, an e-mail or a name. Since 0.91 `team.json` and `debuggers.json` are sealed: `data/rights_journal.jsonl`
+(file, fingerprint, ids and field names of what changed — no names, no contacts) and `data/rights_backups/` (the last
+30 sealed contents of each, mode 0600) — [CORE_GUARD.md](CORE_GUARD.md). «Take out» removes the person from `team.json`, from work time and the unused invite.
 
 If the company adds a connection ([CONNECTIONS.md](CONNECTIONS.md), none by default), `data/connections/` holds the
 white list with rights and answers (`connections.json`, mode 0600), the journal of exchanges (`journal.jsonl`: time,

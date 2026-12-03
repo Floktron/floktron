@@ -42,6 +42,7 @@ import sites as ST  # noqa: E402
 import partners as PT  # noqa: E402
 import invoices_page as IP  # noqa: E402  (0.58: supplier invoices for the accountant)
 import team_chat as TC  # noqa: E402
+import team_calls as TCL  # noqa: E402
 import team as TM  # noqa: E402  (0.88.1: «Team» on the manager's own page)
 import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
 import lookalike  # noqa: E402  (0.68: look-alike letters, invisible characters, hidden links)
@@ -728,14 +729,17 @@ def page(cfg, u, protect=""):
           "if(a==='start'&&navigator.geolocation){navigator.geolocation.getCurrentPosition(function(q){go({lat:q.coords.latitude,lon:q.coords.longitude,acc:q.coords.accuracy})},function(){go(null)},{timeout:8000,maximumAge:60000})}else go(null)}});"
           "if('serviceWorker' in navigator){navigator.serviceWorker.register('/m/sw.js?v=2',{scope:'/m'}).catch(function(){})}"
           "var au=document.getElementById('au');"
-          "setInterval(function(){if(!document.hidden&&document.getElementById('msg').style.display!=='flex'&&!(au&&!au.paused))location.reload()},90000)})();") % (
+          "setInterval(function(){if(!document.hidden&&document.getElementById('msg').style.display!=='flex'&&!(au&&!au.paused)&&!(window.fkCall&&fkCall.busy()))location.reload()},90000)})();") % (
         json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent")}, ensure_ascii=False).replace("<", "\\u003c"))
     if chat:                                         # 0.48: the number of the team chat on the app icon and in the page title
         js += TC.PUSH_HINT_JS                        # 0.77.1: «notifications are off on this device» — only where they are
         js += ("(function(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(!r||!r.ok)return;"
                "document.title=(r.n?'('+r.n+') ':'')+document.title.replace(/^\\(\\d+\\) /,'');"
                "if(navigator.setAppBadge){if(r.n)navigator.setAppBadge(r.n).catch(function(){});else navigator.clearAppBadge().catch(function(){})}}).catch(function(){})})();")
-    js += AUDIO_JS % json.dumps(t["au"], ensure_ascii=False).replace("<", "\\u003c") + "</script>"
+    js += AUDIO_JS % json.dumps(t["au"], ensure_ascii=False).replace("<", "\\u003c")
+    if chat:
+        js += TCL.js(cfg, u)                          # 0.90: «you are being called» is seen on the page of tasks too (off by default)
+    js += "</script>"
     head = (f'<link rel="manifest" href="/m/manifest.webmanifest?k={escape(u["key"], True)}"><meta name="theme-color" content="#1A365D">'
             '<meta name="apple-mobile-web-app-capable" content="yes">')
     return shell(cfg, t["waiting"], inner + js, head)

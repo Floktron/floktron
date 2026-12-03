@@ -713,6 +713,8 @@ class Bot:
                 return self.on_task_button(q)
             if str(q.get("data", "")).startswith("wt:"):     # work-time reminder: ⏹ end now / ▶ still working
                 return self.on_wt_button(q)
+            if str(q.get("data", "")).startswith("rg:"):     # 0.91: a rights file changed past FLOKTRON — keep / put back
+                return self.on_rights_button(q)
             if str(q.get("data", "")).startswith("dk:"):     # /desk: the manager's «Yes / No» to restarting the desk
                 return self.on_desk_button(q)
             if str(q.get("data", "")).startswith("pl:"):     # «📍 Confirm place»: the requester picked a person
@@ -912,6 +914,54 @@ class Bot:
         self._desk_req = (chat_id, time.time(), path)
         print(f"{now_str()} desk restart asked by the manager")
         return self.later("editMessageText", chat_id=chat_id, message_id=mid, text=t["sent"])
+
+    # ---- 0.91: the guard of the rights files (scripts/rights_guard.py) — team.json, debuggers.json
+    def rights_paths(self):
+        import rights_guard
+        d = os.path.dirname(os.path.abspath(self.store.state_path))
+        extra = (self.cfg.get("rights_guard") or {}).get("extra") or []
+        base = os.path.dirname(os.path.abspath(self.config_path)) if self.config_path else d     # relative = from the config file
+        return [os.path.join(d, n) for n in rights_guard.FILES] + \
+            [os.path.abspath(os.path.join(base, os.path.expanduser(str(x)))) for x in extra if x]
+
+    def rights_lang(self):
+        return str((self.cfg.get("_company") or {}).get("language") or "en")
+
+    def rights_due(self):
+        """Once per turn of the loop: are the rights files what FLOKTRON sealed last? A change made past FLOKTRON is not
+        applied (the readers take the last sealed content); here the managers get one message with «Keep» / «Put back»."""
+        if not self.managers or (self.cfg.get("rights_guard") or {}).get("tell") is False:
+            return
+        try:
+            import rights_guard
+            for path in self.rights_paths():
+                d, name = os.path.dirname(path), os.path.basename(path)
+                rights_guard.read(path)
+                f = rights_guard.findings(d).get(name)
+                if not f or f.get("told"):
+                    continue
+                text = rights_guard.message(d, name, self.rights_lang())
+                kb = [[{"text": lab, "callback_data": data}] for lab, data in rights_guard.buttons(d, name, self.rights_lang())]
+                for m in self.managers:
+                    self.send(int(m), text, keyboard=kb or None, protect=True)
+                rights_guard.told(d, name)
+                print(f"{now_str()} rights guard: {name} — {f.get('state')}")
+        except Exception as e:  # noqa: BLE001 — the guard must never stop the bot
+            print(f"{now_str()} rights guard: {type(e).__name__}")
+
+    def on_rights_button(self, q):
+        """Only a manager, only in their own chat: «Keep the change» seals the file as it is, «Put back» returns the last
+        sealed content. The button carries the fingerprint it was asked about — a file changed again asks again."""
+        chat_id = q["message"]["chat"]["id"]
+        self._answer(q)
+        if str(chat_id) not in self.managers:
+            return
+        import rights_guard
+        ans = rights_guard.press(self.rights_paths(), q.get("data"), self.rights_lang())
+        if ans:
+            print(f"{now_str()} rights guard: a manager answered — {ans[:60]}")
+            self.later("editMessageText", chat_id=chat_id, message_id=q["message"].get("message_id"),
+                       text=(str(q["message"].get("text") or "") + "\n\n" + ans)[:4000])
 
     def desk_restart_tick(self):
         """Between two batches: the desk took the file → «done»; it did not within DESK_WAIT → the request is withdrawn."""
@@ -2028,6 +2078,7 @@ class Bot:
             self.watch_due()
             self.pulse_due()
             self.update_due()
+            self.rights_due()
             self.wt_due()
             try:
                 ups = self.api.call("getUpdates", offset=self.store.state["offset"], timeout=timeout,

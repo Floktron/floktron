@@ -4,6 +4,60 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.91.0 — 03.12.2026 · the files that say who may do what are sealed: a change made past FLOKTRON is not applied
+- **Why** — two small files say who belongs to the company and what each person may do: `data/team.json` (the people
+  added on the desk: role, team, who they report to, work time) and `data/debuggers.json` (the white list of trusted
+  debuggers: level, end date). A line changed in them by hand — or by an AI assistant asked to «fix» something — was
+  taken as the new truth: a debugger's level 1 could become 3 without anyone knowing. And a damaged `team.json` was
+  read as an empty team without a word.
+- **What** (new `scripts/rights_guard.py`, always on, nothing to set up) —
+  - **seal**: every change FLOKTRON itself makes (the desk, the bot) ends with one line of `data/rights_journal.jsonl`
+    — the file, the SHA-256 fingerprint of its new content, what changed (ids and field names only: no names, no
+    contacts). The journal is a chain of fingerprints, like the journal of confirmed actions;
+  - **copy**: the content of every sealed state is kept in `data/rights_backups/` (the last 30 of each file, owner-only);
+  - **compare**: every time the file is read, its fingerprint is compared with the last seal. Different, damaged or
+    gone → the change is **not applied**: FLOKTRON goes on with the last sealed content, and the managers get one
+    Telegram message — what changed, and two buttons: «✅ Keep the change» / «↩️ Put back». A button works only in a
+    manager's own chat and only for the content it was asked about;
+  - a row **rights** in the daily check (`scripts/health.py`): the files against their seals and the chain of the journal;
+  - on the computer: `python3 scripts/rights_guard.py` (the state), `--check`, `--back team.json`, and
+    `--keep team.json` — which asks the manager on the phone first (`scripts/action_gate.py`, new action `rights-keep`);
+  - `telegram.rights_guard.extra` — other JSON files of your own to keep the same way.
+- **What it does not do** — all of this lives in a folder on your computer. A person or a program with the rights of
+  your user account can change the file, the copies and the journal together. The guard finds a change made past
+  FLOKTRON and does not apply it without a manager; it does not make such a change impossible. People written in
+  `config.yaml` are settings (level 1) and are not under this guard.
+- **A file from before 0.91** is sealed as it is at the first read («baseline» in the journal) — nothing to do after the update.
+- Tests: `tests/test_rights_guard.py` (12, fictional people). docs: [CORE_GUARD.md](docs/CORE_GUARD.md) «The guard of the rights files».
+
+## 0.90.0 — 03.12.2026 · calls in the team chat: voice and video, one to one · the top line of a conversation stays in sight
+- **Why** — a person who is already writing to a colleague in a private conversation wants to call them right there,
+  without leaving for another app. Tried in a real company on 03.12 on an iPhone with iOS 15, a newer iPhone and an
+  Android phone: voice, «to the ear / loud», video both ways. In the same trial the top line of a long conversation
+  («← Team chat», the name) scrolled away and the way back had to be scrolled for.
+- **What — calls** (new `scripts/team_calls.py`, an optional module, **off by default**: `channels.chat.calls.enabled`) —
+  the buttons 📞 and 📹 on the top line of a private conversation. The other person sees «Call from …» with
+  «Answer» / «Decline» on any open page of the chat or the page of tasks; a video call offers «Answer with video» /
+  «Voice only». During a call: microphone on / off, «👂 To the ear» / «🔊 Loud», camera on / off, front / back camera.
+  A closed page gets a signal with no names (and one line by the bot when the person chose «Call in Telegram»);
+  nothing in the person's quiet time. Sound and picture go between the two browsers (WebRTC — an open standard of
+  W3C and IETF, sealed by the browsers themselves); the company's computer only passes the invitation and the
+  connection data and holds them in memory. **Nothing is recorded; no table of calls, no log line** — one service line
+  stays in the conversation («📞 Call · 2:15», «📞 Missed call from …»). One to one only, inside one company.
+- **Limits and the network** — 5 calls a minute from a person, 6 rings a minute to a person, 25 calls at once, 60 minutes
+  per call; a reloaded or closed page ends its call, and the pages do not reload themselves during a call. The phones
+  ask a public STUN server for their own outside address (`stun`, can be your own). Where two phones cannot connect
+  directly: `turn: cloudflare` with the company's own relay key in the system store (`FLOKTRON_TURN`) — a phone gets a
+  six-hour login, never the key. Both outside addresses are listed in `docs/TRANSPARENCY.md`.
+- **What — the top line** (`scripts/team_chat.py`) — «← Team chat», the name of the conversation and the call buttons
+  stay under the bar of sections while a conversation is scrolled — in every conversation, with calls on or off.
+- **Not in this version** — group calls (they need a server that mixes the streams); calls between two companies.
+- **Tests** — `tests/test_team_calls.py` (14, TEST · FICTIONAL): off by default, who may call, a whole call, video,
+  declined / missed / not connected, two devices, a reload, limits, the signal with no names, quiet time, the relay
+  login without the key, the page and its paths, three languages, «nothing but a service line». Tried in a browser:
+  two pages, voice and video, under the page's own content policy. Docs: `docs/TEAM_CHAT.md` (new section «Calls»),
+  `docs/DATA_AND_LOGS.md`, `docs/TRANSPARENCY.md`, `config/config.example.yaml`.
+
 ## 0.89.7 — 03.12.2026 · a team member can be a trusted debugger too
 - **Why** — in a real company the test phone belongs to a worker who is already in the bot's team. The manager added
   him with `/debugger add`, he opened the one-time link — and the bot answered with the work chat's help and saved no

@@ -42,7 +42,7 @@ DISK_MIN_GB = 1.0
 BACKUP_DAYS = 14
 
 T = {
-    "en": dict(core="core", runs="runs", gate="actions", disk="disk", backup="backup",
+    "en": dict(core="core", runs="runs", gate="actions", rights="rights", fix_rights="python3 scripts/rights_guard.py", disk="disk", backup="backup",
                runs_ok="last run {when}, no errors in {d} days", runs_bad="{n} run(s) ended with an error in {d} days (last: {job} {when})",
                runs_quiet="no run for {h} hours — is the schedule on?", runs_none="no run yet",
                gate_ok="journal of confirmed actions is whole", gate_bad="journal of confirmed actions: {msg}",
@@ -51,7 +51,7 @@ T = {
                fix_core="python3 scripts/core_guard.py", fix_runs="data/run.log", fix_gate="python3 scripts/action_gate.py --check",
                fix_disk="free some space", fix_backup="docs/RANSOMWARE.md",
                self="Health check", stale="the daily check of the program did not run for {d} days — is the morning run on?", never="the daily check of the program has not run yet", fix_self="python3 scripts/health.py"),
-    "ru": dict(core="ядро", runs="прогоны", gate="действия", disk="диск", backup="копия",
+    "ru": dict(core="ядро", runs="прогоны", gate="действия", rights="права", fix_rights="python3 scripts/rights_guard.py", disk="диск", backup="копия",
                runs_ok="последний прогон {when}, без ошибок за {d} дн.", runs_bad="прогонов с ошибкой за {d} дн.: {n} (последний: {job} {when})",
                runs_quiet="прогонов нет {h} ч. — расписание включено?", runs_none="прогонов ещё не было",
                gate_ok="журнал подтверждённых действий цел", gate_bad="журнал подтверждённых действий: {msg}",
@@ -60,7 +60,7 @@ T = {
                fix_core="python3 scripts/core_guard.py", fix_runs="data/run.log", fix_gate="python3 scripts/action_gate.py --check",
                fix_disk="освободите место", fix_backup="docs/RANSOMWARE.md",
                self="Проверка здоровья", stale="ежедневная проверка программы не запускалась {d} дн. — утренний прогон включён?", never="ежедневная проверка программы ещё не запускалась", fix_self="python3 scripts/health.py"),
-    "lv": dict(core="kodols", runs="palaišanas", gate="darbības", disk="disks", backup="kopija",
+    "lv": dict(core="kodols", runs="palaišanas", gate="darbības", rights="tiesības", fix_rights="python3 scripts/rights_guard.py", disk="disks", backup="kopija",
                runs_ok="pēdējā palaišana {when}, bez kļūdām {d} dienās", runs_bad="palaišanas ar kļūdu {d} dienās: {n} (pēdējā: {job} {when})",
                runs_quiet="nav palaišanu {h} st. — vai grafiks ir ieslēgts?", runs_none="palaišanu vēl nav bijis",
                gate_ok="apstiprināto darbību žurnāls ir vesels", gate_bad="apstiprināto darbību žurnāls: {msg}",
@@ -126,6 +126,18 @@ def check_gate(cfg, data, t):
     return row("gate", "ok", t["gate_ok"]) if ok else row("gate", "bad", t["gate_bad"].format(msg=str(msg)[:80]), t["fix_gate"])
 
 
+def check_rights(cfg, data):
+    """0.91: team.json and debuggers.json against their last seal, and the chain of data/rights_journal.jsonl."""
+    import rights_guard
+    try:
+        out = rights_guard.status(data, lang_of(cfg))
+    except Exception as e:  # noqa: BLE001 — a broken guard is a finding, not a crash
+        return row("rights", "bad", f"rights guard did not answer ({type(e).__name__})", T[lang_of(cfg)]["fix_rights"])
+    if out["st"] == "idle":
+        return None                                   # no team on the desk, no debuggers — no line
+    return row("rights", out["st"], out["text"], T[lang_of(cfg)]["fix_rights"])
+
+
 def check_disk(data, t, usage=shutil.disk_usage):
     try:
         gb = usage(data if os.path.isdir(data) else ROOT).free / 1e9
@@ -153,7 +165,7 @@ def collect(cfg=None, data=None, now=None, online=True, root=ROOT):
     data = action_gate._data(cfg, data)
     now = now or datetime.datetime.now()
     t = T[lang_of(cfg)]
-    rows = [r for r in (check_core(cfg, data, t, online, root), check_runs(data, t, now), check_gate(cfg, data, t),
+    rows = [r for r in (check_core(cfg, data, t, online, root), check_runs(data, t, now), check_gate(cfg, data, t), check_rights(cfg, data),
                         check_disk(data, t), check_backup(data, t, now.date())) if r]
     for r in rows:
         r["name"] = t[r["key"]]
