@@ -203,14 +203,15 @@ def rows(data_dir):
         return []
 
 
-def log(data_dir, name, level, kind, text, file="", file_sha="", now=None):
+def log(data_dir, name, level, kind, text, file="", file_sha="", now=None, **more):
     """One more line at the end of the journal. Lines are never changed and never removed. 0.85.3: one writer at a time,
-    so two lines written in the same moment never get the same number."""
+    so two lines written in the same moment never get the same number. 0.99: «group» (pictures of one album) and «re»
+    (the number of the line an answer is about) may be added to a line."""
     with _turn(data_dir):
-        return _log(data_dir, name, level, kind, text, file, file_sha, now)
+        return _log(data_dir, name, level, kind, text, file, file_sha, now, more)
 
 
-def _log(data_dir, name, level, kind, text, file="", file_sha="", now=None):
+def _log(data_dir, name, level, kind, text, file="", file_sha="", now=None, more=None):
     os.makedirs(data_dir, exist_ok=True)
     path = os.path.join(data_dir, JOURNAL)
     n, cut = 1, False
@@ -228,6 +229,9 @@ def _log(data_dir, name, level, kind, text, file="", file_sha="", now=None):
            "text": str(text)[:1000]}
     if file:
         row["file"], row["sha256"] = file, file_sha
+    for k in ("group", "re"):
+        if (more or {}).get(k):
+            row[k] = int(more[k]) if k == "re" else str(more[k])[:40]
     with open(path, "a", encoding="utf-8") as f:
         f.write(("\n" if cut else "") + json.dumps(row, ensure_ascii=False) + "\n")
     try:

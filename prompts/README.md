@@ -20,6 +20,7 @@ Codex, Cursor…); tested with Claude. Every prompt starts with the safety rule 
 | `56_gateways.md` | When the person asks which card payments have no invoice, how to get a business invoice from a gateway, or what to give the accountant — sheet Gateways; never opens links, never sends | **draft (0.24.0)** |
 | `53_followups.md` | When the person asks who has not answered an offer, or wants another reminder text — show the sheet Follow-ups, help with a draft; never sends | **draft (0.21.0)** |
 | `52_documents.md` | When the person asks for an invoice, act or offer — fill the document file from their words, dry run, record after "yes" | **draft (0.20.0)** |
+| `59_triage.md` | When the person asks what waits in the review queue, or the bot starts the assistant for a new item — read what the manager and the debuggers sent, answer each item once; changes nothing | **draft (0.93.0)** |
 | `35_reasons_without_news.md` | When there is no news — reasons from the company's own life | **draft (0.5.0)** |
 
 Rules for every prompt: no company data inside (it comes from `config.yaml`), figures carry a status

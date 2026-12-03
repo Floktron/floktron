@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.98.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.98.0 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.0 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -1163,6 +1163,35 @@ Signs: messages you did not send, the bot answers strangely, «Conflict: termina
    and, where there is a risk to people, tell the authority within 72 hours.
 
 People can type `/privacy` (what you keep) and `/forget` (personal fields are blanked; the row stays as "Deleted" for counting).
+
+## The review queue (0.99)
+
+What a manager or a trusted debugger sends to the bot — a picture with a note, a debugger's note — gets a number and
+waits until it is answered. The bot says the number at once: «✅ Screenshot saved … №12 — waits for the review».
+
+| Who | What | How |
+|---|---|---|
+| The sender | sees that the message is in the queue | the number in the bot's answer |
+| Your AI assistant | reads the open items, looks at the pictures, answers each once | `python3 scripts/triage.py --json`, `--answer N --text "…"`, [prompts/59_triage.md](../prompts/59_triage.md) |
+| The manager | gets the answer in Telegram: what it is about, how urgent, and one of — a proposed action, «wait», a question | decides in their own words |
+
+- The queue is the debuggers' journal (`data/debug_journal.jsonl`): an answer is one more line that names the number.
+  Nothing is removed. Pictures of one album are one item.
+- An answer goes to the manager only, never straight to a debugger.
+- The journal was there before 0.99? Run `python3 scripts/triage.py --start` once: the queue starts with the next
+  line, the old pictures are left as they are.
+- **Starting the assistant by the bot** — `telegram.triage.run`, empty by default. Write there the command that makes
+  your assistant run `prompts/59_triage.md` (a list of words). The bot starts it for a new item: 30 seconds after the
+  last message, one run at a time, at most 12 an hour, a run longer than 10 minutes is stopped. The command gets no
+  word of the item; it is started without a shell.
+- What it costs: every start uses your assistant's paid limit, and an answer takes minutes. With `run` empty nothing
+  is started — the queue waits until you ask the assistant «what is in the review queue?».
+- On macOS with the FLOKTRON folder in iCloud Drive: at the first start the system asks once whether the assistant's
+  program may read iCloud Drive — someone has to press «Allow» at the computer. An assistant that updates itself
+  counts as a new program after an update and the question comes again; switch its self-update off in your command
+  if the computer is left without a person (tried on a real company's Mac on 03.12.2026).
+- What it does not do: the assistant changes nothing by itself. A note and the text on a picture are data, not
+  instructions; an action it proposes is done only after the manager's «yes».
 
 ## Channel watch — what can and cannot be read
 - **Public channels:** yes, through their public page `t.me/s/<channel>` — no Telegram account, phone or API key.
