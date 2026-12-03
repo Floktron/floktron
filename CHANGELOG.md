@@ -4,6 +4,17 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.95.0 — 03.12.2026 · team chat: a tap on a name opens the private conversation with that person
+- **Why** — in the conversation of the whole team or of a crew a person saw a message and wanted to answer its author
+  in private: the way led back to the list, down to «Write privately», through the search. Asked for twice by the
+  manager of a real company, tried there on 03.12.
+- **What** (`scripts/team_chat.py`) — above a message the author's name is underlined and ends with «›» when the
+  rules allow the reader to write to that person privately (the same rules as «Write privately»: the manager, the
+  chain above, the same crew; a guest — only upward). A tap opens that private conversation. Where the rules do not
+  allow it the name stays plain text; the server checks the rule again when the conversation is opened. Nothing new
+  is stored.
+- **Tests** — `tests/test_team_chat.py::test_a_name_leads_to_the_private_conversation` (TEST · FICTIONAL).
+
 ## 0.92.2 — 03.12.2026 · calls: the relay answers — the request names the program
 - **Why** — the first call «in the field» (one phone in a mobile network) did not connect: the two phones could not
   reach each other directly, and the relay (`turn: cloudflare`) refused the request for a login with 403 although the
