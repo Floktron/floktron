@@ -17,6 +17,14 @@ from test_sites import JPEG, TEAM, feed, make_cfg, serve  # noqa: E402
 TODAY = datetime.date.today()
 
 
+@pytest.fixture(autouse=True)
+def _today_now():
+    """TODAY is taken when each test starts, not when the file is imported: a run that crosses midnight
+    would otherwise compare yesterday's dates with the code's today."""
+    global TODAY
+    TODAY = datetime.date.today()
+
+
 def day(n):
     return (TODAY + datetime.timedelta(days=n)).isoformat()
 
