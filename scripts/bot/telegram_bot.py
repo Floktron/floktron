@@ -773,7 +773,13 @@ class Bot:
             r = self.pc_message(chat_id, msg, text)
             if r is not False:
                 return r
-        if team and self.wt_on:
+        if team and self.wt_on and not self.wt_for(chat_id):     # work time: no in «👥 Team» → no buttons, no marks
+            import worktime
+            if text.split("@")[0] == "/who" and str(chat_id) in self.managers:
+                return self.wt_info(chat_id, "/who")
+            if msg.get("location") or worktime.which_button(text) or text.split("@")[0] == "/hours":
+                return self.send(chat_id, worktime.texts(self.wt["company"].get("language", "en"))["off"])   # old buttons go away
+        elif team and self.wt_on:
             if msg.get("location"):
                 return self.wt_mark(chat_id, msg, "start", location=msg["location"])
             import worktime
@@ -927,7 +933,7 @@ class Bot:
 
     def team_help(self, chat_id):
         self.store.state["sessions"].pop(str(chat_id), None)   # an unfinished client dialog of a team member — gone
-        if self.wt_on:
+        if self.wt_for(chat_id):
             import worktime
             lang = self.wt["company"].get("language", "en")
             st, _ = worktime.state_of(worktime.read(self.wt_path()), chat_id, datetime.datetime.now())
@@ -938,6 +944,22 @@ class Bot:
         return self.send(chat_id, self.ttext["help"])
 
     # ---- work time: Start (one location point when worktime.geo) · Pause/Back · End — scripts/worktime.py
+    def wt_for(self, chat_id):
+        """Is work time kept for this person? «Work time: no» in «👥 Team» → no buttons, no marks, no reminder —
+        the page and the bot say the same. Followed without a restart (looked up at most once in 3 seconds)."""
+        if not self.wt_on:
+            return False
+        now = time.time()
+        if now - getattr(self, "_wt_off_at", 0) > 3:
+            import worktime
+            try:
+                full = worktime.load_cfg(self.config_path) if self.config_path else {}
+                self._wt_off = worktime.untracked({**full, "worktime": self.wt["worktime"]}, self.wt_path())
+            except Exception as e:  # noqa: BLE001 — never stop the bot; the last known list stays
+                print(f"{now_str()} worktime off list: {e}")
+            self._wt_off_at = now
+        return str(chat_id) not in getattr(self, "_wt_off", ())
+
     def wt_path(self):
         import worktime
         f = self.wt["worktime"].get("file")
@@ -1097,6 +1119,8 @@ class Bot:
             for chat, text in worktime.due_reminders(self.wt, self.wt_path()):
                 if full is None:             # 0.47: who marks time on their own page gets the reminder there
                     full = worktime.load_cfg(self.config_path) if self.config_path else {}
+                if not self.wt_for(chat):
+                    continue
                 if full and worktime.remind_page(full, chat, text):
                     continue
                 try:
@@ -1157,7 +1181,7 @@ class Bot:
         if not o:
             return False
         back = worktime.keyboard(lang, self.wt["worktime"].get("geo"),
-                                 worktime.state_of(worktime.read(self.wt_path()), chat_id, datetime.datetime.now())[0])
+                                 worktime.state_of(worktime.read(self.wt_path()), chat_id, datetime.datetime.now())[0]) if self.wt_for(chat_id) else None
         if msg.get("location"):
             if msg.get("forward_origin") or msg.get("forward_from") or msg.get("forward_date"):
                 return self.send(chat_id, L["forwarded"])
@@ -1231,7 +1255,7 @@ class Bot:
         chat_id = q["message"]["chat"]["id"]
         lang = self.wt["company"].get("language", "en")
         toast = ""
-        if self.wt_on and str(chat_id) in self.team and not self.flood(chat_id):
+        if self.wt_for(chat_id) and str(chat_id) in self.team and not self.flood(chat_id):
             data = str(q.get("data") or "")
             if data == "wt:end":
                 reply, _ = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, q.get("from") or {}), "end", lang=lang)

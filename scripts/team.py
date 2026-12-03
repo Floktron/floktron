@@ -673,7 +673,7 @@ TX = {
                pst={"ok": "✅ confirmed in Telegram {d}", "diff": "⚠ another number in Telegram — check it", "no": "not confirmed — press «📱 Confirm phone» or the person sends /phone to the bot", "wait": "not confirmed — after Start in Telegram", "asked": "📱 the bot asked {d} — waiting", "perr": "⚠ the request did not go out in Telegram"},
                cp="📱 Confirm phone", cp2="📱 Ask again", cp_sent="📱 The bot asked the person in Telegram to confirm the number",
                btn="👥 Team", title="👥 Team", add="➕ Add a person", new="➕ New person", save_add="Save and make an invite", save="Save",
-               cancel="Cancel", close="✕ Close", back="← Tasks", card="👥 Team", card_sub="· add, change, take out",
+               ask_drop="Changes are not saved. Close without saving?", draft="📝 Unsaved changes: {n} · {t}", draft_new="new person", draft_go="Continue", draft_no="Discard", unsaved="● not saved", cancel="Cancel", close="✕ Close", back="← Tasks", card="👥 Team", card_sub="· add, change, take out",
                sub_phone="The same «Team» as on the desk, for the manager only. Contacts stay in data/team.json on the company's computer. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.", lang="message language", edit="✏️ Change", msg="✉️ Message", inv="⏳ New invite",
                key="🔗 New link", rm="✖ Take out", copy="📋 Copy", copied="✅ Copied", copy_keys="Text selected — press ⌘C / Ctrl+C", saved="✅ Saved: ",
                sub="Only on this computer. Contacts stay in data/team.json. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.",
@@ -700,7 +700,7 @@ TX = {
                pst={"ok": "✅ подтверждён в Telegram {d}", "diff": "⚠ в Telegram другой номер — проверьте", "no": "не подтверждён — нажмите «📱 Подтвердить телефон» или человек пишет боту /phone", "wait": "не подтверждён — после Start в Telegram", "asked": "📱 бот попросил {d} — ждём", "perr": "⚠ просьба в Telegram не ушла"},
                cp="📱 Подтвердить телефон", cp2="📱 Попросить ещё раз", cp_sent="📱 Бот попросил человека подтвердить номер в Telegram",
                btn="👥 Команда", title="👥 Команда", add="➕ Добавить сотрудника", new="➕ Новый сотрудник", save_add="Сохранить и сделать приглашение", save="Сохранить",
-               cancel="Отмена", close="✕ Закрыть", back="← Дела", card="👥 Команда", card_sub="· добавить, изменить, убрать",
+               ask_drop="Изменения не сохранены. Закрыть без сохранения?", draft="📝 Несохранённые изменения: {n} · {t}", draft_new="новый человек", draft_go="Продолжить", draft_no="Не нужно", unsaved="● не сохранено", cancel="Отмена", close="✕ Закрыть", back="← Дела", card="👥 Команда", card_sub="· добавить, изменить, убрать",
                sub_phone="Та же «Команда», что на пульте, только для управляющего. Контакты — только в data/team.json на компьютере фирмы. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.", lang="язык сообщения", edit="✏️ Изменить", msg="✉️ Сообщение", inv="⏳ Новое приглашение",
                key="🔗 Новая ссылка", rm="✖ Убрать", copy="📋 Копировать", copied="✅ Скопировано", copy_keys="Текст выделен — нажмите ⌘C / Ctrl+C", saved="✅ Сохранено: ",
                sub="Только на этом компьютере. Контакты — только в data/team.json. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.",
@@ -727,7 +727,7 @@ TX = {
                pst={"ok": "✅ apstiprināts Telegram {d}", "diff": "⚠ Telegram cits numurs — pārbaudiet", "no": "nav apstiprināts — nospiediet «📱 Apstiprināt tālruni» vai cilvēks raksta botam /phone", "wait": "nav apstiprināts — pēc Start Telegram", "asked": "📱 bots palūdza {d} — gaidām", "perr": "⚠ lūgums Telegram netika nosūtīts"},
                cp="📱 Apstiprināt tālruni", cp2="📱 Palūgt vēlreiz", cp_sent="📱 Bots palūdza cilvēkam apstiprināt numuru Telegram",
                btn="👥 Komanda", title="👥 Komanda", add="➕ Pievienot darbinieku", new="➕ Jauns darbinieks", save_add="Saglabāt un izveidot ielūgumu", save="Saglabāt",
-               cancel="Atcelt", close="✕ Aizvērt", back="← Uzdevumi", card="👥 Komanda", card_sub="· pievienot, labot, izņemt",
+               ask_drop="Izmaiņas nav saglabātas. Aizvērt bez saglabāšanas?", draft="📝 Nesaglabātas izmaiņas: {n} · {t}", draft_new="jauns cilvēks", draft_go="Turpināt", draft_no="Nevajag", unsaved="● nav saglabāts", cancel="Atcelt", close="✕ Aizvērt", back="← Uzdevumi", card="👥 Komanda", card_sub="· pievienot, labot, izņemt",
                sub_phone="Tā pati «Komanda», kas uz pults, tikai vadītājam. Kontakti — tikai data/team.json uzņēmuma datorā. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.", lang="ziņas valoda", edit="✏️ Labot", msg="✉️ Ziņa", inv="⏳ Jauns ielūgums",
                key="🔗 Jauna saite", rm="✖ Izņemt", copy="📋 Kopēt", copied="✅ Nokopēts", copy_keys="Teksts iezīmēts — nospiediet ⌘C / Ctrl+C", saved="✅ Saglabāts: ",
                sub="Tikai šajā datorā. Kontakti — tikai data/team.json. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.",
@@ -763,7 +763,11 @@ function el(n,a,t){var e=document.createElement(n);if(a)for(var k in a)e.setAttr
 function api(m,d){var h={'Content-Type':'application/json'};h[HDR]=tok;return fetch(URL_,{method:m,headers:h,body:d?JSON.stringify(d):undefined}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||!j.ok)throw new Error((X.err||{})[j.error]||(X.err||{}).bad||'error');return j})},function(){throw new Error((X.err||{}).net||'error')})}
 var btn=el('button',{type:'button','class':'tm-btn'},X.btn);if(W.page){}else if(upd){top.insertBefore(btn,upd)}else top.appendChild(btn);
 var ov=el('div',{'class':'tm-ov'}),bx=el('div',{'class':'tm-bx'});ov.appendChild(bx);document.body.appendChild(ov);
-function shut(){if(W.page){location.href=W.back||'/m'}else ov.style.display='none'}if(W.page)ov.className+=' tm-pg';
+var DK='floktron-team-draft',DIRTY=null;function dget(){try{var j=JSON.parse(localStorage.getItem(DK)||'null');if(j&&j.v&&Date.now()-j.t<864e5)return j;if(j)localStorage.removeItem(DK)}catch(e){}return null}
+function dset(j){try{if(j)localStorage.setItem(DK,JSON.stringify(j));else localStorage.removeItem(DK)}catch(e){}}
+function drop(){if(DIRTY&&DIRTY()){if(!confirm(X.ask_drop))return false;dset(null)}DIRTY=null;return true}
+window.addEventListener('beforeunload',function(e){if(DIRTY&&DIRTY()){e.preventDefault();e.returnValue=X.ask_drop;return X.ask_drop}});
+function shut(){if(!drop())return;if(W.page){location.href=W.back||'/m'}else ov.style.display='none'}if(W.page)ov.className+=' tm-pg';
 ov.addEventListener('click',function(e){if(e.target===ov&&!W.page)shut()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!W.page)shut()});
 function msgBox(text,title){var w=el('div',{'class':'tm-msg'});w.appendChild(el('div',{'class':'tm-b'},title||X.m_msg));var ta=el('textarea',{rows:'9'});ta.value=text;w.appendChild(ta);
  var c=el('button',{type:'button','class':'tm-k p'},X.copy);c.onclick=function(){ta.focus();ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok){c.textContent=X.copied;return}(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){c.textContent=X.copied},function(){ta.focus();ta.select();c.textContent=X.copy_keys})};
@@ -773,7 +777,10 @@ function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'})
  var lg=el('select',{title:X.lang});[['lv','LV'],['ru','RU'],['en','EN']].forEach(function(x){var o=el('option',{value:x[0]},x[1]);if(x[0]===LANG)o.selected=true;lg.appendChild(o)});lg.onchange=function(){LANG=lg.value;LANGT=true};
  h.appendChild(el('span',{'class':'tm-s'},X.lang));h.appendChild(lg);var x=el('button',{type:'button','class':'tm-k'},W.page?X.back:X.close);x.onclick=shut;h.appendChild(x);bx.appendChild(h);
  bx.appendChild(el('p',{'class':'tm-s'},W.page?X.sub_phone:X.sub));if(!d.pages)bx.appendChild(el('p',{'class':'tm-s tm-w'},X.pages_off));if(extra){bx.appendChild(extra);setTimeout(function(){try{extra.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){extra.scrollIntoView()}var ta=extra.querySelector('textarea');if(ta){ta.focus();ta.select()}},60)}
- var add=el('button',{type:'button','class':'tm-k p tm-big'},X.add);add.onclick=function(){form(null,null)};bx.appendChild(add);
+ var dj=dget(),dp=dj&&dj.id?d.people.filter(function(p){return p.id===dj.id&&p.desk})[0]:null;if(dj&&dj.id&&!dp){dset(null);dj=null}
+ if(dj){var db=el('p',{'class':'tm-w tm-dr'},X.draft.replace('{n}',dj.v.name||X.draft_new).replace('{t}',new Date(dj.t).toTimeString().slice(0,5))+' '),d1=el('button',{type:'button','class':'tm-k p'},X.draft_go),d2=el('button',{type:'button','class':'tm-k'},X.draft_no);
+  d1.onclick=function(){db.remove();form(dp,null,dj.v)};d2.onclick=function(){dset(null);db.remove()};db.appendChild(d1);db.appendChild(d2);bx.appendChild(db)}
+ var add=el('button',{type:'button','class':'tm-k p tm-big'},X.add);add.onclick=function(){if(drop())form(null,null)};bx.appendChild(add);
  var tb=el('table',{'class':'tm-t'}),tr=el('tr');X.h.forEach(function(s){tr.appendChild(el('th',null,s))});tb.appendChild(tr);var names={};d.people.forEach(function(p){names[p.id]=p.name});
  d.people.forEach(function(p){var r=el('tr'),a=el('td');a.appendChild(el('div',{'class':'tm-b'},p.name));if(p.note)a.appendChild(el('div',{'class':'tm-s'},p.note));r.appendChild(a);
   var c2=el('td');c2.appendChild(el('div',null,(X.roles[p.role]||p.role)+(p.team?' · '+p.team:'')));if(p.reports_to&&names[p.reports_to])c2.appendChild(el('div',{'class':'tm-s'},'→ '+names[p.reports_to]));r.appendChild(c2);
@@ -781,14 +788,14 @@ function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'})
   function SW(map,k,d){return k?((map||{})[k]||'').replace('{d}',d||''):''}CS(p.phone,SW(X.pst,p.phone_st,p.phone_on),p.phone_st);CS(p.email,SW(X.mst,p.mail_st,p.mail_on),p.mail_st);CS(p.tg);if(p.lang)c3.appendChild(el('div',null,X.f_lang+': '+p.lang.toUpperCase()));r.appendChild(c3);r.appendChild(el('td',{'class':'tm-s'},p.role==='boss'?'':stw(p)));
   var ac=el('td');function B(lbl,o,ask,title){var k=el('button',{type:'button','class':'tm-k'},lbl);k.onclick=function(){if(ask&&!confirm(ask.replace('{n}',p.name)))return;
    api('POST',{op:o,id:p.id,lang:(LANGT?LANG:(p.lang||LANG))}).then(function(j){if(o==='remove')return load();load(j.message?msgBox(j.message,o==='newkey'?X.m_key:X.m_msg):null)}).catch(function(e){alert(e.message)})};ac.appendChild(k)}
-  if(p.desk){var ed=el('button',{type:'button','class':'tm-k'},X.edit);ed.onclick=function(){var row=el('tr'),cell=el('td',{colspan:'5'});row.appendChild(cell);r.parentNode.insertBefore(row,r.nextSibling);form(p,cell)};ac.appendChild(ed)}
+  if(p.desk){var ed=el('button',{type:'button','class':'tm-k'},X.edit);ed.onclick=function(){if(!drop())return;var row=el('tr'),cell=el('td',{colspan:'5'});row.appendChild(cell);r.parentNode.insertBefore(row,r.nextSibling);form(p,cell)};ac.appendChild(ed)}
   if(p.desk&&p.mail_st&&p.mail_st!=='ok'){var cm=el('button',{type:'button','class':'tm-k'},p.mail_st==='sent'?X.cm2:X.cm);cm.onclick=function(){cm.disabled=true;
    api('POST',{op:'confirm_mail',id:p.id}).then(function(j){load(el('p',{'class':'tm-ok'},X.cm_sent.replace('{m}',j.sent_to||'')))}).catch(function(e){cm.disabled=false;alert(e.message)})};ac.appendChild(cm)}
   if(p.desk&&p.status==='linked'&&d.phone_ask&&p.phone_st&&p.phone_st!=='ok'&&p.phone_st!=='wait'){var cq=el('button',{type:'button','class':'tm-k'},p.phone_st==='asked'?X.cp2:X.cp);cq.onclick=function(){cq.disabled=true;
    api('POST',{op:'confirm_phone',id:p.id}).then(function(){load(el('p',{'class':'tm-ok'},X.cp_sent))}).catch(function(e){cq.disabled=false;alert(e.message)})};ac.appendChild(cq)}
   if(p.role!=='boss'){B(X.msg,'message');if(p.desk&&p.status!=='linked'&&d.bot)B(X.inv,'invite');if(d.pages)B(X.key,'newkey',X.ask_key);if(p.desk)B(X.rm,'remove',X.ask_rm)}
   r.appendChild(ac);tb.appendChild(r)});bx.appendChild(tb)}
-function form(P,host){var old=bx.querySelector('.tm-f');if(old)old.remove();var f=el('div',{'class':'tm-f'});f.appendChild(el('div',{'class':'tm-b'},P?'✏️ '+P.name:X.new));var g=el('div',{'class':'tm-g'});f.appendChild(g);var F={};
+function form(P,host,DV){var old=bx.querySelector('.tm-f');if(old)old.remove();var f=el('div',{'class':'tm-f'});f.appendChild(el('div',{'class':'tm-b'},P?'✏️ '+P.name:X.new));var g=el('div',{'class':'tm-g'});f.appendChild(g);var F={};
  function inp(k,l,a){var w=el('div');w.appendChild(el('label',null,l));var i=el('input',a||{});w.appendChild(i);g.appendChild(w);F[k]=i}
  function sel(k,l,o,v){var w=el('div');w.appendChild(el('label',null,l));var s=el('select');o.forEach(function(x){var e=el('option',{value:x[0]},x[1]);if(x[0]===v)e.selected=true;s.appendChild(e)});w.appendChild(s);g.appendChild(w);F[k]=s}
  inp('name',X.f_name,{maxlength:'60'});sel('role',X.f_role,['worker','lead','head','accountant'].map(function(k){return[k,X.roles[k]]}),'worker');inp('team',X.f_team,{maxlength:'40'});
@@ -796,10 +803,14 @@ function form(P,host){var old=bx.querySelector('.tm-f');if(old)old.remove();var 
  inp('phone',X.f_phone,{maxlength:'20',inputmode:'tel',placeholder:'+371…'});inp('email',X.f_email,{maxlength:'120',type:'email'});inp('tg',X.f_tg,{maxlength:'33',placeholder:'@'});sel('plang',X.f_lang,[['',X.lang_top],['lv','LV · latviešu'],['ru','RU · русский'],['en','EN · English']],'');inp('note',X.f_note,{maxlength:'80'});
  sel('time',X.f_time,[['0',X.no],['1',X.yes]],'0');sel('confirm',P?X.f_confirm_e:X.f_confirm,[['1',X.send],['0',X.nosend]],'1');if(!P&&D0.bot)sel('days',X.f_days,[2,7,14].map(function(n){return[String(n),X.days.replace('{n}',n)]}),'7');
  if(P){['name','team','phone','email','tg','note'].forEach(function(k){F[k].value=P[k]||''});F.role.value=P.role;if(P.reports_to)F.reports_to.value=P.reports_to;F.time.value=P.time?'1':'0';F.plang.value=P.lang||''}
- var go=el('button',{type:'button','class':'tm-k p tm-big'},P?X.save:X.save_add),no=el('button',{type:'button','class':'tm-k'},X.cancel);no.onclick=function(){f.remove();if(host)host.parentNode.remove()};
+ var go=el('button',{type:'button','class':'tm-k p tm-big'},P?X.save:X.save_add),no=el('button',{type:'button','class':'tm-k'},X.cancel);no.onclick=function(){if(!drop())return;f.remove();if(host)host.parentNode.remove()};
+ function snap(){var o={};for(var k in F)o[k]=F[k].value;return o}var S0=JSON.stringify(snap()),mk=el('span',{'class':'tm-s tm-w',style:'margin-left:8px'});
+ if(DV){for(var k in DV)if(F[k])F[k].value=DV[k]}
+ function chg(){var v=snap(),dy=JSON.stringify(v)!==S0;mk.textContent=dy?X.unsaved:'';dset(dy?{id:P?P.id:'',t:Date.now(),v:v}:null)}
+ DIRTY=function(){return!!f.parentNode&&JSON.stringify(snap())!==S0};f.addEventListener('input',chg);f.addEventListener('change',chg);
  go.onclick=function(){var q={op:P?'edit':'add',lang:LANG};if(P)q.id=P.id;for(var k in F)q[k]=F[k].value;q.time=q.time==='1';q.confirm=q.confirm!=='0';q.days=+q.days||7;go.disabled=true;
-  api('POST',q).then(function(j){var mn=j.mail==='sent'?X.cm_sent.replace('{m}',j.sent_to||''):(j.mail?'⚠ '+((X.err||{})[j.mail]||j.mail):'');if(P)return load(el('p',{'class':'tm-ok'},X.saved+q.name+(mn?' · '+mn:'')));load(msgBox(j.message,(mn?mn+'. ':'')+X.m_new))}).catch(function(e){go.disabled=false;alert(e.message)})};
- f.appendChild(go);f.appendChild(no);(host||bx).appendChild(f);F.name.focus()}
+  api('POST',q).then(function(j){DIRTY=null;dset(null);var mn=j.mail==='sent'?X.cm_sent.replace('{m}',j.sent_to||''):(j.mail?'⚠ '+((X.err||{})[j.mail]||j.mail):'');if(P)return load(el('p',{'class':'tm-ok'},X.saved+q.name+(mn?' · '+mn:'')));load(msgBox(j.message,(mn?mn+'. ':'')+X.m_new))}).catch(function(e){go.disabled=false;alert(e.message)})};
+ f.appendChild(go);f.appendChild(no);f.appendChild(mk);(host||bx).appendChild(f);if(DV)chg();F.name.focus()}
 function load(extra){return api('GET').then(function(d){render(d,extra)}).catch(function(e){bx.textContent='';bx.appendChild(el('p',null,e.message))})}
 btn.onclick=function(){ov.style.display='block';load()};if(W.page)btn.onclick()})();"""
 
