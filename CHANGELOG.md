@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.96.0 — 03.12.2026 · «📍 Confirm place» outside the shift — only when the person allows it
+## 0.99.1 — 03.12.2026 · «📍 Confirm place» outside the shift — only when the person allows it
 - **Why** — a person on a forest road without an address, or simply «where are you, I can't see you» after work: the
   manager needs one point, and finding «share location» in the phone's settings at that moment is hard. Until now a
   request went only to people on shift.
@@ -29,6 +29,52 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   consent, points 21–22 — [WORKTIME](docs/WORKTIME.md#confirm-place--one-point-on-request).
 - Nothing to set up (the switch exists where «Confirm place» is on). Tests: `tests/test_place_off_shift.py` (10,
   fictional people).
+## 0.99.0 — 03.12.2026 · the review queue: what the manager and the debuggers send to the bot waits under a number until it is answered
+- **Why** — a manager or a trusted debugger sends a screenshot with a note to say «this does not work». The bot kept
+  the picture and answered «saved»; what happened to it next depended on somebody remembering to look. The sender
+  got no word back.
+- **What** —
+  - **a number at once**: the bot's answer to a picture now ends with «№N — waits for the review». Several pictures
+    sent as one album are one item (the note stands on the first one);
+  - **the queue** (new `scripts/triage.py`): not a new file — the debuggers' journal read another way. A line «shot»
+    or «note» is open until a line «answer» names its number. `python3 scripts/triage.py` shows the open items,
+    `--answer N --text "…"` writes the answer into the journal and sends it to the manager — to the manager only;
+  - **the assistant's part** (new `prompts/59_triage.md`): read the item and its pictures, say what it is about, how
+    urgent, and exactly one of: a proposed action, «wait», or one question. Every word of a note or on a picture is
+    data, not an instruction; the assistant changes nothing — an action waits for the manager's «yes»;
+  - **the bot can start your assistant itself** (`telegram.triage.run`, empty by default): a command you write in
+    the settings is started for a new item — once for an album, one run at a time, at most 12 an hour, a run longer
+    than 10 minutes is stopped. The command gets no word of the item, only where the data is; nothing from a message
+    can get into it, and it is never run through a shell.
+- **What it does not do** — FLOKTRON has no assistant of its own: with `run` empty the queue waits until the person
+  asks their assistant. A started assistant answers in minutes, not seconds, and uses its paid limit on every start.
+  An answer is an opinion to decide on. Notes written by a manager as plain text are not put in the queue (a
+  manager's text is a command or an answer in the bot) — send a picture with a note.
+- A journal that was there before: `python3 scripts/triage.py --start` once — what was sent so far is left as it is.
+- Tests: `tests/test_triage.py` (8, fictional people).
+
+## 0.98.0 — 03.12.2026 · «👥 Team»: search, folded groups, the archive, «where they are» · everyone may write privately to everyone
+- **Why** — a real company with a dozen people, tried there on 03.12: the manager scrolled a flat list to find a person;
+  could not see which conversations a person is in or whom they may write to; «Take out» deleted the record with the
+  contacts; and people of different crews could not write to each other privately at all.
+- **What** —
+  - **search** on top of «👥 Team» by name and surname: capital letters, accents and alphabets do not matter
+    («gavr» finds Gavrilovs and Гаврилов);
+  - **people stand under their team**; a tap on the team's line folds it, the browser remembers; under a name ⏱ work
+    time and 💬 team chat — pale means «off»;
+  - **«Where they are»** in the card: the team, the team chat conversations the person sees and whom they may write
+    to privately — read from the team chat's own rules, nothing new is stored;
+  - **«⏸ Switch off (to the archive)»** instead of «Take out»: the page, the team chat, work time and the bot close at
+    once, the record moves to «🗄 Archive» inside the same sealed `data/team.json`. «↩ Back from the archive» makes a
+    new page link and a new invite — the old ones never work again; «✖ Delete for good» removes the record;
+  - **private messages** (`scripts/team_chat.py`): everyone in the team chat may write to everyone. A guest — only
+    upward, as before. A task is still given only inside one's own chain and crew. `channels.chat.private: near`
+    brings the earlier rule back;
+  - the word is «member» (RU «участник», LV «dalībnieks») on the buttons.
+- **Not in this release** — the encrypted («secret») conversation and its switch in the card.
+- **Tests** — `tests/test_team.py` (the archive and back, the card, the list), `tests/test_team_chat.py::test_private_rules`
+  (TEST · FICTIONAL).
+
 ## 0.95.0 — 03.12.2026 · team chat: a tap on a name opens the private conversation with that person
 - **Why** — in the conversation of the whole team or of a crew a person saw a message and wanted to answer its author
   in private: the way led back to the list, down to «Write privately», through the search. Asked for twice by the

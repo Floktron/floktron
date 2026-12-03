@@ -195,3 +195,68 @@ def test_the_person_form_warns_before_unsaved_changes_are_lost():
     assert "DIRTY=null;dset(null)" in js                      # saved → the draft is gone
     for lang in ("en", "ru", "lv"):
         assert all(team.TX[lang].get(k) for k in ("ask_drop", "draft", "draft_new", "draft_go", "draft_no", "unsaved"))
+
+
+# ------------------------------------------------------------------ 0.98: the archive, where a person is, the list
+def test_switch_off_to_the_archive_and_back(tmp_path):
+    cfg = cfg_for(tmp_path)
+    r = add(cfg, name="Anna Paraugs TEST", team="Office TEST", phone="+37120000000", email="anna@fictional.example", confirm=False)[1]
+    add(cfg, name="Boris Paraugs TEST", reports_to="anna")
+    old_link, code = channels.page_link(cfg, channels.people(cfg)["anna"]), team.load(cfg)["anna"]["invite"]
+    assert team.op(cfg, {"op": "archive", "id": "anna"})[1]["error"] == "has_reports"       # people report to her
+    assert team.op(cfg, {"op": "archive", "id": "manager"})[1]["error"] == "in_config"
+    assert team.op(cfg, {"op": "archive", "id": "boris"})[0] == 200
+    assert team.op(cfg, {"op": "archive", "id": "anna"})[0] == 200
+    a = team.archive_load(cfg)["anna"]
+    assert "anna" not in team.load(cfg) and "anna" not in channels.people(cfg) and "anna" not in team_chat.people(cfg)
+    assert a["name"] == "Anna Paraugs TEST" and a["phone"] == "+37120000000" and a["archived"] and "invite" not in a and "worktime_who" not in a
+    assert code not in worktime._read_json(worktime.invites_path(team.wt_log(cfg)))          # the unused invite is gone
+    v = team.view(cfg)
+    assert [x["id"] for x in v["archive"]] == ["anna", "boris"] or {x["id"] for x in v["archive"]} == {"anna", "boris"}
+    assert "anna" not in {p["id"] for p in v["people"]} and "2000" not in json.dumps(v["archive"])   # the list carries no contacts
+    add(cfg, name="Cits TEST")                                             # a save of the people keeps the archive
+    assert set(team.archive_load(cfg)) == {"anna", "boris"}
+    st, r2 = team.op(cfg, {"op": "restore", "id": "boris", "lang": "en"})
+    u = team.load(cfg)["boris"]
+    assert st == 200 and r2["id"] == "boris" and u["reports_to"] == "manager"        # her chief is not in the team → the manager
+    assert u["invite"].startswith("wt-") and u["invite"] in r2["message"] and "archived" not in u
+    st, r3 = team.op(cfg, {"op": "restore", "id": "anna"})
+    new_link = channels.page_link(cfg, channels.people(cfg)["anna"])
+    assert st == 200 and new_link != old_link and new_link in r3["message"]          # the old page link stays dead
+    assert team.archive_load(cfg) == {} and team.op(cfg, {"op": "restore", "id": "anna"})[0] == 404
+    team.op(cfg, {"op": "archive", "id": "anna"})
+    add(cfg, name="Anna Paraugs TEST")
+    assert team.op(cfg, {"op": "restore", "id": "anna"})[1]["error"] == "same_name"
+    assert team.op(cfg, {"op": "purge", "id": "anna"})[0] == 200 and team.archive_load(cfg) == {}
+    assert team.op(cfg, {"op": "purge", "id": "anna"})[0] == 404
+    log = open(tmp_path / "team.log", encoding="utf-8").read()
+    assert "kept in the archive" in log and "back from the archive" in log and "2000" not in log and "fictional.example" not in log
+
+
+def test_the_card_shows_where_a_person_is_and_whom_they_may_write_to(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    cfg = cfg_for(tmp_path)
+    cfg["channels"]["chat"]["dir"] = str(tmp_path / "chat")
+    add(cfg, name="Anna Paraugs TEST", team="Office TEST")
+    add(cfg, name="Boris Paraugs TEST", team="Site TEST", time=True)
+    v = team.view(cfg)
+    P = {p["id"]: p for p in v["people"]}
+    assert v["chat_on"] and P["anna"]["chat"] and len(P["anna"]["convs"]) == 2 and any("Office TEST" in c for c in P["anna"]["convs"])
+    assert not any("Site TEST" in c for c in P["anna"]["convs"])                  # another team's conversation is not hers
+    assert "Boris" in P["anna"]["dm"] and "Anna" not in P["anna"]["dm"]           # 0.98: everyone with everyone, not oneself
+    assert P["boris"]["time"] is True and P["anna"]["time"] is False
+    cfg["channels"]["chat"]["enabled"] = False
+    v = team.view(cfg)
+    assert v["chat_on"] is False and v["people"][0]["convs"] == [] and v["people"][0]["chat"] is False
+
+
+def test_the_list_has_a_search_groups_and_the_archive():
+    js = team.JS
+    assert "tm-q" in js and "function norm(" in js and "floktron-team-col" in js              # search, folded groups remembered
+    assert "op:'restore'" in js and "op:'purge'" in js and "'archive',X.ask_arch" in js and "X.rm,'remove'" not in js
+    for lang in ("en", "ru", "lv"):
+        t = team.TX[lang]
+        assert all(t.get(k) for k in ("search", "arch", "ask_arch", "restore", "ask_restore", "purge", "ask_purge", "where", "w_dm", "g_boss", "g_none"))
+    assert set(team.TX["en"]) == set(team.TX["ru"]) == set(team.TX["lv"])
+    assert "сотрудник" not in json.dumps(team.TX["ru"], ensure_ascii=False).lower()               # the word is «участник»

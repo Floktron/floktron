@@ -575,6 +575,18 @@ def _name(cfg, pid):
 
 
 def can_dm(cfg, a, b, P=None):
+    """0.98: everyone in the company's chat may write to everyone privately. A guest — as before, only upward.
+    `channels.chat.private: near` brings the earlier rule back (the manager, the chain above, the same crew)."""
+    P = P if P is not None else people(cfg)
+    if a == b or a not in P or b not in P:
+        return False
+    if is_guest(P[a]) or is_guest(P[b]) or str((C.ccfg(cfg).get("chat") or {}).get("private") or "all") == "near":
+        return near(cfg, a, b, P)
+    return True
+
+
+def near(cfg, a, b, P=None):
+    """The manager, one's own chain, one's own crew — whom a task may be given to (and the private rule before 0.98)."""
     P = P if P is not None else people(cfg)
     if a == b or a not in P or b not in P:
         return False
@@ -1065,7 +1077,7 @@ def _send_task(cfg, who, text, key):
 def make_task(cfg, pid, mid, who, due):
     """«Make it a task»: the person gets a task in their channel (✅ / ⛔); the conversation shows a line and the status."""
     t, P = tx(cfg), people(cfg)
-    if who not in P or not (who == pid or can_dm(cfg, pid, who, P)):
+    if who not in P or not (who == pid or near(cfg, pid, who, P)):      # 0.98: a task — still only one's own chain and crew
         return None, t["no_assign"]
     due = due if due in ("today", "tomorrow") else ""
     with _L:

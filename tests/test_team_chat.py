@@ -103,11 +103,16 @@ def test_who_sees_what(cfg):
 
 def test_private_rules(cfg):
     assert TC.can_dm(cfg, "w1", "boss") and TC.can_dm(cfg, "w1", "lead1") and TC.can_dm(cfg, "w1", "head")
-    assert not TC.can_dm(cfg, "w1", "w2") and not TC.can_dm(cfg, "w1", "w1") and not TC.can_dm(cfg, "w1", "guest")
+    assert TC.can_dm(cfg, "w1", "w2")                                   # 0.98: everyone with everyone, another crew too
+    assert not TC.can_dm(cfg, "w1", "w1") and not TC.can_dm(cfg, "w1", "guest")     # not oneself, not a person without the chat
+    assert TC.near(cfg, "w1", "lead1") and not TC.near(cfg, "w1", "w2")             # a task — one's own chain and crew only
     dm = TC.open_dm(cfg, "w1", "lead1")
     assert TC.can_see(cfg, "w1", dm) and TC.can_see(cfg, "lead1", dm)
     assert not TC.can_see(cfg, "boss", dm) and not TC.can_see(cfg, "head", dm)      # the manager does not see other people's private talk
-    assert TC.open_dm(cfg, "w1", "w2") is None
+    dm2 = TC.open_dm(cfg, "w1", "w2")
+    assert dm2 and not TC.can_see(cfg, "boss", dm2) and not TC.can_see(cfg, "lead1", dm2)
+    cfg["channels"]["chat"]["private"] = "near"                         # the earlier rule, by one setting
+    assert not TC.can_dm(cfg, "w1", "w2") and TC.can_dm(cfg, "w1", "lead1") and TC.open_dm(cfg, "w1", "w2") is None
 
 
 def test_a_name_leads_to_the_private_conversation(cfg):
@@ -115,7 +120,7 @@ def test_a_name_leads_to_the_private_conversation(cfg):
     for who in ("w1", "w2", "lead1", "boss"):
         assert TC.post(cfg, who, "all", "hello from " + who)[0]
     by = {m["text"][11:]: m["dm"] for m in TC.messages(cfg, "w1", "all")}
-    assert by == {"w1": "", "w2": "", "lead1": "lead1", "boss": "boss"}       # own message and another crew — plain text
+    assert by == {"w1": "", "w2": "w2", "lead1": "lead1", "boss": "boss"}     # one's own message — plain text
     assert TC.open_dm(cfg, "w1", by["lead1"])["id"] == TC.open_dm(cfg, "lead1", "w1")["id"]
     assert "post('/m/chat/open',{to:m.dm})" in open(TC.__file__, encoding="utf-8").read()     # the page asks the server, which checks again
 

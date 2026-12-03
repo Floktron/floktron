@@ -129,7 +129,9 @@ team, reports to, phone, e-mail, the @username for the bot, a note, work time ye
 previous version is `data/team.json.bak`. `data/team.log` has one line per change with the person's id only — never a
 phone, an e-mail or a name. Since 0.91 `team.json` and `debuggers.json` are sealed: `data/rights_journal.jsonl`
 (file, fingerprint, ids and field names of what changed — no names, no contacts) and `data/rights_backups/` (the last
-30 sealed contents of each, mode 0600) — [CORE_GUARD.md](CORE_GUARD.md). «Take out» removes the person from `team.json`, from work time and the unused invite.
+30 sealed contents of each, mode 0600) — [CORE_GUARD.md](CORE_GUARD.md). «Switch off (to the archive)» (0.98) moves the person's record inside the same sealed `team.json` from `people` to `archive` (name, role,
+team, contacts, note, the date — without the invite, the bot link and the unfinished confirmations), and removes them from work time and the unused invite;
+«Delete for good» removes the record from the archive. It stays there until the manager deletes it.
 
 If the company adds a connection ([CONNECTIONS.md](CONNECTIONS.md), none by default), `data/connections/` holds the
 white list with rights and answers (`connections.json`, mode 0600), the journal of exchanges (`journal.jsonl`: time,

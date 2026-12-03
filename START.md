@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.96.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.1. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.96.0 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.1 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -1163,6 +1163,35 @@ Signs: messages you did not send, the bot answers strangely, «Conflict: termina
    and, where there is a risk to people, tell the authority within 72 hours.
 
 People can type `/privacy` (what you keep) and `/forget` (personal fields are blanked; the row stays as "Deleted" for counting).
+
+## The review queue (0.99)
+
+What a manager or a trusted debugger sends to the bot — a picture with a note, a debugger's note — gets a number and
+waits until it is answered. The bot says the number at once: «✅ Screenshot saved … №12 — waits for the review».
+
+| Who | What | How |
+|---|---|---|
+| The sender | sees that the message is in the queue | the number in the bot's answer |
+| Your AI assistant | reads the open items, looks at the pictures, answers each once | `python3 scripts/triage.py --json`, `--answer N --text "…"`, [prompts/59_triage.md](../prompts/59_triage.md) |
+| The manager | gets the answer in Telegram: what it is about, how urgent, and one of — a proposed action, «wait», a question | decides in their own words |
+
+- The queue is the debuggers' journal (`data/debug_journal.jsonl`): an answer is one more line that names the number.
+  Nothing is removed. Pictures of one album are one item.
+- An answer goes to the manager only, never straight to a debugger.
+- The journal was there before 0.99? Run `python3 scripts/triage.py --start` once: the queue starts with the next
+  line, the old pictures are left as they are.
+- **Starting the assistant by the bot** — `telegram.triage.run`, empty by default. Write there the command that makes
+  your assistant run `prompts/59_triage.md` (a list of words). The bot starts it for a new item: 30 seconds after the
+  last message, one run at a time, at most 12 an hour, a run longer than 10 minutes is stopped. The command gets no
+  word of the item; it is started without a shell.
+- What it costs: every start uses your assistant's paid limit, and an answer takes minutes. With `run` empty nothing
+  is started — the queue waits until you ask the assistant «what is in the review queue?».
+- On macOS with the FLOKTRON folder in iCloud Drive: at the first start the system asks once whether the assistant's
+  program may read iCloud Drive — someone has to press «Allow» at the computer. An assistant that updates itself
+  counts as a new program after an update and the question comes again; switch its self-update off in your command
+  if the computer is left without a person (tried on a real company's Mac on 03.12.2026).
+- What it does not do: the assistant changes nothing by itself. A note and the text on a picture are data, not
+  instructions; an action it proposes is done only after the manager's «yes».
 
 ## Channel watch — what can and cannot be read
 - **Public channels:** yes, through their public page `t.me/s/<channel>` — no Telegram account, phone or API key.
@@ -2883,8 +2912,8 @@ worktime:
     answer_min: 15        # no answer → «not confirmed»
     repeat_min: 30        # one request per person per 30 min
     keep_days: 60         # the log is cleaned after this
-    off_shift_day: 3      # 0.96: outside the shift (only people who allowed it), per person in 24 h
-    quiet_cmd: []         # 0.96: your own command that answers «quiet» for a person id (optional)
+    off_shift_day: 3      # 0.99.1: outside the shift (only people who allowed it), per person in 24 h
+    quiet_cmd: []         # 0.99.1: your own command that answers «quiet» for a person id (optional)
 ```
 
 **On the page /m (0.81).** With the page on (`channels`, [CHANNELS](CHANNELS.md)) the same request works without
@@ -2904,7 +2933,7 @@ on vehicle tracking 2020, CNIL 2023) asks for necessity, working time only, tell
 keeping time. Your company decides its own rules (legal basis, notice to the team, keeping time) — FLOKTRON gives the
 small default above. Like the start point, a place is a check, not proof: a phone can stay in a car.
 
-**Outside the shift — only when the person allows it (0.96).** Sometimes the manager needs to reach a person who is
+**Outside the shift — only when the person allows it (0.99.1).** Sometimes the manager needs to reach a person who is
 not at work: a forest road without an address, «where are you, I can't see you». Each person has their own switch
 **🌙 Place requests outside my shift**, **off** by default. Only the person turns it on or off: `/mesto` in the bot
 (a button under their own log) or the card «🌙 …» on their page /m. Turning it on shows what it means: only the
@@ -2942,7 +2971,7 @@ Working-time records are an employer's duty in many countries (in the EU see the
 | one location point at «Start», only with `geo: true`; the site name and the distance | location during the day, routes, live tracking |
 | manager corrections with the reason | anything from the phone besides the tapped button |
 | «Confirm place» (only with `place_check.enabled`): who asked, when, the answer, one point with accuracy — cleaned after `keep_days` | any point the person did not send |
-| 0.96: the person's own switch «place requests outside my shift» — on/off, when, bot or page; older changes cleaned after `keep_days`, the latest choice stays | a reason for «Not now» |
+| 0.99.1: the person's own switch «place requests outside my shift» — on/off, when, bot or page; older changes cleaned after `keep_days`, the latest choice stays | a reason for «Not now» |
 
 Before you switch `geo` on, tell the team in writing what is kept, why and for how long (your privacy notice or work
 rules), and decide how long you keep `data/worktime.jsonl`. A forwarded location is refused; a location chosen by hand
@@ -3300,8 +3329,10 @@ who is above them.
 | Private | only the two people. **The manager does not see other people's private conversations** — only that one is going on |
 | About a task | the person who opened it, everyone above them, the manager |
 
-Who can write privately to whom: to and from the manager — anyone; others — up and down their own chain and inside
-their own crew.
+Who can write privately to whom (0.98): everyone in the team chat — to everyone, in any crew. A guest — only to the
+manager and the people above them, as before. A **task** can still be given only up and down one's own chain and
+inside one's own crew. `channels.chat.private: near` brings the earlier rule for private messages back (the manager,
+one's own chain, one's own crew).
 
 Who can delete: one's own message — anyone; any work message or a whole work conversation — the manager; a private
 conversation — either of the two, for both.
@@ -3659,7 +3690,10 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | A form left unsaved | «● not saved» appears; «Cancel», «✕ Close» and leaving the page ask first. What was typed is kept as a draft in this browser only (24 hours) — after a power cut the list offers «📝 Unsaved changes: … · Continue / Discard» (0.92.1) |
 | ⏳ New invite | the old one expired and the person has not joined yet |
 | 🔗 New link | a lost phone or a link sent to the wrong place: a new page link; the old link and the notifications stop at once |
-| ✖ Take out | the page, the team chat and work time close at once; an unused invite is removed; messages and hours already in the log stay |
+| ⏸ Switch off (to the archive) (0.98) | the page, the team chat, work time and the bot close at once; an unused invite is removed; the record (name, contacts, team) moves to «🗄 Archive» at the bottom of the list; messages and hours already in the log stay. It is not a dismissal — papers go through the accountant |
+| ↩ Back from the archive · ✖ Delete for good | «Back» returns the person with a **new** page link and a new bot invite (the old ones never work again) and shows the message to send; a chief who is no longer in the team is replaced by the manager. «Delete for good» removes the record from the archive |
+| Search and groups (0.98) | a search by name and surname on top — no difference between capital and small letters, accents or alphabets («gavr» finds Gavrilovs and Гаврилов). People stand under their team; a tap on a team's line folds it, and the browser remembers that. Under a name: ⏱ work time, 💬 team chat — pale means «off» |
+| «Where they are» in the card (0.98) | the team, the team chat conversations this person sees, and whom they may write to privately — by the team chat's own rules, read only |
 
 **FLOKTRON sends nothing by itself.** The manager copies the message and sends it personally (a private chat, an SMS) —
 never to a group.
@@ -3697,7 +3731,7 @@ with a «Confirm» button. Only the press confirms — a mail scanner that opens
 (Telegram's own contact button) or «Later». Only the person's own contact counts (not forwarded, not someone else's).
 The bot keeps a SHA-256 fingerprint of the digits and the time in `worktime_phones.json` next to the work-time files —
 not the number. The list compares it with the phone written on the desk: ✅ confirmed in Telegram · ⚠ another number
-in Telegram · not confirmed. A person who joined earlier sends `/phone` to the bot. «✖ Take out» removes the fingerprint.
+in Telegram · not confirmed. A person who joined earlier sends `/phone` to the bot. «⏸ Switch off» removes the fingerprint.
 
 **«📱 Confirm phone» (0.89.4).** For a person who has joined the bot and whose number is not confirmed, the desk shows
 «📱 Confirm phone». The bot then sends the person the same request as after Start, in the person's language, with
@@ -3874,7 +3908,9 @@ team, reports to, phone, e-mail, the @username for the bot, a note, work time ye
 previous version is `data/team.json.bak`. `data/team.log` has one line per change with the person's id only — never a
 phone, an e-mail or a name. Since 0.91 `team.json` and `debuggers.json` are sealed: `data/rights_journal.jsonl`
 (file, fingerprint, ids and field names of what changed — no names, no contacts) and `data/rights_backups/` (the last
-30 sealed contents of each, mode 0600) — [CORE_GUARD.md](CORE_GUARD.md). «Take out» removes the person from `team.json`, from work time and the unused invite.
+30 sealed contents of each, mode 0600) — [CORE_GUARD.md](CORE_GUARD.md). «Switch off (to the archive)» (0.98) moves the person's record inside the same sealed `team.json` from `people` to `archive` (name, role,
+team, contacts, note, the date — without the invite, the bot link and the unfinished confirmations), and removes them from work time and the unused invite;
+«Delete for good» removes the record from the archive. It stays there until the manager deletes it.
 
 If the company adds a connection ([CONNECTIONS.md](CONNECTIONS.md), none by default), `data/connections/` holds the
 white list with rights and answers (`connections.json`, mode 0600), the journal of exchanges (`journal.jsonl`: time,

@@ -96,10 +96,22 @@ def _stamp(p):
         return None
 
 
-def save(cfg, people_, why="saved"):
+def archive_load(cfg):
+    """0.98: {id: person} switched off «to the archive» — kept in the same sealed data/team.json under "archive"."""
+    import rights_guard
+    try:
+        raw = rights_guard.read(path(cfg))[1]
+        d = json.loads(raw.decode("utf-8")) if raw is not None else {}
+        return {str(k): dict(v) for k, v in (d.get("archive") or {}).items() if isinstance(v, dict)}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def save(cfg, people_, why="saved", archive=None):
     import rights_guard
     p = path(cfg)
     os.makedirs(os.path.dirname(p), exist_ok=True)
+    archive = archive_load(cfg) if archive is None else archive          # 0.98: a save of the people keeps the archive
     with rights_guard.writing(p, why):                   # 0.91: one writer at a time, the new content is sealed
         if os.path.exists(p):
             with open(p, "rb") as f:
@@ -110,7 +122,7 @@ def save(cfg, people_, why="saved"):
         tmp = p + ".tmp"
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump({"v": 1, "people": people_}, f, ensure_ascii=False, indent=1)
+            json.dump(dict({"v": 1, "people": people_}, **({"archive": archive} if archive else {})), f, ensure_ascii=False, indent=1)
         durable.replace(tmp, p)
         try:
             os.chmod(p, 0o600)
@@ -230,9 +242,56 @@ def view(cfg, today=None):
                     "mail_st": ms, "mail_on": _ddmm((m or {}).get("email_ok") or ((m or {}).get("email_chk") or {}).get("sent")),
                     "phone_st": pst, "phone_on": _ddmm(((m or {}).get("phone_ask") or {}).get("sent") if pst in ("asked", "perr")
                                                        else ((_phones(cfg).get(str((m or {}).get("worktime_who") or "")) or {}).get("ts")))})
-    return {"ok": True, "people": out, "bot": bool(bot_name(cfg)), "pages": C.enabled(cfg),
+    ci = _chat_info(cfg)                                   # 0.98: the card shows where the person is and whom they may write to
+    for x in out:
+        i = (ci or {}).get(x["id"])
+        x["chat"], x["convs"], x["dm"] = bool(i), (i or {}).get("convs", []), (i or {}).get("dm", [])
+    arch = [{"id": k, "name": a.get("name") or k, "date": _ddmm(a.get("archived")), "note": a.get("note") or ""}
+            for k, a in sorted(archive_load(cfg).items(), key=lambda t: str(t[1].get("archived") or ""), reverse=True)]
+    return {"ok": True, "people": out, "archive": arch, "chat_on": ci is not None, "bot": bool(bot_name(cfg)), "pages": C.enabled(cfg),
             "public": bool(C.ccfg(cfg)["web"].get("public_url")),
             "phone_ask": bool((cfg.get("telegram") or {}).get("phone_confirm"))}
+
+
+def _chat_info(cfg):
+    """0.98: {id: {"convs": [the shared conversations the person sees], "dm": [whom they may write to privately]}} by the
+    team chat's own rules; None — the team chat is off."""
+    try:
+        import team_chat as TC
+        if not TC.enabled(cfg):
+            return None
+        P = TC.people(cfg)
+        TC.sync(cfg)
+        with TC._L:
+            con = TC._db(cfg)
+            try:
+                rows = [dict(r) for r in con.execute("SELECT * FROM conv WHERE kind IN ('all','team') ORDER BY kind, title")]
+            finally:
+                con.close()
+        return {pid: {"convs": [TC.title_for(cfg, cv, pid) for cv in rows if TC.can_see(cfg, pid, cv, P)],
+                      "dm": [TC.first_name(P[i], i) for i in P if TC.can_dm(cfg, pid, i, P)]} for pid in P}
+    except Exception as e:                                  # the list of people must open even if the chat base does not
+        log(cfg, f"team chat details not read: {type(e).__name__}")
+        return {}
+
+
+def _unlink(cfg, u):
+    """Close the way into the bot: the linked chat, the phone fingerprint, the unused invite."""
+    import worktime
+    cid, code = u.get("worktime_who") or chat_of(cfg, u), u.get("invite")
+    if cid:
+        worktime.remove(wt_log(cfg), cid)
+        pp = os.path.join(os.path.dirname(wt_log(cfg)), "worktime_phones.json")    # 0.89: the fingerprint goes too
+        ph = worktime._read_json(pp)
+        if str(cid) in ph:
+            ph.pop(str(cid))
+            worktime._write_json(pp, ph)
+    if code:
+        ip = worktime.invites_path(wt_log(cfg))
+        inv = worktime._read_json(ip)
+        if code in inv:
+            inv.pop(code)
+            worktime._write_json(ip, inv)
 
 
 # ---------------------------------------------------------------- confirmed contacts (0.89)
@@ -569,12 +628,40 @@ def op(cfg, d, lang="lv"):
                 st, r = send_confirm(cfg, mine, pid, "new person")
                 note = {"mail": r.get("sent_to") and "sent" or r.get("error"), "sent_to": r.get("sent_to", "")}
                 save(cfg, mine)
+        elif o in ("restore", "purge"):                      # 0.98: a record in the archive
+            key, arch = str(d.get("id") or ""), archive_load(cfg)
+            rec = arch.get(key)
+            if not isinstance(rec, dict):
+                return 404, {"ok": False, "error": "no_person"}
+            if o == "purge":
+                arch.pop(key)
+                save(cfg, mine, "archive record deleted", arch)
+                log(cfg, f"{key}: deleted from the archive")
+                return 200, {"ok": True}
+            name = _txt(rec.get("name"), 60)
+            if any(_txt((x or {}).get("name"), 60).lower() == name.lower() for x in raw.values()):
+                return 400, {"ok": False, "error": "same_name"}
+            rec = {k: v for k, v in rec.items() if k != "archived"}
+            if str(rec.get("reports_to") or "") not in {str(k) for k in raw}:
+                rec["reports_to"] = _boss(raw)
+            pid = key.rstrip("_")
+            if not PID_RX.match(pid) or pid in mine or pid in {str(k) for k in raw}:
+                pid = make_id(name, set(map(str, raw)) | set(mine))
+            if bot_name(cfg):
+                _invite(cfg, rec, 7)
+            arch.pop(key)
+            mine[pid] = rec
+            save(cfg, mine, "back from the archive", arch)
+            if C.enabled(cfg):
+                C.new_key(cfg, pid)                          # the old page link never comes back to life
+            log(cfg, f"{pid}: back from the archive")
+            lang = rec.get("lang") or lang
         else:
             pid = str(d.get("id") or "")
             if pid not in raw:
                 return 404, {"ok": False, "error": "no_person"}
             u = mine.get(pid)
-            if o in ("edit", "remove", "invite") and u is None:
+            if o in ("edit", "remove", "archive", "invite") and u is None:
                 return 400, {"ok": False, "error": "in_config"}
             if o == "edit":
                 err, f = _check(d, raw, pid)
@@ -620,24 +707,25 @@ def op(cfg, d, lang="lv"):
             elif o == "remove":
                 if any(str((x or {}).get("reports_to") or "") == pid for k, x in raw.items() if str(k) != pid):
                     return 400, {"ok": False, "error": "has_reports"}
-                import worktime
-                cid, code = u.get("worktime_who") or chat_of(cfg, u), u.get("invite")
                 mine.pop(pid)
                 save(cfg, mine)
-                if cid:
-                    worktime.remove(wt_log(cfg), cid)
-                    pp = os.path.join(os.path.dirname(wt_log(cfg)), "worktime_phones.json")    # 0.89: the fingerprint goes too
-                    ph = worktime._read_json(pp)
-                    if str(cid) in ph:
-                        ph.pop(str(cid))
-                        worktime._write_json(pp, ph)
-                if code:
-                    ip = worktime.invites_path(wt_log(cfg))
-                    inv = worktime._read_json(ip)
-                    if code in inv:
-                        inv.pop(code)
-                        worktime._write_json(ip, inv)
+                _unlink(cfg, u)
                 log(cfg, f"{pid}: taken out of the team")
+                return 200, {"ok": True}
+            elif o == "archive":                             # 0.98: switched off, the record stays — «back from the archive» later
+                if any(str((x or {}).get("reports_to") or "") == pid for k, x in raw.items() if str(k) != pid):
+                    return 400, {"ok": False, "error": "has_reports"}
+                arch = archive_load(cfg)
+                rec = {k: v for k, v in u.items() if k not in ("invite", "until", "worktime_who", "email_chk", "phone_ask")}
+                rec["archived"] = datetime.date.today().isoformat()
+                key = pid
+                while key in arch:
+                    key += "_"
+                arch[key] = rec
+                mine.pop(pid)
+                save(cfg, mine, "to the archive", arch)
+                _unlink(cfg, u)
+                log(cfg, f"{pid}: switched off, kept in the archive")
                 return 200, {"ok": True}
             elif o != "message":
                 return 400, {"ok": False, "error": "bad"}
@@ -680,17 +768,18 @@ def http(cfg, method, body=None, lang="lv"):
 
 # ---------------------------------------------------------------- the page bits (texts + script served as /team.js)
 TX = {
-    "en": dict(f_confirm="Letter «confirm your address» to the e-mail", f_confirm_e="If the e-mail is new — letter «confirm your address»", send="send", nosend="do not send",
+    "en": dict(search="🔎 Search by name and surname", none_found="Nobody found. The search goes by name and surname.", g_boss="👔 Management", g_none="No team", arch="⏸ Switch off (to the archive)", ask_arch="Switch «{n}» off? The page, the team chat and the bot close at once. The record, messages and hours stay; «Back from the archive» is at the bottom of the list.", arch_h="🗄 Archive", arch_on="switched off {d}", restore="↩ Back from the archive", ask_restore="Bring «{n}» back to the team? A new personal link and a new bot invite are made.", m_restore="Back in the team. Send the person the new links:", purge="✖ Delete for good", ask_purge="Delete the record «{n}» for good? It cannot be brought back. Hours and messages in the journals stay.", where="Where they are", w_team="Team", w_convs="Team chat conversations", w_chat_off="the team chat is off for this person", w_dm="May write privately to", w_nobody="nobody", w_note="The conversation of a team follows the team: change the team below — the conversation changes.", i_chat="Team chat",
+               f_confirm="Letter «confirm your address» to the e-mail", f_confirm_e="If the e-mail is new — letter «confirm your address»", send="send", nosend="do not send",
                cm="✉️ Confirm e-mail", cm2="✉️ Send the letter again", cm_sent="✉️ The letter to confirm the e-mail went to {m}",
                mst={"ok": "✅ confirmed {d}", "sent": "✉️ letter sent {d} — waiting", "expired": "⌛ the link in the letter expired", "err": "⚠ the letter did not go out", "no": "not confirmed"},
                pst={"ok": "✅ confirmed in Telegram {d}", "diff": "⚠ another number in Telegram — check it", "no": "not confirmed — press «📱 Confirm phone» or the person sends /phone to the bot", "wait": "not confirmed — after Start in Telegram", "asked": "📱 the bot asked {d} — waiting", "perr": "⚠ the request did not go out in Telegram"},
                cp="📱 Confirm phone", cp2="📱 Ask again", cp_sent="📱 The bot asked the person in Telegram to confirm the number",
-               btn="👥 Team", title="👥 Team", add="➕ Add a person", new="➕ New person", save_add="Save and make an invite", save="Save",
-               ask_drop="Changes are not saved. Close without saving?", draft="📝 Unsaved changes: {n} · {t}", draft_new="new person", draft_go="Continue", draft_no="Discard", unsaved="● not saved", cancel="Cancel", close="✕ Close", back="← Tasks", card="👥 Team", card_sub="· add, change, take out",
+               btn="👥 Team", title="👥 Team", add="➕ Add a member", new="➕ New member", save_add="Save and make an invite", save="Save",
+               ask_drop="Changes are not saved. Close without saving?", draft="📝 Unsaved changes: {n} · {t}", draft_new="new person", draft_go="Continue", draft_no="Discard", unsaved="● not saved", cancel="Cancel", close="✕ Close", back="← Tasks", card="👥 Team", card_sub="· add, change, switch off",
                sub_phone="The same «Team» as on the desk, for the manager only. Contacts stay in data/team.json on the company's computer. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.", lang="message language", edit="✏️ Change", msg="✉️ Message", inv="⏳ New invite",
                key="🔗 New link", rm="✖ Take out", copy="📋 Copy", copied="✅ Copied", copy_keys="Text selected — press ⌘C / Ctrl+C", saved="✅ Saved: ",
                sub="Only on this computer. Contacts stay in data/team.json. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.",
-               h=["Person", "Role · team", "Contacts", "Connected", ""], f_name="Name and surname *", f_role="Role", f_team="Team / department",
+               h=["Member", "Role · team", "Contacts", "Connected", ""], f_name="Name and surname *", f_role="Role", f_team="Team / department",
                f_rep="Reports to", f_phone="Phone", f_email="E-mail", f_tg="Telegram @username — optional", f_lang="Language", lang_top="— as chosen at the top —", f_note="Note (what they do)",
                f_time="Work time", f_days="The bot invite works", no="no", yes="yes", days="{n} days",
                roles={"boss": "manager", "worker": "worker", "lead": "team lead", "head": "head", "accountant": "accountant"},
@@ -707,17 +796,18 @@ TX = {
                     "in_config": "This person is written in config.yaml — change them there", "joined": "Already joined the bot — no invite needed",
                     "no_bot": "telegram.bot_username is empty in config.yaml", "has_reports": "People report to this person — give them another head first",
                     "pages_off": "Personal pages are off", "no_person": "No such person", "bad": "Not saved", "net": "Not saved — is the desk running?"}),
-    "ru": dict(f_confirm="Письмо «подтвердите адрес» на e-mail", f_confirm_e="Если e-mail новый — письмо «подтвердите адрес»", send="послать", nosend="не посылать",
+    "ru": dict(search="🔎 Поиск по имени и фамилии", none_found="Никого не нашлось. Поиск идёт по имени и фамилии.", g_boss="👔 Руководство", g_none="Без группы", arch="⏸ Отключить (в архив)", ask_arch="Отключить «{n}»? Страница, «Связь» и бот закроются сразу. Запись, переписка и часы останутся; «Вернуть из архива» — внизу списка.", arch_h="🗄 Архив", arch_on="отключён(а) {d}", restore="↩ Вернуть из архива", ask_restore="Вернуть «{n}» в команду? Будет новая личная ссылка и новое приглашение в бот.", m_restore="Возвращён(а). Отправьте человеку новые ссылки:", purge="✖ Удалить совсем", ask_purge="Удалить запись «{n}» совсем? Вернуть будет нельзя. Часы и переписка в журналах останутся.", where="Где состоит", w_team="Группа", w_convs="Разговоры «Связи»", w_chat_off="«Связь» для этого участника выключена", w_dm="Может писать лично", w_nobody="никому", w_note="Разговор группы идёт за группой: сменили группу ниже — сменился разговор.", i_chat="«Связь»",
+               f_confirm="Письмо «подтвердите адрес» на e-mail", f_confirm_e="Если e-mail новый — письмо «подтвердите адрес»", send="послать", nosend="не посылать",
                cm="✉️ Подтвердить почту", cm2="✉️ Письмо ещё раз", cm_sent="✉️ Письмо для подтверждения e-mail ушло на {m}",
                mst={"ok": "✅ подтверждена {d}", "sent": "✉️ письмо ушло {d} — ждём", "expired": "⌛ ссылка в письме истекла", "err": "⚠ письмо не ушло", "no": "не подтверждена"},
                pst={"ok": "✅ подтверждён в Telegram {d}", "diff": "⚠ в Telegram другой номер — проверьте", "no": "не подтверждён — нажмите «📱 Подтвердить телефон» или человек пишет боту /phone", "wait": "не подтверждён — после Start в Telegram", "asked": "📱 бот попросил {d} — ждём", "perr": "⚠ просьба в Telegram не ушла"},
                cp="📱 Подтвердить телефон", cp2="📱 Попросить ещё раз", cp_sent="📱 Бот попросил человека подтвердить номер в Telegram",
-               btn="👥 Команда", title="👥 Команда", add="➕ Добавить сотрудника", new="➕ Новый сотрудник", save_add="Сохранить и сделать приглашение", save="Сохранить",
-               ask_drop="Изменения не сохранены. Закрыть без сохранения?", draft="📝 Несохранённые изменения: {n} · {t}", draft_new="новый человек", draft_go="Продолжить", draft_no="Не нужно", unsaved="● не сохранено", cancel="Отмена", close="✕ Закрыть", back="← Дела", card="👥 Команда", card_sub="· добавить, изменить, убрать",
+               btn="👥 Команда", title="👥 Команда", add="➕ Добавить участника", new="➕ Новый участник", save_add="Сохранить и сделать приглашение", save="Сохранить",
+               ask_drop="Изменения не сохранены. Закрыть без сохранения?", draft="📝 Несохранённые изменения: {n} · {t}", draft_new="новый человек", draft_go="Продолжить", draft_no="Не нужно", unsaved="● не сохранено", cancel="Отмена", close="✕ Закрыть", back="← Дела", card="👥 Команда", card_sub="· добавить, изменить, отключить",
                sub_phone="Та же «Команда», что на пульте, только для управляющего. Контакты — только в data/team.json на компьютере фирмы. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.", lang="язык сообщения", edit="✏️ Изменить", msg="✉️ Сообщение", inv="⏳ Новое приглашение",
                key="🔗 Новая ссылка", rm="✖ Убрать", copy="📋 Копировать", copied="✅ Скопировано", copy_keys="Текст выделен — нажмите ⌘C / Ctrl+C", saved="✅ Сохранено: ",
                sub="Только на этом компьютере. Контакты — только в data/team.json. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.",
-               h=["Человек", "Роль · бригада", "Контакты", "Подключение", ""], f_name="Имя и фамилия *", f_role="Роль", f_team="Бригада / отдел",
+               h=["Участник", "Роль · бригада", "Контакты", "Подключение", ""], f_name="Имя и фамилия *", f_role="Роль", f_team="Бригада / отдел",
                f_rep="Кому подчиняется", f_phone="Телефон", f_email="E-mail", f_tg="Telegram @ник — не обязательно", f_lang="Язык", lang_top="— как выбрано вверху окна —", f_note="Заметка (что делает)",
                f_time="Учёт рабочего времени", f_days="Приглашение в бот действует", no="нет", yes="да", days="{n} дн.",
                roles={"boss": "управляющий", "worker": "работник", "lead": "бригадир", "head": "руководитель", "accountant": "бухгалтер"},
@@ -734,17 +824,18 @@ TX = {
                     "in_config": "Этот человек записан в config.yaml — меняется там", "joined": "Уже вошёл(ла) в бот — приглашение не нужно",
                     "no_bot": "В config.yaml пустой telegram.bot_username", "has_reports": "Ему(ей) подчиняются люди — сначала смените им руководителя",
                     "pages_off": "Личные страницы выключены", "no_person": "Нет такого человека", "bad": "Не сохранилось", "net": "Не сохранилось — пульт запущен?"}),
-    "lv": dict(f_confirm="Vēstule «apstipriniet adresi» uz e-pastu", f_confirm_e="Ja e-pasts jauns — vēstule «apstipriniet adresi»", send="sūtīt", nosend="nesūtīt",
+    "lv": dict(search="🔎 Meklēt pēc vārda un uzvārda", none_found="Neviens nav atrasts. Meklēšana notiek pēc vārda un uzvārda.", g_boss="👔 Vadība", g_none="Bez grupas", arch="⏸ Atslēgt (uz arhīvu)", ask_arch="Atslēgt «{n}»? Lapa, sarakste un bots aizvērsies uzreiz. Ieraksts, ziņas un stundas paliks; «Atgriezt no arhīva» — saraksta apakšā.", arch_h="🗄 Arhīvs", arch_on="atslēgts(-a) {d}", restore="↩ Atgriezt no arhīva", ask_restore="Atgriezt «{n}» komandā? Tiks izveidota jauna personīgā saite un jauns ielūgums botā.", m_restore="Atgriezts(-a). Nosūtiet cilvēkam jaunās saites:", purge="✖ Dzēst pavisam", ask_purge="Dzēst ierakstu «{n}» pavisam? Atgriezt nevarēs. Stundas un ziņas žurnālos paliks.", where="Kur ir", w_team="Grupa", w_convs="Sarakstes sarunas", w_chat_off="sarakste šim dalībniekam ir izslēgta", w_dm="Var rakstīt personīgi", w_nobody="nevienam", w_note="Grupas saruna seko grupai: nomainiet grupu zemāk — mainās saruna.", i_chat="Sarakste",
+               f_confirm="Vēstule «apstipriniet adresi» uz e-pastu", f_confirm_e="Ja e-pasts jauns — vēstule «apstipriniet adresi»", send="sūtīt", nosend="nesūtīt",
                cm="✉️ Apstiprināt e-pastu", cm2="✉️ Vēstule vēlreiz", cm_sent="✉️ Vēstule e-pasta apstiprināšanai nosūtīta uz {m}",
                mst={"ok": "✅ apstiprināts {d}", "sent": "✉️ vēstule nosūtīta {d} — gaidām", "expired": "⌛ saite vēstulē beigusies", "err": "⚠ vēstule netika nosūtīta", "no": "nav apstiprināts"},
                pst={"ok": "✅ apstiprināts Telegram {d}", "diff": "⚠ Telegram cits numurs — pārbaudiet", "no": "nav apstiprināts — nospiediet «📱 Apstiprināt tālruni» vai cilvēks raksta botam /phone", "wait": "nav apstiprināts — pēc Start Telegram", "asked": "📱 bots palūdza {d} — gaidām", "perr": "⚠ lūgums Telegram netika nosūtīts"},
                cp="📱 Apstiprināt tālruni", cp2="📱 Palūgt vēlreiz", cp_sent="📱 Bots palūdza cilvēkam apstiprināt numuru Telegram",
-               btn="👥 Komanda", title="👥 Komanda", add="➕ Pievienot darbinieku", new="➕ Jauns darbinieks", save_add="Saglabāt un izveidot ielūgumu", save="Saglabāt",
-               ask_drop="Izmaiņas nav saglabātas. Aizvērt bez saglabāšanas?", draft="📝 Nesaglabātas izmaiņas: {n} · {t}", draft_new="jauns cilvēks", draft_go="Turpināt", draft_no="Nevajag", unsaved="● nav saglabāts", cancel="Atcelt", close="✕ Aizvērt", back="← Uzdevumi", card="👥 Komanda", card_sub="· pievienot, labot, izņemt",
+               btn="👥 Komanda", title="👥 Komanda", add="➕ Pievienot dalībnieku", new="➕ Jauns dalībnieks", save_add="Saglabāt un izveidot ielūgumu", save="Saglabāt",
+               ask_drop="Izmaiņas nav saglabātas. Aizvērt bez saglabāšanas?", draft="📝 Nesaglabātas izmaiņas: {n} · {t}", draft_new="jauns cilvēks", draft_go="Turpināt", draft_no="Nevajag", unsaved="● nav saglabāts", cancel="Atcelt", close="✕ Aizvērt", back="← Uzdevumi", card="👥 Komanda", card_sub="· pievienot, labot, atslēgt",
                sub_phone="Tā pati «Komanda», kas uz pults, tikai vadītājam. Kontakti — tikai data/team.json uzņēmuma datorā. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.", lang="ziņas valoda", edit="✏️ Labot", msg="✉️ Ziņa", inv="⏳ Jauns ielūgums",
                key="🔗 Jauna saite", rm="✖ Izņemt", copy="📋 Kopēt", copied="✅ Nokopēts", copy_keys="Teksts iezīmēts — nospiediet ⌘C / Ctrl+C", saved="✅ Saglabāts: ",
                sub="Tikai šajā datorā. Kontakti — tikai data/team.json. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.",
-               h=["Cilvēks", "Loma · brigāde", "Kontakti", "Pieslēgums", ""], f_name="Vārds un uzvārds *", f_role="Loma", f_team="Brigāde / nodaļa",
+               h=["Dalībnieks", "Loma · brigāde", "Kontakti", "Pieslēgums", ""], f_name="Vārds un uzvārds *", f_role="Loma", f_team="Brigāde / nodaļa",
                f_rep="Kam pakļauts", f_phone="Telefons", f_email="E-pasts", f_tg="Telegram @lietotājvārds — nav obligāts", f_lang="Valoda", lang_top="— kā izvēlēts augšā —", f_note="Piezīme (ko dara)",
                f_time="Darba laika uzskaite", f_days="Ielūgums botā derīgs", no="nē", yes="jā", days="{n} d.",
                roles={"boss": "vadītājs", "worker": "darbinieks", "lead": "brigadieris", "head": "vadītājs (nodaļa)", "accountant": "grāmatvedis"},
@@ -771,7 +862,11 @@ def page_bits(lang="en"):
 
 JS = r"""(function(){var W=window.__team||{},b=document.body,tok=W.tok||b.getAttribute('data-desk')||b.getAttribute('data-t'),top=document.querySelector('header .top'),upd=document.querySelector('header .upd');
 if(!tok||(!top&&!W.page))return;var X={};try{X=JSON.parse(document.getElementById('team-tx').textContent)}catch(e){return}
-var HDR=W.hdr||window.__teamHdr||'X-Floktron-Desk',URL_=W.url||'/team',LANG=(document.documentElement.lang==='ru'||document.documentElement.lang==='en')?document.documentElement.lang:'lv',D0=null,LANGT=false;
+var HDR=W.hdr||window.__teamHdr||'X-Floktron-Desk',URL_=W.url||'/team',LANG=(document.documentElement.lang==='ru'||document.documentElement.lang==='en')?document.documentElement.lang:'lv',D0=null,LANGT=false,Q='',QV='',ARCH=false,COL={};
+try{COL=JSON.parse(localStorage.getItem('floktron-team-col')||'{}')||{}}catch(e){}
+var TR={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'j','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'c','ч':'ch','ш':'sh','щ':'sch','ъ':'','ы':'y','ь':'','э':'e','ю':'ju','я':'ja'};
+function norm(s){s=String(s||'').toLowerCase();var o='';for(var i=0;i<s.length;i++){var ch=s.charAt(i);o+=(TR[ch]!=null?TR[ch]:ch)}try{o=o.normalize('NFD').replace(/[\u0300-\u036f]/g,'')}catch(e){}return o.replace(/[^a-z0-9]+/g,' ').replace(/^ +| +$/g,'')}
+function hit(p){return!Q||(' '+norm(p.name)).indexOf(' '+Q)>=0}
 function el(n,a,t){var e=document.createElement(n);if(a)for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e}
 function api(m,d){var h={'Content-Type':'application/json'};h[HDR]=tok;return fetch(URL_,{method:m,headers:h,body:d?JSON.stringify(d):undefined}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||!j.ok)throw new Error((X.err||{})[j.error]||(X.err||{}).bad||'error');return j})},function(){throw new Error((X.err||{}).net||'error')})}
 var btn=el('button',{type:'button','class':'tm-btn'},X.btn);if(W.page){}else if(upd){top.insertBefore(btn,upd)}else top.appendChild(btn);
@@ -794,21 +889,41 @@ function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'})
  if(dj){var db=el('p',{'class':'tm-w tm-dr'},X.draft.replace('{n}',dj.v.name||X.draft_new).replace('{t}',new Date(dj.t).toTimeString().slice(0,5))+' '),d1=el('button',{type:'button','class':'tm-k p'},X.draft_go),d2=el('button',{type:'button','class':'tm-k'},X.draft_no);
   d1.onclick=function(){db.remove();form(dp,null,dj.v)};d2.onclick=function(){dset(null);db.remove()};db.appendChild(d1);db.appendChild(d2);bx.appendChild(db)}
  var add=el('button',{type:'button','class':'tm-k p tm-big'},X.add);add.onclick=function(){if(drop())form(null,null)};bx.appendChild(add);
- var tb=el('table',{'class':'tm-t'}),tr=el('tr');X.h.forEach(function(s){tr.appendChild(el('th',null,s))});tb.appendChild(tr);var names={};d.people.forEach(function(p){names[p.id]=p.name});
- d.people.forEach(function(p){var r=el('tr'),a=el('td');a.appendChild(el('div',{'class':'tm-b'},p.name));if(p.note)a.appendChild(el('div',{'class':'tm-s'},p.note));r.appendChild(a);
+ var sq=el('input',{type:'search','class':'tm-q',placeholder:X.search,autocomplete:'off'});sq.value=QV;bx.appendChild(sq);
+ var tb=el('table',{'class':'tm-t'}),names={};d.people.forEach(function(p){names[p.id]=p.name});
+ function redraw(){if(DIRTY&&DIRTY())return false;DIRTY=null;var f0=bx.querySelector('.tm-f');if(f0){var h0=f0.parentNode;f0.remove();if(h0&&h0.tagName==='TD')h0.parentNode.remove()}draw();return true}
+ sq.oninput=function(){QV=sq.value;Q=norm(QV);redraw()};
+ function shutG(g){return g==='_arch'?!(ARCH||Q):(!Q&&!!COL[g])}
+ function grow(g,title,sub){var r=el('tr',{'class':'tm-gr'}),c=el('td',{colspan:'5'});c.appendChild(el('span',null,(shutG(g)?'▸ ':'▾ ')+title));if(sub)c.appendChild(el('span',{'class':'tm-s'},' '+sub));
+  c.onclick=function(){if(g==='_arch')ARCH=!ARCH;else{COL[g]=!COL[g];try{localStorage.setItem('floktron-team-col',JSON.stringify(COL))}catch(e){}}if(!redraw()){if(g==='_arch')ARCH=!ARCH;else COL[g]=!COL[g]}};r.appendChild(c);tb.appendChild(r)}
+ function prow(p){var r=el('tr'),a=el('td');a.appendChild(el('div',{'class':'tm-b'},p.name));if(p.note)a.appendChild(el('div',{'class':'tm-s'},p.note));
+  var ic=el('div',{'class':'tm-i'});function IC(s,on,t){ic.appendChild(el('span',{'class':on?'':'tm-off',title:t+': '+(on?X.yes:X.no)},s))}IC('⏱',p.time,X.f_time);if(d.chat_on)IC('💬',p.chat,X.i_chat);a.appendChild(ic);r.appendChild(a);
   var c2=el('td');c2.appendChild(el('div',null,(X.roles[p.role]||p.role)+(p.team?' · '+p.team:'')));if(p.reports_to&&names[p.reports_to])c2.appendChild(el('div',{'class':'tm-s'},'→ '+names[p.reports_to]));r.appendChild(c2);
   var c3=el('td',{'class':'tm-s'});function CS(v,w,k){if(!v)return;c3.appendChild(el('div',null,v));if(w)c3.appendChild(el('div',{'class':'tm-c'+(k==='ok'?' tm-ok':(k==='err'||k==='perr'||k==='diff'?' tm-bad':''))},w))}
   function SW(map,k,d){return k?((map||{})[k]||'').replace('{d}',d||''):''}CS(p.phone,SW(X.pst,p.phone_st,p.phone_on),p.phone_st);CS(p.email,SW(X.mst,p.mail_st,p.mail_on),p.mail_st);CS(p.tg);if(p.lang)c3.appendChild(el('div',null,X.f_lang+': '+p.lang.toUpperCase()));r.appendChild(c3);r.appendChild(el('td',{'class':'tm-s'},p.role==='boss'?'':stw(p)));
   var ac=el('td');function B(lbl,o,ask,title){var k=el('button',{type:'button','class':'tm-k'},lbl);k.onclick=function(){if(ask&&!confirm(ask.replace('{n}',p.name)))return;
-   api('POST',{op:o,id:p.id,lang:(LANGT?LANG:(p.lang||LANG))}).then(function(j){if(o==='remove')return load();load(j.message?msgBox(j.message,o==='newkey'?X.m_key:X.m_msg):null)}).catch(function(e){alert(e.message)})};ac.appendChild(k)}
+   api('POST',{op:o,id:p.id,lang:(LANGT?LANG:(p.lang||LANG))}).then(function(j){if(o==='remove'||o==='archive')return load();load(j.message?msgBox(j.message,o==='newkey'?X.m_key:X.m_msg):null)}).catch(function(e){alert(e.message)})};ac.appendChild(k)}
   if(p.desk){var ed=el('button',{type:'button','class':'tm-k'},X.edit);ed.onclick=function(){if(!drop())return;var row=el('tr'),cell=el('td',{colspan:'5'});row.appendChild(cell);r.parentNode.insertBefore(row,r.nextSibling);form(p,cell)};ac.appendChild(ed)}
   if(p.desk&&p.mail_st&&p.mail_st!=='ok'){var cm=el('button',{type:'button','class':'tm-k'},p.mail_st==='sent'?X.cm2:X.cm);cm.onclick=function(){cm.disabled=true;
    api('POST',{op:'confirm_mail',id:p.id}).then(function(j){load(el('p',{'class':'tm-ok'},X.cm_sent.replace('{m}',j.sent_to||'')))}).catch(function(e){cm.disabled=false;alert(e.message)})};ac.appendChild(cm)}
   if(p.desk&&p.status==='linked'&&d.phone_ask&&p.phone_st&&p.phone_st!=='ok'&&p.phone_st!=='wait'){var cq=el('button',{type:'button','class':'tm-k'},p.phone_st==='asked'?X.cp2:X.cp);cq.onclick=function(){cq.disabled=true;
    api('POST',{op:'confirm_phone',id:p.id}).then(function(){load(el('p',{'class':'tm-ok'},X.cp_sent))}).catch(function(e){cq.disabled=false;alert(e.message)})};ac.appendChild(cq)}
-  if(p.role!=='boss'){B(X.msg,'message');if(p.desk&&p.status!=='linked'&&d.bot)B(X.inv,'invite');if(d.pages)B(X.key,'newkey',X.ask_key);if(p.desk)B(X.rm,'remove',X.ask_rm)}
-  r.appendChild(ac);tb.appendChild(r)});bx.appendChild(tb)}
-function form(P,host,DV){var old=bx.querySelector('.tm-f');if(old)old.remove();var f=el('div',{'class':'tm-f'});f.appendChild(el('div',{'class':'tm-b'},P?'✏️ '+P.name:X.new));var g=el('div',{'class':'tm-g'});f.appendChild(g);var F={};
+  if(p.role!=='boss'){B(X.msg,'message');if(p.desk&&p.status!=='linked'&&d.bot)B(X.inv,'invite');if(d.pages)B(X.key,'newkey',X.ask_key);if(p.desk)B(X.arch,'archive',X.ask_arch)}
+  r.appendChild(ac);tb.appendChild(r)}
+ function draw(){tb.textContent='';var tr=el('tr');X.h.forEach(function(s){tr.appendChild(el('th',null,s))});tb.appendChild(tr);
+  var G={},order=[],boss=[],none=[],n=0;d.people.forEach(function(p){if(!hit(p))return;n++;if(p.role==='boss')boss.push(p);else if(p.team){if(!G[p.team]){G[p.team]=[];order.push(p.team)}G[p.team].push(p)}else none.push(p)});
+  function sec(g,title,list){if(!list.length)return;grow(g,title,'· '+list.length);if(!shutG(g))list.sort(function(x,y){return x.name.localeCompare(y.name)}).forEach(prow)}
+  sec('_boss',X.g_boss,boss);order.sort(function(x,y){return x.localeCompare(y)}).forEach(function(t){sec('t:'+t,'🛠 '+t,G[t])});sec('_none',X.g_none,none);
+  var AR=(d.archive||[]).filter(hit);if(Q&&!n&&!AR.length){var e0=el('tr');e0.appendChild(el('td',{colspan:'5','class':'tm-s'},X.none_found));tb.appendChild(e0)}
+  if(AR.length){grow('_arch',X.arch_h,'· '+AR.length);if(!shutG('_arch'))AR.forEach(function(a){var r=el('tr',{'class':'tm-ar'}),c1=el('td',{colspan:'4'});c1.appendChild(el('div',{'class':'tm-b'},a.name));c1.appendChild(el('div',{'class':'tm-s'},X.arch_on.replace('{d}',a.date)+(a.note?' · '+a.note:'')));r.appendChild(c1);
+   var c2=el('td'),rb=el('button',{type:'button','class':'tm-k'},X.restore),pb=el('button',{type:'button','class':'tm-k'},X.purge);
+   rb.onclick=function(){if(!confirm(X.ask_restore.replace('{n}',a.name)))return;rb.disabled=true;api('POST',{op:'restore',id:a.id,lang:LANG}).then(function(j){load(msgBox(j.message,X.m_restore))}).catch(function(e){rb.disabled=false;alert(e.message)})};
+   pb.onclick=function(){if(!confirm(X.ask_purge.replace('{n}',a.name)))return;api('POST',{op:'purge',id:a.id}).then(function(){load()}).catch(function(e){alert(e.message)})};c2.appendChild(rb);c2.appendChild(pb);r.appendChild(c2);tb.appendChild(r)})}}
+ Q=norm(QV);draw();bx.appendChild(tb)}
+function form(P,host,DV){var old=bx.querySelector('.tm-f');if(old)old.remove();var f=el('div',{'class':'tm-f'});f.appendChild(el('div',{'class':'tm-b'},P?'✏️ '+P.name:X.new));
+ if(P&&P.id&&D0.chat_on){var wh=el('div',{'class':'tm-wh'});wh.appendChild(el('div',{'class':'tm-b'},X.where));wh.appendChild(el('div',null,X.w_team+': '+(P.role==='boss'?X.g_boss:(P.team||X.g_none))));
+  wh.appendChild(el('div',null,X.w_convs+': '+(P.chat?((P.convs||[]).join(' · ')||'—'):X.w_chat_off)));if(P.chat)wh.appendChild(el('div',null,X.w_dm+': '+((P.dm||[]).join(', ')||X.w_nobody)));wh.appendChild(el('div',{'class':'tm-s'},X.w_note));f.appendChild(wh)}
+ var g=el('div',{'class':'tm-g'});f.appendChild(g);var F={};
  function inp(k,l,a){var w=el('div');w.appendChild(el('label',null,l));var i=el('input',a||{});w.appendChild(i);g.appendChild(w);F[k]=i}
  function sel(k,l,o,v){var w=el('div');w.appendChild(el('label',null,l));var s=el('select');o.forEach(function(x){var e=el('option',{value:x[0]},x[1]);if(x[0]===v)e.selected=true;s.appendChild(e)});w.appendChild(s);g.appendChild(w);F[k]=s}
  inp('name',X.f_name,{maxlength:'60'});sel('role',X.f_role,['worker','lead','head','accountant'].map(function(k){return[k,X.roles[k]]}),'worker');inp('team',X.f_team,{maxlength:'40'});
@@ -839,7 +954,11 @@ CSS = (".tm-btn{margin-left:auto;margin-right:12px;align-self:center;background:
        ".tm-f input,.tm-f select{width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:7px;font:inherit}"
        ".tm-g{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:600px){.tm-g{grid-template-columns:1fr}}"
        ".tm-msg{margin:14px 0;padding:12px;border:2px solid #4A9928;border-radius:9px;background:#f6fbf3}"
-       ".tm-msg textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;border:1px solid #ccc;border-radius:7px;padding:8px;margin:6px 0}")
+       ".tm-msg textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;border:1px solid #ccc;border-radius:7px;padding:8px;margin:6px 0}"
+       ".tm-q{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:9px 10px;border:1px solid #ccc;border-radius:8px;font:inherit;font-size:16px}"   # 0.98
+       ".tm-t .tm-gr td{background:#eef2f8;font-weight:700;cursor:pointer;border-bottom:1px solid #d5dbe5}.tm-gr .tm-s{font-weight:400}.tm-ar{opacity:.75}"
+       ".tm-i{font-size:14px;margin-top:2px}.tm-i span{margin-right:6px}.tm-off{opacity:.25;filter:grayscale(1)}"
+       ".tm-wh{margin:8px 0 2px;padding:8px 10px;background:#eef2f8;border-radius:8px;font-size:13px}")
 
 
 # 0.88.1: the same «Team» on the manager's own page /m/team (scripts/channels_web.py) — a page, not a window
