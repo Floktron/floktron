@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.94.0 — 03.12.2026 · «📍 Confirm place» outside the shift — only when the person allows it
+## 0.96.0 — 03.12.2026 · «📍 Confirm place» outside the shift — only when the person allows it
 - **Why** — a person on a forest road without an address, or simply «where are you, I can't see you» after work: the
   manager needs one point, and finding «share location» in the phone's settings at that moment is hard. Until now a
   request went only to people on shift.
@@ -29,6 +29,25 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   consent, points 21–22 — [WORKTIME](docs/WORKTIME.md#confirm-place--one-point-on-request).
 - Nothing to set up (the switch exists where «Confirm place» is on). Tests: `tests/test_place_off_shift.py` (10,
   fictional people).
+## 0.95.0 — 03.12.2026 · team chat: a tap on a name opens the private conversation with that person
+- **Why** — in the conversation of the whole team or of a crew a person saw a message and wanted to answer its author
+  in private: the way led back to the list, down to «Write privately», through the search. Asked for twice by the
+  manager of a real company, tried there on 03.12.
+- **What** (`scripts/team_chat.py`) — above a message the author's name is underlined and ends with «›» when the
+  rules allow the reader to write to that person privately (the same rules as «Write privately»: the manager, the
+  chain above, the same crew; a guest — only upward). A tap opens that private conversation. Where the rules do not
+  allow it the name stays plain text; the server checks the rule again when the conversation is opened. Nothing new
+  is stored.
+- **Tests** — `tests/test_team_chat.py::test_a_name_leads_to_the_private_conversation` (TEST · FICTIONAL).
+
+## 0.92.3 — 03.12.2026 · a voice message is not spoiled by a double press on the microphone
+- **Why** — a 22-second voice message from an Android phone showed «error» on an iPhone. The file held two
+  recordings at once (two headers, twice the sound): the microphone button was pressed twice while the phone was
+  still switching the microphone on, two recorders started and both wrote into one message. Seen in a real company
+  on 03.12, repeated in a browser, fixed and tried there.
+- **What** (`scripts/team_chat.py`) — while the microphone is being switched on, a second press starts nothing; a
+  recorder that is not the current one cannot add sound to the message.
+- **Tests** — `tests/test_voice_record.py::test_double_press_starts_one_recording` (TEST · FICTIONAL).
 
 ## 0.92.2 — 03.12.2026 · calls: the relay answers — the request names the program
 - **Why** — the first call «in the field» (one phone in a mobile network) did not connect: the two phones could not

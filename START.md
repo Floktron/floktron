@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.94.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.96.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.94.0 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.96.0 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -2883,8 +2883,8 @@ worktime:
     answer_min: 15        # no answer → «not confirmed»
     repeat_min: 30        # one request per person per 30 min
     keep_days: 60         # the log is cleaned after this
-    off_shift_day: 3      # 0.94: outside the shift (only people who allowed it), per person in 24 h
-    quiet_cmd: []         # 0.94: your own command that answers «quiet» for a person id (optional)
+    off_shift_day: 3      # 0.96: outside the shift (only people who allowed it), per person in 24 h
+    quiet_cmd: []         # 0.96: your own command that answers «quiet» for a person id (optional)
 ```
 
 **On the page /m (0.81).** With the page on (`channels`, [CHANNELS](CHANNELS.md)) the same request works without
@@ -2904,7 +2904,7 @@ on vehicle tracking 2020, CNIL 2023) asks for necessity, working time only, tell
 keeping time. Your company decides its own rules (legal basis, notice to the team, keeping time) — FLOKTRON gives the
 small default above. Like the start point, a place is a check, not proof: a phone can stay in a car.
 
-**Outside the shift — only when the person allows it (0.94).** Sometimes the manager needs to reach a person who is
+**Outside the shift — only when the person allows it (0.96).** Sometimes the manager needs to reach a person who is
 not at work: a forest road without an address, «where are you, I can't see you». Each person has their own switch
 **🌙 Place requests outside my shift**, **off** by default. Only the person turns it on or off: `/mesto` in the bot
 (a button under their own log) or the card «🌙 …» on their page /m. Turning it on shows what it means: only the
@@ -2942,7 +2942,7 @@ Working-time records are an employer's duty in many countries (in the EU see the
 | one location point at «Start», only with `geo: true`; the site name and the distance | location during the day, routes, live tracking |
 | manager corrections with the reason | anything from the phone besides the tapped button |
 | «Confirm place» (only with `place_check.enabled`): who asked, when, the answer, one point with accuracy — cleaned after `keep_days` | any point the person did not send |
-| 0.94: the person's own switch «place requests outside my shift» — on/off, when, bot or page; older changes cleaned after `keep_days`, the latest choice stays | a reason for «Not now» |
+| 0.96: the person's own switch «place requests outside my shift» — on/off, when, bot or page; older changes cleaned after `keep_days`, the latest choice stays | a reason for «Not now» |
 
 Before you switch `geo` on, tell the team in writing what is kept, why and for how long (your privacy notice or work
 rules), and decide how long you keep `data/worktime.jsonl`. A forwarded location is refused; a location chosen by hand
@@ -3279,6 +3279,7 @@ how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND
 | Reactions and emoji | six reactions under a message (👍 ✅ ❤️ 😂 🙏 ❗) with a counter, one per person; an emoji panel next to the message field for the office computer. System emoji only — nothing is loaded from outside. In a private conversation a reaction is encrypted like a message |
 | 🔴 Urgent | a red button next to the message field: an urgent message for one person — up and down your own chain, or to and from the manager. They get a push «Urgent», a red banner on their page and a «Seen» button. No «Seen» in 5 minutes → a reminder in their channel; 5 more → the person above them is told (never the text) |
 | «Make it a task» | any work message → a task with ✅ / ⛔ for the chosen person, with a due day; the message shows «in progress / done» |
+| A tap on a name (0.95) | in the conversation of the whole team or of a crew the author's name above a message is underlined when the rules allow you to write to that person privately; a tap opens that private conversation. Otherwise the name is plain text |
 | 📞 📹 Calls (0.90, an optional module, off by default) | in a private conversation — a voice or a video call to the other person, one to one. Sound and picture go between the two phones, sealed by the browsers; nothing is recorded. See «Calls» below |
 | Private conversations | end-to-end encrypted only: the keys are made on the two phones and never leave them |
 | The curtain (0.48.1) | in a private conversation the messages are hidden while the page is in the background or out of focus — the list of open apps shows a lock, not the text. **It does not prevent a screenshot** of an open conversation (no web page can), and the conversation says so in one line: do not write passwords, amounts or bank details there |

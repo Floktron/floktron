@@ -110,6 +110,16 @@ def test_private_rules(cfg):
     assert TC.open_dm(cfg, "w1", "w2") is None
 
 
+def test_a_name_leads_to_the_private_conversation(cfg):
+    """0.95: in a shared conversation the author's name carries the way to a private one — only where the rules allow."""
+    for who in ("w1", "w2", "lead1", "boss"):
+        assert TC.post(cfg, who, "all", "hello from " + who)[0]
+    by = {m["text"][11:]: m["dm"] for m in TC.messages(cfg, "w1", "all")}
+    assert by == {"w1": "", "w2": "", "lead1": "lead1", "boss": "boss"}       # own message and another crew — plain text
+    assert TC.open_dm(cfg, "w1", by["lead1"])["id"] == TC.open_dm(cfg, "lead1", "w1")["id"]
+    assert "post('/m/chat/open',{to:m.dm})" in open(TC.__file__, encoding="utf-8").read()     # the page asks the server, which checks again
+
+
 # ------------------------------------------------------------------ messages
 def test_post_read_unread_reply(cfg):
     tid = team_id(cfg)

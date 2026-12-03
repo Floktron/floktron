@@ -825,7 +825,10 @@ def messages(cfg, pid, cid, after=0, limit=200):
                 for a in con.execute(f"SELECT fid, msg, name, mime, size FROM att WHERE msg IN ({_ins(len(rows))})", [r["id"] for r in rows]):   # nosec B608
                     atts.setdefault(a["msg"], []).append({"f": a["fid"], "name": a["name"], "mime": a["mime"], "size": a["size"]})
             st = task_status(cfg, con, cid)
-            return [{"id": r["id"], "me": r["uid"] == pid, "who": _name(cfg, r["uid"]),
+            dm = {}                                                # 0.95: whose name leads to a private conversation
+            if cv["kind"] != "dm":
+                dm = {a: a != pid and can_dm(cfg, pid, a, P) for a in {r["uid"] for r in rows if r["kind"] != "sys"}}
+            return [{"id": r["id"], "me": r["uid"] == pid, "who": _name(cfg, r["uid"]), "dm": r["uid"] if dm.get(r["uid"]) else "",
                      "role": role_label(cfg, P[r["uid"]]) if r["uid"] in P else "",
                      "t": datetime.datetime.fromtimestamp(r["ts"]).strftime("%d.%m %H:%M"), "text": "" if r["kind"] == "e2e" else r["text"],
                      "e2e": _env(r["text"]) if r["kind"] == "e2e" else None, "sys": r["kind"] == "sys",
@@ -2425,7 +2428,7 @@ CSS = """.cv{display:block;text-decoration:none;color:var(--ink)}.cv .u{float:ri
 #ms{display:flex;flex-direction:column;gap:8px;padding-bottom:150px}
 .m{max-width:85%;background:var(--card);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 11px;align-self:flex-start}
 .m.me{align-self:flex-end;background:#1A365D;color:#fff;border-color:#1A365D;border-radius:14px 14px 4px 14px}
-.m .w{font-size:12px;font-weight:700;color:var(--acc)}.m.me .w{display:none}.m .x{white-space:pre-wrap;overflow-wrap:anywhere}
+.m .w{font-size:12px;font-weight:700;color:var(--acc)}.m.me .w{display:none}.m .w.dm{cursor:pointer;text-decoration:underline;text-underline-offset:2px;padding:4px 0}.m .x{white-space:pre-wrap;overflow-wrap:anywhere}
 .m .f{font-size:11px;opacity:.7;margin-top:3px;display:flex;gap:10px;justify-content:flex-end}.m .f button{background:none;border:0;color:inherit;font-size:12px;padding:0;text-decoration:underline;cursor:pointer}
 .m .q{font-size:13px;border-left:3px solid var(--acc);padding-left:7px;margin-bottom:4px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
@@ -2594,7 +2597,7 @@ d.insertBefore(l,d.querySelector('.x,.tk'))}
 function add(m){if(document.getElementById('m'+m.id))return;
 if(m.sys){var y=el('div','sy',m.text+' · '+m.t);y.id='m'+m.id;y.setAttribute('data-id',m.id);box.appendChild(y);last=Math.max(last,m.id);return}
 var d=el('div','m'+(m.me?' me':''));d.id='m'+m.id;d.setAttribute('data-id',m.id);
-d.appendChild(el('div','w',m.who+(m.role?' · '+m.role:'')));var fw0=el('div','q');fw0.style.display='none';d.appendChild(fw0);if(m.fwd){fw0.textContent=T.fwd+m.fwd;fw0.style.display=''}if(m.q)d.appendChild(el('div','q',m.q));
+var wn=el('div','w',m.who+(m.role?' · '+m.role:''));if(m.dm){wn.className='w dm';wn.textContent+=' ›';wn.onclick=function(){post('/m/chat/open',{to:m.dm}).then(function(r){if(r.id)location.href='/m/chat/c?id='+r.id;else msg(r.err||T.no_access)})}}d.appendChild(wn);var fw0=el('div','q');fw0.style.display='none';d.appendChild(fw0);if(m.fwd){fw0.textContent=T.fwd+m.fwd;fw0.style.display=''}if(m.q)d.appendChild(el('div','q',m.q));
 var x=el('div','x',m.text||'');d.appendChild(x);if(!m.text&&!m.e2e)x.style.display='none';
 if(!m.e2e)(m.att||[]).forEach(function(a){showFile(d,a,'/m/chat/f/'+a.f)});
 var tk=el('div','tk',m.task||'');tk.id='tk'+m.id;if(!m.task)tk.style.display='none';d.appendChild(tk);var sn=el('div','sn','');sn.id='sn'+m.id;sn.style.display='none';d.appendChild(sn);
@@ -2657,10 +2660,10 @@ stop:function(){me.state='inactive';try{pr.disconnect();src.disconnect()}catch(e
 w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,r,true);v.setUint32(28,r*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
 var b=(n&&pk)?new Blob([h].concat(buf),{type:'audio/wav'}):new Blob([]);try{ac.close()}catch(e){}setTimeout(function(){if(me.ondataavailable)me.ondataavailable({data:b});if(me.onstop)me.onstop()},0)}};return me}
 function recCan(){return !!(navigator.mediaDevices&&(window.MediaRecorder||window.AudioContext||window.webkitAudioContext))}
-function recStart(){if(!recCan()){msg(T.no_rec);return}
-navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){rst=st;var mt=window.MediaRecorder?rmime():'';var md=recMode(),pl=md>0,wv=(md>=2||!window.MediaRecorder||(!mt&&!pl))&&(window.AudioContext||window.webkitAudioContext);try{rec=wv?WavRec(st):pl?new MediaRecorder(st):new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:32000}:{})}catch(e){rec=window.MediaRecorder?new MediaRecorder(st):WavRec(st)}
-rch=[];rdrop=false;rec.ondataavailable=function(e){if(e.data&&e.data.size)rch.push(e.data)};rec.onstop=recDone;try{if(pl||wv)rec.start();else rec.start(1000)}catch(e){rec.start()}rt0=Date.now();rsec=0;bar.classList.add('rc');rtick();rti=setInterval(rtick,250)})
-.catch(function(e){var n=(e&&e.name)||'';msg(n==='NotAllowedError'||n==='SecurityError'?T.no_mic:n==='NotFoundError'||n==='OverconstrainedError'?T.mic_none:n==='NotReadableError'||n==='AbortError'?T.mic_busy:T.rec_nostart)})}
+function recStart(){if(!recCan()){msg(T.no_rec);return}if(rec||recStart.b)return;recStart.b=1;
+navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){recStart.b=0;rst=st;var mt=window.MediaRecorder?rmime():'';var md=recMode(),pl=md>0,wv=(md>=2||!window.MediaRecorder||(!mt&&!pl))&&(window.AudioContext||window.webkitAudioContext);try{rec=wv?WavRec(st):pl?new MediaRecorder(st):new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:32000}:{})}catch(e){rec=window.MediaRecorder?new MediaRecorder(st):WavRec(st)}
+rch=[];rdrop=false;var r1=rec;rec.ondataavailable=function(e){if(rec===r1&&e.data&&e.data.size)rch.push(e.data)};rec.onstop=recDone;try{if(pl||wv)rec.start();else rec.start(1000)}catch(e){rec.start()}rt0=Date.now();rsec=0;bar.classList.add('rc');rtick();rti=setInterval(rtick,250)})
+.catch(function(e){recStart.b=0;var n=(e&&e.name)||'';msg(n==='NotAllowedError'||n==='SecurityError'?T.no_mic:n==='NotFoundError'||n==='OverconstrainedError'?T.mic_none:n==='NotReadableError'||n==='AbortError'?T.mic_busy:T.rec_nostart)})}
 function recStop(drop){if(!rec)return;rdrop=drop;clearInterval(rti);rsec=Math.max(rsec,Math.round((Date.now()-rt0)/1000));var r0=rec;try{if(rec.state==='recording'&&rec.requestData)rec.requestData()}catch(e){}try{rec.stop()}catch(e){}bar.classList.remove('rc');setTimeout(function(){if(rec===r0)recDone()},2500)}
 function recOff(){try{rst.getTracks().forEach(function(t){t.stop()})}catch(e){}}
 function recMode(){try{return +(localStorage.getItem('ft-rec')||0)}catch(e){return 0}}

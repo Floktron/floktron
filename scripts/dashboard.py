@@ -821,7 +821,7 @@ def render(D, colors=None):
         work = f'<div class="kpis" style="margin-bottom:10px">{kw}</div><div class="wt"><div>{ppl}</div><div>{mon}{fl}</div></div>'
     pl = D.get("place")
     if pl and work:
-        dot = {"sent": "ok", "open": "wait", "declined": "idle", "timeout": "wait", "not_got": "idle"}   # 0.94: not_got — outside the shift
+        dot = {"sent": "ok", "open": "wait", "declined": "idle", "timeout": "wait", "not_got": "idle"}   # 0.96: not_got — outside the shift
         work += (f'<h4>{esc(pl["head"])}</h4>' + lst([li(dot.get(x["st"], "idle"), esc(x["name"]) + (" 🔴" if x["urgent"] else ""), esc(x["when"]),
                                                       f'<span class="act">{esc(x["txt"])}</span>') for x in pl["rows"]], pl["none"])
                  + '<p class="sub">' + (f'<a href="http://localhost:{pl["port"]}/m/local?p=place" target="floktron-place">{esc(pl["ask"].format(n=pl["on"]))}</a> · ' if pl["port"] else "")
