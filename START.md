@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.89.4. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.89.6. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.89.4 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.89.6 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3468,6 +3468,9 @@ plainly that recording does not work there. The microphone permission of a web a
 fields are cut out of a photo before it is saved. A file is given only to a person who sees its conversation.
 The phone shrinks a large photo before sending. Disk: about 1 GB for 10 people over 90 days (an estimate for a
 team that sends site photos every day).
+Since 0.89.6 a recording is made in a format every phone in the team can play: AAC (`.m4a`) where the phone's recorder
+offers it (iPhone, newer Android browsers), otherwise the page records a WAV file itself. Before that an Android phone
+recorded Opus, which an iPhone with iOS 15 shows as an error instead of playing. Messages recorded earlier stay as they are.
 
 ## Commands
 
