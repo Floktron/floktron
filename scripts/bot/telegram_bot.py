@@ -914,7 +914,9 @@ class Bot:
         import rights_guard
         d = os.path.dirname(os.path.abspath(self.store.state_path))
         extra = (self.cfg.get("rights_guard") or {}).get("extra") or []
-        return [os.path.join(d, n) for n in rights_guard.FILES] + [os.path.abspath(os.path.expanduser(str(x))) for x in extra if x]
+        base = os.path.dirname(os.path.abspath(self.config_path)) if self.config_path else d     # relative = from the config file
+        return [os.path.join(d, n) for n in rights_guard.FILES] + \
+            [os.path.abspath(os.path.join(base, os.path.expanduser(str(x)))) for x in extra if x]
 
     def rights_lang(self):
         return str((self.cfg.get("_company") or {}).get("language") or "en")
