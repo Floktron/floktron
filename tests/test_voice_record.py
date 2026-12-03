@@ -45,3 +45,12 @@ def test_recording_plays_on_every_phone():
     assert "Chrome|CriOS|FxiOS|Firefox|Android|SamsungBrowser" in rm                # plain audio/mp4 means AAC only in Safari
     assert "(!mt&&!pl)" in js[js.index("function recStart("):js.index("function recStop(")]   # no AAC → the page records WAV itself
     assert TC.MIMES["audio/webm"] == ".webm" and TC.MIMES["audio/ogg"] == ".ogg"    # recordings made before still open
+
+
+def test_double_press_starts_one_recording():
+    """0.92.3: two presses while the microphone was switching on started two recorders — both wrote into one file."""
+    js = TC.CONV_JS
+    rs = js[js.index("function recStart("):js.index("function recStop(")]
+    assert rs.index("if(rec||recStart.b)return;recStart.b=1;") < rs.index("getUserMedia")   # the second press starts nothing
+    assert rs.count("recStart.b=0") == 2                                                   # freed on success and on refusal
+    assert "var r1=rec;" in rs and "if(rec===r1&&e.data&&e.data.size)rch.push(e.data)" in rs  # a stray recorder adds nothing
