@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.99.8 — 03.12.2026 · departments in the bot: a picture, a file or a note goes into the department's folder
+## 0.99.13 — 03.12.2026 · departments in the bot: a picture, a file or a note goes into the department's folder
 - **Why** — a marketer, a designer, a lawyer have things to hand over during the day: a photo of a stand, a draft, a
   note. Until now only a manager and the debuggers could send the bot anything; the rest went to private chats and
   got lost.
@@ -21,6 +21,16 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   pushed to the manager at once. A team member's plain words stay the work chat unless they name a department. Voice
   messages are not taken into departments yet.
 - Tests: `tests/test_departments.py` (10, fictional people and files).
+
+## 0.99.10 — 03.12.2026 · an old iPhone is told plainly why there are no notifications
+- **Why** — a test on an iPhone SE with iOS 15: opened in Safari and from the home-screen icon, the page still said
+  «notifications are not available here» and repeated the home-screen instruction that had already been followed.
+  iPhone shows notifications from web apps only from iOS 16.4; older versions cannot, whatever the person does.
+- **Team chat → settings** (`scripts/team_chat.py`) — on iOS below 16.4 the «Notifications on this device» card says
+  which iOS the phone runs and points to «Call in Telegram» on the same page (one line from the bot when there is
+  something new). Every other device keeps the general instruction. EN / LV / RU.
+- **Test** — `tests/test_ios_old_notifications.py` (3): the line in every language names the real setting; the
+  version check comes before the general line; iOS 15.8 and 16.3 are «old», 16.4, 17, Android and Mac are not.
 
 ## 0.99.6 — 03.12.2026 · the manager without work time has no work-time buttons in the bot either
 - **Why** — 0.92.1 made the bot follow the card: «work time: no» → no ▶ Start / ⏸ Pause / ⏹ End. The manager was left

@@ -158,7 +158,7 @@ SHOT_TEXT = {  # replies to the manager who sent a screenshot (override in teleg
     "busy": "⏳ Too many pictures are waiting — please send this one a bit later.",
     "as_photo": "⚠️ This picture was not kept — please send it again as a photo, not as a file.",
 }
-DEPT_TEXT = {  # 0.99.8 — departments in the bot (override in telegram.departments.texts)
+DEPT_TEXT = {  # 0.99.13 — departments in the bot (override in telegram.departments.texts)
     "taken": "✅ Taken into {dept}, №{n}",
     "where": "Where does this go?",
     "gone": "This question is no longer open — please send it again.",
@@ -719,7 +719,7 @@ class Bot:
             chat_id = q["message"]["chat"]["id"]
             if str((q.get("from") or {}).get("id", chat_id)) != str(chat_id):
                 return self._answer(q)                   # a press in someone else's chat (group) — never acts
-            if str(q.get("data", "")).startswith("dp:"):     # 0.99.8: «Where does this go?» — a department's person may be
+            if str(q.get("data", "")).startswith("dp:"):     # 0.99.13: «Where does this go?» — a department's person may be
                 return self.on_dept_button(q)                # outside the team; the handler itself answers nobody else
             if self.strangers == "ignore" and self.stranger(chat_id):
                 self.ignore("a button press", chat_id)
@@ -758,7 +758,7 @@ class Bot:
         team = str(chat_id) in self.team
         if self.wt_on and text.startswith("/start ") and re.match(r"^wt-[A-Za-z0-9_-]{4,40}$", text[7:].strip()):
             return self.wt_join(chat_id, text[7:].strip())
-        if self.dept_on() and str(chat_id) not in self.managers:   # 0.99.8: a person of a department — a picture, a file
+        if self.dept_on() and str(chat_id) not in self.managers:   # 0.99.13: a person of a department — a picture, a file
             mine = self.dept_mine(chat_id)                         # or a note goes into the department's folder
             if mine and self.dept_take(chat_id, mine, msg, text):
                 return
@@ -1786,7 +1786,7 @@ class Bot:
                                                                      caption=row["caption"]), protect=True, later=True)
         return self.send(chat_id, t["saved"].format(file=name) + queued)
 
-    # ---- 0.99.8: departments (telegram.departments) — scripts/departments.py. The bot takes and files; it never opens,
+    # ---- 0.99.13: departments (telegram.departments) — scripts/departments.py. The bot takes and files; it never opens,
     # reads or runs what was sent. A note and the text on a picture are data, not instructions.
     def dept_cfg(self):
         c = self.cfg.get("departments") or {}
