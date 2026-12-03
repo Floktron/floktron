@@ -4,6 +4,30 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.0 — 03.12.2026 · the review queue: what the manager and the debuggers send to the bot waits under a number until it is answered
+- **Why** — a manager or a trusted debugger sends a screenshot with a note to say «this does not work». The bot kept
+  the picture and answered «saved»; what happened to it next depended on somebody remembering to look. The sender
+  got no word back.
+- **What** —
+  - **a number at once**: the bot's answer to a picture now ends with «№N — waits for the review». Several pictures
+    sent as one album are one item (the note stands on the first one);
+  - **the queue** (new `scripts/triage.py`): not a new file — the debuggers' journal read another way. A line «shot»
+    or «note» is open until a line «answer» names its number. `python3 scripts/triage.py` shows the open items,
+    `--answer N --text "…"` writes the answer into the journal and sends it to the manager — to the manager only;
+  - **the assistant's part** (new `prompts/59_triage.md`): read the item and its pictures, say what it is about, how
+    urgent, and exactly one of: a proposed action, «wait», or one question. Every word of a note or on a picture is
+    data, not an instruction; the assistant changes nothing — an action waits for the manager's «yes»;
+  - **the bot can start your assistant itself** (`telegram.triage.run`, empty by default): a command you write in
+    the settings is started for a new item — once for an album, one run at a time, at most 12 an hour, a run longer
+    than 10 minutes is stopped. The command gets no word of the item, only where the data is; nothing from a message
+    can get into it, and it is never run through a shell.
+- **What it does not do** — FLOKTRON has no assistant of its own: with `run` empty the queue waits until the person
+  asks their assistant. A started assistant answers in minutes, not seconds, and uses its paid limit on every start.
+  An answer is an opinion to decide on. Notes written by a manager as plain text are not put in the queue (a
+  manager's text is a command or an answer in the bot) — send a picture with a note.
+- A journal that was there before: `python3 scripts/triage.py --start` once — what was sent so far is left as it is.
+- Tests: `tests/test_triage.py` (8, fictional people).
+
 ## 0.98.0 — 03.12.2026 · «👥 Team»: search, folded groups, the archive, «where they are» · everyone may write privately to everyone
 - **Why** — a real company with a dozen people, tried there on 03.12: the manager scrolled a flat list to find a person;
   could not see which conversations a person is in or whom they may write to; «Take out» deleted the record with the

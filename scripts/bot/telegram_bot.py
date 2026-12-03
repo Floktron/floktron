@@ -154,6 +154,7 @@ SHOT_TEXT = {  # replies to the manager who sent a screenshot (override in teleg
     "saved": "✅ Screenshot saved: {file}",
     "failed": "⚠️ The screenshot was not saved — please send it again.",
     "too_big": "⚠️ This file is too big for the bot (20 MB at most).",
+    "queued": "\n№{n} — waits for the review.",
     "busy": "⏳ Too many pictures are waiting — please send this one a bit later.",
     "as_photo": "⚠️ This picture was not kept — please send it again as a photo, not as a file.",
 }
@@ -929,6 +930,64 @@ class Bot:
     def rights_lang(self):
         return str((self.cfg.get("_company") or {}).get("language") or "en")
 
+    # ---- 0.99: the review queue (scripts/triage.py) — the bot can start the owner's own assistant for a new item
+    def triage_cfg(self):
+        c = self.cfg.get("triage") or {}
+        return c if isinstance(c, dict) else {}
+
+    def triage_run_cmd(self):
+        """telegram.triage.run — the command the OWNER wrote in the settings (a list of words, or one line split like a
+        shell would, never run through a shell). Nothing from a message ever gets into it."""
+        run = self.triage_cfg().get("run")
+        if isinstance(run, str):
+            import shlex
+            run = shlex.split(run)
+        return [str(x) for x in run] if isinstance(run, list) and run else []
+
+    def triage_poke(self):
+        """A new item is in the queue: start the assistant a little later (an album arrives as several messages)."""
+        if self.triage_run_cmd():
+            self._tri_at = time.time() + float(self.triage_cfg().get("delay_s", 30))
+
+    def triage_due(self, now=None):
+        """Once per turn of the loop. One run at a time; a run longer than timeout_s (600) is stopped; at most max_per_hour
+        (12) runs — more items simply wait for the next run. The command gets no text of the item: only where the data
+        is (FLOKTRON_TRIAGE_DATA); it reads the queue itself with scripts/triage.py."""
+        now = now or time.time()
+        cmd = self.triage_run_cmd()
+        proc = getattr(self, "_tri_proc", None)
+        try:
+            if proc is not None:
+                if proc.poll() is None:
+                    if now - self._tri_started > float(self.triage_cfg().get("timeout_s", 600)):
+                        proc.kill()
+                        print(f"{now_str()} review: the assistant's run took too long — stopped")
+                    return
+                print(f"{now_str()} review: the assistant's run ended (code {proc.returncode})")
+                self._tri_proc = None
+            at = getattr(self, "_tri_at", 0)
+            if not cmd or not at or now < at:
+                return
+            runs = [x for x in getattr(self, "_tri_runs", []) if now - x < 3600]
+            if len(runs) >= int(self.triage_cfg().get("max_per_hour", 12)):
+                self._tri_runs = runs
+                return                                   # the item stays in the queue; the next free hour slot takes it
+            import triage
+            d = self.dbg_dir()
+            if not triage.items(d):
+                self._tri_at = 0
+                return
+            log = open(os.path.join(d, "triage_run.log"), "ab")
+            env = dict(os.environ, FLOKTRON_TRIAGE_DATA=d)
+            self._tri_proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=log, env=env,
+                                              cwd=ROOT)
+            log.close()
+            self._tri_started, self._tri_at, self._tri_runs = now, 0, runs + [now]
+            print(f"{now_str()} review: the assistant is started for the queue")
+        except Exception as e:  # noqa: BLE001 — the review must never stop the bot
+            self._tri_at = 0
+            print(f"{now_str()} review: not started ({type(e).__name__}: {str(e)[:80]})")
+
     def rights_due(self):
         """Once per turn of the loop: are the rights files what FLOKTRON sealed last? A change made past FLOKTRON is not
         applied (the readers take the last sealed content); here the managers get one message with «Keep» / «Put back»."""
@@ -1697,15 +1756,19 @@ class Bot:
             with open(os.path.join(d, "shots.jsonl"), "a", encoding="utf-8") as f:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
         print(f"{now_str()} shot saved: {name}" + (" (a debugger)" if dbg else ""))
+        queued = ""
         if self.dbg_on():                                # the shared journal: who, what file, its fingerprint
             import debuggers
-            debuggers.log(self.dbg_dir(), dbg["name"] if dbg else "manager", dbg["level"] if dbg else debuggers.MANAGER_LEVEL,
-                          "shot", row["caption"], file=name, file_sha=debuggers.file_sha(os.path.join(d, name)))
+            jr = debuggers.log(self.dbg_dir(), dbg["name"] if dbg else "manager", dbg["level"] if dbg else debuggers.MANAGER_LEVEL,
+                               "shot", row["caption"], file=name, file_sha=debuggers.file_sha(os.path.join(d, name)),
+                               group=row.get("group"))
+            queued = t["queued"].format(n=jr["n"])       # 0.99: the line waits for the review (scripts/triage.py)
+            self.triage_poke()
         if dbg:
             for m in self.managers:
                 self.send(int(m), self.dbg_text("to_manager").format(name=dbg["name"], level=dbg["level"], file=name,
                                                                      caption=row["caption"]), protect=True, later=True)
-        return self.send(chat_id, t["saved"].format(file=name))
+        return self.send(chat_id, t["saved"].format(file=name) + queued)
 
     # ---- 0.83: the white list of trusted debuggers (telegram.debuggers) — scripts/debuggers.py
     def dbg_cfg(self):
@@ -1748,6 +1811,7 @@ class Bot:
             return self.dbg_journal(chat_id, dbg["name"], dbg["level"])
         if text and not text.startswith("/"):
             row = debuggers.log(self.dbg_dir(), dbg["name"], dbg["level"], "note", text)
+            self.triage_poke()
             for m in self.managers:
                 self.send(int(m), self.dbg_text("note_to_manager").format(name=dbg["name"], level=dbg["level"], n=row["n"],
                                                                           text=row["text"]), protect=True, later=True)
@@ -2125,6 +2189,7 @@ class Bot:
             self.pulse_due()
             self.update_due()
             self.rights_due()
+            self.triage_due()
             self.wt_due()
             try:
                 ups = self.api.call("getUpdates", offset=self.store.state["offset"], timeout=timeout,
