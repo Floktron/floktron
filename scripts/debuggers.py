@@ -64,24 +64,29 @@ def sha(code):
 
 
 def load(data_dir):
+    """0.91: through rights_guard.read — a list changed past FLOKTRON (a level raised by hand, a line added), damaged or
+    gone is not applied: the last sealed list is used and the managers are told (scripts/rights_guard.py)."""
+    import rights_guard
     try:
-        with open(os.path.join(data_dir, FILE), encoding="utf-8") as f:
-            d = json.load(f)
+        raw = rights_guard.read(os.path.join(data_dir, FILE))[1]
+        d = json.loads(raw.decode("utf-8")) if raw is not None else None
         return d if isinstance(d, dict) and isinstance(d.get("people"), list) else {"people": []}
     except (OSError, ValueError):
         return {"people": []}
 
 
 def save(data_dir, d):
+    import rights_guard
     os.makedirs(data_dir, exist_ok=True)
     path = os.path.join(data_dir, FILE)
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=1)
-    durable.replace(path + ".tmp", path)
-    try:
-        os.chmod(path, 0o600)
-    except OSError:
-        pass
+    with rights_guard.writing(path, "the white list of debuggers"):
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, indent=1)
+        durable.replace(path + ".tmp", path)
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
 
 
 def is_on(p, now=None):

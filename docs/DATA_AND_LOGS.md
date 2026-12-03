@@ -127,7 +127,9 @@ addresses, phones, IBANs, card numbers and personal codes shortened and page key
 People added on the desk with «👥 Team» (0.65, [TEAM.md](TEAM.md)) are in `data/team.json` (mode 0600): name, role,
 team, reports to, phone, e-mail, the @username for the bot, a note, work time yes / no, the invite code and its date; the
 previous version is `data/team.json.bak`. `data/team.log` has one line per change with the person's id only — never a
-phone, an e-mail or a name. «Take out» removes the person from `team.json`, from work time and the unused invite.
+phone, an e-mail or a name. Since 0.91 `team.json` and `debuggers.json` are sealed: `data/rights_journal.jsonl`
+(file, fingerprint, ids and field names of what changed — no names, no contacts) and `data/rights_backups/` (the last
+30 sealed contents of each, mode 0600) — [CORE_GUARD.md](CORE_GUARD.md). «Take out» removes the person from `team.json`, from work time and the unused invite.
 
 If the company adds a connection ([CONNECTIONS.md](CONNECTIONS.md), none by default), `data/connections/` holds the
 white list with rights and answers (`connections.json`, mode 0600), the journal of exchanges (`journal.jsonl`: time,

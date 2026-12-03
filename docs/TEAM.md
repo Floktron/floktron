@@ -66,6 +66,8 @@ it shows that the person opened that mailbox, or that their own Telegram account
 
 - `data/team.json` (owner-only): the people added on the desk — name, role, team, reports to, phone, e-mail,
   @username, note, work time, the invite code and its date. The previous version is kept as `data/team.json.bak`.
+  Since 0.91 the file is sealed: a change made past the desk and the bot is not applied until a manager answers
+  «Keep» or «Put back» ([CORE_GUARD.md](CORE_GUARD.md)).
 - `data/team.log`: one line per change with the person's **id only** — never a phone, an e-mail or a name.
 - `config.yaml` is never rewritten. People written in `channels.people` there are shown in the list too; their details
   are changed in `config.yaml`, and on the desk they get «✉️ Message» and «🔗 New link». The same id in both — the one in

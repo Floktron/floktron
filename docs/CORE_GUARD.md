@@ -135,3 +135,31 @@ Any change of a core file changes its fingerprint. Before a commit:
     python3 scripts/build_llms_full.py && python3 scripts/core_guard.py --build
 
 `tests/test_core_guard.py` fails while `core.sha256` is stale. Tests: fictional data only, no network.
+
+## The guard of the rights files (0.91)
+
+`scripts/rights_guard.py` · always on · nothing to set up
+
+Two small files say who belongs to the company and what each person may do: `data/team.json` (the people added on the
+desk — [TEAM.md](TEAM.md)) and `data/debuggers.json` (the white list of trusted debuggers — [TELEGRAM.md](TELEGRAM.md)).
+They are kept the way the core is:
+
+| Step | What happens |
+|---|---|
+| seal | every change FLOKTRON itself makes (the desk, the bot) ends with one line of `data/rights_journal.jsonl`: the file, the SHA-256 fingerprint of its new content and what changed — ids and field names only, never a name, a phone or an e-mail. The journal is a chain of fingerprints: a line removed, changed or put in between is found |
+| copy | the content of every sealed state goes to `data/rights_backups/` (the last 30 of each file, owner-only) |
+| compare | every time the file is read, its fingerprint is compared with the last seal |
+| not applied | different, damaged or gone → FLOKTRON goes on with the last sealed content. A level raised by hand stays as it was; a damaged file is not an empty team |
+| tell | the managers get one Telegram message: what changed, and «✅ Keep the change» / «↩️ Put back». The row **rights** of the daily check turns red |
+| decide | only a manager: the button in their own chat (it carries the fingerprint it was asked about — a file changed again asks again), or on the computer `python3 scripts/rights_guard.py --back team.json` / `--keep team.json` (the second asks the manager on the phone first) |
+
+A change FLOKTRON makes while such a finding waits goes over the content found; that content is set aside in
+`data/rights_backups/<file>.rejected.<time>` and the managers are told all the same.
+
+`telegram.rights_guard.extra: ["/full/path/people.json"]` puts other JSON files of your own under the same guard; a
+program that writes such a file wraps the write in `rights_guard.writing(path)`.
+
+**What it does not do.** All of this lives in a folder on your computer. A person or a program with the rights of your
+user account can change the file, the copies and the journal together. The guard finds a change made past FLOKTRON and
+does not apply it without a manager; it does not make such a change impossible. People written in `config.yaml` are
+settings (level 1) and are not under this guard.
