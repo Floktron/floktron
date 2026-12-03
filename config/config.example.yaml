@@ -344,6 +344,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
   chat:                         # 0.44 — the team chat on the same page (docs/TEAM_CHAT.md, docs/DATA_AND_LOGS.md)
     enabled: false              # people take part with chat: true; role: boss | head | lead | worker; team: "…"; reports_to: <id>
                                 #   e.g. site1: {name: "Jānis", chat: true, role: lead, team: "Site 1", reports_to: manager}
+    private: all                # 0.98 — all: everyone writes privately to everyone · near: only the manager, one's own chain and crew
     keep_days: 30               # work messages; file_days: 90 — with photos / pdf; dm_days: 7 — private (end-to-end encrypted)
     log_days: 365               # the deletion journal: who / when / how many — never the text
     urgent: {enabled: true, ping_min: 5, up_min: 5, per_day: 3}   # 0.46 — 🔴 an urgent message for one person: «Seen», a reminder, then the person above

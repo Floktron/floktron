@@ -15,7 +15,10 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | A form left unsaved | «● not saved» appears; «Cancel», «✕ Close» and leaving the page ask first. What was typed is kept as a draft in this browser only (24 hours) — after a power cut the list offers «📝 Unsaved changes: … · Continue / Discard» (0.92.1) |
 | ⏳ New invite | the old one expired and the person has not joined yet |
 | 🔗 New link | a lost phone or a link sent to the wrong place: a new page link; the old link and the notifications stop at once |
-| ✖ Take out | the page, the team chat and work time close at once; an unused invite is removed; messages and hours already in the log stay |
+| ⏸ Switch off (to the archive) (0.98) | the page, the team chat, work time and the bot close at once; an unused invite is removed; the record (name, contacts, team) moves to «🗄 Archive» at the bottom of the list; messages and hours already in the log stay. It is not a dismissal — papers go through the accountant |
+| ↩ Back from the archive · ✖ Delete for good | «Back» returns the person with a **new** page link and a new bot invite (the old ones never work again) and shows the message to send; a chief who is no longer in the team is replaced by the manager. «Delete for good» removes the record from the archive |
+| Search and groups (0.98) | a search by name and surname on top — no difference between capital and small letters, accents or alphabets («gavr» finds Gavrilovs and Гаврилов). People stand under their team; a tap on a team's line folds it, and the browser remembers that. Under a name: ⏱ work time, 💬 team chat — pale means «off» |
+| «Where they are» in the card (0.98) | the team, the team chat conversations this person sees, and whom they may write to privately — by the team chat's own rules, read only |
 
 **FLOKTRON sends nothing by itself.** The manager copies the message and sends it personally (a private chat, an SMS) —
 never to a group.
@@ -53,7 +56,7 @@ with a «Confirm» button. Only the press confirms — a mail scanner that opens
 (Telegram's own contact button) or «Later». Only the person's own contact counts (not forwarded, not someone else's).
 The bot keeps a SHA-256 fingerprint of the digits and the time in `worktime_phones.json` next to the work-time files —
 not the number. The list compares it with the phone written on the desk: ✅ confirmed in Telegram · ⚠ another number
-in Telegram · not confirmed. A person who joined earlier sends `/phone` to the bot. «✖ Take out» removes the fingerprint.
+in Telegram · not confirmed. A person who joined earlier sends `/phone` to the bot. «⏸ Switch off» removes the fingerprint.
 
 **«📱 Confirm phone» (0.89.4).** For a person who has joined the bot and whose number is not confirmed, the desk shows
 «📱 Confirm phone». The bot then sends the person the same request as after Start, in the person's language, with

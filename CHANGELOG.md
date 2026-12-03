@@ -4,6 +4,28 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.98.0 — 03.12.2026 · «👥 Team»: search, folded groups, the archive, «where they are» · everyone may write privately to everyone
+- **Why** — a real company with a dozen people, tried there on 03.12: the manager scrolled a flat list to find a person;
+  could not see which conversations a person is in or whom they may write to; «Take out» deleted the record with the
+  contacts; and people of different crews could not write to each other privately at all.
+- **What** —
+  - **search** on top of «👥 Team» by name and surname: capital letters, accents and alphabets do not matter
+    («gavr» finds Gavrilovs and Гаврилов);
+  - **people stand under their team**; a tap on the team's line folds it, the browser remembers; under a name ⏱ work
+    time and 💬 team chat — pale means «off»;
+  - **«Where they are»** in the card: the team, the team chat conversations the person sees and whom they may write
+    to privately — read from the team chat's own rules, nothing new is stored;
+  - **«⏸ Switch off (to the archive)»** instead of «Take out»: the page, the team chat, work time and the bot close at
+    once, the record moves to «🗄 Archive» inside the same sealed `data/team.json`. «↩ Back from the archive» makes a
+    new page link and a new invite — the old ones never work again; «✖ Delete for good» removes the record;
+  - **private messages** (`scripts/team_chat.py`): everyone in the team chat may write to everyone. A guest — only
+    upward, as before. A task is still given only inside one's own chain and crew. `channels.chat.private: near`
+    brings the earlier rule back;
+  - the word is «member» (RU «участник», LV «dalībnieks») on the buttons.
+- **Not in this release** — the encrypted («secret») conversation and its switch in the card.
+- **Tests** — `tests/test_team.py` (the archive and back, the card, the list), `tests/test_team_chat.py::test_private_rules`
+  (TEST · FICTIONAL).
+
 ## 0.95.0 — 03.12.2026 · team chat: a tap on a name opens the private conversation with that person
 - **Why** — in the conversation of the whole team or of a crew a person saw a message and wanted to answer its author
   in private: the way led back to the list, down to «Write privately», through the search. Asked for twice by the
