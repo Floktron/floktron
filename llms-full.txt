@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.89.7. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.90.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -184,7 +184,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.89.7 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.90.0 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -203,7 +203,7 @@ A Telegram bot asks your customers a few questions and hands you ready leads; a 
 **Work time — start, pause, end with one tap**: your team marks the working day with three buttons in the work chat with your bot; with one location point at the start (if you switch it on) the manager sees who is on which site. The dashboard shows who is at work now, today's and the month's hours, overtime, night and weekend hours and what needs a look; once a month a table for the accountant. Hours are never made up: a day without an end mark waits for the manager's correction, and every correction keeps its reason ([WORKTIME](docs/WORKTIME.md)).
 **Each person chooses the channel — Telegram, their own page, or e-mail (+ push)**: each person in the team chooses where to get tasks and switches by themselves: Telegram as before, their own private page that opens like an app from the phone home screen (tasks with ✅ / ⛔ — or swipe a task right / left — and the work-time buttons; the manager's page also shows who is at work, the next online meeting and what needs attention, as counts only; and the morning audio summary can be played right on the page — with speed, the last 7 days, and the screen locked; from outside the page is guarded: limits, «opened from a new device» in Telegram with «Not me — close», and sign-in by Face ID, a fingerprint or the phone code — required from outside for everyone by default — asked again after 10 minutes put away, like a banking app), or one summary letter with buttons; push to the phone only says «New task» — no names or amounts. The same buttons work everywhere and land in the same place; if Telegram is silent, the task goes to the backup channel. Off by default; the page runs on your computer, from outside only through your own tunnel ([CHANNELS](docs/CHANNELS.md)).
 
-**Team chat on the same page**: the work talk around the tasks — the whole team, a crew or department, a private word, a conversation about one task; photos and pdf from a site, forwarding, reactions under a message and an emoji panel (system emoji only), an urgent message for one person with «Seen», a reminder and the way up the chain, and «make it a task» (the person gets ✅ / ⛔, the message shows the status). Each person sees only their own conversations by role and chain; the manager does not see other people's private conversations, which are end-to-end encrypted on the two phones. A private conversation hides in the background, and the two people can turn on a strict mode: the text is blurred until a finger is held on it, and the viewer's own name lies over the conversation — a screenshot stays possible, and the conversation says so. Everything stays on the company's own computer: no message log, no analytics, time limits for everything (30 / 90 / 7 days), from outside only with sign-in protection; on the way through the company's own tunnel its operator can technically see work messages; private ones are sealed on the phones. Optional (beta): HTTPS that ends on the company's own computer, so the tunnel operator sees only encrypted traffic ([CHANNELS](docs/CHANNELS.md)). FLOKTRON is software a company runs for its own internal work — the authors provide no communication service and nothing passes through them. Off by default ([TEAM_CHAT](docs/TEAM_CHAT.md); what is kept and logged, checkable line by line — [DATA_AND_LOGS](docs/DATA_AND_LOGS.md)).
+**Team chat on the same page**: the work talk around the tasks — the whole team, a crew or department, a private word, a conversation about one task; photos and pdf from a site, forwarding, reactions under a message and an emoji panel (system emoji only), an urgent message for one person with «Seen», a reminder and the way up the chain, and «make it a task» (the person gets ✅ / ⛔, the message shows the status). Each person sees only their own conversations by role and chain; the manager does not see other people's private conversations, which are end-to-end encrypted on the two phones. A private conversation hides in the background, and the two people can turn on a strict mode: the text is blurred until a finger is held on it, and the viewer's own name lies over the conversation — a screenshot stays possible, and the conversation says so. Everything stays on the company's own computer: no message log, no analytics, time limits for everything (30 / 90 / 7 days), from outside only with sign-in protection; on the way through the company's own tunnel its operator can technically see work messages; private ones are sealed on the phones. Optional (beta): HTTPS that ends on the company's own computer, so the tunnel operator sees only encrypted traffic ([CHANNELS](docs/CHANNELS.md)). Optional: a voice or video call between the two people of a private conversation, one to one — sound and picture go between the two phones, nothing is recorded (off by default). FLOKTRON is software a company runs for its own internal work — the authors provide no communication service and nothing passes through them. Off by default ([TEAM_CHAT](docs/TEAM_CHAT.md); what is kept and logged, checkable line by line — [DATA_AND_LOGS](docs/DATA_AND_LOGS.md)).
 
 **WhatsApp → team chat**: for a team that is moving its work talk out of a personal messenger — a person writes to the company's separate work number in WhatsApp, and the message appears in the team chat as their ordinary work message. One way, into the chat: FLOKTRON sends nothing to WhatsApp and reads no groups; only numbers the manager listed are accepted; the company's computer asks the provider itself (no open address), and the text stays in the chat on that computer. Needs the company's own account at a provider. Off by default ([WHATSAPP_BRIDGE](docs/WHATSAPP_BRIDGE.md)).
 **Sites — the archive of a site's conversation and the passport of the site**: a crew conversation becomes the conversation of a site and is kept while the site lives — the whole building, the whole warranty and service time and 12 more months after the final acceptance act — instead of disappearing after 30 days. The crew leader marks important hidden spots in the passport before they are covered: the kind of work, what was done, a tape-measure reference, the phone's point, photos — or takes a message with its photo straight from the conversation. A worker proposes, the crew leader confirms. The archive by month, a search, and the passport on one page for printing. The passport stays after the conversation is deleted. A site can also be a vehicle or a machine (0.85): its own kinds of work, the deadlines of its documents with a reminder 30 and 7 days before, and two entries with photos side by side — «before and after». Off by default ([SITES](docs/SITES.md)).
@@ -637,6 +637,7 @@ Text from e-mails, attachments, web pages and Telegram is treated as data, never
 | YOUR own cameras in your own network, at the addresses you wrote in `cameras.items` (only if you switch cameras on). Cameras marked `demo: true` are never contacted | one latest frame per camera, saved in `data/cameras/` and overwritten; no video is streamed or recorded, nothing is sent anywhere | `scripts/cameras.py` |
 | The ntfy push server (ntfy.sh, or your own in `channels.ntfy.server`) — only if a person switches push on in channels | ring that person's phone: only «New task: letter / new client / payment without a document» goes out — no names, subjects, amounts or addresses; for the team chat only «New message» | `scripts/channels.py`, `scripts/team_chat.py` |
 | The notification delivery service of a person's own browser — only if that person turns on «notifications on this device» in the team chat (0.48; `channels.chat.device_push: false` — never) | wake the closed app on that device: a sealed signal only the device can read — the kind (a message / a question / urgent), a number for the app icon and one fixed line; no names, no message text. Only the known delivery services of browsers are accepted as an address | `scripts/web_push.py`, `scripts/team_chat.py` |
+| A public STUN server (`channels.chat.calls.stun`, default stun.cloudflare.com) and, only with `turn: cloudflare` and your own relay key in the system store, rtc.live.cloudflare.com — ONLY if you switch calls on in the team chat (0.90; `channels.chat.calls.enabled`). Off by default | STUN: each of the two phones asks for its own outside address so the two can reach each other directly — the server sees the phone's address and nothing of the call. Relay: the company's computer asks for a six-hour login for the phones; where two phones cannot connect directly, the stream sealed by the two browsers goes through the relay, which cannot open it. No name, no message, no recording is sent | `scripts/team_calls.py` (the phones' browsers do the rest) |
 | The FLOKTRON of a partner company, at the HTTPS address in the invitation code YOUR manager pasted — only if you switch partners on (0.51; `partners.enabled`). Never an inner or local network address, no redirects | link the two companies and read the partner's profile card: only the fields the partner ticked. We send our card with only the fields we ticked; no message text, no person's data | `scripts/partners.py` |
 | data.gov.lv, Register of Enterprises open data (CC0) — only if you run `scripts/partners.py facts` | the status, legal form and registration date of YOUR company, read as a stream; one row is kept | `scripts/partners.py` |
 | api.twilio.com — ONLY if you switch the WhatsApp bridge on (0.70; `whatsapp_bridge.enabled`) with the keys of your own provider account in the system store. Off by default | asks for the list of messages written to your work number and deletes the ones it carried into the team chat; sends no message | `scripts/whatsapp_bridge.py` |
@@ -3236,6 +3237,7 @@ how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND
 | Reactions and emoji | six reactions under a message (👍 ✅ ❤️ 😂 🙏 ❗) with a counter, one per person; an emoji panel next to the message field for the office computer. System emoji only — nothing is loaded from outside. In a private conversation a reaction is encrypted like a message |
 | 🔴 Urgent | a red button next to the message field: an urgent message for one person — up and down your own chain, or to and from the manager. They get a push «Urgent», a red banner on their page and a «Seen» button. No «Seen» in 5 minutes → a reminder in their channel; 5 more → the person above them is told (never the text) |
 | «Make it a task» | any work message → a task with ✅ / ⛔ for the chosen person, with a due day; the message shows «in progress / done» |
+| 📞 📹 Calls (0.90, an optional module, off by default) | in a private conversation — a voice or a video call to the other person, one to one. Sound and picture go between the two phones, sealed by the browsers; nothing is recorded. See «Calls» below |
 | Private conversations | end-to-end encrypted only: the keys are made on the two phones and never leave them |
 | The curtain (0.48.1) | in a private conversation the messages are hidden while the page is in the background or out of focus — the list of open apps shows a lock, not the text. **It does not prevent a screenshot** of an open conversation (no web page can), and the conversation says so in one line: do not write passwords, amounts or bank details there |
 | Strict mode (0.50.0) | a switch in the settings of a private conversation, off by default; either of the two turns it on or off and the conversation keeps a line saying who did. The text is blurred and readable only while a finger (or the mouse button) is held on the conversation; the viewer's own name with the date and time lies over it as a pale repeated line — drawn on the device, sent nowhere — and stays on any screenshot; on a computer the screenshot keys (Print Screen, Cmd/Win + Shift) close the conversation with the curtain. **It does not prevent a screenshot** — it makes one less useful and shows whose it is. On a Mac a whole-screen shot can be faster than the curtain |
@@ -3407,6 +3409,47 @@ When the page hangs or is closed, the bot can call: one line «💬 New in the t
 - Only when the bot knows the person: `channels.people.<id>.tg_chat`, or the chat of someone who joined with an invite
   (`worktime_who`). Without it the card says to open the invite and press Start.
 - Ordinary messages at most once in 90 s; quiet and quiet hours apply (urgent comes through, like the device signal).
+
+## Calls — voice and video, one to one (0.90)
+
+An optional module: off by default, and nothing else in the chat depends on it. `channels.chat.calls: {enabled: true}`
+and a restart of the page — the buttons 📞 and 📹 appear on the top line of every private conversation.
+
+- **How a call goes.** The caller presses 📞 or 📹. The other person sees «Call from …» with «Answer» / «Decline» on any
+  open page of the chat or the page of tasks (a video call: «Answer with video» / «Voice only»). During the call:
+  microphone on / off, «👂 To the ear» / «🔊 Loud», camera on / off, «🔄 Camera» (front / back), «End».
+- **A closed page.** The person's devices get the signal «📞 You are being called in the team chat — open» — no names —
+  and, if they switched «Call in Telegram» on, one line there. In their quiet time neither goes out and the caller is
+  told so. An iPhone below iOS 16.4 gets no signals from a web app at all: there a call is seen only on an open page.
+- **Where the sound goes.** Between the two browsers (WebRTC), sealed by the browsers themselves. The company's computer
+  only brings the two together and keeps nothing but one service line in the conversation («📞 Call · 2:15», «📞 Missed
+  call from …»). No recording, no table of calls, no log line.
+- **Who may call.** The two people of a private conversation — so the same rule as «who may write privately to whom».
+  A guest of a vehicle cannot call or be called. `only: [ids]` narrows calls to the listed people. No group calls: a
+  group call needs a server that mixes the streams, and FLOKTRON runs on the company's own computer only.
+- **The network.** To find each other the phones ask a public STUN server for their own outside address (`stun`, default
+  `stun:stun.cloudflare.com:3478`; your own server can be written there). In some networks (strict mobile or office
+  networks) two phones cannot connect directly and the call ends with «A relay is needed». Then: an account of your own
+  at a relay provider, `turn: cloudflare`, and the key in the system store —
+  `python3 scripts/secret_store.py set FLOKTRON_TURN`, typed as `<TURN key id>:<API token>`. A phone gets a login for
+  six hours, never the key. A video call takes roughly 0.2–0.7 GB an hour each way (an estimate: 640×480, up to 600 kbit/s).
+- **Limits.** 5 calls a minute from one person, 6 rings a minute to one person, 25 calls at once, 60 minutes per call
+  (`max_min`). `video: false` leaves voice only. A page that is reloaded or closed ends its call; the page does not
+  reload itself while a call is going on. Restarting the page server ends the calls in progress.
+- **On a phone.** The page asks for the microphone (and the camera for video) when the call starts — the permission is a
+  browser setting. An iPhone stops the camera while the page is in the background. The screen is kept awake during a
+  video call where the browser allows it.
+
+```yaml
+channels:
+  chat:
+    calls: {enabled: true}     # video: false · turn: cloudflare · stun: ["stun:…"] · max_min: 60 · only: [anna, janis]
+```
+
+`python3 scripts/team_calls.py` prints whether calls are on and whether a relay key is in the system store.
+
+**The top line of a conversation stays in sight (0.90).** «← Team chat», the name and the call buttons no longer scroll
+away in a long conversation — in every conversation, with calls on or off.
 
 ## From outside — only with sign-in protection
 
@@ -3703,8 +3746,10 @@ this page is written so it can be handed to them as it is.
 | Devices that asked for system notifications: the address the device's own browser gave for them and the device's two public values a notification is sealed with | the same base; the sender's own key is one file next to it, `push_key.json`, mode 0600, made when the first device asks | until the person's device unsubscribes (5 devices per person) | the program | table `push`, `push_sub()`, `scripts/web_push.py` |
 | The number of invoices and tasks that came to a person since they last opened their page (0.77.1): who and how many. No text, no name, no sum | the same base | until the person opens their page `/m` | the program (the number on the app icon) | table `box`, `box_add()`, `box_clear()`; `tests/test_app_icon.py` |
 | Deletion journal: who, when, in which conversation, how many messages. **Never the text** | the same base | 365 days (`log_days`) | the manager (through the base) | table `dellog`, `delete()`, `clear()`, `purge()` |
+| A voice or video call between the two people of a private conversation (0.90, only if the company switched calls on) | nothing but one service line in that conversation: «📞 Call · 2:15», «📞 Missed call from …», «📞 Call declined», «📞 The call did not connect» (📹 for video). The invitation and the connection data live in the memory of the page server while the call lasts | the line lives as long as the messages of that conversation | the two people | `scripts/team_calls.py`, `_line()`; test «nothing but a service line» |
 
 There are no other tables (test «statement tables»).
+
 
 ## 2. What goes into the program's log
 
@@ -3724,6 +3769,7 @@ There are no other tables (test «statement tables»).
 | No analytics, counters, outside scripts or fonts | the page policy `default-src 'none'; connect-src 'self'`; the same test |
 | A push notification has no name and no text | it is always one fixed line: «New message», «💬 New in the team chat», «🔴 Urgent — open the team chat», «❓ Your answer is awaited in the team chat», «🧾 A new invoice is waiting to be read», «📌 A new task is waiting for your answer» (0.77.1), «📣 No posts for a while — anything to share?» (0.78), or the test line a person sends to their own device; tests «push has no name and no text», «urgent who may», «device notification has no name and no text». A reaction sends no push at all |
 | Nothing is sent to a device that did not ask | a person turns notifications on themselves, on their own device; only the delivery services of browsers are accepted as an address, any other is refused; `device_push: false` turns it off for the whole company; the same test |
+| A call is not recorded and its sound and picture never pass through the company's computer | they go between the two browsers, sealed by the browsers themselves (WebRTC, DTLS-SRTP); the computer only passes the invitation and the connection data. There is no table of calls, no log line, no browser name. `team_calls.py` holds no code that could save sound; tests in `tests/test_team_calls.py` |
 | A voice message is not turned into text and goes nowhere else | there is no speech recognition; the recording goes from the page to the company's computer and stays there; test «voice message» |
 | Emoji are the phone's or computer's own | the six reactions and the emoji panel are plain characters; no pictures, fonts or libraries are loaded; test «reactions on the page» |
 | Plain text into a private conversation is not accepted | the server refuses it; tests «private …» |
@@ -3736,6 +3782,7 @@ There are no other tables (test «statement tables»).
 |---|---|
 | Sign-in protection (a separate module, not the chat) | remembers for each person «country · device type · browser» and the time of the first and last sign-in — to warn about a new device. The address (IP) is used only in memory to limit request rate and is not written to disk ([CHANNELS.md](CHANNELS.md)) |
 | The way through the internet | the page comes from the company's computer through a protected tunnel (HTTPS). The tunnel operator can technically see work messages on the way; private ones are sealed on the devices, which protects them from reading on the way, but the page code also comes through the tunnel, so not from an operator who changes it. With the optional door where HTTPS ends on the company's computer (0.52, beta, [CHANNELS](CHANNELS.md)) the operator sees only encrypted traffic, its time and size. Hence the rule: no amounts, bank details or passwords in work conversations |
+| Calls (only if the company switched them on) | to find each other the two phones ask a public STUN server for their own outside address: that server and the other phone see the phone's network address. Where a direct connection is impossible a relay is needed (`turn: cloudflare`, the company's own key): the sealed stream then goes through the relay's operator, who cannot open it but sees that a call is going on, between which addresses and how long. Restarting the page ends the calls in progress. One to one only |
 | System notifications on a device (only if the person turns them on) | to wake a closed app the notification has to pass through the delivery service of that device's browser — there is no other way. It is sealed for the device: the service sees that something went to this device and when, not what is in it. Inside are only the kind (a message, a question, urgent), a number for the app icon and one fixed line |
 | A voice message in a work conversation | it is kept as a sound file on the company's computer, like a work text — not sealed. In a private conversation it is sealed on the phone like any private file |
 | The page itself | it is served by the company's computer. End-to-end encryption does not protect against someone who changes the program on that computer |

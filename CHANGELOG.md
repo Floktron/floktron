@@ -4,6 +4,34 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.90.0 — 03.12.2026 · calls in the team chat: voice and video, one to one · the top line of a conversation stays in sight
+- **Why** — a person who is already writing to a colleague in a private conversation wants to call them right there,
+  without leaving for another app. Tried in a real company on 03.12 on an iPhone with iOS 15, a newer iPhone and an
+  Android phone: voice, «to the ear / loud», video both ways. In the same trial the top line of a long conversation
+  («← Team chat», the name) scrolled away and the way back had to be scrolled for.
+- **What — calls** (new `scripts/team_calls.py`, an optional module, **off by default**: `channels.chat.calls.enabled`) —
+  the buttons 📞 and 📹 on the top line of a private conversation. The other person sees «Call from …» with
+  «Answer» / «Decline» on any open page of the chat or the page of tasks; a video call offers «Answer with video» /
+  «Voice only». During a call: microphone on / off, «👂 To the ear» / «🔊 Loud», camera on / off, front / back camera.
+  A closed page gets a signal with no names (and one line by the bot when the person chose «Call in Telegram»);
+  nothing in the person's quiet time. Sound and picture go between the two browsers (WebRTC — an open standard of
+  W3C and IETF, sealed by the browsers themselves); the company's computer only passes the invitation and the
+  connection data and holds them in memory. **Nothing is recorded; no table of calls, no log line** — one service line
+  stays in the conversation («📞 Call · 2:15», «📞 Missed call from …»). One to one only, inside one company.
+- **Limits and the network** — 5 calls a minute from a person, 6 rings a minute to a person, 25 calls at once, 60 minutes
+  per call; a reloaded or closed page ends its call, and the pages do not reload themselves during a call. The phones
+  ask a public STUN server for their own outside address (`stun`, can be your own). Where two phones cannot connect
+  directly: `turn: cloudflare` with the company's own relay key in the system store (`FLOKTRON_TURN`) — a phone gets a
+  six-hour login, never the key. Both outside addresses are listed in `docs/TRANSPARENCY.md`.
+- **What — the top line** (`scripts/team_chat.py`) — «← Team chat», the name of the conversation and the call buttons
+  stay under the bar of sections while a conversation is scrolled — in every conversation, with calls on or off.
+- **Not in this version** — group calls (they need a server that mixes the streams); calls between two companies.
+- **Tests** — `tests/test_team_calls.py` (14, TEST · FICTIONAL): off by default, who may call, a whole call, video,
+  declined / missed / not connected, two devices, a reload, limits, the signal with no names, quiet time, the relay
+  login without the key, the page and its paths, three languages, «nothing but a service line». Tried in a browser:
+  two pages, voice and video, under the page's own content policy. Docs: `docs/TEAM_CHAT.md` (new section «Calls»),
+  `docs/DATA_AND_LOGS.md`, `docs/TRANSPARENCY.md`, `config/config.example.yaml`.
+
 ## 0.89.7 — 03.12.2026 · a team member can be a trusted debugger too
 - **Why** — in a real company the test phone belongs to a worker who is already in the bot's team. The manager added
   him with `/debugger add`, he opened the one-time link — and the bot answered with the work chat's help and saved no
