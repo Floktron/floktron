@@ -747,6 +747,12 @@ class Bot:
             dbg = self.dbg_who(chat_id)
             if dbg:
                 return self.dbg_message(chat_id, dbg, msg, text)
+        if team and self.dbg_on() and str(chat_id) not in self.managers:   # 0.89.9: a team member the manager also listed as
+            if text.startswith("/start dbg-"):                              # a debugger: the link works, pictures and /journal go
+                return self.dbg_join(chat_id, text[11:].strip())            # to troubleshooting; the rest stays the work chat
+            dbg = self.dbg_who(chat_id)
+            if dbg and (text.split("@")[0] == "/journal" or (self.shot_media(msg) and self.shots_cfg().get("enabled"))):
+                return self.dbg_message(chat_id, dbg, msg, text)
         if not team and self.strangers == "ignore":
             if text == "/id" and not self.managers:      # first setup only: the owner learns their own chat id
                 return self.send(chat_id, f"chat id: {chat_id}")

@@ -201,3 +201,27 @@ def test_manager_menu_follows_the_settings(tmp_path):
     assert b.manager_menu() == []
     b, api = bot(tmp_path, debuggers={}, menu_texts={"desk": "Перезапустить пульт"})
     assert [(c["command"], c["description"]) for c in b.manager_menu()] == [("restart", "Restart the bot"), ("desk", "Перезапустить пульт")]
+
+
+def test_team_member_can_be_a_debugger_too(tmp_path):
+    """0.89.9: a worker's own phone is the test phone — the link works in the work chat, a picture goes to troubleshooting,
+    everything else stays the work chat."""
+    b, api = bot(tmp_path)
+    b.handle(msg(777, "/start dbg-abcdefgh12345678"))                # a wrong code: nothing joins
+    assert dg.who(str(tmp_path), 777) is None
+    b.handle(msg(777, **PHOTO))
+    assert not os.path.exists(tmp_path / "debug_shots" / "shots.jsonl")   # not listed yet — a picture is not saved
+    b.handle(msg(777, "/start " + invite(b, api, "/debugger add Tess Tester (TEST) 1 30")))
+    assert "Tess Tester (TEST)" in api.to(777)[-1]["text"] and dg.who(str(tmp_path), 777)["name"] == "Tess Tester (TEST)"
+    b.handle(msg(777, **PHOTO))
+    row = json.loads((tmp_path / "debug_shots" / "shots.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert row["from"] == "Tess Tester (TEST)" and dg.rows(str(tmp_path))[-1]["kind"] == "shot"
+    b.handle(msg(777, "/journal"))
+    assert "the button is cut off" in api.to(777)[-1]["text"]
+    n = len(dg.rows(str(tmp_path)))
+    b.handle(msg(777, "a plain message in the work chat"))
+    assert len(dg.rows(str(tmp_path))) == n and api.to(777)[-1]["text"] != b.dbg_text("hint")   # not a debugger's note, no hint
+    assert str(777) in b.team
+    b.handle(msg(999, "/debugger off 1"))
+    b.handle(msg(777, **PHOTO))
+    assert len(dg.rows(str(tmp_path))) == n + 1                      # only the «off» line — the picture is not saved any more
