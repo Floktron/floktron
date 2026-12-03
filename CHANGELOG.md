@@ -4,6 +4,15 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.92.3 — 03.12.2026 · a voice message is not spoiled by a double press on the microphone
+- **Why** — a 22-second voice message from an Android phone showed «error» on an iPhone. The file held two
+  recordings at once (two headers, twice the sound): the microphone button was pressed twice while the phone was
+  still switching the microphone on, two recorders started and both wrote into one message. Seen in a real company
+  on 03.12, repeated in a browser, fixed and tried there.
+- **What** (`scripts/team_chat.py`) — while the microphone is being switched on, a second press starts nothing; a
+  recorder that is not the current one cannot add sound to the message.
+- **Tests** — `tests/test_voice_record.py::test_double_press_starts_one_recording` (TEST · FICTIONAL).
+
 ## 0.92.2 — 03.12.2026 · calls: the relay answers — the request names the program
 - **Why** — the first call «in the field» (one phone in a mobile network) did not connect: the two phones could not
   reach each other directly, and the relay (`turn: cloudflare`) refused the request for a login with 403 although the
