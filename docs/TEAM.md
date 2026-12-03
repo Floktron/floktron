@@ -53,6 +53,12 @@ The bot keeps a SHA-256 fingerprint of the digits and the time in `worktime_phon
 not the number. The list compares it with the phone written on the desk: ✅ confirmed in Telegram · ⚠ another number
 in Telegram · not confirmed. A person who joined earlier sends `/phone` to the bot. «✖ Take out» removes the fingerprint.
 
+**«📱 Confirm phone» (0.89.4).** For a person who has joined the bot and whose number is not confirmed, the desk shows
+«📱 Confirm phone». The bot then sends the person the same request as after Start, in the person's language, with
+Telegram's contact button; the answer goes to the bot as above. The list shows «📱 the bot asked DD.MM — waiting»; at
+most 3 requests a person a day; a changed number is «not confirmed» again. The request keeps only a fingerprint of the
+number it was for. Needs `telegram.phone_confirm: true`.
+
 What it does not do: it does not check who owns the mailbox or the SIM card, and it does not look numbers up anywhere —
 it shows that the person opened that mailbox, or that their own Telegram account carries that number.
 
