@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.7. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.12. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.7 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.12 · last update 03.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -2913,8 +2913,8 @@ worktime:
     answer_min: 15        # no answer → «not confirmed»
     repeat_min: 30        # one request per person per 30 min
     keep_days: 60         # the log is cleaned after this
-    off_shift_day: 3      # 0.99.7: outside the shift (only people who allowed it), per person in 24 h
-    quiet_cmd: []         # 0.99.7: your own command that answers «quiet» for a person id (optional)
+    off_shift_day: 3      # 0.99.12: outside the shift (only people who allowed it), per person in 24 h
+    quiet_cmd: []         # 0.99.12: your own command that answers «quiet» for a person id (optional)
 ```
 
 **On the page /m (0.81).** With the page on (`channels`, [CHANNELS](CHANNELS.md)) the same request works without
@@ -2934,7 +2934,7 @@ on vehicle tracking 2020, CNIL 2023) asks for necessity, working time only, tell
 keeping time. Your company decides its own rules (legal basis, notice to the team, keeping time) — FLOKTRON gives the
 small default above. Like the start point, a place is a check, not proof: a phone can stay in a car.
 
-**Outside the shift — only when the person allows it (0.99.7).** Sometimes the manager needs to reach a person who is
+**Outside the shift — only when the person allows it (0.99.12).** Sometimes the manager needs to reach a person who is
 not at work: a forest road without an address, «where are you, I can't see you». Each person has their own switch
 **🌙 Place requests outside my shift**, **off** by default. Only the person turns it on or off: `/mesto` in the bot
 (a button under their own log) or the card «🌙 …» on their page /m. Turning it on shows what it means: only the
@@ -2972,7 +2972,7 @@ Working-time records are an employer's duty in many countries (in the EU see the
 | one location point at «Start», only with `geo: true`; the site name and the distance | location during the day, routes, live tracking |
 | manager corrections with the reason | anything from the phone besides the tapped button |
 | «Confirm place» (only with `place_check.enabled`): who asked, when, the answer, one point with accuracy — cleaned after `keep_days` | any point the person did not send |
-| 0.99.7: the person's own switch «place requests outside my shift» — on/off, when, bot or page; older changes cleaned after `keep_days`, the latest choice stays | a reason for «Not now» |
+| 0.99.12: the person's own switch «place requests outside my shift» — on/off, when, bot or page; older changes cleaned after `keep_days`, the latest choice stays | a reason for «Not now» |
 
 Before you switch `geo` on, tell the team in writing what is kept, why and for how long (your privacy notice or work
 rules), and decide how long you keep `data/worktime.jsonl`. A forwarded location is refused; a location chosen by hand

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.99.7 «📍 Place outside the shift» (TEST · FICTIONAL): off by default; only the person turns it on or off; only the
+"""0.99.12 «📍 Place outside the shift» (TEST · FICTIONAL): off by default; only the person turns it on or off; only the
 manager asks outside the shift; quiet time stops it (urgent too); at most off_shift_day a day; «Not now» and no answer
 read the same to the manager; the person's choice is kept in the log; the bot and the page. No network."""
 import datetime
