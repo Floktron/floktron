@@ -4,6 +4,22 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.89.1 — 03.12.2026 · troubleshooting screenshots: no location, smaller files, a size limit
+- **Why** — a screenshot sent to the bot «as a photo» arrives small (≈85 KB in a real company over two days, 14 pictures)
+  and without EXIF: Telegram shrinks it and drops the metadata. A picture sent «as a file» is the phone's original:
+  several MB, with the place and time it was taken. Five active testers sending files could fill gigabytes a month and
+  leave their locations on the company's computer, while troubleshooting needs neither.
+- **What** (`scripts/bot/telegram_bot.py`, `telegram.debug_shots`) — every saved picture loses EXIF, the location, XMP
+  and comments (the same cut the team chat uses; the picture itself is untouched). A picture sent «as a file» becomes a
+  JPEG of at most `max_px` (1600) on the long side, upright, without metadata — with Pillow if it is installed, else
+  with the built-in `sips` on a Mac. A HEIC / WebP / GIF that nothing here can convert, or a file that is not a plain
+  picture, is not kept; the sender gets «send it again as a photo». Pictures live `keep_days` 30 as before, and the
+  folder now holds at most `max_mb` 300 — the oldest pictures and their lines in `shots.jsonl` go first, other files there
+  are never touched.
+- **Not changed** — who may send pictures (a manager, a trusted debugger), the 20 MB limit, the journal. The bot still
+  never reads what a picture shows.
+- **Tests** — `tests/test_shot_tidy.py` (8, TEST · FICTIONAL); `tests/test_phone_debug.py` follows the new rule.
+  Docs: `docs/TELEGRAM.md`, `config.example.yaml`.
 ## 0.89.0 — 03.12.2026 · confirmed contacts in «👥 Team»: a letter for the e-mail, Telegram for the phone
 - **Why** — a manager types a person's e-mail and phone on the desk; a typo or a made-up contact stayed unnoticed until
   a letter bounced or a call went nowhere. Now the list shows under each contact whether it is confirmed.
