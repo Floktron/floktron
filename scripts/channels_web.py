@@ -15,6 +15,8 @@
     GET  /a?p&k&a&s                  a button from a letter: a «Confirm» page only — mail scanners open links by
                                      themselves, so only the press on the page closes the task
     POST /a                          signature (HMAC) right → press (by=email)
+    GET  /m/ok?c=<token>  POST /m/ok  0.89: the link from the letter «confirm your e-mail address» (scripts/team.py) —
+                                     no personal key, only the token of that letter; GET shows a «Confirm» button, POST confirms
 Nothing else is served: no dashboard, no other files, no base. Each person sees only their own tasks (a private key of 32
 random characters each). A press needs the key in the X-Floktron-Key header, which another web site cannot know.
 From the phone outside this computer: channels.web.public_url (your own Cloudflare Tunnel, docs/CHANNELS.md) or
@@ -40,6 +42,8 @@ import sites as ST  # noqa: E402
 import partners as PT  # noqa: E402
 import invoices_page as IP  # noqa: E402  (0.58: supplier invoices for the accountant)
 import team_chat as TC  # noqa: E402
+import team_calls as TCL  # noqa: E402
+import team as TM  # noqa: E402  (0.88.1: «Team» on the manager's own page)
 import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
 import lookalike  # noqa: E402  (0.68: look-alike letters, invisible characters, hidden links)
 
@@ -455,6 +459,76 @@ def shell(cfg, title, inner, head=""):
             '<div id="msg"></div></body></html>')
 
 
+# 0.88.6: the pinned bar on the phone — the logo and the quick links stay on top while the page scrolls, in the style of
+# the pinned bar of the desk (0.88.4): a dark blue strip, white buttons, the open section in violet, «🔴 Urgent · N» first.
+# Only links: what a person may open is still decided by each section itself.
+HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
+NAV_T = {
+    'en': dict(tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
+    'lv': dict(tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
+    'ru': dict(tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
+}
+NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;'
+           'margin:0 -16px 10px;padding:8px 0 8px 12px;background:#1A365D;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}'
+           '.fkh .fkl{display:flex;align-items:center;gap:8px;flex:none;color:#fff;text-decoration:none}'
+           '.fkh img{width:30px;height:30px;border-radius:8px;flex:none}.fkh h1{font-size:17px;margin:0;color:#fff;letter-spacing:.02em}'
+           '.fkn{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 12px 3px 2px;'
+           '-webkit-mask-image:linear-gradient(to right,#000 90%,transparent);mask-image:linear-gradient(to right,#000 90%,transparent)}'
+           '.fkn::-webkit-scrollbar{display:none}'
+           '.fkn a{flex:none;background:#fff;color:#1A365D;border-radius:8px;padding:7px 11px;font-size:14px;font-weight:600;line-height:1.2;'
+           'text-decoration:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}'
+           '.fkn a.on{background:#8B5CF6;color:#fff}.fkn a.u{background:#dc2626;color:#fff}'
+           '@media (max-width:519px){.fkh h1{display:none}}'
+           'html{scroll-padding-top:64px}'
+           # iOS 15 Safari has no overflow-x:clip; «hidden» on both html and body makes body a scroll box and the bar scrolls away
+           '@supports not (overflow-x:clip){html{overflow-x:visible!important}}')
+
+
+def nav_links(cfg, u, path):
+    """The quick links this person has: [(href, label, kind)], kind "u" = urgent. A fault in a section only drops its link."""
+    t = NAV_T.get(C.lang_of(cfg)) or NAV_T["en"]
+    pid, out = u["id"], []
+    try:
+        chat = TC.enabled(cfg) and pid in TC.people(cfg)
+    except Exception:  # noqa: BLE001
+        chat = False
+    if chat:
+        try:
+            ur = TC.urgent_open(cfg, pid)
+            if ur:
+                out.append(("/m/chat/c?id=" + urllib.parse.quote(str(ur[0]["cid"])), t["urgent"].format(n=len(ur)), "u"))
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        guest = bool(TC.is_guest(TC.people(cfg).get(pid)))  # 0.87: a guest of a vehicle has no page of tasks
+    except Exception:  # noqa: BLE001
+        guest = False
+    if not guest:
+        out.append(("/m", t["tasks"], ""))
+    if chat:
+        out.append(("/m/chat", t["chat"], ""))
+    for ok, href, key in ((lambda: chat and bool(ST.card(cfg, u)), "/m/site", "sites"),   # only with a site to see or to manage — as the card
+                          (lambda: not guest and bool(u.get("manager")) and TM.phone_on(cfg), "/m/team", "team"),   # 0.88.1
+                          (lambda: not guest and PT.enabled(cfg) and bool(u.get("manager")), "/m/partners", "partners"),
+                          (lambda: not guest and bool(u.get("accountant")), "/m/invoices", "invoices")):
+        try:
+            if ok():
+                out.append((href, t[key], ""))
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
+def nav_bar(cfg, u, path):
+    """The pinned bar: the logo (home = the tasks page) and the quick links; the open section is marked."""
+    t = NAV_T.get(C.lang_of(cfg)) or NAV_T["en"]
+    links = nav_links(cfg, u, path)
+    cur = next((h for h, _, k in links if not k and h != "/m" and (path == h or path.startswith(h + "/"))), "/m" if path == "/m" else "")
+    a = "".join(f'<a href="{escape(h, True)}" class="{"u" if k else ("on" if h == cur else "")}"'
+                + (' aria-current="page"' if h == cur and not k else "") + f'>{escape(x)}</a>' for h, x, k in links)
+    return (f'<style>{NAV_CSS}</style><header class="fkh"><a class="fkl" href="/m" aria-label="FLOKTRON"><img src="/m/icon.png" alt="">'
+            f'<h1>FLOKTRON</h1></a><nav class="fkn" aria-label="{escape(t["nav"], True)}">{a}</nav></header>')
+
 # 0.68.1: Android — the manifest with the person's key on every page, and a note inside another app's built-in browser
 INAPP_RX = re.compile(r"; wv\)|Telegram|FBAN|FBAV|Instagram", re.I)
 
@@ -580,6 +654,10 @@ def extra_cards(cfg, u):
             out += mod.card(cfg, u, C.data_dir(cfg)) if mod is IP else mod.card(cfg, u)
         except Exception as e:  # noqa: BLE001
             print(f"channels_web: {mod.__name__} card — {str(e)[:80]}", file=sys.stderr)
+    try:
+        out += TM.phone_card(cfg, u)                      # 0.88.1: «👥 Team» for the manager
+    except Exception as e:  # noqa: BLE001
+        print(f"channels_web: team card — {str(e)[:80]}", file=sys.stderr)
     return out
 
 
@@ -651,14 +729,17 @@ def page(cfg, u, protect=""):
           "if(a==='start'&&navigator.geolocation){navigator.geolocation.getCurrentPosition(function(q){go({lat:q.coords.latitude,lon:q.coords.longitude,acc:q.coords.accuracy})},function(){go(null)},{timeout:8000,maximumAge:60000})}else go(null)}});"
           "if('serviceWorker' in navigator){navigator.serviceWorker.register('/m/sw.js?v=2',{scope:'/m'}).catch(function(){})}"
           "var au=document.getElementById('au');"
-          "setInterval(function(){if(!document.hidden&&document.getElementById('msg').style.display!=='flex'&&!(au&&!au.paused))location.reload()},90000)})();") % (
+          "setInterval(function(){if(!document.hidden&&document.getElementById('msg').style.display!=='flex'&&!(au&&!au.paused)&&!(window.fkCall&&fkCall.busy()))location.reload()},90000)})();") % (
         json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent")}, ensure_ascii=False).replace("<", "\\u003c"))
     if chat:                                         # 0.48: the number of the team chat on the app icon and in the page title
         js += TC.PUSH_HINT_JS                        # 0.77.1: «notifications are off on this device» — only where they are
         js += ("(function(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(!r||!r.ok)return;"
                "document.title=(r.n?'('+r.n+') ':'')+document.title.replace(/^\\(\\d+\\) /,'');"
                "if(navigator.setAppBadge){if(r.n)navigator.setAppBadge(r.n).catch(function(){});else navigator.clearAppBadge().catch(function(){})}}).catch(function(){})})();")
-    js += AUDIO_JS % json.dumps(t["au"], ensure_ascii=False).replace("<", "\\u003c") + "</script>"
+    js += AUDIO_JS % json.dumps(t["au"], ensure_ascii=False).replace("<", "\\u003c")
+    if chat:
+        js += TCL.js(cfg, u)                          # 0.90: «you are being called» is seen on the page of tasks too (off by default)
+    js += "</script>"
     head = (f'<link rel="manifest" href="/m/manifest.webmanifest?k={escape(u["key"], True)}"><meta name="theme-color" content="#1A365D">'
             '<meta name="apple-mobile-web-app-capable" content="yes">')
     return shell(cfg, t["waiting"], inner + js, head)
@@ -707,11 +788,14 @@ def make_handler(cfg):
         timeout = 30                      # 0.55.2: a connection that sends nothing for 30 s is closed (it held a thread for ever)
         sys_version = ""                  # 0.52: no Python version in the Server header
         _pk_cookie = ""
+        _nav = ""                         # 0.88.6: the pinned bar, set once the person is known and signed in
 
         def log_message(self, *a):
             pass
 
         def _send(self, code, body, ctype="text/html; charset=utf-8", extra=None):
+            if self._nav and isinstance(body, str) and ctype.startswith("text/html") and HDR in body:
+                body = body.replace(HDR, self._nav, 1)     # 0.88.6: the pinned bar with the quick links
             b = body if isinstance(body, bytes) else body.encode("utf-8")
             if ctype.startswith("text/html") and not any(k.lower() == "content-security-policy" for k in (extra or {})):
                 b, csp = page_csp(b)                      # 0.67: the task page and the sign-in page too, not only the chat
@@ -749,6 +833,7 @@ def make_handler(cfg):
         def _guarded(self, method):
             """0.43: first the guard (only requests from outside), then the page."""
             self._pk_cookie = ""
+            self._nav = ""
             with C.request_scope():                       # 0.69.2: the guard and the page share one look at the people
                 g = guard.enter(self)
                 if g:
@@ -786,6 +871,8 @@ def make_handler(cfg):
                 to = {"tasks": "/m", "sites": "/m/site", "partners": "/m/partners", "place": "/m#place"}.get(self._q().get("p") or "", to)   # 0.49
                 return self._send(200, f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={to}"><a href="{to}">FLOKTRON</a>',
                                   extra={"Set-Cookie": f"fk_k={boss['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict"})
+            if path == "/m/ok":                           # 0.89: «confirm your e-mail address» — the token of the letter, not a page key
+                return self._ok(method)
             u = self._who()
             if not u:
                 guard.bad_key(self)
@@ -807,7 +894,10 @@ def make_handler(cfg):
                 code, res, extra = pk.api(self, path[len("/m/pk/"):], d if isinstance(d, dict) else {}, u, " · ".join(PG.device_of(self)))
                 return self._send(code, json.dumps(res, ensure_ascii=False), "application/json", extra)
             sec = "; Secure" if (C.ccfg(cfg)["web"].get("public_url") or "").startswith("https") else ""
-            if pk.locked(self, u):                        # from outside: first Face ID / fingerprint / code
+            pas = self._q().get("pk") if method == "GET" else ""
+            if pas and pk.redeem(u, pas):                 # 0.99.3: right after Face ID — the one-time pass, not the cookie of the fetch (iOS 15)
+                self._pk_cookie = pk.cookie(u)
+            elif pk.locked(self, u):                      # from outside: first Face ID / fingerprint / code
                 if method == "GET" and path in ("/m", "/m/chat", "/m/chat/c", "/m/chat/prefs"):
                     return self._send(200, pshell(cfg, PK.TEXT.get(C.lang_of(cfg), PK.TEXT["en"])["h"], pk.lock_inner(u)),
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
@@ -828,6 +918,10 @@ def make_handler(cfg):
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if not (path == "/m/manifest.webmanifest" or path == "/m/site" or path.startswith("/m/site/") or path == "/m/chat" or path.startswith("/m/chat/")):
                     return self._send(404, "not found", "text/plain")
+            try:                                          # 0.88.6: only now — the sign-in screens keep the plain header
+                self._nav = nav_bar(cfg, u, path)
+            except Exception as e:  # noqa: BLE001 — never breaks the page
+                print(f"channels_web: pinned bar — {str(e)[:80]}", file=sys.stderr)
             if path in ("/m/act/opts", "/m/act/answer"):      # 0.72: a manager's signed «yes / no» (scripts/action_gate.py)
                 if method != "POST" or not self.headers.get("X-Floktron-Key"):
                     return self._send(403, "forbidden", "text/plain")
@@ -845,6 +939,32 @@ def make_handler(cfg):
                 if not ST.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
                 return ST.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
+            if path in ("/m/team", "/m/team/api"):        # 0.88.1: «👥 Team» on the manager's own page — the same operations as on the desk
+                if not u.get("manager") or not TM.phone_on(cfg):
+                    return self._send(404, "not found", "text/plain")
+                if PG.tunnel(self) and not pk.enabled(u["id"]):       # from outside — only with sign-in protection
+                    return TC.locked(self, method)
+                if path == "/m/team":
+                    if method != "GET":
+                        return self._send(404, "not found", "text/plain")
+                    inner, head = TM.phone_page(cfg, u)
+                    return self._send(200, pshell(cfg, TM.TX.get(C.lang_of(cfg), TM.TX["en"])["title"], inner, head))
+                if not self.headers.get("X-Floktron-Key") or not TC._origin_ok(self):
+                    return self._send(403, "forbidden", "text/plain")
+                d = None
+                if method == "POST":
+                    try:
+                        d = json.loads(self._body(20000) or "{}")
+                    except ValueError:
+                        return self._send(400, "bad request", "text/plain")
+                memo, C._REQ.memo = getattr(C._REQ, "memo", None), None      # the person just added must be seen at once:
+                try:                                                        # the people remembered for this request are from before
+                    code, res = TM.http(cfg, method, d, C.lang_of(cfg) if C.lang_of(cfg) in TM.MSG else "en")
+                finally:
+                    C._REQ.memo = memo
+                if method == "POST" and isinstance(d, dict):
+                    TM.log(cfg, f"from the manager's page: {str(d.get('op') or '')[:12]}")
+                return self._send(code, json.dumps(res, ensure_ascii=False), "application/json")
             if path == "/m/partners" or path.startswith("/m/partners/"):   # 0.51: partners and the company profile (scripts/partners.py)
                 if not PT.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
@@ -930,6 +1050,23 @@ def make_handler(cfg):
                         left -= len(ch)
             except (BrokenPipeError, ConnectionResetError):
                 pass                                   # the phone skipped ahead or closed — normal
+
+        def _ok(self, method):
+            import team as TM
+            if method not in ("GET", "POST"):
+                return self._send(404, "not found", "text/plain")
+            f = self._q() if method == "GET" else {k: v[0] for k, v in urllib.parse.parse_qs(self._body(2000)).items()}
+            tok = f.get("c", "")
+            st, lang, m = TM.confirm(cfg, tok, apply=(method == "POST"))
+            if st == "bad":
+                guard.bad_key(self)
+            L = TM.OKPAGE.get(lang) or TM.OKPAGE["en"]
+            if st == "ask":
+                inner = (f'<p class="big">{escape(L[0].format(m=m))}</p><form method="post" action="/m/ok">'
+                         f'<input type="hidden" name="c" value="{escape(tok, True)}"><button class="b y" type="submit">{escape(L[1])}</button></form>')
+            else:
+                inner = f'<p class="big">{escape({"ok": L[2], "expired": L[4]}.get(st, L[3]))}</p>'
+            return self._send(200, shell(cfg, "FLOKTRON", inner), extra={"X-Robots-Tag": "noindex"})
 
         def _a(self, method, t):
             f = self._q() if method == "GET" else {k: v[0] for k, v in urllib.parse.parse_qs(self._body(2000)).items()}

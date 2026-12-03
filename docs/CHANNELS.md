@@ -79,6 +79,11 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   install — the page then says so; tap ⋮ → «Open in browser» first). Use Chrome, not the Samsung browser: the app
   the Samsung browser builds may be blocked by Google Play Protect as «built for an older version of Android». It opens like an app, with your key inside the icon.
   The link carries the key, so the home-screen app stays signed in.
+- At the top (0.88.6): a pinned bar that stays while the page scrolls — the logo (back to the tasks) and the quick
+  links of this person's own sections: 📋 Tasks, 💬 Chat, 🏗 Sites, 👥 Team and 🤝 Partners (manager), 🧾 Invoices (accountant). If an
+  urgent message waits for this person's «Seen», a red «🔴 Urgent · N» comes first. The open section is marked. On a
+  narrow phone the links scroll sideways. Only links: each section still checks who may open it. The sign-in screens
+  keep the plain header.
 - At the bottom: the channel switch (Telegram / This page / E-mail) and Push on / off.
 - Messages are shown as blocks: title, sections, news cards with the source and a short link button instead of a long
   address. No pictures are loaded from other sites.
@@ -228,6 +233,14 @@ for themselves; it needs `public_url` with https):
    What it does not do: a person **without** sign-in protection is not stopped by it — the guard tells devices apart
    only by country, device type and browser, so two phones of the same kind look the same; for that person only the
    message works. A device used at least once in 7 days never notices the rule. This computer (127.0.0.1) is not counted.
+7. **Old phones** (0.99.3): the request to the phone (Face ID / fingerprint / code) goes straight from the tap — the
+   page fetches what it needs ahead («Open» when the closed page loads, «Continue» as soon as Telegram allowed), because
+   an old iOS may not show the window when a request to the server stands between the tap and the question. «Add this
+   device» on a device that is already added answers «This device is already added. Tap «Open» above». After a
+   successful check the page goes to a one-time pass (`?pk=…`, 60 seconds, once, GET only, only for that person, kept
+   in memory) and the page itself sets the session cookie. If the lock still shows right after «Done», it says: close
+   the app completely and open it again. When the phone refuses, one line goes to the log
+   (`passkey: <person> — the device refused: create|get|lock <error name>`), at most once in 20 seconds.
 
 The secret of the face or finger never leaves the phone (iCloud Keychain / Google Password Manager); FLOKTRON keeps only
 the public P-256 key and checks the signature in plain Python, no extra libraries. A signature for another web address,

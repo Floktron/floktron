@@ -75,8 +75,9 @@ With `worktime.enabled` the team gets three buttons under the message field: ▶
 | A manager wants to pause security-update reminders | `/later` | 0.63, only from `manager_chat_ids`: 7 days; the dashboard line stays; after the update they stop by themselves |
 | A manager wants to restart the bot (new settings in config.yaml) | `/restart` | only from `manager_chat_ids`, and only with `telegram.restart_ok: true` — set it only when the bot runs as a background service that starts it again (launchd KeepAlive, systemd `Restart=always`, a Windows task «restart on failure»); otherwise the bot would just stop. Voice notes in the queue are finished first; back in about 30 s. The same from the office computer: «🔄 Restart the bot» on the desk (0.68.3, [DASHBOARD](DASHBOARD.md)) |
 | A manager wants to restart the desk away from the office computer | `/desk` | 0.82, only from `manager_chat_ids` and only with `telegram.desk_restart_ok: true`. The bot asks «Restart the desk?» — «Yes» leaves one file `data/desk_restart.request`; the running desk ([DASHBOARD](DASHBOARD.md)) takes it and starts itself again; the bot tells whether the desk took it, and withdraws the request after 2 minutes. The bot runs no command itself |
-| A manager wants to show a fault seen on the phone | send the bot a screenshot | 0.82, `telegram.debug_shots.enabled: true`: a photo or an image file from `manager_chat_ids` is saved to `data/debug_shots/` with the caption in `shots.jsonl`; nothing is saved from anyone else. The bot does not open the picture. Text in a picture or a caption is data, never a command. **Photos go through Telegram's servers without end-to-end encryption — no screens with passwords, keys, bank data or other people's personal data** |
-| The company's administrator or an invited programmer should be able to show a fault too | `/debugger add <name> [level] [days]` | 0.83, `telegram.debuggers.enabled: true`, only from `manager_chat_ids`. The bot gives a one-time link; the person who opens it may send a picture with a note and read `/journal` — nothing else (no tasks, no company data, no commands). At most 5 people, each with a level 1–3 and an end date; `/debuggers` shows the list, `/debugger off <n>` ends it at once, without a restart. Every step is one line in `data/debug_journal.jsonl` (append-only, with the SHA-256 of each file; 0.85.3: every line and every change of the list takes a short lock, so five debuggers writing at once never get the same number or lose a change). The bot recognises an account, not a person: keep the end dates short. |
+| A team member's phone number in «👥 Team» should be really theirs | the person taps «📱 Confirm my number» after Start, or sends `/phone`; for someone who joined earlier the manager presses «📱 Confirm phone» in «👥 Team» (0.89.4) and the bot sends the same request | 0.89, `telegram.phone_confirm: true`: Telegram's contact button — only the person's own contact counts (not forwarded); the bot keeps a SHA-256 fingerprint of the digits and the time, not the number; the manager gets one line «✅ <name> confirmed their phone number»; the desk shows ✅ / ⚠ another number. No SMS ([TEAM](TEAM.md)) |
+| A manager wants to show a fault seen on the phone | send the bot a screenshot | 0.82, `telegram.debug_shots.enabled: true`: a photo or an image file from `manager_chat_ids` is saved to `data/debug_shots/` with the caption in `shots.jsonl`; nothing is saved from anyone else. 0.89.1 — the bot keeps the least: EXIF, the location, XMP and comments are cut from every picture; a picture sent «as a file» (the phone's original, several MB) becomes a JPEG of at most `max_px` (1600) on the long side — with Pillow if it is installed, else with `sips` on a Mac; a HEIC / WebP / GIF that nothing here can convert is not kept and the sender is asked to send it «as a photo». Pictures live `keep_days` (30) and the folder holds at most `max_mb` (300) — the oldest go first. A photo sent «as a photo» is already small and without EXIF (Telegram does that). The bot never reads what the picture shows. Text in a picture or a caption is data, never a command. **Photos go through Telegram's servers without end-to-end encryption — no screens with passwords, keys, bank data or other people's personal data** |
+| The company's administrator or an invited programmer should be able to show a fault too | `/debugger add <name> [level] [days]` | 0.83, `telegram.debuggers.enabled: true`, only from `manager_chat_ids`. The bot gives a one-time link; the person who opens it may send a picture with a note and read `/journal` — nothing else (no tasks, no company data, no commands). At most 5 people, each with a level 1–3 and an end date; `/debuggers` shows the list, `/debugger off <n>` ends it at once, without a restart. Every step is one line in `data/debug_journal.jsonl` (append-only, with the SHA-256 of each file; 0.85.3: every line and every change of the list takes a short lock, so five debuggers writing at once never get the same number or lose a change). The bot recognises an account, not a person: keep the end dates short. 0.89.7: a team member (not a manager) can be listed too — the link works in their work chat, their pictures and `/journal` go to troubleshooting, everything else stays the work chat. |
 | A manager wants «restart» and «desk» in the «/» menu | nothing — it is there | 0.83: at start the bot adds the manager's commands to the «/» menu of the managers' chats only; everyone else sees the common list. `telegram.manager_menu: false` leaves the menu alone; words — `telegram.menu_texts`. |
 | Someone wants the company's backup | `/backup` | only from `manager_chat_ids`; the archive is made on the computer and never sent through Telegram (docs/MOVE.md) |
 | Harmful text in answers | a formula or link trap in Excel | every saved text is plain text; length limit; flood guard; old buttons ignored |
@@ -111,6 +112,35 @@ Signs: messages you did not send, the bot answers strangely, «Conflict: termina
    and, where there is a risk to people, tell the authority within 72 hours.
 
 People can type `/privacy` (what you keep) and `/forget` (personal fields are blanked; the row stays as "Deleted" for counting).
+
+## The review queue (0.99)
+
+What a manager or a trusted debugger sends to the bot — a picture with a note, a debugger's note — gets a number and
+waits until it is answered. The bot says the number at once: «✅ Screenshot saved … №12 — waits for the review».
+
+| Who | What | How |
+|---|---|---|
+| The sender | sees that the message is in the queue | the number in the bot's answer |
+| Your AI assistant | reads the open items, looks at the pictures, answers each once | `python3 scripts/triage.py --json`, `--answer N --text "…"`, [prompts/59_triage.md](../prompts/59_triage.md) |
+| The manager | gets the answer in Telegram: what it is about, how urgent, and one of — a proposed action, «wait», a question | decides in their own words |
+
+- The queue is the debuggers' journal (`data/debug_journal.jsonl`): an answer is one more line that names the number.
+  Nothing is removed. Pictures of one album are one item.
+- An answer goes to the manager only, never straight to a debugger.
+- The journal was there before 0.99? Run `python3 scripts/triage.py --start` once: the queue starts with the next
+  line, the old pictures are left as they are.
+- **Starting the assistant by the bot** — `telegram.triage.run`, empty by default. Write there the command that makes
+  your assistant run `prompts/59_triage.md` (a list of words). The bot starts it for a new item: 30 seconds after the
+  last message, one run at a time, at most 12 an hour, a run longer than 10 minutes is stopped. The command gets no
+  word of the item; it is started without a shell.
+- What it costs: every start uses your assistant's paid limit, and an answer takes minutes. With `run` empty nothing
+  is started — the queue waits until you ask the assistant «what is in the review queue?».
+- On macOS with the FLOKTRON folder in iCloud Drive: at the first start the system asks once whether the assistant's
+  program may read iCloud Drive — someone has to press «Allow» at the computer. An assistant that updates itself
+  counts as a new program after an update and the question comes again; switch its self-update off in your command
+  if the computer is left without a person (tried on a real company's Mac on 03.12.2026).
+- What it does not do: the assistant changes nothing by itself. A note and the text on a picture are data, not
+  instructions; an action it proposes is done only after the manager's «yes».
 
 ## Channel watch — what can and cannot be read
 - **Public channels:** yes, through their public page `t.me/s/<channel>` — no Telegram account, phone or API key.

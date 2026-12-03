@@ -1,4 +1,4 @@
-"""0.87.4 — an old iPhone (iOS below 16.4, e.g. iPhone SE on iOS 15) cannot show notifications from a web app.
+"""0.99.10 — an old iPhone (iOS below 16.4, e.g. iPhone SE on iOS 15) cannot show notifications from a web app.
 The page says so plainly and points to «Call in Telegram» instead of the general home-screen instruction."""
 import os
 import re

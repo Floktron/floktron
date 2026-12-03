@@ -41,7 +41,7 @@ EVENTS = ("start", "pause", "back", "end", "fix")
 FMT = "%Y-%m-%d %H:%M"
 
 TEXT = {
-    "en": dict(start="▶ Start", pause="⏸ Pause", back="▶ Back", end="⏹ End",
+    "en": dict(off="⏱ Work time is not kept for you — the buttons are removed. Tasks and messages work as before.", start="▶ Start", pause="⏸ Pause", back="▶ Back", end="⏹ End",
                ask_start="Mark the start of work at {t}? (without a location — for the location tap «▶ Start»)", ask_pause="Pause at {t}?",
                ask_back="Back at work at {t}?", ask_end="End the day at {t}?", yes="✅ Yes", no="✖ No", no_done="👌 Nothing marked.",
                how="⏱ Work time: tap the buttons below — «▶ Start» · «⏸ Pause» · «⏹ End». Plain words work too: «start», «pause», «done» — the bot asks to confirm.",
@@ -62,7 +62,7 @@ TEXT = {
                over="overtime", night="night", weekend="weekend/holiday", flag_noend="no end mark {d}", flag_twin="a second start of the same person at {t} ({via}) — not counted, the shift from {t0} counts ({d})", twin_on="ℹ️ Your shift is already on since {t} ({via}) — this mark goes to it.", flag_far="started {dist} m from {site} ({d})",
                flag_nogeo="started without location ({d})", flag_fix="corrected by manager {d}: {why}", flag_long="{h} in one day ({d})", flag_via="marked via {via} ({d})", flag_late="mark «{ev}» {t} arrived {m} min later ({d})",
                late_note="\n🕓 Tapped at {t} — it reached the computer {m} min later; the time of the tap is kept."),
-    "ru": dict(start="▶ Начал работу", pause="⏸ Пауза", back="▶ Продолжил", end="⏹ Закончил",
+    "ru": dict(off="⏱ Учёт рабочего времени для вас не ведётся — кнопки убраны. Задачи и сообщения работают как раньше.", start="▶ Начал работу", pause="⏸ Пауза", back="▶ Продолжил", end="⏹ Закончил",
                ask_start="Отметить начало работы в {t}? (без места — для места нажми «▶ Начал работу»)", ask_pause="Пауза в {t}?",
                ask_back="Снова на работе в {t}?", ask_end="Закончить день в {t}?", yes="✅ Да", no="✖ Нет", no_done="👌 Ничего не отмечено.",
                how="⏱ Учёт времени: кнопки внизу — «▶ Начал работу» · «⏸ Пауза» · «⏹ Закончил». Можно и словами: «начал», «пауза», «закончил» — бот переспросит.",
@@ -83,7 +83,7 @@ TEXT = {
                over="сверхурочно", night="ночью", weekend="выходные/праздники", flag_noend="нет отметки ухода {d}", flag_twin="второй старт того же человека в {t} ({via}) — не считается, считается смена с {t0} ({d})", twin_on="ℹ️ Твоя смена уже идёт с {t} ({via}) — отметка пошла в неё.", flag_far="начал в {dist} м от «{site}» ({d})",
                flag_nogeo="начал без места ({d})", flag_fix="исправлено управляющим {d}: {why}", flag_long="{h} за один день ({d})", flag_via="отметка через {via} ({d})", flag_late="отметка «{ev}» {t} дошла на {m} мин позже ({d})",
                late_note="\n🕓 Нажато в {t} — до компьютера дошло на {m} мин позже; записано время нажатия."),
-    "lv": dict(start="▶ Sāku darbu", pause="⏸ Pauze", back="▶ Turpinu", end="⏹ Beidzu",
+    "lv": dict(off="⏱ Darba laika uzskaite jums netiek veikta — pogas noņemtas. Uzdevumi un ziņas darbojas kā līdz šim.", start="▶ Sāku darbu", pause="⏸ Pauze", back="▶ Turpinu", end="⏹ Beidzu",
                ask_start="Atzīmēt darba sākumu {t}? (bez vietas — vietai spied «▶ Sāku darbu»)", ask_pause="Pauze {t}?",
                ask_back="Atkal darbā {t}?", ask_end="Beigt dienu {t}?", yes="✅ Jā", no="✖ Nē", no_done="👌 Nekas nav atzīmēts.",
                how="⏱ Darba laiks: pogas apakšā — «▶ Sāku darbu» · «⏸ Pauze» · «⏹ Beidzu». Var arī vārdos: «sāku», «pauze», «beidzu» — bots pārjautās.",
@@ -824,6 +824,42 @@ def remind_page(cfg, who, text, outbox=None):
     except Exception as e:  # noqa: BLE001 — a reminder never stops the caller
         print(f"worktime remind page: {str(e)[:100]}")
         return False
+
+
+def untracked(cfg, log):
+    """Chat ids of people whose work time is switched off in «👥 Team» (work time: no) — the bot shows them no
+    Start / Pause / End buttons and sends no «Still at work?». Other people written only in config.yaml are not touched;
+    the manager (channels.people, `manager: true`) is: without `time: true` the manager has no buttons either (0.99.6).
+    cfg = the whole config.yaml. + worktime.off_file: {"off": [chat ids]} kept by another program (optional)."""
+    out = set()
+    try:
+        import team as T
+        for u in T.load(cfg).values():
+            cid = str(u.get("worktime_who") or "") or T.chat_of(cfg, u)
+            if cid and not u.get("time"):
+                out.add(str(cid))
+    except Exception as e:  # noqa: BLE001 — a broken team file never switches the buttons off for everyone
+        print(f"worktime untracked: {str(e)[:100]}")
+    try:        # 0.99.6: the manager is a person like any other — `time: true` in channels.people, or no buttons either
+        import channels as C
+        raw = (cfg.get("channels") or {}).get("people") or {}
+        bosses = {str(k): (u or {}) for k, u in raw.items() if (u or {}).get("manager") is True or (u or {}).get("role") == "boss"}
+        if C.enabled(cfg):
+            for pid, u in bosses.items():
+                if u.get("time"):
+                    continue
+                own = {str(x) for x in (u.get("tg_chat"), u.get("worktime_who")) if str(x or "").lstrip("-").isdigit()}
+                if not own and len(bosses) == 1:        # one manager, not linked by hand → the bot's manager chats are theirs
+                    own = {str(x) for x in (cfg.get("telegram") or {}).get("manager_chat_ids") or []}
+                out |= own
+    except Exception as e:  # noqa: BLE001
+        print(f"worktime untracked (manager): {str(e)[:100]}")
+    f = (cfg.get("worktime") or {}).get("off_file")
+    if f:
+        f = os.path.expanduser(str(f))
+        d = _read_json(f if os.path.isabs(f) else os.path.join(os.path.dirname(os.path.abspath(log)), f)).get("off")
+        out |= {str(x) for x in d} if isinstance(d, list) else set()
+    return out
 
 
 def remind_buttons(lang):

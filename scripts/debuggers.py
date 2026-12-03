@@ -64,24 +64,29 @@ def sha(code):
 
 
 def load(data_dir):
+    """0.91: through rights_guard.read — a list changed past FLOKTRON (a level raised by hand, a line added), damaged or
+    gone is not applied: the last sealed list is used and the managers are told (scripts/rights_guard.py)."""
+    import rights_guard
     try:
-        with open(os.path.join(data_dir, FILE), encoding="utf-8") as f:
-            d = json.load(f)
+        raw = rights_guard.read(os.path.join(data_dir, FILE))[1]
+        d = json.loads(raw.decode("utf-8")) if raw is not None else None
         return d if isinstance(d, dict) and isinstance(d.get("people"), list) else {"people": []}
     except (OSError, ValueError):
         return {"people": []}
 
 
 def save(data_dir, d):
+    import rights_guard
     os.makedirs(data_dir, exist_ok=True)
     path = os.path.join(data_dir, FILE)
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=1)
-    durable.replace(path + ".tmp", path)
-    try:
-        os.chmod(path, 0o600)
-    except OSError:
-        pass
+    with rights_guard.writing(path, "the white list of debuggers"):
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, indent=1)
+        durable.replace(path + ".tmp", path)
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
 
 
 def is_on(p, now=None):
@@ -198,18 +203,23 @@ def rows(data_dir):
         return []
 
 
-def log(data_dir, name, level, kind, text, file="", file_sha="", now=None):
+def log(data_dir, name, level, kind, text, file="", file_sha="", now=None, **more):
     """One more line at the end of the journal. Lines are never changed and never removed. 0.85.3: one writer at a time,
-    so two lines written in the same moment never get the same number."""
+    so two lines written in the same moment never get the same number. 0.99: «group» (pictures of one album) and «re»
+    (the number of the line an answer is about) may be added to a line."""
     with _turn(data_dir):
-        return _log(data_dir, name, level, kind, text, file, file_sha, now)
+        return _log(data_dir, name, level, kind, text, file, file_sha, now, more)
 
 
-def _log(data_dir, name, level, kind, text, file="", file_sha="", now=None):
+def _log(data_dir, name, level, kind, text, file="", file_sha="", now=None, more=None):
     os.makedirs(data_dir, exist_ok=True)
     path = os.path.join(data_dir, JOURNAL)
     n, cut = 1, False
-    if os.path.exists(path):
+    st = _stat(path)
+    hit = _COUNT.get(path)
+    if st and hit and hit[0] == st:                      # 0.92: nobody wrote since our last line — no need to read it all again
+        n = hit[1] + 1
+    elif st:
         with open(path, "rb") as f:
             raw = f.read()
         n = raw.count(b"\n") + 1
@@ -219,13 +229,30 @@ def _log(data_dir, name, level, kind, text, file="", file_sha="", now=None):
            "text": str(text)[:1000]}
     if file:
         row["file"], row["sha256"] = file, file_sha
+    for k in ("group", "re"):
+        if (more or {}).get(k):
+            row[k] = int(more[k]) if k == "re" else str(more[k])[:40]
     with open(path, "a", encoding="utf-8") as f:
         f.write(("\n" if cut else "") + json.dumps(row, ensure_ascii=False) + "\n")
     try:
         os.chmod(path, 0o600)
     except OSError:
         pass
+    st = _stat(path)
+    if st:
+        _COUNT[path] = (st, n)
     return row
+
+
+_COUNT = {}   # journal path → ((size, time), the number of its last line) — 0.92: a line costs the same at 1 000 and at 1 000 000
+
+
+def _stat(path):
+    try:
+        x = os.stat(path)
+        return (x.st_size, x.st_mtime_ns)
+    except OSError:
+        return None
 
 
 def visible(data_dir, name, level, last=10):

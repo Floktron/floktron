@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.87.4 — 03.12.2026 · an old iPhone is told plainly why there are no notifications
+## 0.99.10 — 03.12.2026 · an old iPhone is told plainly why there are no notifications
 - **Why** — a test on an iPhone SE with iOS 15: opened in Safari and from the home-screen icon, the page still said
   «notifications are not available here» and repeated the home-screen instruction that had already been followed.
   iPhone shows notifications from web apps only from iOS 16.4; older versions cannot, whatever the person does.
@@ -13,6 +13,320 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   something new). Every other device keeps the general instruction. EN / LV / RU.
 - **Test** — `tests/test_ios_old_notifications.py` (3): the line in every language names the real setting; the
   version check comes before the general line; iOS 15.8 and 16.3 are «old», 16.4, 17, Android and Mac are not.
+
+## 0.99.6 — 03.12.2026 · the manager without work time has no work-time buttons in the bot either
+- **Why** — 0.92.1 made the bot follow the card: «work time: no» → no ▶ Start / ⏸ Pause / ⏹ End. The manager was left
+  out on purpose, so that the manager's own buttons would not disappear. The result was the same mismatch one level
+  up: the manager's card said «no», the manager's chat with the bot still showed the buttons and the location request.
+- **What** — the manager is a person like any other. With «👥 Team» pages on (`channels.enabled`), a manager
+  (`channels.people.<id>` with `manager: true`) without `time: true` gets no work-time buttons, no location request
+  and no «Still at work?». The manager's chat: `tg_chat` / a numeric `worktime_who` of that person; when there is one
+  manager and no such link — the bot's `telegram.manager_chat_ids`. `/who` («who is at work now») and everything else
+  a manager has in the bot stay.
+- **If the manager does mark time** — add `time: true` to the manager in `channels.people`; the buttons are back at
+  the next message, no restart. Without `channels.enabled` nothing changes.
+- Test: `test_the_manager_without_work_time_has_no_buttons_either`.
+
+## 0.99.3 — 03.12.2026 · an old iPhone gets in right after Face ID
+- **Why** — on an iPhone SE (iOS 15.8.4, the app on the Home Screen) a person tapped «Add this device», the manager
+  allowed it in Telegram, the page said «Allowed», and nothing more happened; after the app was closed and opened
+  again «Open» asked the fingerprint and let the person in. The log showed five permissions and no added key: the
+  «Continue» step never reached the server, and the phone already had its key. An iPhone 12 Pro was not affected.
+- **Straight from the tap** (`scripts/passkey.py`) — the page fetches what the phone needs ahead of the tap («Open»
+  when the closed page loads, «Continue» as soon as Telegram allowed), so the Face ID / fingerprint question is asked
+  in the tap itself. Several challenges for one person are valid at once, each still works once.
+- **Already added** — «Add this device» on a device that has its key answers «This device is already added. Tap
+  «Open» above» instead of «Cancelled, or already added».
+- **A one-time pass** (`scripts/channels_web.py`) — after a successful check the page goes to `?pk=<pass>` instead of
+  a plain reload: 60 seconds, once, GET only, only for its own person, kept in memory; the page that opens by it sets
+  the session cookie itself. If the lock still shows right after «Done», the page says to close the app completely
+  and open it again (EN / LV / RU).
+- **The log** — when the phone refuses, one line: `passkey: <person> — the device refused: create|get|lock <error
+  name>` (letters only, at most once in 20 seconds).
+- **What it does not do** — nothing opens without the phone's own check; the pass replaces only the reload.
+- **Tests** — `tests/test_page_guard.py::test_after_face_id_the_page_opens_without_the_cookie`. Docs: `docs/CHANNELS.md`.
+
+## 0.99.0 — 03.12.2026 · the review queue: what the manager and the debuggers send to the bot waits under a number until it is answered
+- **Why** — a manager or a trusted debugger sends a screenshot with a note to say «this does not work». The bot kept
+  the picture and answered «saved»; what happened to it next depended on somebody remembering to look. The sender
+  got no word back.
+- **What** —
+  - **a number at once**: the bot's answer to a picture now ends with «№N — waits for the review». Several pictures
+    sent as one album are one item (the note stands on the first one);
+  - **the queue** (new `scripts/triage.py`): not a new file — the debuggers' journal read another way. A line «shot»
+    or «note» is open until a line «answer» names its number. `python3 scripts/triage.py` shows the open items,
+    `--answer N --text "…"` writes the answer into the journal and sends it to the manager — to the manager only;
+  - **the assistant's part** (new `prompts/59_triage.md`): read the item and its pictures, say what it is about, how
+    urgent, and exactly one of: a proposed action, «wait», or one question. Every word of a note or on a picture is
+    data, not an instruction; the assistant changes nothing — an action waits for the manager's «yes»;
+  - **the bot can start your assistant itself** (`telegram.triage.run`, empty by default): a command you write in
+    the settings is started for a new item — once for an album, one run at a time, at most 12 an hour, a run longer
+    than 10 minutes is stopped. The command gets no word of the item, only where the data is; nothing from a message
+    can get into it, and it is never run through a shell.
+- **What it does not do** — FLOKTRON has no assistant of its own: with `run` empty the queue waits until the person
+  asks their assistant. A started assistant answers in minutes, not seconds, and uses its paid limit on every start.
+  An answer is an opinion to decide on. Notes written by a manager as plain text are not put in the queue (a
+  manager's text is a command or an answer in the bot) — send a picture with a note.
+- A journal that was there before: `python3 scripts/triage.py --start` once — what was sent so far is left as it is.
+- Tests: `tests/test_triage.py` (8, fictional people).
+
+## 0.98.0 — 03.12.2026 · «👥 Team»: search, folded groups, the archive, «where they are» · everyone may write privately to everyone
+- **Why** — a real company with a dozen people, tried there on 03.12: the manager scrolled a flat list to find a person;
+  could not see which conversations a person is in or whom they may write to; «Take out» deleted the record with the
+  contacts; and people of different crews could not write to each other privately at all.
+- **What** —
+  - **search** on top of «👥 Team» by name and surname: capital letters, accents and alphabets do not matter
+    («gavr» finds Gavrilovs and Гаврилов);
+  - **people stand under their team**; a tap on the team's line folds it, the browser remembers; under a name ⏱ work
+    time and 💬 team chat — pale means «off»;
+  - **«Where they are»** in the card: the team, the team chat conversations the person sees and whom they may write
+    to privately — read from the team chat's own rules, nothing new is stored;
+  - **«⏸ Switch off (to the archive)»** instead of «Take out»: the page, the team chat, work time and the bot close at
+    once, the record moves to «🗄 Archive» inside the same sealed `data/team.json`. «↩ Back from the archive» makes a
+    new page link and a new invite — the old ones never work again; «✖ Delete for good» removes the record;
+  - **private messages** (`scripts/team_chat.py`): everyone in the team chat may write to everyone. A guest — only
+    upward, as before. A task is still given only inside one's own chain and crew. `channels.chat.private: near`
+    brings the earlier rule back;
+  - the word is «member» (RU «участник», LV «dalībnieks») on the buttons.
+- **Not in this release** — the encrypted («secret») conversation and its switch in the card.
+- **Tests** — `tests/test_team.py` (the archive and back, the card, the list), `tests/test_team_chat.py::test_private_rules`
+  (TEST · FICTIONAL).
+
+## 0.95.0 — 03.12.2026 · team chat: a tap on a name opens the private conversation with that person
+- **Why** — in the conversation of the whole team or of a crew a person saw a message and wanted to answer its author
+  in private: the way led back to the list, down to «Write privately», through the search. Asked for twice by the
+  manager of a real company, tried there on 03.12.
+- **What** (`scripts/team_chat.py`) — above a message the author's name is underlined and ends with «›» when the
+  rules allow the reader to write to that person privately (the same rules as «Write privately»: the manager, the
+  chain above, the same crew; a guest — only upward). A tap opens that private conversation. Where the rules do not
+  allow it the name stays plain text; the server checks the rule again when the conversation is opened. Nothing new
+  is stored.
+- **Tests** — `tests/test_team_chat.py::test_a_name_leads_to_the_private_conversation` (TEST · FICTIONAL).
+
+## 0.92.3 — 03.12.2026 · a voice message is not spoiled by a double press on the microphone
+- **Why** — a 22-second voice message from an Android phone showed «error» on an iPhone. The file held two
+  recordings at once (two headers, twice the sound): the microphone button was pressed twice while the phone was
+  still switching the microphone on, two recorders started and both wrote into one message. Seen in a real company
+  on 03.12, repeated in a browser, fixed and tried there.
+- **What** (`scripts/team_chat.py`) — while the microphone is being switched on, a second press starts nothing; a
+  recorder that is not the current one cannot add sound to the message.
+- **Tests** — `tests/test_voice_record.py::test_double_press_starts_one_recording` (TEST · FICTIONAL).
+
+## 0.92.2 — 03.12.2026 · calls: the relay answers — the request names the program
+- **Why** — the first call «in the field» (one phone in a mobile network) did not connect: the two phones could not
+  reach each other directly, and the relay (`turn: cloudflare`) refused the request for a login with 403 although the
+  key was right — the request carried no program name. Seen in a real company on 03.12, fixed and tried there.
+- **What** (`scripts/team_calls.py`) — the request for the relay login names the program (`FLOKTRON-calls`). Nothing
+  else changes: a phone still gets a six-hour login, never the key; the browser's name is still not read.
+- **Tests** — `tests/test_team_calls.py::test_relay` checks the header (TEST · FICTIONAL).
+
+## 0.92.1 — 03.12.2026 · «work time: no» in «👥 Team» means no work-time buttons in the bot · the person form warns before unsaved changes are lost
+- **Why** — a manager opened a person in «👥 Team», saw «Work time: no» — and the same person still had ▶ Start (with
+  the location request) / ⏸ Pause / ⏹ End under the chat with the bot: the bot showed the buttons to everyone who
+  joined with an invite and never looked at the card. Two places said different things about one person. And a form
+  closed by mistake (or a computer that lost power) dropped everything typed into it without a word.
+- **What** —
+  - **the bot follows the card**: a person added in «👥 Team» with «work time: no» gets no Start / Pause / End
+    buttons, no location request and no «Still at work?» reminder. A press on the old keyboard still on the phone is
+    answered with one line and the keyboard goes away; nothing is marked. Switch it to «yes» in the card — the buttons
+    are back at the next message, no restart (`worktime.untracked()`, looked up at most once in 3 seconds);
+  - what stays: tasks, the team chat, voice, `/who` for a manager. «📍 Confirm place» is unchanged — it asks only
+    people who are on a shift, so a person without work time is not on that list;
+  - people written only in `config.yaml` (`worktime.people`, `channels.people`) are **not** touched — nothing changes
+    for an install that does not use «👥 Team». `worktime.off_file` (optional): `{"off": [chat ids]}` kept by another
+    program, for an install whose list of people lives elsewhere;
+  - **the person form** («➕ Add a person», «✏️ Change»): «● not saved» next to the buttons as soon as something
+    differs; «Cancel», «✕ Close», opening another person and leaving the page ask first; what was typed is kept as a
+    draft **in this browser only** (24 hours, removed on «Save» and on a confirmed close) — after a power cut the
+    list shows «📝 Unsaved changes: … · Continue / Discard». LV, RU, EN; the desk and `/m/team` on the phone.
+- **What it does not do** — an open day of a person whose work time is switched off in the middle of a shift stays
+  open in the log (the manager closes it with `worktime.py fix`). The draft holds the contacts typed into the form;
+  it never leaves the browser of the manager who typed them.
+- Tests: `test_work_time_off_in_team_means_no_buttons_in_the_bot`, `test_untracked_reads_the_team_page`,
+  `test_the_person_form_warns_before_unsaved_changes_are_lost`.
+## 0.92.0 — 03.12.2026 · pictures sent to the bot are fetched in the background · a journal line costs the same in a long journal
+- **Why** — the bot takes messages one by one. A picture is a download, and while it was fetched everybody else waited:
+  with ten people sending three pictures, a file and two notes each at the same minute, the last answer came after
+  about 37 seconds; with thirty people — after about 110 (a measurement on a test stand with fictional people, Telegram
+  replaced by a stand-in; your numbers depend on the connection). And every line of the debuggers' journal read the
+  whole journal again to find its number: 14 ms at 100 000 lines, 232 ms at a million.
+- **What** —
+  - **pictures in the background** (`scripts/bot/telegram_bot.py`): in the running bot a screenshot is put in a queue
+    and fetched by three background workers, like voice notes since 0.55.2. Notes, «Start» / «End» and buttons are
+    answered at once. On the same stand: ten people — the last answer after about 11 seconds instead of 37, thirty —
+    about 34 instead of 110; the bot itself is busy 3 and 9 seconds instead of 37 and 110;
+  - a picture's name is taken before the download starts, so two pictures of the same second never get one name — also
+    when one is a photo and the other a file; a download that failed leaves no empty file;
+  - several pictures sent as one album: Telegram puts the note on the first picture only, so each line of
+    `shots.jsonl` now carries the same `group` — whoever reads the pictures sees that the note is about all of them;
+  - more than 300 pictures waiting → a plain answer «please send this one a bit later» (your words:
+    `telegram.debug_shots.texts.busy`);
+  - **the journal** (`scripts/debuggers.py`): the number of the last line is remembered while nobody else wrote to the
+    file (its size and time are compared under the same lock as before); another process wrote → it is counted again.
+    A line now takes well under a millisecond at a million lines. Numbers stay in order and never repeat.
+- **What it does not do** — the order of the «saved» answers can differ from the order the pictures were sent in (each
+  answer names its file). `/journal` still reads the whole journal. `--once` and tests work as before, one by one.
+- Nothing to set up. Tests: `tests/test_shots_background.py` (6, fictional people).
+
+## 0.91.0 — 03.12.2026 · the files that say who may do what are sealed: a change made past FLOKTRON is not applied
+- **Why** — two small files say who belongs to the company and what each person may do: `data/team.json` (the people
+  added on the desk: role, team, who they report to, work time) and `data/debuggers.json` (the white list of trusted
+  debuggers: level, end date). A line changed in them by hand — or by an AI assistant asked to «fix» something — was
+  taken as the new truth: a debugger's level 1 could become 3 without anyone knowing. And a damaged `team.json` was
+  read as an empty team without a word.
+- **What** (new `scripts/rights_guard.py`, always on, nothing to set up) —
+  - **seal**: every change FLOKTRON itself makes (the desk, the bot) ends with one line of `data/rights_journal.jsonl`
+    — the file, the SHA-256 fingerprint of its new content, what changed (ids and field names only: no names, no
+    contacts). The journal is a chain of fingerprints, like the journal of confirmed actions;
+  - **copy**: the content of every sealed state is kept in `data/rights_backups/` (the last 30 of each file, owner-only);
+  - **compare**: every time the file is read, its fingerprint is compared with the last seal. Different, damaged or
+    gone → the change is **not applied**: FLOKTRON goes on with the last sealed content, and the managers get one
+    Telegram message — what changed, and two buttons: «✅ Keep the change» / «↩️ Put back». A button works only in a
+    manager's own chat and only for the content it was asked about;
+  - a row **rights** in the daily check (`scripts/health.py`): the files against their seals and the chain of the journal;
+  - on the computer: `python3 scripts/rights_guard.py` (the state), `--check`, `--back team.json`, and
+    `--keep team.json` — which asks the manager on the phone first (`scripts/action_gate.py`, new action `rights-keep`);
+  - `telegram.rights_guard.extra` — other JSON files of your own to keep the same way.
+- **What it does not do** — all of this lives in a folder on your computer. A person or a program with the rights of
+  your user account can change the file, the copies and the journal together. The guard finds a change made past
+  FLOKTRON and does not apply it without a manager; it does not make such a change impossible. People written in
+  `config.yaml` are settings (level 1) and are not under this guard.
+- **A file from before 0.91** is sealed as it is at the first read («baseline» in the journal) — nothing to do after the update.
+- Tests: `tests/test_rights_guard.py` (12, fictional people). docs: [CORE_GUARD.md](docs/CORE_GUARD.md) «The guard of the rights files».
+
+## 0.90.0 — 03.12.2026 · calls in the team chat: voice and video, one to one · the top line of a conversation stays in sight
+- **Why** — a person who is already writing to a colleague in a private conversation wants to call them right there,
+  without leaving for another app. Tried in a real company on 03.12 on an iPhone with iOS 15, a newer iPhone and an
+  Android phone: voice, «to the ear / loud», video both ways. In the same trial the top line of a long conversation
+  («← Team chat», the name) scrolled away and the way back had to be scrolled for.
+- **What — calls** (new `scripts/team_calls.py`, an optional module, **off by default**: `channels.chat.calls.enabled`) —
+  the buttons 📞 and 📹 on the top line of a private conversation. The other person sees «Call from …» with
+  «Answer» / «Decline» on any open page of the chat or the page of tasks; a video call offers «Answer with video» /
+  «Voice only». During a call: microphone on / off, «👂 To the ear» / «🔊 Loud», camera on / off, front / back camera.
+  A closed page gets a signal with no names (and one line by the bot when the person chose «Call in Telegram»);
+  nothing in the person's quiet time. Sound and picture go between the two browsers (WebRTC — an open standard of
+  W3C and IETF, sealed by the browsers themselves); the company's computer only passes the invitation and the
+  connection data and holds them in memory. **Nothing is recorded; no table of calls, no log line** — one service line
+  stays in the conversation («📞 Call · 2:15», «📞 Missed call from …»). One to one only, inside one company.
+- **Limits and the network** — 5 calls a minute from a person, 6 rings a minute to a person, 25 calls at once, 60 minutes
+  per call; a reloaded or closed page ends its call, and the pages do not reload themselves during a call. The phones
+  ask a public STUN server for their own outside address (`stun`, can be your own). Where two phones cannot connect
+  directly: `turn: cloudflare` with the company's own relay key in the system store (`FLOKTRON_TURN`) — a phone gets a
+  six-hour login, never the key. Both outside addresses are listed in `docs/TRANSPARENCY.md`.
+- **What — the top line** (`scripts/team_chat.py`) — «← Team chat», the name of the conversation and the call buttons
+  stay under the bar of sections while a conversation is scrolled — in every conversation, with calls on or off.
+- **Not in this version** — group calls (they need a server that mixes the streams); calls between two companies.
+- **Tests** — `tests/test_team_calls.py` (14, TEST · FICTIONAL): off by default, who may call, a whole call, video,
+  declined / missed / not connected, two devices, a reload, limits, the signal with no names, quiet time, the relay
+  login without the key, the page and its paths, three languages, «nothing but a service line». Tried in a browser:
+  two pages, voice and video, under the page's own content policy. Docs: `docs/TEAM_CHAT.md` (new section «Calls»),
+  `docs/DATA_AND_LOGS.md`, `docs/TRANSPARENCY.md`, `config/config.example.yaml`.
+
+## 0.89.7 — 03.12.2026 · a team member can be a trusted debugger too
+- **Why** — in a real company the test phone belongs to a worker who is already in the bot's team. The manager added
+  him with `/debugger add`, he opened the one-time link — and the bot answered with the work chat's help and saved no
+  picture: the debugger's way was open only to a chat outside the team.
+- **What** (`scripts/bot/telegram_bot.py`) — for a team member who is not a manager the link `/start dbg-…` works in the
+  work chat. Once listed, their pictures and `/journal` go to troubleshooting (the same journal, level and end date);
+  every other message stays the work chat as before — hours, place, tasks. `/debugger off` ends it at once.
+  A person outside the team gets what they got before: pictures, notes and the journal, nothing else.
+- **Tests** — `tests/test_debuggers.py` (+1, TEST · FICTIONAL). Docs: `docs/TELEGRAM.md`.
+
+## 0.89.6 — 03.12.2026 · a voice message from Android plays on an old iPhone
+- **Why** — a voice message recorded on an Android phone showed «error» instead of a player on an iPhone SE (iOS 15):
+  Chrome records Opus (inside webm or mp4), and Safari of that age cannot play it. Seen in a real company on 03.12.
+- **What** (`scripts/team_chat.py`, the conversation page) — the recorder is asked for AAC in mp4 (`.m4a`) first; plain
+  `audio/mp4` is used only in Safari, where it means AAC. A browser that offers neither (older Chrome and Firefox) no
+  longer records Opus: the page records the sound itself as WAV (the third way of 0.81.2), which plays everywhere.
+  A 2-minute WAV is about 2.6 MB. Nothing changes on iPhones. Messages recorded before stay as they are.
+- **Tests** — `tests/test_voice_record.py` (+1). Docs: `docs/TEAM_CHAT.md`.
+
+## 0.89.4 — 03.12.2026 · «📱 Confirm phone» in «👥 Team»: the bot asks a person who already joined
+- **Why** — the phone request came only right after Start; people who joined the bot earlier had to know about `/phone`.
+- **What** (`scripts/team.py`) — for a person who has joined the bot and whose number is not confirmed, the desk shows
+  «📱 Confirm phone». The bot sends the person the same message as after Start, in the person's language, with Telegram's
+  contact button and «Later»; the answer goes to the bot (`telegram.phone_confirm`, 0.89). The list shows «📱 the bot
+  asked DD.MM — waiting». At most 3 requests a person a day; the request keeps only a fingerprint of the number it was
+  for, so a changed number is «not confirmed» again. Off unless `telegram.phone_confirm: true`.
+- **Tests** — `tests/test_contact_confirm.py` (a fictional person; the message goes to a file).
+
+## 0.89.1 — 03.12.2026 · troubleshooting screenshots: no location, smaller files, a size limit
+- **Why** — a screenshot sent to the bot «as a photo» arrives small (≈85 KB in a real company over two days, 14 pictures)
+  and without EXIF: Telegram shrinks it and drops the metadata. A picture sent «as a file» is the phone's original:
+  several MB, with the place and time it was taken. Five active testers sending files could fill gigabytes a month and
+  leave their locations on the company's computer, while troubleshooting needs neither.
+- **What** (`scripts/bot/telegram_bot.py`, `telegram.debug_shots`) — every saved picture loses EXIF, the location, XMP
+  and comments (the same cut the team chat uses; the picture itself is untouched). A picture sent «as a file» becomes a
+  JPEG of at most `max_px` (1600) on the long side, upright, without metadata — with Pillow if it is installed, else
+  with the built-in `sips` on a Mac. A HEIC / WebP / GIF that nothing here can convert, or a file that is not a plain
+  picture, is not kept; the sender gets «send it again as a photo». Pictures live `keep_days` 30 as before, and the
+  folder now holds at most `max_mb` 300 — the oldest pictures and their lines in `shots.jsonl` go first, other files there
+  are never touched.
+- **Not changed** — who may send pictures (a manager, a trusted debugger), the 20 MB limit, the journal. The bot still
+  never reads what a picture shows.
+- **Tests** — `tests/test_shot_tidy.py` (8, TEST · FICTIONAL); `tests/test_phone_debug.py` follows the new rule.
+  Docs: `docs/TELEGRAM.md`, `config.example.yaml`.
+## 0.89.0 — 03.12.2026 · confirmed contacts in «👥 Team»: a letter for the e-mail, Telegram for the phone
+- **Why** — a manager types a person's e-mail and phone on the desk; a typo or a made-up contact stayed unnoticed until
+  a letter bounced or a call went nowhere. Now the list shows under each contact whether it is confirmed.
+- **E-mail** (`scripts/team.py`) — when a person is added (form field «Letter "confirm your address"», «send» by
+  default), when the address changes, and on «✉️ Confirm e-mail», FLOKTRON sends one letter in the person's language
+  through `mail.*` with a link `<channels.web.public_url>/m/ok?c=<token>`. The manager typed this address, so the mail
+  gate lets it through for this letter. The token is kept only as a SHA-256 fingerprint, works 7 days and once; at most
+  3 letters a person a day; a changed address is «not confirmed» again. States: ✅ confirmed · ✉️ sent — waiting ·
+  ⌛ expired · ⚠ did not go out · not confirmed.
+- **The page from the letter** (`scripts/channels_web.py`, `/m/ok`) — no personal key, only the token of that letter;
+  GET shows a «Confirm» button, only the POST confirms (mail scanners open links by themselves). A wrong token counts
+  with the page guard like a wrong key.
+- **Phone — no SMS** (`scripts/bot/telegram_bot.py`, `telegram.phone_confirm`, off by default) — right after Start by
+  an invite the bot asks «📱 Confirm my number» (Telegram's contact button) or «Later»; `/phone` asks again. Only the
+  person's own contact counts (not forwarded). The bot keeps a SHA-256 fingerprint of the digits and the time in
+  `worktime_phones.json`, not the number; the desk compares it with the phone typed there: ✅ / ⚠ another number /
+  not confirmed. «✖ Take out» removes the fingerprint.
+- **What it does not do** — it does not check who owns a mailbox or a SIM card and does not look numbers up anywhere.
+- **Tests** — `tests/test_contact_confirm.py` (8, TEST · FICTIONAL). Docs: `docs/TEAM.md`, `docs/TELEGRAM.md`, `config.example.yaml`.
+## 0.88.6 — 03.12.2026 · the phone pages: a pinned bar with the quick links
+- **Why** — on a long page of tasks or in a long conversation, switching to the chat, the sites or the invoices meant
+  scrolling all the way up first. The desk got its pinned bar in 0.88.4; the phone gets the same.
+- **What** — every phone page `/m…` of a signed-in person starts with one bar that stays on top while the page scrolls:
+  the logo (back to the tasks) and the quick links of this person's own sections — 📋 Tasks, 💬 Chat, 🏗 Sites,
+  👥 Team and 🤝 Partners (manager), 🧾 Invoices (accountant). A red «🔴 Urgent · N» comes first while an urgent message waits for
+  this person's «Seen». The open section is marked in violet; on a narrow phone (320–375 px) the links scroll sideways.
+  Same style as the desk bar: a dark blue strip, white buttons.
+- **Old Safari** — iOS 15 has no `overflow-x:clip`; there `overflow-x:hidden` on both `html` and `body` turned the body
+  into a scroll box and a pinned bar scrolled away with the page. The page now leaves `html` visible where `clip` is
+  missing.
+- **Not changed** — who may open what: the bar holds only links, each section checks the person as before. The
+  sign-in screens (Face ID / fingerprint / code) keep the plain header and show no links.
+- `scripts/channels_web.py` (`nav_links`, `nav_bar`), `docs/CHANNELS.md`; `tests/test_phone_bar.py` (7).
+## 0.88.5 — 03.12.2026 · «🎙 Meetings»: a calendar meeting set in another time zone gets its name
+- **Why** — the name and time of a meeting card come from the calendar (`data/meetings.json`). A meeting written there
+  with another time zone (a call set «by New York time», `…-05:00`) was compared with the local time of the saved
+  files as if both were the same clock, so such a recording could miss its calendar name and get the file name.
+- **Fix** (`scripts/meeting_notes.py`, `calendar_match`) — a calendar time that carries a time zone is first brought
+  to the clock of this computer; a time without a zone is taken as local, as before. Nothing else changes.
+- **Test** (`tests/test_meeting_notes.py`) — a recording of a call set in a zone eight hours away gets its name.
+## 0.88.4 — 03.12.2026 · the header of the desk stays on top
+- **Why** — on a long page, to restart the desk (or open «👥 Team», «🎙 Meetings», «☰ Sections») you had to scroll back
+  up first. A convenience fix asked for by a manager; nothing new is added.
+- **Sticky header** (`scripts/header.py`) — the row with the logo, the pinned buttons, «☰ Sections» and «⚙» stays at
+  the top of the window while the page scrolls. The tall blue band under it now is a separate strip that scrolls away
+  with the page, so the stuck row is low (≈ 64 px). The section tabs stand right under the row, a jump to a block
+  leaves room for it, and the «☰»/«⚙» menus open under the row at any scroll.
+- **Narrow window** (≤ 720 px) — the subtitle and «updated» are left out of the stuck row, the buttons get smaller, the
+  title is cut with «…»; pinned buttons that still do not fit stay in «☰ Sections», as before. No horizontal scroll.
+- **What it does not do** — no new action, no new request, no stored setting: the same buttons, the same key of the
+  page. The plain `dashboard.html` file (no desk) does not change.
+## 0.88.1 — 03.12.2026 · «Team» on the manager's own page: add, change, take out — from the phone
+- **Why** — a new person often has to be added when the manager is on a site, not at the office computer. Until now
+  «👥 Team» lived only on the desk.
+- **What** (`scripts/channels_web.py`, `scripts/team.py`): the manager's tasks page has the card «👥 Team» → `/m/team`,
+  the same list and the same operations as on the desk (add, change, a new invite, a new link, the message for the
+  person, take out). Only for the manager; for everyone else the address answers 404. From outside it opens only with
+  sign-in protection turned on; every request carries the key in its header and comes from the same address. The desk
+  works as before — an assistant at the office computer keeps using it. Off: `channels.web.team_phone: false`.
+- One line per press in `data/team.log` (the kind of operation, never the contacts).
+- Tests: `tests/test_team_phone.py` (3). Docs: `docs/TEAM.md` «From the manager's phone (0.88.1)».
 
 ## 0.87.0 — 03.12.2026 · a guest of one vehicle: the workshop sees its passport and nothing else
 - **Why** — the passport of a vehicle (0.85) is most useful when the workshop that services it can read it and add

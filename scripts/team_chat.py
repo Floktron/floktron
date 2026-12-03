@@ -575,6 +575,18 @@ def _name(cfg, pid):
 
 
 def can_dm(cfg, a, b, P=None):
+    """0.98: everyone in the company's chat may write to everyone privately. A guest — as before, only upward.
+    `channels.chat.private: near` brings the earlier rule back (the manager, the chain above, the same crew)."""
+    P = P if P is not None else people(cfg)
+    if a == b or a not in P or b not in P:
+        return False
+    if is_guest(P[a]) or is_guest(P[b]) or str((C.ccfg(cfg).get("chat") or {}).get("private") or "all") == "near":
+        return near(cfg, a, b, P)
+    return True
+
+
+def near(cfg, a, b, P=None):
+    """The manager, one's own chain, one's own crew — whom a task may be given to (and the private rule before 0.98)."""
     P = P if P is not None else people(cfg)
     if a == b or a not in P or b not in P:
         return False
@@ -825,7 +837,10 @@ def messages(cfg, pid, cid, after=0, limit=200):
                 for a in con.execute(f"SELECT fid, msg, name, mime, size FROM att WHERE msg IN ({_ins(len(rows))})", [r["id"] for r in rows]):   # nosec B608
                     atts.setdefault(a["msg"], []).append({"f": a["fid"], "name": a["name"], "mime": a["mime"], "size": a["size"]})
             st = task_status(cfg, con, cid)
-            return [{"id": r["id"], "me": r["uid"] == pid, "who": _name(cfg, r["uid"]),
+            dm = {}                                                # 0.95: whose name leads to a private conversation
+            if cv["kind"] != "dm":
+                dm = {a: a != pid and can_dm(cfg, pid, a, P) for a in {r["uid"] for r in rows if r["kind"] != "sys"}}
+            return [{"id": r["id"], "me": r["uid"] == pid, "who": _name(cfg, r["uid"]), "dm": r["uid"] if dm.get(r["uid"]) else "",
                      "role": role_label(cfg, P[r["uid"]]) if r["uid"] in P else "",
                      "t": datetime.datetime.fromtimestamp(r["ts"]).strftime("%d.%m %H:%M"), "text": "" if r["kind"] == "e2e" else r["text"],
                      "e2e": _env(r["text"]) if r["kind"] == "e2e" else None, "sys": r["kind"] == "sys",
@@ -1062,7 +1077,7 @@ def _send_task(cfg, who, text, key):
 def make_task(cfg, pid, mid, who, due):
     """«Make it a task»: the person gets a task in their channel (✅ / ⛔); the conversation shows a line and the status."""
     t, P = tx(cfg), people(cfg)
-    if who not in P or not (who == pid or can_dm(cfg, pid, who, P)):
+    if who not in P or not (who == pid or near(cfg, pid, who, P)):      # 0.98: a task — still only one's own chain and crew
         return None, t["no_assign"]
     due = due if due in ("today", "tomorrow") else ""
     with _L:
@@ -1700,6 +1715,7 @@ def start_ticker(cfg, every=30):
             try:
                 tick(cfg)
                 qtick(cfg)
+                _calls().tick(cfg)
             except Exception:  # noqa: BLE001  # nosec B110 — the next round tries again; nothing about a message is logged
                 pass
     threading.Thread(target=loop, daemon=True).start()
@@ -2420,10 +2436,11 @@ def _js(v):
 CSS = """.cv{display:block;text-decoration:none;color:var(--ink)}.cv .u{float:right;background:var(--acc);color:#fff;border-radius:999px;font-size:13px;font-weight:700;padding:1px 9px}
 .cv .l{color:var(--mut);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .top{display:flex;gap:8px;align-items:center;margin:4px 0 8px}.top a{color:var(--acc);text-decoration:none;font-weight:600}
+.top.stk{position:-webkit-sticky;position:sticky;top:var(--fkt,0px);z-index:30;background:var(--bg);margin:0 -16px 8px;padding:6px 16px;box-shadow:0 2px 6px rgba(0,0,0,.08)}.top.stk>a,.top.stk>button{flex:none;white-space:nowrap}.top.stk b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.clb{border:1px solid var(--line);background:var(--card);border-radius:10px;min-width:44px;min-height:38px;font-size:18px;line-height:1;padding:0 8px}
 #ms{display:flex;flex-direction:column;gap:8px;padding-bottom:150px}
 .m{max-width:85%;background:var(--card);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 11px;align-self:flex-start}
 .m.me{align-self:flex-end;background:#1A365D;color:#fff;border-color:#1A365D;border-radius:14px 14px 4px 14px}
-.m .w{font-size:12px;font-weight:700;color:var(--acc)}.m.me .w{display:none}.m .x{white-space:pre-wrap;overflow-wrap:anywhere}
+.m .w{font-size:12px;font-weight:700;color:var(--acc)}.m.me .w{display:none}.m .w.dm{cursor:pointer;text-decoration:underline;text-underline-offset:2px;padding:4px 0}.m .x{white-space:pre-wrap;overflow-wrap:anywhere}
 .m .f{font-size:11px;opacity:.7;margin-top:3px;display:flex;gap:10px;justify-content:flex-end}.m .f button{background:none;border:0;color:inherit;font-size:12px;padding:0;text-decoration:underline;cursor:pointer}
 .m .q{font-size:13px;border-left:3px solid var(--acc);padding-left:7px;margin-bottom:4px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
@@ -2487,7 +2504,7 @@ STRICT_CSS = """body.st #ms{filter:blur(7px);-webkit-user-select:none;user-selec
 
 JS_COMMON = """var U=%s,T=%s;function post(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':U},body:JSON.stringify(d)}).then(function(r){return r.json()})}
 function msg(t){var m=document.getElementById('msg');m.textContent=t;m.style.display='flex';clearTimeout(window._mt);window._mt=setTimeout(function(){m.style.display='none'},Math.max(2500,String(t).length*70))}
-var _hid=0;document.addEventListener('visibilitychange',function(){if(document.hidden)_hid=Date.now();else if(_hid&&Date.now()-_hid>600000)location.reload()});"""
+var _hid=0;document.addEventListener('visibilitychange',function(){if(document.hidden)_hid=Date.now();else if(_hid&&Date.now()-_hid>600000&&!(window.fkCall&&fkCall.busy()))location.reload()});"""
 
 E2E_JS = r"""var E2E=(function(){var S=crypto.subtle,en=new TextEncoder(),de=new TextDecoder(),ID='me-'+UID;
 function b64(buf){var b=new Uint8Array(buf),s='';for(var i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -2554,7 +2571,7 @@ document.querySelectorAll('a.cvr').forEach(function(a){var ok=!q||a.getAttribute
 document.querySelectorAll('#ppl button[data-to]').forEach(function(b){var ok=!q||b.getAttribute('data-q').indexOf(q)>=0;b.style.display=ok?'':'none';if(ok)np++});
 if(m){m.style.display=(q&&!nm)?'none':'';if(q)m.open=nm>0}if(pp){pp.style.display=(q&&!np)?'none':'';if(q)pp.open=np>0}};
 document.querySelectorAll('button[data-to]').forEach(function(b){b.onclick=function(){post('/m/chat/open',{to:b.getAttribute('data-to')}).then(function(r){if(r.id)location.href='/m/chat/c?id='+r.id;else msg(r.err||T.no_access)})}});
-setInterval(function(){if(!document.hidden)location.reload()},30000);"""
+setInterval(function(){if(!document.hidden&&!(window.fkCall&&fkCall.busy()))location.reload()},30000);"""
 
 CONV_JS = r"""var last=0,rep=null,box=document.getElementById('ms'),tx=document.getElementById('tx'),KH={headers:{'X-Floktron-Key':U}};
 if(E2E.ok)E2E.ensure().catch(function(e){if(DM)msg(T.enc+e.message)});else if(DM)msg(T.no_crypto);
@@ -2593,7 +2610,7 @@ d.insertBefore(l,d.querySelector('.x,.tk'))}
 function add(m){if(document.getElementById('m'+m.id))return;
 if(m.sys){var y=el('div','sy',m.text+' · '+m.t);y.id='m'+m.id;y.setAttribute('data-id',m.id);box.appendChild(y);last=Math.max(last,m.id);return}
 var d=el('div','m'+(m.me?' me':''));d.id='m'+m.id;d.setAttribute('data-id',m.id);
-d.appendChild(el('div','w',m.who+(m.role?' · '+m.role:'')));var fw0=el('div','q');fw0.style.display='none';d.appendChild(fw0);if(m.fwd){fw0.textContent=T.fwd+m.fwd;fw0.style.display=''}if(m.q)d.appendChild(el('div','q',m.q));
+var wn=el('div','w',m.who+(m.role?' · '+m.role:''));if(m.dm){wn.className='w dm';wn.textContent+=' ›';wn.onclick=function(){post('/m/chat/open',{to:m.dm}).then(function(r){if(r.id)location.href='/m/chat/c?id='+r.id;else msg(r.err||T.no_access)})}}d.appendChild(wn);var fw0=el('div','q');fw0.style.display='none';d.appendChild(fw0);if(m.fwd){fw0.textContent=T.fwd+m.fwd;fw0.style.display=''}if(m.q)d.appendChild(el('div','q',m.q));
 var x=el('div','x',m.text||'');d.appendChild(x);if(!m.text&&!m.e2e)x.style.display='none';
 if(!m.e2e)(m.att||[]).forEach(function(a){showFile(d,a,'/m/chat/f/'+a.f)});
 var tk=el('div','tk',m.task||'');tk.id='tk'+m.id;if(!m.task)tk.style.display='none';d.appendChild(tk);var sn=el('div','sn','');sn.id='sn'+m.id;sn.style.display='none';d.appendChild(sn);
@@ -2647,7 +2664,7 @@ after(r,'')}else msg(r.err)}
 function send(){var t=tx.value.trim();if(!t)return;var b=document.getElementById('sd');b.disabled=true;
 (DM?sealSend(C,{t:t},null,rep):post('/m/chat/send',{id:C,text:t,reply:rep})).then(sent).catch(function(e){b.disabled=false;msg((e&&e.message)||T.offline)})}
 var sd=document.getElementById('sd'),bar=document.getElementById('bar'),rec=null,rch=[],rst=null,rt0=0,rti=null,rsec=0,rdrop=false;
-function rmime(){var c=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];for(var i=0;i<c.length;i++)if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(c[i]))return c[i];return ''}
+function rmime(){var T=MediaRecorder.isTypeSupported&&function(x){return MediaRecorder.isTypeSupported(x)};if(!T)return '';if(T('audio/mp4;codecs=mp4a.40.2'))return 'audio/mp4;codecs=mp4a.40.2';if(!/Chrome|CriOS|FxiOS|Firefox|Android|SamsungBrowser/.test(navigator.userAgent)&&T('audio/mp4'))return 'audio/mp4';return ''}
 function rtick(){rsec=Math.floor((Date.now()-rt0)/1000);document.getElementById('rct').textContent=T.rec+Math.floor(rsec/60)+':'+('0'+rsec%60).slice(-2)+(rsec>=100?T.rec_max:'');if(rsec>=120)recStop(false)}
 function WavRec(st){var AC=window.AudioContext||window.webkitAudioContext,ac=new AC(),src=ac.createMediaStreamSource(st),pr=(ac.createScriptProcessor||ac.createJavaScriptNode).call(ac,4096,1,1),buf=[],n=0,pk=0,sr=ac.sampleRate,k=Math.max(1,Math.round(sr/11025)),me={state:'inactive',mimeType:'audio/wav',ondataavailable:null,onstop:null,requestData:function(){},
 start:function(){me.state='recording';pr.onaudioprocess=function(e){var d=e.inputBuffer.getChannelData(0),o=new Int16Array(Math.floor(d.length/k));for(var i=0;i<o.length;i++){var s=0;for(var j=0;j<k;j++)s+=d[i*k+j];s=Math.max(-1,Math.min(1,s/k));o[i]=s<0?s*32768:s*32767;if(o[i]&&Math.abs(o[i])>pk)pk=Math.abs(o[i])}buf.push(o);n+=o.length};
@@ -2656,10 +2673,10 @@ stop:function(){me.state='inactive';try{pr.disconnect();src.disconnect()}catch(e
 w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,r,true);v.setUint32(28,r*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
 var b=(n&&pk)?new Blob([h].concat(buf),{type:'audio/wav'}):new Blob([]);try{ac.close()}catch(e){}setTimeout(function(){if(me.ondataavailable)me.ondataavailable({data:b});if(me.onstop)me.onstop()},0)}};return me}
 function recCan(){return !!(navigator.mediaDevices&&(window.MediaRecorder||window.AudioContext||window.webkitAudioContext))}
-function recStart(){if(!recCan()){msg(T.no_rec);return}
-navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){rst=st;var mt=window.MediaRecorder?rmime():'';var md=recMode(),pl=md>0,wv=(md>=2||!window.MediaRecorder)&&(window.AudioContext||window.webkitAudioContext);try{rec=wv?WavRec(st):pl?new MediaRecorder(st):new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:32000}:{})}catch(e){rec=window.MediaRecorder?new MediaRecorder(st):WavRec(st)}
-rch=[];rdrop=false;rec.ondataavailable=function(e){if(e.data&&e.data.size)rch.push(e.data)};rec.onstop=recDone;try{if(pl||wv)rec.start();else rec.start(1000)}catch(e){rec.start()}rt0=Date.now();rsec=0;bar.classList.add('rc');rtick();rti=setInterval(rtick,250)})
-.catch(function(e){var n=(e&&e.name)||'';msg(n==='NotAllowedError'||n==='SecurityError'?T.no_mic:n==='NotFoundError'||n==='OverconstrainedError'?T.mic_none:n==='NotReadableError'||n==='AbortError'?T.mic_busy:T.rec_nostart)})}
+function recStart(){if(!recCan()){msg(T.no_rec);return}if(rec||recStart.b)return;recStart.b=1;
+navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){recStart.b=0;rst=st;var mt=window.MediaRecorder?rmime():'';var md=recMode(),pl=md>0,wv=(md>=2||!window.MediaRecorder||(!mt&&!pl))&&(window.AudioContext||window.webkitAudioContext);try{rec=wv?WavRec(st):pl?new MediaRecorder(st):new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:32000}:{})}catch(e){rec=window.MediaRecorder?new MediaRecorder(st):WavRec(st)}
+rch=[];rdrop=false;var r1=rec;rec.ondataavailable=function(e){if(rec===r1&&e.data&&e.data.size)rch.push(e.data)};rec.onstop=recDone;try{if(pl||wv)rec.start();else rec.start(1000)}catch(e){rec.start()}rt0=Date.now();rsec=0;bar.classList.add('rc');rtick();rti=setInterval(rtick,250)})
+.catch(function(e){recStart.b=0;var n=(e&&e.name)||'';msg(n==='NotAllowedError'||n==='SecurityError'?T.no_mic:n==='NotFoundError'||n==='OverconstrainedError'?T.mic_none:n==='NotReadableError'||n==='AbortError'?T.mic_busy:T.rec_nostart)})}
 function recStop(drop){if(!rec)return;rdrop=drop;clearInterval(rti);rsec=Math.max(rsec,Math.round((Date.now()-rt0)/1000));var r0=rec;try{if(rec.state==='recording'&&rec.requestData)rec.requestData()}catch(e){}try{rec.stop()}catch(e){}bar.classList.remove('rc');setTimeout(function(){if(rec===r0)recDone()},2500)}
 function recOff(){try{rst.getTracks().forEach(function(t){t.stop()})}catch(e){}}
 function recMode(){try{return +(localStorage.getItem('ft-rec')||0)}catch(e){return 0}}
@@ -2691,6 +2708,16 @@ var cl=document.getElementById('clr');if(cl)cl.onclick=function(){if(!confirm(T.
 var cf=document.getElementById('cfg');if(cf)cf.onclick=function(){function tt(n){return {label:T.del_in.replace('{n}',n),go:function(){post('/m/chat/ttl',{id:C,days:n}).then(function(r){if(r.ok){document.getElementById('ttl').textContent=n;load(false)}else msg(r.err)})}}}
 modal(T.dm_title,[tt(1),tt(7),tt(30),{label:ST?T.st_off:T.st_on,go:function(){post('/m/chat/strict',{id:C,on:!ST}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}},{label:T.clear_both,go:function(){if(confirm(T.clear_both_q))post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}}])};
 load(true);setInterval(function(){if(!document.hidden)load(false)},4000);"""
+
+
+def _calls():
+    """0.90: voice and video calls of a private conversation — scripts/team_calls.py (it imports this module, so it is taken late)."""
+    import team_calls
+    return team_calls
+
+
+STK_JS = ("(function(){var h=document.querySelector('.fkh');function f(){document.documentElement.style.setProperty('--fkt',(h?h.offsetHeight:0)+'px')}"
+          "f();window.addEventListener('resize',f)})();")   # 0.90: the top line of a conversation stays under the pinned bar of sections
 
 
 def _page(cfg, shell, inner, nonce, js):
@@ -2746,9 +2773,10 @@ def page_list(cfg, u, shell):
                  + f'<div class="muted" style="margin-top:6px">{t["team_dms_note"]}</div></div>') if tdm else "")
              + f'<div class="muted" style="margin-top:10px">{t["foot"].format(k=s["keep_days"], d=s["dm_days"])}</div>')
     js = (JS_COMMON % (_js(u["key"]), _js(t["js"]))) + f"var UID={_js(pid)};" + E2E_JS + LIST_JS + BADGE_JS + BADGE_POLL
+    cj = _calls().js(cfg, u)                                  # 0.90: «you are being called» is seen on this page too
     if push_on(cfg):
         js += PUSH_JS + "if(window.Notification&&Notification.permission==='granted')fkPush(false);"
-    return _page(cfg, shell, inner, nonce, js), nonce
+    return _page(cfg, shell, inner, nonce, js + cj), nonce
 
 
 def page_prefs(cfg, u, shell):
@@ -2796,7 +2824,7 @@ def page_conv(cfg, u, cv, shell):
         who = ", ".join(_name(cfg, i) for i in members(cfg, cv)[:12])
         head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b> · {role_label(cfg, people(cfg)[pid])}. {t["seen_by"]} {escape(who)}'
                 + (f' · <button id="clr" class="lb">{t["clear"]}</button>' if is_boss(people(cfg).get(pid)) else "") + "</div>")
-    inner = (f'<div class="top"><a href="/m/chat">{t["back_chat"]}</a><b>{escape(title)}</b></div>' + head
+    inner = (f'<div class="top stk"><a href="/m/chat">{t["back_chat"]}</a><b>{escape(title)}</b>{_calls().button(cfg, u, cv)}</div>' + head   # 0.90: the line stays in sight
              + '<div id="ms"></div><div id="bar"><div id="ugl"></div>'
              f'<div id="rcl"><span id="rct">{t["js"]["rec"]}0:00</span><button id="rcx">{t["cancel"]}</button></div>'
              '<div id="rp"><span id="rpt"></span> <button id="rpx">✕</button></div><div id="ep"></div>'
@@ -2807,7 +2835,7 @@ def page_conv(cfg, u, cv, shell):
              f'<textarea id="tx" rows="1" maxlength="{s["max_len"]}" placeholder="{escape(t["ph"], True)}"></textarea><button id="sd">➤</button></div></div>'
              f'<div id="md"><div class="mb"><div id="mdt" class="mh"></div><div id="mdb"></div><button id="mdx" class="mx">{t["cancel"]}</button></div></div>')
     js = ((JS_COMMON % (_js(u["key"]), _js(t["js"])))
-          + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},ST={'true' if strict else 'false'},WM={_js(first_name(u, pid))},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)},VQ={_js(vq)},VMAX={VOICE_MB * 1048576};" + E2E_JS + CUR_JS + STRICT_JS + CONV_JS + BADGE_JS)
+          + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},ST={'true' if strict else 'false'},WM={_js(first_name(u, pid))},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)},VQ={_js(vq)},VMAX={VOICE_MB * 1048576};" + E2E_JS + CUR_JS + STRICT_JS + CONV_JS + BADGE_JS + STK_JS + _calls().js(cfg, u, cv))
     return _page(cfg, shell, inner, nonce, js), nonce
 
 
@@ -2835,6 +2863,8 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         if method == "GET" and path in ("/m/chat", "/m/chat/c", "/m/chat/prefs"):
             return h._send(200, lock_page(cfg, shell))
         return locked(h, method)
+    if path.startswith("/m/chat/call/"):                      # 0.90: calls (scripts/team_calls.py), off by default
+        return _calls().handle(h, cfg, u, method, path)
     q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query).items()}
     sec = "; Secure" if (C.ccfg(cfg)["web"].get("public_url") or "").startswith("https") else ""
     ck = {"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"}

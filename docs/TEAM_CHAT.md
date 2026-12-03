@@ -20,6 +20,8 @@ how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND
 | Reactions and emoji | six reactions under a message (👍 ✅ ❤️ 😂 🙏 ❗) with a counter, one per person; an emoji panel next to the message field for the office computer. System emoji only — nothing is loaded from outside. In a private conversation a reaction is encrypted like a message |
 | 🔴 Urgent | a red button next to the message field: an urgent message for one person — up and down your own chain, or to and from the manager. They get a push «Urgent», a red banner on their page and a «Seen» button. No «Seen» in 5 minutes → a reminder in their channel; 5 more → the person above them is told (never the text) |
 | «Make it a task» | any work message → a task with ✅ / ⛔ for the chosen person, with a due day; the message shows «in progress / done» |
+| A tap on a name (0.95) | in the conversation of the whole team or of a crew the author's name above a message is underlined when the rules allow you to write to that person privately; a tap opens that private conversation. Otherwise the name is plain text |
+| 📞 📹 Calls (0.90, an optional module, off by default) | in a private conversation — a voice or a video call to the other person, one to one. Sound and picture go between the two phones, sealed by the browsers; nothing is recorded. See «Calls» below |
 | Private conversations | end-to-end encrypted only: the keys are made on the two phones and never leave them |
 | The curtain (0.48.1) | in a private conversation the messages are hidden while the page is in the background or out of focus — the list of open apps shows a lock, not the text. **It does not prevent a screenshot** of an open conversation (no web page can), and the conversation says so in one line: do not write passwords, amounts or bank details there |
 | Strict mode (0.50.0) | a switch in the settings of a private conversation, off by default; either of the two turns it on or off and the conversation keeps a line saying who did. The text is blurred and readable only while a finger (or the mouse button) is held on the conversation; the viewer's own name with the date and time lies over it as a pale repeated line — drawn on the device, sent nowhere — and stays on any screenshot; on a computer the screenshot keys (Print Screen, Cmd/Win + Shift) close the conversation with the curtain. **It does not prevent a screenshot** — it makes one less useful and shows whose it is. On a Mac a whole-screen shot can be faster than the curtain |
@@ -39,8 +41,10 @@ who is above them.
 | Private | only the two people. **The manager does not see other people's private conversations** — only that one is going on |
 | About a task | the person who opened it, everyone above them, the manager |
 
-Who can write privately to whom: to and from the manager — anyone; others — up and down their own chain and inside
-their own crew.
+Who can write privately to whom (0.98): everyone in the team chat — to everyone, in any crew. A guest — only to the
+manager and the people above them, as before. A **task** can still be given only up and down one's own chain and
+inside one's own crew. `channels.chat.private: near` brings the earlier rule for private messages back (the manager,
+one's own chain, one's own crew).
 
 Who can delete: one's own message — anyone; any work message or a whole work conversation — the manager; a private
 conversation — either of the two, for both.
@@ -192,6 +196,47 @@ When the page hangs or is closed, the bot can call: one line «💬 New in the t
   (`worktime_who`). Without it the card says to open the invite and press Start.
 - Ordinary messages at most once in 90 s; quiet and quiet hours apply (urgent comes through, like the device signal).
 
+## Calls — voice and video, one to one (0.90)
+
+An optional module: off by default, and nothing else in the chat depends on it. `channels.chat.calls: {enabled: true}`
+and a restart of the page — the buttons 📞 and 📹 appear on the top line of every private conversation.
+
+- **How a call goes.** The caller presses 📞 or 📹. The other person sees «Call from …» with «Answer» / «Decline» on any
+  open page of the chat or the page of tasks (a video call: «Answer with video» / «Voice only»). During the call:
+  microphone on / off, «👂 To the ear» / «🔊 Loud», camera on / off, «🔄 Camera» (front / back), «End».
+- **A closed page.** The person's devices get the signal «📞 You are being called in the team chat — open» — no names —
+  and, if they switched «Call in Telegram» on, one line there. In their quiet time neither goes out and the caller is
+  told so. An iPhone below iOS 16.4 gets no signals from a web app at all: there a call is seen only on an open page.
+- **Where the sound goes.** Between the two browsers (WebRTC), sealed by the browsers themselves. The company's computer
+  only brings the two together and keeps nothing but one service line in the conversation («📞 Call · 2:15», «📞 Missed
+  call from …»). No recording, no table of calls, no log line.
+- **Who may call.** The two people of a private conversation — so the same rule as «who may write privately to whom».
+  A guest of a vehicle cannot call or be called. `only: [ids]` narrows calls to the listed people. No group calls: a
+  group call needs a server that mixes the streams, and FLOKTRON runs on the company's own computer only.
+- **The network.** To find each other the phones ask a public STUN server for their own outside address (`stun`, default
+  `stun:stun.cloudflare.com:3478`; your own server can be written there). In some networks (strict mobile or office
+  networks) two phones cannot connect directly and the call ends with «A relay is needed». Then: an account of your own
+  at a relay provider, `turn: cloudflare`, and the key in the system store —
+  `python3 scripts/secret_store.py set FLOKTRON_TURN`, typed as `<TURN key id>:<API token>`. A phone gets a login for
+  six hours, never the key. A video call takes roughly 0.2–0.7 GB an hour each way (an estimate: 640×480, up to 600 kbit/s).
+- **Limits.** 5 calls a minute from one person, 6 rings a minute to one person, 25 calls at once, 60 minutes per call
+  (`max_min`). `video: false` leaves voice only. A page that is reloaded or closed ends its call; the page does not
+  reload itself while a call is going on. Restarting the page server ends the calls in progress.
+- **On a phone.** The page asks for the microphone (and the camera for video) when the call starts — the permission is a
+  browser setting. An iPhone stops the camera while the page is in the background. The screen is kept awake during a
+  video call where the browser allows it.
+
+```yaml
+channels:
+  chat:
+    calls: {enabled: true}     # video: false · turn: cloudflare · stun: ["stun:…"] · max_min: 60 · only: [anna, janis]
+```
+
+`python3 scripts/team_calls.py` prints whether calls are on and whether a relay key is in the system store.
+
+**The top line of a conversation stays in sight (0.90).** «← Team chat», the name and the call buttons no longer scroll
+away in a long conversation — in every conversation, with calls on or off.
+
 ## From outside — only with sign-in protection
 
 From the internet the chat opens only for a person who has turned on sign-in protection on their page (Face ID, a
@@ -245,6 +290,9 @@ plainly that recording does not work there. The microphone permission of a web a
 fields are cut out of a photo before it is saved. A file is given only to a person who sees its conversation.
 The phone shrinks a large photo before sending. Disk: about 1 GB for 10 people over 90 days (an estimate for a
 team that sends site photos every day).
+Since 0.89.6 a recording is made in a format every phone in the team can play: AAC (`.m4a`) where the phone's recorder
+offers it (iPhone, newer Android browsers), otherwise the page records a WAV file itself. Before that an Android phone
+recorded Opus, which an iPhone with iOS 15 shows as an error instead of playing. Messages recorded earlier stay as they are.
 
 ## Commands
 

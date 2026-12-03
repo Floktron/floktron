@@ -21,6 +21,9 @@ a row in a menu presses that very button, with its token and its question.
 the button into the header. No command, no script, no file:, javascript: or http:// — the desk checks the address
 (clean_url) before it is written, and the page opens it in a new tab that cannot reach the desk (noopener, noreferrer).
 
+0.88.4: the header stays on top while the page scrolls (sticky): restart, «Team» and «☰ Sections» are one click away
+at any scroll; the blue band under it scrolls with the page; a narrow window gets a compact row. Layout only, no action.
+
 Kept in data/desk_header.json — two lists of short button keys and the list of your own buttons, nothing else
 (POST /header, token required), so the header is the same in every browser on this computer. No AI, no network, nothing leaves the computer."""
 import json
@@ -260,9 +263,26 @@ JS = r"""(function(){
 var X=J('header-tx',{}),MAXP=5,BTN='align-self:center;background:#fff;color:#1A365D;border:0;border-radius:8px;padding:9px 16px;font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap;margin:0 12px 0 0;flex:none';
 function J(id,d){try{return JSON.parse(document.getElementById(id).textContent)}catch(e){return d}}
 function el(n,css,txt){var e=document.createElement(n);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;return e}
+/* 0.88.4: a sticky header. The tall blue band under it stays with the page (a separate strip), only the row of
+   buttons stays on top; the section tabs stand right under it; the ☰/⚙ menus open under it at any scroll. */
+function stick(top){var H=top.parentNode;if(!H||H.tagName!=='HEADER'||H.getAttribute('data-sticky'))return;H.setAttribute('data-sticky','1');
+var cs=getComputedStyle(H),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0,bw=parseFloat(cs.borderBottomWidth)||0,KEEP=10,UP=Math.max(0,pt-8);
+var bl=el('div','height:'+Math.max(0,pb-KEEP)+'px;background:'+cs.backgroundColor+';border-bottom:'+(bw?bw+'px '+cs.borderBottomStyle+' '+cs.borderBottomColor:'0'));bl.setAttribute('data-hdr-bleed','1');
+H.parentNode.insertBefore(bl,H.nextSibling);
+var tw=top.querySelector('h1');tw=tw&&tw.parentNode!==top?tw.parentNode:null;if(tw)tw.setAttribute('data-hdr-title','1');
+var st=el('style');st.textContent='header[data-sticky]{position:sticky;top:-'+UP+'px;z-index:40;padding-bottom:'+KEEP+'px;border-bottom:0;box-shadow:0 2px 10px rgba(0,0,0,.18)}'+
+'[data-hdr-title]{min-width:0;overflow:hidden}[data-hdr-title] h1,[data-hdr-title] small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+'header[data-sticky] .logo{flex:none}.sectabs,main>nav{top:calc(var(--hdr-h,0px) + 6px)!important}html{scroll-padding-top:calc(var(--hdr-h,0px) + 64px)}'+
+'@media (max-width:720px){header[data-sticky]{padding-left:10px;padding-right:10px}header[data-sticky] .upd,[data-hdr-title] small{display:none}header[data-sticky] .top{gap:8px}'+
+'[data-hdr-title] h1{font-size:15px!important}header[data-sticky] .top button{padding:7px 10px!important;font-size:14px!important;margin-right:6px!important}[data-hdr-bar]{margin-left:4px!important}}';
+document.head.appendChild(st);
+function hh(){document.documentElement.style.setProperty('--hdr-h',Math.max(0,H.offsetHeight-UP)+'px')}
+hh();window.addEventListener('resize',hh);if(window.ResizeObserver)new ResizeObserver(hh).observe(H)}
 function go(){
 var b=document.body,t=b.getAttribute('data-desk'),top=document.querySelector('header .top');if(!t||!top||top.getAttribute('data-hdr'))return;
 top.setAttribute('data-hdr','1');
+/* 0.88.4: the header stays on top while the page scrolls — restart, Team and ☰ are always one click away */
+stick(top);
 var upd=top.querySelector('.upd'),S=J('header-layout',{pins:['team'],order:[]}),INFO=J('header-info',{});
 if(!S||!S.pins)S={pins:['team'],order:[]};if(!S.order)S.order=[];if(!S.own)S.own=[];
 /* 1. what already stands in the header: the buttons of the desk, of «Team» and of any later window */
@@ -319,10 +339,10 @@ function toggle(k){var i=S.pins.indexOf(k);if(i>=0)S.pins.splice(i,1);else{if(S.
 var panel=null,owner=null;
 function close(){if(panel){panel.remove();panel=null;owner=null}}
 function open(btn,fill){if(owner===btn){close();return}close();owner=btn;
-panel=el('div','position:absolute;z-index:2000;background:#fff;color:#1A365D;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:8px;min-width:290px;max-width:360px;max-height:76vh;overflow:auto;font-size:15px');
+panel=el('div','position:fixed;z-index:2000;background:#fff;color:#1A365D;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:8px;min-width:290px;max-width:360px;max-height:76vh;overflow:auto;font-size:15px');
 panel.setAttribute('data-hdr-panel',btn===gB?'gear':'menu');fill(panel);b.appendChild(panel);
 var r=btn.getBoundingClientRect(),w=panel.offsetWidth,l=Math.min(Math.max(8,r.right-w),window.innerWidth-w-8);
-panel.style.left=(l+window.pageXOffset)+'px';panel.style.top=(r.bottom+8+window.pageYOffset)+'px'}
+panel.style.left=l+'px';panel.style.top=(r.bottom+8)+'px'}
 document.addEventListener('mousedown',function(e){if(panel&&!panel.contains(e.target)&&e.target!==owner)close()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')close();if((e.metaKey||e.ctrlKey)&&e.key===','){e.preventDefault();open(gB,fillGear)}});
 function head(p,txt){p.appendChild(el('div','font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#717171;padding:8px 10px 4px',txt))}

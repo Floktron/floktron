@@ -32,8 +32,12 @@ The team (manager_chat_ids, team_chat_ids, voice users) never gets the client di
 tasks come one per message with two buttons ✅ / ⛔ (scripts/task_notice.py) — a press is written to data/task_actions.jsonl
 and the message turns into «✅ Closed · dd.mm hh:mm»; a text reply to a task message closes it with the comment. /client — try the dialog.
 Screenshots for troubleshooting (0.82, telegram.debug_shots, off by default): a photo or an image file from a manager is
-saved next to the bot's data (debug_shots/ + shots.jsonl) — from nobody else. /desk (0.82, telegram.desk_restart_ok): the
+saved next to the bot's data (debug_shots/ + shots.jsonl) — from nobody else; 0.89.1: without EXIF / location, a picture
+sent «as a file» shrunk to max_px, at most max_mb. /desk (0.82, telegram.desk_restart_ok): the
 manager restarts the desk from the phone after «Yes» — one request file, the desk takes it itself.
+Phone confirm (0.89, telegram.phone_confirm, off by default): right after Start by an invite the bot asks «📱 Confirm my
+number» (Telegram's contact button — the person's own number only) and keeps a fingerprint of the digits, not the number;
+/phone asks again. The desk «👥 Team» compares it with the phone typed there (docs/TEAM.md).
 The manager's own «/» menu (0.83, telegram.manager_menu): «restart» and «desk» are listed only in a manager's chat.
 Trusted debuggers (0.83, telegram.debuggers, off by default, scripts/debuggers.py): /debugger add <name> [level] [days] gives
 a one-time link; that person may send a picture with a note and read /journal — nothing else; /debugger off <n> ends it at once.
@@ -144,12 +148,17 @@ def update_check_affected(sec, cur):
     return update_check.affected(sec, cur, sec.get("version"))
 
 
+SHOT_WORKERS = 3          # 0.92: pictures fetched at once in the background (a picture is a download, not a calculation)
 SHOT_EXT = (".png", ".jpg", ".jpeg", ".heic", ".webp", ".gif")
 SHOT_TEXT = {  # replies to the manager who sent a screenshot (override in telegram.debug_shots.texts)
     "saved": "✅ Screenshot saved: {file}",
     "failed": "⚠️ The screenshot was not saved — please send it again.",
     "too_big": "⚠️ This file is too big for the bot (20 MB at most).",
+    "queued": "\n№{n} — waits for the review.",
+    "busy": "⏳ Too many pictures are waiting — please send this one a bit later.",
+    "as_photo": "⚠️ This picture was not kept — please send it again as a photo, not as a file.",
 }
+SHOT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}_\d+\.[a-z]{3,4}$")   # only the bot's own picture names
 
 
 DESK_TEXT = {  # /desk — the manager restarts the desk from the phone (override in telegram.desk_restart_texts)
@@ -160,6 +169,26 @@ DESK_TEXT = {  # /desk — the manager restarts the desk from the phone (overrid
     "off": "ℹ️ /desk is off (telegram.desk_restart_ok).",
 }
 
+
+
+# phone confirm (telegram.phone_confirm) — the bot asks once after an invite, or on /phone
+PHONE_TEXT = {
+    "en": {"ask": "📱 Please confirm your phone number: tap the button below. Telegram sends your own number to the company's "
+                  "computer once — only to check that the number in the team list is right.",
+           "btn": "📱 Confirm my number", "later": "Later", "ok": "✅ Thank you — your number is confirmed.",
+           "other": "This is not your own contact. Tap the button to send your own number.",
+           "mgr": "✅ {n} confirmed their phone number in Telegram."},
+    "lv": {"ask": "📱 Lūdzu, apstipriniet savu tālruņa numuru: nospiediet pogu zemāk. Telegram vienreiz nosūtīs jūsu numuru "
+                  "uzņēmuma datoram — tikai lai pārbaudītu, ka komandas sarakstā numurs ir pareizs.",
+           "btn": "📱 Apstiprināt numuru", "later": "Vēlāk", "ok": "✅ Paldies — numurs apstiprināts.",
+           "other": "Šis nav jūsu kontakts. Nospiediet pogu, lai nosūtītu savu numuru.",
+           "mgr": "✅ {n} apstiprināja tālruņa numuru Telegram."},
+    "ru": {"ask": "📱 Подтвердите, пожалуйста, свой номер телефона: нажмите кнопку ниже. Telegram один раз отправит ваш номер "
+                  "на компьютер фирмы — только чтобы проверить, что в списке команды номер верный.",
+           "btn": "📱 Подтвердить номер", "later": "Позже", "ok": "✅ Спасибо — номер подтверждён.",
+           "other": "Это не ваш контакт. Нажмите кнопку, чтобы отправить свой номер.",
+           "mgr": "✅ {n} подтвердил(а) номер телефона в Telegram."},
+}
 
 class BotError(Exception):
     pass
@@ -687,6 +716,8 @@ class Bot:
                 return self.on_task_button(q)
             if str(q.get("data", "")).startswith("wt:"):     # work-time reminder: ⏹ end now / ▶ still working
                 return self.on_wt_button(q)
+            if str(q.get("data", "")).startswith("rg:"):     # 0.91: a rights file changed past FLOKTRON — keep / put back
+                return self.on_rights_button(q)
             if str(q.get("data", "")).startswith("dk:"):     # /desk: the manager's «Yes / No» to restarting the desk
                 return self.on_desk_button(q)
             if str(q.get("data", "")).startswith("pl:"):     # «📍 Confirm place»: the requester picked a person
@@ -721,6 +752,12 @@ class Bot:
             dbg = self.dbg_who(chat_id)
             if dbg:
                 return self.dbg_message(chat_id, dbg, msg, text)
+        if team and self.dbg_on() and str(chat_id) not in self.managers:   # 0.89.7: a team member the manager also listed as
+            if text.startswith("/start dbg-"):                              # a debugger: the link works, pictures and /journal go
+                return self.dbg_join(chat_id, text[11:].strip())            # to troubleshooting; the rest stays the work chat
+            dbg = self.dbg_who(chat_id)
+            if dbg and (text.split("@")[0] == "/journal" or (self.shot_media(msg) and self.shots_cfg().get("enabled"))):
+                return self.dbg_message(chat_id, dbg, msg, text)
         if not team and self.strangers == "ignore":
             if text == "/id" and not self.managers:      # first setup only: the owner learns their own chat id
                 return self.send(chat_id, f"chat id: {chat_id}")
@@ -728,13 +765,26 @@ class Bot:
         if self.shot_media(msg):                         # screenshots for troubleshooting: the manager only, off by default
             if str(chat_id) in self.managers and self.shots_cfg().get("enabled"):
                 return self.on_shot(chat_id, msg)
+        if team and self.cfg.get("phone_confirm"):       # phone confirm: the person's own number, once, via Telegram's contact button
+            if msg.get("contact"):
+                return self.phone_confirm(chat_id, msg)
+            if text.split("@")[0] == "/phone":
+                return self.phone_ask(chat_id)
+            if text in {t["later"] for t in PHONE_TEXT.values()}:
+                return self.team_help(chat_id)
         if str(chat_id) in self.managers and re.match(r"^/remove(@\w+)?\s+\S+", text):
             return self.remove_cmd(chat_id, text.split(None, 1)[1].strip())
         if team and self.wt_on and self.pc_cfg().get("enabled"):
             r = self.pc_message(chat_id, msg, text)
             if r is not False:
                 return r
-        if team and self.wt_on:
+        if team and self.wt_on and not self.wt_for(chat_id):     # work time: no in «👥 Team» → no buttons, no marks
+            import worktime
+            if text.split("@")[0] == "/who" and str(chat_id) in self.managers:
+                return self.wt_info(chat_id, "/who")
+            if msg.get("location") or worktime.which_button(text) or text.split("@")[0] == "/hours":
+                return self.send(chat_id, worktime.texts(self.wt["company"].get("language", "en"))["off"])   # old buttons go away
+        elif team and self.wt_on:
             if msg.get("location"):
                 return self.wt_mark(chat_id, msg, "start", location=msg["location"])
             import worktime
@@ -868,6 +918,112 @@ class Bot:
         print(f"{now_str()} desk restart asked by the manager")
         return self.later("editMessageText", chat_id=chat_id, message_id=mid, text=t["sent"])
 
+    # ---- 0.91: the guard of the rights files (scripts/rights_guard.py) — team.json, debuggers.json
+    def rights_paths(self):
+        import rights_guard
+        d = os.path.dirname(os.path.abspath(self.store.state_path))
+        extra = (self.cfg.get("rights_guard") or {}).get("extra") or []
+        base = os.path.dirname(os.path.abspath(self.config_path)) if self.config_path else d     # relative = from the config file
+        return [os.path.join(d, n) for n in rights_guard.FILES] + \
+            [os.path.abspath(os.path.join(base, os.path.expanduser(str(x)))) for x in extra if x]
+
+    def rights_lang(self):
+        return str((self.cfg.get("_company") or {}).get("language") or "en")
+
+    # ---- 0.99: the review queue (scripts/triage.py) — the bot can start the owner's own assistant for a new item
+    def triage_cfg(self):
+        c = self.cfg.get("triage") or {}
+        return c if isinstance(c, dict) else {}
+
+    def triage_run_cmd(self):
+        """telegram.triage.run — the command the OWNER wrote in the settings (a list of words, or one line split like a
+        shell would, never run through a shell). Nothing from a message ever gets into it."""
+        run = self.triage_cfg().get("run")
+        if isinstance(run, str):
+            import shlex
+            run = shlex.split(run)
+        return [str(x) for x in run] if isinstance(run, list) and run else []
+
+    def triage_poke(self):
+        """A new item is in the queue: start the assistant a little later (an album arrives as several messages)."""
+        if self.triage_run_cmd():
+            self._tri_at = time.time() + float(self.triage_cfg().get("delay_s", 30))
+
+    def triage_due(self, now=None):
+        """Once per turn of the loop. One run at a time; a run longer than timeout_s (600) is stopped; at most max_per_hour
+        (12) runs — more items simply wait for the next run. The command gets no text of the item: only where the data
+        is (FLOKTRON_TRIAGE_DATA); it reads the queue itself with scripts/triage.py."""
+        now = now or time.time()
+        cmd = self.triage_run_cmd()
+        proc = getattr(self, "_tri_proc", None)
+        try:
+            if proc is not None:
+                if proc.poll() is None:
+                    if now - self._tri_started > float(self.triage_cfg().get("timeout_s", 600)):
+                        proc.kill()
+                        print(f"{now_str()} review: the assistant's run took too long — stopped")
+                    return
+                print(f"{now_str()} review: the assistant's run ended (code {proc.returncode})")
+                self._tri_proc = None
+            at = getattr(self, "_tri_at", 0)
+            if not cmd or not at or now < at:
+                return
+            runs = [x for x in getattr(self, "_tri_runs", []) if now - x < 3600]
+            if len(runs) >= int(self.triage_cfg().get("max_per_hour", 12)):
+                self._tri_runs = runs
+                return                                   # the item stays in the queue; the next free hour slot takes it
+            import triage
+            d = self.dbg_dir()
+            if not triage.items(d):
+                self._tri_at = 0
+                return
+            log = open(os.path.join(d, "triage_run.log"), "ab")
+            env = dict(os.environ, FLOKTRON_TRIAGE_DATA=d)
+            self._tri_proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=log, env=env,
+                                              cwd=ROOT)
+            log.close()
+            self._tri_started, self._tri_at, self._tri_runs = now, 0, runs + [now]
+            print(f"{now_str()} review: the assistant is started for the queue")
+        except Exception as e:  # noqa: BLE001 — the review must never stop the bot
+            self._tri_at = 0
+            print(f"{now_str()} review: not started ({type(e).__name__}: {str(e)[:80]})")
+
+    def rights_due(self):
+        """Once per turn of the loop: are the rights files what FLOKTRON sealed last? A change made past FLOKTRON is not
+        applied (the readers take the last sealed content); here the managers get one message with «Keep» / «Put back»."""
+        if not self.managers or (self.cfg.get("rights_guard") or {}).get("tell") is False:
+            return
+        try:
+            import rights_guard
+            for path in self.rights_paths():
+                d, name = os.path.dirname(path), os.path.basename(path)
+                rights_guard.read(path)
+                f = rights_guard.findings(d).get(name)
+                if not f or f.get("told"):
+                    continue
+                text = rights_guard.message(d, name, self.rights_lang())
+                kb = [[{"text": lab, "callback_data": data}] for lab, data in rights_guard.buttons(d, name, self.rights_lang())]
+                for m in self.managers:
+                    self.send(int(m), text, keyboard=kb or None, protect=True)
+                rights_guard.told(d, name)
+                print(f"{now_str()} rights guard: {name} — {f.get('state')}")
+        except Exception as e:  # noqa: BLE001 — the guard must never stop the bot
+            print(f"{now_str()} rights guard: {type(e).__name__}")
+
+    def on_rights_button(self, q):
+        """Only a manager, only in their own chat: «Keep the change» seals the file as it is, «Put back» returns the last
+        sealed content. The button carries the fingerprint it was asked about — a file changed again asks again."""
+        chat_id = q["message"]["chat"]["id"]
+        self._answer(q)
+        if str(chat_id) not in self.managers:
+            return
+        import rights_guard
+        ans = rights_guard.press(self.rights_paths(), q.get("data"), self.rights_lang())
+        if ans:
+            print(f"{now_str()} rights guard: a manager answered — {ans[:60]}")
+            self.later("editMessageText", chat_id=chat_id, message_id=q["message"].get("message_id"),
+                       text=(str(q["message"].get("text") or "") + "\n\n" + ans)[:4000])
+
     def desk_restart_tick(self):
         """Between two batches: the desk took the file → «done»; it did not within DESK_WAIT → the request is withdrawn."""
         req = getattr(self, "_desk_req", None)
@@ -888,7 +1044,7 @@ class Bot:
 
     def team_help(self, chat_id):
         self.store.state["sessions"].pop(str(chat_id), None)   # an unfinished client dialog of a team member — gone
-        if self.wt_on:
+        if self.wt_for(chat_id):
             import worktime
             lang = self.wt["company"].get("language", "en")
             st, _ = worktime.state_of(worktime.read(self.wt_path()), chat_id, datetime.datetime.now())
@@ -899,6 +1055,22 @@ class Bot:
         return self.send(chat_id, self.ttext["help"])
 
     # ---- work time: Start (one location point when worktime.geo) · Pause/Back · End — scripts/worktime.py
+    def wt_for(self, chat_id):
+        """Is work time kept for this person? «Work time: no» in «👥 Team» → no buttons, no marks, no reminder —
+        the page and the bot say the same. Followed without a restart (looked up at most once in 3 seconds)."""
+        if not self.wt_on:
+            return False
+        now = time.time()
+        if now - getattr(self, "_wt_off_at", 0) > 3:
+            import worktime
+            try:
+                full = worktime.load_cfg(self.config_path) if self.config_path else {}
+                self._wt_off = worktime.untracked({**full, "worktime": self.wt["worktime"]}, self.wt_path())
+            except Exception as e:  # noqa: BLE001 — never stop the bot; the last known list stays
+                print(f"{now_str()} worktime off list: {e}")
+            self._wt_off_at = now
+        return str(chat_id) not in getattr(self, "_wt_off", ())
+
     def wt_path(self):
         import worktime
         f = self.wt["worktime"].get("file")
@@ -953,6 +1125,54 @@ class Bot:
                 except BotError as e:
                     print(f"{now_str()} worktime join notice: {e}")
         self.send(chat_id, worktime.texts(lang)["joined"].format(n=name))
+        if new and self.cfg.get("phone_confirm"):
+            return self.phone_ask(chat_id)       # «Confirm my number» / «Later» → then the usual help and buttons
+        return self.team_help(chat_id)
+
+    # ---- phone confirm (telegram.phone_confirm): the team list keeps a number; is it really this person's?
+    def phones_path(self):
+        return os.path.join(os.path.dirname(self.wt_path()), "worktime_phones.json")
+
+    def phone_texts(self):
+        return PHONE_TEXT.get(self.wt["company"].get("language", "en")) or PHONE_TEXT["en"]
+
+    def phone_ask(self, chat_id):
+        L = self.phone_texts()
+        return self.send(chat_id, L["ask"], markup={"keyboard": [[{"text": L["btn"], "request_contact": True}], [{"text": L["later"]}]],
+                                                    "resize_keyboard": True, "one_time_keyboard": True})
+
+    def phone_confirm(self, chat_id, msg):
+        """Only the person's own contact counts (contact.user_id == sender, not forwarded). Kept: a SHA-256 fingerprint of
+        the digits and the time — not the number. The team list compares it with the number the manager typed."""
+        L = self.phone_texts()
+        ct, frm = msg.get("contact") or {}, msg.get("from") or {}
+        if not ct.get("user_id") or str(ct.get("user_id")) != str(frm.get("id")) or msg.get("forward_origin") or msg.get("forward_date"):
+            self.send(chat_id, L["other"])
+            return self.phone_ask(chat_id)
+        digits = re.sub(r"\D", "", str(ct.get("phone_number") or ""))
+        if not 7 <= len(digits) <= 15:
+            self.send(chat_id, L["other"])
+            return self.phone_ask(chat_id)
+        import worktime
+        p = self.phones_path()
+        try:
+            with open(p, encoding="utf-8") as f:
+                d = json.load(f)
+            d = d if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            d = {}
+        d[str(chat_id)] = {"h": hashlib.sha256(digits.encode()).hexdigest(), "h8": hashlib.sha256(digits[-8:].encode()).hexdigest(),
+                           "ts": datetime.datetime.now().isoformat(timespec="minutes")}
+        worktime._write_json(p, d)
+        print(f"{now_str()} phone confirmed for chat {chat_id}")
+        self.send(chat_id, L["ok"])
+        name = self.wt_name(chat_id, frm)
+        for m in self.managers:
+            if str(m) != str(chat_id):
+                try:
+                    self.send(int(m), L["mgr"].format(n=name))
+                except BotError as e:
+                    print(f"{now_str()} phone confirm notice: {e}")
         return self.team_help(chat_id)
 
     def wt_mark(self, chat_id, msg, act, location=None):
@@ -1010,6 +1230,8 @@ class Bot:
             for chat, text in worktime.due_reminders(self.wt, self.wt_path()):
                 if full is None:             # 0.47: who marks time on their own page gets the reminder there
                     full = worktime.load_cfg(self.config_path) if self.config_path else {}
+                if not self.wt_for(chat):
+                    continue
                 if full and worktime.remind_page(full, chat, text):
                     continue
                 try:
@@ -1070,7 +1292,7 @@ class Bot:
         if not o:
             return False
         back = worktime.keyboard(lang, self.wt["worktime"].get("geo"),
-                                 worktime.state_of(worktime.read(self.wt_path()), chat_id, datetime.datetime.now())[0])
+                                 worktime.state_of(worktime.read(self.wt_path()), chat_id, datetime.datetime.now())[0]) if self.wt_for(chat_id) else None
         if msg.get("location"):
             if msg.get("forward_origin") or msg.get("forward_from") or msg.get("forward_date"):
                 return self.send(chat_id, L["forwarded"])
@@ -1144,7 +1366,7 @@ class Bot:
         chat_id = q["message"]["chat"]["id"]
         lang = self.wt["company"].get("language", "en")
         toast = ""
-        if self.wt_on and str(chat_id) in self.team and not self.flood(chat_id):
+        if self.wt_for(chat_id) and str(chat_id) in self.team and not self.flood(chat_id):
             data = str(q.get("data") or "")
             if data == "wt:end":
                 reply, _ = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, q.get("from") or {}), "end", lang=lang)
@@ -1454,40 +1676,99 @@ class Bot:
 
     def on_shot(self, chat_id, msg, dbg=None):
         """0.82: save the picture next to the bot's data: <day>_<time>_<n><ext> + one line in shots.jsonl (time, file, caption).
-        Nothing is sent anywhere; files older than keep_days are removed on the next picture."""
+        Nothing is sent anywhere; files older than keep_days (30) are removed on the next picture.
+        0.89.1 — keep the least: no EXIF / location / XMP in any picture, a picture sent «as a file» becomes a JPEG of at most
+        max_px (1600) on the long side, and the folder stays under max_mb (300) — the oldest pictures go first."""
         c, t = self.shots_cfg(), {**SHOT_TEXT, **(self.shots_cfg().get("texts") or {})}
         file_id, ext, size = self.shot_media(msg)
         if not file_id or size > 20_000_000:             # Telegram gives bots files up to 20 MB
             return self.send(chat_id, t["too_big"])
+        if getattr(self, "shot_async", False):           # 0.92: --loop — pictures are fetched in the background, the bot keeps answering
+            import queue
+            try:
+                return self._shot_queue().put_nowait((chat_id, msg, dbg))
+            except queue.Full:
+                return self.send(chat_id, t["busy"])
+        return self._shot_job(chat_id, msg, dbg)
+
+    def _shot_queue(self):
+        """0.92: a few background workers fetch the pictures. Before, ten people sending a picture each kept everyone waiting
+        for the downloads one after another — «Start» / «End», notes and buttons stood behind them."""
+        if getattr(self, "_sq", None) is None:
+            import queue
+            import threading
+            self._sq = queue.Queue(maxsize=300)
+
+            def work():
+                while True:
+                    job = self._sq.get()
+                    try:
+                        self._shot_job(*job)
+                    except Exception as e:  # noqa: BLE001 — one bad picture must not stop the queue
+                        print(f"{now_str()} shot: {type(e).__name__} {str(e)[:120]}")
+                    finally:
+                        self._sq.task_done()
+            for _ in range(SHOT_WORKERS):
+                threading.Thread(target=work, daemon=True).start()
+        return self._sq
+
+    def _shot_lock(self):
+        if getattr(self, "_sl", None) is None:
+            import threading
+            self._sl = threading.Lock()
+        return self._sl
+
+    def _shot_job(self, chat_id, msg, dbg=None):
+        c, t = self.shots_cfg(), {**SHOT_TEXT, **(self.shots_cfg().get("texts") or {})}
+        file_id, ext, size = self.shot_media(msg)
         d = self.shots_dir()
         os.makedirs(d, mode=0o700, exist_ok=True)
         now = datetime.datetime.now()
-        self.shots_prune(d, int(c.get("keep_days") or 30), now)
-        base, n = now.strftime("%Y-%m-%d_%H%M%S"), 1
-        while os.path.exists(os.path.join(d, f"{base}_{n}{ext}")):
-            n += 1
-        name = f"{base}_{n}{ext}"
+        with self._shot_lock():                          # one at a time: the name is taken before the download starts
+            self.shots_prune(d, int(c.get("keep_days") or 30), now)
+            base, n = now.strftime("%Y-%m-%d_%H%M%S"), 1
+            while any(os.path.exists(os.path.join(d, f"{base}_{n}{e}")) for e in SHOT_EXT + (".img",)):
+                n += 1                                   # the same number is not given twice, whatever the picture's kind
+            name = f"{base}_{n}{ext}"
+            os.close(os.open(os.path.join(d, name), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
         try:
             self.api.download(file_id, os.path.join(d, name))
             os.chmod(os.path.join(d, name), 0o600)
         except (BotError, OSError, KeyError) as e:
             print(f"{now_str()} shot: not saved ({type(e).__name__})")
+            self._shot_drop(os.path.join(d, name))
             return self.send(chat_id, t["failed"])
+        try:
+            name, why = self.shot_tidy(d, name, bool(msg.get("document")), c)
+        except OSError as e:
+            print(f"{now_str()} shot: not tidied ({type(e).__name__})")
+            self._shot_drop(os.path.join(d, name))
+            return self.send(chat_id, t["failed"])
+        if why:
+            return self.send(chat_id, t[why])
         row = {"at": now.strftime("%Y-%m-%d %H:%M:%S"), "file": name, "caption": str(msg.get("caption") or "")[:1000]}
         if dbg:
             row["from"], row["level"] = dbg["name"], dbg["level"]
-        with open(os.path.join(d, "shots.jsonl"), "a", encoding="utf-8") as f:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        if msg.get("media_group_id"):                    # 0.92: several pictures sent as one album — Telegram puts the note on the
+            row["group"] = str(msg["media_group_id"])[:40]   # first one only; the same «group» says they belong together
+        with self._shot_lock():
+            self.shots_cap(d, c.get("max_mb", 300), name)
+            with open(os.path.join(d, "shots.jsonl"), "a", encoding="utf-8") as f:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
         print(f"{now_str()} shot saved: {name}" + (" (a debugger)" if dbg else ""))
+        queued = ""
         if self.dbg_on():                                # the shared journal: who, what file, its fingerprint
             import debuggers
-            debuggers.log(self.dbg_dir(), dbg["name"] if dbg else "manager", dbg["level"] if dbg else debuggers.MANAGER_LEVEL,
-                          "shot", row["caption"], file=name, file_sha=debuggers.file_sha(os.path.join(d, name)))
+            jr = debuggers.log(self.dbg_dir(), dbg["name"] if dbg else "manager", dbg["level"] if dbg else debuggers.MANAGER_LEVEL,
+                               "shot", row["caption"], file=name, file_sha=debuggers.file_sha(os.path.join(d, name)),
+                               group=row.get("group"))
+            queued = t["queued"].format(n=jr["n"])       # 0.99: the line waits for the review (scripts/triage.py)
+            self.triage_poke()
         if dbg:
             for m in self.managers:
                 self.send(int(m), self.dbg_text("to_manager").format(name=dbg["name"], level=dbg["level"], file=name,
                                                                      caption=row["caption"]), protect=True, later=True)
-        return self.send(chat_id, t["saved"].format(file=name))
+        return self.send(chat_id, t["saved"].format(file=name) + queued)
 
     # ---- 0.83: the white list of trusted debuggers (telegram.debuggers) — scripts/debuggers.py
     def dbg_cfg(self):
@@ -1530,6 +1811,7 @@ class Bot:
             return self.dbg_journal(chat_id, dbg["name"], dbg["level"])
         if text and not text.startswith("/"):
             row = debuggers.log(self.dbg_dir(), dbg["name"], dbg["level"], "note", text)
+            self.triage_poke()
             for m in self.managers:
                 self.send(int(m), self.dbg_text("note_to_manager").format(name=dbg["name"], level=dbg["level"], n=row["n"],
                                                                           text=row["text"]), protect=True, later=True)
@@ -1625,11 +1907,115 @@ class Bot:
         return cmds
 
     @staticmethod
+    def _shot_drop(path):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+    def shot_tidy(self, d, name, as_file, c):
+        """0.89.1: what stays on the disk is the least the troubleshooting needs. Telegram already sends a «photo» small and
+        without EXIF; a picture sent «as a file» is the phone's original — several MB, with the place it was taken. Such a
+        picture becomes a JPEG of at most max_px on the long side (Pillow if installed, else sips on a Mac); a HEIC / WebP /
+        GIF that cannot be converted here, or a file that is not a picture at all, is removed. Then EXIF, location, XMP and
+        comments are cut from every JPEG / PNG (the picture itself is untouched). The bot never reads what is in the picture.
+        Returns (file name, '' or the key of the text for the sender)."""
+        import team_chat as TC
+        path = os.path.join(d, name)
+        px = int(c.get("max_px", 1600) or 0)
+        with open(path, "rb") as f:
+            data = f.read()
+        mime = TC.sniff(data)
+        if as_file and px > 0:
+            out = os.path.join(d, os.path.splitext(name)[0] + ".jpg")
+            tmp = out + ".part"
+            if self.shot_shrink(path, tmp, px):
+                if path != out:
+                    self._shot_drop(path)
+                durable.replace(tmp, out)
+                path, name = out, os.path.basename(out)
+                with open(path, "rb") as f:
+                    data = f.read()
+                mime = TC.sniff(data)
+            else:
+                self._shot_drop(tmp)
+        if as_file and mime not in ("image/jpeg", "image/png"):
+            self._shot_drop(path)
+            print(f"{now_str()} shot: a file that could not be made a plain picture — removed")
+            return name, "as_photo"
+        clean = TC.strip_jpeg(data) if mime == "image/jpeg" else TC.strip_png(data) if mime == "image/png" else data
+        if clean != data:
+            fd = os.open(path + ".part", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o600)
+            with os.fdopen(fd, "wb") as f:
+                f.write(clean)
+            durable.replace(path + ".part", path)
+        os.chmod(path, 0o600)
+        return name, ""
+
+    @staticmethod
+    def shot_shrink(src, dst, px):
+        """A smaller JPEG copy without any metadata, at most px on the long side; False = nothing here can do it."""
+        try:
+            from PIL import Image, ImageOps
+        except ImportError:
+            Image = None
+        if Image is not None:
+            try:
+                Image.MAX_IMAGE_PIXELS = 60_000_000          # a phone picture is 12–48 MP; more is refused, not decoded
+                with Image.open(src) as im:
+                    im = ImageOps.exif_transpose(im)         # the picture stays upright once the EXIF is gone
+                    im.thumbnail((px, px))
+                    if im.mode not in ("RGB", "L"):
+                        im = im.convert("RGB")
+                    im.save(dst, "JPEG", quality=82, optimize=True)
+                return True
+            except Exception:  # noqa: BLE001 — Pillow cannot read it (HEIC without a plugin, a broken file): try sips
+                pass
+        import shutil
+        if sys.platform == "darwin" and shutil.which("sips"):
+            try:
+                r = subprocess.run(["sips", "-Z", str(px), "-s", "format", "jpeg", "-s", "formatOptions", "82", src,
+                                    "--out", dst], capture_output=True, timeout=60)
+                return r.returncode == 0 and os.path.exists(dst) and os.path.getsize(dst) > 0
+            except (OSError, subprocess.SubprocessError):
+                return False
+        return False
+
+    @staticmethod
+    def shots_cap(d, max_mb, keep=None):
+        """0.89.1: the folder holds at most max_mb of the bot's own pictures; the oldest go first (never `keep`, the one
+        just saved). 0 = no limit. Lines of removed pictures leave shots.jsonl too."""
+        try:
+            cap = float(max_mb or 0) * 1048576
+        except (TypeError, ValueError):
+            cap = 300 * 1048576
+        if cap <= 0:
+            return []
+        own = sorted(fn for fn in os.listdir(d) if SHOT_RE.match(fn))
+        total = sum(os.path.getsize(os.path.join(d, fn)) for fn in own)
+        gone = []
+        for fn in own:
+            if total <= cap:
+                break
+            if fn == keep:
+                continue
+            total -= os.path.getsize(os.path.join(d, fn))
+            Bot._shot_drop(os.path.join(d, fn))
+            gone.append(fn)
+        idx = os.path.join(d, "shots.jsonl")
+        if gone and os.path.exists(idx):
+            rows = [x for x in open(idx, encoding="utf-8").read().splitlines() if x.strip()]
+            keep_rows = [x for x in rows if not any(f'"file": "{g}"' in x for g in gone)]
+            with open(idx, "w", encoding="utf-8") as f:
+                f.write("".join(x + "\n" for x in keep_rows))
+        return gone
+
+    @staticmethod
     def shots_prune(d, keep_days, now):
         """Only our own files (<date>_<time>_<n>.<ext>) older than keep_days; shots.jsonl keeps the same period."""
         limit = (now - datetime.timedelta(days=max(1, keep_days))).strftime("%Y-%m-%d")
         for fn in os.listdir(d):
-            if re.match(r"^\d{4}-\d{2}-\d{2}_\d{6}_\d+\.[a-z]{3,4}$", fn) and fn[:10] < limit:
+            if SHOT_RE.match(fn) and fn[:10] < limit:
                 try:
                     os.remove(os.path.join(d, fn))
                 except OSError:
@@ -1802,6 +2188,8 @@ class Bot:
             self.watch_due()
             self.pulse_due()
             self.update_due()
+            self.rights_due()
+            self.triage_due()
             self.wt_due()
             try:
                 ups = self.api.call("getUpdates", offset=self.store.state["offset"], timeout=timeout,
@@ -1815,6 +2203,7 @@ class Bot:
                 time.sleep(15)
                 continue
             self.voice_async = not once
+            self.shot_async = not once
             if not once:
                 self.senders()
             for u in ups or []:

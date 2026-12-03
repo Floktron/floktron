@@ -385,3 +385,53 @@ def test_second_start_from_another_channel_goes_to_the_open_shift(tmp_path):
     assert st == "done"
     r = wt.days(wt.read(p), T(2026, 11, 26, 18))
     assert len(r) == 1 and r[0]["who"] == "1" and r[0]["worked"] == 480
+
+
+def test_work_time_off_in_team_means_no_buttons_in_the_bot(bot):
+    """«Work time: no» in «👥 Team» and the bot must say the same: no Start / Pause / End, no mark, no reminder."""
+    b, api, tmp = bot
+    b.wt["worktime"]["off_file"] = "worktime_off.json"
+    json.dump({"off": ["1"]}, open(os.path.join(str(tmp), "worktime_off.json"), "w"))
+    b.handle(msg(1, "/start"))
+    assert api.sent[-1][1]["reply_markup"] == {"remove_keyboard": True} and "Учёт времени" not in api.sent[-1][1]["text"]
+    b.handle(msg(1, "▶ Начал работу"))                      # a press on the old keyboard, still on the person's screen
+    assert "не ведётся" in api.sent[-1][1]["text"] and api.sent[-1][1]["reply_markup"] == {"remove_keyboard": True}
+    b.handle(msg(1, location={"latitude": 56.95, "longitude": 24.1}))
+    assert "не ведётся" in api.sent[-1][1]["text"]
+    assert wt.read(b.wt_path()) == []                       # nothing was marked
+    n = len(api.sent)
+    b.handle({"update_id": 3, "callback_query": {"id": "q", "data": "wt:end", "from": {},
+                                                 "message": {"chat": {"id": 1}, "message_id": 7, "text": "⏰"}}})
+    assert not any(m == "editMessageText" for m, _ in api.sent[n:])
+    b.handle(msg(2, "/start"))                              # everyone else keeps the buttons
+    assert "keyboard" in api.sent[-1][1]["reply_markup"]
+    b.handle(msg(2, "▶ Начал работу"))
+    assert len(wt.read(b.wt_path())) == 1
+    b.handle(msg(999, "/who"))                              # the manager still sees who is at work
+    assert "tester" in api.sent[-1][1]["text"] or "Сейчас" in api.sent[-1][1]["text"]
+    json.dump({"off": []}, open(os.path.join(str(tmp), "worktime_off.json"), "w"))   # switched back on — no restart
+    b._wt_off_at = 0
+    b.handle(msg(1, "/start"))
+    assert "keyboard" in api.sent[-1][1]["reply_markup"]
+
+
+def test_untracked_reads_the_team_page(tmp_path):
+    import team
+    cfg = {"_path": str(tmp_path / "config.yaml"), "telegram": {"data_dir": str(tmp_path)}, "worktime": {"enabled": True}}
+    team.save(cfg, {"anna": {"name": "Anna TEST", "time": False, "worktime_who": "111"},
+                    "boris": {"name": "Boris TEST", "time": True, "worktime_who": "222"},
+                    "nochat": {"name": "Carl TEST", "time": False}})
+    assert wt.untracked(cfg, os.path.join(os.path.dirname(team.path(cfg)), "worktime.jsonl")) == {"111"}
+
+
+def test_the_manager_without_work_time_has_no_buttons_either(tmp_path):
+    """0.99.6: the manager's card says «work time: no» — the bot must not show the manager Start / Pause / End."""
+    base = {"_path": str(tmp_path / "config.yaml"), "telegram": {"data_dir": str(tmp_path), "manager_chat_ids": [999]},
+            "worktime": {"enabled": True}}
+    log = str(tmp_path / "worktime.jsonl")
+    ch = lambda **boss: {"enabled": True, "people": {"boss": {"name": "Anna TEST", "manager": True, **boss},  # noqa: E731
+                                                     "w1": {"name": "Boris TEST", "tg_chat": "555"}}}
+    assert wt.untracked({**base, "channels": ch()}, log) == {"999"}                  # the only manager → the bot's manager chat
+    assert wt.untracked({**base, "channels": ch(time=True)}, log) == set()           # the manager marks time → buttons stay
+    assert wt.untracked({**base, "channels": ch(tg_chat="777")}, log) == {"777"}     # linked by hand → that chat
+    assert wt.untracked(base, log) == set()                                          # no channels → nothing changes

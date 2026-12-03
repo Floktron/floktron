@@ -11,9 +11,14 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | ➕ Add a person | name and surname, role (worker / team lead / head / accountant), team, reports to, phone, e-mail, Telegram @username (optional — many people have none; a phone number typed there becomes the phone), the person's **language** (LV / RU / EN), a note, work time yes / no, how long the bot invite works (7 days by default) |
 | After «Save» | the person gets their own page (`/m`) and a place in the team chat; a one-time invite to the Telegram bot is made; a **ready message** with both links appears with a «📋 Copy» button — in the person's own language, or the one chosen at the top of the window if the person has none (since 0.68.2). The window scrolls to the message and selects it; if the app window does not allow copying, the text stays selected for ⌘C / Ctrl+C |
 | ✏️ Change | the same form, filled in; an emptied phone or @username is removed |
+| Work time yes / no | «no» — the bot shows this person no Start / Pause / End buttons and sends no «Still at work?»; the page has no work-time block either (0.92.1) |
+| A form left unsaved | «● not saved» appears; «Cancel», «✕ Close» and leaving the page ask first. What was typed is kept as a draft in this browser only (24 hours) — after a power cut the list offers «📝 Unsaved changes: … · Continue / Discard» (0.92.1) |
 | ⏳ New invite | the old one expired and the person has not joined yet |
 | 🔗 New link | a lost phone or a link sent to the wrong place: a new page link; the old link and the notifications stop at once |
-| ✖ Take out | the page, the team chat and work time close at once; an unused invite is removed; messages and hours already in the log stay |
+| ⏸ Switch off (to the archive) (0.98) | the page, the team chat, work time and the bot close at once; an unused invite is removed; the record (name, contacts, team) moves to «🗄 Archive» at the bottom of the list; messages and hours already in the log stay. It is not a dismissal — papers go through the accountant |
+| ↩ Back from the archive · ✖ Delete for good | «Back» returns the person with a **new** page link and a new bot invite (the old ones never work again) and shows the message to send; a chief who is no longer in the team is replaced by the manager. «Delete for good» removes the record from the archive |
+| Search and groups (0.98) | a search by name and surname on top — no difference between capital and small letters, accents or alphabets («gavr» finds Gavrilovs and Гаврилов). People stand under their team; a tap on a team's line folds it, and the browser remembers that. Under a name: ⏱ work time, 💬 team chat — pale means «off» |
+| «Where they are» in the card (0.98) | the team, the team chat conversations this person sees, and whom they may write to privately — by the team chat's own rules, read only |
 
 **FLOKTRON sends nothing by itself.** The manager copies the message and sends it personally (a private chat, an SMS) —
 never to a group.
@@ -31,10 +36,43 @@ Two steps cannot be done for someone else, by design:
 The invite counts in days (1–30, 7 by default). A link to the page has no expiry; it is protected by the sign-in on the
 phone and can be replaced with «🔗 New link» at any time.
 
+## Confirmed contacts (0.89)
+
+So that a made-up or mistyped address or number does not stay in the team unnoticed, the list shows under each
+e-mail and phone whether it is confirmed.
+
+**E-mail.** When a person is added (the form field «Letter "confirm your address"» is «send» by default), when their
+address changes, and on «✉️ Confirm e-mail», FLOKTRON sends one letter in the person's language through the same mail
+settings as all its letters (`mail.*`). The manager typed this address for this person, so the mail gate lets it through
+([MAIL_GATE.md](MAIL_GATE.md)). The letter has one link, `<channels.web.public_url>/m/ok?c=<token>`; it opens a page
+with a «Confirm» button. Only the press confirms — a mail scanner that opens links by itself confirms nothing.
+
+- The token is kept only as a SHA-256 fingerprint in `data/team.json`; it works 7 days and once.
+- At most 3 letters a person a day. Without `channels.web.public_url` (https) no letter is sent — the link would not open.
+- The confirmation belongs to the address: a changed address is «not confirmed» again.
+- States: ✅ confirmed · ✉️ letter sent — waiting · ⌛ the link expired · ⚠ the letter did not go out · not confirmed.
+
+**Phone — no SMS.** With `telegram.phone_confirm: true` the bot asks once, right after Start, «📱 Confirm my number»
+(Telegram's own contact button) or «Later». Only the person's own contact counts (not forwarded, not someone else's).
+The bot keeps a SHA-256 fingerprint of the digits and the time in `worktime_phones.json` next to the work-time files —
+not the number. The list compares it with the phone written on the desk: ✅ confirmed in Telegram · ⚠ another number
+in Telegram · not confirmed. A person who joined earlier sends `/phone` to the bot. «⏸ Switch off» removes the fingerprint.
+
+**«📱 Confirm phone» (0.89.4).** For a person who has joined the bot and whose number is not confirmed, the desk shows
+«📱 Confirm phone». The bot then sends the person the same request as after Start, in the person's language, with
+Telegram's contact button; the answer goes to the bot as above. The list shows «📱 the bot asked DD.MM — waiting»; at
+most 3 requests a person a day; a changed number is «not confirmed» again. The request keeps only a fingerprint of the
+number it was for. Needs `telegram.phone_confirm: true`.
+
+What it does not do: it does not check who owns the mailbox or the SIM card, and it does not look numbers up anywhere —
+it shows that the person opened that mailbox, or that their own Telegram account carries that number.
+
 ## Where it is kept
 
 - `data/team.json` (owner-only): the people added on the desk — name, role, team, reports to, phone, e-mail,
   @username, note, work time, the invite code and its date. The previous version is kept as `data/team.json.bak`.
+  Since 0.91 the file is sealed: a change made past the desk and the bot is not applied until a manager answers
+  «Keep» or «Put back» ([CORE_GUARD.md](CORE_GUARD.md)).
 - `data/team.log`: one line per change with the person's **id only** — never a phone, an e-mail or a name.
 - `config.yaml` is never rewritten. People written in `channels.people` there are shown in the list too; their details
   are changed in `config.yaml`, and on the desk they get «✉️ Message» and «🔗 New link». The same id in both — the one in
@@ -48,3 +86,15 @@ Contacts are not shown on anyone's page and do not leave the computer. See [DATA
 - `channels.enabled: false` → no pages; the list still works, the message has only the bot invite.
 
 From the command line: `python3 scripts/team.py list`.
+
+## From the manager's phone (0.88.1)
+
+The manager's own page (`/m`) has the card «👥 Team». It opens `/m/team` — the same list and the same operations as on
+the desk: add a person, change the details, a new invite, a new link, the message to send, take a person out.
+
+- **Only the manager.** For everyone else the address answers «not found»; a head of department or an assistant keeps
+  using «👥 Team» on the desk of the office computer.
+- **Sign-in.** The same as the rest of the page: the private link and, from outside, sign-in protection — without it
+  turned on the page does not open from outside. Every request carries the key in its header.
+- **Contacts** are shown to the manager as on the desk and stay in `data/team.json` on the company's computer.
+- **Off:** `channels.web.team_phone: false`.
