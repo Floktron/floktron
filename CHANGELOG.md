@@ -4,6 +4,19 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.6 — 03.12.2026 · the manager without work time has no work-time buttons in the bot either
+- **Why** — 0.92.1 made the bot follow the card: «work time: no» → no ▶ Start / ⏸ Pause / ⏹ End. The manager was left
+  out on purpose, so that the manager's own buttons would not disappear. The result was the same mismatch one level
+  up: the manager's card said «no», the manager's chat with the bot still showed the buttons and the location request.
+- **What** — the manager is a person like any other. With «👥 Team» pages on (`channels.enabled`), a manager
+  (`channels.people.<id>` with `manager: true`) without `time: true` gets no work-time buttons, no location request
+  and no «Still at work?». The manager's chat: `tg_chat` / a numeric `worktime_who` of that person; when there is one
+  manager and no such link — the bot's `telegram.manager_chat_ids`. `/who` («who is at work now») and everything else
+  a manager has in the bot stay.
+- **If the manager does mark time** — add `time: true` to the manager in `channels.people`; the buttons are back at
+  the next message, no restart. Without `channels.enabled` nothing changes.
+- Test: `test_the_manager_without_work_time_has_no_buttons_either`.
+
 ## 0.99.3 — 03.12.2026 · an old iPhone gets in right after Face ID
 - **Why** — on an iPhone SE (iOS 15.8.4, the app on the Home Screen) a person tapped «Add this device», the manager
   allowed it in Telegram, the page said «Allowed», and nothing more happened; after the app was closed and opened
