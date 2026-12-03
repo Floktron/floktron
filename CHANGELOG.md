@@ -4,6 +4,15 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.89.6 — 03.12.2026 · a voice message from Android plays on an old iPhone
+- **Why** — a voice message recorded on an Android phone showed «error» instead of a player on an iPhone SE (iOS 15):
+  Chrome records Opus (inside webm or mp4), and Safari of that age cannot play it. Seen in a real company on 03.12.
+- **What** (`scripts/team_chat.py`, the conversation page) — the recorder is asked for AAC in mp4 (`.m4a`) first; plain
+  `audio/mp4` is used only in Safari, where it means AAC. A browser that offers neither (older Chrome and Firefox) no
+  longer records Opus: the page records the sound itself as WAV (the third way of 0.81.2), which plays everywhere.
+  A 2-minute WAV is about 2.6 MB. Nothing changes on iPhones. Messages recorded before stay as they are.
+- **Tests** — `tests/test_voice_record.py` (+1). Docs: `docs/TEAM_CHAT.md`.
+
 ## 0.89.4 — 03.12.2026 · «📱 Confirm phone» in «👥 Team»: the bot asks a person who already joined
 - **Why** — the phone request came only right after Start; people who joined the bot earlier had to know about `/phone`.
 - **What** (`scripts/team.py`) — for a person who has joined the bot and whose number is not confirmed, the desk shows

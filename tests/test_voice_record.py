@@ -35,3 +35,13 @@ def test_texts_in_three_languages():
 def test_field_shrinks_back_after_send():
     js = TC.CONV_JS                                                                 # the field grows while a long text is typed and returns to one line once it is sent
     assert js.count("tx.value='';tx.style.height='';") == 3 and js.count("tx.value='';") == 3
+
+
+def test_recording_plays_on_every_phone():
+    """0.89.6: an Android phone recorded Opus, which an iPhone with iOS 15 cannot play — AAC first, otherwise the page's own WAV."""
+    js = TC.CONV_JS
+    rm = js[js.index("function rmime("):js.index("function rtick(")]
+    assert "audio/mp4;codecs=mp4a.40.2" in rm and "opus" not in rm and "webm" not in rm and "ogg" not in rm
+    assert "Chrome|CriOS|FxiOS|Firefox|Android|SamsungBrowser" in rm                # plain audio/mp4 means AAC only in Safari
+    assert "(!mt&&!pl)" in js[js.index("function recStart("):js.index("function recStop(")]   # no AAC → the page records WAV itself
+    assert TC.MIMES["audio/webm"] == ".webm" and TC.MIMES["audio/ogg"] == ".ogg"    # recordings made before still open

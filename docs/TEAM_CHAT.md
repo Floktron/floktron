@@ -245,6 +245,9 @@ plainly that recording does not work there. The microphone permission of a web a
 fields are cut out of a photo before it is saved. A file is given only to a person who sees its conversation.
 The phone shrinks a large photo before sending. Disk: about 1 GB for 10 people over 90 days (an estimate for a
 team that sends site photos every day).
+Since 0.89.6 a recording is made in a format every phone in the team can play: AAC (`.m4a`) where the phone's recorder
+offers it (iPhone, newer Android browsers), otherwise the page records a WAV file itself. Before that an Android phone
+recorded Opus, which an iPhone with iOS 15 shows as an error instead of playing. Messages recorded earlier stay as they are.
 
 ## Commands
 
