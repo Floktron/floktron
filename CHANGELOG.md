@@ -4,6 +4,16 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.89.7 — 03.12.2026 · a team member can be a trusted debugger too
+- **Why** — in a real company the test phone belongs to a worker who is already in the bot's team. The manager added
+  him with `/debugger add`, he opened the one-time link — and the bot answered with the work chat's help and saved no
+  picture: the debugger's way was open only to a chat outside the team.
+- **What** (`scripts/bot/telegram_bot.py`) — for a team member who is not a manager the link `/start dbg-…` works in the
+  work chat. Once listed, their pictures and `/journal` go to troubleshooting (the same journal, level and end date);
+  every other message stays the work chat as before — hours, place, tasks. `/debugger off` ends it at once.
+  A person outside the team gets what they got before: pictures, notes and the journal, nothing else.
+- **Tests** — `tests/test_debuggers.py` (+1, TEST · FICTIONAL). Docs: `docs/TELEGRAM.md`.
+
 ## 0.89.6 — 03.12.2026 · a voice message from Android plays on an old iPhone
 - **Why** — a voice message recorded on an Android phone showed «error» instead of a player on an iPhone SE (iOS 15):
   Chrome records Opus (inside webm or mp4), and Safari of that age cannot play it. Seen in a real company on 03.12.
