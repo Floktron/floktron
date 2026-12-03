@@ -114,3 +114,14 @@ def test_threads_and_the_number_memory(tmp_path):
     [t.start() for t in ts]
     [t.join() for t in ts]
     assert [r["n"] for r in dg.rows(d)] == list(range(1, 181))
+
+
+def test_pictures_of_one_album_are_marked_as_one(tmp_path):
+    b, api, d = crowd(tmp_path)
+    slow_download(api, 0)
+    b.handle(msg(CHATS[0], "", photo=[{"file_id": "a", "file_size": 900}], caption="what is wrong (TEST)", media_group_id="777001"))
+    b.handle(msg(CHATS[0], "", photo=[{"file_id": "b", "file_size": 900}], media_group_id="777001"))
+    b.handle(msg(CHATS[0], "", photo=[{"file_id": "c", "file_size": 900}]))
+    with open(os.path.join(b.shots_dir(), "shots.jsonl"), encoding="utf-8") as f:
+        rows = [json.loads(x) for x in f]
+    assert [r.get("group") for r in rows] == ["777001", "777001", None]

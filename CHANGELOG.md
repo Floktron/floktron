@@ -17,6 +17,8 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     about 34 instead of 110; the bot itself is busy 3 and 9 seconds instead of 37 and 110;
   - a picture's name is taken before the download starts, so two pictures of the same second never get one name — also
     when one is a photo and the other a file; a download that failed leaves no empty file;
+  - several pictures sent as one album: Telegram puts the note on the first picture only, so each line of
+    `shots.jsonl` now carries the same `group` — whoever reads the pictures sees that the note is about all of them;
   - more than 300 pictures waiting → a plain answer «please send this one a bit later» (your words:
     `telegram.debug_shots.texts.busy`);
   - **the journal** (`scripts/debuggers.py`): the number of the last line is remembered while nobody else wrote to the
@@ -24,7 +26,7 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     A line now takes well under a millisecond at a million lines. Numbers stay in order and never repeat.
 - **What it does not do** — the order of the «saved» answers can differ from the order the pictures were sent in (each
   answer names its file). `/journal` still reads the whole journal. `--once` and tests work as before, one by one.
-- Nothing to set up. Tests: `tests/test_shots_background.py` (5, fictional people).
+- Nothing to set up. Tests: `tests/test_shots_background.py` (6, fictional people).
 
 ## 0.91.0 — 03.12.2026 · the files that say who may do what are sealed: a change made past FLOKTRON is not applied
 - **Why** — two small files say who belongs to the company and what each person may do: `data/team.json` (the people

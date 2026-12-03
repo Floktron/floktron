@@ -1666,6 +1666,8 @@ class Bot:
         row = {"at": now.strftime("%Y-%m-%d %H:%M:%S"), "file": name, "caption": str(msg.get("caption") or "")[:1000]}
         if dbg:
             row["from"], row["level"] = dbg["name"], dbg["level"]
+        if msg.get("media_group_id"):                    # 0.92: several pictures sent as one album — Telegram puts the note on the
+            row["group"] = str(msg["media_group_id"])[:40]   # first one only; the same «group» says they belong together
         with self._shot_lock():
             self.shots_cap(d, c.get("max_mb", 300), name)
             with open(os.path.join(d, "shots.jsonl"), "a", encoding="utf-8") as f:
