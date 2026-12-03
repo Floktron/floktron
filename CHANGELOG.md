@@ -4,6 +4,31 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.91.1 — 03.12.2026 · «work time: no» in «👥 Team» means no work-time buttons in the bot · the person form warns before unsaved changes are lost
+- **Why** — a manager opened a person in «👥 Team», saw «Work time: no» — and the same person still had ▶ Start (with
+  the location request) / ⏸ Pause / ⏹ End under the chat with the bot: the bot showed the buttons to everyone who
+  joined with an invite and never looked at the card. Two places said different things about one person. And a form
+  closed by mistake (or a computer that lost power) dropped everything typed into it without a word.
+- **What** —
+  - **the bot follows the card**: a person added in «👥 Team» with «work time: no» gets no Start / Pause / End
+    buttons, no location request and no «Still at work?» reminder. A press on the old keyboard still on the phone is
+    answered with one line and the keyboard goes away; nothing is marked. Switch it to «yes» in the card — the buttons
+    are back at the next message, no restart (`worktime.untracked()`, looked up at most once in 3 seconds);
+  - what stays: tasks, the team chat, voice, `/who` for a manager. «📍 Confirm place» is unchanged — it asks only
+    people who are on a shift, so a person without work time is not on that list;
+  - people written only in `config.yaml` (`worktime.people`, `channels.people`) are **not** touched — nothing changes
+    for an install that does not use «👥 Team». `worktime.off_file` (optional): `{"off": [chat ids]}` kept by another
+    program, for an install whose list of people lives elsewhere;
+  - **the person form** («➕ Add a person», «✏️ Change»): «● not saved» next to the buttons as soon as something
+    differs; «Cancel», «✕ Close», opening another person and leaving the page ask first; what was typed is kept as a
+    draft **in this browser only** (24 hours, removed on «Save» and on a confirmed close) — after a power cut the
+    list shows «📝 Unsaved changes: … · Continue / Discard». LV, RU, EN; the desk and `/m/team` on the phone.
+- **What it does not do** — an open day of a person whose work time is switched off in the middle of a shift stays
+  open in the log (the manager closes it with `worktime.py fix`). The draft holds the contacts typed into the form;
+  it never leaves the browser of the manager who typed them.
+- Tests: `test_work_time_off_in_team_means_no_buttons_in_the_bot`, `test_untracked_reads_the_team_page`,
+  `test_the_person_form_warns_before_unsaved_changes_are_lost`.
+
 ## 0.91.0 — 03.12.2026 · the files that say who may do what are sealed: a change made past FLOKTRON is not applied
 - **Why** — two small files say who belongs to the company and what each person may do: `data/team.json` (the people
   added on the desk: role, team, who they report to, work time) and `data/debuggers.json` (the white list of trusted
