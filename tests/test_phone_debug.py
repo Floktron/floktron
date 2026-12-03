@@ -20,10 +20,12 @@ def shots(tmp_path, **cfg):
     b, api = make(tmp_path, **{**ON, **cfg})
     api.got = []
 
+    api.blobs = {}
+
     def download(file_id, dest):
         api.got.append(file_id)
         with open(dest, "wb") as f:
-            f.write(b"IMG")
+            f.write(api.blobs.get(file_id, b"IMG"))
         return dest
     api.download = download
     return b, api, tmp_path / "debug_shots"
@@ -57,13 +59,18 @@ def test_off_by_default(tmp_path):
     assert not api.got and not os.path.exists(d)
 
 
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\x0dIHDR" + b"\x00" * 13 + b"CRC0" + b"\x00\x00\x00\x00IEND" + b"CRC0"
+
+
 def test_image_file_name_is_never_used_as_a_path(tmp_path):
-    b, api, d = shots(tmp_path)
+    b, api, d = shots(tmp_path, debug_shots={"enabled": True, "max_px": 0})
+    api.blobs["doc"] = PNG
     b.handle(msg(999, document={"file_id": "doc", "mime_type": "image/png", "file_name": "../../x.PNG", "file_size": 5}))
     names = [f for f in os.listdir(d) if f != "shots.jsonl"]
     assert len(names) == 1 and names[0].endswith("_1.png") and not os.path.exists(tmp_path / "x.PNG")
     b.handle(msg(999, document={"file_id": "odd", "mime_type": "image/x-unknown", "file_name": "a.exe", "file_size": 5}))
-    assert any(f.endswith(".img") for f in os.listdir(d)) and not any(f.endswith(".exe") for f in os.listdir(d))
+    assert not any(f.endswith((".img", ".exe")) for f in os.listdir(d))   # 0.89.1: not a plain picture — not kept
+    assert "as a photo" in api.to(999)[-1]["text"]
 
 
 def test_not_a_picture_and_too_big_are_not_saved(tmp_path):
