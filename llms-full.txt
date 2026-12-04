@@ -591,7 +591,7 @@ People who reported a confirmed vulnerability, with their permission:
 
 | Date | Name or handle | What was found | Fixed in |
 |---|---|---|---|
-| — | none yet | — | — |
+| 04.12.2026 | Mariia Krasnorutska | The manager's Telegram chat alone could turn sign-in protection off, add a device, and bring the confirmation of actions back to Telegram buttons | 0.99.26 |
 
 ## For maintainers (GitHub settings)
 
