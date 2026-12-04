@@ -1,7 +1,7 @@
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.26 · last update 04.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.27 · last update 05.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 

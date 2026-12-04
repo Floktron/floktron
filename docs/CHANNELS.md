@@ -240,6 +240,13 @@ for themselves; it needs `public_url` with https):
    `python3 scripts/passkey.py list` shows every person's devices and what waits. The first device of a manager is
    still allowed in Telegram — add it during setup. Other people's devices are decided by the manager in Telegram,
    as before. `passkey.manager_telegram: true` brings the old behaviour back.
+   **Recovery codes (0.99.27)** — for the day when the manager's only phone is lost and the company computer is not at
+   hand. `python3 scripts/passkey.py codes` on the company computer prints ten one-time codes, once; the program
+   keeps only their hashes. Write them on paper and keep it apart from the phone. On a new device: «➕ Add this
+   device» → the «Recovery code» field → the usual «Continue». One code works once; five wrong ones in an hour close
+   the field for an hour; under the lockdown codes do not work; each use and each wrong code is told to the managers
+   in Telegram. `codes` again — a new set, the old one ends; `codes-off` — cancel; `list` — how many are left.
+   The limit: whoever holds the paper and the manager's personal link can add a device — keep it as a spare key.
 6. **A device nobody uses** (0.85.4, `passkey.idle_days`, 7): a device nobody signed in from for 7 days stops signing
    in — the manager gets one line in Telegram (whose device, the last sign-in). Its record stays, marked, so the page
    does not become open without a check; on the page it shows as «sign-in closed: not used». It comes back the same

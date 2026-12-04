@@ -4,6 +4,27 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.27 — 05.12.2026 · recovery codes for a manager's sign-in
+- **Why** — since 0.99.26 a manager's new device is allowed only by a device already added or on the company
+  computer. A manager whose only phone is lost and who is away from that computer could not sign in at all.
+- **Recovery codes** (`scripts/passkey.py`) — `python3 scripts/passkey.py codes` on the company computer prints ten
+  one-time codes for a manager who already has a device. They are shown once: write them on paper and keep them apart
+  from the phone. The program keeps only their hashes (`data/passkeys.json`). On a new device, after «Add this
+  device», the page shows a «Recovery code» field next to «confirm on a device already added»; a right code allows
+  that one device, and the usual «Continue» with Face ID / fingerprint / code follows.
+- **Limits built in** — one code works once; five wrong codes in an hour close the field for an hour; a code is taken
+  only for the manager's own request and within its 10 minutes; under the lockdown codes do not work. Each use and
+  each wrong code is told to the managers in Telegram (the device, how many codes are left) — the code itself is never
+  sent or logged. `codes` again makes a new set and ends the old one; `codes-off` cancels them; `list` shows how many
+  are left. Nobody gets codes by default: without the command there is no field on the page.
+- **What it does not do** — whoever holds the paper with the codes and the manager's personal link can add a device:
+  keep the paper as you keep a spare key. Codes do not open the page by themselves and do not confirm actions — they
+  only allow a device to be added. With `manager_telegram: true` there are no codes (Telegram buttons decide).
+- **The page scrolls to the answer** — after «Add this device» the line under the button (and the code field) could
+  stay below the screen on a phone, so the tap looked like it did nothing. The page now scrolls to it.
+- **Docs** — `docs/CHANNELS.md` («A manager's own devices»), `docs/TELEGRAM.md`, `SECURITY.md`.
+- Tests: `tests/test_recovery_codes.py` (10, fictional data only).
+
 ## 0.99.26 — 04.12.2026 · the manager's Telegram account alone no longer decides the phone check
 - **Why** — an outside reader of the guide and the code pointed at it: the manager's Telegram chat allowed new
   devices for Face ID, could turn that protection off with one button, and the confirmation of actions then went back

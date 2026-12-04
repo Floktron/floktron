@@ -123,7 +123,8 @@ Signs: Telegram logged you out, a sign-in from a device you do not know, message
    or change the cloud password). If you cannot — Telegram support; meanwhile take that chat id out of
    `telegram.manager_chat_ids` in `config.yaml` and restart the bot.
 3. **The bot token** — if the same account owned the bot in @BotFather, change the token as in the section above.
-4. **Look at what changed meanwhile:** `python3 scripts/passkey.py list` (devices), `/debuggers` after the unlock,
+4. **Look at what changed meanwhile:** `python3 scripts/passkey.py list` (devices, recovery codes left; if a code
+   was used and it was not you — `python3 scripts/passkey.py codes-off`, 0.99.27), `/debuggers` after the unlock,
    `telegram.manager_chat_ids` and `team_chat_ids`, `python3 scripts/action_gate.py --check`, `data/lockdown.jsonl`.
 5. **Unlock:** `python3 scripts/lockdown.py off`. Every phone is asked for Face ID / fingerprint / code once more.
 
