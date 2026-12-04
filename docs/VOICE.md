@@ -34,6 +34,7 @@ Nothing goes to the cloud unless you set `stt_engine` / `tts_engine` to `elevenl
     stt_engine: auto          # auto = local; or elevenlabs
     stt_model: small          # tiny | base | small | medium — bigger = more exact, slower; or a folder path
     stt_lang:                 # empty = detect the language of each message
+    notes_dir: ""             # 0.99.21 — "../data/notes": the manager's own voice → «Notes» on the desk (below)
     pulse_dir: "../data/audio"  # where the morning run writes pulse_<date>.txt
     tts_engine: auto          # auto = system voice; or elevenlabs
     tts_lang: en
@@ -51,6 +52,17 @@ voice reports from everyone in the team — `manager_chat_ids`, `team_chat_ids` 
 (docs/WORKTIME.md). Someone opens the invite, presses Start, and the next voice note is taken — no restart; the report
 is signed with the name from the invite. Strangers still get nothing. A label of your own (`"L5 Logistics"`) still
 comes from `users`.
+### Audio files and the manager's voice notes (0.99.21)
+- **An audio file is taken like a voice message**: a recording from a phone's voice recorder sent «as a file» or as
+  music — `.m4a`, `.mp3`, `.aac`, `.wav`, `.ogg`, `.opus`, `.flac`, `.caf` (by its type or its name). The same rules: only
+  the team, strangers get nothing. Telegram gives a bot files up to 20 MB; a bigger one gets «please split it».
+- **The manager's own voice → «Notes».** With `notes_dir: "../data/notes"` (the folder of the desk's «Notes» block,
+  docs/DASHBOARD.md) a voice message or an audio file from `manager_chat_ids` is transcribed on this computer and becomes
+  a note with the tag `#voice` (`notes_tag` to change it) and the title «🎙 date time · file name»; the bot answers with
+  the text. A thought recorded on the road is on the desk when you sit down. The row in `voice_reports.xlsx` stays,
+  with the note's number. Up to `notes_max_seconds` (default 20 min). Voice messages of the team stay reports, as before.
+- Empty text (silence, noise only) makes no note. Without `notes_dir` everything works as before 0.99.21.
+
 ## How the morning summary text should be written (for your AI run)
 For the ear, not the eye: 180–260 words (≈ 1.5–2 minutes), short sentences, no links, emoji, tables or codes
 ("L5" → "ray five, logistics"). Order: greeting with the date → is everything working → today → yesterday →
@@ -61,4 +73,4 @@ no text of other people's messages.
 - Voice messages up to `max_seconds` (default 5 min). The original audio is kept in `data/voice/`.
 - If the text cannot be made (engine missing), the file is kept and the row says *not transcribed* — nothing is lost.
 - Accuracy is best with the `small` model or bigger; on Apple silicon `faster-whisper` runs on the CPU, a 30-second message takes a few seconds.
-- Tests: `tests/test_voice.py` (no network, fake engines).
+- Tests: `tests/test_voice.py`, `tests/test_audio_notes.py` (no network, fake engines).

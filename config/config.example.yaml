@@ -281,6 +281,8 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
     stt_engine: auto            # auto = local faster-whisper; or elevenlabs (your key)
     stt_model: small
     stt_lang:                   # empty = detect
+    notes_dir: ""               # 0.99.21 — "../data/notes": the manager's own voice notes and audio files go to the desk's «Notes» (#voice)
+    notes_max_seconds: 1200     # 0.99.21 — the manager's notes may be up to 20 min (a file up to 20 MB — the Telegram limit for bots)
     pulse_dir: "../data/audio"  # the morning run writes pulse_<date>.txt here; the bot reads it aloud
     tts_engine: auto            # auto = system voice; or elevenlabs
     tts_lang: en
