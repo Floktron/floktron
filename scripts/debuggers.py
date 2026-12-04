@@ -206,7 +206,7 @@ def rows(data_dir):
 def log(data_dir, name, level, kind, text, file="", file_sha="", now=None, **more):
     """One more line at the end of the journal. Lines are never changed and never removed. 0.85.3: one writer at a time,
     so two lines written in the same moment never get the same number. 0.99: «group» (pictures of one album) and «re»
-    (the number of the line an answer is about) may be added to a line."""
+    (the number of the line an answer is about) may be added to a line; «follow» — the item a reply goes on from."""
     with _turn(data_dir):
         return _log(data_dir, name, level, kind, text, file, file_sha, now, more)
 
@@ -229,9 +229,9 @@ def _log(data_dir, name, level, kind, text, file="", file_sha="", now=None, more
            "text": str(text)[:1000]}
     if file:
         row["file"], row["sha256"] = file, file_sha
-    for k in ("group", "re"):
+    for k in ("group", "re", "follow"):                  # «follow» (reply-v1): the manager's reply to the answer about item N
         if (more or {}).get(k):
-            row[k] = int(more[k]) if k == "re" else str(more[k])[:40]
+            row[k] = int(more[k]) if k in ("re", "follow") else str(more[k])[:40]
     with open(path, "a", encoding="utf-8") as f:
         f.write(("\n" if cut else "") + json.dumps(row, ensure_ascii=False) + "\n")
     try:

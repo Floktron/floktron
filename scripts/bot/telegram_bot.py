@@ -148,7 +148,10 @@ DBG_TEXT = {  # the white list of trusted debuggers (override in telegram.debugg
     "journal_empty": "The journal is empty.",
     "to_manager": "🛠 {name} (level {level}): {file}\n{caption}",
     "note_to_manager": "🛠 {name} (level {level}), line {n}:\n{text}",
+    "follow": "💬 №{n} — goes on from №{re}. The answer comes here.",      # reply-v1: a reply to «🔎 №N»
 }
+
+TRIAGE_ANSWER = re.compile(r"^🔎 №(\d+) ·")   # reply-v1: the first line of an answer from scripts/triage.py
 
 
 def update_check_affected(sec, cur):
@@ -759,6 +762,8 @@ class Bot:
         if self.voice_media(msg) and not (
                 self.strangers == "ignore" and self.stranger(chat_id)):
             return self.on_voice(chat_id, user, msg)
+        if text and not text.startswith("/") and self.triage_reply_of(chat_id, msg):   # reply-v1: a reply to «🔎 №N»
+            return self.triage_follow(chat_id, self.triage_reply_of(chat_id, msg), text)
         team = str(chat_id) in self.team
         if self.wt_on and text.startswith("/start ") and re.match(r"^wt-[A-Za-z0-9_-]{4,40}$", text[7:].strip()):
             return self.wt_join(chat_id, text[7:].strip())
@@ -959,6 +964,25 @@ class Bot:
             import shlex
             run = shlex.split(run)
         return [str(x) for x in run] if isinstance(run, list) and run else []
+
+    def triage_reply_of(self, chat_id, msg):
+        """reply-v1: the manager replied (Telegram «Reply») to the bot's own answer «🔎 №N …» → N, else 0. Only a manager,
+        only with the journal on, only a message the bot itself sent: a reply to anything else stays what it was."""
+        if str(chat_id) not in self.managers or not self.dbg_on():
+            return 0
+        rep = msg.get("reply_to_message") or {}
+        if not isinstance(rep, dict) or not (rep.get("from") or {}).get("is_bot"):
+            return 0
+        m = TRIAGE_ANSWER.match(str(rep.get("text") or ""))
+        return int(m.group(1)) if m else 0
+
+    def triage_follow(self, chat_id, n, text, said=""):
+        """reply-v1: the reply is a new item of the queue that goes on from №n — the assistant gets the earlier words with
+        it (scripts/triage.py → «thread») and answers in the same conversation. Text and voice; a picture goes as a shot."""
+        import debuggers
+        row = debuggers.log(self.dbg_dir(), "manager", debuggers.MANAGER_LEVEL, "note", text, follow=n)
+        self.triage_poke()
+        return self.send(chat_id, said + self.dbg_text("follow").format(n=row["n"], re=n))
 
     def triage_poke(self):
         """A new item is in the queue: start the assistant a little later (an album arrives as several messages)."""
@@ -1777,7 +1801,7 @@ class Bot:
             import debuggers
             jr = debuggers.log(self.dbg_dir(), dbg["name"] if dbg else "manager", dbg["level"] if dbg else debuggers.MANAGER_LEVEL,
                                "shot", row["caption"], file=name, file_sha=debuggers.file_sha(os.path.join(d, name)),
-                               group=row.get("group"))
+                               group=row.get("group"), follow=0 if dbg else self.triage_reply_of(chat_id, msg))
             queued = t["queued"].format(n=jr["n"])       # 0.99: the line waits for the review (scripts/triage.py)
             self.triage_poke()
         if dbg:
@@ -2153,6 +2177,11 @@ class Bot:
             row["Transcript"] = full[:3000]
         except Exception as e:  # noqa: BLE001 — keep the file, transcribe later
             row["Transcript"], row["Status"] = "", f"not transcribed: {str(e)[:120]}"
+        follow = self.triage_reply_of(chat_id, msg) if is_mgr else 0
+        if follow and full.strip():                      # reply-v1: a voice reply to «🔎 №N» goes on with that conversation
+            row["Status"] = f"reply to №{follow}"
+            self.store.add_voice(row, rp_abs(vc, self))
+            return self.triage_follow(chat_id, follow, full, said="🎙 «" + full[:1500] + "»\n")
         nd = self.notes_dir(vc) if is_mgr else None
         if nd and full.strip():                          # 0.99.21: the manager's own voice → «Notes», tag #voice
             try:

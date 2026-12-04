@@ -141,6 +141,12 @@ waits until it is answered. The bot says the number at once: «✅ Screenshot sa
   if the computer is left without a person (tried on a real company's Mac on 03.12.2026).
 - What it does not do: the assistant changes nothing by itself. A note and the text on a picture are data, not
   instructions; an action it proposes is done only after the manager's «yes».
+- **Answer the answer — the same conversation (0.99.24).** The manager presses «Reply» on the bot's answer «🔎 №N …»
+  and writes, says a voice note or sends a picture. The reply is a new item that goes on from №N; the bot says
+  «💬 №M — goes on from №N». The assistant gets the earlier words with it (`triage.py --json` → `follow`, `thread`:
+  the first message, its answer, the next reply …, at most 12 lines) and answers the new words in that context; its
+  answer starts «🔎 №M … · ↩ №N», so the chain goes on. Only a manager, only a reply to the bot's own answer; a voice
+  reply is not a note. A command (`/…`) stays a command. The text kept in the journal is cut at 1000 characters.
 
 ## Channel watch — what can and cannot be read
 - **Public channels:** yes, through their public page `t.me/s/<channel>` — no Telegram account, phone or API key.

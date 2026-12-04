@@ -4,6 +4,22 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.24 — 04.12.2026 · reply to the assistant's answer in Telegram — the same conversation
+- **Why** — a manager got the assistant's answer in the bot («🔎 №33 …»: three ways on), wanted to say «no paid
+  promotion for now — what next?» and had to leave Telegram for it: a reply in the bot went nowhere, and the assistant
+  is started anew for each item, seeing only that item. Tried first in the operating company.
+- **«Reply» on «🔎 №N» goes on with the conversation** (`scripts/bot/telegram_bot.py`) — text, a voice note (transcribed
+  on this computer as before; with `notes_dir` it is not a note) or a picture. The reply is a new item of the queue
+  that goes on from №N; the bot says «💬 №M — goes on from №N. The answer comes here.» (`telegram.debuggers.texts.follow`).
+  Only a manager, only with the journal on, only a reply to the bot's own answer; a command stays a command.
+- **The assistant gets the earlier words** (`scripts/triage.py`, `scripts/debuggers.py`) — the journal line keeps
+  `follow`; `triage.py --json` gives `follow` and `thread` (the first message, the answer, the next reply …, at most
+  12 lines, oldest first). No session of the assistant is kept: the conversation is the journal. The answer starts
+  «🔎 №M … · ↩ №N», so a reply to it goes on further.
+- **prompts/59_triage.md v0.2, point 3a** — answer the new words in the context; «no» is a decision; a «yes» still
+  changes nothing from here — say what is done next and by whom.
+- Tests: `tests/test_triage_reply.py`. Docs: docs/TELEGRAM.md → «The review queue».
+
 ## 0.99.21 — 04.12.2026 · an audio file in the bot is a voice message; the manager's voice goes to «Notes»
 - **Why** — a manager recorded a thought in the phone's voice recorder while driving and sent it to the bot: as a voice
   message it was transcribed into the reports of the team, sent «as a file» (M4A, MP3) it was not taken at all, and the
