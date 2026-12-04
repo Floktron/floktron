@@ -48,7 +48,7 @@ def test_the_saved_entry_is_shown_with_its_number_and_place(cfg, sid):
     page = ST.page_site(cfg, {"id": "lead1"}, s, new=str(e), want="2")
     assert 'id="saved"' in page and f"Written to the passport · №{e}" in page and "photos: 1" in page
     assert "Photos that arrived: 1 of 2" in page and "not in the phone" in page and f'href="/m/site/e?id={e}"' in page
-    assert f'class="card je hl" id="e{e}"' in page
+    assert f'class="card je hl cj" id="e{e}"' in page and "<summary>" in page
     assert 'id="saved"' not in ST.page_site(cfg, {"id": "lead1"}, s)
     p, _ = ST.add_entry(cfg, "w1", sid, {"tag": "storm", "text": "a proposal (TEST)"})
     assert "Proposed to the passport" in ST.page_site(cfg, {"id": "w1"}, s, new=str(p))
@@ -111,7 +111,7 @@ def test_the_archive_and_deleting_for_good(cfg, sid):
     assert "a test entry" not in ST.page_print(cfg, {"id": "boss"}, s)
     assert ST.edit_entry(cfg, "boss", p, {"text": "again (TEST)"})[0] is None and ST.add_file(cfg, "lead1", p, JPEG, "x.jpg") != ""
     assert ST.arch_set(cfg, "w1", p, False) != "" and ST.arch_set(cfg, "lead1", p, False) == ""
-    assert ST.delete_entry(cfg, "head", p) != "" and ST.delete_entry(cfg, "boss", p) != ""     # not from the passport
+    assert ST.delete_entry(cfg, "head", p) != "" and ST.delete_entry(cfg, "lead1", p) != ""     # only the manager deletes for good
     ST.arch_set(cfg, "lead1", p, True)
     fids = [f["fid"] for f in ST._q(cfg, "SELECT fid FROM efile WHERE entry=?", (p,))]
     assert ST.delete_entry(cfg, "head", p) != "" and ST.delete_entry(cfg, "boss", p) == "" and not ST._entry(cfg, p)
@@ -144,8 +144,68 @@ def test_pages_and_api(cfg, sid, monkeypatch):
         srv.shutdown()
 
 
+def test_the_manager_deletes_an_entry_at_once_and_anyone_copies_it(cfg, sid):
+    s = ST.site(cfg, sid)
+    e = entry(cfg, "lead1", sid, "storm drain Ø110 (TEST)\nthe second line")
+    ST.add_file(cfg, "lead1", e, JPEG, "pipe.jpg")
+    boss, lead = ST.page_site(cfg, {"id": "boss"}, s), ST.page_site(cfg, {"id": "lead1"}, s)
+    assert f"copy={e}" in boss and f"copy={e}" in lead and f"Delete entry №{e} for good" in boss and f"Delete entry №{e} for good" not in lead
+    assert "storm drain Ø110 (TEST) · 📷 1" in boss                       # the short row: the first line and the photos
+    page = ST.page_site(cfg, {"id": "lead1"}, s, copy=str(e))
+    assert f"A copy of entry №{e}" in page and "the second line</textarea>" in page and 'value="3.2 m from the corner (TEST)"' in page and 'value="storm" selected' in page
+    assert "A copy of entry" not in ST.page_site(cfg, {"id": "lead1"}, s, copy="999")
+    c, _ = ST.add_entry(cfg, "lead1", sid, {"tag": "storm", "text": "storm drain Ø110 (TEST) copy"})
+    assert c != e and ST._entry(cfg, e) and not ST.efiles(cfg, c)
+    fids = [f["fid"] for f in ST.efiles(cfg, e)]
+    assert ST.delete_entry(cfg, "lead1", e) != "" and ST.delete_entry(cfg, "boss", e) == "" and not ST._entry(cfg, e)
+    assert not any(os.path.exists(os.path.join(ST.files_dir(cfg), f)) for f in fids)
+    for i in range(9):
+        ST.add_entry(cfg, "boss", sid, {"tag": "water" if i % 2 else "storm", "text": f"a spot (TEST) {i}"})
+    page = ST.page_site(cfg, {"id": "boss"}, s)
+    assert page.count('class="gh"') >= 2 and 'class="gh"' not in ST.page_site(cfg, {"id": "boss"}, s, tag="water")
+    assert "show all · " in page                                          # the journal: the last 10, the rest folded
+
+
+def test_a_site_as_a_whole_the_archive_of_sites_and_deleting_for_good(cfg, sid):
+    v, err = ST.create(cfg, "boss", "Van TEST", "Van crew TEST", "vehicle", "AB-1234", "Van TEST")
+    assert v and not err
+    e = entry(cfg, "boss", v, "a test entry (TEST)")
+    ST.add_file(cfg, "boss", e, JPEG, "a.jpg")
+    ST.edit_entry(cfg, "boss", e, {"text": "a test entry (TEST) edited"})
+    assert ST.due_set(cfg, "boss", v, "inspect", "2027-01-01") == ""
+    fids = [f["fid"] for f in ST._q(cfg, "SELECT fid FROM efile WHERE entry=?", (e,))]
+    assert "Move to the archive of sites" in ST.page_site(cfg, {"id": "boss"}, ST.site(cfg, v))
+    assert "Move to the archive of sites" not in ST.page_site(cfg, {"id": "head"}, ST.site(cfg, v))
+    assert ST.site_arch(cfg, "head", v, True) != "" and ST.site_arch(cfg, "boss", v, True) == "" and ST.site_arch(cfg, "boss", v, True) != ""
+    lst = ST.page_list(cfg, {"id": "boss"})
+    assert "The archive of sites · 1" in lst and lst.index("Van TEST") > lst.index("The archive of sites")
+    assert lst.index("Add a site") < lst.index("House TEST 12")                      # «＋ Add a site» at the top
+    assert "Van TEST" not in ST.page_list(cfg, {"id": "head"}) and "· 1 " in ST.card(cfg, {"id": "boss"})
+    assert v not in [x["id"] for x in ST.sites(cfg)] and v in [x["id"] for x in ST.sites(cfg, archived=True)]
+    page = ST.page_site(cfg, {"id": "boss"}, ST.site(cfg, v))
+    assert "In the archive since" in page and "Back to the list of sites" in page and 'id="sdf"' in page
+    assert ST.edit_entry(cfg, "boss", e, {"text": "edited again in the archive (TEST)"})[0] == "ok"
+    assert ST.site_arch(cfg, "boss", v, False) == "" and ST.site_delete(cfg, "boss", v, "Van TEST") != ""      # only from the archive
+    ST.site_arch(cfg, "boss", v, True)
+    assert ST.site_delete(cfg, "head", v, "Van TEST") != "" and ST.site_delete(cfg, "boss", v, "Van") != "" and ST.site(cfg, v)
+    assert ST.site_delete(cfg, "boss", v, "  van   TEST ") == "" and not ST.site(cfg, v)
+    for sql in ("SELECT 1 FROM entry WHERE site=?", "SELECT 1 FROM due WHERE site=?", "SELECT 1 FROM slog WHERE site=?"):
+        assert not ST._q(cfg, sql, (v,))
+    assert not ST._q(cfg, "SELECT 1 FROM ever WHERE entry=?", (e,)) and not any(os.path.exists(os.path.join(ST.files_dir(cfg), f)) for f in fids)
+    with TC._L:
+        con = TC._db(cfg)
+        try:
+            trace = [tuple(r) for r in con.execute("SELECT * FROM dellog").fetchall()]
+        finally:
+            con.close()
+    assert any(f"site №{v} deleted for good" in str(r) for r in trace) and not any("Van" in str(r) for r in trace)
+    assert ST.create(cfg, "boss", "Van TEST 2", "Van crew TEST", "vehicle")[0]          # the crew name is free again
+    assert ST.page_list(cfg, {"id": "boss"}, add=True).count(' id="add" open') == 1
+
+
 def test_the_new_texts_in_every_language():
     for lang in ("lv", "ru"):
         assert set(ST.TEXT[lang]["sn"]) == set(ST.TEXT["en"]["sn"]), lang
         assert set(ST.TEXT[lang]["log"]) == set(ST.TEXT["en"]["log"]), lang
+        assert set(ST.TEXT[lang]["sa"]) == set(ST.TEXT["en"]["sa"]), lang
     assert "%" not in ST.JS.replace("%s", "")

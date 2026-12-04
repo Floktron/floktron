@@ -157,10 +157,32 @@ with crooked letters cannot be tidied away; a year later an entry cannot be corr
 - **«🗄 To the archive»** — for test, wrong and outdated entries. An archived entry leaves the passport, the search
   and the print, but stays under «🗄 The passport archive» on the page of the site; «↩ Back to the passport» returns
   it. A crew leader and above; the author — their own entry in the first 24 hours.
-- **«Delete for good»** — only the manager and only from the archive: the entry, its photos and its history go.
+- **«Delete for good»** — only the manager, straight from the passport or from the archive (with a question first):
+  the entry, its photos and its history go. A deleted entry is never in the print or in an export again.
+- **«⧉ Copy»** — opens the form «📌 An important spot to the passport» filled with the kind, the text and the reference of the entry; change
+  what is needed and save — it is a new entry with its own number. Photos are not copied.
+- **Short rows.** The passport shows each entry as one line — kind, number, date, the first line of the text, 📷 and
+  the number of photos; a tap opens it with the buttons. With more than five entries and no filter, the rows are
+  grouped by kind of work, the newest first. The site journal shows the last ten lines and «show all».
 - **«🧾 The site journal»** at the bottom of the page of a site: who and when added, edited, archived, brought back
   or deleted an entry, changed a stage, added a guest. The lines carry the number of the entry and what changed —
   never the text of an entry. It writes itself and cannot be edited.
+
+## A site as a whole: the archive of sites, delete for good (0.99.14)
+
+Why: test sites and vehicles stay in the list for good, and a company adds dozens of sites a year.
+
+- **«🗄 Move to the archive of sites»** — on the page of a site, only the manager. The site leaves the list of sites,
+  the card «🏗 Sites», the dashboard and the reminders, and goes under «🗄 The archive of sites · N» at the bottom of
+  the list (only the manager sees it). Nothing is erased: the site opens, its entries can be edited, «↩ Back to the
+  list of sites» returns it; the journal keeps who and when.
+- **«Delete for good»** — only the manager, only from the archive, and only after typing the name of the site. The
+  passport, the photos, the history of the entries, the deadlines of a vehicle and the site journal are erased. The
+  conversation of the site in the team chat is not erased at once: it stops being a site's conversation and goes by
+  the usual keeping time of the chat. The deletion journal of the chat keeps one line — who, when, the number of the
+  site and how many entries — never its name or text. The name of the crew is free again.
+- **«＋ Add a site»** is at the top of the list of sites; the block «🏗 Sites» on the dashboard has «＋ Add a site or a
+  vehicle» at the top (`/m/local?p=sitenew`).
 
 ## What is kept, and where
 
@@ -173,7 +195,7 @@ already sent).
 - The conversation of a site lives in the base of the team chat. While the site is being built or is under
   warranty, and for `keep_months` after the final act, the usual time limit of the chat does not touch it; after
   that it is deleted as a whole with a line in the deletion journal of the chat (who, when, how many — never the text).
-- The passport is kept until the manager deletes it (0.99.14: an entry is first moved to the archive, then deleted for good). It is a record of the building, not of the people: say so to
+- The passport is kept until the manager deletes it (0.99.14: the manager deletes an entry or a whole site for good; a site — only from the archive of sites). It is a record of the building, not of the people: say so to
   your crew, and decide in the company how long a passport is needed (the customer's warranty, your own liability).
 - The dashboard shows the names of the sites, the stage and counters — never the text of an entry.
 - Notifications are one short line in the person's own channel.

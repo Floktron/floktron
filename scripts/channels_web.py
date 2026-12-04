@@ -868,7 +868,7 @@ def make_handler(cfg):
                 if method != "GET" or not boss or not TC.local(self):
                     return self._send(404, "not found", "text/plain")
                 to = "/m/chat" if boss["id"] in TC.people(cfg) else "/m"
-                to = {"tasks": "/m", "sites": "/m/site", "partners": "/m/partners", "place": "/m#place"}.get(self._q().get("p") or "", to)   # 0.49
+                to = {"tasks": "/m", "sites": "/m/site", "sitenew": "/m/site?add=1", "partners": "/m/partners", "place": "/m#place"}.get(self._q().get("p") or "", to)   # 0.49
                 return self._send(200, f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={to}"><a href="{to}">FLOKTRON</a>',
                                   extra={"Set-Cookie": f"fk_k={boss['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict"})
             if path == "/m/ok":                           # 0.89: «confirm your e-mail address» — the token of the letter, not a page key

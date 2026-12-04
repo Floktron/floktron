@@ -65,6 +65,7 @@ _TICK = {}
 TEXT = {
     "en": dict(
         sn=dict(num='№{n}', saved_ok='✅ Written to the passport · №{n} · {d} · {k} · photos: {f}', saved_prop='✅ Proposed to the passport · №{n} — waits for the crew leader · {d} · {k} · photos: {f}', saved_warn='⚠ Photos that arrived: {n} of {w}. Add the missing ones with «✏️ Edit» — the connection may have dropped.', saved_where="The entry is kept in FLOKTRON, in the database of «Sites» on the company's computer — not in the phone's «Photos» and not in «Downloads». To find it: «🏗 Sites» → «{s}» → the passport or the search in the passport. The entry has its own link — {l}: there you can edit it and see what changed.", edit='✏️ Edit', offer='✏️ Propose a change', arch_btn='🗄 To the archive', arch_q='Move entry №{n} to the archive? It leaves the passport and the print; you can bring it back at any time.', unarch='↩ Back to the passport', del_forever='Delete for good', del_forever_q='Delete entry №{n} for good, with its photos and history? It cannot be brought back.', m_edited=' · edited {d}', m_offer=' · a change waits for the crew leader', m_arch=' · 🗄 in the archive since {d}', arch_h='🗄 The passport archive · {n}', arch_note='Test, wrong and outdated entries are moved here. They are not in the passport or the print; bring one back at any time. Only the manager deletes for good.', log_h='🧾 The site journal · {n}', log_note='Who and when: passport entries (added, edited, archived, brought back, deleted), stages, guests. It writes itself and cannot be edited.', log_empty='Empty so far.', e_h='📌 Passport entry №{n} · {s}', e_arch='🗄 In the archive since {d} · moved by {w}. Not in the passport or the print.', e_edit_h='✏️ Edit the entry', e_offer_h='✏️ Propose a change', e_rm="Photos in the entry — tick what to remove (it stays in «The entry's history»):", rm='remove', e_add='Add a photo or a pdf:', e_save='Save the change', e_offer_save='Propose the change', e_note="The previous version is not erased — it stays in «The entry's history»; the change is written to the site journal.", e_offer_note='The crew leader sees the change; the entry changes after they confirm it. Photos for the change — through the crew leader.', done_ok="✅ Edited. The previous version is kept below — «The entry's history».", done_pred='✅ The change is sent to the crew leader: the entry changes after they confirm it.', done_same='No changes.', done_files='✅ Photos added: {n}.', done_warn='⚠ New photos that arrived: {n} of {w} — try adding again.', offers_h='✏️ Changes waiting for confirmation', offer_from='A change from {w}', offer_ok='✅ Accept the change', offer_no='✕ Decline', offer_wait='waits for the crew leader', offer_rm='remove photos: ', hist_h="🕓 The entry's history", hist_note='How the entry looked before each change.', hist_was='before the change {d} · edited by {w}', elog_h="🧾 The entry's journal", f_kind='kind of work', f_text='what was done', f_ref='reference', f_date='date', e_archived='the entry is in the archive — first «↩ Back to the passport»', e_same='nothing changed', e_noedit='no right to change this entry', e_offer_who='a crew leader or above confirms a change', e_nooffer='no such change', e_arch_who='a crew leader or above moves an entry to the archive (the author — their own in the first 24 hours)', e_unarch_who='a crew leader or above brings it back', e_in_arch='the entry is in the archive already', e_not_arch='the entry is in the passport already', e_del_arch='first «🗄 To the archive»: deleting for good is possible only from the archive', ok_arch='Moved to the archive', ok_unarch='Back in the passport', ok_offer='The change is accepted', ok_offer_no='The change is declined', n_offer='🏗 «{n}»: a member proposed a change to entry №{e} of the passport — confirm it («🏗 Sites»).'),   # 0.99.14 — passport entries: saved, edit, history, archive, journal
+        sa=dict(copy='⧉ Copy', copy_note='⧉ A copy of entry №{n}: change what is needed and save — it becomes a new entry. Photos are not copied.', del_q='Delete entry №{n} for good, with its photos and history? It cannot be brought back. If in doubt — «🗄 To the archive».', open='Open entry №{n}', log_more='show all · {n} more', s_arch_h='🗄 Move to the archive of sites', s_arch_note='Test, wrong or finished — it leaves the list for «The archive of sites». Nothing is erased: open it, edit it and bring it back at any time. Delete for good — from there.', s_arch_go='🗄 To the archive', s_arch_q='Move «{n}» to the archive of sites?', s_in_arch='🗄 In the archive since {d} · moved by {w}. Not in the list of sites; the passport, the journal and the conversation are kept, editing is possible.', s_back='↩ Back to the list of sites', s_del_h='Delete for good', s_del_note='Erases the passport, the photos, the history of the entries, the deadlines and the journal of the site — it cannot be brought back. The conversation in the team chat stays and goes by the usual keeping time.', s_del_ph='type the name: {n}', s_del_q='Delete «{n}» for good? It cannot be brought back.', list_h='🗄 The archive of sites · {n}', list_row='in the archive since {d} · in the passport: {n}', list_note='Open, edit, bring back to the list or delete for good — on the page of the site.', e_who='only the manager moves a site to the archive', e_in='the site is in the archive already', e_out='the site is in the list already', e_del_who='only the manager deletes a site for good', e_del_arch='first «🗄 To the archive»: deleting for good is possible only from the archive', e_name='type the name of the site exactly — so that it is not deleted by mistake', ok_arch='Moved to the archive of sites', ok_back='Back in the list', ok_del='Deleted for good', l_arch='the site is moved to the archive', l_back='the site is back from the archive', why_del='site №{n} deleted for good'),   # 0.99.14 — a site as a whole: the archive of sites, delete for good; copy an entry
         title="Sites", card="🏗 Sites", card_wait="waiting for confirmation: {n}", card_sub="· passport and archive", back="← Tasks", chat="💬 Team chat", sites="← Sites",
         tags={"sewer": "sewerage", "storm": "storm drain", "drain": "drainage", "water": "water", "heat": "underfloor heating / heating", "electric": "electrics / cables",
               "shaft": "shaft / riser", "gas": "gas", "hatch": "hatch / manhole", "found": "foundation", "seal": "waterproofing", "other": "other"},
@@ -129,9 +130,10 @@ TEXT = {
                  edited="passport №{e}: edited — {w}{by}", by=" (proposed by {w})", offered="passport №{e}: a change is proposed — {w}",
                  off_no="passport №{e}: the change is declined (proposed by {w})", archived="passport №{e}: moved to the archive", unarch="passport №{e}: brought back from the archive",
                  photo="passport №{e}: a photo added", rm_n="photos removed: {n}", rm_ask="remove photos: {n}", purged="conversation deleted: {n} messages (the passport stays)"),
-        d=dict(title="Sites", n="sites", wait="waiting for confirmation", entries="entries", until="until", gone="conversation deleted", open="Open the sites")),
+        d=dict(title="Sites", n="sites", wait="waiting for confirmation", entries="entries", until="until", gone="conversation deleted", open="Open the sites", add="＋ Add a site or a vehicle")),
     "lv": dict(
         sn=dict(num='Nr.{n}', saved_ok='✅ Ierakstīts pasē · Nr.{n} · {d} · {k} · foto: {f}', saved_prop='✅ Ieteikts pasē · Nr.{n} — gaida brigadieri · {d} · {k} · foto: {f}', saved_warn='⚠ Pienākušas fotogrāfijas: {n} no {w}. Trūkstošās pievienojiet ar «✏️ Labot» — savienojums varēja pārtrūkt.', saved_where='Ieraksts glabājas FLOKTRON, «Objektu» datubāzē uzņēmuma datorā — nevis tālruņa «Fotoattēlos» un nevis «Lejupielādēs». Atrast: «🏗 Objekti» → «{s}» → pase vai meklēšana pasē. Ierakstam ir sava saite — {l}: tur to var labot un redzēt, kas mainīts.', edit='✏️ Labot', offer='✏️ Ieteikt labojumu', arch_btn='🗄 Uz arhīvu', arch_q='Pārvietot ierakstu Nr.{n} uz arhīvu? Tas pazudīs no pases un izdrukas; atgriezt var jebkurā brīdī.', unarch='↩ Atpakaļ pasē', del_forever='Dzēst pavisam', del_forever_q='Dzēst ierakstu Nr.{n} pavisam kopā ar fotogrāfijām un vēsturi? Atgriezt nebūs iespējams.', m_edited=' · labots {d}', m_offer=' · labojums gaida brigadieri', m_arch=' · 🗄 arhīvā kopš {d}', arch_h='🗄 Pases arhīvs · {n}', arch_note='Šeit pārvietoti testa, kļūdainie un novecojušie ieraksti. Pasē un izdrukā tie nenonāk; atgriezt var jebkurā brīdī. Dzēst pavisam — tikai vadītājs.', log_h='🧾 Objekta žurnāls · {n}', log_note='Kas un kad: pases ieraksti (pievienoja, laboja, uz arhīvu, atgrieza, dzēsa), posmi, viesi. Rakstās pats, labot nevar.', log_empty='Pagaidām tukšs.', e_h='📌 Pases ieraksts Nr.{n} · {s}', e_arch='🗄 Arhīvā kopš {d} · pārvietoja {w}. Pasē un izdrukā nenonāk.', e_edit_h='✏️ Labot ierakstu', e_offer_h='✏️ Ieteikt labojumu', e_rm='Fotogrāfijas ierakstā — atzīmējiet, ko noņemt («Ieraksta vēsturē» tā paliks):', rm='noņemt', e_add='Pievienot foto vai pdf:', e_save='Saglabāt labojumu', e_offer_save='Ieteikt labojumu', e_note='Iepriekšējā versija netiek dzēsta — tā paliek «Ieraksta vēsturē», labojums tiek ierakstīts objekta žurnālā.', e_offer_note='Labojumu redzēs brigadieris; ieraksts mainīsies pēc viņa apstiprinājuma. Fotogrāfijas labojumam — caur brigadieri.', done_ok='✅ Labots. Iepriekšējā versija saglabāta zemāk — «Ieraksta vēsture».', done_pred='✅ Labojums nosūtīts brigadierim: ieraksts mainīsies pēc apstiprinājuma.', done_same='Izmaiņu nav.', done_files='✅ Pievienotas fotogrāfijas: {n}.', done_warn='⚠ Pienākušas jaunas fotogrāfijas: {n} no {w} — mēģiniet pievienot vēlreiz.', offers_h='✏️ Labojumi apstiprināšanai', offer_from='Labojums no {w}', offer_ok='✅ Pieņemt labojumu', offer_no='✕ Noraidīt', offer_wait='gaida brigadieri', offer_rm='noņemt foto: ', hist_h='🕓 Ieraksta vēsture', hist_note='Kā ieraksts izskatījās pirms katra labojuma.', hist_was='pirms labojuma {d} · laboja {w}', elog_h='🧾 Ieraksta žurnāls', f_kind='darba veids', f_text='kas izdarīts', f_ref='piesaiste', f_date='datums', e_archived='ieraksts ir arhīvā — vispirms «↩ Atpakaļ pasē»', e_same='nekas nav mainīts', e_noedit='nav tiesību labot šo ierakstu', e_offer_who='labojumu apstiprina brigadieris vai augstāk', e_nooffer='tāda labojuma nav', e_arch_who='uz arhīvu pārvieto brigadieris vai augstāk (autors — savu ierakstu pirmajās 24 stundās)', e_unarch_who='atgriezt var brigadieris vai augstāk', e_in_arch='ieraksts jau ir arhīvā', e_not_arch='ieraksts jau ir pasē', e_del_arch='vispirms «🗄 Uz arhīvu»: dzēst pavisam var tikai no arhīva', ok_arch='Pārvietots uz arhīvu', ok_unarch='Atgriezts pasē', ok_offer='Labojums pieņemts', ok_offer_no='Labojums noraidīts', n_offer='🏗 «{n}»: dalībnieks ieteica labot pases ierakstu Nr.{e} — apstipriniet («🏗 Objekti»).'),   # 0.99.14 — passport entries: saved, edit, history, archive, journal
+        sa=dict(copy='⧉ Kopēt', copy_note='⧉ Ieraksta Nr.{n} kopija: izlabojiet vajadzīgo un saglabājiet — būs jauns ieraksts. Fotogrāfijas netiek kopētas.', del_q='Dzēst ierakstu Nr.{n} pavisam kopā ar fotogrāfijām un vēsturi? Atgriezt nebūs iespējams. Ja šaubāties — «🗄 Uz arhīvu».', open='Atvērt ierakstu Nr.{n}', log_more='rādīt visu · vēl {n}', s_arch_h='🗄 Pārvietot uz objektu arhīvu', s_arch_note='Testa, kļūdains vai pabeigts — pazudīs no saraksta un būs «Objektu arhīvā». Nekas netiek dzēsts: atvērt, labot un atgriezt var jebkurā brīdī. Dzēst pavisam — no turienes.', s_arch_go='🗄 Uz arhīvu', s_arch_q='Pārvietot «{n}» uz objektu arhīvu?', s_in_arch='🗄 Arhīvā kopš {d} · pārvietoja {w}. Objektu sarakstā nav redzams; pase, žurnāls un sarakste saglabāti, labot var.', s_back='↩ Atpakaļ objektu sarakstā', s_del_h='Dzēst pavisam', s_del_note='Izdzēsīs pasi, fotogrāfijas, ierakstu vēsturi, termiņus un objekta žurnālu — atgriezt nebūs iespējams. Sarakste komandas čatā paliek un tiks dzēsta pēc parastā glabāšanas termiņa.', s_del_ph='ierakstiet nosaukumu: {n}', s_del_q='Dzēst «{n}» pavisam? Atgriezt nebūs iespējams.', list_h='🗄 Objektu arhīvs · {n}', list_row='arhīvā kopš {d} · pasē: {n}', list_note='Atvērt, labot, atgriezt sarakstā vai dzēst pavisam — objekta lapā.', e_who='objektu uz arhīvu pārvieto tikai vadītājs', e_in='objekts jau ir arhīvā', e_out='objekts jau ir sarakstā', e_del_who='objektu pavisam dzēš tikai vadītājs', e_del_arch='vispirms «🗄 Uz arhīvu»: dzēst pavisam var tikai no arhīva', e_name='ierakstiet objekta nosaukumu precīzi — lai to neizdzēstu kļūdas pēc', ok_arch='Pārvietots uz objektu arhīvu', ok_back='Atgriezts sarakstā', ok_del='Dzēsts pavisam', l_arch='objekts pārvietots uz arhīvu', l_back='objekts atgriezts no arhīva', why_del='objekts Nr.{n} dzēsts pavisam'),   # 0.99.14 — a site as a whole: the archive of sites, delete for good; copy an entry
         title="Objekti", card="🏗 Objekti", card_wait="gaida apstiprinājumu: {n}", card_sub="· pase un arhīvs", back="← Darbi", chat="💬 Komandas čats", sites="← Objekti",
         tags={"sewer": "kanalizācija", "storm": "lietus kanalizācija", "drain": "drenāža", "water": "ūdens", "heat": "siltā grīda / apkure", "electric": "elektrība / kabeļi",
               "shaft": "šahta / stāvvads", "gas": "gāze", "hatch": "lūka / aka", "found": "pamati", "seal": "hidroizolācija", "other": "cits"},
@@ -197,9 +199,10 @@ TEXT = {
                  edited="pase Nr.{e}: labots — {w}{by}", by=" (ieteica {w})", offered="pase Nr.{e}: ieteikts labojums — {w}",
                  off_no="pase Nr.{e}: labojums noraidīts (ieteica {w})", archived="pase Nr.{e}: pārvietots uz arhīvu", unarch="pase Nr.{e}: atgriezts no arhīva",
                  photo="pase Nr.{e}: pievienota fotogrāfija", rm_n="noņemtas fotogrāfijas: {n}", rm_ask="noņemt fotogrāfijas: {n}", purged="sarakste izdzēsta: {n} ziņas (pase paliek)"),
-        d=dict(title="Objekti", n="objekti", wait="gaida apstiprinājumu", entries="ieraksti", until="līdz", gone="sarakste izdzēsta", open="Atvērt objektus")),
+        d=dict(title="Objekti", n="objekti", wait="gaida apstiprinājumu", entries="ieraksti", until="līdz", gone="sarakste izdzēsta", open="Atvērt objektus", add="＋ Pievienot objektu vai transportlīdzekli")),
     "ru": dict(
         sn=dict(num='№{n}', saved_ok='✅ Записано в паспорт · №{n} · {d} · {k} · фото: {f}', saved_prop='✅ Предложено в паспорт · №{n} — ждёт бригадира · {d} · {k} · фото: {f}', saved_warn='⚠ Дошло фото: {n} из {w}. Недостающие добавьте через «✏️ Исправить» — связь могла прерваться.', saved_where='Запись хранится в FLOKTRON, в базе «Объектов» на компьютере фирмы — не в «Фото» телефона и не в «Загрузках». Найти: «🏗 Объекты» → «{s}» → паспорт или поиск в паспорте. У записи своя ссылка — {l}: там её можно исправить и посмотреть, что менялось.', edit='✏️ Исправить', offer='✏️ Предложить правку', arch_btn='🗄 В архив', arch_q='Убрать запись №{n} в архив? Из паспорта и печати она уйдёт, вернуть можно в любой момент.', unarch='↩ Вернуть в паспорт', del_forever='Удалить насовсем', del_forever_q='Удалить запись №{n} насовсем вместе с фото и историей? Вернуть будет нельзя.', m_edited=' · исправлено {d}', m_offer=' · правка ждёт бригадира', m_arch=' · 🗄 в архиве с {d}', arch_h='🗄 Архив паспорта · {n}', arch_note='Сюда убраны тестовые, ошибочные и устаревшие записи. В паспорт и в печать они не попадают; вернуть можно в любой момент. Удалить насовсем — только управляющий.', log_h='🧾 Журнал объекта · {n}', log_note='Кто и когда: записи паспорта (добавил, исправил, в архив, вернул, удалил), этапы, гости. Пишется сам, править нельзя.', log_empty='Пока пусто.', e_h='📌 Запись паспорта №{n} · {s}', e_arch='🗄 В архиве с {d} · убрал {w}. В паспорт и в печать не попадает.', e_edit_h='✏️ Исправить запись', e_offer_h='✏️ Предложить правку', e_rm='Фото в записи — отметьте, что убрать (в «Истории записи» оно останется):', rm='убрать', e_add='Добавить фото или pdf:', e_save='Сохранить правку', e_offer_save='Предложить правку', e_note='Прежний вариант не стирается — он остаётся в «Истории записи», правка пишется в журнал объекта.', e_offer_note='Правку увидит бригадир; запись изменится после его подтверждения. Фото к правке — через бригадира.', done_ok='✅ Исправлено. Прежний вариант сохранён ниже — «История записи».', done_pred='✅ Правка отправлена бригадиру: запись изменится после подтверждения.', done_same='Изменений нет.', done_files='✅ Добавлено фото: {n}.', done_warn='⚠ Дошло новых фото: {n} из {w} — попробуйте добавить ещё раз.', offers_h='✏️ Правки на подтверждение', offer_from='Правка от {w}', offer_ok='✅ Принять правку', offer_no='✕ Отклонить', offer_wait='ждёт бригадира', offer_rm='убрать фото: ', hist_h='🕓 История записи', hist_note='Как запись выглядела до каждой правки.', hist_was='было до правки {d} · исправил {w}', elog_h='🧾 Журнал записи', f_kind='вид работ', f_text='что сделано', f_ref='привязка', f_date='дата', e_archived='запись в архиве — сначала «↩ Вернуть в паспорт»', e_same='ничего не изменилось', e_noedit='нет права исправлять эту запись', e_offer_who='правку подтверждает бригадир или выше', e_nooffer='нет такой правки', e_arch_who='в архив убирает бригадир или выше (автор — свою запись в первые сутки)', e_unarch_who='вернуть может бригадир или выше', e_in_arch='запись уже в архиве', e_not_arch='запись и так в паспорте', e_del_arch='сначала «🗄 В архив»: удалить насовсем можно только из архива', ok_arch='Убрано в архив', ok_unarch='Возвращено в паспорт', ok_offer='Правка принята', ok_offer_no='Правка отклонена', n_offer='🏗 «{n}»: участник предложил правку записи №{e} паспорта — подтвердите («🏗 Объекты»).'),   # 0.99.14 — passport entries: saved, edit, history, archive, journal
+        sa=dict(copy='⧉ Копировать', copy_note='⧉ Копия записи №{n}: исправьте, что нужно, и сохраните — будет новая запись. Фото не копируются.', del_q='Удалить запись №{n} насовсем вместе с фото и историей? Вернуть будет нельзя. Если сомневаетесь — «🗄 В архив».', open='Открыть запись №{n}', log_more='показать всё · ещё {n}', s_arch_h='🗄 Убрать в архив объектов', s_arch_note='Тестовый, ошибочный или законченный — уйдёт из списка в «Архив объектов». Ничего не стирается: открыть, исправить и вернуть можно в любой момент. Удалить насовсем — оттуда.', s_arch_go='🗄 В архив', s_arch_q='Убрать «{n}» в архив объектов?', s_in_arch='🗄 В архиве с {d} · убрал {w}. В списке объектов не видно; паспорт, журнал и переписка сохранены, исправлять можно.', s_back='↩ Вернуть в список объектов', s_del_h='Удалить насовсем', s_del_note='Сотрёт паспорт, фото, историю записей, сроки и журнал объекта — вернуть будет нельзя. Разговор в чате команды останется и уйдёт по обычному сроку хранения.', s_del_ph='впишите название: {n}', s_del_q='Удалить «{n}» насовсем? Вернуть будет нельзя.', list_h='🗄 Архив объектов · {n}', list_row='в архиве с {d} · в паспорте: {n}', list_note='Открыть, исправить, вернуть в список или удалить насовсем — на странице объекта.', e_who='объект в архив убирает только управляющий', e_in='объект уже в архиве', e_out='объект и так в списке', e_del_who='удалить объект насовсем может только управляющий', e_del_arch='сначала «🗄 В архив»: удалить насовсем можно только из архива', e_name='впишите название объекта точно — так удаление не случится по ошибке', ok_arch='Убрано в архив объектов', ok_back='Возвращено в список', ok_del='Удалено насовсем', l_arch='объект убран в архив', l_back='объект возвращён из архива', why_del='объект №{n} удалён насовсем'),   # 0.99.14 — a site as a whole: the archive of sites, delete for good; copy an entry
         title="Объекты", card="🏗 Объекты", card_wait="ждут подтверждения: {n}", card_sub="· паспорт и архив", back="← Дела", chat="💬 Командный чат", sites="← Объекты",
         tags={"sewer": "канализация", "storm": "ливнёвка", "drain": "дренаж", "water": "вода", "heat": "тёплый пол / отопление", "electric": "электрика / кабели",
               "shaft": "шахта / стояк", "gas": "газ", "hatch": "люк / колодец", "found": "фундамент", "seal": "гидроизоляция", "other": "другое"},
@@ -260,7 +263,7 @@ TEXT = {
                  edited="паспорт №{e}: исправлено — {w}{by}", by=" (предложил {w})", offered="паспорт №{e}: предложена правка — {w}",
                  off_no="паспорт №{e}: правка отклонена (предложил {w})", archived="паспорт №{e}: убрано в архив", unarch="паспорт №{e}: возвращено из архива",
                  photo="паспорт №{e}: добавлено фото", rm_n="убрано фото: {n}", rm_ask="убрать фото: {n}", purged="переписка удалена: {n} сообщ. (паспорт остаётся)"),
-        d=dict(title="Объекты", n="объектов", wait="ждут подтверждения", entries="записей", until="до", gone="переписка удалена", open="Открыть объекты")),
+        d=dict(title="Объекты", n="объектов", wait="ждут подтверждения", entries="записей", until="до", gone="переписка удалена", open="Открыть объекты", add="＋ Объект или машина")),
 }
 
 
@@ -404,6 +407,9 @@ CREATE TABLE IF NOT EXISTS due(id INTEGER PRIMARY KEY AUTOINCREMENT, site INTEGE
     for c in ("kind", "plate", "model"):                           # 0.85 — a vehicle / a machine as a kind of site
         if c not in cols:
             con.execute(f"ALTER TABLE site ADD COLUMN {c} TEXT")   # nosec B608 — the three fixed names above
+    for c, typ in (("arch", "REAL"), ("arch_by", "TEXT")):         # 0.99.14 — a site in the archive of sites
+        if c not in cols:
+            con.execute(f"ALTER TABLE site ADD COLUMN {c} {typ}")  # nosec B608 — the two fixed names above
     if "tag_txt" not in [r[1] for r in con.execute("PRAGMA table_info(entry)")]:
         con.execute("ALTER TABLE entry ADD COLUMN tag_txt TEXT")   # 0.84 — «other» in the person's own words
     ecols = [r[1] for r in con.execute("PRAGMA table_info(entry)")]
@@ -505,8 +511,9 @@ def dates(cfg, s):
     return war, gone
 
 
-def sites(cfg):
-    return _q(cfg, "SELECT * FROM site ORDER BY stage='final', name")
+def sites(cfg, archived=False):
+    """The sites of the list; archived=True — the archive of sites (0.99.14)."""
+    return _q(cfg, "SELECT * FROM site WHERE arch IS " + ("NOT NULL" if archived else "NULL") + " ORDER BY stage='final', name")   # nosec B608 — a fixed choice
 
 
 def site(cfg, sid):
@@ -692,6 +699,8 @@ def tick(cfg, now=None, force=False):
         b = boss_id(cfg)
         for s in _q(cfg, "SELECT * FROM site WHERE purged IS NULL"):
             war, gone = dates(cfg, s)
+            if s["arch"]:                                       # 0.99.14: a site in the archive — no reminders
+                continue
             if b and s["stage"] == "warranty" and war and (war - today).days <= 30 and _once(cfg, f"war|{s['id']}|{war}"):
                 _notify(cfg, b, t["n_war"].format(n=s["name"], d=_dm(war)))
             if b and gone and (gone - today).days <= 30 and _once(cfg, f"gone|{s['id']}|{gone}"):
@@ -909,11 +918,8 @@ def delete_entry(cfg, pid, eid, force=False):
     s = site(cfg, e["site"])
     if not can_view(cfg, pid, s):
         return t["e_del"]
-    if not force:                                          # 0.99.14: for good — only the manager and only from the archive
-        if (TC.people(cfg).get(pid) or {}).get("role") != "boss":
-            return t["e_del"]
-        if not e["arch"]:
-            return t["sn"]["e_del_arch"]
+    if not force and (TC.people(cfg).get(pid) or {}).get("role") != "boss":   # 0.99.14: for good — only the manager (from the passport or the archive)
+        return t["e_del"]
     for f in _q(cfg, "SELECT fid FROM efile WHERE entry=?", (e["id"],)):
         try:
             os.remove(os.path.join(files_dir(cfg), f["fid"]))
@@ -1081,6 +1087,68 @@ def arch_set(cfg, pid, eid, on):
     return ""
 
 
+def site_arch(cfg, pid, sid, on):
+    """0.99.14: a site as a whole to the archive of sites / back — only the manager. Nothing is erased: the passport, the journal and the conversation stay."""
+    a, s = tx(cfg)["sa"], site(cfg, sid)
+    if not s:
+        return tx(cfg)["e_nosite"]
+    if (TC.people(cfg).get(pid) or {}).get("role") != "boss":
+        return a["e_who"]
+    if on == bool(s["arch"]):
+        return a["e_in" if on else "e_out"]
+    _q(cfg, "UPDATE site SET arch=?, arch_by=? WHERE id=?", (time.time() if on else None, pid if on else None, s["id"]))
+    _log(cfg, s["id"], pid, a["l_arch" if on else "l_back"])
+    return ""
+
+
+def _norm(x):
+    return re.sub(r"\s+", " ", str(x or "")).strip().lower()
+
+
+def site_delete(cfg, pid, sid, name):
+    """0.99.14: delete a site for good — only the manager, only from the archive, with the name typed. The passport, the photos, the history
+    of the entries, the deadlines and the journal of the site are erased. The conversation of the team chat is not erased at once: it stops
+    being the conversation of a site and goes by the usual keeping time. A line without the content stays in the deletion trace."""
+    a, s = tx(cfg)["sa"], site(cfg, sid)
+    if not s:
+        return tx(cfg)["e_nosite"]
+    if (TC.people(cfg).get(pid) or {}).get("role") != "boss":
+        return a["e_del_who"]
+    if not s["arch"]:
+        return a["e_del_arch"]
+    if _norm(name) != _norm(s["name"]):
+        return a["e_name"]
+    E = [r["id"] for r in _q(cfg, "SELECT id FROM entry WHERE site=?", (s["id"],))]
+    for eid in E:
+        for f in _q(cfg, "SELECT fid FROM efile WHERE entry=?", (eid,)):
+            try:
+                os.remove(os.path.join(files_dir(cfg), f["fid"]))
+            except OSError:
+                pass
+        _q(cfg, "DELETE FROM efile WHERE entry=?", (eid,))
+        _q(cfg, "DELETE FROM ever WHERE entry=?", (eid,))
+    for sql in ("DELETE FROM entry WHERE site=?", "DELETE FROM due WHERE site=?", "DELETE FROM slog WHERE site=?", "DELETE FROM site WHERE id=?"):
+        _q(cfg, sql, (s["id"],))
+    with TC._L:                                              # the trace: who and when, never the name or the text
+        con = TC._db(cfg)
+        try:
+            con.execute("INSERT INTO dellog VALUES(?,?,?,?,?)", (time.time(), pid, cid_of(s["team"]), len(E), a["why_del"].format(n=s["id"])[:120]))
+        finally:
+            con.close()
+    return ""
+
+
+def _grouped(cfg, E, pid, s, P, new=""):
+    """0.99.14: the passport in short rows; without a filter and with more than 5 entries — by kind of work, the newest first."""
+    row = lambda e: entry_html(cfg, e, pid, s, P, hl=str(e["id"]) == str(new), compact=True)  # noqa: E731
+    if len(E) <= 5:
+        return "".join(row(e) for e in E)
+    labels, by = kind_labels(cfg, s), {}
+    for e in E:
+        by.setdefault(kind_of(cfg, e, labels), []).append(e)
+    return "".join(f'<div class="gh">{escape(k)} · {len(v)}</div>' + "".join(row(e) for e in v) for k, v in by.items())
+
+
 def journal(cfg, sid, eid=None):
     """The journal of a site (or of one entry), newest first."""
     sql, a = "SELECT * FROM slog WHERE site=?", [_int(sid)]
@@ -1173,6 +1241,7 @@ CSS = """.lk{color:var(--acc);text-decoration:none;font-weight:600}.st{display:i
 .du .k.soon{background:#fef3c7;color:#92400e}.du .k.late{background:#fee2e2;color:#991b1b}.cmp{display:flex;gap:8px;align-items:flex-start}.cmp>div{flex:1;min-width:0}.cmp img{max-width:100%;border-radius:8px;margin-top:6px;display:block}
 .je.hl{outline:3px solid #8B5CF6;outline-offset:2px}.je.arch{border-left-color:#717171;opacity:.85}.card.ok{border-left:4px solid #4A9928}.warn{color:#b45309}a.sm{display:inline-block;text-decoration:none}
 .lg{font-size:13px;border-top:1px solid var(--line);padding:4px 0}.lg:first-child{border-top:0}.rmw{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.rmp{display:flex;flex-direction:column;gap:4px;font-size:13px;max-width:140px}.rmp img{max-width:140px;max-height:110px;border-radius:8px}.rmp input{width:auto;margin:0}
+.cj{padding-top:8px;padding-bottom:8px}.cj>summary{cursor:pointer;list-style:none}.cj>summary::-webkit-details-marker{display:none}.gh{margin:14px 0 2px;font-size:13px;font-weight:700;color:#717171;text-transform:uppercase}.okc{color:#4A9928;font-weight:600}
 @media print{header,.np,#msg{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid;border-color:#ccc}}"""
 
 JS = """(function(){var K=%s,T=%s;function post(d){return fetch('/m/site/api',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){return r.json()})}
@@ -1210,7 +1279,7 @@ def _map(cfg, lat, lon):
         return ""
 
 
-def entry_html(cfg, e, pid, s, P, printing=False, hl=False):
+def entry_html(cfg, e, pid, s, P, printing=False, hl=False, compact=False):
     t = tx(cfg)
     n = t["sn"]
     fs = "".join((f'<a href="/m/site/f/{f["fid"]}"><img src="/m/site/f/{f["fid"]}" alt="{t["photo"]}"></a>' if f["mime"].startswith("image/")
@@ -1242,15 +1311,27 @@ def entry_html(cfg, e, pid, s, P, printing=False, hl=False):
             if can_write(cfg, pid, s, P) or (e["by_pid"] == pid and time.time() - e["ts"] < 86400):
                 act += (f'<button class="sm np" data-op="{_op({"op": "arch", "id": e["id"], "on": 1})}" data-sure="{escape(n["arch_q"].format(n=e["id"]), True)}">'
                         f'{n["arch_btn"]}</button>')
+            a = t["sa"]                                   # 0.99.14: the manager deletes for good at once; anyone who sees the passport copies
+            if (P.get(pid) or {}).get("role") == "boss":
+                act += (f'<button class="sm np" data-op="{_op({"op": "del", "id": e["id"]})}" data-sure="{escape(a["del_q"].format(n=e["id"]), True)}">'
+                        f'{n["del_forever"]}</button>')
+            act += f'<a class="sm np" href="/m/site/o?id={s["id"]}&copy={e["id"]}#jf">{a["copy"]}</a>'
     num = n["num"].format(n=e["id"])
     num = num if printing else f'<a class="lk" href="/m/site/e?id={e["id"]}">{num}</a>'
     marks = ((t["proposed"] if e["state"] == "prop" else "") + (n["m_edited"].format(d=_dt(e["upd"])) if e["upd"] else "")
              + (n["m_offer"] if e.get("offers") and not printing else "") + (n["m_arch"].format(d=_dt(e["arch"])) if e["arch"] else ""))
     cls = "card je" + (" prop" if e["state"] == "prop" else "") + (" arch" if e["arch"] else "") + (" hl" if hl else "")
-    return (f'<div class="{cls}" id="e{e["id"]}"><span class="tg">{escape(kind_of(cfg, e, kind_labels(cfg, s)))}</span> {num} · <b>{_dm(e["date"])}</b>'
-            + (f' <span class="muted">{escape(marks)}</span>' if marks else "")
-            + f'<div style="white-space:pre-wrap;margin-top:4px">{escape(e["text"])}</div>' + (f'<div>📏 {escape(e["ref"])}</div>' if e["ref"] else "") + pt + fs
-            + f'<div class="muted">{who}</div>{act}</div>')
+    tg = f'<span class="tg">{escape(kind_of(cfg, e, kind_labels(cfg, s)))}</span>'
+    mk = f' <span class="muted">{escape(marks)}</span>' if marks else ""
+    body = (f'<div style="white-space:pre-wrap;margin-top:4px">{escape(e["text"])}</div>' + (f'<div>📏 {escape(e["ref"])}</div>' if e["ref"] else "") + pt + fs
+            + f'<div class="muted">{who}</div>{act}')
+    if compact and not printing:                           # 0.99.14: a short row — a tap opens it
+        first = (e["text"] or "").strip().split("\n")[0]
+        k = len(e["files"])
+        return (f'<details class="{cls} cj" id="e{e["id"]}"{" open" if hl else ""}><summary>{tg} {n["num"].format(n=e["id"])} · <b>{_dm(e["date"])}</b> · '
+                f'{escape(first[:70] + ("…" if len(first) > 70 else ""))}' + (f' · 📷 {k}' if k else "") + mk + '</summary>'
+                f'<div style="margin-top:4px"><a class="lk" href="/m/site/e?id={e["id"]}">{t["sa"]["open"].format(n=e["id"])}</a></div>{body}</details>')
+    return f'<div class="{cls}" id="e{e["id"]}">{tg} {num} · <b>{_dm(e["date"])}</b>{mk}{body}</div>'
 
 
 def saved_html(cfg, s, new, want):
@@ -1276,14 +1357,16 @@ def _arch_block(cfg, pid, s, P):
         return ""
     n = tx(cfg)["sn"]
     return (f'<details class="np"><summary>{n["arch_h"].format(n=len(A))}</summary><div class="muted">{n["arch_note"]}</div>'
-            + "".join(entry_html(cfg, e, pid, s, P) for e in A) + '</details>')
+            + "".join(entry_html(cfg, e, pid, s, P, compact=True) for e in A) + '</details>')
 
 
 def _journal_block(cfg, pid, s, P):
     if not can_conv(cfg, pid, s, P):
         return ""
     n, R = tx(cfg)["sn"], journal(cfg, s["id"])
-    return (f'<details class="np"><summary>{n["log_h"].format(n=len(R))}</summary><div class="card">' + (_journal_html(cfg, R) or f'<span class="muted">{n["log_empty"]}</span>')
+    h = _journal_html(cfg, R[:10]) + (f'<details><summary class="muted">{tx(cfg)["sa"]["log_more"].format(n=len(R) - 10)}</summary>{_journal_html(cfg, R[10:])}</details>'
+                                      if len(R) > 10 else "")                       # 0.99.14: the last 10, the rest folded
+    return (f'<details class="np"><summary>{n["log_h"].format(n=len(R))}</summary><div class="card">' + (h or f'<span class="muted">{n["log_empty"]}</span>')
             + f'</div><div class="muted">{n["log_note"]}</div></details>')
 
 
@@ -1364,7 +1447,7 @@ def stage_info(cfg, s, short=False):
     return t["s_fin_s"].format(p=_dm(gone)) if short else t["s_fin"].format(d=_dm(s["final"]), p=_dm(gone))
 
 
-def page_list(cfg, u):
+def page_list(cfg, u, add=False):
     t, pid, P = tx(cfg), u["id"], TC.people(cfg)
     all_ = sites(cfg)
     mine = [s for s in all_ if can_view(cfg, pid, s, P)]
@@ -1375,18 +1458,26 @@ def page_list(cfg, u):
         for s in mine)
     new = ""
     if can_manage(cfg, pid, P):
-        teams = sorted({x["team"] for x in P.values() if x["team"]} - {s["team"] for s in all_})
-        new = (f'<details class="np"><summary>{t["new"]}</summary><div class="card fm" id="nf">'
+        teams = sorted({x["team"] for x in P.values() if x["team"]} - {r["team"] for r in _q(cfg, "SELECT team FROM site")})
+        new = (f'<details class="np" id="add"{" open" if add else ""}><summary>{t["new"]}</summary><div class="card fm" id="nf">'
                f'<select name="kind" id="nk"><option value="">{t["obj_site"]}</option><option value="vehicle">{t["obj_veh"]}</option></select>'
                f'<input name="name" maxlength="80" placeholder="{escape(t["name"], True)}">'
                f'<div class="two" id="nv" hidden><input name="plate" maxlength="20" placeholder="{escape(t["plate"], True)}"><input name="model" maxlength="60" placeholder="{escape(t["model"], True)}"></div>'
                f'<select name="team"><option value="">{t["team_same"]}</option>' + "".join(f'<option>{escape(x)}</option>' for x in teams) + '</select>'
                f'<button class="sm" data-op="{_op({"op": "create"})}" data-form="nf">{t["add"]}</button><div class="muted">{t["new_note"]}</div></div></details>')
+    ar = ""
+    if (P.get(pid) or {}).get("role") == "boss":                # 0.99.14: the archive of sites — at the bottom, folded
+        a, A = t["sa"], sites(cfg, archived=True)
+        if A:
+            ar = (f'<details class="np" style="margin-top:10px"><summary>{a["list_h"].format(n=len(A))}</summary>' + "".join(
+                f'<a class="card" href="/m/site/o?id={x["id"]}" style="display:block;text-decoration:none;color:var(--ink);opacity:.8"><b>{ico(x)} {escape(title_of(x))}</b>'
+                f'<div class="muted">{a["list_row"].format(d=_dt(x["arch"]), n=len(entries(cfg, x["id"])))}</div></a>' for x in A)
+                + f'<div class="muted">{a["list_note"]}</div></details>')
     return (f'<div class="nav np">' + ("" if TC.is_guest(P[pid]) else f'<a class="lk" href="/m">{t["back"]}</a>') + f'<a class="lk" href="/m/chat">{t["chat"]}</a></div><h2>{t["card"]}</h2>'
-            + (rows or f'<div class="card muted">{t["none"]}</div>') + new + f'<div class="muted" style="margin-top:10px">{t["foot"].format(m=scfg(cfg)["keep_months"])}</div>')
+            + new + (rows or f'<div class="card muted">{t["none"]}</div>') + ar + f'<div class="muted" style="margin-top:10px">{t["foot"].format(m=scfg(cfg)["keep_months"])}</div>')
 
 
-def page_site(cfg, u, s, q="", tag="", new="", want=""):
+def page_site(cfg, u, s, q="", tag="", new="", want="", copy=""):
     t, pid, P = tx(cfg), u["id"], TC.people(cfg)
     today = datetime.date.today().isoformat()
     E, every = entries(cfg, s["id"], q, tag), entries(cfg, s["id"])
@@ -1396,10 +1487,15 @@ def page_site(cfg, u, s, q="", tag="", new="", want=""):
     used = {e["tag"] if e["tag"] in labels else "other" for e in every}
     chips = (f'<div class="chips np"><a href="{base}" class="{"" if tag else "on"}">{t["all"]}</a>'
              + "".join(f'<a href="{base}&tag={k}" class="{"on" if tag == k else ""}">{escape(v)}</a>' for k, v in labels.items() if k in used) + '</div>')
-    form = (f'<details class="np"{"" if every else " open"}><summary>{t["v_spot" if veh else "spot"]}{"" if can_write(cfg, pid, s, P) else t["propose"]}</summary>'
-            f'<form class="card fm" id="jf" data-sid="{s["id"]}">' + kind_select(cfg, s) +
-            f'<textarea name="text" maxlength="1500" placeholder="{escape(t["v_what" if veh else "what"], True)}"></textarea>'
-            f'<input name="ref" maxlength="300" placeholder="{escape(t["v_ref" if veh else "ref"], True)}">'
+    a = t["sa"]
+    cp = _entry(cfg, copy) if str(copy or "").isdigit() else None             # 0.99.14: «⧉ Copy» — the form filled with the entry
+    cp = cp if cp and cp["site"] == s["id"] else None
+    form = (f'<details class="np"{" open" if cp or not every else ""}><summary>{t["v_spot" if veh else "spot"]}{"" if can_write(cfg, pid, s, P) else t["propose"]}</summary>'
+            f'<form class="card fm" id="jf" data-sid="{s["id"]}">'
+            + (f'<div class="okc">{escape(a["copy_note"].format(n=cp["id"]))}</div>' if cp else "")
+            + (kind_select(cfg, s, cp["tag"], cp["tag_txt"] or "") if cp else kind_select(cfg, s)) +
+            f'<textarea name="text" maxlength="1500" placeholder="{escape(t["v_what" if veh else "what"], True)}">{escape(cp["text"] or "") if cp else ""}</textarea>'
+            f'<input name="ref" maxlength="300" value="{escape((cp["ref"] or "") if cp else "", True)}" placeholder="{escape(t["v_ref" if veh else "ref"], True)}">'
             + (f'<input name="date" type="date" value="{today}">' if veh else
                '<input type="hidden" name="lat"><input type="hidden" name="lon"><input type="hidden" name="acc">'
                f'<div class="two"><button type="button" class="sm" id="gps">{t["gps"]}</button><input name="date" type="date" value="{today}"></div>'
@@ -1415,6 +1511,17 @@ def page_site(cfg, u, s, q="", tag="", new="", want=""):
                  + f'<button class="sm" data-op="{_op({"op": "stage", "sid": s["id"]})}" data-form="sf">{t["v_stage_save" if veh else "stage_save"]}</button>'
                  f'<div class="muted">{t["v_stage_note" if veh else "stage_note"].format(m=scfg(cfg)["keep_months"])}</div></div></details>')
     due = due_block(cfg, pid, s, P) if veh else ""
+    boss, sa = (P.get(pid) or {}).get("role") == "boss", ""                  # 0.99.14: a site as a whole
+    if s["arch"]:
+        sa = (f'<div class="card" style="border-left:4px solid #717171">{escape(a["s_in_arch"].format(d=_dt(s["arch"]), w=_who(cfg, s["arch_by"])))}'
+              + (f'<div><button class="sm np" data-op="{_op({"op": "sarch", "sid": s["id"], "on": 0})}">{a["s_back"]}</button></div>'
+                 f'<details class="np"><summary>{a["s_del_h"]}</summary><div class="card fm" id="sdf"><div class="muted">{a["s_del_note"]}</div>'
+                 f'<input name="name" maxlength="80" autocomplete="off" placeholder="{escape(a["s_del_ph"].format(n=s["name"]), True)}">'
+                 f'<button class="sm" data-op="{_op({"op": "sdel", "sid": s["id"]})}" data-form="sdf" data-sure="{escape(a["s_del_q"].format(n=s["name"]), True)}">{t["sn"]["del_forever"]}</button>'
+                 '</div></details>' if boss else "") + '</div>')
+    elif boss:
+        sa = (f'<details class="np"><summary>{a["s_arch_h"]}</summary><div class="card"><div class="muted">{a["s_arch_note"]}</div>'
+              f'<button class="sm" data-op="{_op({"op": "sarch", "sid": s["id"], "on": 1})}" data-sure="{escape(a["s_arch_q"].format(n=s["name"]), True)}">{a["s_arch_go"]}</button></div></details>')
     arch = ""
     if veh and can_manage(cfg, pid, P):
         due += guest_block(cfg, pid, s, P)
@@ -1425,11 +1532,12 @@ def page_site(cfg, u, s, q="", tag="", new="", want=""):
                 + (f'<div style="margin-top:6px"><a class="lk" href="/m/chat/c?id={cid_of(s["team"])}">{t["open_conv"]}</a></div>' if TC.conv(cfg, cid_of(s["team"])) else "") + '</div>')
     return (f'<div class="nav np"><a class="lk" href="/m/site">{t["sites"]}</a><a class="lk" href="/m/site/p?id={s["id"]}">{t["print"]}</a>'
             + (f'<a class="lk" href="/m/site/cmp?id={s["id"]}">{t["cmp"]}</a>' if veh else "") + '</div>'
-            f'<h2>{ico(s)} {escape(title_of(s))} <span class="st {s["stage"]}">{stage_name(cfg, s)}</span></h2><div class="muted">{escape(stage_info(cfg, s))}</div>' + stage + due
+            f'<h2>{ico(s)} {escape(title_of(s))} <span class="st {s["stage"]}">{stage_name(cfg, s)}</span></h2><div class="muted">{escape(stage_info(cfg, s))}</div>' + sa + stage + due
             + f'<h2>{t["v_passport" if veh else "passport"]}</h2>' + form
             + f'<form method="get" action="/m/site/o" class="fm np"><input type="hidden" name="id" value="{s["id"]}"><input name="q" maxlength="80" value="{escape(q, True)}" placeholder="{escape(t["search_p"], True)}"></form>'
             + chips + saved_html(cfg, s, new, want)
-            + ("".join(entry_html(cfg, e, pid, s, P, hl=str(e["id"]) == str(new)) for e in E) or f'<div class="card muted">{t["nothing"] if (q or tag) else t["v_empty" if veh else "empty"]}</div>')
+            + ((_grouped(cfg, E, pid, s, P, new) if not tag else "".join(entry_html(cfg, e, pid, s, P, hl=str(e["id"]) == str(new), compact=True) for e in E))
+               or f'<div class="card muted">{t["nothing"] if (q or tag) else t["v_empty" if veh else "empty"]}</div>')
             + _arch_block(cfg, pid, s, P) + arch + _journal_block(cfg, pid, s, P))
 
 
@@ -1559,7 +1667,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         return s if s and can_view(cfg, pid, s) else None
     if method == "GET":
         if path == "/m/site":
-            return _send_page(h, cfg, u, shell, page_list(cfg, u))
+            return _send_page(h, cfg, u, shell, page_list(cfg, u, q.get("add") == "1"))
         if path == "/m/site/e":                             # 0.99.14: the own link of a passport entry
             e = _entry(cfg, q.get("id"))
             s = site(cfg, e["site"]) if e else None
@@ -1574,7 +1682,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
                 return _send_page(h, cfg, u, shell, page_cmp(cfg, u, s, q.get("a"), q.get("b")))
             find = _one(q.get("q"), 80)
             if path == "/m/site/o":
-                return _send_page(h, cfg, u, shell, page_site(cfg, u, s, find, q.get("tag") or "", _one(q.get("new"), 12), _one(q.get("want"), 3)))
+                return _send_page(h, cfg, u, shell, page_site(cfg, u, s, find, q.get("tag") or "", _one(q.get("new"), 12), _one(q.get("want"), 3), _one(q.get("copy"), 12)))
             if path == "/m/site/a":
                 return _send_page(h, cfg, u, shell, page_arch(cfg, u, s, q.get("m") or "", find))
             return _send_page(h, cfg, u, shell, page_print(cfg, u, s))
@@ -1629,6 +1737,11 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         go = f"/m/site/e?id={rid}&done={res}" if not err else ""
     elif op == "arch":
         err, msg = arch_set(cfg, pid, d.get("id"), bool(d.get("on"))), t["sn"]["ok_arch" if d.get("on") else "ok_unarch"]
+    elif op == "sarch":                                    # 0.99.14: a site as a whole
+        err, msg = site_arch(cfg, pid, d.get("sid"), bool(d.get("on"))), t["sa"]["ok_arch" if d.get("on") else "ok_back"]
+    elif op == "sdel":
+        err, msg = site_delete(cfg, pid, d.get("sid"), d.get("name")), t["sa"]["ok_del"]
+        go = "/m/site" if not err else ""
     elif op == "offer":
         err, msg = offer_ok(cfg, pid, d.get("id"), bool(d.get("ok"))), t["sn"]["ok_offer" if d.get("ok") else "ok_offer_no"]
     elif op == "due":

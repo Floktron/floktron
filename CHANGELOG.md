@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.99.14 — 04.12.2026 · passport entries: you see what was saved and where; edit, archive, journal
+## 0.99.14 — 04.12.2026 · passport entries: you see what was saved and where; edit, copy, archive, journal; the archive of sites
 - **Why** — a test on a live site: after «Save to the passport» a short note flashed for three seconds and the page
   reloaded, so it was unclear whether the entry was saved and where it went. Test entries with empty or crooked words
   could not be tidied away (only the manager deleted them, or the author in the first 24 hours), an entry could not
@@ -22,9 +22,19 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   the number of the entry and what changed — never the text of an entry. Storage: new columns `entry.arch`,
   `entry.arch_by`, `entry.upd`, `efile.gone`, `slog.entry` and the table `ever`; an older base gets them on the first
   start, nothing to do. EN / LV / RU.
+- **«⧉ Copy»** an entry — the form opens filled with its kind, text and reference (no photos); saving makes a new
+  entry. The manager deletes an entry for good straight from the passport (with a question), not only from the archive.
+- **Short rows** — the passport shows an entry as one line (kind, №, date, the first line, 📷 n), a tap opens it;
+  more than five entries without a filter are grouped by kind. The site journal shows the last 10 lines and «show all».
+- **The archive of sites** — the manager moves a test, wrong or finished site or vehicle to «🗄 The archive of sites»:
+  it leaves the list, the card, the dashboard and the reminders; it can be opened, edited and brought back.
+  **Delete a site for good** — only the manager, only from the archive, after typing its name: the passport, photos,
+  history, deadlines and journal go; the conversation goes by the usual keeping time; the deletion journal keeps one
+  line without the name. «＋ Add a site» is at the top of the list and of the dashboard block. New columns
+  `site.arch`, `site.arch_by`.
 - **Changed** — the button «Delete» under an entry is now «🗄 To the archive»; the author no longer deletes their own
   entry in the first 24 hours, they move it to the archive.
-- **Tests** — `tests/test_site_entries.py` (6); `tests/test_sites.py` follows the new deleting rule.
+- **Tests** — `tests/test_site_entries.py` (8); `tests/test_sites.py` follows the new deleting rule and the dashboard link.
 
 ## 0.99.10 — 03.12.2026 · an old iPhone is told plainly why there are no notifications
 - **Why** — a test on an iPhone SE with iOS 15: opened in Safari and from the home-screen icon, the page still said
