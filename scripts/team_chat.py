@@ -337,6 +337,24 @@ for _k, (_top, _js) in TEXT_48.items():
     TEXT[_k].update(_top)
     TEXT[_k]["js"].update(_js)
 
+# 0.99.16 — the review of the work: «✅ Accepted» / «↩ Redo» after «done», redo count, the week of the crews
+TEXT_RV = {
+    "en": dict(rv_ask="✔ Check: {n} marked «done»", rv_after=" · after redo {k}", rv_how="↩ If it has to be redone — write the reason and add photos in «Write about this task»",
+               rv_ok_b="✅ Accepted", rv_redo_b="↩ Redo", rv_ok="✔ Accepted — {n}", rv_redo="↩ Redo — {n}", rv_why="Reason: {w}",
+               rv_more="💬 Details and photos — «Write about this task»", rv_wait=" · ⏳ to check", rv_done=" · ✔ accepted", rv_count=" · ↩ redone: {k}",
+               rv_week="📊 Crews this week {a}–{b}", rv_cols="given · done · accepted · redone · open", rv_all="Whole team", rv_other="Private and per task"),
+    "lv": dict(rv_ask="✔ Pārbaudīt: {n} atzīmēja «izdarīts»", rv_after=" · pēc pārtaisīšanas {k}", rv_how="↩ Ja jāpārtaisa — iemeslu un foto ierakstiet «Rakstīt par šo uzdevumu»",
+               rv_ok_b="✅ Pieņemts", rv_redo_b="↩ Pārtaisīt", rv_ok="✔ Pieņemts — {n}", rv_redo="↩ Pārtaisīt — {n}", rv_why="Iemesls: {w}",
+               rv_more="💬 Sīkāk un foto — «Rakstīt par šo uzdevumu»", rv_wait=" · ⏳ pārbaudē", rv_done=" · ✔ pieņemts", rv_count=" · ↩ pārtaisīts: {k}",
+               rv_week="📊 Brigādes nedēļā {a}–{b}", rv_cols="uzdots · izdarīts · pieņemts · pārtaisīts · atvērts", rv_all="Visa komanda", rv_other="Privāti un par uzdevumu"),
+    "ru": dict(rv_ask="✔ Проверить: {n} отметил «сделано»", rv_after=" · после переделки {k}", rv_how="↩ Если переделать — причину и фото напишите в «Написать по делу»",
+               rv_ok_b="✅ Принято", rv_redo_b="↩ Переделать", rv_ok="✔ Принято — {n}", rv_redo="↩ Переделать — {n}", rv_why="Причина: {w}",
+               rv_more="💬 Подробности и фото — «Написать по делу»", rv_wait=" · ⏳ на проверке", rv_done=" · ✔ принято", rv_count=" · ↩ переделок: {k}",
+               rv_week="📊 Бригады за неделю {a}–{b}", rv_cols="поручено · сделано · принято · переделок · открыто", rv_all="Вся команда", rv_other="Личные и по делу"),
+}
+for _k, _v in TEXT_RV.items():
+    TEXT[_k].update({k: v for k, v in _v.items() if k not in TEXT[_k]})
+
 
 def tx(cfg):
     return TEXT.get(C.lang_of(cfg)) or TEXT["en"]
@@ -443,6 +461,8 @@ CREATE TABLE IF NOT EXISTS prefs(uid TEXT PRIMARY KEY, j TEXT);
 CREATE TABLE IF NOT EXISTS question(msg INTEGER PRIMARY KEY, by TEXT, who TEXT, ts REAL, next REAL, up TEXT, done REAL, done_by TEXT);
 CREATE TABLE IF NOT EXISTS push(ep TEXT PRIMARY KEY, uid TEXT, p TEXT, a TEXT, ts REAL);
 CREATE TABLE IF NOT EXISTS box(uid TEXT PRIMARY KEY, n INTEGER, ts REAL);
+CREATE TABLE IF NOT EXISTS review(key TEXT, rnd INTEGER, state TEXT, by TEXT, ts REAL, why TEXT, done REAL, PRIMARY KEY(key, rnd));
+CREATE TABLE IF NOT EXISTS rvmeta(k TEXT PRIMARY KEY, v TEXT);
 """)
     if "strict" not in [r[1] for r in con.execute("PRAGMA table_info(conv)")]:      # a base made before 0.50.0
         try:
@@ -1054,12 +1074,14 @@ def forward(cfg, pid, mid, to_cid):
     return nid, ""
 
 
-def _send_task(cfg, who, text, key):
+def _send_task(cfg, who, text, key, labels=None):
     """The task goes to the person's feed (their page always shows it) and to their channel: push, a summary letter, or
-    Telegram for the manager. Buttons «fk:chat:<key>:y|n» — a press lands in data/task_actions.jsonl like any other."""
+    Telegram for the manager. Buttons «fk:chat:<key>:y|n» — a press lands in data/task_actions.jsonl like any other.
+    labels (0.99.16): other words on the two buttons — «✅ Accepted» / «↩ Redo» of a review."""
     t = tx(cfg)
     u = C.people(cfg)[who]
-    btns = [[t["yes"], f"fk:chat:{key}:y"], [t["no"], f"fk:chat:{key}:n"]]
+    y, n = labels or (t["yes"], t["no"])
+    btns = [[y, f"fk:chat:{key}:y"], [n, f"fk:chat:{key}:n"]]
     p = C.paths(cfg)
     C._append(p["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": who, "text": text[:3900], "buttons": btns})
     out = cfg.get("_outbox")
@@ -1123,6 +1145,7 @@ def task_status(cfg, con, cid):
             st = t["st_open"].format(t=_hm(o[0])) if o else t["st_new"]
         when = f" {str(a['ts'])[11:16]}" if a.get("ans") in ("y", "n") and a.get("ts") else ""
         line = f"📌 {_name(cfg, k['who'])}" + (t["due_s"].format(d=f"{k['due'][8:10]}.{k['due'][5:7]}") if k["due"] else "") + f" · {st}{when}"
+        line += rv_line(cfg, con, k["key"])                                     # 0.99.16: the review of the work
         out[k["msg"]] = (out[k["msg"]] + "\n" if k["msg"] in out else "") + line
     return out
 
@@ -1653,7 +1676,7 @@ def _notify(cfg, who, text, kind="u"):
             threading.Thread(target=go, daemon=True).start()
     if kind == "u":
         _push_urgent(cfg, who)
-    else:
+    elif kind == "v":
         _signal(cfg, who, tx(cfg)["q_push"])
 
 
@@ -1715,11 +1738,138 @@ def start_ticker(cfg, every=30):
             try:
                 tick(cfg)
                 qtick(cfg)
+                rtick(cfg)
                 _calls().tick(cfg)
             except Exception:  # noqa: BLE001  # nosec B110 — the next round tries again; nothing about a message is logged
                 pass
     threading.Thread(target=loop, daemon=True).start()
     return True
+
+
+# ---------------------------------------------------------------- the review of the work (0.99.16)
+def rvcfg(cfg):
+    """channels.chat.review: off by default. week_day 0 = Monday, week_hour 8 — when the managers get the week of the crews."""
+    s = (C.ccfg(cfg).get("chat") or {}).get("review")
+    s = s if isinstance(s, dict) else {}
+    try:
+        wd, wh = int(s.get("week_day", 0)), int(s.get("week_hour", 8))
+    except (TypeError, ValueError):
+        wd, wh = 0, 8
+    return {"on": s.get("enabled") is True, "week": s.get("week", True) is not False, "week_day": wd % 7, "week_hour": max(0, min(23, wh))}
+
+
+def rv_key(key, rnd):
+    """The key of one round of a review: q<round>-<task key> (a press lands in data/task_actions.jsonl as kind «chat»)."""
+    return f"q{int(rnd)}-{key}"[:60]
+
+
+def _rv_since(con, now):
+    """Only tasks given after the review was switched on are reviewed: the old ones stay as they were."""
+    r = con.execute("SELECT v FROM rvmeta WHERE k='since'").fetchone()
+    if r:
+        return float(r[0])
+    con.execute("INSERT INTO rvmeta VALUES('since', ?)", (str(now),))
+    return now
+
+
+def rv_line(cfg, con, key):
+    """« · ⏳ to check» / « · ✔ accepted» and « · ↩ redone: 2» for the status line of a task in its conversation."""
+    rows = con.execute("SELECT state FROM review WHERE key=? ORDER BY rnd", (key,)).fetchall()
+    if not rows:
+        return ""
+    t, redo = tx(cfg), sum(1 for r in rows if r[0] == "redo")
+    return {"wait": t["rv_wait"], "ok": t["rv_done"]}.get(rows[-1][0], "") + (t["rv_count"].format(k=redo) if redo else "")
+
+
+def rtick(cfg, now=None):
+    """A person pressed ✅ on a task from the chat → the one who gave it gets «✔ Check» with ✅ Accepted / ↩ Redo.
+    ↩ opens the task again for the person (with the reason, if it was written), the redo count grows; once a week the
+    managers get the crews' numbers. Nothing about a person is scored: only tasks are counted. → steps made."""
+    cf = rvcfg(cfg)
+    if not enabled(cfg) or not cf["on"]:
+        return 0
+    now = now or time.time()
+    ans, P, t, todo = C.answered(cfg), people(cfg), tx(cfg), []
+    with _L:
+        con = _db(cfg)
+        try:
+            since = _rv_since(con, now)
+            rows = [dict(r) for r in con.execute("SELECT t.*, m.text AS mtext FROM task t LEFT JOIN msg m ON m.id=t.msg WHERE t.created>=?", (since,))]
+            for k in rows:
+                if k["by"] == k["who"] or k["by"] not in P or k["who"] not in P:      # a task to oneself — no review
+                    continue
+                last = con.execute("SELECT * FROM review WHERE key=? ORDER BY rnd DESC LIMIT 1", (k["key"],)).fetchone()
+                last = dict(last) if last else None
+                if last and last["state"] == "wait":
+                    q = ans.get(("chat", rv_key(k["key"], last["rnd"]))) or {}
+                    if q.get("ans") == "y":
+                        con.execute("UPDATE review SET state='ok', done=? WHERE key=? AND rnd=?", (now, k["key"], last["rnd"]))
+                        todo.append(("ok", k, last["rnd"], ""))
+                    elif q.get("ans") == "n":
+                        why = re.sub(r"\s+", " ", str(q.get("comment") or "")).strip()[:300]
+                        con.execute("UPDATE review SET state='redo', why=?, done=? WHERE key=? AND rnd=?", (why, now, k["key"], last["rnd"]))
+                        todo.append(("redo", k, last["rnd"], why))
+                    continue
+                a = ans.get(("chat", k["key"])) or {}
+                if a.get("ans") != "y" or (last and last["state"] == "ok"):
+                    continue
+                rnd = last["rnd"] + 1 if last else 1             # the first time, or «done» again after «redo»
+                con.execute("INSERT OR IGNORE INTO review(key,rnd,state,by,ts,why,done) VALUES(?,?,?,?,?,?,?)", (k["key"], rnd, "wait", k["by"], now, "", None))
+                todo.append(("ask", k, rnd, re.sub(r"\s+", " ", str(a.get("comment") or "")).strip()[:300]))
+            week = _rv_week_due(cfg, con, cf, now)
+        finally:
+            con.close()
+    for kind, k, rnd, extra in todo:
+        text = (k.get("mtext") or "").strip()[:300] or t["see_file"]
+        if kind == "ask":
+            _send_task(cfg, k["by"], t["rv_ask"].format(n=_name(cfg, k["who"])) + (t["rv_after"].format(k=rnd - 1) if rnd > 1 else "")
+                       + "\n" + text + (f"\n💬 {extra}" if extra else "") + "\n" + t["rv_how"], rv_key(k["key"], rnd), (t["rv_ok_b"], t["rv_redo_b"]))
+        elif kind == "ok":
+            _notify(cfg, k["who"], t["rv_ok"].format(n=_name(cfg, k["by"])) + "\n" + text[:200], kind="i")
+        else:
+            C.record(cfg, "chat", k["key"], "u", "review", k["who"], comment="redo")     # the task is open again for the person
+            _send_task(cfg, k["who"], t["rv_redo"].format(n=_name(cfg, k["by"])) + ("\n" + t["rv_why"].format(w=extra) if extra else "")
+                       + "\n" + text + "\n" + t["rv_more"], k["key"])
+    for pid in ([i for i, u in P.items() if is_boss(u)] if week else []):
+        _notify(cfg, pid, week, kind="i")
+    return len(todo) + (1 if week else 0)
+
+
+def _rv_week_due(cfg, con, cf, now):
+    """Monday after 08:00 (review.week_day / week_hour), once that day → the text of the week, or ''."""
+    if not cf["week"]:
+        return ""
+    d = datetime.datetime.fromtimestamp(now)
+    if d.weekday() != cf["week_day"] or d.hour < cf["week_hour"]:
+        return ""
+    r = con.execute("SELECT v FROM rvmeta WHERE k='week'").fetchone()
+    if r and r[0] == d.date().isoformat():
+        return ""
+    con.execute("INSERT OR REPLACE INTO rvmeta VALUES('week', ?)", (d.date().isoformat(),))
+    return crew_week(cfg, con, now)
+
+
+def crew_week(cfg, con, now, days=7):
+    """The tasks of the last N days by the conversation they were given in (a crew, a department, the whole team):
+    given · done · accepted · redone · open. Counts of tasks — no person is ranked."""
+    t, ans, t0, g = tx(cfg), C.answered(cfg), now - days * 86400, {}
+    rows = con.execute("SELECT t.key, c.kind, c.title, c.team FROM task t LEFT JOIN conv c ON c.id=t.conv WHERE t.created>=?", (t0,)).fetchall()
+    for r in rows:
+        name = t["rv_all"] if r["kind"] == "all" else (r["title"] or r["team"] if r["kind"] == "team" else t["rv_other"])
+        x = g.setdefault(name or t["rv_other"], [0, 0, 0, 0, 0])
+        x[0] += 1
+        a = (ans.get(("chat", r["key"])) or {}).get("ans")
+        rv = [q[0] for q in con.execute("SELECT state FROM review WHERE key=? ORDER BY rnd", (r["key"],))]
+        x[1] += a == "y"
+        x[2] += bool(rv) and rv[-1] == "ok"
+        x[3] += rv.count("redo")
+        x[4] += a is None
+    if not g:
+        return ""
+    lines = [t["rv_week"].format(a=f"{datetime.datetime.fromtimestamp(t0):%d.%m}", b=f"{datetime.datetime.fromtimestamp(now):%d.%m}"), t["rv_cols"]]
+    for name in sorted(g, key=lambda n: (-g[n][0], n.lower())):
+        lines.append(f"🛠 {name[:40]}: " + " · ".join(str(v) for v in g[name]))
+    return "\n".join(lines)
 
 
 # ---------------------------------------------------------------- notifications: each person's own settings (0.48)

@@ -364,6 +364,9 @@ channels:                  # each person chooses where tasks come: Telegram, the
     device_push: true           # 0.48 — a system notification on a person's own device (each person turns it on themselves):
                                 #   a sealed signal with no text and no names through the delivery service of the device's
                                 #   browser; false — never (docs/TEAM_CHAT.md, docs/DATA_AND_LOGS.md)
+    review: {enabled: false, week: true, week_day: 0, week_hour: 8}   # 0.99.16 — after «✅ done» the one who gave the task:
+                                #   ✅ Accepted / ↩ Redo (the task opens again); the redo count in the status; Monday 08:00 the
+                                #   managers get given · done · accepted · redone · open per crew (docs/TEAM_CHAT.md)
     calls: {enabled: false, video: true, turn: "", max_min: 60}   # 0.90 — 📞 📹 a call between the two people of a private
                                 #   conversation, one to one; sound and picture go between the two phones (WebRTC), nothing is
                                 #   recorded. turn: cloudflare + your own key in the system store (FLOKTRON_TURN) — a relay for

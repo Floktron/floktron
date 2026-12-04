@@ -188,6 +188,26 @@ opened from its icon on the home screen. What is worth knowing:
   answer») is one line on the office dashboard: how many and whose first names. «Not opened» is a hint for the manager,
   not a breach.
 
+## The review of the work — «✅ Accepted» / «↩ Redo» (0.99.16)
+Off by default: `channels.chat.review: {enabled: true}`. For tasks made from the chat («📌 Make it a task»).
+- **After «✅ done»** the person who gave the task gets «✔ Check: Pēteris marked «done»» with the text of the task, the
+  person's comment if there was one, and two buttons: **✅ Accepted** / **↩ Redo**. It comes the same way as a task: their
+  page, a summary letter, Telegram for the manager.
+- **↩ Redo** opens the task again for the person: «↩ Redo — Jānis» with the reason (a text reply to the message in
+  Telegram) and «✅ done» / «⛔ not needed» again. The reason in words and the photos go to «💬 Write about this task» —
+  the conversation of the task, as before. When the person presses «done» again, the check comes again («after redo 1»).
+- **The status of the task** in its conversation adds « · ⏳ to check», « · ✔ accepted» and « · ↩ redone: N».
+- **✔ Accepted** — the person gets one line «✔ Accepted — Jānis». Nothing else changes.
+- **The week of the crews** — on Monday after 08:00 (`week_day: 0`, `week_hour: 8`; `week: false` turns it off) every
+  manager gets one message: per conversation where tasks were given (a crew, a department, the whole team) — given ·
+  done · accepted · redone · open, for the last 7 days.
+- **What is not done**: a task given to oneself and a task answered «⛔ not needed» are not checked; tasks given before
+  the review was switched on are not checked. Nobody is scored or ranked: the numbers are counts of tasks, not a grade
+  of a person; there is no pay, no penalty and no automatic decision.
+- **Kept** — table `review` (task key, round, state, who checked, time, the reason as written, when answered) and
+  `rvmeta` (since when, the day of the last week message) in the chat base; the presses — in `data/task_actions.jsonl`
+  like every other press.
+
 ## Call in Telegram — by the person's own choice (0.57)
 When the page hangs or is closed, the bot can call: one line «💬 New in the team chat — open FLOKTRON on your phone»
 (also «❓ your answer is awaited», «🔴 urgent», «📌 a new task»). **No message text, no names, no amounts, no links.**

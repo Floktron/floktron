@@ -417,7 +417,7 @@ def test_statement_tables(cfg):
     names = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
     cols = {r[1] for r in con.execute("PRAGMA table_info(dellog)")}
     con.close()
-    assert names == {"conv", "msg", "seen", "dellog", "att", "task", "dkey", "react", "urgent", "prefs", "question", "push", "opened", "box"}
+    assert names == {"conv", "msg", "seen", "dellog", "att", "task", "dkey", "react", "urgent", "prefs", "question", "push", "opened", "box", "review", "rvmeta"}   # 0.99.16: the review of the work
     assert cols == {"ts", "by", "conv", "n", "why"}                     # the deletion journal has no column for text
     assert sorted(os.listdir(TC.home(cfg))) in (["chat.db"], ["chat.db", "files"])
 
