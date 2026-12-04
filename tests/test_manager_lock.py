@@ -130,7 +130,7 @@ def test_gate_does_not_go_back_to_buttons_when_every_device_is_closed(env, tmp_p
     assert AG.channel(cfg) == "telegram"                               # a manager who never had a device: buttons, as before
     a = Phone(pks, cfg, ANDROID)
     assert a.register() and AG.channel(cfg) == "passkey"
-    later(8 * DAY)
+    later(8)
     n = len(sent)
     pks.sweep(force=True)                                              # 7 days without a sign-in: the key is closed
     assert AG._signers(cfg) == {} and AG.channel(cfg) == "passkey"
@@ -147,7 +147,7 @@ def test_gate_fallback_telegram_is_an_explicit_setting(env):
     cfg, pks, sent, later = env
     a = Phone(pks, cfg, ANDROID)
     assert a.register()
-    later(8 * DAY)
+    later(8)
     pks.sweep(force=True)
     cfg["actions"] = {"fallback": "telegram"}
     assert AG.channel(cfg) == "telegram"
