@@ -28,6 +28,7 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **Docs** — `docs/ACTION_GATE.md` (honest limits), `docs/CHANNELS.md` («A manager's own devices»),
   `docs/TELEGRAM.md` («If the manager's Telegram account is taken over»), `SECURITY.md`.
 - Tests: `tests/test_manager_lock.py` (14, fictional data only).
+- Thanks to Mariia Krasnorutska for reporting the manager sign-in issue.
 
 ## 0.99.24 — 04.12.2026 · reply to the assistant's answer in Telegram — the same conversation
 - **Why** — a manager got the assistant's answer in the bot («🔎 №33 …»: three ways on), wanted to say «no paid
