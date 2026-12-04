@@ -13,7 +13,7 @@ The client does not need a terminal. The support person looks at three things an
 ## 2. Typical problems
 | Symptom | Cause | Fix |
 |---|---|---|
-| `MAIL ERROR: Cannot connect … 127.0.0.1:1025` | Proton Mail Bridge is not running | start Bridge; the run retries after 10 and 20 min |
+| `MAIL ERROR: Cannot connect … 127.0.0.1:1025` | Proton Mail Bridge is not running | 0.99.11: before each mail run FLOKTRON starts Bridge itself once (`scripts/bridge_watch.py`); still closed → one message to the manager. Open Bridge and sign in if it asks; the run retries after 10 and 20 min |
 | `Username and Password not accepted` | wrong app password / 2-step verification off | new app password (docs/GMAIL_TEST.md) |
 | no runs at all on a Mac | Python has no Full Disk Access | System Settings → Privacy → Full Disk Access → Python |
 | `skipped — another FLOKTRON run is working` many times | a run really hangs (the lock is freed by the system when a run ends or crashes, so it never goes stale) | look at the last `===` block and the PID in `data/.floktron.lock`; stop that process (Activity Monitor / Task Manager) — deleting the file does not help |

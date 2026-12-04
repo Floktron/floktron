@@ -837,7 +837,9 @@ def render(D, colors=None):
     sd, sites_html = D.get("sites"), ""
     if sd:                                               # 0.49: sites — names, stages, counters; never the text of an entry
         SL = sd["L"]
-        sites_html = (lst([li("idle" if x["purged"] else "wait" if x["wait"] else "ok", esc(x["name"]),
+        sites_html = (f'<p style="margin:0 0 8px"><a href="http://localhost:{sd["port"]}/m/local?p=sitenew" target="floktron-sites" '   # 0.99.14: «add» at the top
+                      f'style="display:inline-block;padding:8px 14px;border-radius:10px;background:#8B5CF6;color:#fff;font-weight:700;text-decoration:none">{esc(SL.get("add") or "+")}</a></p>'
+                      + lst([li("idle" if x["purged"] else "wait" if x["wait"] else "ok", esc(x["name"]),
                               esc(" · ".join(v for v in (x["stage"], (SL["until"] + " " + x["until"]) if x["until"] else "", SL["gone"] if x["purged"] else "") if v)),
                               f'<span class="act"><b>{x["n"]}</b> {esc(SL["entries"])}' + (f' · {x["wait"]} {esc(SL["wait"])}' if x["wait"] else "") + '</span>')
                            for x in sd["rows"][:12]], "—")

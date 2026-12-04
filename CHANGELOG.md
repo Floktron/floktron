@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.99.13 — 03.12.2026 · departments in the bot: a picture, a file or a note goes into the department's folder
+## 0.99.16 — 04.12.2026 · departments in the bot: a picture, a file or a note goes into the department's folder
 - **Why** — a marketer, a designer, a lawyer have things to hand over during the day: a photo of a stand, a draft, a
   note. Until now only a manager and the debuggers could send the bot anything; the rest went to private chats and
   got lost.
@@ -21,6 +21,65 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   pushed to the manager at once. A team member's plain words stay the work chat unless they name a department. Voice
   messages are not taken into departments yet.
 - Tests: `tests/test_departments.py` (10, fictional people and files).
+
+## 0.99.14 — 04.12.2026 · passport entries: you see what was saved and where; edit, copy, archive, journal; the archive of sites
+- **Why** — a test on a live site: after «Save to the passport» a short note flashed for three seconds and the page
+  reloaded, so it was unclear whether the entry was saved and where it went. Test entries with empty or crooked words
+  could not be tidied away (only the manager deleted them, or the author in the first 24 hours), an entry could not
+  be corrected a year later, and the site journal was written but shown nowhere.
+- **Sites → passport** (`scripts/sites.py`, `docs/SITES.md`) — after saving, the page goes to a green line «✅ Written
+  to the passport · №N · date · kind · photos: k» and outlines the entry; it says where the entry is kept (the
+  database of «Sites» on the company's computer, not the phone's «Photos», not «Downloads») and how many photos
+  arrived if fewer than chosen. Every entry has a number and its own link `/m/site/e?id=N`.
+- **«✏️ Edit»** — kind, text, reference, date, add or remove photos. The previous version stays in «🕓 The entry's
+  history» with who and when; a removed photo is kept there. A worker proposes a change, the crew leader accepts or
+  declines it; the card «🏗 Sites» counts it.
+- **«🗄 To the archive» / «↩ Back to the passport»** — an archived entry leaves the passport, the search and the print
+  and stays under «🗄 The passport archive». **«Delete for good»** — only the manager, only from the archive.
+- **«🧾 The site journal»** on the page of a site and «🧾 The entry's journal» on the page of an entry: who and when,
+  the number of the entry and what changed — never the text of an entry. Storage: new columns `entry.arch`,
+  `entry.arch_by`, `entry.upd`, `efile.gone`, `slog.entry` and the table `ever`; an older base gets them on the first
+  start, nothing to do. EN / LV / RU.
+- **«⧉ Copy»** an entry — the form opens filled with its kind, text and reference (no photos); saving makes a new
+  entry. The manager deletes an entry for good straight from the passport (with a question), not only from the archive.
+- **Short rows** — the passport shows an entry as one line (kind, №, date, the first line, 📷 n), a tap opens it;
+  more than five entries without a filter are grouped by kind. The site journal shows the last 10 lines and «show all».
+- **The archive of sites** — the manager moves a test, wrong or finished site or vehicle to «🗄 The archive of sites»:
+  it leaves the list, the card, the dashboard and the reminders; it can be opened, edited and brought back.
+  **Delete a site for good** — only the manager, only from the archive, after typing its name: the passport, photos,
+  history, deadlines and journal go; the conversation goes by the usual keeping time; the deletion journal keeps one
+  line without the name. «＋ Add a site» is at the top of the list and of the dashboard block. New columns
+  `site.arch`, `site.arch_by`.
+- **Changed** — the button «Delete» under an entry is now «🗄 To the archive»; the author no longer deletes their own
+  entry in the first 24 hours, they move it to the archive.
+- **Tests** — `tests/test_site_entries.py` (8); `tests/test_sites.py` follows the new deleting rule and the dashboard link.
+
+## 0.99.11 — 04.12.2026 · reliability: a link with a time limit, iPhone notes, a stable channel, the mail bridge watched
+- **Why** — an outside review named the weak places of a program that lives on one office computer. Checked against
+  the code: some are already closed, five are worth closing now.
+- **A link with a time limit** (`scripts/passkey.py`, `scripts/channels.py`) — from outside, a person's link turns
+  sign-in protection on only for `channels.web.passkey.invite_hours` (24) after it was made, as long as no phone was
+  added with it. Later the page says «ask your manager for a new link» and no «Allow?» reaches Telegram at all — a link
+  forwarded to a group chat a week later cannot be used to add a stranger's face. The «Allow?» message now also says
+  whether it is the person's first device and how old the link is (older than a day → a ⚠️ line). A person who already
+  has a device adds the next one as before. A link made before this version counts its 24 hours from the update.
+  `invite_hours: 0` — no limit. The office network is not changed.
+- **iPhone notes** (`scripts/channels_web.py`) — the page opened inside an iPhone app (WhatsApp, Telegram and the like)
+  says «Open in Safari» with iPhone steps (before, only Android was recognised and told about Chrome). An iPhone in
+  Safari without the Home Screen icon gets «Add to Home Screen — without it the iPhone shows no notifications» — the
+  phone itself decides (`navigator.standalone`), «Hide» keeps it away on that phone; not shown below iOS 16.4, where the icon
+  brings no notifications (0.99.10).
+- **A stable channel** (`scripts/update_check.py`, `prompts/58_update.md`, `docs/UPDATES.md`) — `updates.channel:
+  stable` (default): the manager hears only of stable releases (about once in two weeks, a version that has run in a
+  real company for a week or more; its notes carry `Channel: stable`) and «update FLOKTRON» goes to that version.
+  `latest` — every release, as before. A security fix that concerns this copy comes at once on both. Until the first
+  stable release is published, `stable` works like `latest`.
+- **The mail bridge watched** (`scripts/bridge_watch.py`, `scripts/run.py`) — with `mail.provider: proton_bridge`,
+  before each mail run: Bridge closed → started once (macOS, Windows, Linux), at most once in 30 minutes; still closed
+  → one message to the manager, and one more when it works again. `mail.bridge_watch: false` — off.
+- **Honest texts** — `docs/REQUIREMENTS.md`: the workplace is one computer plus a UPS, a router with a backup SIM and
+  a copy kept outside the office; the database line no longer says «more than 20 people» (load-tested up to 250).
+- Tests: `test_invite_link.py`, `test_iphone_notes.py`, `test_update_channel.py`, `test_bridge_watch.py`.
 
 ## 0.99.10 — 03.12.2026 · an old iPhone is told plainly why there are no notifications
 - **Why** — a test on an iPhone SE with iOS 15: opened in Safari and from the home-screen icon, the page still said

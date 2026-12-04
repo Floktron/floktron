@@ -209,10 +209,12 @@ def test_passport_entries_proposals_and_files(cfg, sid):
     for _ in range(ST.MAX_FILES - 1):
         assert ST.add_file(cfg, "lead1", eid, JPEG, "p.jpg") == ""
     assert ST.add_file(cfg, "lead1", eid, JPEG, "p.jpg") != ""                     # no more than 10
-    # deleting: the manager / a head; the author in the first 24 hours
-    assert ST.delete_entry(cfg, "w1", eid) != "" and ST.delete_entry(cfg, "lead1", bad) == ""
+    # 0.99.14: the author moves their own entry to the archive in the first 24 hours; only the manager deletes for good
+    assert ST.delete_entry(cfg, "w1", eid) != "" and ST.delete_entry(cfg, "lead1", bad) != "" and ST.arch_set(cfg, "lead1", bad, True) == ""
     ST._q(cfg, "UPDATE entry SET ts=? WHERE id=?", (time.time() - 2 * 86400, eid))
-    assert ST.delete_entry(cfg, "lead1", eid) != "" and ST.delete_entry(cfg, "boss", eid) == ""
+    assert ST.arch_set(cfg, "w1", eid, True) != ""
+    assert ST.arch_set(cfg, "lead1", eid, True) == "" and ST.delete_entry(cfg, "head", eid) != "" and ST.delete_entry(cfg, "boss", eid) == ""
+    assert ST.delete_entry(cfg, "boss", bad) == ""
     assert not os.path.exists(path) and len(ST.entries(cfg, sid)) == 1
     w, _ = ST.add_entry(cfg, "w1", sid, {"text": "a proposal that is not needed (TEST)"})
     assert ST.confirm(cfg, "lead1", w, False) == "" and len(ST.entries(cfg, sid)) == 1
@@ -326,6 +328,9 @@ def test_dashboard_block_without_the_text_of_entries(cfg, sid):
     assert D["sites"]["n"] == 1 and any(a["cat"] == "sites" for a in D["attention"])
     html = dashboard.render(D)
     assert 'id="sites"' in html and "House TEST 12" in html and "SECRET-ENTRY-TEXT" not in html and "/m/local?p=sites" in html
+    assert html.index("/m/local?p=sitenew") < html.index("House TEST 12")          # 0.99.14: «＋ Add a site» at the top of the block
+    ST.site_arch(cfg, "boss", sid, True)
+    assert ST.dash(cfg) is None                                                        # an archived site is not on the dashboard
 
 
 def test_texts_have_the_same_keys_in_every_language():

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FLOKTRON · departments in the bot (0.99.13) — a person the manager put into a department sends the bot a picture,
+"""FLOKTRON · departments in the bot (0.99.16) — a person the manager put into a department sends the bot a picture,
 a file or a note; the bot puts it into that department's folder and answers one line: «✅ Taken into Marketing, №27».
 
 What the bot does NOT do: it never opens, reads or runs what was sent. A note and the text on a picture are data, not

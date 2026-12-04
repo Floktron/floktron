@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.99.13 — departments in the bot: who may send, which department a note names, what kind of file is taken, the
+"""0.99.16 — departments in the bot: who may send, which department a note names, what kind of file is taken, the
 department's own numbers and the clean-up. Fictional people and files only (TEST · FICTIONAL)."""
 import datetime
 import io
