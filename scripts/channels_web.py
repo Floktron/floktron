@@ -1022,7 +1022,7 @@ def make_handler(cfg):
                 d = json.loads(self._body() or "{}")
             except ValueError:
                 return self._send(400, "bad request", "text/plain")
-            if path in ("/m/place/ask", "/m/place/ans", "/m/place/consent"):   # 0.81: «Confirm place» on the page; 0.99.15 the own switch
+            if path in ("/m/place/ask", "/m/place/ans", "/m/place/consent"):   # 0.81: «Confirm place» on the page; 0.99.20 the own switch
                 code, r = PP.handle(cfg, u, path, d if isinstance(d, dict) else {})
                 return self._send(code, json.dumps(r, ensure_ascii=False), "application/json")
             if path == "/m/act":

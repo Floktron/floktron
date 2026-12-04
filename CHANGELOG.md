@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.99.15 — 04.12.2026 · «📍 Confirm place» outside the shift — only when the person allows it
+## 0.99.20 — 04.12.2026 · «📍 Confirm place» outside the shift — only when the person allows it
 - **Why** — a person on a forest road without an address, or simply «where are you, I can't see you» after work: the
   manager needs one point, and finding «share location» in the phone's settings at that moment is hard. Until now a
   request went only to people on shift.
@@ -29,6 +29,37 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   consent, points 21–22 — [WORKTIME](docs/WORKTIME.md#confirm-place--one-point-on-request).
 - Nothing to set up (the switch exists where «Confirm place» is on). Tests: `tests/test_place_off_shift.py` (10,
   fictional people).
+## 0.99.18 — 04.12.2026 · a crew to the archive and back; the crews' conversations in one line on the dashboard
+- **Why** — a manager's words after a day of setting up a team: offices and test crews pile up, «too many pictures,
+  the eyes run apart», and a crew could only be removed by editing every person. Tried first in the operating company.
+- **«👥 Team» → «🗄» on a crew** (`scripts/team.py`) — the crew leaves the list, its people stay in the team without a
+  crew: page links, the bot and private conversations do not change. «🗄 Archive of crews» at the bottom of the list:
+  «↩ Bring back» (the crew returns to those of its people who still have none) and «✖ Delete for good». Kept in the
+  sealed `data/team.json` under `crews_archive`; the log has counts only, no names. A crew with people written in
+  `config.yaml` is changed there.
+- **Team chat** (`scripts/team_chat.py`) — the conversation of a crew in the archive leaves the lists while nobody
+  belongs to the crew; nothing is erased, and it is back as soon as the crew has people again.
+- **Dashboard** (`scripts/dashboard.py`) — in «💬 Team chat» the crews' conversations are one line «🏢 Crews and
+  offices (N)» with the count of new messages; a press opens them. Titles and counters only, as before.
+- Tests: `test_a_crew_goes_to_the_archive_and_comes_back`, `test_the_list_has_the_archive_of_crews`,
+  `test_the_crews_conversations_are_one_line_in_the_chat_card`.
+
+## 0.99.16 — 04.12.2026 · the review of the work: «✅ Accepted» / «↩ Redo» after «done», the redo count, the week of the crews
+- **Why** — an outside review: a manager who gives tasks in the chat needs more than «done / not needed» — a check of
+  the quality, the count of works done again, and numbers per crew. Tried first in the operating company.
+- **Team chat → tasks** (`scripts/team_chat.py`, `docs/TEAM_CHAT.md`) — off by default, `channels.chat.review:
+  {enabled: true}`. After «✅ done» on a task made from the chat, the person who gave it gets «✔ Check» with **✅ Accepted**
+  / **↩ Redo**. «↩» opens the task again for the person, with the reason written in reply; the photos and details go to
+  «💬 Write about this task» as before. «Done» again → the check comes again («after redo 1»). The status line of the task
+  adds «⏳ to check», «✔ accepted», «↩ redone: N».
+- **The week of the crews** — Monday after 08:00 every manager gets one message: per conversation where tasks were given
+  — given · done · accepted · redone · open for 7 days (`week`, `week_day`, `week_hour`).
+- **Not done** — tasks to oneself, «⛔ not needed» and tasks given before switching on are not checked. Counts of tasks
+  only: no grade or ranking of a person, no pay, no automatic decision.
+- **Storage** — tables `review` and `rvmeta` in the chat base (made on the first start, nothing to do);
+  `docs/DATA_AND_LOGS.md` has the line. EN / LV / RU.
+- **Tests** — `tests/test_work_review.py` (6); `tests/test_team_chat.py` knows the two new tables.
+
 ## 0.99.14 — 04.12.2026 · passport entries: you see what was saved and where; edit, copy, archive, journal; the archive of sites
 - **Why** — a test on a live site: after «Save to the passport» a short note flashed for three seconds and the page
   reloaded, so it was unclear whether the entry was saved and where it went. Test entries with empty or crooked words

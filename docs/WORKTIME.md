@@ -160,8 +160,8 @@ worktime:
     answer_min: 15        # no answer → «not confirmed»
     repeat_min: 30        # one request per person per 30 min
     keep_days: 60         # the log is cleaned after this
-    off_shift_day: 3      # 0.99.15: outside the shift (only people who allowed it), per person in 24 h
-    quiet_cmd: []         # 0.99.15: your own command that answers «quiet» for a person id (optional)
+    off_shift_day: 3      # 0.99.20: outside the shift (only people who allowed it), per person in 24 h
+    quiet_cmd: []         # 0.99.20: your own command that answers «quiet» for a person id (optional)
 ```
 
 **On the page /m (0.81).** With the page on (`channels`, [CHANNELS](CHANNELS.md)) the same request works without
@@ -181,7 +181,7 @@ on vehicle tracking 2020, CNIL 2023) asks for necessity, working time only, tell
 keeping time. Your company decides its own rules (legal basis, notice to the team, keeping time) — FLOKTRON gives the
 small default above. Like the start point, a place is a check, not proof: a phone can stay in a car.
 
-**Outside the shift — only when the person allows it (0.99.15).** Sometimes the manager needs to reach a person who is
+**Outside the shift — only when the person allows it (0.99.20).** Sometimes the manager needs to reach a person who is
 not at work: a forest road without an address, «where are you, I can't see you». Each person has their own switch
 **🌙 Place requests outside my shift**, **off** by default. Only the person turns it on or off: `/mesto` in the bot
 (a button under their own log) or the card «🌙 …» on their page /m. Turning it on shows what it means: only the
@@ -219,7 +219,7 @@ Working-time records are an employer's duty in many countries (in the EU see the
 | one location point at «Start», only with `geo: true`; the site name and the distance | location during the day, routes, live tracking |
 | manager corrections with the reason | anything from the phone besides the tapped button |
 | «Confirm place» (only with `place_check.enabled`): who asked, when, the answer, one point with accuracy — cleaned after `keep_days` | any point the person did not send |
-| 0.99.15: the person's own switch «place requests outside my shift» — on/off, when, bot or page; older changes cleaned after `keep_days`, the latest choice stays | a reason for «Not now» |
+| 0.99.20: the person's own switch «place requests outside my shift» — on/off, when, bot or page; older changes cleaned after `keep_days`, the latest choice stays | a reason for «Not now» |
 
 Before you switch `geo` on, tell the team in writing what is kept, why and for how long (your privacy notice or work
 rules), and decide how long you keep `data/worktime.jsonl`. A forwarded location is refused; a location chosen by hand

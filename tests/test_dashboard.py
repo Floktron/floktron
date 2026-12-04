@@ -65,3 +65,22 @@ def test_language_and_colours(tmp_path):
     D = db.collect({"company": {"language": "ru", "name": "Тест"}}, str(tmp_path))
     page = db.render(D, {"main": "#123456; background:url(x)"})
     assert "пульт управления" in page and "--main:#123456;" in page and "url(x)" not in page
+
+
+def test_the_crews_conversations_are_one_line_in_the_chat_card(tmp_path):
+    """0.99.18: the team chat card — «Crews and offices (N)» opens on a press; the whole team and private ones stay as lines."""
+    filled(tmp_path)
+    D = db.collect({}, str(tmp_path))
+    row = lambda i, t, k, u=0: {"id": i, "title": t, "unread": u, "kind": k, "when": "04.12 13:00"}
+    L = {"late": "", "title": "Team chat", "open": "Open", "none": "No conversations yet", "note": "note", "new": "new", "urgent": "urgent", "ask": "ask"}
+    base = {"person": "manager", "total": 3, "people": 4, "urgent": 0, "questions": 0, "quiet": False, "port": 8765, "late": 0, "late_who": [], "L": L}
+    D["chat"] = dict(base, rows=[], rest=[row("all", "👥 Whole team", "all"), row("d-1", "👤 Anna <TEST>", "dm", 1)],
+                     groups=[row("t-1", "🛠 Office TEST", "team", 2), row("t-2", "🛠 Store TEST", "team")], groups_title="🏢 Crews and offices")
+    page = db.render(D)
+    assert 'id="chat-groups"' in page and "🏢 Crews and offices (2)" in page and "Anna &lt;TEST&gt;" in page
+    assert page.index("Whole team") < page.index('id="chat-groups"') < page.index("Store TEST")
+    D["chat"] = dict(base, rows=[row("all", "👥 Whole team", "all"), row("t-1", "🛠 Office TEST", "team")])       # an older team_chat: as before
+    page = db.render(D)
+    assert 'id="chat-groups"' not in page and "Office TEST" in page
+    D["chat"] = dict(base, rows=[], rest=[], groups=[])
+    assert "No conversations yet" in db.render(D)

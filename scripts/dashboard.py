@@ -821,7 +821,7 @@ def render(D, colors=None):
         work = f'<div class="kpis" style="margin-bottom:10px">{kw}</div><div class="wt"><div>{ppl}</div><div>{mon}{fl}</div></div>'
     pl = D.get("place")
     if pl and work:
-        dot = {"sent": "ok", "open": "wait", "declined": "idle", "timeout": "wait", "not_got": "idle"}   # 0.99.15: not_got — outside the shift
+        dot = {"sent": "ok", "open": "wait", "declined": "idle", "timeout": "wait", "not_got": "idle"}   # 0.99.20: not_got — outside the shift
         work += (f'<h4>{esc(pl["head"])}</h4>' + lst([li(dot.get(x["st"], "idle"), esc(x["name"]) + (" 🔴" if x["urgent"] else ""), esc(x["when"]),
                                                       f'<span class="act">{esc(x["txt"])}</span>') for x in pl["rows"]], pl["none"])
                  + '<p class="sub">' + (f'<a href="http://localhost:{pl["port"]}/m/local?p=place" target="floktron-place">{esc(pl["ask"].format(n=pl["on"]))}</a> · ' if pl["port"] else "")
@@ -831,8 +831,16 @@ def render(D, colors=None):
     if tch:
         url = f'http://localhost:{tch["port"]}/m/local'       # opens only from this very computer (channels_web.py)
         # 0.81.3: every page from the dashboard opens in a tab of its own name — a second press goes back to that tab, not a new one
-        chat_html = (lst([li("wait" if x["unread"] else "ok", esc(x["title"]), esc(x["when"]),
-                             f'<span class="act"><b>{x["unread"]}</b></span>' if x["unread"] else "") for x in tch["rows"]], tch["L"]["none"])
+        crow = lambda x: li("wait" if x["unread"] else "ok", esc(x["title"]), esc(x["when"]), f'<span class="act"><b>{x["unread"]}</b></span>' if x["unread"] else "")
+        grp = tch.get("groups") if isinstance(tch.get("groups"), list) else None
+        if grp:                                           # 0.99.18: the crews' conversations — one line that opens on a press
+            gnew = sum(int(x["unread"] or 0) for x in grp)
+            chat_html = ((lst([crow(x) for x in tch.get("rest") or []], "") if tch.get("rest") else "")
+                         + f'<details id="chat-groups" style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;padding:6px 0">{esc(tch.get("groups_title") or "🏢")} ({len(grp)})'
+                         + (f' <span class="act"><b>{gnew}</b></span>' if gnew else "") + f'</summary>{lst([crow(x) for x in grp], "")}</details>')
+        else:
+            chat_html = lst([crow(x) for x in (tch.get("rest") if grp is not None else tch["rows"])], tch["L"]["none"])
+        chat_html = (chat_html
                      + f'<p class="sub"><a href="{url}" target="floktron-chat">{esc(tch["L"]["open"])}</a> · {esc(tch["L"]["note"])}</p>')
     sd, sites_html = D.get("sites"), ""
     if sd:                                               # 0.49: sites — names, stages, counters; never the text of an entry

@@ -27,6 +27,7 @@ how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND
 | Strict mode (0.50.0) | a switch in the settings of a private conversation, off by default; either of the two turns it on or off and the conversation keeps a line saying who did. The text is blurred and readable only while a finger (or the mouse button) is held on the conversation; the viewer's own name with the date and time lies over it as a pale repeated line — drawn on the device, sent nowhere — and stays on any screenshot; on a computer the screenshot keys (Print Screen, Cmd/Win + Shift) close the conversation with the curtain. **It does not prevent a screenshot** — it makes one less useful and shows whose it is. On a Mac a whole-screen shot can be faster than the curtain |
 | On the phone | the same page as tasks; a push is one fixed line such as «New message» — never a name or a text |
 | On the office computer | a «💬 Team chat» block on the dashboard: conversation titles and counters, never the text; one click opens the chat |
+| Crews in one line (0.99.18) | on the dashboard the crews' conversations are folded into one line «🏢 Crews and offices (N)» with the count of new messages; a press opens the list. The whole team and private conversations stay as lines. A crew put into the archive on the desk is not listed while nobody belongs to it |
 | The list on a phone (0.81.3) | a search on top (a name, a position, a crew, a conversation); conversations a line each — the whole team, those with new messages and the freshest, the rest under «All conversations · N more»; «Write privately» folded below them. From the dashboard each page opens in a tab of its own name: a second click goes back to that tab |
 
 ## Who sees what
@@ -187,6 +188,26 @@ opened from its icon on the home screen. What is worth knowing:
 - A task not opened within `channels.chat.opened_wait_min` (120) minutes of working time (the hours of «Needs an
   answer») is one line on the office dashboard: how many and whose first names. «Not opened» is a hint for the manager,
   not a breach.
+
+## The review of the work — «✅ Accepted» / «↩ Redo» (0.99.16)
+Off by default: `channels.chat.review: {enabled: true}`. For tasks made from the chat («📌 Make it a task»).
+- **After «✅ done»** the person who gave the task gets «✔ Check: Pēteris marked «done»» with the text of the task, the
+  person's comment if there was one, and two buttons: **✅ Accepted** / **↩ Redo**. It comes the same way as a task: their
+  page, a summary letter, Telegram for the manager.
+- **↩ Redo** opens the task again for the person: «↩ Redo — Jānis» with the reason (a text reply to the message in
+  Telegram) and «✅ done» / «⛔ not needed» again. The reason in words and the photos go to «💬 Write about this task» —
+  the conversation of the task, as before. When the person presses «done» again, the check comes again («after redo 1»).
+- **The status of the task** in its conversation adds « · ⏳ to check», « · ✔ accepted» and « · ↩ redone: N».
+- **✔ Accepted** — the person gets one line «✔ Accepted — Jānis». Nothing else changes.
+- **The week of the crews** — on Monday after 08:00 (`week_day: 0`, `week_hour: 8`; `week: false` turns it off) every
+  manager gets one message: per conversation where tasks were given (a crew, a department, the whole team) — given ·
+  done · accepted · redone · open, for the last 7 days.
+- **What is not done**: a task given to oneself and a task answered «⛔ not needed» are not checked; tasks given before
+  the review was switched on are not checked. Nobody is scored or ranked: the numbers are counts of tasks, not a grade
+  of a person; there is no pay, no penalty and no automatic decision.
+- **Kept** — table `review` (task key, round, state, who checked, time, the reason as written, when answered) and
+  `rvmeta` (since when, the day of the last week message) in the chat base; the presses — in `data/task_actions.jsonl`
+  like every other press.
 
 ## Call in Telegram — by the person's own choice (0.57)
 When the page hangs or is closed, the bot can call: one line «💬 New in the team chat — open FLOKTRON on your phone»

@@ -298,7 +298,7 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
     answer_min: 15              # no answer → «not confirmed»
     repeat_min: 30
     keep_days: 60
-    off_shift_day: 3            # 0.99.15: outside the shift — only to a person who allowed it themselves, only the manager asks, at most 3 in 24 h
+    off_shift_day: 3            # 0.99.20: outside the shift — only to a person who allowed it themselves, only the manager asks, at most 3 in 24 h
     quiet_cmd: []               # the bot only, if people's quiet settings live outside this config: your own command (list of words); gets the id, prints «quiet»
   remind_at: "20:00"            # «Still at work?» to whoever has not ended
   # off_file: ""                # optional: {"off": [chat ids]} kept by another program — no work-time buttons for them.
@@ -366,6 +366,9 @@ channels:                  # each person chooses where tasks come: Telegram, the
     device_push: true           # 0.48 — a system notification on a person's own device (each person turns it on themselves):
                                 #   a sealed signal with no text and no names through the delivery service of the device's
                                 #   browser; false — never (docs/TEAM_CHAT.md, docs/DATA_AND_LOGS.md)
+    review: {enabled: false, week: true, week_day: 0, week_hour: 8}   # 0.99.16 — after «✅ done» the one who gave the task:
+                                #   ✅ Accepted / ↩ Redo (the task opens again); the redo count in the status; Monday 08:00 the
+                                #   managers get given · done · accepted · redone · open per crew (docs/TEAM_CHAT.md)
     calls: {enabled: false, video: true, turn: "", max_min: 60}   # 0.90 — 📞 📹 a call between the two people of a private
                                 #   conversation, one to one; sound and picture go between the two phones (WebRTC), nothing is
                                 #   recorded. turn: cloudflare + your own key in the system store (FLOKTRON_TURN) — a relay for
