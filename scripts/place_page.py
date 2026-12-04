@@ -14,9 +14,9 @@ A fault here never hides the page.
 
 POST /m/place/ask {who, urgent}   — the requester
 POST /m/place/ans {id, ans: send|no, lat, lon, acc} — the worker
-POST /m/place/consent {on}        — 0.99.12: the person's own switch «🌙 place requests outside my shift» (off by default)
+POST /m/place/consent {on}        — 0.99.15: the person's own switch «🌙 place requests outside my shift» (off by default)
 
-0.99.12 — outside the shift: the manager (only the manager) also sees the people who allowed it themselves, marked 🌙;
+0.99.15 — outside the shift: the manager (only the manager) also sees the people who allowed it themselves, marked 🌙;
 in their quiet time the request is not sent at all; «Not now» and no answer read «place not received».
 """
 import datetime
@@ -109,7 +109,7 @@ def by_of(cfg, u):
 
 
 def _cand(cfg, log, everyone=False):
-    """Work-time id → {name, pid}: the bot's people + page people with time (everyone=True: every page person, 0.99.12)."""
+    """Work-time id → {name, pid}: the bot's people + page people with time (everyone=True: every page person, 0.99.15)."""
     cand = {str(k): {"name": str(v), "pid": None} for k, v in W.people(cfg, log).items()}
     for pid, u in C.people(cfg).items():
         if u.get("time") or (everyone and not u.get("manager")):
@@ -137,7 +137,7 @@ def on_shift(cfg, me=None, now=None, data=None):
 
 
 def off_ok(cfg, me=None, now=None, data=None, on=None):
-    """0.99.12: people NOT on shift who allowed place requests outside the shift themselves → {id: {name, pid}}."""
+    """0.99.15: people NOT on shift who allowed place requests outside the shift themselves → {id: {name, pid}}."""
     log = W.events_path(cfg, data)
     on = on_shift(cfg, me, now, data) if on is None else on
     ok = PC.consented(PC.path_for(log))
@@ -208,7 +208,7 @@ def notify_worker(cfg, rec, pid):
     c, lg = pcfg(cfg), lang(cfg)
     L = PC.texts(lg)
     urg, q = bool(rec.get("urgent")), _quiet(cfg, pid)
-    if rec.get("off") and q:                       # 0.99.12: outside the shift nothing goes in quiet time (can_ask stops it first)
+    if rec.get("off") and q:                       # 0.99.15: outside the shift nothing goes in quiet time (can_ask stops it first)
         return []
     res = []
     if str(rec["who"]).lstrip("-").isdigit():
@@ -260,7 +260,7 @@ def handle(cfg, u, path, d, now=None):
         rec = PC._append(fp, rec)
         notify_worker(cfg, rec, x.get("pid"))
         return 200, {"ok": True, "msg": L["asked"].format(n=name, m=c["answer_min"])}
-    if path == "/m/place/consent":                  # 0.99.12: only the person's own switch, with their own key
+    if path == "/m/place/consent":                  # 0.99.15: only the person's own switch, with their own key
         who = str(u.get("worktime_who") or u["id"])
         on = bool(d.get("on"))
         PC.set_consent(fp, who, on, "web", now)
@@ -319,7 +319,7 @@ def _status(r, c, now, L, T, boss=False):
     st = r["status"]
     if st == "open" and PC._age_min(r, now) > c["answer_min"]:
         st = "timeout"
-    if boss and r.get("off") and st in ("declined", "timeout"):     # 0.99.12: the manager does not see «no» apart from silence
+    if boss and r.get("off") and st in ("declined", "timeout"):     # 0.99.15: the manager does not see «no» apart from silence
         return "🌙 " + L["r_not_got"]
     if st == "sent":
         a = f' ±{r["acc"]} m' if r.get("acc") else ""
@@ -353,7 +353,7 @@ def worker_card(cfg, u, now=None):
                        for r in sorted(mine, key=lambda r: r["t"])[-5:][::-1])
         h += (("" if o else CSS) + f'<details class="card"><summary>{T["mine"]} · {len(mine)}</summary>{rows}'
               f'<div class="muted" style="margin-top:6px">{T["mine_n"].format(k=c["keep_days"])}</div></details>')
-    if not u.get("manager"):                        # 0.99.12: the person's own switch — off until they turn it on
+    if not u.get("manager"):                        # 0.99.15: the person's own switch — off until they turn it on
         h += ("" if CSS in h else CSS) + consent_card(c, u, fp, who, lg)
     return h + (_js(u, T) if o else "")
 
@@ -382,7 +382,7 @@ def boss_card(cfg, u, now=None):
     now = now or datetime.datetime.now()
     me = str(u.get("worktime_who") or u["id"])
     on = on_shift(cfg, me, now)
-    off = off_ok(cfg, me, now, on=on) if u.get("manager") else {}     # 0.99.12: outside the shift — only the manager
+    off = off_ok(cfg, me, now, on=on) if u.get("manager") else {}     # 0.99.15: outside the shift — only the manager
     btns = "".join(f'<button class="pcp" data-pw="{escape(w, True)}">📍 {escape(x["name"].split()[0] if x["name"].split() else w)}</button>'
                    for w, x in sorted(on.items(), key=lambda i: i[1]["name"]))
     btns += "".join(f'<button class="pcn" data-pw="{escape(w, True)}">🌙 {escape(x["name"].split()[0] if x["name"].split() else w)}</button>'

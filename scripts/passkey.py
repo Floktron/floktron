@@ -196,6 +196,10 @@ TEXT = {
            "again": "Did not work. Tap «Continue» once more. No luck — close the app completely and open it again.",
            "have": "This device is already added. Tap «Open» above.", "have2": "This device is already added — no need to add it twice.",
            "fail": "Did not work. Tap «Open» once more. A new device? Tap «Add this device» below.",
+           "invite_old": "This link was made more than {h} h ago and no phone was added with it yet. For safety it no longer turns sign-in on. Ask your manager for a new link.",
+           "tg_first": "First device of this person: {yn}. The link was made {age} ago.", "yes": "yes", "no_w": "no",
+           "tg_warn": "⚠️ The link is older than a day. If you did not send it to this person recently — tap «No» and give a new link.",
+           "h_": "h", "d_": "d",
            "restart": "Still not open after «Done»? Close the app completely (swipe it away) and open it again — it asks Face ID, fingerprint or code and lets you in."},
     "lv": {"h": "Ieejas aizsardzība",
            "off": "Pat ar jūsu saiti neviens neatvērs šo lapu bez jūsu sejas, pirksta vai tālruņa koda. Tālrunis pats izvēlas veidu: "
@@ -228,6 +232,10 @@ TEXT = {
            "again": "Nesanāca. Nospiediet «Turpināt» vēlreiz. Nepalīdz — pilnībā aizveriet lietotni un atveriet vēlreiz.",
            "have": "Šī ierīce jau ir pievienota. Nospiediet «Atvērt» augstāk.", "have2": "Šī ierīce jau ir pievienota — otrreiz pievienot nevajag.",
            "fail": "Nesanāca. Nospiediet «Atvērt» vēlreiz. Jauna ierīce? Nospiediet «Pievienot šo ierīci» zemāk.",
+           "invite_old": "Šī saite izveidota vairāk nekā pirms {h} st. un ar to vēl nav pievienots neviens tālrunis. Drošības dēļ tā vairs neieslēdz ieejas aizsardzību. Palūdziet vadītājam jaunu saiti.",
+           "tg_first": "Šī cilvēka pirmā ierīce: {yn}. Saite izveidota pirms {age}.", "yes": "jā", "no_w": "nē",
+           "tg_warn": "⚠️ Saite ir vecāka par dienu. Ja nesen to šim cilvēkam nesūtījāt — spiediet «Nē» un iedodiet jaunu saiti.",
+           "h_": "st.", "d_": "d.",
            "restart": "Pēc «Gatavs» neatveras? Pilnībā aizveriet lietotni (pavelciet prom) un atveriet vēlreiz — tā prasīs Face ID, nospiedumu vai kodu un ielaidīs."},
     "ru": {"h": "Защита входа",
            "off": "Даже с вашей ссылкой никто не откроет эту страницу без вашего лица, пальца или кода телефона. Телефон сам выберет способ: "
@@ -260,6 +268,10 @@ TEXT = {
            "again": "Не вышло. Нажмите «Продолжить» ещё раз. Не помогает — закройте приложение полностью и откройте снова.",
            "have": "Это устройство уже добавлено. Нажмите «Открыть» выше.", "have2": "Это устройство уже добавлено — добавлять второй раз не нужно.",
            "fail": "Не вышло. Нажмите «Открыть» ещё раз. Новое устройство? Нажмите «Добавить это устройство» ниже.",
+           "invite_old": "Эта ссылка выдана больше {h} ч назад, и по ней ещё не добавлен ни один телефон. Для безопасности она больше не включает защиту входа. Попросите у управляющего новую ссылку.",
+           "tg_first": "Первое устройство этого человека: {yn}. Ссылка выдана {age} назад.", "yes": "да", "no_w": "нет",
+           "tg_warn": "⚠️ Ссылке больше суток. Если вы не отправляли её этому человеку недавно — нажмите «Нет» и выдайте новую ссылку.",
+           "h_": "ч", "d_": "дн.",
            "restart": "Не открылось после «Готово»? Закройте приложение полностью (смахните вверх) и откройте снова — спросит Face ID, отпечаток или код и пустит."},
 }
 ASK_MIN = 10       # «Allow» in Telegram is valid 10 minutes
@@ -291,6 +303,8 @@ class Passkeys:
         self.idle = float(pk.get("idle_min") or 10)
         self.hours = float(pk.get("hours") or 12)
         self.required = pk.get("required") is not False   # 0.44: from outside the page opens only with sign-in protection, for everyone
+        inv = pk.get("invite_hours", 24)
+        self.invite = float(24 if inv is None or inv is True else (inv or 0))   # 0.99.11: a link turns sign-in on only this long (0 — no limit)
         self.path = os.path.join(C.data_dir(cfg), "passkeys.json")
         self.lock = threading.RLock()
         self.ch = {}             # pid → [(challenge, until, "create" | "get"), …] — several at once: the page asks ahead of the tap
@@ -315,6 +329,22 @@ class Passkeys:
         """A key exists, a closed one too: the page from outside stays behind the check."""
         with self.lock:
             return bool(self.load()["creds"].get(pid))
+
+    def invite_over(self, u, now=None):
+        """0.99.11: a link nobody has added a phone with yet turns sign-in protection on only for `invite_hours` (24) after
+        it was made. A link forwarded to a group chat a week later no longer lets a stranger ask for «Allow». A person who
+        already has a device (a closed one too) adds the next one as before — the manager's «Allow» in Telegram."""
+        if not self.invite or not u.get("key_at"):
+            return False
+        with self.lock:
+            if self.load()["creds"].get(u["id"]):
+                return False
+        return ((now or time.time()) - float(u["key_at"])) > self.invite * 3600
+
+    def age_text(self, u, now=None):
+        t = self.t()
+        sec = max(0, (now or time.time()) - float(u.get("key_at") or now or time.time()))
+        return f"{int(sec // 86400)} {t['d_']}" if sec >= 86400 else f"{max(1, int(-(-sec // 3600)))} {t['h_']}"
 
     def sweep(self, force=False, now=None):
         """A key nobody signed in with for idle_days → marked «exp» (not accepted any more) and one line to the manager
@@ -468,13 +498,19 @@ class Passkeys:
         if not rp:
             return 400, {"ok": False, "err": t["https"]}, None
         if op == "ask":
+            if self.invite_over(u):                   # 0.99.11: an old first link — no request to the manager at all
+                return 403, {"ok": False, "err": t["invite_old"].format(h=f"{self.invite:g}")}, None
             aid = secrets.token_hex(4)
             with self.lock:
                 st = self.load()
+                first = not st["creds"].get(pid)
                 st["asks"] = {k: v for k, v in st["asks"].items() if v.get("at", 0) > time.time() - 86400}
                 st["asks"][aid] = {"pid": pid, "state": "wait", "at": time.time(), "dev": device[:60]}
                 self.save(st)
-            self.say(t["tg_ask"].format(name=u["name"], dev=device or t["device"], m=ASK_MIN),
+            more = "\n" + t["tg_first"].format(yn=t["yes"] if first else t["no_w"], age=self.age_text(u))
+            if u.get("key_at") and time.time() - float(u["key_at"]) > 86400:
+                more += "\n" + t["tg_warn"]
+            self.say(t["tg_ask"].format(name=u["name"], dev=device or t["device"], m=ASK_MIN) + more,
                      [(t["allow"], f"fk:pk:ask-{aid}:y"), (t["no"], f"fk:pk:ask-{aid}:n")])
             return 200, {"ok": True, "id": aid}, None
         if op == "note":                              # the phone refused (no Face ID window / cancelled): one line for the log, at most once in 20 s
@@ -654,6 +690,9 @@ class Passkeys:
                     + self._reg_js(u["key"], "pkon", "pkonm", t["other"]) +
                     "<script>(function(){var t=0;document.addEventListener('visibilitychange',function(){if(document.hidden)t=Date.now();"
                     "else if(t&&Date.now()-t>" + str(int(self.idle * 60000)) + ")location.reload()})})();</script>")   # back from the background after a pause → the lock
+        if self.invite_over(u):                           # 0.99.11: no button — the link is too old to turn sign-in on
+            return (f'<h2>{escape(t["h"])}</h2><div class="card"><div class="muted">'
+                    f'{escape(t["invite_old"].format(h=f"{self.invite:g}"))}</div></div>')
         return (f'<h2>{escape(t["h"])}</h2><div class="card"><div class="muted" style="margin-bottom:10px">{escape(t["off"])}</div>'
                 f'<button class="b y" id="pkon" style="width:100%">{escape(t["turn_on"])}</button><div class="muted" id="pkonm" style="margin-top:8px"></div></div>'
                 + self._reg_js(u["key"], "pkon", "pkonm", t["turn_on"]))

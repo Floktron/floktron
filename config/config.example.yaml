@@ -219,6 +219,7 @@ updates:                   # new FLOKTRON versions: once a day, one anonymous re
   mail: true               # tell mail.manager_address once per new version — only what was fixed and added, no advertising
   telegram: true           # also in the bot to telegram.manager_chat_ids (if the bot is on)
   language: ""             # empty = company.language
+  channel: stable          # 0.99.11: stable = only stable releases (about once in two weeks) + security fixes at once; latest = every release
 
 telegram:                  # optional bot: dialog → leads (scripts/bot/telegram_bot.py); off until a token exists
   enabled: false
@@ -297,7 +298,7 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
     answer_min: 15              # no answer → «not confirmed»
     repeat_min: 30
     keep_days: 60
-    off_shift_day: 3            # 0.99.12: outside the shift — only to a person who allowed it themselves, only the manager asks, at most 3 in 24 h
+    off_shift_day: 3            # 0.99.15: outside the shift — only to a person who allowed it themselves, only the manager asks, at most 3 in 24 h
     quiet_cmd: []               # the bot only, if people's quiet settings live outside this config: your own command (list of words); gets the id, prints «quiet»
   remind_at: "20:00"            # «Still at work?» to whoever has not ended
   # off_file: ""                # optional: {"off": [chat ids]} kept by another program — no work-time buttons for them.
@@ -346,6 +347,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
                                 #   e.g. {per_ip_min: 240, ban_min: 60, key_days: 90}; enabled: false = off (docs/CHANNELS.md)
     # team_phone: false         # 0.88.1 — «👥 Team» on the manager's own page /m/team is on by default; false turns it off (docs/TEAM.md)
     passkey: {}                 # 0.43 — sign-in by Face ID / fingerprint / phone code; each person turns it on once on the page
+                                # 0.99.11: invite_hours: 24 — a link with no phone added yet turns protection on only this long (0 = no limit)
                                 #   {idle_min: 10, hours: 12}: phone put away 10 min → asks again; never longer than 12 h
                                 #   0.85.4: idle_days: 7 — a device nobody signed in from for 7 days stops signing in and is
                                 #   added again with «Allow» in Telegram; 0 = off (docs/CHANNELS.md)
