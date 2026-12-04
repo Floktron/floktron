@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.11. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.14. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -184,7 +184,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.11 · last update 04.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.14 · last update 04.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3967,13 +3967,13 @@ Off by default. It needs the team chat ([TEAM_CHAT.md](TEAM_CHAT.md)); everythin
 
 ## Who does what
 
-| Who | Sees a site | Writes to the passport | Adds a site, sets the stage, deletes an entry |
-|---|---|---|---|
-| The manager | every site | yes | yes |
-| A head of department | the sites of the crews below them | yes | yes |
-| A crew leader | their own crew's site | yes; confirms what workers propose | their own entry in the first 24 hours |
-| A worker | their own crew's site | **proposes** — the crew leader confirms | their own proposal in the first 24 hours |
-| Anyone else (another crew, the accountant) | no | no | no |
+| Who | Sees a site | Writes and edits the passport | Archive / back | Deletes an entry for good |
+|---|---|---|---|---|
+| The manager | every site | yes | yes | yes — only from the archive |
+| A head of department | the sites of the crews below them | yes | yes | no |
+| A crew leader | their own crew's site | yes; confirms what workers propose and their changes | yes | no |
+| A worker | their own crew's site | **proposes** an entry or a change — the crew leader confirms | their own entry in the first 24 hours (to the archive) | no |
+| Anyone else (another crew, the accountant) | no | no | no | no |
 
 Who sees a site is exactly who sees its conversation in the team chat — one rule, not two.
 
@@ -4074,16 +4074,64 @@ A workshop that services a van can see the passport of that van — and nothing 
 - A person already in a team, a crew leader, the accountant or a person written in `config.yaml` cannot be made a
   guest: a guest is always a new person.
 
+## Passport entries: saved, edited, archived (0.99.14)
+
+Why: on a site a person saves an entry and then cannot tell whether it was saved and where it went; a test entry
+with crooked letters cannot be tidied away; a year later an entry cannot be corrected.
+
+- **After «Save to the passport»** the page goes to a green line «✅ Written to the passport · №12 · date · kind ·
+  photos: 2» with the new entry outlined. It says where the entry is kept: in FLOKTRON, in the database of «Sites» on
+  the company's computer — not in the phone's «Photos» and not in «Downloads». If fewer photos arrived than were
+  chosen (the connection dropped), it says how many arrived.
+- **Every entry has a number and its own link** `/m/site/e?id=12` — the same sign-in as every other page. There the
+  entry can be edited, and its history and journal are shown.
+- **«✏️ Edit»** — the kind of work, what was done, the reference, the date; add photos or tick photos to remove. The
+  previous version is not erased: it stays under «🕓 The entry's history» (who changed it and when), and a removed
+  photo stays there too — its file is kept until the entry is deleted for good. A crew leader and above edit at once;
+  the author edits their own unconfirmed proposal; a worker **proposes a change** — the crew leader accepts or
+  declines it (the card «🏗 Sites» counts changes waiting as well).
+- **«🗄 To the archive»** — for test, wrong and outdated entries. An archived entry leaves the passport, the search
+  and the print, but stays under «🗄 The passport archive» on the page of the site; «↩ Back to the passport» returns
+  it. A crew leader and above; the author — their own entry in the first 24 hours.
+- **«Delete for good»** — only the manager, straight from the passport or from the archive (with a question first):
+  the entry, its photos and its history go. A deleted entry is never in the print or in an export again.
+- **«⧉ Copy»** — opens the form «📌 An important spot to the passport» filled with the kind, the text and the reference of the entry; change
+  what is needed and save — it is a new entry with its own number. Photos are not copied.
+- **Short rows.** The passport shows each entry as one line — kind, number, date, the first line of the text, 📷 and
+  the number of photos; a tap opens it with the buttons. With more than five entries and no filter, the rows are
+  grouped by kind of work, the newest first. The site journal shows the last ten lines and «show all».
+- **«🧾 The site journal»** at the bottom of the page of a site: who and when added, edited, archived, brought back
+  or deleted an entry, changed a stage, added a guest. The lines carry the number of the entry and what changed —
+  never the text of an entry. It writes itself and cannot be edited.
+
+## A site as a whole: the archive of sites, delete for good (0.99.14)
+
+Why: test sites and vehicles stay in the list for good, and a company adds dozens of sites a year.
+
+- **«🗄 Move to the archive of sites»** — on the page of a site, only the manager. The site leaves the list of sites,
+  the card «🏗 Sites», the dashboard and the reminders, and goes under «🗄 The archive of sites · N» at the bottom of
+  the list (only the manager sees it). Nothing is erased: the site opens, its entries can be edited, «↩ Back to the
+  list of sites» returns it; the journal keeps who and when.
+- **«Delete for good»** — only the manager, only from the archive, and only after typing the name of the site. The
+  passport, the photos, the history of the entries, the deadlines of a vehicle and the site journal are erased. The
+  conversation of the site in the team chat is not erased at once: it stops being a site's conversation and goes by
+  the usual keeping time of the chat. The deletion journal of the chat keeps one line — who, when, the number of the
+  site and how many entries — never its name or text. The name of the crew is free again.
+- **«＋ Add a site»** is at the top of the list of sites; the block «🏗 Sites» on the dashboard has «＋ Add a site or a
+  vehicle» at the top (`/m/local?p=sitenew`).
+
 ## What is kept, and where
 
 One SQLite file `sites.db` and the files of the passport in `channels.sites.dir` (default `~/.floktron/sites`), mode
-0600, erased records are overwritten. Five tables: `site`, `entry`, `efile`, `slog` (who added a site, changed a
-stage, wrote or deleted an entry — never the text of an entry) and `sent` (which notices were already sent).
+0600, erased records are overwritten. Tables: `site`, `entry`, `efile`, `slog` (who added a site, changed a stage,
+wrote, edited, archived or deleted an entry — never the text of an entry), `ever` (0.99.14: the previous versions of
+an entry and the changes proposed by workers), `due` (the deadlines of a vehicle) and `sent` (which notices were
+already sent).
 
 - The conversation of a site lives in the base of the team chat. While the site is being built or is under
   warranty, and for `keep_months` after the final act, the usual time limit of the chat does not touch it; after
   that it is deleted as a whole with a line in the deletion journal of the chat (who, when, how many — never the text).
-- The passport is kept until the manager deletes it. It is a record of the building, not of the people: say so to
+- The passport is kept until the manager deletes it (0.99.14: the manager deletes an entry or a whole site for good; a site — only from the archive of sites). It is a record of the building, not of the people: say so to
   your crew, and decide in the company how long a passport is needed (the customer's warranty, your own liability).
 - The dashboard shows the names of the sites, the stage and counters — never the text of an entry.
 - Notifications are one short line in the person's own channel.
@@ -4095,7 +4143,7 @@ The company that runs FLOKTRON decides what is kept and for how long and tells i
 ```
 python3 scripts/sites.py           # the sites, their stage and dates, where the data is
 python3 scripts/sites.py tick      # run the schedule now: warranty notice, deletion notice, deletion
-python3 -m pytest tests/test_sites.py -q    # every check of this page, a fictional company (TEST · FICTIONAL)
+python3 -m pytest tests/test_sites.py tests/test_site_entries.py -q    # the checks of this page, a fictional company (TEST · FICTIONAL)
 ```
 
 
