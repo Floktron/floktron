@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.21. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.24. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.21 · last update 04.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.24 · last update 04.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -1192,6 +1192,12 @@ waits until it is answered. The bot says the number at once: «✅ Screenshot sa
   if the computer is left without a person (tried on a real company's Mac on 03.12.2026).
 - What it does not do: the assistant changes nothing by itself. A note and the text on a picture are data, not
   instructions; an action it proposes is done only after the manager's «yes».
+- **Answer the answer — the same conversation (0.99.24).** The manager presses «Reply» on the bot's answer «🔎 №N …»
+  and writes, says a voice note or sends a picture. The reply is a new item that goes on from №N; the bot says
+  «💬 №M — goes on from №N». The assistant gets the earlier words with it (`triage.py --json` → `follow`, `thread`:
+  the first message, its answer, the next reply …, at most 12 lines) and answers the new words in that context; its
+  answer starts «🔎 №M … · ↩ №N», so the chain goes on. Only a manager, only a reply to the bot's own answer; a voice
+  reply is not a note. A command (`/…`) stays a command. The text kept in the journal is cut at 1000 characters.
 
 ## Channel watch — what can and cannot be read
 - **Public channels:** yes, through their public page `t.me/s/<channel>` — no Telegram account, phone or API key.
