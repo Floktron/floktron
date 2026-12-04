@@ -102,7 +102,15 @@ VOICE_TEXT = {  # replies to the person who sent a voice message (override in te
     "later": "✅ Voice message received — it will be transcribed a little later.",
     "not_team": "Voice reports are accepted only from the team. Please write your question as text 🙂",
     "off": "Please write your message as text 🙂",
+    "note": "📝 Saved to «Notes»:\n«{text}»",                          # 0.99.21: the manager's own voice / audio file
+    "too_big": "⚠️ This audio file is bigger than 20 MB — Telegram does not give it to the bot. Please split it or send it as a voice message.",
 }
+# 0.99.21: an audio file sent «as a file» (Voice Memos .m4a, .mp3 …) is taken like a voice message
+AUDIO_EXT = (".mp3", ".m4a", ".aac", ".wav", ".ogg", ".oga", ".opus", ".flac", ".caf")
+AUDIO_MIME = {"audio/ogg": ".oga", "audio/mpeg": ".mp3", "audio/mp3": ".mp3", "audio/mp4": ".m4a", "audio/x-m4a": ".m4a",
+              "audio/m4a": ".m4a", "audio/aac": ".aac", "audio/x-aac": ".aac", "audio/wav": ".wav", "audio/x-wav": ".wav",
+              "audio/wave": ".wav", "audio/flac": ".flac", "audio/x-flac": ".flac", "audio/opus": ".opus", "audio/x-caf": ".caf"}
+AUDIO_MAX_BYTES = 20 * 1024 * 1024        # the Bot API gives a bot files up to 20 MB
 
 
 TEAM_TEXT = {  # replies in the team's own chat — managers never get the client dialog (override in telegram.team_texts)
@@ -518,6 +526,14 @@ def session_id(chat_id, started):
 
 
 # ---------------------------------------------------------------- the bot
+def rp_abs(vc, bot):
+    """telegram.voice.reports_file → an absolute path (relative to the config file), or None."""
+    rp = vc.get("reports_file")
+    if rp and not os.path.isabs(os.path.expanduser(rp)):
+        rp = os.path.join(os.path.dirname(bot.config_path or bot.store.state_path), rp)
+    return rp and os.path.expanduser(rp)
+
+
 class Bot:
     def __init__(self, api, flow, cfg, store):
         self.api, self.flow, self.cfg, self.store = api, flow, cfg, store
@@ -740,7 +756,7 @@ class Bot:
             (msg.get("from", {}).get("first_name") or "")
         text = (msg.get("text") or "").strip()
         lang = (self.store.state["sessions"].get(str(chat_id)) or {}).get("lang") or self.langs[0]
-        if (msg.get("voice") or msg.get("audio") or msg.get("video_note")) and not (
+        if self.voice_media(msg) and not (
                 self.strangers == "ignore" and self.stranger(chat_id)):
             return self.on_voice(chat_id, user, msg)
         team = str(chat_id) in self.team
@@ -2035,6 +2051,36 @@ class Bot:
     def vtext(self, key):
         return (self.vcfg().get("texts") or {}).get(key) or VOICE_TEXT[key]
 
+    @staticmethod
+    def audio_doc(msg):
+        """0.99.21: a document that is audio (by its type or its name) — None otherwise."""
+        doc = msg.get("document") or {}
+        if not doc.get("file_id"):
+            return None
+        mime = str(doc.get("mime_type") or "").lower()
+        ext = os.path.splitext(str(doc.get("file_name") or ""))[1].lower()
+        return doc if (mime.startswith("audio/") or ext in AUDIO_EXT) else None
+
+    def voice_media(self, msg):
+        return msg.get("voice") or msg.get("audio") or msg.get("video_note") or self.audio_doc(msg) or {}
+
+    @staticmethod
+    def audio_ext(msg, media):
+        if msg.get("video_note"):
+            return ".mp4"
+        ext = os.path.splitext(str(media.get("file_name") or ""))[1].lower()
+        if ext in AUDIO_EXT:
+            return ext
+        return AUDIO_MIME.get(str(media.get("mime_type") or "").lower().split(";")[0]) or (".oga" if msg.get("voice") else ".m4a")
+
+    def notes_dir(self, vc=None):
+        """0.99.21: telegram.voice.notes_dir — the folder of the «Notes» block; empty = the manager's voice stays a report."""
+        d = (vc if vc is not None else self.vcfg()).get("notes_dir")
+        if not d:
+            return None
+        d = os.path.expanduser(str(d))
+        return d if os.path.isabs(d) else os.path.join(os.path.dirname(self.config_path or self.store.state_path), d)
+
     def on_voice(self, chat_id, user, msg):
         vc = self.vcfg()
         if not vc.get("enabled"):
@@ -2043,9 +2089,12 @@ class Bot:
         is_mgr = str(chat_id) in self.managers
         if str(chat_id) not in users and not is_mgr and not vc.get("accept_unknown"):
             return self.send(chat_id, self.vtext("not_team"))
-        media = msg.get("voice") or msg.get("audio") or msg.get("video_note") or {}
-        if int(media.get("duration") or 0) > int(vc.get("max_seconds", 300)):
-            return self.send(chat_id, f"⚠️ Max {int(vc.get('max_seconds', 300)) // 60} min per message — please split it.")
+        media = self.voice_media(msg)
+        if int(media.get("file_size") or 0) > AUDIO_MAX_BYTES:
+            return self.send(chat_id, self.vtext("too_big"))
+        mx = int(vc.get("notes_max_seconds", 1200) if (is_mgr and self.notes_dir(vc)) else vc.get("max_seconds", 300))
+        if int(media.get("duration") or 0) > mx:
+            return self.send(chat_id, f"⚠️ Max {mx // 60} min per message — please split it.")
         if getattr(self, "voice_async", False):          # 0.55.2: --loop — transcription in its own queue, the bot keeps answering
             import queue
             try:
@@ -2087,25 +2136,37 @@ class Bot:
         vc = self.vcfg()
         users = self.voice_users(vc)
         is_mgr = str(chat_id) in self.managers
-        media = msg.get("voice") or msg.get("audio") or msg.get("video_note") or {}
+        media = self.voice_media(msg)
         vdir = os.path.join(os.path.dirname(self.store.state_path), "voice")
         os.makedirs(vdir, exist_ok=True)
-        ext = ".oga" if msg.get("voice") else ".mp4" if msg.get("video_note") else ".m4a"
+        ext = self.audio_ext(msg, media)
         path = os.path.join(vdir, datetime.datetime.now().strftime("%Y%m%d_%H%M%S") + f"_{chat_id}{ext}")
         who = users.get(str(chat_id), "manager" if is_mgr else "unknown")
         row = {"Date": now_str(), "Chat ID": str(chat_id), "Telegram": user, "Who / ray": who,
                "Seconds": media.get("duration", ""), "File": os.path.basename(path), "Status": "New"}
+        full = ""
         try:
             self.api.download(media["file_id"], path)
             import voice
-            row["Transcript"] = voice.stt(path, lang=vc.get("stt_lang"), engine=vc.get("stt_engine", "auto"),
-                                          model=vc.get("stt_model", "small"))[:3000]
+            full = voice.stt(path, lang=vc.get("stt_lang"), engine=vc.get("stt_engine", "auto"),
+                             model=vc.get("stt_model", "small")) or ""
+            row["Transcript"] = full[:3000]
         except Exception as e:  # noqa: BLE001 — keep the file, transcribe later
             row["Transcript"], row["Status"] = "", f"not transcribed: {str(e)[:120]}"
-        rp = vc.get("reports_file")
-        if rp and not os.path.isabs(os.path.expanduser(rp)):
-            rp = os.path.join(os.path.dirname(self.config_path or self.store.state_path), rp)
-        self.store.add_voice(row, rp and os.path.expanduser(rp))
+        nd = self.notes_dir(vc) if is_mgr else None
+        if nd and full.strip():                          # 0.99.21: the manager's own voice → «Notes», tag #voice
+            try:
+                import notes
+                tag = str(vc.get("notes_tag") or "voice")
+                name = str(media.get("file_name") or "").strip()
+                made = notes.Store(nd).add(full, src="other", tags=(tag,),
+                                           title="🎙 " + now_str() + (" · " + name[:60] if name else ""))
+                row["Status"] = "note " + made[0]["id"]
+                self.store.add_voice(row, rp_abs(vc, self))
+                return self.send(chat_id, self.vtext("note").replace("{text}", full[:1500]))
+            except Exception as e:  # noqa: BLE001 — the note failed: the report path below still keeps the text
+                row["Status"] = f"note failed: {str(e)[:100]}"
+        self.store.add_voice(row, rp_abs(vc, self))
         if row["Transcript"]:
             self.send(chat_id, self.vtext("saved").replace("{text}", row["Transcript"][:1500]))
         else:

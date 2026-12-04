@@ -4,6 +4,18 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.21 — 04.12.2026 · an audio file in the bot is a voice message; the manager's voice goes to «Notes»
+- **Why** — a manager recorded a thought in the phone's voice recorder while driving and sent it to the bot: as a voice
+  message it was transcribed into the reports of the team, sent «as a file» (M4A, MP3) it was not taken at all, and the
+  place for one's own thoughts is «Notes». Tried first in the operating company.
+- **An audio file = a voice message** (`scripts/bot/telegram_bot.py`) — `.m4a`, `.mp3`, `.aac`, `.wav`, `.ogg`, `.opus`,
+  `.flac`, `.caf` sent as a file or as music is transcribed the same way, on this computer; the file keeps its own
+  extension. Only the team; strangers get nothing. Over 20 MB (the Telegram limit for bots) — «please split it».
+- **The manager's voice → «Notes»** — with `telegram.voice.notes_dir` (e.g. `"../data/notes"`) a voice message or an audio
+  file from `manager_chat_ids` becomes a note `#voice` titled «🎙 date time · file name», up to `notes_max_seconds`
+  (20 min); the bot answers with the text. Off by default; the team's voice messages stay reports.
+- Tests: `tests/test_audio_notes.py`. Docs: docs/VOICE.md, config.example.yaml.
+
 ## 0.99.18 — 04.12.2026 · a crew to the archive and back; the crews' conversations in one line on the dashboard
 - **Why** — a manager's words after a day of setting up a team: offices and test crews pile up, «too many pictures,
   the eyes run apart», and a crew could only be removed by editing every person. Tried first in the operating company.
