@@ -18,6 +18,19 @@ Estimates for FLOKTRON's own scripts (the thresholds of `scripts/capacity_check.
 Any recent Mac, Windows or Linux computer will do, or a small cloud server. Tested on Windows and Linux
 (Windows Server 2025, Ubuntu); macOS runs it every day in a real company.
 
+## 1a. The workplace — one computer in your office
+FLOKTRON works on one computer in your office, without a server of ours. If that computer is off or the office has no
+internet, the people's pages, the morning tasks and the team chat wait until it is back; when it is back, the manager
+gets one line «FLOKTRON did not work from … to …» and the missed runs run (scripts/catchup.py). So the workplace is three things together:
+
+| What | Why |
+|---|---|
+| An uninterruptible power supply (UPS) for the computer and the router | a short power cut or a pulled plug does not stop the pages and runs |
+| A router with a backup mobile SIM card | the phones reach the pages when the office line is down |
+| A copy of the data on a separate disk, kept outside the office | a theft, a fire or ransomware in the office does not take the copy too ([RANSOMWARE](RANSOMWARE.md), [MOVE](MOVE.md)) |
+
+A setup done for you checks all three.
+
 ## 2. Monthly payments to outside services
 Prices as the services publish them, without tax, checked on 26.11.2026. They change — the link is the source.
 
@@ -59,7 +72,7 @@ computer for free; the cloud speech-to-text (ElevenLabs Scribe) is optional. See
 | Item | Minimum | Note |
 |---|---|---|
 | Cloud folder | iCloud / Google Drive / OneDrive, or a local folder | Office: under 1 GB a month. Site photos: about 1–2 GB per active site a month (estimate: 20 photos × 3 MB × 22 days ≈ 1.3 GB) |
-| Database | Excel file (`.xlsx`) | Move to SQLite/Postgres when there is more than one site or more than 20 people (estimate) |
+| Database | Excel file (`.xlsx`) for tasks and letters; SQLite for the team chat and sites | Load-tested for companies up to 250 people ([LOAD_TEST](LOAD_TEST.md)). The working base is the Excel file so the manager and the accountant can open it; it grows with the years. The daily check ([CORE_GUARD](CORE_GUARD.md)) is the place to watch: when writing into the base becomes slow, the base is to move to SQLite — ask for it as a service (estimate, not a measured limit) |
 
 ## 5. Security recommendations
 Recommendations, not required steps. The setup ends with a read-only check of the computer's protection

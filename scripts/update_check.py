@@ -111,6 +111,9 @@ MAX_LEN = 220           # characters per point
 SEC_RX = re.compile(r"^[ \t]*(?:[-*][ \t]+)?\**[ \t]*Security[ \t]*:?[ \t]*\**[ \t]*(critical|important)\b[ \t]*[—–:-]?[ \t]*(.*)$",
                     re.I | re.M)
 AFF_RX = re.compile(r"[;,.]?\s*affects\s+v?(\d+\.\d+\.\d+)\s*(?:[–—-]|to|\.\.)\s*v?(\d+\.\d+\.\d+)\s*\.?\s*$", re.I)
+# 0.99.11: the stable channel — about once in two weeks one release that has run in a real company for a week or more
+# carries this plain line in its notes. updates.channel: stable (default) → news only of such releases; latest → every release.
+STABLE_RX = re.compile(r"^[ \t]*(?:[-*][ \t]+)?\**[ \t]*Channel[ \t]*:[ \t]*\**[ \t]*stable\b", re.I | re.M)
 LEVELS = {"important": 1, "critical": 2}
 REMIND_DAYS = {"important": 3, "critical": 1}   # how often the bot and the mail remind while this copy is affected
 SNOOZE_DAYS = 7                                 # /later in the bot
@@ -263,7 +266,34 @@ def summarize(rel):
             cur = None
     points = [clean(" ".join(p)) for p in points]
     points = [p for p in points if p and not NOT_NEWS.search(p)]
-    return dict(version=v, title=title, points=points[:MAX_POINTS], security=security(rel))
+    return dict(version=v, title=title, points=points[:MAX_POINTS], security=security(rel),
+                stable=bool(STABLE_RX.search(str(rel.get("body") or ""))))
+
+
+def channel_of(up):
+    """updates.channel: «stable» (default) or «latest»."""
+    return "latest" if str((up or {}).get("channel") or "stable").strip().lower() == "latest" else "stable"
+
+
+def for_channel(news, releases, channel, sec):
+    """0.99.11: what this copy is told about. latest — every newer release. stable — only the stable ones; a security fix
+    that concerns this copy always comes at once, with everything newer. No release marked stable at all yet (a new
+    channel) → like latest, so nobody is left without news."""
+    if channel == "latest" or sec:
+        return news
+    if not any(STABLE_RX.search(str(r.get("body") or "")) for r in releases or [] if not r.get("draft") and not r.get("prerelease")):
+        return news
+    return [n for n in news if n.get("stable")]
+
+
+def target(news, channel):
+    """The version an update goes to on this channel: the newest stable one (stable), the newest one (latest)."""
+    if not news:
+        return None
+    if channel == "stable":
+        st = [n for n in news if n.get("stable")]
+        return (st or news)[0]["version"]
+    return news[0]["version"]
 
 
 def newer_releases(releases, current):
@@ -392,8 +422,13 @@ def main(argv=None):
         return 0
     news = newer_releases(releases, current)
     sec = sec_status(news, current)
+    channel = channel_of(up)
+    news = for_channel(news, releases, channel, sec)
+    if news:
+        print(f"channel: {channel} · update to: {target(news, channel)}")
     if not a.dry:
         state.update(checked=today, current=current, latest=(news[0]["version"] if news else current),
+                     channel=channel, target=(target(news, channel) if news else current),
                      security=({k: sec[k] for k in ("level", "version", "text", "lo", "hi")} if sec else None))
     if not news:
         print(f"FLOKTRON {current} is the newest version.")
