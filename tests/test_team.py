@@ -260,3 +260,49 @@ def test_the_list_has_a_search_groups_and_the_archive():
         assert all(t.get(k) for k in ("search", "arch", "ask_arch", "restore", "ask_restore", "purge", "ask_purge", "where", "w_dm", "g_boss", "g_none"))
     assert set(team.TX["en"]) == set(team.TX["ru"]) == set(team.TX["lv"])
     assert "сотрудник" not in json.dumps(team.TX["ru"], ensure_ascii=False).lower()               # the word is «участник»
+
+
+def test_a_crew_goes_to_the_archive_and_comes_back(tmp_path):
+    """0.99.18: «🗄» on a crew — the crew leaves the list, its people stay in the team; the crew's conversation leaves the chat list."""
+    cfg = cfg_for(tmp_path)
+    add(cfg, name="Anna Paraugs TEST", team="Office TEST")
+    add(cfg, name="Boris Paraugs TEST", team="Office TEST")
+    add(cfg, name="Cits Paraugs TEST", team="Store TEST")
+    link = channels.page_link(cfg, channels.people(cfg)["anna"])
+    crews = lambda: [x["title"] for x in team_chat.list_for(cfg, "manager") if x["kind"] == "team"]
+    assert any("Office TEST" in t for t in crews()) and any("Store TEST" in t for t in crews())
+    d = team_chat.dash(cfg)
+    assert {x["kind"] for x in d["groups"]} == {"team"} and all(x["kind"] != "team" for x in d["rest"]) and d["groups_title"] and d["rows"]
+    assert team.op(cfg, {"op": "crew_archive", "team": "No such TEST"})[1]["error"] == "no_crew"
+    st, r = team.op(cfg, {"op": "crew_archive", "team": "office test"})                 # the name — any letter case
+    assert st == 200 and r["moved"] == 2
+    mine = team.load(cfg)
+    assert "team" not in mine["anna"] and "team" not in mine["boris"] and mine["cits"]["team"] == "Store TEST"
+    assert channels.page_link(cfg, channels.people(cfg)["anna"]) == link                 # the person's page link is the same
+    assert not any("Office TEST" in t for t in crews()) and any("Store TEST" in t for t in crews())
+    v = team.view(cfg)
+    assert v["crews_archive"] == [{"name": "Office TEST", "date": v["crews_archive"][0]["date"], "n": 2}] and v["crews_archive"][0]["date"]
+    add(cfg, name="Dace Paraugs TEST")                                                    # a save of the people keeps the archive of crews
+    assert set(team.crews_load(cfg)) == {"Office TEST"}
+    team.op(cfg, dict(team.load(cfg)["boris"], op="edit", id="boris", team="Store TEST"))
+    st, r = team.op(cfg, {"op": "crew_restore", "team": "Office TEST"})
+    mine = team.load(cfg)
+    assert st == 200 and r["back"] == 1 and mine["anna"]["team"] == "Office TEST" and mine["boris"]["team"] == "Store TEST"
+    assert team.crews_load(cfg) == {} and any("Office TEST" in t for t in crews())
+    assert team.op(cfg, {"op": "crew_restore", "team": "Office TEST"})[0] == 404
+    team.op(cfg, {"op": "crew_archive", "team": "Office TEST"})
+    assert team.op(cfg, {"op": "crew_purge", "team": "Office TEST"})[0] == 200 and team.crews_load(cfg) == {}
+    assert "team" not in team.load(cfg)["anna"]                                           # deleted for good — the people stay without a crew
+    cfg["channels"]["people"]["site1"]["team"] = "Site TEST"                              # a person written in config.yaml
+    assert team.op(cfg, {"op": "crew_archive", "team": "Site TEST"})[1]["error"] == "crew_in_config"
+    log = open(tmp_path / "team.log", encoding="utf-8").read()
+    assert "a crew went to the archive" in log and "Office TEST" not in log               # the log has no names
+
+
+def test_the_list_has_the_archive_of_crews():
+    js = team.JS
+    assert "op:'crew_archive'" in js and "op:'crew_restore'" in js and "op:'crew_purge'" in js and "'_crews'" in js
+    for lang in ("en", "ru", "lv"):
+        t = team.TX[lang]
+        assert all(t.get(k) for k in ("crew_arch", "ask_crew", "crews_h", "crew_on", "crew_back", "crew_del", "ask_crew_del"))
+        assert t["err"].get("no_crew") and t["err"].get("crew_in_config")

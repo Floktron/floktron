@@ -107,11 +107,29 @@ def archive_load(cfg):
         return {}
 
 
-def save(cfg, people_, why="saved", archive=None):
+def crews_load(cfg):
+    """0.99.18: {crew name: {"archived": date, "people": [ids]}} — crews (offices) put away «to the archive». Kept in the same
+    sealed data/team.json under "crews_archive"."""
+    import rights_guard
+    try:
+        raw = rights_guard.read(path(cfg))[1]
+        d = json.loads(raw.decode("utf-8")) if raw is not None else {}
+        return {str(k): dict(v) for k, v in (d.get("crews_archive") or {}).items() if isinstance(v, dict)}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def crews_archived(cfg):
+    """Names of the crews in the archive, lower case — the team chat hides their conversations while nobody is in them."""
+    return {k.lower() for k in crews_load(cfg)}
+
+
+def save(cfg, people_, why="saved", archive=None, crews=None):
     import rights_guard
     p = path(cfg)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     archive = archive_load(cfg) if archive is None else archive          # 0.98: a save of the people keeps the archive
+    crews = crews_load(cfg) if crews is None else crews                  # 0.99.18: and the archive of crews
     with rights_guard.writing(p, why):                   # 0.91: one writer at a time, the new content is sealed
         if os.path.exists(p):
             with open(p, "rb") as f:
@@ -122,7 +140,8 @@ def save(cfg, people_, why="saved", archive=None):
         tmp = p + ".tmp"
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(dict({"v": 1, "people": people_}, **({"archive": archive} if archive else {})), f, ensure_ascii=False, indent=1)
+            json.dump(dict({"v": 1, "people": people_}, **({"archive": archive} if archive else {}), **({"crews_archive": crews} if crews else {})),
+                      f, ensure_ascii=False, indent=1)
         durable.replace(tmp, p)
         try:
             os.chmod(p, 0o600)
@@ -248,7 +267,9 @@ def view(cfg, today=None):
         x["chat"], x["convs"], x["dm"] = bool(i), (i or {}).get("convs", []), (i or {}).get("dm", [])
     arch = [{"id": k, "name": a.get("name") or k, "date": _ddmm(a.get("archived")), "note": a.get("note") or ""}
             for k, a in sorted(archive_load(cfg).items(), key=lambda t: str(t[1].get("archived") or ""), reverse=True)]
-    return {"ok": True, "people": out, "archive": arch, "chat_on": ci is not None, "bot": bool(bot_name(cfg)), "pages": C.enabled(cfg),
+    crews = [{"name": k, "date": _ddmm(a.get("archived")), "n": len(a.get("people") or [])}
+             for k, a in sorted(crews_load(cfg).items(), key=lambda t: t[0].lower())]
+    return {"ok": True, "people": out, "archive": arch, "crews_archive": crews, "chat_on": ci is not None, "bot": bool(bot_name(cfg)), "pages": C.enabled(cfg),
             "public": bool(C.ccfg(cfg)["web"].get("public_url")),
             "phone_ask": bool((cfg.get("telegram") or {}).get("phone_confirm"))}
 
@@ -628,6 +649,33 @@ def op(cfg, d, lang="lv"):
                 st, r = send_confirm(cfg, mine, pid, "new person")
                 note = {"mail": r.get("sent_to") and "sent" or r.get("error"), "sent_to": r.get("sent_to", "")}
                 save(cfg, mine)
+        elif o in ("crew_archive", "crew_restore", "crew_purge"):     # 0.99.18: a crew (an office) to the archive and back
+            name, crews = _txt(d.get("team"), 40), crews_load(cfg)
+            if o == "crew_archive":
+                inside = [k for k, x in raw.items() if _txt((x or {}).get("team"), 40).lower() == name.lower()]
+                if not name or not inside:
+                    return 404, {"ok": False, "error": "no_crew"}
+                if any(k not in mine for k in inside):
+                    return 400, {"ok": False, "error": "crew_in_config"}
+                key = next((c for c in crews if c.lower() == name.lower()), _txt(raw[inside[0]].get("team"), 40))   # the name as the people carry it
+                for k in inside:
+                    mine[k].pop("team", None)                # the people stay: page, bot and private conversations as they were
+                crews[key] = {"archived": datetime.date.today().isoformat(), "people": sorted(set(inside) | set(crews.get(key, {}).get("people") or []))}
+                save(cfg, mine, "crew to the archive", crews=crews)
+                log(cfg, f"a crew went to the archive, people left without a crew: {len(inside)}")
+                return 200, {"ok": True, "moved": len(inside)}
+            key = next((c for c in crews if c.lower() == name.lower()), None)
+            if key is None:
+                return 404, {"ok": False, "error": "no_crew"}
+            rec, back = crews.pop(key), 0
+            if o == "crew_restore":
+                for k in rec.get("people") or []:
+                    if k in mine and not _txt(mine[k].get("team"), 40):      # whoever got another crew meanwhile stays there
+                        mine[k]["team"] = key
+                        back += 1
+            save(cfg, mine, "crew back from the archive" if o == "crew_restore" else "crew archive record deleted", crews=crews)
+            log(cfg, f"a crew {'came back from the archive, people back: ' + str(back) if o == 'crew_restore' else 'was deleted from the archive'}")
+            return 200, {"ok": True, "back": back}
         elif o in ("restore", "purge"):                      # 0.98: a record in the archive
             key, arch = str(d.get("id") or ""), archive_load(cfg)
             rec = arch.get(key)
@@ -768,7 +816,7 @@ def http(cfg, method, body=None, lang="lv"):
 
 # ---------------------------------------------------------------- the page bits (texts + script served as /team.js)
 TX = {
-    "en": dict(search="🔎 Search by name and surname", none_found="Nobody found. The search goes by name and surname.", g_boss="👔 Management", g_none="No team", arch="⏸ Switch off (to the archive)", ask_arch="Switch «{n}» off? The page, the team chat and the bot close at once. The record, messages and hours stay; «Back from the archive» is at the bottom of the list.", arch_h="🗄 Archive", arch_on="switched off {d}", restore="↩ Back from the archive", ask_restore="Bring «{n}» back to the team? A new personal link and a new bot invite are made.", m_restore="Back in the team. Send the person the new links:", purge="✖ Delete for good", ask_purge="Delete the record «{n}» for good? It cannot be brought back. Hours and messages in the journals stay.", where="Where they are", w_team="Team", w_convs="Team chat conversations", w_chat_off="the team chat is off for this person", w_dm="May write privately to", w_nobody="nobody", w_note="The conversation of a team follows the team: change the team below — the conversation changes.", i_chat="Team chat",
+    "en": dict(crew_arch="To the archive: the crew is hidden, its people stay in the team without a crew. It can be brought back at the bottom of the list.", ask_crew="Put the crew «{n}» into the archive? Its people stay in the team without a crew; their pages, the bot and private conversations do not change. You can bring it back in «Archive of crews» at the bottom of the list.", crews_h="🗄 Archive of crews", crew_on="in the archive since {d} · people: {n}", crew_back="↩ Bring back", crew_del="✖ Delete for good", ask_crew_del="Delete the crew «{n}» from the archive for good? Its people stay in the team without a crew.", search="🔎 Search by name and surname", none_found="Nobody found. The search goes by name and surname.", g_boss="👔 Management", g_none="No team", arch="⏸ Switch off (to the archive)", ask_arch="Switch «{n}» off? The page, the team chat and the bot close at once. The record, messages and hours stay; «Back from the archive» is at the bottom of the list.", arch_h="🗄 Archive", arch_on="switched off {d}", restore="↩ Back from the archive", ask_restore="Bring «{n}» back to the team? A new personal link and a new bot invite are made.", m_restore="Back in the team. Send the person the new links:", purge="✖ Delete for good", ask_purge="Delete the record «{n}» for good? It cannot be brought back. Hours and messages in the journals stay.", where="Where they are", w_team="Team", w_convs="Team chat conversations", w_chat_off="the team chat is off for this person", w_dm="May write privately to", w_nobody="nobody", w_note="The conversation of a team follows the team: change the team below — the conversation changes.", i_chat="Team chat",
                f_confirm="Letter «confirm your address» to the e-mail", f_confirm_e="If the e-mail is new — letter «confirm your address»", send="send", nosend="do not send",
                cm="✉️ Confirm e-mail", cm2="✉️ Send the letter again", cm_sent="✉️ The letter to confirm the e-mail went to {m}",
                mst={"ok": "✅ confirmed {d}", "sent": "✉️ letter sent {d} — waiting", "expired": "⌛ the link in the letter expired", "err": "⚠ the letter did not go out", "no": "not confirmed"},
@@ -793,10 +841,10 @@ TX = {
                err={"no_phone": "This person has no phone number", "not_joined": "The person has not joined the bot yet — an invite and Start first", "phone_off": "Phone confirm is off (config.yaml → telegram.phone_confirm)", "phone_ok": "The number is already confirmed", "limit_tg": "3 requests to this person today already — the next one tomorrow", "tg_fail": "The request did not go out — is the bot set up?", "no_email": "This person has no e-mail", "already": "The address is already confirmed", "no_public": "No outside address of the page (channels.web.public_url) — the link in the letter would not open", "limit": "3 letters to this person today already — the next one tomorrow", "mail_fail": "The letter did not go out — check mail.* and the address", "name": "Write the name and surname", "same_name": "A person with this name is already here", "reports_to": "No such person to report to",
                     "circle": "That makes a circle: this person is above them", "phone": "Phone: digits only, + allowed (7–15 digits)",
                     "email": "The e-mail does not look right", "plang": "Language: LV, RU or EN", "tg": "Telegram @username is optional — leave it empty if there is none (the invite link connects the person). Username: latin letters, digits, _ (5–32)",
-                    "in_config": "This person is written in config.yaml — change them there", "joined": "Already joined the bot — no invite needed",
+                    "no_crew": "No such crew", "crew_in_config": "Some people of this crew are written in config.yaml — change their team there first", "in_config": "This person is written in config.yaml — change them there", "joined": "Already joined the bot — no invite needed",
                     "no_bot": "telegram.bot_username is empty in config.yaml", "has_reports": "People report to this person — give them another head first",
                     "pages_off": "Personal pages are off", "no_person": "No such person", "bad": "Not saved", "net": "Not saved — is the desk running?"}),
-    "ru": dict(search="🔎 Поиск по имени и фамилии", none_found="Никого не нашлось. Поиск идёт по имени и фамилии.", g_boss="👔 Руководство", g_none="Без группы", arch="⏸ Отключить (в архив)", ask_arch="Отключить «{n}»? Страница, «Связь» и бот закроются сразу. Запись, переписка и часы останутся; «Вернуть из архива» — внизу списка.", arch_h="🗄 Архив", arch_on="отключён(а) {d}", restore="↩ Вернуть из архива", ask_restore="Вернуть «{n}» в команду? Будет новая личная ссылка и новое приглашение в бот.", m_restore="Возвращён(а). Отправьте человеку новые ссылки:", purge="✖ Удалить совсем", ask_purge="Удалить запись «{n}» совсем? Вернуть будет нельзя. Часы и переписка в журналах останутся.", where="Где состоит", w_team="Группа", w_convs="Разговоры «Связи»", w_chat_off="«Связь» для этого участника выключена", w_dm="Может писать лично", w_nobody="никому", w_note="Разговор группы идёт за группой: сменили группу ниже — сменился разговор.", i_chat="«Связь»",
+    "ru": dict(crew_arch="В архив: группа скрывается, её люди остаются в команде без группы. Вернуть можно внизу списка.", ask_crew="Убрать группу «{n}» в архив? Её люди останутся в команде без группы; страницы, бот и личные разговоры не меняются. Вернуть можно в «Архив групп» внизу списка.", crews_h="🗄 Архив групп", crew_on="в архиве с {d} · людей: {n}", crew_back="↩ Вернуть", crew_del="✖ Удалить совсем", ask_crew_del="Удалить группу «{n}» из архива совсем? Её люди останутся в команде без группы.", search="🔎 Поиск по имени и фамилии", none_found="Никого не нашлось. Поиск идёт по имени и фамилии.", g_boss="👔 Руководство", g_none="Без группы", arch="⏸ Отключить (в архив)", ask_arch="Отключить «{n}»? Страница, «Связь» и бот закроются сразу. Запись, переписка и часы останутся; «Вернуть из архива» — внизу списка.", arch_h="🗄 Архив", arch_on="отключён(а) {d}", restore="↩ Вернуть из архива", ask_restore="Вернуть «{n}» в команду? Будет новая личная ссылка и новое приглашение в бот.", m_restore="Возвращён(а). Отправьте человеку новые ссылки:", purge="✖ Удалить совсем", ask_purge="Удалить запись «{n}» совсем? Вернуть будет нельзя. Часы и переписка в журналах останутся.", where="Где состоит", w_team="Группа", w_convs="Разговоры «Связи»", w_chat_off="«Связь» для этого участника выключена", w_dm="Может писать лично", w_nobody="никому", w_note="Разговор группы идёт за группой: сменили группу ниже — сменился разговор.", i_chat="«Связь»",
                f_confirm="Письмо «подтвердите адрес» на e-mail", f_confirm_e="Если e-mail новый — письмо «подтвердите адрес»", send="послать", nosend="не посылать",
                cm="✉️ Подтвердить почту", cm2="✉️ Письмо ещё раз", cm_sent="✉️ Письмо для подтверждения e-mail ушло на {m}",
                mst={"ok": "✅ подтверждена {d}", "sent": "✉️ письмо ушло {d} — ждём", "expired": "⌛ ссылка в письме истекла", "err": "⚠ письмо не ушло", "no": "не подтверждена"},
@@ -821,10 +869,10 @@ TX = {
                err={"no_phone": "У человека нет телефона", "not_joined": "Человек ещё не вошёл в бот — сначала приглашение и Start", "phone_off": "Подтверждение номера выключено (config.yaml → telegram.phone_confirm)", "phone_ok": "Номер уже подтверждён", "limit_tg": "Сегодня этому человеку уже 3 просьбы — следующая завтра", "tg_fail": "Просьба не ушла — бот настроен?", "no_email": "У человека нет e-mail", "already": "Адрес уже подтверждён", "no_public": "Нет адреса страницы снаружи (channels.web.public_url) — ссылку из письма не открыть", "limit": "Сегодня этому человеку уже 3 письма — следующее завтра", "mail_fail": "Письмо не ушло — проверьте mail.* и адрес", "name": "Нужно имя и фамилия", "same_name": "Человек с таким именем уже есть", "reports_to": "Нет такого руководителя",
                     "circle": "Получается круг: этот руководитель подчиняется ему(ей)", "phone": "Телефон: только цифры, можно с + (7–15 цифр)",
                     "email": "E-mail выглядит неверно", "plang": "Язык: LV, RU или EN", "tg": "Telegram @ник не обязателен — если ника нет, оставьте поле пустым (связь идёт по ссылке-приглашению). Ник: латиница, цифры, _ (5–32 знака)",
-                    "in_config": "Этот человек записан в config.yaml — меняется там", "joined": "Уже вошёл(ла) в бот — приглашение не нужно",
+                    "no_crew": "Нет такой группы", "crew_in_config": "Часть людей этой группы записана в config.yaml — сначала смените им группу там", "in_config": "Этот человек записан в config.yaml — меняется там", "joined": "Уже вошёл(ла) в бот — приглашение не нужно",
                     "no_bot": "В config.yaml пустой telegram.bot_username", "has_reports": "Ему(ей) подчиняются люди — сначала смените им руководителя",
                     "pages_off": "Личные страницы выключены", "no_person": "Нет такого человека", "bad": "Не сохранилось", "net": "Не сохранилось — пульт запущен?"}),
-    "lv": dict(search="🔎 Meklēt pēc vārda un uzvārda", none_found="Neviens nav atrasts. Meklēšana notiek pēc vārda un uzvārda.", g_boss="👔 Vadība", g_none="Bez grupas", arch="⏸ Atslēgt (uz arhīvu)", ask_arch="Atslēgt «{n}»? Lapa, sarakste un bots aizvērsies uzreiz. Ieraksts, ziņas un stundas paliks; «Atgriezt no arhīva» — saraksta apakšā.", arch_h="🗄 Arhīvs", arch_on="atslēgts(-a) {d}", restore="↩ Atgriezt no arhīva", ask_restore="Atgriezt «{n}» komandā? Tiks izveidota jauna personīgā saite un jauns ielūgums botā.", m_restore="Atgriezts(-a). Nosūtiet cilvēkam jaunās saites:", purge="✖ Dzēst pavisam", ask_purge="Dzēst ierakstu «{n}» pavisam? Atgriezt nevarēs. Stundas un ziņas žurnālos paliks.", where="Kur ir", w_team="Grupa", w_convs="Sarakstes sarunas", w_chat_off="sarakste šim dalībniekam ir izslēgta", w_dm="Var rakstīt personīgi", w_nobody="nevienam", w_note="Grupas saruna seko grupai: nomainiet grupu zemāk — mainās saruna.", i_chat="Sarakste",
+    "lv": dict(crew_arch="Uz arhīvu: grupa tiek paslēpta, tās cilvēki paliek komandā bez grupas. Atgriezt var saraksta apakšā.", ask_crew="Pārvietot grupu «{n}» uz arhīvu? Tās cilvēki paliek komandā bez grupas; lapas, bots un privātās sarunas nemainās. Atgriezt var sadaļā «Grupu arhīvs» saraksta apakšā.", crews_h="🗄 Grupu arhīvs", crew_on="arhīvā kopš {d} · cilvēki: {n}", crew_back="↩ Atgriezt", crew_del="✖ Dzēst pavisam", ask_crew_del="Dzēst grupu «{n}» no arhīva pavisam? Tās cilvēki paliek komandā bez grupas.", search="🔎 Meklēt pēc vārda un uzvārda", none_found="Neviens nav atrasts. Meklēšana notiek pēc vārda un uzvārda.", g_boss="👔 Vadība", g_none="Bez grupas", arch="⏸ Atslēgt (uz arhīvu)", ask_arch="Atslēgt «{n}»? Lapa, sarakste un bots aizvērsies uzreiz. Ieraksts, ziņas un stundas paliks; «Atgriezt no arhīva» — saraksta apakšā.", arch_h="🗄 Arhīvs", arch_on="atslēgts(-a) {d}", restore="↩ Atgriezt no arhīva", ask_restore="Atgriezt «{n}» komandā? Tiks izveidota jauna personīgā saite un jauns ielūgums botā.", m_restore="Atgriezts(-a). Nosūtiet cilvēkam jaunās saites:", purge="✖ Dzēst pavisam", ask_purge="Dzēst ierakstu «{n}» pavisam? Atgriezt nevarēs. Stundas un ziņas žurnālos paliks.", where="Kur ir", w_team="Grupa", w_convs="Sarakstes sarunas", w_chat_off="sarakste šim dalībniekam ir izslēgta", w_dm="Var rakstīt personīgi", w_nobody="nevienam", w_note="Grupas saruna seko grupai: nomainiet grupu zemāk — mainās saruna.", i_chat="Sarakste",
                f_confirm="Vēstule «apstipriniet adresi» uz e-pastu", f_confirm_e="Ja e-pasts jauns — vēstule «apstipriniet adresi»", send="sūtīt", nosend="nesūtīt",
                cm="✉️ Apstiprināt e-pastu", cm2="✉️ Vēstule vēlreiz", cm_sent="✉️ Vēstule e-pasta apstiprināšanai nosūtīta uz {m}",
                mst={"ok": "✅ apstiprināts {d}", "sent": "✉️ vēstule nosūtīta {d} — gaidām", "expired": "⌛ saite vēstulē beigusies", "err": "⚠ vēstule netika nosūtīta", "no": "nav apstiprināts"},
@@ -849,7 +897,7 @@ TX = {
                err={"no_phone": "Cilvēkam nav tālruņa", "not_joined": "Cilvēks vēl nav pievienojies botam — vispirms ielūgums un Start", "phone_off": "Numura apstiprināšana izslēgta (config.yaml → telegram.phone_confirm)", "phone_ok": "Numurs jau apstiprināts", "limit_tg": "Šodien šim cilvēkam jau 3 lūgumi — nākamais rīt", "tg_fail": "Lūgums netika nosūtīts — vai bots ir iestatīts?", "no_email": "Cilvēkam nav e-pasta", "already": "Adrese jau apstiprināta", "no_public": "Nav lapas ārējās adreses (channels.web.public_url) — saite vēstulē neatvērsies", "limit": "Šodien šim cilvēkam jau 3 vēstules — nākamā rīt", "mail_fail": "Vēstule netika nosūtīta — pārbaudiet mail.* un adresi", "name": "Ierakstiet vārdu un uzvārdu", "same_name": "Cilvēks ar šādu vārdu jau ir", "reports_to": "Nav tāda vadītāja",
                     "circle": "Sanāk aplis: šis vadītājs ir pakļauts viņam", "phone": "Telefons: tikai cipari, var ar + (7–15 cipari)",
                     "email": "E-pasts izskatās nepareizs", "plang": "Valoda: LV, RU vai EN", "tg": "Telegram @lietotājvārds nav obligāts — ja tāda nav, atstājiet tukšu (saista uzaicinājuma saite). Vārds: latīņu burti, cipari, _ (5–32)",
-                    "in_config": "Šis cilvēks ir config.yaml — labo tur", "joined": "Jau pievienojies botam — ielūgums nav vajadzīgs",
+                    "no_crew": "Šādas grupas nav", "crew_in_config": "Daļa šīs grupas cilvēku ir config.yaml — vispirms nomainiet grupu tur", "in_config": "Šis cilvēks ir config.yaml — labo tur", "joined": "Jau pievienojies botam — ielūgums nav vajadzīgs",
                     "no_bot": "config.yaml tukšs telegram.bot_username", "has_reports": "Viņam ir pakļauti cilvēki — vispirms nomainiet viņiem vadītāju",
                     "pages_off": "Personīgās lapas izslēgtas", "no_person": "Nav tāda cilvēka", "bad": "Nesaglabājās", "net": "Nesaglabājās — vai pults darbojas?"}),
 }
@@ -893,9 +941,11 @@ function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'})
  var tb=el('table',{'class':'tm-t'}),names={};d.people.forEach(function(p){names[p.id]=p.name});
  function redraw(){if(DIRTY&&DIRTY())return false;DIRTY=null;var f0=bx.querySelector('.tm-f');if(f0){var h0=f0.parentNode;f0.remove();if(h0&&h0.tagName==='TD')h0.parentNode.remove()}draw();return true}
  sq.oninput=function(){QV=sq.value;Q=norm(QV);redraw()};
- function shutG(g){return g==='_arch'?!(ARCH||Q):(!Q&&!!COL[g])}
+ var CARCH=false;function shutG(g){return g==='_arch'?!(ARCH||Q):g==='_crews'?!CARCH:(!Q&&!!COL[g])}
  function grow(g,title,sub){var r=el('tr',{'class':'tm-gr'}),c=el('td',{colspan:'5'});c.appendChild(el('span',null,(shutG(g)?'▸ ':'▾ ')+title));if(sub)c.appendChild(el('span',{'class':'tm-s'},' '+sub));
-  c.onclick=function(){if(g==='_arch')ARCH=!ARCH;else{COL[g]=!COL[g];try{localStorage.setItem('floktron-team-col',JSON.stringify(COL))}catch(e){}}if(!redraw()){if(g==='_arch')ARCH=!ARCH;else COL[g]=!COL[g]}};r.appendChild(c);tb.appendChild(r)}
+  if(g.indexOf('t:')===0){var ca=el('button',{type:'button','class':'tm-k',style:'margin-left:10px'},'🗄');ca.title=X.crew_arch;ca.onclick=function(ev){ev.stopPropagation();if(!drop())return;if(!confirm(X.ask_crew.replace('{n}',g.slice(2))))return;
+   api('POST',{op:'crew_archive',team:g.slice(2)}).then(function(){load()}).catch(function(e){alert(e.message)})};c.appendChild(ca)}
+  c.onclick=function(){function fl(){if(g==='_arch')ARCH=!ARCH;else if(g==='_crews')CARCH=!CARCH;else COL[g]=!COL[g]}fl();if(g!=='_arch'&&g!=='_crews'){try{localStorage.setItem('floktron-team-col',JSON.stringify(COL))}catch(e){}}if(!redraw())fl()};r.appendChild(c);tb.appendChild(r)}
  function prow(p){var r=el('tr'),a=el('td');a.appendChild(el('div',{'class':'tm-b'},p.name));if(p.note)a.appendChild(el('div',{'class':'tm-s'},p.note));
   var ic=el('div',{'class':'tm-i'});function IC(s,on,t){ic.appendChild(el('span',{'class':on?'':'tm-off',title:t+': '+(on?X.yes:X.no)},s))}IC('⏱',p.time,X.f_time);if(d.chat_on)IC('💬',p.chat,X.i_chat);a.appendChild(ic);r.appendChild(a);
   var c2=el('td');c2.appendChild(el('div',null,(X.roles[p.role]||p.role)+(p.team?' · '+p.team:'')));if(p.reports_to&&names[p.reports_to])c2.appendChild(el('div',{'class':'tm-s'},'→ '+names[p.reports_to]));r.appendChild(c2);
@@ -918,7 +968,11 @@ function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'})
   if(AR.length){grow('_arch',X.arch_h,'· '+AR.length);if(!shutG('_arch'))AR.forEach(function(a){var r=el('tr',{'class':'tm-ar'}),c1=el('td',{colspan:'4'});c1.appendChild(el('div',{'class':'tm-b'},a.name));c1.appendChild(el('div',{'class':'tm-s'},X.arch_on.replace('{d}',a.date)+(a.note?' · '+a.note:'')));r.appendChild(c1);
    var c2=el('td'),rb=el('button',{type:'button','class':'tm-k'},X.restore),pb=el('button',{type:'button','class':'tm-k'},X.purge);
    rb.onclick=function(){if(!confirm(X.ask_restore.replace('{n}',a.name)))return;rb.disabled=true;api('POST',{op:'restore',id:a.id,lang:LANG}).then(function(j){load(msgBox(j.message,X.m_restore))}).catch(function(e){rb.disabled=false;alert(e.message)})};
-   pb.onclick=function(){if(!confirm(X.ask_purge.replace('{n}',a.name)))return;api('POST',{op:'purge',id:a.id}).then(function(){load()}).catch(function(e){alert(e.message)})};c2.appendChild(rb);c2.appendChild(pb);r.appendChild(c2);tb.appendChild(r)})}}
+   pb.onclick=function(){if(!confirm(X.ask_purge.replace('{n}',a.name)))return;api('POST',{op:'purge',id:a.id}).then(function(){load()}).catch(function(e){alert(e.message)})};c2.appendChild(rb);c2.appendChild(pb);r.appendChild(c2);tb.appendChild(r)})}
+  var CA=d.crews_archive||[];if(CA.length&&!Q){grow('_crews',X.crews_h,'· '+CA.length);if(!shutG('_crews'))CA.forEach(function(a){var r=el('tr',{'class':'tm-ar'}),c1=el('td',{colspan:'4'});c1.appendChild(el('div',{'class':'tm-b'},'🛠 '+a.name));
+   c1.appendChild(el('div',{'class':'tm-s'},X.crew_on.replace('{d}',a.date).replace('{n}',a.n)));r.appendChild(c1);var c2=el('td'),rb=el('button',{type:'button','class':'tm-k'},X.crew_back),pb=el('button',{type:'button','class':'tm-k'},X.crew_del);
+   rb.onclick=function(){rb.disabled=true;api('POST',{op:'crew_restore',team:a.name}).then(function(){load()}).catch(function(e){rb.disabled=false;alert(e.message)})};
+   pb.onclick=function(){if(!confirm(X.ask_crew_del.replace('{n}',a.name)))return;api('POST',{op:'crew_purge',team:a.name}).then(function(){load()}).catch(function(e){alert(e.message)})};c2.appendChild(rb);c2.appendChild(pb);r.appendChild(c2);tb.appendChild(r)})}}
  Q=norm(QV);draw();bx.appendChild(tb)}
 function form(P,host,DV){var old=bx.querySelector('.tm-f');if(old)old.remove();var f=el('div',{'class':'tm-f'});f.appendChild(el('div',{'class':'tm-b'},P?'✏️ '+P.name:X.new));
  if(P&&P.id&&D0.chat_on){var wh=el('div',{'class':'tm-wh'});wh.appendChild(el('div',{'class':'tm-b'},X.where));wh.appendChild(el('div',null,X.w_team+': '+(P.role==='boss'?X.g_boss:(P.team||X.g_none))));

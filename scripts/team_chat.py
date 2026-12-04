@@ -737,10 +737,13 @@ def list_for(cfg, pid):
         con = _db(cfg)
         try:
             out, pf = [], _prefs(con, pid)
+            gone = _crews_put_away(cfg, P)
             for r in con.execute("SELECT * FROM conv").fetchall():
                 cv = dict(r)
                 if not can_see(cfg, pid, cv, P):
                     continue
+                if cv["kind"] == "team" and str(cv["team"]).lower() in gone:
+                    continue                                     # 0.99.18: a crew in the archive — its conversation leaves the list, nothing is erased
                 last = con.execute("SELECT id, uid, ts, text, kind FROM msg WHERE conv=? ORDER BY id DESC LIMIT 1", (cv["id"],)).fetchone()
                 seen = con.execute("SELECT last FROM seen WHERE uid=? AND conv=?", (pid, cv["id"])).fetchone()
                 unread = con.execute("SELECT COUNT(*) FROM msg WHERE conv=? AND id>? AND uid<>?", (cv["id"], seen[0] if seen else 0, pid)).fetchone()[0]
@@ -756,6 +759,17 @@ def list_for(cfg, pid):
             return out
         finally:
             con.close()
+
+
+def _crews_put_away(cfg, P):
+    """0.99.18: names (lower case) of the crews put into the archive on the desk that nobody belongs to now. A crew with
+    people again — on the desk or in config.yaml — is shown as before."""
+    try:
+        import team
+        gone = team.crews_archived(cfg)
+    except Exception:
+        return set()
+    return gone - {str(x.get("team") or "").lower() for x in P.values()} if gone else gone
 
 
 def unread_total(cfg, pid):
@@ -2545,8 +2559,19 @@ def dash(cfg):
     return {"person": b, "total": sum(x["n"] for x in lst), "people": len(P), "urgent": w["urgent"], "questions": w["questions"], "quiet": quiet(cfg, b), "port": int(C.ccfg(cfg)["web"]["port"]),
             "late": no["n"], "late_who": no["who"],
             "L": {"late": t["d_late"], "title": t["card"], "open": t["d_open"], "none": t["d_none"], "note": t["d_note"], "new": t["new"], "urgent": t["urgent"], "ask": t["ask"]},
-            "rows": [{"id": x["id"], "title": x["title"], "unread": x["unread"], "kind": x["kind"],
-                      "when": datetime.datetime.fromtimestamp(x["ts"]).strftime("%d.%m %H:%M")} for x in lst[:8]]}
+            "rows": [_dash_row(x) for x in lst[:8]],
+            # 0.99.18: the dashboard folds the crews' conversations into one line «Crews and offices (N)»
+            "groups": [_dash_row(x) for x in lst if x["kind"] == "team"], "rest": [_dash_row(x) for x in lst if x["kind"] != "team"][:8],
+            "groups_title": DASH_GROUPS.get(C.lang_of(cfg), DASH_GROUPS["en"])}
+
+
+DASH_GROUPS = {"en": "🏢 Crews and offices", "ru": "🏢 Офисы и группы", "lv": "🏢 Biroji un grupas", "de": "🏢 Büros und Gruppen", "lt": "🏢 Biurai ir grupės",
+               "et": "🏢 Kontorid ja rühmad", "pl": "🏢 Biura i grupy", "es": "🏢 Oficinas y grupos", "fr": "🏢 Bureaux et équipes", "it": "🏢 Uffici e gruppi"}
+
+
+def _dash_row(x):
+    return {"id": x["id"], "title": x["title"], "unread": x["unread"], "kind": x["kind"],
+            "when": datetime.datetime.fromtimestamp(x["ts"]).strftime("%d.%m %H:%M")}
 
 
 def card_link(cfg, u):
