@@ -4,6 +4,31 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.26 — 04.12.2026 · the manager's Telegram account alone no longer decides the phone check
+- **Why** — an outside reader of the guide and the code pointed at it: the manager's Telegram chat allowed new
+  devices for Face ID, could turn that protection off with one button, and the confirmation of actions then went back
+  to Telegram buttons without saying so (the same after 7 days without a sign-in). So the phone check stood on the
+  Telegram account it was meant to add to. Checked against the code — it held.
+- **A manager's own devices** (`scripts/passkey.py`) — for a manager who already has a device, «Allow» a new device
+  and «Turn off protection» are no longer Telegram buttons. A new device is allowed by a device already added (the
+  request is at the top of the manager's page, the answer is signed by Face ID / fingerprint / code) or on the company
+  computer: `python3 scripts/passkey.py allow`. Turning off: `python3 scripts/passkey.py off <id>`.
+  `python3 scripts/passkey.py list` shows devices and what waits. Other people's devices — as before.
+  `channels.web.passkey.manager_telegram: true` brings the buttons back.
+- **The confirmation of actions does not go back to buttons by itself** (`scripts/action_gate.py`) — every device of
+  the managers closed → the question goes to the page and waits; Telegram says that no device can sign now and how to
+  bring one back. The line about a closed device says it too. `actions.fallback: telegram` — buttons, as before.
+- **Lockdown** (`scripts/lockdown.py on | off`, new) — one command on the company computer for the hour when the
+  manager's Telegram account may be in other hands: the page is closed from outside, open sign-ins end, Telegram
+  presses that change protection are skipped, nothing is confirmed, the bot takes nothing from manager chats and
+  debuggers. Turned on and off only on that computer. One line on the dashboard while it is on (`scripts/health.py`).
+- **What it does not do** — a manager who never added a device is still asked and allowed through Telegram (add the
+  first device during setup); the lock does not get the Telegram account back and does not change the bot token;
+  messages already in the bot's chat stay readable for whoever holds the account. No recovery codes yet.
+- **Docs** — `docs/ACTION_GATE.md` (honest limits), `docs/CHANNELS.md` («A manager's own devices»),
+  `docs/TELEGRAM.md` («If the manager's Telegram account is taken over»), `SECURITY.md`.
+- Tests: `tests/test_manager_lock.py` (15, fictional data only).
+
 ## 0.99.24 — 04.12.2026 · reply to the assistant's answer in Telegram — the same conversation
 - **Why** — a manager got the assistant's answer in the bot («🔎 №33 …»: three ways on), wanted to say «no paid
   promotion for now — what next?» and had to leave Telegram for it: a reply in the bot went nowhere, and the assistant

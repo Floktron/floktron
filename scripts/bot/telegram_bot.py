@@ -537,6 +537,9 @@ def rp_abs(vc, bot):
     return rp and os.path.expanduser(rp)
 
 
+LOCK_TEXT = ("🚨 FLOKTRON: lockdown is on. Nothing is taken from this chat until it is taken off on the company computer "
+             "(python3 scripts/lockdown.py off).")
+
 class Bot:
     def __init__(self, api, flow, cfg, store):
         self.api, self.flow, self.cfg, self.store = api, flow, cfg, store
@@ -719,8 +722,40 @@ class Bot:
         if n[day] in (1, 10, 100):
             print(f"{now_str()} ignored {what} from a chat outside the team (today: {n[day]})")
 
+    def locked_chat(self, upd):
+        """0.99.26: scripts/lockdown.py is on → nothing is taken from a manager's chat or from a trusted debugger: no
+        command, no picture, no press. One line back, at most once in 10 minutes. The team's work chats go on.
+        The lock is taken off only on the company computer — never from here."""
+        try:
+            import lockdown
+            if not lockdown.active(self.dbg_dir()):
+                return False
+        except Exception:  # noqa: BLE001
+            return False
+        q = upd.get("callback_query") or {}
+        chat_id = ((q.get("message") or upd.get("message") or {}).get("chat") or {}).get("id")
+        if chat_id is None:
+            return False
+        dbg = None
+        if str(chat_id) not in self.managers:
+            try:
+                dbg = self.dbg_on() and self.dbg_who(chat_id)
+            except Exception:  # noqa: BLE001
+                dbg = None
+            if not dbg:
+                return False
+        if q:
+            self._answer(q)
+        told = self.__dict__.setdefault("_lock_told", {})
+        if time.time() - told.get(str(chat_id), 0) > 600:
+            told[str(chat_id)] = time.time()
+            self.send(chat_id, (self.cfg.get("menu_texts") or {}).get("locked") or LOCK_TEXT)
+        return True
+
     def handle(self, upd):
         self.refresh_team()
+        if self.locked_chat(upd):
+            return
         if "callback_query" in upd:
             q = upd["callback_query"]
             if not isinstance(q.get("message"), dict) or not (q["message"].get("chat") or {}).get("id"):

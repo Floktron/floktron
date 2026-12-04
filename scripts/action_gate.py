@@ -12,7 +12,9 @@ whether a person or an AI assistant typed it. So such a command no longer acts a
 Every question, answer and action is one line of data/actions_gate.jsonl with a chain of fingerprints (like the mail
 journal): a line removed or changed is found by `python3 scripts/action_gate.py --check`.
 
-Settings: config.yaml → actions: {confirm: auto | off}. «auto» (default): asks when there is a channel to ask through
+0.99.26: once a manager has a device, a question never goes back to Telegram buttons by itself (actions.fallback: wait);
+with scripts/lockdown.py on nothing is confirmed at all.
+Settings: config.yaml → actions: {confirm: auto | off, fallback: wait | telegram}. «auto» (default): asks when there is a channel to ask through
 (telegram.manager_chat_ids); with no channel the command works as before and says so.
 
 Honest limit: this stops a mistake and an assistant that was fooled into running a command. A program with the rights
@@ -50,19 +52,28 @@ T = {"en": dict(page="Open your FLOKTRON page on the phone — the question is a
                 asked="🔐 Asked the manager on the phone ({id}). Run the same command again after «Allow» — within {m} minutes.",
                 denied="⛔ The manager answered «No» ({id}) — nothing done.", ok="✅ Allowed by the manager ({id}).",
                 nochan="ℹ️ No channel to ask the manager (telegram.manager_chat_ids is empty) — the command works without a second «yes».",
-                fail="⛔ Could not ask the manager ({err}) — nothing done."),
+                fail="⛔ Could not ask the manager ({err}) — nothing done.",
+                locked="⛔ Lockdown is on (scripts/lockdown.py) — nothing is confirmed, nothing done. Unlock on this computer: python3 scripts/lockdown.py off",
+                nodev="⚠️ No device of a manager can sign the answer now (closed after days without use, or removed). Add the device again: "
+                      "«➕ Add this device» on the page, then on the company computer `python3 scripts/passkey.py allow`. There are no Telegram buttons for this question."),
      "ru": dict(page='Откройте свою страницу FLOKTRON на телефоне — вопрос наверху. Ответ даётся через Face ID / отпечаток / код телефона.', ask="🔐 FLOKTRON спрашивает: {what}\n{text}\n\nЗапрошено на компьютере фирмы в {at}. Если это не вы — нажмите «Нет».",
                 yes="✅ Разрешить", no="⛔ Нет", wait="⏳ Жду ответа управляющего на телефоне ({id}). Запустите ту же команду ещё раз после «Разрешить».",
                 asked="🔐 Вопрос отправлен управляющему на телефон ({id}). Запустите ту же команду ещё раз после «Разрешить» — в течение {m} минут.",
                 denied="⛔ Управляющий ответил «Нет» ({id}) — ничего не сделано.", ok="✅ Разрешено управляющим ({id}).",
                 nochan="ℹ️ Некого спросить (telegram.manager_chat_ids пуст) — команда работает без второго «да».",
-                fail="⛔ Не удалось спросить управляющего ({err}) — ничего не сделано."),
+                fail="⛔ Не удалось спросить управляющего ({err}) — ничего не сделано.",
+                locked="⛔ Включена блокировка (scripts/lockdown.py) — ничего не подтверждается, ничего не сделано. Снять на этом компьютере: python3 scripts/lockdown.py off",
+                nodev="⚠️ Сейчас ни одно устройство управляющего не может подписать ответ (закрыто после дней без входа или убрано). Добавьте устройство заново: "
+                      "«➕ Добавить это устройство» на странице, затем на компьютере фирмы `python3 scripts/passkey.py allow`. Кнопок Telegram для этого вопроса нет."),
      "lv": dict(page='Atveriet savu FLOKTRON lapu tālrunī — jautājums ir augšā. Atbildi dod ar Face ID / pirksta nospiedumu / tālruņa kodu.', ask="🔐 FLOKTRON jautā: {what}\n{text}\n\nPieprasīts uzņēmuma datorā {at}. Ja tas nebijāt jūs — spiediet «Nē».",
                 yes="✅ Atļaut", no="⛔ Nē", wait="⏳ Gaidu vadītāja atbildi tālrunī ({id}). Palaidiet to pašu komandu vēlreiz pēc «Atļaut».",
                 asked="🔐 Jautājums nosūtīts vadītājam uz tālruni ({id}). Palaidiet to pašu komandu vēlreiz pēc «Atļaut» — {m} minūšu laikā.",
                 denied="⛔ Vadītājs atbildēja «Nē» ({id}) — nekas nav izdarīts.", ok="✅ Vadītājs atļāva ({id}).",
                 nochan="ℹ️ Nav kam jautāt (telegram.manager_chat_ids ir tukšs) — komanda strādā bez otrā «jā».",
-                fail="⛔ Neizdevās pajautāt vadītājam ({err}) — nekas nav izdarīts.")}
+                fail="⛔ Neizdevās pajautāt vadītājam ({err}) — nekas nav izdarīts.",
+                locked="⛔ Ieslēgta bloķēšana (scripts/lockdown.py) — nekas netiek apstiprināts, nekas nav izdarīts. Noņemt šajā datorā: python3 scripts/lockdown.py off",
+                nodev="⚠️ Pašlaik neviena vadītāja ierīce nevar parakstīt atbildi (slēgta pēc dienām bez ieejas vai noņemta). Pievienojiet ierīci no jauna: "
+                      "«➕ Pievienot šo ierīci» lapā, pēc tam uzņēmuma datorā `python3 scripts/passkey.py allow`. Telegram pogu šim jautājumam nav.")}
 WHAT = {"ru": {"quarantine-accept": "принять ответ внешнего сервиса в вашу базу", "iban-ok": "подтвердить банковский счёт поставщика",
                "trust": "внести поставщика в белый список", "expected": "выпустить задержанный документ к оплате",
                "grant": "дать внешней программе права на раздел", "export": "выдать пакет внешней программе",
@@ -131,19 +142,28 @@ def mode(cfg):
     return m if m in ("auto", "off") else "auto"
 
 
-def _signers(cfg):
+def _signers(cfg, closed_too=False):
     """{person id: [stored public keys]} — managers of the page (/m) who turned sign-in protection on, when the page
-    has an https address. Their phone can sign an answer (Face ID / fingerprint / code)."""
+    has an https address. Their phone can sign an answer (Face ID / fingerprint / code).
+    closed_too — also the keys closed after idle_days: they sign nothing, but they say «this manager has a phone check»."""
     try:
         import channels as C
         url = C.ccfg(cfg)["web"].get("public_url") or ""
         if not url.startswith("https://"):
             return {}
         creds = (C._read_json(os.path.join(C.data_dir(cfg), "passkeys.json")) or {}).get("creds") or {}
-        live = {pid: [x for x in creds.get(pid) or [] if not x.get("exp")] for pid, u in C.people(cfg).items() if u.get("manager")}
+        live = {pid: [x for x in creds.get(pid) or [] if closed_too or not x.get("exp")] for pid, u in C.people(cfg).items() if u.get("manager")}
         return {pid: lst for pid, lst in live.items() if lst}      # 0.85.4: a key closed after idle_days does not sign answers
     except Exception:  # noqa: BLE001
         return {}
+
+
+def fallback(cfg):
+    """actions.fallback: wait (default) | telegram. What happens when a manager has a device but none of them can sign
+    now (all closed after days without use). «wait» (0.99.26): the question waits for a device — it never goes back to
+    Telegram buttons by itself. «telegram»: buttons, as before 0.99.26."""
+    f = str(((cfg or {}).get("actions") or {}).get("fallback") or "wait").lower()
+    return f if f in ("wait", "telegram") else "wait"
 
 
 def _rp(cfg):
@@ -159,7 +179,11 @@ def channel(cfg):
     tg = (cfg or {}).get("telegram") or {}
     if not tg.get("manager_chat_ids"):
         return ""
-    return "passkey" if _signers(cfg) else "telegram"
+    if _signers(cfg):
+        return "passkey"
+    if fallback(cfg) == "wait" and _signers(cfg, closed_too=True):   # 0.99.26: a phone check that was on does not turn into a button silently
+        return "passkey"
+    return "telegram"
 
 
 def _presses(cfg, since, entry=None, fp=""):
@@ -214,6 +238,15 @@ def confirm(cfg, kind, text, args, data=None, out=print, ask=None, now=None):
     if mode(cfg) == "off":
         return True
     state_p, log = _paths(cfg, data)
+    try:
+        import lockdown
+        locked = lockdown.active(_data(cfg, data))
+    except Exception:  # noqa: BLE001
+        locked = False
+    if locked:                                                           # 0.99.26: scripts/lockdown.py — nothing is confirmed
+        journal(log, kind=kind, fp=fingerprint(kind, args), result="lockdown — not done")
+        out(t["locked"])
+        return False
     if not channel(cfg):
         out(t["nochan"])
         return True
@@ -246,7 +279,10 @@ def confirm(cfg, kind, text, args, data=None, out=print, ask=None, now=None):
     msg = t["ask"].format(what=what, text=str(text)[:600], at=stamp.strftime("%H:%M"))
     via = channel(cfg)
     if via == "passkey":            # no buttons: the answer is given on the page, under Face ID / fingerprint / code
-        err = (ask or _ask)(cfg, msg + "\n\n" + t["page"], None)
+        nodev = "" if _signers(cfg) else "\n\n" + t["nodev"]
+        err = (ask or _ask)(cfg, msg + "\n\n" + t["page"] + nodev, None)
+        if nodev:
+            out(t["nodev"])
     else:
         err = (ask or _ask)(cfg, msg, [(t["yes"], f"fk:act:{aid}:y"), (t["no"], f"fk:act:{aid}:n")])
     if err:                                                              # nobody was asked → nothing is done

@@ -17,6 +17,12 @@ a person, or an AI assistant that read a clever letter. So these commands no lon
      answer: it cannot be moved to another action, and a signature under «No» cannot say «Allow».
    - **Without it** — two buttons in the manager's Telegram chat: «✅ Allow» / «⛔ No». Only a press from a chat in
      `telegram.manager_chat_ids` counts.
+   - **0.99.26 — once a manager has a device, the question does not go back to buttons by itself.** If every device
+     of the managers is closed (not used for `passkey.idle_days`, [CHANNELS.md](CHANNELS.md)), the question still goes
+     to the page and waits; the Telegram message says that no device can sign now and how to bring one back
+     («➕ Add this device» on the page, then `python3 scripts/passkey.py allow` on the company computer). Buttons come
+     back only by a step made on the company computer: `python3 scripts/passkey.py off <id>` (the manager has no
+     device any more), or `actions.fallback: telegram` in `config.yaml`.
 3. The same command, run again within 60 minutes, acts — once. The next time it asks again.
    Another argument (another account, another ID) is another action and needs its own «yes».
 
@@ -48,6 +54,7 @@ journal: a line removed or changed is found.
 
     actions:
       confirm: auto      # auto (default) | off
+      fallback: wait     # 0.99.26 — wait (default) | telegram: what to do when a manager has a device, but none can sign now
 
 `auto`: asks whenever there is someone to ask (`telegram.manager_chat_ids`). With no Telegram the commands act as
 before and say so in one line.
@@ -58,8 +65,16 @@ before and say so in one line.
   with the rights of your user account can still write to the base directly. That is found (journals with a chain,
   `update_check.py --verify`), not prevented. A real wall is a separate user account of the operating system, or an
   assistant without a terminal ([SECURITY.md](../SECURITY.md), «four honest answers»).
-- The Telegram button is as strong as the manager's Telegram: an unlocked stolen phone can press it. The signed answer
-  needs the face, the finger or the phone's code every time — turn sign-in protection on.
+- The Telegram button is as strong as the manager's Telegram: an unlocked stolen phone can press it, and so can
+  whoever took the Telegram account over. The signed answer needs the face, the finger or the phone's code every
+  time — turn sign-in protection on.
+- 0.99.26: with sign-in protection on, the manager's Telegram chat alone no longer removes it, adds a device to it or
+  answers for it ([CHANNELS.md](CHANNELS.md), «A manager's own devices»). What stays: a manager who **never** added a
+  device is asked with Telegram buttons, and their first device is allowed with a Telegram button. Add the first
+  device during setup, at the company computer.
+- The commands in the table start only on the company computer. Telegram answers a question; it cannot start one.
+- If the manager's Telegram account may be in other hands: `python3 scripts/lockdown.py on` — nothing is confirmed
+  until it is taken off on the company computer ([TELEGRAM.md](TELEGRAM.md#if-the-managers-telegram-account-is-taken-over)).
 - A signed answer is checked against the public key kept in `data/passkeys.json`. Whoever can replace that file can
   replace the key; the phone's own secret never leaves the phone.
 - The answer is for the action as it was asked. What the manager reads is a short text written by the script; read it.
