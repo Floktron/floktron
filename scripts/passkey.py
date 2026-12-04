@@ -836,7 +836,7 @@ class Passkeys:
                 "pre();b.disabled=false;b.textContent=T.cont;b.onclick=reg}else if(s.state==='wait'){setTimeout(wait,3000)}"
                 "else{m.textContent=s.state==='no'?T.said_no:T.late;b.disabled=false;b.textContent=L;b.onclick=ask}})}"
                 "function ask(){b.disabled=true;fp('/m/pk/ask').then(function(r){if(!r.ok){m.textContent=r.err;b.disabled=false;return}"
-                "A=r.id;m.textContent=r.msg||T.wait;if(r.code)code();wait()})}"
+                "A=r.id;m.textContent=r.msg||T.wait;if(r.code)code();try{m.scrollIntoView({block:'center'})}catch(e){}wait()})}"
                 "function code(){if(document.getElementById('" + mid + "k'))return;var w=document.createElement('div');w.id='" + mid + "k';w.style.marginTop='10px';"   # 0.99.27
                 "var i=document.createElement('input');i.placeholder=M.code_ph;i.autocapitalize='characters';i.autocomplete='off';"
                 "i.style.cssText='width:100%;padding:10px;font-size:16px;box-sizing:border-box;margin-bottom:8px';"

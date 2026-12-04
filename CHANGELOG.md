@@ -20,6 +20,8 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **What it does not do** — whoever holds the paper with the codes and the manager's personal link can add a device:
   keep the paper as you keep a spare key. Codes do not open the page by themselves and do not confirm actions — they
   only allow a device to be added. With `manager_telegram: true` there are no codes (Telegram buttons decide).
+- **The page scrolls to the answer** — after «Add this device» the line under the button (and the code field) could
+  stay below the screen on a phone, so the tap looked like it did nothing. The page now scrolls to it.
 - **Docs** — `docs/CHANNELS.md` («A manager's own devices»), `docs/TELEGRAM.md`, `SECURITY.md`.
 - Tests: `tests/test_recovery_codes.py` (10, fictional data only).
 
