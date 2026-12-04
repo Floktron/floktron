@@ -352,6 +352,9 @@ channels:                  # each person chooses where tasks come: Telegram, the
                                 #   0.85.4: idle_days: 7 — a device nobody signed in from for 7 days stops signing in and is
                                 #   added again with «Allow» in Telegram; 0 = off (docs/CHANNELS.md)
                                 #   0.44: required from outside for everyone by default; required: false — each person decides
+                                #   0.99.26: a manager who has a device — a new device and «turn off» are not Telegram buttons:
+                                #   a device already added signs, or `python3 scripts/passkey.py allow | off <id>` on this
+                                #   computer; manager_telegram: true — buttons, as before
   chat:                         # 0.44 — the team chat on the same page (docs/TEAM_CHAT.md, docs/DATA_AND_LOGS.md)
     enabled: false              # people take part with chat: true; role: boss | head | lead | worker; team: "…"; reports_to: <id>
                                 #   e.g. site1: {name: "Jānis", chat: true, role: lead, team: "Site 1", reports_to: manager}
@@ -431,6 +434,8 @@ site_module:
 # manager on the phone and acts only after «Allow». auto = ask whenever telegram.manager_chat_ids is set; off = never.
 actions:
   confirm: auto
+  # fallback: wait              # 0.99.26 — a manager has a device but none can sign now: wait (default) | telegram (buttons)
+# Lockdown (docs/TELEGRAM.md, «If the manager's Telegram account is taken over»): python3 scripts/lockdown.py on | off
 
 # The core guard and the daily check (docs/CORE_GUARD.md): once a day the files of the program are compared with the
 # list of the release (core.sha256) and the result is shown on the dashboard. Switching the guard off needs the

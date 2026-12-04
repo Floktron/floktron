@@ -105,11 +105,34 @@ Signs: messages you did not send, the bot answers strangely, «Conflict: termina
 3. **Restart the bot** (`3_bot_start.command`, or your scheduler) and send it `/version` — it must answer you.
 4. **Check who is in the team:** `manager_chat_ids`, `team_chat_ids`, `data/worktime_people.json`; remove anyone you
    do not know (`/remove <chat id>`). Make new invite links if old ones went around.
-5. **Your account:** Two-Step Verification on, end unknown sessions (above). If your Telegram account itself was taken,
-   first get it back (Telegram → «Forgot password» / support), then steps 1–4.
+5. **Your account:** Two-Step Verification on, end unknown sessions (above). If your Telegram account itself was taken —
+   the section below: lock first, then get the account back, then steps 1–4.
 6. **Look at what could have been seen:** messages in the bot's chats stay in Telegram's cloud; tasks hide contact and
    payment details (`mask_personal`). If personal data of others may have been seen, the GDPR asks you to assess it
    and, where there is a risk to people, tell the authority within 72 hours.
+
+### If the manager's Telegram account is taken over
+The bot recognises an account, not a person: whoever holds the manager's Telegram account is the manager for the bot.
+Signs: Telegram logged you out, a sign-in from a device you do not know, messages or presses you did not make.
+1. **On the company computer:** `python3 scripts/lockdown.py on` (0.99.26). While it is on: the page is closed from
+   outside and every open sign-in ends; presses from Telegram that change protection are not acted on; the
+   confirmation of actions refuses and the waiting questions fall away; the bot takes no command, picture or press
+   from manager chats, and trusted debuggers are paused. The team's own work chats go on. Nothing is deleted.
+   It is turned on and off only on that computer — there is no button for it in Telegram or on the page.
+2. **Get the account back** in Telegram (sign in with your number, Settings → Devices → end every other session, set
+   or change the cloud password). If you cannot — Telegram support; meanwhile take that chat id out of
+   `telegram.manager_chat_ids` in `config.yaml` and restart the bot.
+3. **The bot token** — if the same account owned the bot in @BotFather, change the token as in the section above.
+4. **Look at what changed meanwhile:** `python3 scripts/passkey.py list` (devices), `/debuggers` after the unlock,
+   `telegram.manager_chat_ids` and `team_chat_ids`, `python3 scripts/action_gate.py --check`, `data/lockdown.jsonl`.
+5. **Unlock:** `python3 scripts/lockdown.py off`. Every phone is asked for Face ID / fingerprint / code once more.
+
+What the lock does not do: it does not get the Telegram account back, does not change the bot token, and does not
+stop a program that already runs on the company computer under your user account. Messages that were already in the
+bot's chat stay readable for whoever holds the account. Without the lock, since 0.99.26 that account alone cannot turn
+a manager's sign-in protection off, add a device for a manager or answer a question of the confirmation of actions
+once the manager has a device ([CHANNELS.md](CHANNELS.md), [ACTION_GATE.md](ACTION_GATE.md)); it can still read the
+chat, use manager commands and decide other people's devices — that is what the lock is for.
 
 People can type `/privacy` (what you keep) and `/forget` (personal fields are blanked; the row stays as "Deleted" for counting).
 

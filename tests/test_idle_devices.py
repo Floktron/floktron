@@ -98,6 +98,7 @@ class Phone:
     def register(self):
         aid = self.api("ask")[1]["id"]
         self.pks.on_press("ask-" + aid, True)                     # the manager taps «Allow» in Telegram
+        self.pks.decide(aid, True)                                # 0.99.26: a manager's next device — allowed on the company computer
         o = self.api("reg-opts", {"id": aid})[1]
         if not o.get("ok") or PK.b64u(self.cid) in o["exclude"]:
             return False
