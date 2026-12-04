@@ -355,6 +355,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
                                 #   0.99.26: a manager who has a device — a new device and «turn off» are not Telegram buttons:
                                 #   a device already added signs, or `python3 scripts/passkey.py allow | off <id>` on this
                                 #   computer; manager_telegram: true — buttons, as before
+                                #   0.99.27: `python3 scripts/passkey.py codes` — one-time recovery codes of a manager, on paper
   chat:                         # 0.44 — the team chat on the same page (docs/TEAM_CHAT.md, docs/DATA_AND_LOGS.md)
     enabled: false              # people take part with chat: true; role: boss | head | lead | worker; team: "…"; reports_to: <id>
                                 #   e.g. site1: {name: "Jānis", chat: true, role: lead, team: "Site 1", reports_to: manager}

@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.26. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.27. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -184,7 +184,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.26 · last update 04.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.27 · last update 05.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -419,7 +419,7 @@ There is no independent audit yet. Findings are welcome — see [Report a vulner
 | A stranger writes to the Telegram bot or presses its buttons | The bot answers only the team (`telegram.strangers: ignore`, default); a press counts only from the chat that owns the message; nothing about strangers is kept, only a count per day | `scripts/bot/telegram_bot.py`, `tests/test_bot_security.py` |
 | An invite link for a team member is forwarded | One link = one person, works once and expires; a second person is refused and the managers are told; `/remove` takes a person out at once | `scripts/worktime.py`, `docs/WORKTIME.md` |
 | A person's page link (`/m`) leaks, a phone is lost, or someone floods the page from the internet | From outside only: limits per address and in total, an address that guesses keys waits an hour; a new «country · device» → Telegram «Not me — close» (new link, page closed from outside); «Sign out everywhere», link changes every 90 days; optional sign-in by Face ID / fingerprint / phone code (passkey: the face stays in the phone, only a public key here; the phone put away 10 min → asks again) | `scripts/page_guard.py`, `scripts/passkey.py`, [docs/CHANNELS.md](docs/CHANNELS.md), `tests/test_page_guard.py` |
-| The manager's Telegram account is taken over | 0.99.26: with a device added, that account alone does not turn the manager's sign-in protection off, add a device or answer for the confirmation of actions — a device already added signs, or it is done on the company computer; `lockdown.py on` on that computer closes the page from outside, stops listening to manager chats and refuses confirmations until `off`. Not covered: a manager who never added a device; reading the bot's chat | `scripts/passkey.py`, `scripts/action_gate.py`, `scripts/lockdown.py`, [docs/TELEGRAM.md](docs/TELEGRAM.md#if-the-managers-telegram-account-is-taken-over), `tests/test_manager_lock.py` |
+| The manager's Telegram account is taken over | 0.99.26: with a device added, that account alone does not turn the manager's sign-in protection off, add a device or answer for the confirmation of actions — a device already added signs, or it is done on the company computer; `lockdown.py on` on that computer closes the page from outside, stops listening to manager chats and refuses confirmations until `off`. 0.99.27: one-time recovery codes for a lost phone — made only on that computer, kept as hashes, five wrong ones close the field for an hour. Not covered: a manager who never added a device; reading the bot's chat; whoever holds both the paper with the codes and the manager's link | `scripts/passkey.py`, `scripts/action_gate.py`, `scripts/lockdown.py`, [docs/TELEGRAM.md](docs/TELEGRAM.md#if-the-managers-telegram-account-is-taken-over), `tests/test_manager_lock.py`, `tests/test_recovery_codes.py` |
 | The bot token leaks or the bot is taken over | Token only in the system store; anything that looks like a token is hidden in the console and `data/bot.log`; one command after BotFather's *Revoke* puts a new token in | `scripts/secret_store.py`, `telegram_bot.py --set-token`, [docs/TELEGRAM.md](docs/TELEGRAM.md#if-the-bot-is-taken-over-or-the-token-may-have-leaked) |
 | Personal data leaves the computer in a Telegram message | E-mail addresses, phone numbers, IBANs, card numbers and personal codes are hidden in task texts; tasks, leads and voice notes are sent with `protect_content` (no forwarding or saving) | `scripts/task_notice.py`, `telegram.mask_personal`, `telegram.protect_content` |
 | A link or a name written to get past a filter or past the eye: «site [.] com», a letter of another alphabet, an invisible character, a forged «From» | One module removes what cannot be seen and warns «looks like a known one», «hidden link»; a look-alike host is never a button; a reply to a task needs exactly one sender. It never gives trust — the decision stays an exact match with what a person entered | `scripts/lookalike.py`, [docs/LOOKALIKE.md](docs/LOOKALIKE.md), `tests/test_lookalike.py` |
@@ -1168,7 +1168,8 @@ Signs: Telegram logged you out, a sign-in from a device you do not know, message
    or change the cloud password). If you cannot — Telegram support; meanwhile take that chat id out of
    `telegram.manager_chat_ids` in `config.yaml` and restart the bot.
 3. **The bot token** — if the same account owned the bot in @BotFather, change the token as in the section above.
-4. **Look at what changed meanwhile:** `python3 scripts/passkey.py list` (devices), `/debuggers` after the unlock,
+4. **Look at what changed meanwhile:** `python3 scripts/passkey.py list` (devices, recovery codes left; if a code
+   was used and it was not you — `python3 scripts/passkey.py codes-off`, 0.99.27), `/debuggers` after the unlock,
    `telegram.manager_chat_ids` and `team_chat_ids`, `python3 scripts/action_gate.py --check`, `data/lockdown.jsonl`.
 5. **Unlock:** `python3 scripts/lockdown.py off`. Every phone is asked for Face ID / fingerprint / code once more.
 
@@ -3237,6 +3238,13 @@ for themselves; it needs `public_url` with https):
    `python3 scripts/passkey.py list` shows every person's devices and what waits. The first device of a manager is
    still allowed in Telegram — add it during setup. Other people's devices are decided by the manager in Telegram,
    as before. `passkey.manager_telegram: true` brings the old behaviour back.
+   **Recovery codes (0.99.27)** — for the day when the manager's only phone is lost and the company computer is not at
+   hand. `python3 scripts/passkey.py codes` on the company computer prints ten one-time codes, once; the program
+   keeps only their hashes. Write them on paper and keep it apart from the phone. On a new device: «➕ Add this
+   device» → the «Recovery code» field → the usual «Continue». One code works once; five wrong ones in an hour close
+   the field for an hour; under the lockdown codes do not work; each use and each wrong code is told to the managers
+   in Telegram. `codes` again — a new set, the old one ends; `codes-off` — cancel; `list` — how many are left.
+   The limit: whoever holds the paper and the manager's personal link can add a device — keep it as a spare key.
 6. **A device nobody uses** (0.85.4, `passkey.idle_days`, 7): a device nobody signed in from for 7 days stops signing
    in — the manager gets one line in Telegram (whose device, the last sign-in). Its record stays, marked, so the page
    does not become open without a check; on the page it shows as «sign-in closed: not used». It comes back the same
