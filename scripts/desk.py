@@ -139,7 +139,7 @@ grid.parentNode.insertBefore(bar,grid);drawPins();
 document.querySelectorAll('[data-upd]').forEach(function(u){var v=u.getAttribute('data-upd'),sec=u.getAttribute('data-upd-sec')==='1';
  var x=el('button',null,sec?(X.u_later||'remind tomorrow'):'✕');x.title=sec?(X.u_later||''):(X.u_hide||'');
  x.onclick=function(){post('/act',{k:'upd:'+v,ans:'n'}).then(function(){u.style.display='none'}).catch(function(){alert(X.err)})};u.appendChild(x)});
-/* 0.99.32: a line of «Needs your attention» leads to its block (the sections open it) and lights up the lines it is about;
+/* 0.99.36: a line of «Needs your attention» leads to its block (the sections open it) and lights up the lines it is about;
    a ray opens its breakdown — who answered, why, the letter's tasks and sites */
 function rayOpen(id,on){document.querySelectorAll('.raydet.on').forEach(function(p){if(p.id!=='raydet-'+id)p.classList.remove('on')});
  var p=document.getElementById('raydet-'+id);if(!p)return;if(on===undefined)on=!p.classList.contains('on');p.classList.toggle('on',on);

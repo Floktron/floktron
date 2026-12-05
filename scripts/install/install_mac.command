@@ -11,6 +11,6 @@ echo "FLOKTRON in: $ROOT"
 echo -n "Type 'on' to switch automatic runs on, 'off' to switch them off: "; read ans
 [[ "$ans" != "on" ]] && { echo "FLOKTRON automatic runs are OFF."; read -k 1; exit 0; }
 mkdir -p "$LA"
-"$PY" "$ROOT/scripts/install/schedule.py" mac "$ROOT" "$PY" "$ID" "$LA" || { read; exit 1; }
+FLOKTRON_ASK_TRIAL=1 "$PY" "$ROOT/scripts/install/schedule.py" mac "$ROOT" "$PY" "$ID" "$LA" || { read; exit 1; }
 for f in "$LA"/floktron.$ID.*.plist(N); do launchctl bootstrap gui/$U "$f" && echo "on: $(basename $f .plist)"; done
 echo; echo "Done. Log: $ROOT/data/run.log  ·  Mac must stay on. Press any key."; read -k 1

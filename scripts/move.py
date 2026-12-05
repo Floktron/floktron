@@ -8,8 +8,10 @@ and keep a weekly backup of it. Nothing is sent anywhere: the archive is one fil
     python3 scripts/move.py unpack ARCHIVE.zip    # on the new computer, inside a fresh FLOKTRON folder
     python3 scripts/move.py backup                # the weekly copy (run.py backup), keeps the last 4
     python3 scripts/move.py secrets               # what has to be typed in again on the new computer (names only)
+    python3 scripts/move.py map                   # what the copy holds, section by section (0.99.33)
 
-What goes in: config.yaml WITHOUT passwords, everything in data/ (bases, company library, reports, documents,
+What goes in: config.yaml WITHOUT passwords, the bases of the chat, the objects and the partners from ~/.floktron
+(0.99.33, scripts/bases_backup.py — never private or disappearing conversations), everything in data/ (bases, company library, reports, documents,
 company notes for the assistant in data/context/), your own changes in prompts/ and agents/, the schedule as a plain
 table, the list of passwords to enter again (names only, never values), COMPANY_CONTEXT.md (the company in one page
 for any AI assistant), MANIFEST.json (SHA-256 of every file) and MOVE.md (what to do, for the person and any agent).
@@ -451,7 +453,11 @@ def build(root=ROOT, profile="full", media=True, now=None):
                 skipped.append((f"config/{f}", "looks like it holds a secret"))
             else:
                 files[f"config/{f}"] = raw
+    import backup_map                               # 0.99.33: sections can be left out on purpose (move.sections)
+    off = backup_map.switched_off(cfg)
     for rel, why in data_files(root, media, handover):
+        if not why and backup_map.section_of(rel) in off:
+            why = "section left out (move.sections)"
         if why:
             skipped.append((rel, why))
             continue
@@ -468,6 +474,10 @@ def build(root=ROOT, profile="full", media=True, now=None):
             skipped.append((rel, "not a text file — copy it by hand"))
             continue
         files["custom/" + rel] = open(os.path.join(root, rel), "rb").read()
+    import bases_backup                             # 0.99.33: the chat and the objects live outside data/ (docs/MOVE.md)
+    got, why = bases_backup.collect(cfg, media, handover, off)
+    files.update(got)
+    skipped += why
     needed = secrets_needed(cfg)
     manifest = dict(format=FORMAT, floktron_version=version(root), created=now.strftime("%Y-%m-%d %H:%M"),
                     profile=profile, company=(cfg.get("company") or {}).get("name", ""),
@@ -605,6 +615,10 @@ def read_all(path, password=None):
                 raise MoveError(f"unsafe path in archive, stopped: {n}")
             if not custom_path_ok(n[len(TOP) + 1:]):
                 raise MoveError(f"archive tries to change program files, stopped: {n}")
+            if n[len(TOP) + 1:].startswith("bases/"):
+                import bases_backup
+                if not bases_backup.safe_rel(n[len(TOP) + 1:]):
+                    raise MoveError(f"unsafe base path in archive, stopped: {n}")
             total += i.file_size
             if total > MAX_TOTAL:
                 raise MoveError("archive unpacks to more than 20 GB — stopped")
@@ -637,7 +651,7 @@ def check(path, password=None, root=ROOT):
                 here=version(root), files=files)
 
 
-def after_move_md(m, restored_custom, aside, root):
+def after_move_md(m, restored_custom, aside, root, bases=()):
     sysname = platform.system()
     sched = {"Darwin": "double-click `scripts/install/install_mac.command` → `on`",
              "Windows": "`powershell -File scripts\\install\\install_windows.ps1 on`"}.get(sysname, "`sh scripts/install/install_linux.sh on`")
@@ -670,6 +684,11 @@ def after_move_md(m, restored_custom, aside, root):
                  " The FLOKTRON version here is different — compare each with the new file and take over what the company"
                  " changed; nothing was overwritten.")]
         t += [f"- `{r}`" for r in restored_custom]
+    if bases:
+        t += ["", "## The bases of the chat and the objects",
+              "Put back where this computer had none yet. A base that was already here was not touched — its copy waits"
+              " in `data/move/last/bases/`: compare and swap it by hand only if the person wants the old one."]
+        t += [f"- `{b}`" for b in bases]
     if aside:
         t += ["", f"## Kept aside\nWhat was already here before the move was moved, not deleted: `{aside}`"]
     if m["skipped"]:
@@ -695,9 +714,16 @@ def unpack(path, password=None, root=ROOT, now=None):
             shutil.move(os.path.join(data, e), os.path.join(aside, e))
         if os.path.exists(cfgp):
             shutil.move(cfgp, os.path.join(aside, "config.yaml"))
-    restored = []
+    restored, bases_put = [], []
     same = m["floktron_version"] == version(root)
+    import bases_backup
+    where = None
     for rel, b in files.items():
+        if rel.startswith("bases/"):                 # 0.99.33: back to its place only where no base is yet
+            if where is None:
+                where = bases_backup.plan(load_cfg(root))
+            bases_put.append(os.path.relpath(bases_backup.restore(rel, b, data, where), root) if rel.count("/") == 2 else "")
+            continue
         if rel.startswith(("config/", "data/")):
             dest = os.path.join(root, *rel.split("/"))
         elif rel.startswith("custom/"):
@@ -722,8 +748,8 @@ def unpack(path, password=None, root=ROOT, now=None):
     after = os.path.join(data, "move", "AFTER_MOVE.md")
     os.makedirs(os.path.dirname(after), exist_ok=True)
     with open(after, "w", encoding="utf-8") as f:
-        f.write(after_move_md(m, sorted(restored), os.path.relpath(aside, root) if aside else "", root))
-    return dict(manifest=m, after=after, aside=aside, restored=sorted(restored))
+        f.write(after_move_md(m, sorted(restored), os.path.relpath(aside, root) if aside else "", root, [x for x in bases_put if x]))
+    return dict(manifest=m, after=after, aside=aside, restored=sorted(restored), bases=[x for x in bases_put if x])
 
 
 # ---------------------------------------------------------------- backup
@@ -758,6 +784,8 @@ def backup(root=ROOT, now=None, password=None):
     path, man = pack(root, out, "full", password or None, mv.get("include_media", True) is not False, now,
                      name="backup_suspect" if g["suspicious"] else "backup")
     man["guard"] = BG.after_pack(root, cfg, out, path, password or None, g, now)
+    import backup_map                               # 0.99.33: counts per section for the morning check («copy»)
+    backup_map.save(os.path.join(root, "data"), backup_map.count(f["path"] for f in man["files"]), now)
     return path, man
 
 
@@ -795,6 +823,7 @@ def main(argv=None):
         q.add_argument("archive")
     sub.add_parser("backup")
     sub.add_parser("secrets")
+    sub.add_parser("map", help="what the weekly copy holds, section by section")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "pack":
@@ -825,6 +854,9 @@ def main(argv=None):
             if r["aside"]:
                 print(f"   what was here before: {r['aside']} (nothing deleted)")
             print(f"   next steps: {r['after']}")
+        elif a.cmd == "map":
+            import backup_map
+            print(backup_map.text(load_cfg(), ROOT, os.path.join(ROOT, "data")))
         elif a.cmd == "backup":
             path, m = backup()
             g = m.get("guard") or {}

@@ -34,8 +34,8 @@ DATA = os.path.join(ROOT, "data")
 DONE = {"Done", "Cancelled", "Moved", "Closed"}
 OKANS = {"Accepted", "Report", "Done"}
 BADANS = {"Question", "Cannot", "No answer"}
-LEAD_ROLES = ("boss", "head", "lead")      # 0.99.32: «Cannot» / «Question» from them is shown in red and first
-RD = {   # 0.99.32: «Needs your attention» leads to its place; a ray opens what its last answer means
+LEAD_ROLES = ("boss", "head", "lead")      # 0.99.36: «Cannot» / «Question» from them is shown in red and first
+RD = {   # 0.99.36: «Needs your attention» leads to its place; a ray opens what its last answer means
     "en": dict(go="open where it is", who="answered", letter="letter", why="explanation", nowhy="No explanation — only the button was pressed.",
                esc="escalation", team="team", nosite="no sites of this team", noone="Team and sites: the sender is not in the team (an address that is not in «Team»).",
                notasks="The tasks of this letter are not in the Tasks sheet.", nolet="No letters to this ray yet.", due="due", close="close",
@@ -264,7 +264,7 @@ def load_cfg(path):
 
 # ---------------------------------------------------------------- collect
 def people_index(cfg):
-    """0.99.32: the team by e-mail → name, role, team, and the sites of that team. Read only; nothing found → empty."""
+    """0.99.36: the team by e-mail → name, role, team, and the sites of that team. Read only; nothing found → empty."""
     out = {"by_mail": {}, "sites": {}}
     try:
         import team_chat
@@ -284,7 +284,7 @@ def people_index(cfg):
 
 
 def why_of(c):
-    """0.99.32: what the person wrote with the answer — without the quoted letter and the signature."""
+    """0.99.36: what the person wrote with the answer — without the quoted letter and the signature."""
     c = re.sub(r"\s+", " ", str(c or "")).strip()
     t = " ".join([re.split(r"Tasks in this letter|Задачи в этом письме|Uzdevumi šajā vēstulē", c)[0]] + re.findall(r"✍️[^:]{0,40}:(.*)", c))
     t = re.split(r"\s(Ar cieņu|С уважением|Best regards|Kind regards|Regards|Mit freundlichen)\b", t)[0]
@@ -293,7 +293,7 @@ def why_of(c):
 
 
 def ray_detail(r, letter, row, ltasks, ppl):
-    """0.99.32: who answered the last letter of a ray and in what role, their explanation, the tasks of that letter
+    """0.99.36: who answered the last letter of a ray and in what role, their explanation, the tasks of that letter
     (with the site, if the Tasks sheet has a «Site» column), the person's team and its sites."""
     d = dict(letter=letter or "", ans="", when="", who="", role="", lead=False, why="", tasks=[], team="", sites=[], stranger=False)
     mail = ""
@@ -333,12 +333,12 @@ def card_id(key):
 
 
 def _card_ids(h):
-    """0.99.32: every block gets an id (b-<key>) so a line of «Needs your attention» can lead to it; blocks with their own id keep it."""
+    """0.99.36: every block gets an id (b-<key>) so a line of «Needs your attention» can lead to it; blocks with their own id keep it."""
     return re.sub(r'<div data-c="([a-z0-9_]+)" class="(card[^"]*)">', lambda m: f'<div data-c="{m.group(1)}" class="{m.group(2)}" id="{card_id(m.group(1))}">', h)
 
 
 def route(a, rids):
-    """0.99.32: where an item of «Needs your attention» leads — the block (data-c) and the lines in it."""
+    """0.99.36: where an item of «Needs your attention» leads — the block (data-c) and the lines in it."""
     first = str(a.get("text") or "").split(" ", 1)[0]
     cat = a.get("cat")
     if a.get("link"):
@@ -414,7 +414,7 @@ def collect(cfg, data=DATA, now=None):
     # rays and tasks
     rays, tasks, rec = sheet(base, "Rays"), sheet(base, "Tasks"), sheet(base, "Receipts")
     ans = {str(g(r, "Message ID")): (str(g(r, "Answer")), str(g(r, "Received"))) for r in rec if g(r, "Message ID")}
-    rec_row = {str(g(r, "Message ID")): r for r in rec if g(r, "Message ID")}       # 0.99.32: the whole receipt for the ray card
+    rec_row = {str(g(r, "Message ID")): r for r in rec if g(r, "Message ID")}       # 0.99.36: the whole receipt for the ray card
     ppl = people_index(cfg)
     D["rays"] = []
     for r in rays:
@@ -432,14 +432,14 @@ def collect(cfg, data=DATA, now=None):
         D["rays"].append(dict(id=rid, name=str(g(r, "Ray")), who=str(g(r, "Responsible")), st=st, test=test,
                               answer=tr(lang, a[0]) if a else (L["waiting"] if last else L["nolet"]), when=(a[1][5:16] if a else ""),
                               open=len(open_), over=len(over)))
-        det = ray_detail(r, last, rec_row.get(last), [t for t in tasks if last and str(g(t, "Letter")) == last], ppl)   # 0.99.32
+        det = ray_detail(r, last, rec_row.get(last), [t for t in tasks if last and str(g(t, "Letter")) == last], ppl)   # 0.99.36
         D["rays"][-1]["det"] = det
         lead = det["lead"] and a and a[0] in ("Cannot", "Question")
         if over and not test:
             D["attention"].append(dict(cat="tasks", lvl="warn", text=f"{rid} {g(r, 'Ray')}: {L['late']} {len(over)}", act=L["tasks_act"]))
         if st == "warn" and not test:
             why = f" · {det['why'][:60]}" if det["why"] else ""
-            if lead:      # 0.99.32: a lead who cannot — first and in red
+            if lead:      # 0.99.36: a lead who cannot — first and in red
                 D["attention"].insert(0, dict(cat="tasks", lvl="bad", text=f"{rid} {g(r, 'Ray')}: «{tr(lang, a[0])}» — {RD[lang if lang in RD else 'en']['roles'][det['role']]} {det['who']}{why}", act=""))
             else:
                 D["attention"].append(dict(cat="tasks", lvl="warn", text=f"{rid} {g(r, 'Responsible')}: «{tr(lang, a[0])}»{why}", act=""))
@@ -881,7 +881,7 @@ def render(D, colors=None):
 
     rids = {r["id"] for r in D["rays"]}
 
-    def golink(a, txt):           # 0.99.32: the item leads to its block (the sections open it); the desk lights up the line
+    def golink(a, txt):           # 0.99.36: the item leads to its block (the sections open it); the desk lights up the line
         key, gi = route(a, rids)
         if not key:
             return txt

@@ -86,7 +86,7 @@ def test_the_crews_conversations_are_one_line_in_the_chat_card(tmp_path):
     assert "No conversations yet" in db.render(D)
 
 
-# 0.99.32: «Needs your attention» leads to the place; a ray opens its breakdown
+# 0.99.36: «Needs your attention» leads to the place; a ray opens its breakdown
 
 def test_attention_lines_lead_to_their_block():
     rids = {"L1"}

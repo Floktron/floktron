@@ -80,6 +80,18 @@ def protected_place(path, home=None, system=None):
     return ""
 
 
+CLOUD_MARKS = (("mobile documents", "iCloud Drive"), ("clouddocs", "iCloud Drive"), ("google drive", "Google Drive"),
+               ("googledrive", "Google Drive"), ("my drive", "Google Drive"), ("onedrive", "OneDrive"),
+               ("dropbox", "Dropbox"), ("protondrive", "Proton Drive"), ("proton drive", "Proton Drive"),
+               ("library/cloudstorage", "a cloud drive"))
+
+
+def cloud_place(path):
+    """0.99.33: is this folder inside a folder that a cloud app syncs while FLOKTRON writes? Returns its name or ""."""
+    low = os.path.abspath(str(path or "")).replace("\\", "/").lower()
+    return next((name for mark, name in CLOUD_MARKS if mark in low), "")
+
+
 def log_hint(log_path, system=None, tail=400):
     """After a failed run: read the end of the log; if a known block shows, add ONE line 'hint: …'. Never raises."""
     try:

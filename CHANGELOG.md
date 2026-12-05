@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.99.32 — 05.12.2026 · «Needs your attention» leads to the place, a ray shows what «Cannot» means
+## 0.99.36 — 05.12.2026 · «Needs your attention» leads to the place, a ray shows what «Cannot» means
 - **Why** — a manager saw «Test rays: overdue 1, questions 1» and «L7 Sales — Cannot» on the dashboard and asked:
   where do I go now? Which object, which office, who said it — the lead or a team member? The answer was spread over
   the receipts, the tasks and the team.
@@ -20,6 +20,34 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **The desk** (`scripts/desk.py`) — the panel opens and closes in place (the sections keep the address bar clean);
   a line of «Needs your attention» that points at a ray opens its breakdown.
 - Tests: `tests/test_dashboard.py` (fictional data only).
+## 0.99.33 — 05.12.2026 · the computer FLOKTRON runs on: folder, copy, trial, phones
+- **Why** — an outside checklist for the computer FLOKTRON runs on named three rules: keep the working folder out of
+  iCloud / Google Drive, switch a new part on only after a trial, and check notifications on each phone by eye. A check
+  of the code against them found that the checkup itself still called a folder in iCloud «good», that nothing made the
+  trial order happen, and — more important — that the weekly copy left out the bases that live outside the FLOKTRON
+  folder (the team chat, the objects, the partners): a broken disk took them with it.
+- **The folder** — the security checkup now warns when the FLOKTRON folder is in iCloud Drive, Google Drive, OneDrive,
+  Dropbox or Proton Drive (`scripts/neighbour.py cloud_place`), and the morning check («🩺 Systems») gets the line
+  «place». Each table is now written next to itself and swapped in whole (`scripts/safe_xlsx.py`): a sync app or an
+  antivirus never picks up half a file, and a table open in Excel is named. `SECURITY.md`, `docs/STORAGE.md` and the
+  setup wizard say the same: the folder on this disk, copies in the cloud.
+- **The copy** — `scripts/bases_backup.py`: `move.py pack` and the weekly `backup` carry the objects (`sites.db` and
+  the passport files), the work conversations of the team chat with their files, and the partners. Private
+  conversations and any conversation with its own deletion time are taken out of the copy before it is packed (the
+  live base is not touched); device notification addresses too. `unpack` puts a base back only where none is yet.
+- **The map** — `python3 scripts/move.py map` lists what the copy holds section by section (tables, journals, notes,
+  letters, documents, voice, photos, meetings, work time, objects, team chat, partners, other): where, how much, in the
+  last copy or not. A section can be left out on purpose (`move.sections`). The morning check gets the line «copy»:
+  a section with files that was not in the last copy, or an unknown folder in `~/.floktron`, is a warning
+  (`scripts/backup_map.py`, `docs/MOVE.md`).
+- **The trial first** — `addons.py on` works only after `try` of exactly the same files ended without an error; a
+  changed file needs a new trial. Switching the schedule on with no trial letter found (`--test`) says the order
+  `--dry` → `--test` → schedule and asks once at the keyboard (`scripts/install/schedule.py`).
+- **Phones** — `docs/TEAM.md` «Handing over a phone»: five things to check at the phone, with the iPhone note (web app
+  notifications from iOS 16.4 and from the home-screen icon only) and «Call in Telegram» as the way for the others.
+  The morning check gets the line «signals»: how many people of the team chat get no signal on the phone at all —
+  a number, never names.
+- Tests: `tests/test_node_rules.py`, `tests/test_addons.py` (fictional data only).
 
 ## 0.99.30 — 05.12.2026 · what you decided on the desk stays gone
 - **Why** — a manager went through «Mail and channels» on the desk, pressed ✅ done or ⛔ not needed on a dozen items,

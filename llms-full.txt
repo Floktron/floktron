@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.32. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.36. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -184,7 +184,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.32 · last update 05.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.36 · last update 05.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -536,7 +536,9 @@ browser's own cryptography (Web Crypto), not code written here — their limits 
 - For the first run use a separate user account on your computer or a virtual machine, with test data and the test mailbox only.
 - Run FLOKTRON under an ordinary user account, not an administrator.
 - Run the security checkup once a month and after big updates: `python3 scripts/security_check.py --manual`.
-- Keep the storage folder in a cloud with version history (iCloud / Google Drive / OneDrive) — a damaged base can be restored.
+- Keep the FLOKTRON folder on this computer's own disk (`~/FLOKTRON` or `C:\FLOKTRON`), not in iCloud Drive, Google
+  Drive, OneDrive or Dropbox: a cloud app syncs tables and journals while they are written. Let the weekly backup
+  (`move.backup`) carry a copy to the cloud and to an unplugged disk ([STORAGE](docs/STORAGE.md), [RANSOMWARE](docs/RANSOMWARE.md)).
 
 ## Report a vulnerability
 
@@ -935,7 +937,8 @@ person's own profile if they post or repost as a person — and write them into 
 5. Test every branch with the person: each finished dialog arrives as a message and as a row in `floktron_leads.xlsx`.
 6. Channels (optional): explain "forward any post from a public channel to the bot"; set `telegram.watch_times` and the
    keywords (`keywords_file` or a column of the person's keyword workbook). Suggest official sources only.
-7. Autostart: `4_autostart_on.command` on Mac (works when the folder is in iCloud). Show the person how to see it is on.
+7. Autostart: `4_autostart_on.command` on Mac. Best with the folder outside iCloud Drive (`~/FLOKTRON`); inside it the
+   bot starts through Terminal (see "macOS and iCloud"). Show the person how to see it is on.
 
 ## 11. Switch on
 `docs/INSTALL.md` for the person's computer (ask before switching on), or the hosted option (support runs it on a
@@ -1225,7 +1228,7 @@ waits until it is answered. The bot says the number at once: «✅ Screenshot sa
 ## macOS and iCloud — read before autostart
 macOS does not let background services (launchd) read folders in **iCloud Drive** or **Documents**: the bot would fail with `Operation not permitted`. Two ways:
 - **FLOKTRON folder in iCloud/Documents:** `4_autostart_on.command` adds the bot to **Login Items** through Terminal (Terminal already has access). A Terminal window stays open — minimise it.
-- **FLOKTRON folder elsewhere** (e.g. `~/FLOKTRON`) or Full Disk Access for Python (see `INSTALL.md`): the normal scheduler works.
+- **FLOKTRON folder elsewhere** (e.g. `~/FLOKTRON`, recommended) or Full Disk Access for Python (see `INSTALL.md`): the normal scheduler works.
 
 ## Funnels — how to use the source labels
 Share links like `t.me/<your_bot>?start=<label>` — website, e-mail signature, QR on the product, social profiles. The label is saved with each lead, so you see which channel brings customers. `/funnel` shows at which question people stop.
@@ -3772,6 +3775,26 @@ Two steps cannot be done for someone else, by design:
 The invite counts in days (1–30, 7 by default). A link to the page has no expiry; it is protected by the sign-in on the
 phone and can be replaced with «🔗 New link» at any time.
 
+## Handing over a phone — check it with your own eyes (0.99.33)
+
+A notification that never arrives looks the same as a quiet day. When a person gets their work phone (or starts on
+their own), check these five things together, at the phone, before they leave:
+
+1. **The page is opened from its icon.** iPhone: the private link in **Safari** → Share → **Add to Home Screen**, then
+   open FLOKTRON from that icon, not from Safari and not inside a messenger. Android: the link in **Chrome** → ⋮ →
+   **Install app**, then from the icon.
+2. **Sign-in protection is on** (Face ID, fingerprint or the phone's code) and you confirmed the new device.
+3. **Notifications on this device:** «🔔 Notifications» → «Turn on notifications on this device» → allow → **«Test»**.
+   The test signal must appear on this phone with the app closed. An iPhone shows notifications from a web app only
+   from iOS 16.4 and only from the home-screen icon; the page says so itself on an older iPhone.
+4. **No signal on this phone** (an older iPhone, a phone that blocks it) → switch on **«Call in Telegram»** on the same
+   settings page: the bot writes one line when there is something new. The person must have pressed Start in the bot.
+5. **One real task:** send them a test task from the desk and watch it arrive and close with ✅.
+
+The morning check (`scripts/health.py`, «🩺 Systems») counts the people of the team chat who get no signal on the
+phone at all — no device notifications and no «Call in Telegram» — and shows the number, never names.
+A one-time point on the map («📍 Confirm place») is asked by the page in the browser and does not need the icon.
+
 ## Confirmed contacts (0.89)
 
 So that a made-up or mistyped address or number does not stay in the team unnoticed, the list shows under each
@@ -4456,7 +4479,7 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   notes and the sheets keep everything — only the line on the page goes.
   A press is one line in `data/task_actions.jsonl` (like a Telegram button, by «desk»): `tasks_tidy.py` sets the task
   Done / Cancelled on the next run, `mail_watch.py` closes the letter; the page itself hides pressed items at once.
-- **Needs your attention leads to the place (0.99.32)** — every line there is a link: it opens the section and the block
+- **Needs your attention leads to the place (0.99.36)** — every line there is a link: it opens the section and the block
   it is about and lights up the lines (a ray that did not answer, the invoice, the letter, the team chat, the sites).
   **A ray opens its breakdown**: click a ray tile and you see who answered the last letter and in what role (the ray's
   «Team lead e-mail» = ray lead; otherwise the role from «Team»), when, what they wrote with «Cannot» or «Question»
@@ -4706,6 +4729,7 @@ Behind the buttons is one script, `scripts/move.py` (`pack`, `check`, `unpack`, 
 | `config/config.yaml` | your settings **without passwords** (any field that looks like a password or token is emptied) |
 | `config/…` | the other settings files you made: bot dialog, channel list, keywords |
 | `data/` | bases, company library, documents, reports, snapshots, audio; `data/context/` — the company's notes for its assistant |
+| `bases/` (0.99.33) | the bases that live outside the FLOKTRON folder, in `~/.floktron/`: the objects (`sites.db` and the passport files), the team chat (`chat.db` with the **work** conversations and their files) and the partners (`partners.json`). Private conversations and any conversation with its own deletion time are taken out of the copy before it is packed, and so are the device notification addresses — the live base is not touched. A new manager's archive (`--profile handover`) carries the objects only |
 | `custom/` | only the files in `prompts/` and `agents/` the company changed (compared with the shipped version) |
 | `COMPANY_CONTEXT.md` | the company in one page for any AI assistant: name, departments, parts switched on, words that must never leave the company, and every note in `data/context/` |
 | `SECRETS_TO_ENTER.md` | which passwords to type in again — **names only**, where they are read from (environment variable or keychain) |
@@ -4785,6 +4809,25 @@ with it. A synced folder is not enough against ransomware (it syncs the damage t
 removed while the data looks damaged, more history is kept (`keep_monthly`, `keep_quarterly`), and a USB disk named
 in `disk_label` gets a checked copy and is ejected — [RANSOMWARE](RANSOMWARE.md). Restore = the same `unpack`. Switch the automatic runs on again after changing `move.backup`
 (`scripts/install/…` → `on`).
+
+## The map — what the copy holds (0.99.33)
+
+Like the backup list of a phone: everything made during the working day goes in, the program itself does not (it
+comes back from the release), passwords never.
+
+    python3 scripts/move.py map
+
+shows each section — tables, journals, notes, letters, documents, voice, photos, meetings, work time, objects, team
+chat, partners, other — with where it lives, how many files and MB, and whether it was in the last copy. To leave a
+section out on purpose: `config.yaml → move: {sections: {photos: false}}` (all are on by default).
+
+After each weekly backup the number of files per section goes to `data/backup_map.json` (numbers only). The morning
+check («🩺 Systems», line «copy», `scripts/health.py`) compares it with the disk: a section that has files, is on and
+was not in the last copy — or a folder in `~/.floktron/` that no section knows — is a warning with
+`python3 scripts/move.py map` next to it.
+
+**On the new computer** a base from `bases/` goes back to its place only when there is no base there yet. A base that
+is already there is not touched; the copy waits in `data/move/last/bases/` and `AFTER_MOVE.md` says so.
 
 ## Check it yourself
 
@@ -5386,10 +5429,11 @@ Start from the example: copy `templates/addons/hello_report/` to `my_addons/hell
     python3 scripts/addons.py                  # the list and the state of each add-on
     python3 scripts/addons.py show <name>      # the declaration in plain words
     python3 scripts/addons.py try <name>       # one trial run: FLOKTRON_DRY=1, nothing is switched on
-    python3 scripts/addons.py on <name>        # asks the manager
+    python3 scripts/addons.py on <name>        # only after a trial without an error; asks the manager
     python3 scripts/addons.py off <name>
 
-`on` shows the declaration and asks the manager on the phone ([ACTION_GATE.md](ACTION_GATE.md)): the name, the
+`on` works only after `try` of exactly the same files ended without an error (0.99.33): a changed file needs a new
+trial. Then it shows the declaration and asks the manager on the phone ([ACTION_GATE.md](ACTION_GATE.md)): the name, the
 author, what it does, what it reads and writes, network and mail. After «Allow» the same command, run again,
 switches the add-on on and saves a restore point first. With no Telegram set up there is nobody to ask — the command
 acts at once and says so.
