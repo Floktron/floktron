@@ -770,6 +770,10 @@ table.ct .num{text-align:right;white-space:nowrap}table.ct a{color:var(--main)}
 .desk-btns{display:none;gap:4px;flex:none;margin-left:6px}body.live .desk-btns{display:inline-flex}
 .desk-btns button{border:1px solid var(--line);background:var(--card);border-radius:9px;font-size:15px;line-height:1;padding:6px 8px;cursor:pointer}
 .desk-btns button:hover{background:var(--bg)}.desk-pin{opacity:.35}.desk-pin.on,.desk-pin:hover{opacity:1}
+.desk-btns{position:relative}.desk-zmenu{position:absolute;right:0;top:100%;z-index:50;display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.desk-zmenu button{white-space:nowrap;font-size:13px;padding:5px 10px;text-align:left}
+.desk-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:200;background:#1A365D;color:#fff;border-radius:12px;padding:11px 18px;font-size:14.5px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.3)}
+.desk-toast a{color:#9ae6b4;margin-left:14px;cursor:pointer;text-decoration:underline}
 .desk-done{font-size:12.5px;color:var(--okc);font-weight:600;margin-left:6px}.desk-done a{color:var(--mut);font-weight:500;margin-left:6px;cursor:pointer;text-decoration:underline}
 .desk-bar{display:none;font-size:12.5px;color:var(--mut);margin:0 0 10px}body.live .desk-bar{display:block}.desk-bar a{color:var(--acc);cursor:pointer;margin-left:6px}
 body.live .card>h3{cursor:grab}body.live .grid{grid-auto-flow:row dense}.card.dragging{opacity:.4}.card.over{outline:2px dashed var(--acc);outline-offset:2px}
