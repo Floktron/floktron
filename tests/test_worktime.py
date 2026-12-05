@@ -532,6 +532,18 @@ def test_auto_end_only_for_people_with_a_contract_time_and_off_by_default(tmp_pa
     assert wt.day_ends(cfg, p) == {"1": "17:00"}
 
 
+def test_team_contract_end_only_counts_with_work_time_on(tmp_path, monkeypatch):
+    import types
+    fake = types.SimpleNamespace(
+        load=lambda cfg: {"a": {"time": True, "day_end": "17:00", "worktime_who": "1"},
+                          "b": {"time": False, "day_end": "16:30", "worktime_who": "2"},
+                          "c": {"day_end": "16:00", "worktime_who": "3"}},
+        chat_of=lambda cfg, u: "")
+    monkeypatch.setitem(sys.modules, "team", fake)
+    p = str(tmp_path / "w.jsonl")
+    assert wt.day_ends(auto(tmp_path, day_end=""), p) == {"1": "17:00"}
+
+
 def test_bot_still_working_keeps_the_shift_open(tmp_path):
     p = str(tmp_path / "w.jsonl")
     put(p, "1", "start", "2026-12-03 08:00")

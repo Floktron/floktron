@@ -850,6 +850,8 @@ def day_ends(cfg, log=None):
     try:
         import team as T
         for u in T.load(cfg).values():
+            if not u.get("time"):        # no work time = no contract end (and no auto-end)
+                continue
             cid = str(u.get("worktime_who") or "") or T.chat_of(cfg, u)
             if cid and HHMM.match(str(u.get("day_end") or "")):
                 out[cid] = str(u["day_end"])

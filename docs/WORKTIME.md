@@ -30,7 +30,7 @@ with **⏹ End now** / **▶ Still working**. If nobody answers, the shift is ma
 Whoever marks time on their own page ([channels](CHANNELS.md)) gets the same question there and as a push (0.47).
 
 **The end of the working day by the contract (0.99.29, off by default).** With `worktime.auto_end.enabled: true` and a
-contract end for the person (`day_end` in «👥 Team», `worktime.day_ends`, `worktime.day_file` or the company-wide
+contract end for the person (`day_end` in «👥 Team» — counted only when the person's work time is on, `worktime.day_ends`, `worktime.day_file` or the company-wide
 `worktime.day_end`), a shift without an end mark is handled this way: `ask_after_min` (60) after the contract end the
 bot asks *"Still at work? Your working day by the contract ends at 17:30…"* (instead of the 20:00 question); at
 `close_at` (23:59), or when the bot finds the open day later, the log gets a plain end mark **at the contract end**
