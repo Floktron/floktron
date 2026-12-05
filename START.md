@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.39. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.40. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.39 · last update 05.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.40 · last update 05.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -4147,6 +4147,7 @@ channels:
     enabled: true
     warranty_months: 12     # the default; set per site at the handover
     keep_months: 12         # after the final acceptance act
+    conv_with_site: true    # 0.99.40: «delete for good» erases the conversation of the site too; false = it stays
     names: false
     industry: construction  # which list of the kinds of work the form offers
     kinds: []               # or your own list — see below
@@ -4262,10 +4263,13 @@ Why: test sites and vehicles stay in the list for good, and a company adds dozen
   the list (only the manager sees it). Nothing is erased: the site opens, its entries can be edited, «↩ Back to the
   list of sites» returns it; the journal keeps who and when.
 - **«Delete for good»** — only the manager, only from the archive, and only after typing the name of the site. The
-  passport, the photos, the history of the entries, the deadlines of a vehicle and the site journal are erased. The
-  conversation of the site in the team chat is not erased at once: it stops being a site's conversation and goes by
-  the usual keeping time of the chat. The deletion journal of the chat keeps one line — who, when, the number of the
-  site and how many entries — never its name or text. The name of the crew is free again.
+  passport, the photos, the history of the entries, the deadlines of a vehicle and the site journal are erased.
+  **0.99.40:** the conversation of the site in the team chat goes with it — its messages, photos and files (the tasks
+  and questions written there too). The deletion journal of the chat keeps two lines — who, when, the number of the
+  site, how many entries and how many messages — never its name or text. The name of the crew is free again.
+  To keep the conversation and let it go by the usual keeping time of the chat, as before 0.99.40:
+  `channels.sites.conv_with_site: false`; the delete form then says so. Copies made earlier still hold the
+  conversation until they leave the rotation of the backup — [MOVE](MOVE.md#a-deleted-site-and-the-copies).
 - **«＋ Add a site»** is at the top of the list of sites; the block «🏗 Sites» on the dashboard has «＋ Add a site or a
   vehicle» at the top (`/m/local?p=sitenew`).
 
@@ -4877,6 +4881,13 @@ was not in the last copy — or a folder in `~/.floktron/` that no section knows
 
 **On the new computer** a base from `bases/` goes back to its place only when there is no base there yet. A base that
 is already there is not touched; the copy waits in `data/move/last/bases/` and `AFTER_MOVE.md` says so.
+
+### A deleted site and the copies
+
+A site deleted for good (with its conversation, 0.99.40 — [SITES](SITES.md)) is gone from the working bases at once.
+An archive made before that still holds it: archives are not opened and edited afterwards. It leaves with the archive
+— by the rotation above (`keep`, `keep_monthly`, `keep_quarterly`), with the defaults about half a year at most. If
+it must go sooner, delete the older archives by hand, and tell your lawyer how long your copies are kept.
 
 ## Check it yourself
 

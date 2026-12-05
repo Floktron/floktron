@@ -384,6 +384,8 @@ channels:                  # each person chooses where tasks come: Telegram, the
     enabled: false              # needs chat.enabled; a site = the crew conversation with the same name
     warranty_months: 12         # the default warranty; set per site at the handover
     keep_months: 12             # how long the conversation is kept after the final acceptance act; the passport stays
+    conv_with_site: true        # 0.99.40 — «delete for good» of a site erases its conversation too; false = it stays and
+                                #   goes by the usual keeping time of the chat (docs/SITES.md)
     names: false                # true = an entry of the passport shows the author's name, not only the role and the crew
     industry: construction      # 0.84 — the kinds of work in the passport form: construction | logistics | rental | production |
                                 #   wholesale | services (templates/industry/<id>.json → work_kinds); «other» = own words
