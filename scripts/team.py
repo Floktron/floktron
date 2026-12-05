@@ -620,6 +620,23 @@ def _boss(raw):
     return next((str(k) for k, u in raw.items() if (u or {}).get("manager") is True or (u or {}).get("role") == "boss"), "")
 
 
+def _chat_forget(cfg, pid, wipe=False):
+    """0.99.45: a person switched off or taken out — the team chat forgets their devices (scripts/team_chat.py forget)."""
+    try:
+        import team_chat
+        team_chat.forget(cfg, pid, wipe)
+    except Exception:  # noqa: BLE001 — the desk's step itself is done; the hourly clean-up of the chat repeats it
+        pass
+
+
+def _chat_ids(cfg):
+    try:
+        import team_chat
+        return team_chat.used_ids(cfg)
+    except Exception:  # noqa: BLE001
+        return set()
+
+
 def op(cfg, d, lang="lv"):
     """One press on the desk → (status, dict). The caller has checked host, origin and token."""
     import channels as C
@@ -634,7 +651,7 @@ def op(cfg, d, lang="lv"):
             err, f = _check(d, raw)
             if err:
                 return 400, {"ok": False, "error": err}
-            pid = make_id(f["name"], set(map(str, raw)) | set(mine))
+            pid = make_id(f["name"], set(map(str, raw)) | set(mine) | _chat_ids(cfg))
             u = {k: v for k, v in f.items() if v not in ("", None)}
             u["time"] = f["time"]
             u["added"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -684,6 +701,7 @@ def op(cfg, d, lang="lv"):
             if o == "purge":
                 arch.pop(key)
                 save(cfg, mine, "archive record deleted", arch)
+                _chat_forget(cfg, key.rstrip("_"), wipe=True)    # 0.99.45: deleted for good — their private conversations too
                 log(cfg, f"{key}: deleted from the archive")
                 return 200, {"ok": True}
             name = _txt(rec.get("name"), 60)
@@ -694,7 +712,7 @@ def op(cfg, d, lang="lv"):
                 rec["reports_to"] = _boss(raw)
             pid = key.rstrip("_")
             if not PID_RX.match(pid) or pid in mine or pid in {str(k) for k in raw}:
-                pid = make_id(name, set(map(str, raw)) | set(mine))
+                pid = make_id(name, set(map(str, raw)) | set(mine) | _chat_ids(cfg))
             if bot_name(cfg):
                 _invite(cfg, rec, 7)
             arch.pop(key)
@@ -758,6 +776,7 @@ def op(cfg, d, lang="lv"):
                 mine.pop(pid)
                 save(cfg, mine)
                 _unlink(cfg, u)
+                _chat_forget(cfg, pid)                       # 0.99.45: device keys out; the conversations go to the manager's archive
                 log(cfg, f"{pid}: taken out of the team")
                 return 200, {"ok": True}
             elif o == "archive":                             # 0.98: switched off, the record stays — «back from the archive» later
@@ -773,6 +792,7 @@ def op(cfg, d, lang="lv"):
                 mine.pop(pid)
                 save(cfg, mine, "to the archive", arch)
                 _unlink(cfg, u)
+                _chat_forget(cfg, pid)
                 log(cfg, f"{pid}: switched off, kept in the archive")
                 return 200, {"ok": True}
             elif o != "message":
