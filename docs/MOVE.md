@@ -124,6 +124,13 @@ was not in the last copy — or a folder in `~/.floktron/` that no section knows
 **On the new computer** a base from `bases/` goes back to its place only when there is no base there yet. A base that
 is already there is not touched; the copy waits in `data/move/last/bases/` and `AFTER_MOVE.md` says so.
 
+### A deleted site and the copies
+
+A site deleted for good (with its conversation, 0.99.40 — [SITES](SITES.md)) is gone from the working bases at once.
+An archive made before that still holds it: archives are not opened and edited afterwards. It leaves with the archive
+— by the rotation above (`keep`, `keep_monthly`, `keep_quarterly`), with the defaults about half a year at most. If
+it must go sooner, delete the older archives by hand, and tell your lawyer how long your copies are kept.
+
 ## Check it yourself
 
 `python3 scripts/move.py check <archive>` opens the archive, recomputes every SHA-256 and lists the passwords to type
