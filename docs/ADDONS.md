@@ -43,10 +43,11 @@ Start from the example: copy `templates/addons/hello_report/` to `my_addons/hell
     python3 scripts/addons.py                  # the list and the state of each add-on
     python3 scripts/addons.py show <name>      # the declaration in plain words
     python3 scripts/addons.py try <name>       # one trial run: FLOKTRON_DRY=1, nothing is switched on
-    python3 scripts/addons.py on <name>        # asks the manager
+    python3 scripts/addons.py on <name>        # only after a trial without an error; asks the manager
     python3 scripts/addons.py off <name>
 
-`on` shows the declaration and asks the manager on the phone ([ACTION_GATE.md](ACTION_GATE.md)): the name, the
+`on` works only after `try` of exactly the same files ended without an error (0.99.33): a changed file needs a new
+trial. Then it shows the declaration and asks the manager on the phone ([ACTION_GATE.md](ACTION_GATE.md)): the name, the
 author, what it does, what it reads and writes, network and mail. After «Allow» the same command, run again,
 switches the add-on on and saves a restore point first. With no Telegram set up there is nobody to ask — the command
 acts at once and says so.

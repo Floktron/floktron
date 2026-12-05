@@ -180,7 +180,7 @@ waits until it is answered. The bot says the number at once: «✅ Screenshot sa
 ## macOS and iCloud — read before autostart
 macOS does not let background services (launchd) read folders in **iCloud Drive** or **Documents**: the bot would fail with `Operation not permitted`. Two ways:
 - **FLOKTRON folder in iCloud/Documents:** `4_autostart_on.command` adds the bot to **Login Items** through Terminal (Terminal already has access). A Terminal window stays open — minimise it.
-- **FLOKTRON folder elsewhere** (e.g. `~/FLOKTRON`) or Full Disk Access for Python (see `INSTALL.md`): the normal scheduler works.
+- **FLOKTRON folder elsewhere** (e.g. `~/FLOKTRON`, recommended) or Full Disk Access for Python (see `INSTALL.md`): the normal scheduler works.
 
 ## Funnels — how to use the source labels
 Share links like `t.me/<your_bot>?start=<label>` — website, e-mail signature, QR on the product, social profiles. The label is saved with each lead, so you see which channel brings customers. `/funnel` shows at which question people stop.
