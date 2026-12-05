@@ -4,6 +4,23 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.32 — 05.12.2026 · «Needs your attention» leads to the place, a ray shows what «Cannot» means
+- **Why** — a manager saw «Test rays: overdue 1, questions 1» and «L7 Sales — Cannot» on the dashboard and asked:
+  where do I go now? Which object, which office, who said it — the lead or a team member? The answer was spread over
+  the receipts, the tasks and the team.
+- **Needs your attention** (`scripts/dashboard.py`) — every line is a link to its block: the section opens, the page
+  scrolls there, and on the desk the lines it is about light up for a moment (a ray, the invoices, the mail, coming up,
+  the team chat, connections, sites, work time, cameras, the system). Every block now has an id (`b-<block>`).
+- **Ray breakdown** — a click on a ray tile opens a panel: who answered the last letter and in what role (the ray's
+  «Team lead e-mail» = ray lead; otherwise the role from «Team»: boss / head / lead / team member), when, what they
+  wrote with «Cannot» or «Question» (the quoted letter and the signature are cut off), the escalation, the tasks of
+  that letter (with the site, if the Tasks sheet has a «Site» column) and the person's team with its sites. A lead who
+  cannot or asks comes first in «Needs your attention», in red; a team member's answer stays a warning and goes the
+  usual way through the lead. Read only: nothing is written or sent.
+- **The desk** (`scripts/desk.py`) — the panel opens and closes in place (the sections keep the address bar clean);
+  a line of «Needs your attention» that points at a ray opens its breakdown.
+- Tests: `tests/test_dashboard.py` (fictional data only).
+
 ## 0.99.30 — 05.12.2026 · what you decided on the desk stays gone
 - **Why** — a manager went through «Mail and channels» on the desk, pressed ✅ done or ⛔ not needed on a dozen items,
   reloaded the page — and every item was back. The dashboard file is rebuilt on the next run (every 30 minutes); until

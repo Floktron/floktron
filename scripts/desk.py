@@ -138,7 +138,21 @@ grid.parentNode.insertBefore(bar,grid);drawPins();
 /* 0.63: the update line — ✕ on «new version», «remind tomorrow» on a security update (it stays until the update) */
 document.querySelectorAll('[data-upd]').forEach(function(u){var v=u.getAttribute('data-upd'),sec=u.getAttribute('data-upd-sec')==='1';
  var x=el('button',null,sec?(X.u_later||'remind tomorrow'):'✕');x.title=sec?(X.u_later||''):(X.u_hide||'');
- x.onclick=function(){post('/act',{k:'upd:'+v,ans:'n'}).then(function(){u.style.display='none'}).catch(function(){alert(X.err)})};u.appendChild(x)})})();"""
+ x.onclick=function(){post('/act',{k:'upd:'+v,ans:'n'}).then(function(){u.style.display='none'}).catch(function(){alert(X.err)})};u.appendChild(x)});
+/* 0.99.32: a line of «Needs your attention» leads to its block (the sections open it) and lights up the lines it is about;
+   a ray opens its breakdown — who answered, why, the letter's tasks and sites */
+function rayOpen(id,on){document.querySelectorAll('.raydet.on').forEach(function(p){if(p.id!=='raydet-'+id)p.classList.remove('on')});
+ var p=document.getElementById('raydet-'+id);if(!p)return;if(on===undefined)on=!p.classList.contains('on');p.classList.toggle('on',on);
+ if(on)setTimeout(function(){p.scrollIntoView({behavior:'smooth',block:'nearest'})},60)}
+function flash(e){e.classList.remove('go-flash');void e.offsetWidth;e.classList.add('go-flash');setTimeout(function(){e.classList.remove('go-flash')},2600)}
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(!a)return;
+ if(a.hasAttribute('data-ray')){e.preventDefault();rayOpen(a.getAttribute('data-ray'));return}
+ if(a.classList.contains('rdx')){e.preventDefault();var p=a.closest('.raydet');if(p)p.classList.remove('on');return}
+ if(a.classList.contains('atgo')){var card=document.getElementById((a.getAttribute('href')||'#').slice(1));if(!card)return;
+  var gi=(a.getAttribute('data-gi')||'').split(' ').filter(Boolean);
+  setTimeout(function(){var hit=null;gi.forEach(function(g){card.querySelectorAll('[data-gi~="'+g+'"],li[data-k="'+g+'"]').forEach(function(x){flash(x);hit=hit||x;
+   if(x.hasAttribute('data-ray'))rayOpen(x.getAttribute('data-ray'),true)})});
+   if(hit)hit.scrollIntoView({behavior:'smooth',block:'center'});else flash(card)},250)}})})();"""
 
 
 def paths(data):

@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.30. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.32. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.30 · last update 05.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.32 · last update 05.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -4463,6 +4463,15 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   notes and the sheets keep everything — only the line on the page goes.
   A press is one line in `data/task_actions.jsonl` (like a Telegram button, by «desk»): `tasks_tidy.py` sets the task
   Done / Cancelled on the next run, `mail_watch.py` closes the letter; the page itself hides pressed items at once.
+- **Needs your attention leads to the place (0.99.32)** — every line there is a link: it opens the section and the block
+  it is about and lights up the lines (a ray that did not answer, the invoice, the letter, the team chat, the sites).
+  **A ray opens its breakdown**: click a ray tile and you see who answered the last letter and in what role (the ray's
+  «Team lead e-mail» = ray lead; otherwise the role from «Team»), when, what they wrote with «Cannot» or «Question»
+  (without the quoted letter and the signature), the tasks of that letter, and the person's team with its sites. A lead
+  who cannot or asks comes first in «Needs your attention» and red; a team member's answer stays a warning and goes
+  the usual way (the escalation to the lead). Tasks can carry a site: add a column «Site» to the Tasks sheet and the
+  breakdown shows it next to each task. Read only — nothing is written or sent. In the plain file (no script) the
+  links work too; a ray opens its breakdown below the tiles.
 - **Own order** — drag a block by its title; **📌** — pin any item into the block on top. Kept in `data/desk_layout.json`;
   «↺ as it was» resets.
 - **Sections (0.61)** — the blocks are grouped into tabs, so you do not look through one long page:
