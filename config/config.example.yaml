@@ -300,6 +300,8 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
     answer_min: 15              # no answer → «not confirmed»
     repeat_min: 30
     keep_days: 60
+    off_shift_day: 3            # 0.99.39: outside the shift — only to a person who allowed it themselves, only the manager asks, at most 3 in 24 h
+    quiet_cmd: []               # the bot only, if people's quiet settings live outside this config: your own command (list of words); gets the id, prints «quiet»
   remind_at: "20:00"            # «Still at work?» to whoever has not ended
   # off_file: ""                # optional: {"off": [chat ids]} kept by another program — no work-time buttons for them.
                                 #   People added in «👥 Team» with «work time: no» get none anyway (0.92.1)
