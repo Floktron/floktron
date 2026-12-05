@@ -464,3 +464,99 @@ def test_the_manager_without_work_time_has_no_buttons_either(tmp_path):
     assert wt.untracked({**base, "channels": ch(time=True)}, log) == set()           # the manager marks time → buttons stay
     assert wt.untracked({**base, "channels": ch(tg_chat="777")}, log) == {"777"}     # linked by hand → that chat
     assert wt.untracked(base, log) == set()                                          # no channels → nothing changes
+
+
+# ---------------------------------------------------------------- 0.99.29: the day ends by the contract when the end mark is missing
+def auto(tmp, day_end="17:30", **a):
+    w = dict(CFG["worktime"], day_end=day_end, auto_end=dict({"enabled": True}, **a))
+    return dict(CFG, worktime=w)
+
+
+def test_auto_end_asks_after_the_contract_end_then_closes_at_the_contract_end(tmp_path):
+    p = str(tmp_path / "worktime.jsonl")
+    cfg = auto(tmp_path)
+    put(p, "1", "start", "2026-12-03 08:00")
+    assert wt.auto_end_due(cfg, p, T(2026, 12, 3, 18, 0)) == []                 # 30 min after 17:30 — not yet
+    ask = wt.auto_end_due(cfg, p, T(2026, 12, 3, 18, 31))
+    assert [(w_, k) for w_, _, k in ask] == [("1", "ask")] and "17:30" in ask[0][1]
+    assert wt.auto_end_due(cfg, p, T(2026, 12, 3, 19, 0)) == []                 # asked once
+    assert wt.due_reminders(cfg, p, T(2026, 12, 3, 20, 5)) == []                # no second «Still at work?» at 20:00
+    done = wt.auto_end_due(cfg, p, T(2026, 12, 3, 23, 59))
+    assert [k for _, _, k in done] == ["closed"] and "9 h 30 min" in done[0][1]
+    r = wt.days(wt.read(p), T(2026, 12, 4, 9))[0]
+    assert (r["end"], r["state"], r["worked"]) == ("17:30", "done", 570) and ("auto", {"t": "17:30"}) in r["flags"]
+    last = json.loads(open(p, encoding="utf-8").read().splitlines()[-1])
+    assert last["ev"] == "end" and last["by"] == "auto" and last["ts"] == "2026-12-03 17:30"   # a plain end mark
+    assert wt.auto_end_due(cfg, p, T(2026, 12, 4, 9)) == []                    # never twice
+    D = wt.collect(cfg, str(tmp_path), T(2026, 12, 4, 9))
+    assert not D["attention"] and any("automatically at 17:30" in f["text"] and f["lvl"] == "idle" for f in D["flags"])
+
+
+def test_auto_end_never_starts_a_day_and_respects_still_working(tmp_path):
+    p = str(tmp_path / "w.jsonl")
+    cfg = auto(tmp_path)
+    assert wt.auto_end_due(cfg, p, T(2026, 12, 3, 23, 59)) == []                # no start — nothing is made up
+    put(p, "1", "start", "2026-12-03 08:00")
+    wt.auto_end_due(cfg, p, T(2026, 12, 3, 18, 31))
+    assert wt.auto_keep(p, "1", T(2026, 12, 3, 18, 40))                          # «▶ Still working» (a night on duty)
+    assert wt.auto_end_due(cfg, p, T(2026, 12, 4, 0, 30)) == []
+    assert wt.days(wt.read(p), T(2026, 12, 4, 0, 30))[0]["state"] == "work"
+    put(p, "2", "start", "2026-12-03 19:00")                                    # started after the contract end
+    assert wt.auto_end_due(cfg, p, T(2026, 12, 4, 0, 30)) == []
+
+
+def test_auto_end_closes_a_day_found_late_and_keeps_the_next_start(tmp_path):
+    p = str(tmp_path / "w.jsonl")
+    cfg = auto(tmp_path)
+    put(p, "1", "start", "2026-12-03 08:00")
+    put(p, "1", "start", "2026-12-04 07:55")                                    # the computer was off overnight
+    out = wt.auto_end_due(cfg, p, T(2026, 12, 4, 8, 0))
+    assert [k for _, _, k in out] == ["closed"]
+    rows = wt.days(wt.read(p), T(2026, 12, 4, 8, 0))
+    assert [(r["date"], r["end"], r["state"]) for r in rows] == [("2026-12-03", "17:30", "done"), ("2026-12-04", "", "work")]
+
+
+def test_auto_end_only_for_people_with_a_contract_time_and_off_by_default(tmp_path):
+    p = str(tmp_path / "w.jsonl")
+    put(p, "1", "start", "2026-12-03 08:00")
+    put(p, "2", "start", "2026-12-03 08:00")
+    assert wt.auto_end_due(CFG, p, T(2026, 12, 4, 9)) == []                    # off by default
+    cfg = auto(tmp_path, day_end="")
+    cfg["worktime"]["day_ends"] = {"2": "16:30"}
+    out = wt.auto_end_due(cfg, p, T(2026, 12, 4, 9))
+    assert [w_ for w_, _, _ in out] == ["2"]
+    rows = {r["who"]: r for r in wt.days(wt.read(p), T(2026, 12, 4, 9))}
+    assert rows["1"]["state"] == "noend" and rows["1"]["worked"] == 0 and rows["2"]["end"] == "16:30"
+    (tmp_path / "day.json").write_text(json.dumps({"1": "17:00", "2": ""}), encoding="utf-8")
+    cfg["worktime"]["day_file"] = "day.json"
+    assert wt.day_ends(cfg, p) == {"1": "17:00"}
+
+
+def test_bot_still_working_keeps_the_shift_open(tmp_path):
+    p = str(tmp_path / "w.jsonl")
+    put(p, "1", "start", "2026-12-03 08:00")
+    assert wt.auto_buttons("ru", "closed") == [[{"text": "👍 Верно", "callback_data": "wt:auto:ok"}]]
+    assert wt.auto_buttons("en", "ask")[0][1]["callback_data"] == "wt:keep"
+    assert "Твой день 03.12 закрыт автоматически в 17:30" in wt.texts("ru")["auto_closed"].format(d="03.12", e="17:30", h="9 ч")
+
+
+def test_bot_sends_the_auto_end_and_keeps_a_shift_on_still_working(tmp_path, monkeypatch):
+    flow = yaml.safe_load(open(os.path.join(ROOT, "config", "bot_flow.example.yaml"), encoding="utf-8"))
+    api = FakeApi()
+    w = dict(CFG["worktime"], day_end="17:30", auto_end={"enabled": True})
+    b = tb.Bot(api, flow, {"manager_chat_ids": [999], "_worktime": w, "_company": {"language": "ru"}}, tb.Store(data_dir=str(tmp_path)))
+    p = str(tmp_path / "worktime.jsonl")
+    put(p, "1", "start", "2026-12-03 08:00")
+    put(p, "2", "start", "2026-12-03 08:00")
+    clock = {"now": T(2026, 12, 3, 18, 40)}
+    real = wt.auto_end_due
+    monkeypatch.setattr(wt, "auto_end_due", lambda cfg, path, now=None: real(cfg, path, clock["now"]))
+    b.wt_due()
+    asks = [p_ for m, p_ in api.sent if m == "sendMessage" and "По договору день до 17:30" in p_["text"]]
+    assert sorted(str(x["chat_id"]) for x in asks) == ["1", "2"]
+    b.handle({"update_id": 3, "callback_query": {"id": "q", "data": "wt:keep", "from": {},
+                                                 "message": {"chat": {"id": 1}, "message_id": 7, "text": asks[0]["text"]}}})
+    clock["now"] = T(2026, 12, 4, 0, 5)
+    b.wt_due()
+    closed = [p_ for m, p_ in api.sent if m == "sendMessage" and "закрыт автоматически" in p_["text"]]
+    assert [str(x["chat_id"]) for x in closed] == ["2"] and closed[0]["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == "wt:auto:ok"

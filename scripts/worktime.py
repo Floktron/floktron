@@ -41,7 +41,7 @@ EVENTS = ("start", "pause", "back", "end", "fix")
 FMT = "%Y-%m-%d %H:%M"
 
 TEXT = {
-    "en": dict(off="⏱ Work time is not kept for you — the buttons are removed. Tasks and messages work as before.", start="▶ Start", pause="⏸ Pause", back="▶ Back", end="⏹ End",
+    "en": dict(auto_ask="⏰ Still at work? Your working day by the contract ends at {e}. Started {t}, {h} so far.", auto_closed="⏹ Your day {d} was closed automatically at {e} — the end of the working day by the contract (there was no end mark). Worked {h}. If it was different, tell your crew lead or the manager — they correct it with a reason.", auto_ok="👍 Noted.", ok_btn="👍 Right", off="⏱ Work time is not kept for you — the buttons are removed. Tasks and messages work as before.", start="▶ Start", pause="⏸ Pause", back="▶ Back", end="⏹ End",
                ask_start="Mark the start of work at {t}? (without a location — for the location tap «▶ Start»)", ask_pause="Pause at {t}?",
                ask_back="Back at work at {t}?", ask_end="End the day at {t}?", yes="✅ Yes", no="✖ No", no_done="👌 Nothing marked.",
                how="⏱ Work time: tap the buttons below — «▶ Start» · «⏸ Pause» · «⏹ End». Plain words work too: «start», «pause», «done» — the bot asks to confirm.",
@@ -60,9 +60,9 @@ TEXT = {
                since="since {t}", paused_s="on pause since {t}", done_s="{a}–{b}", absent="no mark today", none="No work-time marks yet. "
                "The team taps «▶ Start» in the bot (docs/WORKTIME.md).", month_head="This month", days="days", hours="hours",
                over="overtime", night="night", weekend="weekend/holiday", flag_noend="no end mark {d}", flag_twin="a second start of the same person at {t} ({via}) — not counted, the shift from {t0} counts ({d})", twin_on="ℹ️ Your shift is already on since {t} ({via}) — this mark goes to it.", flag_far="started {dist} m from {site} ({d})",
-               flag_nogeo="started without location ({d})", flag_fix="corrected by manager {d}: {why}", flag_long="{h} in one day ({d})", flag_via="marked via {via} ({d})", flag_late="mark «{ev}» {t} arrived {m} min later ({d})",
+               flag_nogeo="started without location ({d})", flag_auto="closed automatically at {t} — the contract end, no end mark ({d})", flag_fix="corrected by manager {d}: {why}", flag_long="{h} in one day ({d})", flag_via="marked via {via} ({d})", flag_late="mark «{ev}» {t} arrived {m} min later ({d})",
                late_note="\n🕓 Tapped at {t} — it reached the computer {m} min later; the time of the tap is kept."),
-    "ru": dict(off="⏱ Учёт рабочего времени для вас не ведётся — кнопки убраны. Задачи и сообщения работают как раньше.", start="▶ Начал работу", pause="⏸ Пауза", back="▶ Продолжил", end="⏹ Закончил",
+    "ru": dict(auto_ask="⏰ Ты ещё на работе? По договору день до {e}. Начало {t}, уже {h}.", auto_closed="⏹ Твой день {d} закрыт автоматически в {e} — конец рабочего дня по договору (не было отметки ухода). Отработано {h}. Если было иначе — скажи бригадиру или управляющему, они исправят с причиной.", auto_ok="👍 Принято.", ok_btn="👍 Верно", off="⏱ Учёт рабочего времени для вас не ведётся — кнопки убраны. Задачи и сообщения работают как раньше.", start="▶ Начал работу", pause="⏸ Пауза", back="▶ Продолжил", end="⏹ Закончил",
                ask_start="Отметить начало работы в {t}? (без места — для места нажми «▶ Начал работу»)", ask_pause="Пауза в {t}?",
                ask_back="Снова на работе в {t}?", ask_end="Закончить день в {t}?", yes="✅ Да", no="✖ Нет", no_done="👌 Ничего не отмечено.",
                how="⏱ Учёт времени: кнопки внизу — «▶ Начал работу» · «⏸ Пауза» · «⏹ Закончил». Можно и словами: «начал», «пауза», «закончил» — бот переспросит.",
@@ -81,9 +81,9 @@ TEXT = {
                since="с {t}", paused_s="пауза с {t}", done_s="{a}–{b}", absent="сегодня не отмечался", none="Отметок пока нет. "
                "Сотрудники нажимают «▶ Начал работу» в боте (docs/WORKTIME.md).", month_head="За месяц", days="дней", hours="часов",
                over="сверхурочно", night="ночью", weekend="выходные/праздники", flag_noend="нет отметки ухода {d}", flag_twin="второй старт того же человека в {t} ({via}) — не считается, считается смена с {t0} ({d})", twin_on="ℹ️ Твоя смена уже идёт с {t} ({via}) — отметка пошла в неё.", flag_far="начал в {dist} м от «{site}» ({d})",
-               flag_nogeo="начал без места ({d})", flag_fix="исправлено управляющим {d}: {why}", flag_long="{h} за один день ({d})", flag_via="отметка через {via} ({d})", flag_late="отметка «{ev}» {t} дошла на {m} мин позже ({d})",
+               flag_nogeo="начал без места ({d})", flag_auto="закрыто автоматически в {t} — конец по договору, не было отметки ухода ({d})", flag_fix="исправлено управляющим {d}: {why}", flag_long="{h} за один день ({d})", flag_via="отметка через {via} ({d})", flag_late="отметка «{ev}» {t} дошла на {m} мин позже ({d})",
                late_note="\n🕓 Нажато в {t} — до компьютера дошло на {m} мин позже; записано время нажатия."),
-    "lv": dict(off="⏱ Darba laika uzskaite jums netiek veikta — pogas noņemtas. Uzdevumi un ziņas darbojas kā līdz šim.", start="▶ Sāku darbu", pause="⏸ Pauze", back="▶ Turpinu", end="⏹ Beidzu",
+    "lv": dict(auto_ask="⏰ Vēl esi darbā? Pēc līguma diena līdz {e}. Sākums {t}, jau {h}.", auto_closed="⏹ Tava diena {d} slēgta automātiski {e} — darba dienas beigas pēc līguma (nebija beigu atzīmes). Nostrādāts {h}. Ja bija citādi — saki brigadierim vai vadītājam, viņi izlabos ar iemeslu.", auto_ok="👍 Pieņemts.", ok_btn="👍 Pareizi", off="⏱ Darba laika uzskaite jums netiek veikta — pogas noņemtas. Uzdevumi un ziņas darbojas kā līdz šim.", start="▶ Sāku darbu", pause="⏸ Pauze", back="▶ Turpinu", end="⏹ Beidzu",
                ask_start="Atzīmēt darba sākumu {t}? (bez vietas — vietai spied «▶ Sāku darbu»)", ask_pause="Pauze {t}?",
                ask_back="Atkal darbā {t}?", ask_end="Beigt dienu {t}?", yes="✅ Jā", no="✖ Nē", no_done="👌 Nekas nav atzīmēts.",
                how="⏱ Darba laiks: pogas apakšā — «▶ Sāku darbu» · «⏸ Pauze» · «⏹ Beidzu». Var arī vārdos: «sāku», «pauze», «beidzu» — bots pārjautās.",
@@ -102,7 +102,7 @@ TEXT = {
                since="kopš {t}", paused_s="pauze kopš {t}", done_s="{a}–{b}", absent="šodien nav atzīmējies", none="Atzīmju vēl nav. "
                "Darbinieki spiež «▶ Sāku darbu» botā (docs/WORKTIME.md).", month_head="Mēnesī", days="dienas", hours="stundas",
                over="virsstundas", night="naktī", weekend="brīvdienas/svētki", flag_noend="nav beigu atzīmes {d}", flag_twin="tā paša cilvēka otrs sākums {t} ({via}) — netiek skaitīts, skaitās maiņa no {t0} ({d})", twin_on="ℹ️ Tava maiņa jau notiek kopš {t} ({via}) — atzīme aiziet uz to.", flag_far="sāka {dist} m no «{site}» ({d})",
-               flag_nogeo="sāka bez vietas ({d})", flag_fix="labojis vadītājs {d}: {why}", flag_long="{h} vienā dienā ({d})", flag_via="atzīme caur {via} ({d})", flag_late="atzīme «{ev}» {t} pienāca {m} min vēlāk ({d})",
+               flag_nogeo="sāka bez vietas ({d})", flag_auto="slēgts automātiski {t} — beigas pēc līguma, nebija beigu atzīmes ({d})", flag_fix="labojis vadītājs {d}: {why}", flag_long="{h} vienā dienā ({d})", flag_via="atzīme caur {via} ({d})", flag_late="atzīme «{ev}» {t} pienāca {m} min vēlāk ({d})",
                late_note="\n🕓 Nospiests {t} — līdz datoram nonāca {m} min vēlāk; saglabāts nospiešanas laiks."),
 }
 
@@ -354,6 +354,8 @@ def days(evs, now=None, w=None, holidays=(), alias=None):
             for e in [start] + sh["marks"] + ([end] if end else []):
                 if e.get("late") and not any(f[0] == "late" and f[1]["t"] == e["ts"][11:] for f in flags):
                     flags.append(("late", {"ev": e["ev"], "t": e["ts"][11:], "m": e["late"]}))
+            if end and end.get("by") == "auto":
+                flags.append(("auto", {"t": end["ts"][11:]}))
             for f in fixes:
                 if f["who"] == who and (f.get("date") or f["ts"][:10]) == d:
                     flags.append(("fix", {"why": f.get("why", "")}))
@@ -800,8 +802,11 @@ def due_reminders(cfg, path, now=None):
     except (OSError, ValueError):
         done = {}
     out = []
+    auto = day_ends(cfg, path) if auto_cfg(cfg)["enabled"] else {}
     for r in days(read(path), now, w):
         if r["state"] not in ("work", "pause"):
+            continue
+        if r["who"] in auto:             # 0.99.29: asked at the contract end instead (auto_end_due)
             continue
         k = f'{r["who"]}:{r["date"]}'
         if k in done:
@@ -812,6 +817,131 @@ def due_reminders(cfg, path, now=None):
         with open(sp, "w", encoding="utf-8") as f:
             json.dump(done, f)
     return out
+
+
+# ---------------------------------------------------------------- 0.99.29: the day ends by the contract when the end mark is missing
+HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+def auto_cfg(cfg):
+    """worktime.auto_end: {enabled, ask_after_min, close_at, max_days} — off unless switched on."""
+    a = dict((cfg.get("worktime") or {}).get("auto_end") or {})
+    try:
+        ask = max(0, int(a.get("ask_after_min", 60)))
+    except (TypeError, ValueError):
+        ask = 60
+    try:
+        md = max(1, int(a.get("max_days", 3)))
+    except (TypeError, ValueError):
+        md = 3
+    at = str(a.get("close_at") or "23:59")
+    return {"enabled": a.get("enabled") is True, "ask_after_min": ask, "close_at": at if HHMM.match(at) else "23:59", "max_days": md}
+
+
+def day_ends(cfg, log=None):
+    """{who: "HH:MM"} — the end of the working day by each person's contract. Sources, the later wins:
+    worktime.day_end (the company), «👥 Team» (`day_end` of the person, desk), worktime.day_ends {who: HH:MM},
+    worktime.day_file (JSON {who: HH:MM} kept by another program). Without a time the person is not closed automatically."""
+    w = cfg.get("worktime") or {}
+    out = {}
+    base = str(w.get("day_end") or "")
+    if HHMM.match(base):
+        out.update({str(k): base for k in people(cfg, log)})
+    try:
+        import team as T
+        for u in T.load(cfg).values():
+            cid = str(u.get("worktime_who") or "") or T.chat_of(cfg, u)
+            if cid and HHMM.match(str(u.get("day_end") or "")):
+                out[cid] = str(u["day_end"])
+    except Exception as e:  # noqa: BLE001 — a broken team file never stops the reminders
+        print(f"worktime day_ends: {str(e)[:100]}")
+    extra = dict(w.get("day_ends") or {})
+    f = w.get("day_file")
+    if f:
+        f = os.path.expanduser(str(f))
+        if not os.path.isabs(f) and log:
+            f = os.path.join(os.path.dirname(os.path.abspath(log)), f)
+        extra.update(_read_json(f))
+    for k, v in extra.items():
+        if HHMM.match(str(v or "")):
+            out[str(k)] = str(v)
+        elif v in ("", None, False):
+            out.pop(str(k), None)
+    return out
+
+
+def _auto_state(path):
+    try:
+        return json.load(open(path + ".auto.json", encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def auto_keep(path, who, now=None):
+    """«▶ Still working» on the contract-end question: no automatic end for this open shift."""
+    now = now or datetime.datetime.now()
+    rows = [r for r in days(read(path), now) if r["who"] == str(who) and not r["end"] and not r.get("twin_of")]
+    if not rows:
+        return False
+    st = _auto_state(path)
+    st[f'{who}:{rows[-1]["date"]} {rows[-1]["start"]}'] = "keep"
+    _write_json(path + ".auto.json", st)
+    return True
+
+
+def auto_end_due(cfg, path, now=None):
+    """[(who, text, kind)] — kind «ask»: the contract end passed ask_after_min ago and the shift is still open (once);
+    kind «closed»: past close_at (or a later day) the open shift gets an end mark AT the contract end, by «auto».
+    A shift the person kept open («▶ Still working»), a shift that started after the contract end, a person without a
+    contract time — never closed. Hours are those up to the contract end; the day carries the «auto» flag."""
+    a = auto_cfg(cfg)
+    if not a["enabled"]:
+        return []
+    now = now or datetime.datetime.now()
+    w = wcfg(cfg)
+    ends = day_ends(cfg, path)
+    if not ends:
+        return []
+    lang = (cfg.get("company") or {}).get("language", "en")
+    L = texts(lang)
+    _LANG[0] = lang
+    st = _auto_state(path)
+    first = (now.date() - datetime.timedelta(days=a["max_days"])).isoformat()
+    team = people(cfg, path)
+    out, changed = [], False
+    for r in days(read(path), now, w):
+        e = ends.get(r["who"])
+        if not e or r["end"] or r["date"] < first or r.get("twin_of") or r["state"] not in ("work", "pause", "noend"):
+            continue
+        k = f'{r["who"]}:{r["date"]} {r["start"]}'
+        if st.get(k) in ("keep", "closed"):
+            continue
+        end_at = _t(f'{r["date"]} {e}')
+        if end_at <= _t(f'{r["date"]} {r["start"]}'):
+            continue                      # started after the contract end (a night or extra shift): the person ends it
+        close = _t(f'{r["date"]} {a["close_at"]}')
+        if now >= close or now.date().isoformat() > r["date"]:
+            add(path, r["who"], team.get(r["who"], r["name"]), "end", end_at.strftime(FMT), by="auto")
+            st[k] = "closed"
+            changed = True
+            rows = [x for x in days(read(path), now, w) if x["who"] == r["who"] and x["date"] == r["date"] and x["start"] == r["start"]]
+            h = hm(rows[0]["worked"]) if rows else "—"
+            d = datetime.date.fromisoformat(r["date"]).strftime("%d.%m")
+            out.append((r["who"], L["auto_closed"].format(d=d, e=e, h=h), "closed"))
+        elif now >= end_at + datetime.timedelta(minutes=a["ask_after_min"]) and st.get(k) != "asked":
+            st[k] = "asked"
+            changed = True
+            out.append((r["who"], L["auto_ask"].format(e=e, t=r["start"], h=hm(r["worked"])), "ask"))
+    if changed:
+        _write_json(path + ".auto.json", {k: v for k, v in st.items() if k.split(":", 1)[-1][:10] >= first})
+    return out
+
+
+def auto_buttons(lang, kind):
+    L = texts(lang)
+    if kind == "ask":
+        return remind_buttons(lang)
+    return [[{"text": L["ok_btn"], "callback_data": "wt:auto:ok"}]]
 
 
 def remind_page(cfg, who, text, outbox=None):

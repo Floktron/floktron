@@ -29,6 +29,19 @@ with **⏹ End now** / **▶ Still working**. If nobody answers, the shift is ma
 
 Whoever marks time on their own page ([channels](CHANNELS.md)) gets the same question there and as a push (0.47).
 
+**The end of the working day by the contract (0.99.29, off by default).** With `worktime.auto_end.enabled: true` and a
+contract end for the person (`day_end` in «👥 Team», `worktime.day_ends`, `worktime.day_file` or the company-wide
+`worktime.day_end`), a shift without an end mark is handled this way: `ask_after_min` (60) after the contract end the
+bot asks *"Still at work? Your working day by the contract ends at 17:30…"* (instead of the 20:00 question); at
+`close_at` (23:59), or when the bot finds the open day later, the log gets a plain end mark **at the contract end**
+(`"by": "auto"`), and the person is told: *"Your day 03.12 was closed automatically at 17:30… If it was different,
+tell your crew lead or the manager."* The day carries the flag «closed automatically» on the dashboard and in the month
+table. **▶ Still working** keeps that shift open (a night on duty, an urgent job) — the person ends it. A shift that
+started after the contract end, a person without a contract time, a start — never automatic. The automatic end may
+be shorter or longer than the real day: the person sees it, and the manager corrects it with a reason, as below.
+Which rules apply (normal day, overtime, how long records are kept) is set by the company for its country — FLOKTRON
+counts by the settings it is given.
+
 **The time of the tap, not the time of arrival (0.47).** If the computer with FLOKTRON was off or asleep, or the
 phone had no connection, a mark arrives later. The day keeps the time when the button was tapped (the time of the
 Telegram message, or the phone's clock on the page), and the log keeps both: `late` (minutes) and `got` (when it
