@@ -222,6 +222,7 @@ def _people_load(cfg):
                         "backup": [x for x in (b.get("backup") or ["web", "email"]) if x in CHANNELS],
                         "email": b.get("email") or "", "push": bool(s.get("push", b.get("push", False))),
                         "tasks": b.get("tasks", True) is not False, "time": bool(b.get("time")), "manager": b.get("manager") is True, "accountant": b.get("accountant") is True, "audio": b.get("audio") is True,
+                        "role": b.get("role") if b.get("role") in ("boss", "head", "lead", "worker") else "worker",      # 0.99.36: for the «later» limit
                         "worktime_who": str(b.get("worktime_who") or pid), "tg_chat": str(b.get("tg_chat") or ""), "key": s["key"], "key_at": int(s["key_at"]), "topic": s["topic"]}
         if changed:
             _write_json(p["state"], st)
@@ -369,7 +370,7 @@ def answered(cfg):
     with _ANS_LOCK:
         c = _ANS.get(path)
         if not c or c[0] != (stt.st_ino, stt.st_dev) or stt.st_size < c[1]:
-            c = _ANS[path] = [(stt.st_ino, stt.st_dev), 0, {}]
+            c = _ANS[path] = [(stt.st_ino, stt.st_dev), 0, {}, {}]
         if stt.st_size > c[1]:
             try:
                 with open(path, "rb") as f:
@@ -386,12 +387,45 @@ def answered(cfg):
                     continue
                 if isinstance(a, dict) and a.get("kind") and a.get("key"):
                     k = (a["kind"], str(a["key"]))
+                    if a["kind"] == "son":      # 0.99.36: how many times this person has put this task off
+                        n = c[3].setdefault((str(a.get("person")), k[1]), [0, ""])
+                        day = str(a.get("ts", ""))[:10]
+                        if a.get("ans") == "y":
+                            n[0] += 1
+                            n[1] = day
+                        elif a.get("ans") == "u" and n[1] == day:      # only an undo on the same day gives the try back
+                            n[0] = max(0, n[0] - 1)
                     if a.get("ans") == "u":
                         out.pop(k, None)
                     elif a.get("ans") in ("y", "n"):
                         out[k] = a
             c[1] += end
         return c[2]
+
+
+LATER_DAYS = (1, 3, 7)
+
+
+def later_limit(u):
+    """0.99.36: how many times a person may put one task off («💤 later»). The manager — no limit (None); a worker — once;
+    a lead or a head — twice, and only until tomorrow. After that the task has to be decided: the work must move."""
+    if u.get("manager"):
+        return None
+    return 1 if (u.get("role") or "worker") == "worker" else 2
+
+
+def later_used(cfg, pid):
+    """{«kind.key»: times this person has put it off} — from the journal of presses, never from the phone."""
+    answered(cfg)
+    c = _ANS.get(paths(cfg)["actions"])
+    return {k[1]: v[0] for k, v in (c[3] if c else {}).items() if k[0] == pid}
+
+
+def later_until(it, ans, today=None):
+    """The date a task is put off until, or "" — a spoiled line in the journal hides nothing."""
+    s = ans.get(("son", f"{it[0]}.{it[1]}"))
+    u = str((s or {}).get("until") or "")
+    return u if re.fullmatch(r"\d{4}-\d\d-\d\d", u) and u > (today or datetime.date.today()).isoformat() else ""
 
 
 def _append(path, obj):
@@ -473,6 +507,8 @@ def feed(cfg, pid, days=14):
         b = [parse(d) for _, d in it.get("buttons") or []]
         b = [x for x in b if x]
         it["closed"] = ans.get((b[0][0], b[0][1])) if b else None
+        if b and not it["closed"]:
+            it["later"] = later_until(b[0], ans)          # 0.99.36: put off — not shown until that day
         items.append(it)
     seen, out = set(), []
     for it in reversed(items):               # the same task sent twice → once
