@@ -363,6 +363,35 @@ def test_overlapping_twin_is_flagged_and_not_counted(tmp_path):
     assert len([n for n in names if "anna" in str(n).lower()]) == 1           # one line for Anna in the month totals
 
 
+def test_end_fix_closes_the_open_last_shift_not_an_earlier_one(tmp_path):
+    p = tmp_path / "w.jsonl"
+    put(p, "1", "start", "2026-11-26 08:00")
+    put(p, "1", "end", "2026-11-26 09:00")
+    put(p, "1", "start", "2026-11-26 13:00")                      # the second shift of the day is left open
+    wt.add(str(p), "1", "1", "fix", "2026-11-28 09:00", by="manager", date="2026-11-26", end="17:30", why="forgot (TEST)")
+    rows = wt.days(wt.read(str(p)), T(2026, 11, 28, 10))
+    assert [(r["start"], r["end"], r["state"], r["worked"]) for r in rows] == [("08:00", "09:00", "done", 60), ("13:00", "17:30", "done", 270)]
+    assert {r["name"] for r in rows} == {"Anna (TEST)"}              # a fix given by an id does not rename the person
+    put(p, "1", "end", "2026-11-26 18:00")                         # nothing open any more: the fix moves the last end, as before
+    wt.add(str(p), "1", "1", "fix", "2026-11-28 09:05", by="manager", date="2026-11-26", end="16:00", why="left earlier (TEST)")
+    rows = wt.days(wt.read(str(p)), T(2026, 11, 28, 10))
+    assert [(r["start"], r["end"]) for r in rows] == [("08:00", "09:00"), ("13:00", "16:00")]
+
+
+def test_a_fixed_twin_is_still_not_counted_and_no_longer_asks_for_attention(tmp_path):
+    p = tmp_path / "worktime.jsonl"
+    wt.add(str(p), "1", "Anna (TEST)", "start", "2026-11-26 08:00", by="bot")
+    wt.add(str(p), "anna", "Anna (TEST)", "start", "2026-11-26 08:03", by="web")
+    wt.add(str(p), "1", "Anna (TEST)", "end", "2026-11-26 16:00", by="bot")
+    wt.add(str(p), "anna", "anna", "fix", "2026-11-27 09:00", by="manager", date="2026-11-26", end="16:00", why="same shift (TEST)")
+    rows = wt.days(wt.read(str(p)), T(2026, 11, 27, 10))
+    tw = [r for r in rows if r.get("twin_of")]
+    assert len(tw) == 1 and tw[0]["worked"] == 0 and tw[0]["name"] == "Anna (TEST)"
+    D = wt.collect(CFG, str(tmp_path), T(2026, 11, 27, 10))
+    assert not [a for a in D["attention"] if "08:03" in a["text"]]
+    assert any("08:03" in f["text"] and f["lvl"] == "idle" for f in D["flags"])
+
+
 def test_page_id_linked_to_bot_is_the_same_person_even_with_another_name(tmp_path, monkeypatch):
     import channels as C
     monkeypatch.setattr(C, "enabled", lambda cfg: True)

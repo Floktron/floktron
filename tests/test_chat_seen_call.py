@@ -82,6 +82,15 @@ def test_not_opened_reaches_the_dashboard_after_working_time(cfg):
     assert TC.not_opened(cfg, now=time.time() + 7 * 86400)["n"] == 0
 
 
+def test_not_opened_leaves_out_a_person_no_longer_in_the_team(cfg):
+    tid = team_id(cfg)
+    mid, _ = TC.post(cfg, "lead1", tid, "Task for someone who leaves TEST")
+    TC.make_task(cfg, "lead1", mid, "w1", "")
+    assert TC.not_opened(cfg, now=time.time() + 7 * 86400)["n"] == 1
+    del cfg["channels"]["people"]["w1"]                          # removed from the team (or a test person taken out)
+    assert TC.not_opened(cfg, now=time.time() + 7 * 86400) == {"n": 0, "who": []}
+
+
 # ---------------------------------------------------------------- seen
 def test_seen_in_a_work_conversation(cfg):
     tid = team_id(cfg)
