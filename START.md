@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.35. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.42. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.35 · last update 05.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.42 · last update 05.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -2828,7 +2828,7 @@ with **⏹ End now** / **▶ Still working**. If nobody answers, the shift is ma
 
 Whoever marks time on their own page ([channels](CHANNELS.md)) gets the same question there and as a push (0.47).
 
-**The end of the working day by the contract (0.99.35, off by default).** With `worktime.auto_end.enabled: true` and a
+**The end of the working day by the contract (0.99.42, off by default).** With `worktime.auto_end.enabled: true` and a
 contract end for the person (`day_end` in «👥 Team» — counted only when the person's work time is on, `worktime.day_ends`, `worktime.day_file` or the company-wide
 `worktime.day_end`), a shift without an end mark is handled this way: `ask_after_min` (60) after the contract end the
 bot asks *"Still at work? Your working day by the contract ends at 17:30…"* (instead of the 20:00 question); at
@@ -2972,6 +2972,8 @@ worktime:
     answer_min: 15        # no answer → «not confirmed»
     repeat_min: 30        # one request per person per 30 min
     keep_days: 60         # the log is cleaned after this
+    off_shift_day: 3      # 0.99.39: outside the shift (only people who allowed it), per person in 24 h
+    quiet_cmd: []         # 0.99.39: your own command that answers «quiet» for a person id (optional)
 ```
 
 **On the page /m (0.81).** With the page on (`channels`, [CHANNELS](CHANNELS.md)) the same request works without
@@ -2991,6 +2993,33 @@ on vehicle tracking 2020, CNIL 2023) asks for necessity, working time only, tell
 keeping time. Your company decides its own rules (legal basis, notice to the team, keeping time) — FLOKTRON gives the
 small default above. Like the start point, a place is a check, not proof: a phone can stay in a car.
 
+**Outside the shift — only when the person allows it (0.99.39).** Sometimes the manager needs to reach a person who is
+not at work: a forest road without an address, «where are you, I can't see you». Each person has their own switch
+**🌙 Place requests outside my shift**, **off** by default. Only the person turns it on or off: `/mesto` in the bot
+(a button under their own log) or the card «🌙 …» on their page /m. Turning it on shows what it means: only the
+manager can ask, each time the person decides, no reason needed, quiet time is respected, at most `off_shift_day`
+a day, kept `keep_days`, it is not an emergency service — in danger call 112. Every change of the switch is a line
+in the log (who, when, where) — the company can show the choice was the person's own.
+
+With the switch on, the manager's `/mesto` and the manager's page list the person with 🌙 next to the people on shift.
+The request starts with «🌙 Outside working time. You may say no — no reason needed.» and has the same two buttons.
+- only a **manager** asks outside the shift — a dispatcher or foreman in `requesters` asks only people on shift;
+- in the person's **quiet time** (quiet hours or «quiet» on their page, [TEAM_CHAT](TEAM_CHAT.md)) the request is not
+  sent at all — «🔴 Urgent» too; the manager reads «quiet time now — not sent» and can write an 🔴 Urgent message in
+  the team chat, which comes through as before. A person without a page has no quiet time known to FLOKTRON
+  (a bot whose people keep quiet settings elsewhere names its own command in `quiet_cmd`: it gets the person's
+  id and prints `quiet`; `python3` as the first word means the bot's own Python; a command that fails or
+  takes more than 10 seconds counts as quiet — the request is not sent);
+- at most `off_shift_day` (3) requests outside the shift per person in 24 hours, and the usual `repeat_min`;
+- «✖ Not now» and no answer read the same to the manager: **«🌙 place not received»** (bot, page and desk); the
+  person's own log shows what really happened;
+- the point is not a «Start», work time is not counted; the record is marked 🌙 and kept `keep_days` like the others.
+
+Why so: outside working hours the company has no work purpose of its own, so the basis is the person's choice. The
+EDPB guidelines on consent (05/2020, points 21–22) say that an employee's consent is valid only where saying no has
+no consequence at all — the switch is off by default, the person turns it off with one tap, and a «no» cannot be
+told from silence. Your company decides its own rules and tells the team; FLOKTRON gives this small default.
+
 ## Personal data — keep it small
 
 Working-time records are an employer's duty in many countries (in the EU see the Court of Justice judgment C-55/18,
@@ -3002,6 +3031,7 @@ Working-time records are an employer's duty in many countries (in the EU see the
 | one location point at «Start», only with `geo: true`; the site name and the distance | location during the day, routes, live tracking |
 | manager corrections with the reason | anything from the phone besides the tapped button |
 | «Confirm place» (only with `place_check.enabled`): who asked, when, the answer, one point with accuracy — cleaned after `keep_days` | any point the person did not send |
+| 0.99.39: the person's own switch «place requests outside my shift» — on/off, when, bot or page; older changes cleaned after `keep_days`, the latest choice stays | a reason for «Not now» |
 
 Before you switch `geo` on, tell the team in writing what is kept, why and for how long (your privacy notice or work
 rules), and decide how long you keep `data/worktime.jsonl`. A forwarded location is refused; a location chosen by hand
@@ -3032,6 +3062,11 @@ their tasks come — and can switch at any time, by themselves, from their own p
 
 On the page a task can also be **swiped**: right — done ✅, left — not needed ⛔. For 6 seconds an «Undo» button stays at
 the bottom; a short or slanting move closes nothing. The buttons work as before.
+
+**💤 Later (0.99.36)**: what needs the person is the first thing on the page. A task can be put off: the manager — until
+tomorrow, 3 days or a week, as often as needed; a worker — once, a lead or a head — twice, and only until tomorrow.
+After that the button is gone and the task has to be decided with ✅ or ⛔. The node counts the date and the tries from
+the journal of presses, so a phone cannot change them; a put-off task is listed under «💤 Put off» with «bring back now».
 
 **No connection (0.47).** A work-time button tapped on the page without a connection (a basement, the road) is not
 lost: the page keeps the mark on the phone with the time of the tap and sends it by itself when the connection is
@@ -4499,6 +4534,22 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   notes and the sheets keep everything — only the line on the page goes.
   A press is one line in `data/task_actions.jsonl` (like a Telegram button, by «desk»): `tasks_tidy.py` sets the task
   Done / Cancelled on the next run, `mail_watch.py` closes the letter; the page itself hides pressed items at once.
+- **One standard for every line (0.99.36)** — on the desk every line of a list block has ✅ done / used, ⛔ not needed,
+  💤 later (tomorrow, 3 days, a week — it comes back by itself) and 📌 pin. A decided line leaves the page whole; «undo»
+  is offered for 8 seconds, and «📅 Day journal» in «Needs your attention» shows what was decided on each of the last
+  14 days, with «bring back». Only the page changes — the sheets, the mail and the news sources are not touched.
+- **Numbers on the tabs (0.99.36)** — a tab counts the lines with a yellow or red dot; Home also counts every line of
+  «Needs your attention». «🔔 Waiting for you: N» under the tabs shows what the total is made of and, on a tab, the
+  counted lines themselves. The app icon and the window title show the same number.
+- **Needs your attention leads to the place (0.99.36)** — every line there is a link: it opens the section and the block
+  it is about and lights up the lines (a ray that did not answer, the invoice, the letter, the team chat, the sites).
+  **A ray opens its breakdown**: click a ray tile and you see who answered the last letter and in what role (the ray's
+  «Team lead e-mail» = ray lead; otherwise the role from «Team»), when, what they wrote with «Cannot» or «Question»
+  (without the quoted letter and the signature), the tasks of that letter, and the person's team with its sites. A lead
+  who cannot or asks comes first in «Needs your attention» and red; a team member's answer stays a warning and goes
+  the usual way (the escalation to the lead). Tasks can carry a site: add a column «Site» to the Tasks sheet and the
+  breakdown shows it next to each task. Read only — nothing is written or sent. In the plain file (no script) the
+  links work too; a ray opens its breakdown below the tiles.
 - **Own order** — drag a block by its title; **📌** — pin any item into the block on top. Kept in `data/desk_layout.json`;
   «↺ as it was» resets.
 - **Sections (0.61)** — the blocks are grouped into tabs, so you do not look through one long page:

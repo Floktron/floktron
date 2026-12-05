@@ -23,6 +23,22 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   notes and the sheets keep everything — only the line on the page goes.
   A press is one line in `data/task_actions.jsonl` (like a Telegram button, by «desk»): `tasks_tidy.py` sets the task
   Done / Cancelled on the next run, `mail_watch.py` closes the letter; the page itself hides pressed items at once.
+- **One standard for every line (0.99.36)** — on the desk every line of a list block has ✅ done / used, ⛔ not needed,
+  💤 later (tomorrow, 3 days, a week — it comes back by itself) and 📌 pin. A decided line leaves the page whole; «undo»
+  is offered for 8 seconds, and «📅 Day journal» in «Needs your attention» shows what was decided on each of the last
+  14 days, with «bring back». Only the page changes — the sheets, the mail and the news sources are not touched.
+- **Numbers on the tabs (0.99.36)** — a tab counts the lines with a yellow or red dot; Home also counts every line of
+  «Needs your attention». «🔔 Waiting for you: N» under the tabs shows what the total is made of and, on a tab, the
+  counted lines themselves. The app icon and the window title show the same number.
+- **Needs your attention leads to the place (0.99.36)** — every line there is a link: it opens the section and the block
+  it is about and lights up the lines (a ray that did not answer, the invoice, the letter, the team chat, the sites).
+  **A ray opens its breakdown**: click a ray tile and you see who answered the last letter and in what role (the ray's
+  «Team lead e-mail» = ray lead; otherwise the role from «Team»), when, what they wrote with «Cannot» or «Question»
+  (without the quoted letter and the signature), the tasks of that letter, and the person's team with its sites. A lead
+  who cannot or asks comes first in «Needs your attention» and red; a team member's answer stays a warning and goes
+  the usual way (the escalation to the lead). Tasks can carry a site: add a column «Site» to the Tasks sheet and the
+  breakdown shows it next to each task. Read only — nothing is written or sent. In the plain file (no script) the
+  links work too; a ray opens its breakdown below the tiles.
 - **Own order** — drag a block by its title; **📌** — pin any item into the block on top. Kept in `data/desk_layout.json`;
   «↺ as it was» resets.
 - **Sections (0.61)** — the blocks are grouped into tabs, so you do not look through one long page:

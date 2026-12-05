@@ -84,3 +84,60 @@ def test_the_crews_conversations_are_one_line_in_the_chat_card(tmp_path):
     assert 'id="chat-groups"' not in page and "Office TEST" in page
     D["chat"] = dict(base, rows=[], rest=[], groups=[])
     assert "No conversations yet" in db.render(D)
+
+
+# 0.99.36: «Needs your attention» leads to the place; a ray opens its breakdown
+
+def test_attention_lines_lead_to_their_block():
+    rids = {"L1"}
+    assert db.route({"cat": "tasks", "text": "L1 Sales: late 1"}, rids) == ("rays", "ray-L1")
+    assert db.route({"cat": "tasks", "text": "Something else"}, rids) == ("tasks", "")
+    assert db.route({"cat": "systems", "text": "x"}, rids) == ("sys", "")
+    assert db.route({"cat": "mail", "text": "x", "link": "https://meet.example"}, rids) == ("meetings", "")
+    assert db.route({"cat": "worktime", "text": "x"}, rids) == ("work", "")
+    assert db.route({"cat": "nobody-knows", "text": "x"}, rids) == ("", "")
+    assert db.card_id("rays") == "b-rays" and db.card_id("meetings") == "meetings"
+
+
+def test_why_keeps_only_what_the_person_wrote():
+    c = "Cannot. The van is broken, back on Friday. Ar cieņu, Anna Tasks in this letter: 1. call the client"
+    assert db.why_of(c) == "Cannot. The van is broken, back on Friday."
+    assert db.why_of("✅ Accepted") == ""
+    assert db.why_of("Tasks in this letter: ... ✍️ Comment: no parts in stock") == "no parts in stock"
+
+
+def lead_cannot(tmp):
+    filled(tmp)
+    wb = openpyxl.load_workbook(tmp / "floktron_base.xlsx")
+    ws = wb["Rays"]
+    ws["I2"] = "boss@example.com"
+    wb["Receipts"].append([TODAY + " 09:15", "L-1", "L1", "Cannot", "No car today. Best regards, Max", "Max <boss@example.com>", "<m2>"])
+    wb.save(tmp / "floktron_base.xlsx")
+
+
+def test_a_leads_cannot_comes_first_in_red_with_the_breakdown(tmp_path):
+    lead_cannot(tmp_path)
+    D = db.collect({}, str(tmp_path))
+    r = next(r for r in D["rays"] if r["id"] == "L1")
+    d = r["det"]
+    assert r["st"] == "warn" and d["role"] == "raylead" and d["lead"] and d["who"] == "Max"
+    assert d["why"] == "No car today." and d["letter"] == "L-1" and [t["id"] for t in d["tasks"]] == ["T1"]
+    a = next(a for a in D["attention"] if a["cat"] == "tasks" and a["lvl"] == "bad")
+    assert a["text"].startswith("L1 Sales") and "Max" in a["text"]
+    html = db.render(D)
+    assert 'id="raydet-L1"' in html and 'class="ray lead"' in html and 'href="#raydet-L1"' in html
+    assert 'class="atgo" href="#b-rays" data-gi="ray-L1"' in html
+    assert 'data-c="tasks" class="card" id="b-tasks"' in html and 'id="b-rays"' in html
+    assert html.count('id="meetings"') <= 1 and "<script>alert(1)</script>" not in html
+
+
+def test_a_workers_cannot_stays_a_warning(tmp_path):
+    filled(tmp_path)
+    wb = openpyxl.load_workbook(tmp_path / "floktron_base.xlsx")
+    wb["Receipts"].append([TODAY + " 09:15", "L-1", "L1", "Cannot", "", "Anna <a@example.com>", "<m2>"])
+    wb.save(tmp_path / "floktron_base.xlsx")
+    D = db.collect({}, str(tmp_path))
+    d = next(r for r in D["rays"] if r["id"] == "L1")["det"]
+    assert d["role"] == "resp" and not d["lead"]
+    assert any(a["cat"] == "tasks" and a["lvl"] == "warn" and a["text"].startswith("L1 Anna") for a in D["attention"])
+    assert not any(a["cat"] == "tasks" and a["lvl"] == "bad" for a in D["attention"])

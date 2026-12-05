@@ -34,6 +34,21 @@ DATA = os.path.join(ROOT, "data")
 DONE = {"Done", "Cancelled", "Moved", "Closed"}
 OKANS = {"Accepted", "Report", "Done"}
 BADANS = {"Question", "Cannot", "No answer"}
+LEAD_ROLES = ("boss", "head", "lead")      # 0.99.36: «Cannot» / «Question» from them is shown in red and first
+RD = {   # 0.99.36: «Needs your attention» leads to its place; a ray opens what its last answer means
+    "en": dict(go="open where it is", who="answered", letter="letter", why="explanation", nowhy="No explanation — only the button was pressed.",
+               esc="escalation", team="team", nosite="no sites of this team", noone="Team and sites: the sender is not in the team (an address that is not in «Team»).",
+               notasks="The tasks of this letter are not in the Tasks sheet.", nolet="No letters to this ray yet.", due="due", close="close",
+               roles=dict(boss="manager", head="head", lead="team lead", worker="worker", raylead="ray lead", resp="responsible")),
+    "ru": dict(go="открыть, где это", who="ответил", letter="письмо", why="пояснение", nowhy="Пояснения нет — человек только нажал кнопку.",
+               esc="эскалация", team="группа", nosite="у группы нет объектов", noone="Группа и объекты: отправитель не найден в «Команде» (адрес, которого там нет).",
+               notasks="Задачи этого письма в листе «Tasks» не найдены.", nolet="Писем этому лучу пока не было.", due="срок", close="закрыть",
+               roles=dict(boss="управляющий", head="руководитель", lead="бригадир", worker="рабочий", raylead="руководитель луча", resp="ответственный")),
+    "lv": dict(go="atvērt, kur tas ir", who="atbildēja", letter="vēstule", why="paskaidrojums", nowhy="Paskaidrojuma nav — tikai nospiesta poga.",
+               esc="eskalācija", team="grupa", nosite="grupai nav objektu", noone="Grupa un objekti: sūtītājs nav «Komandā» (adrese, kuras tur nav).",
+               notasks="Šīs vēstules uzdevumi lapā «Tasks» nav atrasti.", nolet="Šim virzienam vēl nav vēstuļu.", due="termiņš", close="aizvērt",
+               roles=dict(boss="vadītājs", head="vadītājs", lead="brigadieris", worker="strādnieks", raylead="virziena vadītājs", resp="atbildīgais")),
+}
 
 T = {
     "en": dict(b_unread="waiting to be read — ask your AI assistant: «read the invoices from mail» (prompts/50_invoices.md)", b_unread_n="waiting to be read", b_hold="new supplier — was this invoice expected? ✅ expected · ⛔ not ordered", b_hold_att="New supplier — invoice expected?", bills="Invoices → accounting", b_docs="documents", b_sum="EUR in invoices", b_paid="payment found in statement", b_topay="EUR to pay / check", none_bills="All invoices paid and checked", no_bills="No invoices yet — scripts/invoices.py adds them", title="control panel", u_new="FLOKTRON {new} is out — you have {cur}", u_what="what is new", u_sec="Security update ({lvl}) in {fix}. Your version {cur} is affected: {text}", u_how="To update, tell your AI assistant: «update FLOKTRON».", u_lvl_important="important", u_lvl_critical="critical", u_done="Updated to FLOKTRON {cur}", u_name="Update check", u_stale="has not worked for {d} days", u_off="switched off", u_fix="see the releases: github.com/floktron/floktron/releases", upd="updated", all_ok="Everything works", notes="Works, with notes",
@@ -248,6 +263,93 @@ def load_cfg(path):
 
 
 # ---------------------------------------------------------------- collect
+def people_index(cfg):
+    """0.99.36: the team by e-mail → name, role, team, and the sites of that team. Read only; nothing found → empty."""
+    out = {"by_mail": {}, "sites": {}}
+    try:
+        import team_chat
+        for pid, u in team_chat.people(cfg).items():
+            if u.get("email"):
+                out["by_mail"][str(u["email"]).strip().lower()] = dict(pid=pid, name=u.get("name") or pid, role=u.get("role"), team=u.get("team") or "")
+    except Exception:       # the team chat is off or not set up — the card says so
+        pass
+    try:
+        import sites
+        if sites.enabled(cfg):
+            for st_ in sites.sites(cfg):
+                out["sites"].setdefault(str(st_["team"] or ""), []).append(str(st_["name"]))
+    except Exception:
+        pass
+    return out
+
+
+def why_of(c):
+    """0.99.36: what the person wrote with the answer — without the quoted letter and the signature."""
+    c = re.sub(r"\s+", " ", str(c or "")).strip()
+    t = " ".join([re.split(r"Tasks in this letter|Задачи в этом письме|Uzdevumi šajā vēstulē", c)[0]] + re.findall(r"✍️[^:]{0,40}:(.*)", c))
+    t = re.split(r"\s(Ar cieņu|С уважением|Best regards|Kind regards|Regards|Mit freundlichen)\b", t)[0]
+    t = re.sub(r"^\s*(✅\s*)?(Accepted|Принимаю|Pieņemu)\.?", "", t).strip(" -—:·")
+    return t if re.search(r"[^\W\d_]{2}", t) else ""
+
+
+def ray_detail(r, letter, row, ltasks, ppl):
+    """0.99.36: who answered the last letter of a ray and in what role, their explanation, the tasks of that letter
+    (with the site, if the Tasks sheet has a «Site» column), the person's team and its sites."""
+    d = dict(letter=letter or "", ans="", when="", who="", role="", lead=False, why="", tasks=[], team="", sites=[], stranger=False)
+    mail = ""
+    if row is not None:
+        d["ans"], d["when"] = str(g(row, "Answer")), str(g(row, "Received"))[5:16]
+        frm = str(g(row, "From")); m = re.search(r"<([^>]+)>", frm); mail = (m.group(1) if m else frm).strip().lower()
+        d["who"] = re.sub(r"\s*<[^>]*>", "", frm).strip().strip('"')
+        d["why"] = why_of(g(row, "Comment")) if d["ans"] in BADANS else ""
+    resp = str(g(r, "E-mail / messenger")).strip().lower(); lead = str(g(r, "Team lead e-mail")).strip().lower()
+    p = ppl["by_mail"].get(mail) if mail else None
+    if mail and mail == lead and mail != resp:
+        d["role"], d["lead"] = "raylead", True
+    elif p:
+        d["role"] = p["role"] if p["role"] in ("boss", "head", "lead", "worker") else "worker"
+        d["lead"] = p["role"] in LEAD_ROLES
+    elif mail and mail == resp:
+        d["role"] = "resp"
+    elif mail:
+        d["role"], d["stranger"] = "resp", True
+    if p:
+        d["who"] = p["name"]
+    d["who"] = d["who"] or str(g(r, "Responsible"))
+    p = p or ppl["by_mail"].get(resp)
+    if p and p["team"]:
+        d["team"], d["sites"] = p["team"], ppl["sites"].get(p["team"], [])
+    for t in ltasks:
+        d["tasks"].append(dict(id=str(g(t, "Task ID")), text=re.sub(r"\s+", " ", str(g(t, "Task")))[:160], due=str(g(t, "Due"))[:10],
+                               st=str(g(t, "Status")), site=str(g(t, "Site"))))
+    return d
+
+
+CARD_IDS = ("meetings", "cameras", "chat", "sites", "connections", "partners", "addons")   # cards that already have their own id
+
+
+def card_id(key):
+    return key if key in CARD_IDS else "b-" + key
+
+
+def _card_ids(h):
+    """0.99.36: every block gets an id (b-<key>) so a line of «Needs your attention» can lead to it; blocks with their own id keep it."""
+    return re.sub(r'<div data-c="([a-z0-9_]+)" class="(card[^"]*)">', lambda m: f'<div data-c="{m.group(1)}" class="{m.group(2)}" id="{card_id(m.group(1))}">', h)
+
+
+def route(a, rids):
+    """0.99.36: where an item of «Needs your attention» leads — the block (data-c) and the lines in it."""
+    first = str(a.get("text") or "").split(" ", 1)[0]
+    cat = a.get("cat")
+    if a.get("link"):
+        return "meetings", ""
+    if cat == "tasks":
+        return ("rays", "ray-" + first) if first in rids else ("tasks", "")
+    return {"systems": ("sys", ""), "bills": ("bills", ""), "mail": ("inbox", ""), "due": ("next", ""), "content": ("posts", ""),
+            "chat": ("chat", ""), "connections": ("connections", ""), "sites": ("sites", ""), "worktime": ("work", ""),
+            "cameras": ("cameras", "")}.get(cat, ("", ""))
+
+
 def collect(cfg, data=DATA, now=None):
     now = now or datetime.datetime.now()
     today = now.date()
@@ -312,6 +414,8 @@ def collect(cfg, data=DATA, now=None):
     # rays and tasks
     rays, tasks, rec = sheet(base, "Rays"), sheet(base, "Tasks"), sheet(base, "Receipts")
     ans = {str(g(r, "Message ID")): (str(g(r, "Answer")), str(g(r, "Received"))) for r in rec if g(r, "Message ID")}
+    rec_row = {str(g(r, "Message ID")): r for r in rec if g(r, "Message ID")}       # 0.99.36: the whole receipt for the ray card
+    ppl = people_index(cfg)
     D["rays"] = []
     for r in rays:
         if str(g(r, "Active")).lower() not in ("yes", "да", "jā", "true", "1"):
@@ -328,10 +432,17 @@ def collect(cfg, data=DATA, now=None):
         D["rays"].append(dict(id=rid, name=str(g(r, "Ray")), who=str(g(r, "Responsible")), st=st, test=test,
                               answer=tr(lang, a[0]) if a else (L["waiting"] if last else L["nolet"]), when=(a[1][5:16] if a else ""),
                               open=len(open_), over=len(over)))
+        det = ray_detail(r, last, rec_row.get(last), [t for t in tasks if last and str(g(t, "Letter")) == last], ppl)   # 0.99.36
+        D["rays"][-1]["det"] = det
+        lead = det["lead"] and a and a[0] in ("Cannot", "Question")
         if over and not test:
             D["attention"].append(dict(cat="tasks", lvl="warn", text=f"{rid} {g(r, 'Ray')}: {L['late']} {len(over)}", act=L["tasks_act"]))
         if st == "warn" and not test:
-            D["attention"].append(dict(cat="tasks", lvl="warn", text=f"{rid} {g(r, 'Responsible')}: «{tr(lang, a[0])}»", act=""))
+            why = f" · {det['why'][:60]}" if det["why"] else ""
+            if lead:      # 0.99.36: a lead who cannot — first and in red
+                D["attention"].insert(0, dict(cat="tasks", lvl="bad", text=f"{rid} {g(r, 'Ray')}: «{tr(lang, a[0])}» — {RD[lang if lang in RD else 'en']['roles'][det['role']]} {det['who']}{why}", act=""))
+            else:
+                D["attention"].append(dict(cat="tasks", lvl="warn", text=f"{rid} {g(r, 'Responsible')}: «{tr(lang, a[0])}»{why}", act=""))
     acted = pressed(cfg, data)
     openall = [t for t in tasks if str(g(t, "Status")) not in DONE]
     D["kpi"] = dict(open=len(openall), done=sum(1 for t in tasks if str(g(t, "Status")) in ("Done", "Accepted")))
@@ -621,6 +732,11 @@ main{max-width:1180px;margin:-40px auto 40px;padding:0 14px}
 .t{flex:1;min-width:0}.t b{font-weight:600}.sub{display:block;font-size:12.5px;color:var(--mut)}.act{font-size:12px;color:var(--mut)}
 .tag{font-size:11.5px;padding:2px 8px;border-radius:6px;font-weight:600}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kpi{background:var(--bg);border-radius:12px;padding:10px 12px}.kpi b{display:block;font-size:24px;font-weight:800}.kpi span{font-size:12px;color:var(--mut)}
+a.ray{display:block;color:inherit;text-decoration:none;cursor:pointer}a.ray:hover{border-color:var(--acc)}.ray.lead{border:2px solid var(--bad);background:var(--badbg)}
+.raydet{display:none;margin-top:12px;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:10px 14px}.raydet:target,.raydet.on{display:block}
+.raydet h4{margin:0 0 6px;display:flex;gap:8px}.raydet p{margin:4px 0}.raydet .why{background:var(--bg);border-radius:8px;padding:6px 10px}.rdx{margin-left:auto;text-decoration:none;color:var(--mut)}
+.rl-lead{color:var(--bad)}a.atgo{text-decoration:none;border-bottom:1px dashed var(--mut)}a.atgo:hover{border-bottom-color:var(--acc)}
+.go-flash{outline:3px solid var(--acc);outline-offset:2px;border-radius:10px;transition:outline-color .4s}
 .rays{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.ray{border:1px solid var(--line);border-radius:12px;padding:11px 12px;position:relative}
 .ray .id{font-size:11px;color:var(--mut);font-weight:700}.ray .nm{font-weight:600;margin:2px 0 6px}.ray .tst{position:absolute;top:9px;right:10px;font-size:10px;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:0 5px}
 .bars{display:flex;gap:4px;align-items:flex-end;height:74px}.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
@@ -654,6 +770,16 @@ table.ct .num{text-align:right;white-space:nowrap}table.ct a{color:var(--main)}
 .desk-btns{display:none;gap:4px;flex:none;margin-left:6px}body.live .desk-btns{display:inline-flex}
 .desk-btns button{border:1px solid var(--line);background:var(--card);border-radius:9px;font-size:15px;line-height:1;padding:6px 8px;cursor:pointer}
 .desk-btns button:hover{background:var(--bg)}.desk-pin{opacity:.35}.desk-pin.on,.desk-pin:hover{opacity:1}
+.desk-btns{position:relative}.desk-zmenu{position:absolute;right:0;top:100%;z-index:50;display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.desk-zmenu button{white-space:nowrap;font-size:13px;padding:5px 10px;text-align:left}
+.dj-btn{display:none;margin-left:10px;border:1px solid var(--line);background:var(--card);border-radius:9px;font:600 12.5px/1 inherit;font-family:inherit;padding:6px 10px;cursor:pointer;color:inherit}body.live .dj-btn{display:inline-block}
+.dj-win{position:fixed;inset:0;z-index:300;background:rgba(16,32,64,.45);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;overflow:auto}
+.dj-pane{position:relative;background:var(--card);border-radius:16px;padding:20px 22px;max-width:760px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}.dj-x{position:absolute;right:14px;top:12px;border:0;background:none;font-size:18px;cursor:pointer;color:var(--mut)}
+.dj-days{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.dj-days button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:inherit}.dj-days button.on{background:#8B5CF6;border-color:#8B5CF6;color:#fff}
+.dj-pane h4{margin:14px 0 6px;font-size:14px}.dj-list{list-style:none;margin:0;padding:0}.dj-list li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.dj-t,.dj-u,.dj-none{color:var(--mut);font-size:12.5px}.dj-list b{flex:1;font-weight:600}.dj-list a{color:#8B5CF6;cursor:pointer;font-size:12.5px;white-space:nowrap}
+.desk-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:200;background:#1A365D;color:#fff;border-radius:12px;padding:11px 18px;font-size:14.5px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.3)}
+.desk-toast a{color:#9ae6b4;margin-left:14px;cursor:pointer;text-decoration:underline}
 .desk-done{font-size:12.5px;color:var(--okc);font-weight:600;margin-left:6px}.desk-done a{color:var(--mut);font-weight:500;margin-left:6px;cursor:pointer;text-decoration:underline}
 .desk-bar{display:none;font-size:12.5px;color:var(--mut);margin:0 0 10px}body.live .desk-bar{display:block}.desk-bar a{color:var(--acc);cursor:pointer;margin-left:6px}
 body.live .card>h3{cursor:grab}body.live .grid{grid-auto-flow:row dense}.card.dragging{opacity:.4}.card.over{outline:2px dashed var(--acc);outline-offset:2px}
@@ -763,17 +889,42 @@ def render(D, colors=None):
     def lst(items, empty):
         return f'<ul class="list">{"".join(items) or f"<li class=empty>{esc(empty)}</li>"}</ul>'
 
+    rids = {r["id"] for r in D["rays"]}
+
+    def golink(a, txt):           # 0.99.36: the item leads to its block (the sections open it); the desk lights up the line
+        key, gi = route(a, rids)
+        if not key:
+            return txt
+        return f'<a class="atgo" href="#{card_id(key)}" data-gi="{esc(gi)}" title="{esc(RD.get(D["lang"], RD["en"])["go"])}">{txt}</a>'
+
     chips = "".join(f'<span class="chip {p["st"]}">{"✓" if p["st"] == "ok" else "!"} {esc(p["name"])}</span>' for p in D["pulse"])
     audio = (f'<div class="play"><span class="t"><b>{L["audio"]}</b><span class="sub">{esc(os.path.basename(D["audio"]))}</span>'
              f'<audio controls preload="none" src="{esc(os.path.relpath(D["audio"], D.get("_outdir", DATA)))}"></audio></span></div>') if D["audio"] else \
         f'<div class="play"><span class="t"><b>{L["audio"]}</b><span class="sub">{L["audio_none"]}</span></span></div>'
-    rays = ""
+    R = RD.get(D["lang"], RD["en"])
+    rays, raydets = "", ""
     for r in D["rays"]:
         extra = (f' · {L["open"]} {r["open"]}' if r["open"] else "") + (f' · {L["late"]} {r["over"]}' if r["over"] else "")
         tst = f'<span class="tst">{L["test"]}</span>' if r["test"] else ""
-        rays += (f'<div class="ray">{tst}<div class="id">{esc(r["id"])}</div>'
-                 f'<div class="nm">{esc(r["name"])}</div><span class="tag {r["st"]}">{esc(r["answer"])}</span> '
-                 f'<span class="sub">{esc(r["who"])}{" · " + esc(r["when"]) if r["when"] else ""}{esc(extra)}</span></div>')
+        d = r.get("det") or {}
+        lead = d.get("lead") and r["st"] == "warn"
+        role = R["roles"].get(d.get("role") or "", "")
+        rays += (f'<a class="ray{" lead" if lead else ""}" href="#raydet-{esc(r["id"])}" data-ray="{esc(r["id"])}" data-gi="ray-{esc(r["id"])}">{tst}<div class="id">{esc(r["id"])}</div>'
+                 f'<div class="nm">{esc(r["name"])}</div><span class="tag {"bad" if lead else r["st"]}">{esc(r["answer"])}{" · " + esc(role) if lead else ""}</span> '
+                 f'<span class="sub">{esc(d.get("who") or r["who"] if lead else r["who"])}{" · " + esc(r["when"]) if r["when"] else ""}{esc(extra)}</span></a>')
+        if not d.get("letter"):
+            body = f'<p class="sub">{esc(R["nolet"])}</p>'
+        else:
+            body = (f'<p><b>{esc(d["who"])}</b>' + (f' · <b class="{"rl-lead" if d["lead"] else ""}">{esc(role)}</b>' if role else "")
+                    + (f' · {esc(d["when"])}' if d["when"] else "") + f' · <span class="tag {r["st"]}">{esc(r["answer"])}</span> · {esc(R["letter"])} {esc(d["letter"])}</p>'
+                    + (f'<p class="why">✍️ {esc(d["why"])}</p>' if d["why"] else (f'<p class="sub">{esc(R["nowhy"])}</p>' if r["st"] == "warn" else ""))
+                    + (f'<p>👥 {esc(R["team"])} {esc(d["team"])}: ' + (", ".join(f'<a href="#sites">{esc(x)}</a>' for x in d["sites"]) or esc(R["nosite"])) + '</p>'
+                       if d["team"] else f'<p class="sub">{esc(R["noone"])}</p>')
+                    + (lst([li("ok" if t["st"] in ("Done", "Accepted") else "warn" if t["st"] in ("Cannot", "Question", "Not done") else "wait", esc(t["text"]),
+                               esc(f'{t["id"]} · {R["due"]} {t["due"]} · {t["st"]}') + (f' · 🏗 {esc(t["site"])}' if t["site"] else "")) for t in d["tasks"]], "")
+                       if d["tasks"] else f'<p class="sub">{esc(R["notasks"])}</p>'))
+        raydets += (f'<div class="raydet" id="raydet-{esc(r["id"])}"><h4>{esc(r["id"])} · {esc(r["name"])}'
+                    f'<a class="rdx" href="#b-rays" title="{esc(R["close"])}">✕</a></h4>{body}</div>')
     mx = max([a["ok"] + a["bad"] for a in D["answers14"]] + [1])
     bars = "".join(f'<div class="bar" title="{a["d"]}"><i class="x" style="height:{a["bad"]/mx*64:.0f}px"></i><i class="o" style="height:{a["ok"]/mx*64:.0f}px"></i></div>' for a in D["answers14"])
     k = D["kpi"]
@@ -821,7 +972,7 @@ def render(D, colors=None):
         work = f'<div class="kpis" style="margin-bottom:10px">{kw}</div><div class="wt"><div>{ppl}</div><div>{mon}{fl}</div></div>'
     pl = D.get("place")
     if pl and work:
-        dot = {"sent": "ok", "open": "wait", "declined": "idle", "timeout": "wait"}
+        dot = {"sent": "ok", "open": "wait", "declined": "idle", "timeout": "wait", "not_got": "idle"}   # 0.99.39: not_got — outside the shift
         work += (f'<h4>{esc(pl["head"])}</h4>' + lst([li(dot.get(x["st"], "idle"), esc(x["name"]) + (" 🔴" if x["urgent"] else ""), esc(x["when"]),
                                                       f'<span class="act">{esc(x["txt"])}</span>') for x in pl["rows"]], pl["none"])
                  + '<p class="sub">' + (f'<a href="http://localhost:{pl["port"]}/m/local?p=place" target="floktron-place">{esc(pl["ask"].format(n=pl["on"]))}</a> · ' if pl["port"] else "")
@@ -945,12 +1096,12 @@ def render(D, colors=None):
              + lst([zoom(a) for a in ch.get("alerts", [])], L["none_chain"]) + chain_all(ch.get("all") or []))
     nxt = lst([li("warn" if x["days"] <= 3 else "wait", link(x["url"], x["title"]),
                   L["today"] if x["days"] == 0 else L["tomorrow"] if x["days"] == 1 else L["days"].format(d=x["days"]) + " · " + x["t"]) for x in D["next"]], L["none_next"])
-    return f"""<!DOCTYPE html><html lang="{D['lang']}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    return _card_ids(f"""<!DOCTYPE html><html lang="{D['lang']}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="900"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; media-src 'self' file:; img-src 'self' data: file:">
 <link rel="icon" href="{FAVICON}"><title>FLOKTRON · {esc(D['org'])}</title><style>{css}</style></head><body>
 <header><div class="top"><div class="logo">{MARK}</div><div><h1>FLOKTRON · {L['title']}</h1><small>{esc(D['org'])}</small></div><div class="upd">{L['upd']}<br><b>{esc(D['updated'])}</b></div></div></header>
 <main>{update_bar(D, L)}{core_bar(D)}<section class="hero">{ring}<div><h2>{head}</h2><p>{sub}</p><div class="chips">{chips}</div>{audio}</div></section><div class="grid">
-<div data-c="att" class="card w8"><h3>⚡ {L['att']}</h3>{lst([li(a['lvl'], esc(a['text']), meet_link(a['link']) if a.get('link') else '', f'<span class=act>{esc(a["act"])}</span>' if a['act'] else '') for a in att[:8]], L['none_att'])}</div>
+<div data-c="att" class="card w8"><h3>⚡ {L['att']}</h3>{lst([li(a['lvl'], golink(a, esc(a['text'])), meet_link(a['link']) if a.get('link') else '', f'<span class=act>{esc(a["act"])}</span>' if a['act'] else '') for a in att[:8]], L['none_att'])}</div>
 <div data-c="next" class="card w4"><h3>📅 {L['next']}</h3>{nxt}</div>
 {f'<div data-c="meetings" class="card w12" id="meetings"><h3>🎥 {meeting_links.texts(D["lang"])["title"]}</h3>{meets_html}</div>' if meets_html else ''}
 <div data-c="kpis" class="card w12"><div class="kpis">{kp}</div></div>
@@ -960,7 +1111,7 @@ def render(D, colors=None):
 {f'<div data-c="sites" class="card w12" id="sites"><h3>🏗 {esc(sd["L"]["title"])}</h3>{sites_html}</div>' if sites_html else ''}
 {f'<div data-c="connections" class="card w12" id="connections"><h3>🔌 {esc(cx["L"]["title"])}</h3>{conn_html}</div>' if conn_html else ''}
 {f'<div data-c="partners" class="card w12" id="partners"><h3>🤝 {esc(pd["L"]["title"])}</h3>{partners_html}</div>' if partners_html else ''}
-<div data-c="rays" class="card w12"><h3>🧭 {L['rays']}</h3><div class="rays">{rays}</div></div>
+<div data-c="rays" class="card w12"><h3>🧭 {L['rays']}</h3><div class="rays">{rays}</div>{raydets}</div>
 <div data-c="tasks" class="card"><h3>✅ {L['tasks']}</h3>{lst([li('bad' if t['over'] else 'wait', esc(t['text']), esc(t['ray'] + ' · ' + t['st'] + (' · ' + L['due'] + ' ' + t['due'] if t['due'] else '')), '', 'task:' + t['id']) for t in D['tasks']], L['none_tasks'])}{f'<p class=sub>{L["hidden"].format(n=D["tasks_test"])}</p>' if D['tasks_test'] else ''}</div>
 <div data-c="bills" class="card w12"><h3>🧾 {L['bills']}</h3>{bills}</div>
 <div data-c="inbox" class="card w12"><h3>📥 {L['inbox']}</h3>{inbox}</div>
@@ -973,7 +1124,7 @@ def render(D, colors=None):
 {notes.card_html(D["lang"])}
 {addons_html(D, li, lst)}
 <div data-c="sys" class="card w12"><h3>🩺 {L['sys']}</h3>{lst([li(p['st'], esc(p['name']), esc(p['note']), f'<span class=act>{esc(p["fix"])}</span>' if p['fix'] else '') for p in D['pulse']], '—')}</div>
-</div><footer>FLOKTRON · {L['foot']}</footer></main></body></html>"""
+</div><footer>FLOKTRON · {L['foot']}</footer></main></body></html>""")
 
 
 def brief(cfg, D, now=None):

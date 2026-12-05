@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.99.35 — 05.12.2026 · the working day ends by the contract when the end mark is forgotten
+## 0.99.42 — 05.12.2026 · the working day ends by the contract when the end mark is forgotten
 - **Why** — a phone left at work, a dead battery, a site locked for the night: the shift stayed open, the next morning
   started with yesterday unfinished, and the day counted 0 hours until the manager fixed it by hand.
 - **Automatic end** (`scripts/worktime.py`, `worktime.auto_end`, off by default) — for a person with a contract end of
@@ -18,6 +18,73 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **Docs** — `docs/WORKTIME.md`, `config/config.example.yaml`.
 - Tests: `tests/test_worktime.py` (fictional data only).
 
+## 0.99.39 — 05.12.2026 · «📍 Confirm place» outside the shift — only when the person allows it
+- **Why** — a person on a forest road without an address, or simply «where are you, I can't see you» after work: the
+  manager needs one point, and finding «share location» in the phone's settings at that moment is hard. Until now a
+  request went only to people on shift.
+- **What** (`scripts/place_check.py`, `scripts/place_page.py`, `scripts/bot/telegram_bot.py`) —
+  - each person has their own switch **«🌙 Place requests outside my shift»**, **off by default**; only the person turns
+    it on or off — `/mesto` in the bot (a button under their own log) or the card on their page /m (new
+    `POST /m/place/consent`); turning it on shows what it means, ending with «this is not an emergency service — in
+    danger call 112»; every change is a line in `data/place_checks.jsonl` (who, when, bot or page), older changes are
+    cleaned after `keep_days`, the latest choice stays;
+  - with the switch on, the **manager** (only the manager — not a dispatcher or foreman) sees the person with 🌙 in
+    `/mesto` and on the page; the request starts with «🌙 Outside working time. You may say no — no reason needed.»;
+  - in the person's **quiet time** (quiet hours or «quiet» on their page) nothing is sent, «🔴 Urgent» too — the
+    manager reads «quiet time now — not sent»; an 🔴 Urgent message in the team chat comes through as before
+    (quiet settings kept outside this config: `worktime.place_check.quiet_cmd`, your own command — a failure
+    counts as quiet);
+  - at most `worktime.place_check.off_shift_day` (3) requests outside the shift per person in 24 hours;
+  - «✖ Not now» and no answer read the same to the manager — «🌙 place not received» — in the bot, on the page and
+    on the desk; the person's own log shows what really happened;
+  - the point is not a «Start», work time is not counted.
+- **What it does not do** — nothing changes for requests on shift; no background tracking; the manager cannot turn
+  the switch on for anyone; it is not an emergency service. Why consent and not more: EDPB guidelines 05/2020 on
+  consent, points 21–22 — [WORKTIME](docs/WORKTIME.md#confirm-place--one-point-on-request).
+- Nothing to set up (the switch exists where «Confirm place» is on). Tests: `tests/test_place_off_shift.py` (10,
+  fictional people).
+## 0.99.36 — 05.12.2026 · one standard for every line: ✅ ⛔ 💤, the day journal, numbers you can read; «Needs your attention» leads to the place
+- **A decided line leaves whole** (`scripts/desk.py`) — after ✅ or ⛔ the line is removed from the page, no grey trace
+  stays; a note at the bottom offers «undo» for 8 seconds. The decision itself stays in the journal of presses. The
+  dashboard shows only what is not decided yet.
+- **The same buttons on every tab** — a line of any list block (opportunities, news, supply chain, coming up, offers,
+  voice notes…) gets its own key `row:<block>-<hash of its link or title>` and the buttons ✅ / ⛔ / 💤 / 📌. Only the
+  page changes: the sheets, the mail and the news sources are not touched. The «System» block has no such buttons.
+- **💤 Later** — tomorrow, in 3 days or in a week: the line leaves and comes back by itself on that day. Written as
+  `son:<kind>.<key>` with `until`; no new answer value, so the scripts that read ✅ / ⛔ never take it for «not needed».
+  The desk accepts a date only from tomorrow to 60 days ahead.
+- **Day journal** — «📅 Day journal» in «Needs your attention»: for each of the last 14 days what was done, what was
+  not needed and what was put off (until when), with «bring back». Read only, from the journal of presses
+  (`desk.journal`, `GET /journal` with the desk token); no new data file. Each press now also keeps the title of its line.
+- **Numbers on the tabs** (`scripts/sections.py`) — one rule: a tab counts the lines with a yellow or red dot, Home also
+  every line of «Needs your attention». Under the tabs: «🔔 Waiting for you: N», the tabs it is made of, and on a tab
+  the very lines that are counted — a click leads to the line. The window title and the app icon show the same total.
+  Everything is counted again the moment a line leaves.
+- **The phone page** (`scripts/channels.py`, `scripts/channels_web.py`) — what needs you is the first thing on `/m`,
+  the list under it; «Where tasks come» is folded and remembers its state. «💤 Later» for one's own tasks: the manager
+  without a limit and with a choice of term; a worker once, a lead or a head twice, and only until tomorrow — then the
+  task has to be decided, so the work keeps moving. The node counts the date and the tries from the journal, never the
+  phone; an undo gives a try back only on the same day.
+- **Checked against** — someone else's or an invented task (403), a date from the phone (ignored), a nested or spoiled
+  key (400), a spoiled line in the journal (hides nothing), text in the request (not stored from the phone; on the desk
+  the title is cut to 160 characters and shown as text, never as HTML).
+- Not in this version: the «No answer» block with the delivery journal, tabs and pins on the phone page.
+- **«Needs your attention» leads to the place, a ray shows what «Cannot» means:**
+- **Why** — a manager saw «Test rays: overdue 1, questions 1» and «L7 Sales — Cannot» on the dashboard and asked:
+  where do I go now? Which object, which office, who said it — the lead or a team member? The answer was spread over
+  the receipts, the tasks and the team.
+- **Needs your attention** (`scripts/dashboard.py`) — every line is a link to its block: the section opens, the page
+  scrolls there, and on the desk the lines it is about light up for a moment (a ray, the invoices, the mail, coming up,
+  the team chat, connections, sites, work time, cameras, the system). Every block now has an id (`b-<block>`).
+- **Ray breakdown** — a click on a ray tile opens a panel: who answered the last letter and in what role (the ray's
+  «Team lead e-mail» = ray lead; otherwise the role from «Team»: boss / head / lead / team member), when, what they
+  wrote with «Cannot» or «Question» (the quoted letter and the signature are cut off), the escalation, the tasks of
+  that letter (with the site, if the Tasks sheet has a «Site» column) and the person's team with its sites. A lead who
+  cannot or asks comes first in «Needs your attention», in red; a team member's answer stays a warning and goes the
+  usual way through the lead. Read only: nothing is written or sent.
+- **The desk** (`scripts/desk.py`) — the panel opens and closes in place (the sections keep the address bar clean);
+  a line of «Needs your attention» that points at a ray opens its breakdown.
+- Tests: `tests/test_dashboard.py` (fictional data only).
 ## 0.99.33 — 05.12.2026 · the computer FLOKTRON runs on: folder, copy, trial, phones
 - **Why** — an outside checklist for the computer FLOKTRON runs on named three rules: keep the working folder out of
   iCloud / Google Drive, switch a new part on only after a trial, and check notifications on each phone by eye. A check

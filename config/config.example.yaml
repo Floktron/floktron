@@ -300,12 +300,14 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
     answer_min: 15              # no answer → «not confirmed»
     repeat_min: 30
     keep_days: 60
+    off_shift_day: 3            # 0.99.39: outside the shift — only to a person who allowed it themselves, only the manager asks, at most 3 in 24 h
+    quiet_cmd: []               # the bot only, if people's quiet settings live outside this config: your own command (list of words); gets the id, prints «quiet»
   remind_at: "20:00"            # «Still at work?» to whoever has not ended
   # off_file: ""                # optional: {"off": [chat ids]} kept by another program — no work-time buttons for them.
-  # day_end: "17:30"            # 0.99.35: the company's contract end of the working day (a person's own in «👥 Team» wins)
+  # day_end: "17:30"            # 0.99.42: the company's contract end of the working day (a person's own in «👥 Team» wins)
   # day_ends: {}                # {chat id: "HH:MM"} — per person, here instead of «👥 Team»
   # day_file: ""                # optional: JSON {chat id: "HH:MM"} kept by another program
-  auto_end:                     # 0.99.35: a forgotten «⏹ End» — the shift ends at the contract end, flagged «auto». Never a start
+  auto_end:                     # 0.99.42: a forgotten «⏹ End» — the shift ends at the contract end, flagged «auto». Never a start
     enabled: false
     ask_after_min: 60           # «Still at work?» this long after the contract end
     close_at: "23:59"           # then the end mark is written (at the contract end time)

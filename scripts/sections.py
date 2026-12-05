@@ -35,13 +35,16 @@ MAP = {
 TX = {
     "ru": dict(all="Всё", hide="Скрыть блок", show="вернуть на место", hidden="Скрыто", pin="Показывать и на «Главном»",
                unpin="Убрать с «Главного»", move="Перенести в раздел", back="Вернуть в свой раздел", more="Блок: скрыть, перенести",
-               empty="В этом разделе сейчас ничего нет."),
+               empty="В этом разделе сейчас ничего нет.", wait="Ждёт внимания", wait0="Ничего не ждёт внимания",
+               rule="Это же число — на значке приложения. На вкладке считаются строки с жёлтой или красной точкой, на «Главном» — ещё и все пункты «Требует внимания». После ✅, ⛔ или 💤 число сразу меньше."),
     "lv": dict(all="Viss", hide="Paslēpt bloku", show="atgriezt", hidden="Paslēpts", pin="Rādīt arī «Galvenajā»",
                unpin="Noņemt no «Galvenā»", move="Pārnest uz sadaļu", back="Atgriezt savā sadaļā", more="Bloks: paslēpt, pārnest",
-               empty="Šajā sadaļā pašlaik nekā nav."),
+               empty="Šajā sadaļā pašlaik nekā nav.", wait="Gaida uzmanību", wait0="Nekas negaida uzmanību",
+               rule="Tas pats skaitlis ir uz lietotnes ikonas. Cilnē skaita rindas ar dzeltenu vai sarkanu punktu, «Galvenajā» — arī visus «Jāpievērš uzmanība» punktus. Pēc ✅, ⛔ vai 💤 skaitlis uzreiz samazinās."),
     "en": dict(all="Everything", hide="Hide the block", show="bring it back", hidden="Hidden", pin="Show on «Home» too",
                unpin="Remove from «Home»", move="Move to section", back="Back to its own section", more="Block: hide, move",
-               empty="Nothing in this section right now."),
+               empty="Nothing in this section right now.", wait="Waiting for you", wait0="Nothing is waiting for you",
+               rule="The app icon shows the same number. A tab counts the lines with a yellow or red dot; Home also counts every line of «Needs your attention». After ✅, ⛔ or 💤 the number goes down at once."),
 }
 BLOCK_NAMES = {"ru": {"kpis": "Цифры дня"}, "lv": {"kpis": "Dienas skaitļi"}, "en": {"kpis": "Today in numbers"}}
 
@@ -97,8 +100,26 @@ grid.parentNode.insertBefore(bar,(hero&&hero.parentNode===grid.parentNode)?hero:
 var foot=el('div','sechid');grid.parentNode.insertBefore(foot,grid.nextSibling);
 var empty=el('p','secempty',T.empty||'');grid.parentNode.insertBefore(empty,foot);
 function vis(c,t){var k=key(c);if(has(L.hidden,k))return false;return t===ALL||secOf(c)===t||(t===HOME&&has(L.wpins,k))}
-function badges(){C.secs.forEach(function(s){var n=0;cards().forEach(function(c){if(secOf(c)===s.id&&!has(L.hidden,key(c)))n+=c.querySelectorAll('li:not(.gone) .dot.bad,li:not(.gone) .dot.warn').length});
- var b=bar.querySelector('[data-s="'+s.id+'"] .bd');b.textContent=n?String(n):'';b.style.display=n?'':'none'})}
+/* 0.99.36: one rule for every tab — the number counts the lines with a yellow or red dot, on Home also every line of
+   «Needs your attention». Under the tabs: the total, the tabs it is made of, and on a tab the very lines that are counted
+   (a click leads to the line). The window title and the app icon show the same total. It all moves at once after ✅ ⛔ 💤. */
+function counted(sid){var out=[];cards().forEach(function(c){if(secOf(c)!==sid||has(L.hidden,key(c)))return;
+ function add(li){if(li&&!li.classList.contains('gone')&&out.every(function(z){return z[0]!==li}))out.push([li,c])}
+ Array.prototype.forEach.call(c.querySelectorAll('.dot.bad,.dot.warn'),function(d){add(d.closest('li'))});
+ if(key(c)==='att')Array.prototype.forEach.call(c.querySelectorAll('.list > li:not(.empty)'),add)});return out}
+var wait=el('div','secwait'),T0=document.title.replace(/^\(\d+\)\s*/,'');bar.parentNode.insertBefore(wait,bar.nextSibling);
+function lead(li){var p=li.parentNode;while(p&&p!==document.body){if(p.tagName==='DETAILS')p.open=true;p=p.parentNode}li.scrollIntoView({behavior:'smooth',block:'center'});
+ li.classList.add('go-flash');setTimeout(function(){li.classList.remove('go-flash')},2600)}
+function badges(){var per={},tot=0;C.secs.forEach(function(s){per[s.id]=counted(s.id);var n=per[s.id].length;tot+=n;
+ var b=bar.querySelector('[data-s="'+s.id+'"] .bd');b.textContent=n?String(n):'';b.style.display=n?'':'none'});
+ wait.textContent='';wait.classList.toggle('zero',!tot);var top=el('div','sw-top');top.appendChild(el('b',null,tot?'🔔 '+(T.wait||'Waiting')+': '+tot:'🔔 '+(T.wait0||'')));
+ C.secs.forEach(function(s){var n=per[s.id].length;if(!n)return;var b=el('button','sw-chip'+(s.id===cur?' on':''),s.ic+' '+s.name+' — '+n);b.type='button';b.onclick=function(){go(s.id,true)};top.appendChild(b)});
+ wait.appendChild(top);if(tot)wait.appendChild(el('div','sw-sub',T.rule||''));
+ var lst=per[cur]||[];if(cur!==HOME&&lst.length){var ol=el('ol');lst.forEach(function(z){var li=el('li'),tb=z[0].querySelector('.t b'),sm=z[0].querySelector('summary');
+  li.appendChild(el('b',null,(tb?tb.textContent:z[0].textContent).replace(/\s+/g,' ').trim().slice(0,120)));
+  li.appendChild(el('span',null,(sm?' — '+sm.textContent.replace(/\s+/g,' ').trim().slice(0,90):'')+' · '+name(z[1])));li.onclick=function(){lead(z[0])};ol.appendChild(li)});wait.appendChild(ol)}
+ var t=(tot?'('+tot+') ':'')+T0;if(document.title!==t)document.title=t;
+ try{if(navigator.setAppBadge){if(tot)navigator.setAppBadge(tot).catch(function(){});else navigator.clearAppBadge().catch(function(){})}}catch(x){}}
 function apply(){var shown=0;cards().forEach(function(c){var v=vis(c,cur);c.classList.toggle('sec-off',!v);if(v)shown++;c.classList.toggle('wpinned',has(L.wpins,key(c))&&secOf(c)!==HOME);
   var p=c.querySelector('.wpin');if(p){var on=has(L.wpins,key(c));p.classList.toggle('on',on);p.title=on?(T.unpin||''):(T.pin||'')}});
  if(pins)pins.classList.toggle('sec-off',!(cur===HOME||cur===ALL));if(hero)hero.classList.toggle('sec-off',!(cur===HOME||cur===ALL));
@@ -134,7 +155,7 @@ if(live)cards().forEach(function(c){var h=c.querySelector('h3');var w=el('span',
   menu.style.left=Math.max(8,Math.min(window.scrollX+r.right-menu.offsetWidth,window.scrollX+document.documentElement.clientWidth-menu.offsetWidth-8))+'px'};
  if(h)h.appendChild(w);else{w.classList.add('float');c.insertBefore(w,c.firstChild)}});
 /* ✅ / ⛔ change the counts */
-document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.btns button,.desk-btns button'))setTimeout(badges,600)});
+var bt=0;new MutationObserver(function(){if(!bt)bt=setTimeout(function(){bt=0;badges()},120)}).observe(grid,{childList:true,subtree:true});
 window.addEventListener('hashchange',function(){var id=location.hash.slice(1);if(/^s=/.test(id))go(id.slice(2),false);else follow(id)});
 document.body.classList.add('has-sections');apply();
 var h0=location.hash.slice(1);if(h0&&!/^s=/.test(h0))follow(h0);
@@ -153,6 +174,11 @@ h3 .n~.wbtn{margin-left:4px}
 .sectab.on .bd{background:#fff;color:#8B5CF6}
 .sechid{font-size:12.5px;color:var(--mut);margin:12px 2px 0}.sechid a{color:#8B5CF6;cursor:pointer;text-decoration:underline}
 .secempty{color:var(--mut);font-size:14px;margin:8px 2px}
+.secwait{margin:0 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:14px}.secwait.zero{opacity:.75}
+.sw-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sw-top b{font-size:15px}
+.sw-chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:transparent;color:inherit;cursor:pointer;font:inherit;font-size:13px}
+.sw-chip:hover{border-color:#8B5CF6;color:#8B5CF6}.sw-chip.on{background:#8B5CF6;border-color:#8B5CF6;color:#fff}
+.sw-sub{color:var(--mut);font-size:12.5px;margin-top:6px}.secwait ol{margin:8px 0 0;padding:0 0 0 22px}.secwait ol li{padding:3px 0;cursor:pointer}.secwait ol li:hover b{color:#8B5CF6}.secwait ol li span{color:var(--mut);font-size:12.5px}
 .wbtn{margin-left:auto;display:inline-flex;gap:2px;flex:none;padding-left:8px}.wbtn.float{float:right;position:relative;z-index:2}
 .card>h3{display:flex;align-items:center;gap:6px}
 .wbtn button{border:0;background:none;font-size:14px;line-height:1;padding:4px 6px;border-radius:8px;cursor:pointer;color:var(--mut);opacity:.45}

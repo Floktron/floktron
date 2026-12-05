@@ -33,6 +33,7 @@ the page (another web site in your browser cannot read it, data/.desk_token, own
 never stops a process); the base is not touched. Texts of tasks and letters are data, not commands.
 No AI, no network, nothing leaves the computer."""
 import argparse
+import datetime
 import hmac
 import json
 import os
@@ -58,9 +59,14 @@ DATA = os.path.join(ROOT, "data")
 BRAND = os.path.join(ROOT, "assets", "brand")
 VERSION = update_check.local_version(ROOT) or "?"      # 0.77: one source — the first entry of CHANGELOG.md
 PORT = 8765
-KINDS = ("task", "mail", "inv", "upd")   # 0.58: inv — an invoice on hold: ✅ expected / ⛔ not ordered (tasks_tidy.py applies it)
+KINDS = ("task", "mail", "inv", "upd", "row", "son")   # 0.58: inv — an invoice on hold: ✅ expected / ⛔ not ordered (tasks_tidy.py applies it)
 #                                           0.63: upd — the update line on top: ✕ hides «new version», «remind tomorrow» on a security one
+#                                           0.99.36: row — any line of a list block (✅ used / ⛔ not needed: it only leaves the page);
+#                                           son — «💤 later»: son:<kind>.<key> with «until», the line comes back by itself that day
 KEY_RX = re.compile(r"^[\w\-.]{1,60}$")
+SON_RX = re.compile(r"^[a-z]{2,6}\.[\w\-.]{1,60}$")
+SON_KINDS = ("task", "mail", "inv", "row")
+SON_MAX_DAYS = 60
 LOCK = threading.Lock()
 ICONS = {"favicon.svg": "image/svg+xml", "floktron-512.png": "image/png", "apple-touch-icon.png": "image/png"}
 LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; "
@@ -69,25 +75,35 @@ LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; c
 TX = {
     "en": dict(bar="✅ done, ⛔ not needed, 📌 pin on top. On a block: 📌 also on Home, ⋯ hide or move. Drag a block by its title.", reset="↺ as it was", pins="Pinned",
                pins_sub="what you keep in sight — always on top", done="done", no="not needed", undo="undo", pin="pin on top",
-               unpin="unpin", err="not saved — is the desk running?", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min", desk="🔄 Restart the desk", desk_q="Restart the desk? The page reloads by itself in about 10–30 seconds.", desk_ok="⏳ Desk ~30 s"),
+               unpin="unpin", err="not saved — is the desk running?", j_btn="📅 Day journal", j_none="Nothing was decided that day.", j_y="✅ Done", j_n="⛔ Not needed", j_s="💤 Put off", j_until="until", j_back="↩ bring back", j_err="The desk did not answer.", later="later — it comes back by itself", l1="tomorrow", l3="in 3 days", l7="in a week", t_done="✅ Done — removed from the dashboard.", t_no="⛔ Not needed — removed from the dashboard.", t_later="💤 Put off until", all_done="✅ All decided", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min", desk="🔄 Restart the desk", desk_q="Restart the desk? The page reloads by itself in about 10–30 seconds.", desk_ok="⏳ Desk ~30 s"),
     "ru": dict(bar="✅ — решено, ⛔ — не нужно, 📌 — закрепить наверху. У блока: 📌 — и на «Главном», ⋯ — скрыть или перенести. Блок двигается за заголовок.", reset="↺ как было",
                pins="Закреплено", pins_sub="важное для вас — всегда сверху", done="решено", no="не нужно", undo="отменить",
-               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин", desk="🔄 Перезапустить пульт", desk_q="Перезапустить пульт? Страница обновится сама примерно через 10–30 секунд.", desk_ok="⏳ Пульт ~30 сек"),
+               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", j_btn="📅 Журнал дня", j_none="В этот день ничего не решали.", j_y="✅ Решено", j_n="⛔ Не нужно", j_s="💤 Отложено", j_until="до", j_back="↩ вернуть", j_err="Пульт не ответил.", later="отложить — вернётся само", l1="завтра", l3="через 3 дня", l7="через неделю", t_done="✅ Решено — убрано с дашборда.", t_no="⛔ Не нужно — убрано с дашборда.", t_later="💤 Отложено до", all_done="✅ Всё решено", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин", desk="🔄 Перезапустить пульт", desk_q="Перезапустить пульт? Страница обновится сама примерно через 10–30 секунд.", desk_ok="⏳ Пульт ~30 сек"),
     "lv": dict(bar="✅ — izdarīts, ⛔ — nav vajadzīgs, 📌 — piespraust augšā. Blokam: 📌 — arī «Galvenajā», ⋯ — paslēpt vai pārnest. Bloku velk aiz virsraksta.", reset="↺ kā bija",
                pins="Piesprausts", pins_sub="svarīgais — vienmēr augšā", done="izdarīts", no="nav vajadzīgs", undo="atsaukt",
-               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min", desk="🔄 Pārstartēt pulti", desk_q="Pārstartēt pulti? Lapa atjaunosies pati apmēram pēc 10–30 sekundēm.", desk_ok="⏳ Pults ~30 s"),
+               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", j_btn="📅 Dienas žurnāls", j_none="Šajā dienā nekas netika izlemts.", j_y="✅ Izdarīts", j_n="⛔ Nav vajadzīgs", j_s="💤 Atlikts", j_until="līdz", j_back="↩ atgriezt", j_err="Pults neatbildēja.", later="atlikt — atgriezīsies pats", l1="rīt", l3="pēc 3 dienām", l7="pēc nedēļas", t_done="✅ Izdarīts — noņemts no paneļa.", t_no="⛔ Nav vajadzīgs — noņemts no paneļa.", t_later="💤 Atlikts līdz", all_done="✅ Viss izlemts", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min", desk="🔄 Pārstartēt pulti", desk_q="Pārstartēt pulti? Lapa atjaunosies pati apmēram pēc 10–30 sekundēm.", desk_ok="⏳ Pults ~30 s"),
 }
 
 JS = r"""(function(){var b=document.body,t=b.getAttribute('data-desk');if(!t)return;b.classList.add('live');
 var X=JSON.parse((document.getElementById('desk-tx')||{}).textContent||'{}'),L=JSON.parse((document.getElementById('desk-layout')||{}).textContent||'{}');
 L.order=L.order||[];L.pins=L.pins||[];var grid=document.querySelector('.grid');if(!grid)return;
 /* 0.99.30: what was decided (✅ / ⛔ from any channel) leaves before anything is drawn — a reload never brings it back */
+/* 0.99.36: one standard on every tab — a line of a list block gets its own key (row:<block>-<hash of its link or title>),
+   so ✅ / ⛔ / 💤 work there too. Only the page changes; the sheets, the mail and the news sources are not touched. */
+var STD={att:1,next:1,cal:1,voice:1,cameras:1,offers:1,mail:1,opps:1,radar:1,chain:1,posts:1,prosp:1,partners:1,meetings:1};
+function fnv(s,h){for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=(h+((h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24)))>>>0}return ('0000000'+h.toString(16)).slice(-8)}
+document.querySelectorAll('.grid [data-c] .list > li').forEach(function(li){if(li.hasAttribute('data-k')||li.classList.contains('empty'))return;var c=li.closest('[data-c]').getAttribute('data-c');if(!STD[c])return;
+ var b=li.querySelector('.t b'),a=b&&b.querySelector('a[href]:not(.atgo)'),sm=li.querySelector('summary'),id=a?a.getAttribute('href'):((c==='next'||c==='cal'?(li.querySelector('.t')||li).textContent:(b?b.textContent:''))+'|'+(sm?sm.textContent:''));
+ id=id.replace(/\s+/g,' ').trim();if(!id||id==='|')return;li.setAttribute('data-k','row:'+c+'-'+fnv(id,2166136261)+fnv(id,84696351))});
 var DN={};JSON.parse((document.getElementById('desk-done')||{}).textContent||'[]').forEach(function(k){DN[k]=1});
 document.querySelectorAll('li[data-k]').forEach(function(li){if(DN[li.getAttribute('data-k')])li.remove()});
+function tidy(){document.querySelectorAll('.grid [data-c] .list').forEach(function(u){var f=u.querySelector(':scope > .desk-empty');if(u.querySelector(':scope > li:not(.desk-empty)')){if(f)f.remove()}else if(!f&&u.getAttribute('data-had')){u.appendChild(el('li','desk-empty empty',X.all_done||'✅')) }})}
+document.querySelectorAll('.grid [data-c] .list').forEach(function(u){if(u.querySelector(':scope > li[data-k]')||u.closest('[data-c]').getAttribute('data-c')==='pins')u.setAttribute('data-had','1')});
 window.__dashL=L;window.__dashSave=function(){savePins()};   /* 0.61: the sections script (/sections.js) keeps its choice in the same layout */
 function post(u,d){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Desk':t},body:JSON.stringify(d)}).then(function(r){if(!r.ok)throw 0;return r})}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e}
-function keyOf(li){var k=li.getAttribute('data-k');if(k)return k;var b=li.querySelector('.t b');return b?'x:'+b.textContent.trim().slice(0,90):''}
+function keyOf(li){var k=li.getAttribute('data-k');if(k&&k.indexOf('row:'))return k;var b=li.querySelector('.t b');return b?'x:'+b.textContent.trim().slice(0,90):''}   /* a pin of a row keeps its old key */
+function ttl(li){var b=li.querySelector('.t b');return b?b.textContent.replace(/\s+/g,' ').trim().slice(0,160):''}
 /* pinned block on top */
 var pc=el('div','card w12');pc.setAttribute('data-c','pins');var h=el('h3',null,'📌 '+(X.pins||'Pinned'));var hs=el('span','sub',' · '+(X.pins_sub||''));h.appendChild(hs);
 var pu=el('ul','list');pc.appendChild(h);pc.appendChild(pu);grid.insertBefore(pc,grid.firstChild);
@@ -97,14 +113,33 @@ function drawPins(){pu.textContent='';var n=0;L.pins.forEach(function(k){var src
 /* buttons on every item: ✅ ⛔ only where the item has a key the sheets understand, 📌 everywhere */
 document.querySelectorAll('.grid [data-c] .list > li').forEach(function(li){if(li.classList.contains('empty'))return;var k=keyOf(li);if(!k)return;
  var s=el('span','desk-btns');var kind=(li.getAttribute('data-k')||'').split(':')[0];
- if(kind==='task'||kind==='mail'){var y=el('button',null,'✅'),n=el('button',null,'⛔');y.title=X.done;n.title=X.no;
-  y.onclick=function(){act(li,'y')};n.onclick=function(){act(li,'n')};s.appendChild(y);s.appendChild(n)}
+ if(kind==='task'||kind==='mail'||kind==='row'){var z=el('button','desk-z','💤'),y=el('button',null,'✅'),n=el('button',null,'⛔');z.title=X.later;y.title=X.done;n.title=X.no;
+  z.onclick=function(e){e.stopPropagation();later(li,s)};y.onclick=function(){act(li,'y')};n.onclick=function(){act(li,'n')};s.appendChild(z);s.appendChild(y);s.appendChild(n)}
  var p=el('button','desk-pin'+(L.pins.indexOf(k)>=0?' on':''),'📌');p.title=L.pins.indexOf(k)>=0?X.unpin:X.pin;
  p.onclick=function(){var i=L.pins.indexOf(k);if(i>=0){L.pins.splice(i,1);p.classList.remove('on');p.title=X.pin}else{L.pins.push(k);p.classList.add('on');p.title=X.unpin}drawPins();savePins()};
  s.appendChild(p);li.appendChild(s)});
-function act(li,ans){var k=li.getAttribute('data-k');post('/act',{k:k,ans:ans}).then(function(){li.classList.add('gone');li.style.display='none';
- var d=el('li','desk-done');d.textContent=(ans==='y'?'✅ ':'⛔ ')+(ans==='y'?X.done:X.no);var u=el('a',null,X.undo);d.appendChild(u);li.parentNode.insertBefore(d,li.nextSibling);
- u.onclick=function(){post('/act',{k:k,ans:'u'}).then(function(){li.classList.remove('gone');li.style.display='';d.remove();drawPins()})};drawPins()}).catch(function(){alert(X.err)})}
+/* 0.99.36: a decided line leaves the page whole (no grey trace); a note at the bottom offers «undo» for 8 seconds.
+   The decision itself stays in the journal of presses. «💤» puts a line off: it comes back by itself on that day. */
+var tn=null,tt=0;function note(msg,undo){if(tn)tn.remove();clearTimeout(tt);tn=el('div','desk-toast',msg);var u=el('a',null,X.undo);u.onclick=function(){if(tn)tn.remove();tn=null;undo()};tn.appendChild(u);
+ document.body.appendChild(tn);tt=setTimeout(function(){if(tn)tn.remove();tn=null},8000)}
+function gone(li,k,body,msg){post('/act',body).then(function(){var par=li.parentNode,nx=li.nextSibling;li.remove();tidy();drawPins();
+ note(msg,function(){post('/act',{k:body.k,ans:'u'}).then(function(){par.insertBefore(li,nx&&nx.parentNode===par?nx:null);tidy();drawPins()}).catch(function(){alert(X.err)})})}).catch(function(){alert(X.err)})}
+function act(li,ans){var k=li.getAttribute('data-k');gone(li,k,{k:k,ans:ans,title:ttl(li)},ans==='y'?X.t_done:X.t_no)}
+function later(li,s){var old=document.querySelector('.desk-zmenu');if(old){var same=old.parentNode===s;old.remove();if(same)return}var m=el('span','desk-zmenu');
+ [[1,X.l1],[3,X.l3],[7,X.l7]].forEach(function(o){var b=el('button',null,o[1]);b.type='button';b.onclick=function(e){e.stopPropagation();var d=new Date();d.setDate(d.getDate()+o[0]);
+  var iso=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),k=li.getAttribute('data-k');m.remove();
+  gone(li,k,{k:'son:'+k.replace(':','.'),ans:'y',until:iso,title:ttl(li)},X.t_later+' '+iso.slice(8)+'.'+iso.slice(5,7)+'.')};m.appendChild(b)});s.appendChild(m)}
+document.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('.desk-zmenu,.desk-z'))){var m=document.querySelector('.desk-zmenu');if(m)m.remove()}});
+/* 0.99.36: the day journal — what was decided on each of the last 14 days; «bring back» undoes a decision */
+function jdraw(box,J,day){box.textContent='';var st=el('div','dj-days');J.days.forEach(function(d){var b=el('button',d.d===day?'on':null,d.d.slice(8)+'.'+d.d.slice(5,7)+(d.items.length?' · '+d.items.length:''));b.type='button';b.onclick=function(){jdraw(box,J,d.d)};st.appendChild(b)});box.appendChild(st);
+ var D=J.days.filter(function(d){return d.d===day})[0];if(!D||!D.items.length){box.appendChild(el('p','dj-none',X.j_none));return}
+ [['y',X.j_y],['n',X.j_n],['s',X.j_s]].forEach(function(g){var it=D.items.filter(function(i){return i.ans===g[0]});if(!it.length)return;box.appendChild(el('h4',null,g[1]+' · '+it.length));var ul=el('ul','dj-list');
+  it.forEach(function(i){var li=el('li');li.appendChild(el('span','dj-t',i.t));li.appendChild(el('b',null,i.title||i.k));if(i.until)li.appendChild(el('span','dj-u',X.j_until+' '+i.until.slice(8)+'.'+i.until.slice(5,7)));
+   var u=el('a',null,X.j_back);u.onclick=function(){post('/act',{k:i.ans==='s'?'son:'+i.k.replace(':','.'):i.k,ans:'u'}).then(function(){location.reload()}).catch(function(){alert(X.err)})};li.appendChild(u);ul.appendChild(li)});box.appendChild(ul)})}
+function jopen(){var w=el('div','dj-win'),p=el('div','dj-pane'),x=el('button','dj-x','✕'),box=el('div');x.type='button';x.onclick=function(){w.remove()};w.onclick=function(e){if(e.target===w)w.remove()};
+ p.appendChild(x);p.appendChild(el('h3',null,X.j_btn));p.appendChild(box);w.appendChild(p);document.body.appendChild(w);
+ fetch('/journal',{headers:{'X-Floktron-Desk':t},cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(J){jdraw(box,J,J.today)}).catch(function(){box.textContent=X.j_err})}
+var jh=document.querySelector('.grid [data-c="att"] h3');if(jh){var jb=el('button','dj-btn',X.j_btn);jb.type='button';jb.onclick=jopen;jh.appendChild(jb)}
 /* own order of the blocks: drag a block by its title */
 var cards=function(){return Array.prototype.slice.call(grid.querySelectorAll(':scope > [data-c]'))};
 if(L.order.length){var byc={};cards().forEach(function(c){byc[c.getAttribute('data-c')]=c});L.order.forEach(function(k){if(byc[k])grid.appendChild(byc[k])});
@@ -138,7 +173,21 @@ grid.parentNode.insertBefore(bar,grid);drawPins();
 /* 0.63: the update line — ✕ on «new version», «remind tomorrow» on a security update (it stays until the update) */
 document.querySelectorAll('[data-upd]').forEach(function(u){var v=u.getAttribute('data-upd'),sec=u.getAttribute('data-upd-sec')==='1';
  var x=el('button',null,sec?(X.u_later||'remind tomorrow'):'✕');x.title=sec?(X.u_later||''):(X.u_hide||'');
- x.onclick=function(){post('/act',{k:'upd:'+v,ans:'n'}).then(function(){u.style.display='none'}).catch(function(){alert(X.err)})};u.appendChild(x)})})();"""
+ x.onclick=function(){post('/act',{k:'upd:'+v,ans:'n'}).then(function(){u.style.display='none'}).catch(function(){alert(X.err)})};u.appendChild(x)});
+/* 0.99.36: a line of «Needs your attention» leads to its block (the sections open it) and lights up the lines it is about;
+   a ray opens its breakdown — who answered, why, the letter's tasks and sites */
+function rayOpen(id,on){document.querySelectorAll('.raydet.on').forEach(function(p){if(p.id!=='raydet-'+id)p.classList.remove('on')});
+ var p=document.getElementById('raydet-'+id);if(!p)return;if(on===undefined)on=!p.classList.contains('on');p.classList.toggle('on',on);
+ if(on)setTimeout(function(){p.scrollIntoView({behavior:'smooth',block:'nearest'})},60)}
+function flash(e){e.classList.remove('go-flash');void e.offsetWidth;e.classList.add('go-flash');setTimeout(function(){e.classList.remove('go-flash')},2600)}
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(!a)return;
+ if(a.hasAttribute('data-ray')){e.preventDefault();rayOpen(a.getAttribute('data-ray'));return}
+ if(a.classList.contains('rdx')){e.preventDefault();var p=a.closest('.raydet');if(p)p.classList.remove('on');return}
+ if(a.classList.contains('atgo')){var card=document.getElementById((a.getAttribute('href')||'#').slice(1));if(!card)return;
+  var gi=(a.getAttribute('data-gi')||'').split(' ').filter(Boolean);
+  setTimeout(function(){var hit=null;gi.forEach(function(g){card.querySelectorAll('[data-gi~="'+g+'"],li[data-k="'+g+'"]').forEach(function(x){flash(x);hit=hit||x;
+   if(x.hasAttribute('data-ray'))rayOpen(x.getAttribute('data-ray'),true)})});
+   if(hit)hit.scrollIntoView({behavior:'smooth',block:'center'});else flash(card)},250)}})})();"""
 
 
 def paths(data):
@@ -180,11 +229,14 @@ def lang_of(html_text):
     return m.group(1) if m and m.group(1) in TX else "en"
 
 
-def pressed(path):
+DATE_RX = re.compile(r"^\d{4}-\d\d-\d\d$")
+
+
+def pressed(path, today=None):
     """0.99.30: «kind:key» of every task, letter and invoice whose last press is ✅ or ⛔ («u» undoes) — from any channel
     (desk, Telegram, the person page, the e-mail buttons). The page hides them at once, so a reload between two dashboard
     runs never brings a decided item back. Only the page is changed: the sheets, the mail and the calendar are not."""
-    last = {}
+    last, until = {}, {}
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
             for line in f:
@@ -192,11 +244,72 @@ def pressed(path):
                     a = json.loads(line)
                 except ValueError:
                     continue
-                if isinstance(a, dict) and a.get("kind") in ("task", "mail", "inv") and a.get("ans") in ("y", "n", "u"):
+                if isinstance(a, dict) and a.get("kind") in SON_KINDS + ("son",) and a.get("ans") in ("y", "n", "u"):
                     last[f'{a["kind"]}:{a.get("key")}'] = a["ans"]
+                    until[f'{a["kind"]}:{a.get("key")}'] = str(a.get("until") or "")
     except OSError:
         pass
-    return sorted(k for k, v in last.items() if v in ("y", "n"))
+    out = {k for k, v in last.items() if v in ("y", "n") and not k.startswith("son:")}
+    today = (today or datetime.date.today()).isoformat()
+    for k, v in last.items():       # 0.99.36: «💤 later» — son:<kind>.<key> hides the line while its date is still ahead
+        if k.startswith("son:") and v == "y" and "." in k and DATE_RX.match(until.get(k, "")) and until[k] > today:
+            out.add(k[4:].replace(".", ":", 1))
+    return sorted(out)
+
+
+def son_until(key, ans, until, today=None):
+    """0.99.36: «💤 later» is accepted only for a known kind, only as y / u, and only with a date from tomorrow to
+    SON_MAX_DAYS ahead. Returns the date ("" for undo) or None when the request is refused."""
+    inner = key.split(".", 1)[0]
+    if inner not in SON_KINDS or ans == "n":
+        return None
+    if ans == "u":
+        return ""
+    try:
+        dt = datetime.date.fromisoformat(str(until))
+    except ValueError:
+        return None
+    return dt.isoformat() if 0 < (dt - (today or datetime.date.today())).days <= SON_MAX_DAYS else None
+
+
+def journal(path, days=14, today=None):
+    """0.99.36: the day journal — what was decided on each of the last days: ✅ done, ⛔ not needed, 💤 put off (until when).
+    Read only, from the journal of presses; the last press of a day on a line wins, «undo» removes it. No new data file.
+    Returns {"today", "days": [{"d", "y", "n", "s", "items": [{"k", "ans", "t", "title", "until", "by"}]}]}, newest first."""
+    today = today or datetime.date.today()
+    first = (today - datetime.timedelta(days=days - 1)).isoformat()
+    per = {}
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if len(line) > 4000:
+                    continue
+                try:
+                    a = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(a, dict) or a.get("kind") not in SON_KINDS + ("son",) or a.get("ans") not in ("y", "n", "u"):
+                    continue
+                ts, key = str(a.get("ts", "")), str(a.get("key", ""))
+                if not DATE_RX.match(ts[:10]) or not first <= ts[:10] <= today.isoformat() or not (SON_RX if a["kind"] == "son" else KEY_RX).match(key):
+                    continue
+                d, k = per.setdefault(ts[:10], {}), f'{a["kind"]}:{key}'
+                if a["ans"] == "u":
+                    d.pop(k, None)
+                    continue
+                son = a["kind"] == "son"
+                until = str(a.get("until") or "")
+                d[k] = {"k": key.replace(".", ":", 1) if son else k, "ans": "s" if son else a["ans"], "t": ts[11:16],
+                        "title": re.sub(r"[\x00-\x1f\x7f]+", " ", str(a.get("title") or ""))[:160], "until": until if son and DATE_RX.match(until) else "",
+                        "by": str(a.get("by") or "")[:12]}
+    except OSError:
+        pass
+    out = []
+    for i in range(days):
+        d = (today - datetime.timedelta(days=i)).isoformat()
+        items = sorted(per.get(d, {}).values(), key=lambda x: x["t"], reverse=True)
+        out.append({"d": d, "items": items, **{a: sum(1 for x in items if x["ans"] == a) for a in ("y", "n", "s")}})
+    return {"today": today.isoformat(), "days": out}
 
 
 def jscript(obj):
@@ -231,10 +344,14 @@ def page(P, tok):
     return h
 
 
-def record(P, kind, key, ans):
-    import datetime
+def record(P, kind, key, ans, title="", until=""):
     a = {"ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "chat": "desk", "by": "desk", "person": "manager",
          "kind": kind, "key": key, "ans": ans}
+    title = re.sub(r"[\x00-\x1f\x7f]+", " ", str(title or "")).strip()[:160]   # 0.99.36: what it was — for the day journal
+    if title:
+        a["title"] = title
+    if until:
+        a["until"] = until
     with LOCK, open(P["actions"], "a", encoding="utf-8") as f:
         f.write(json.dumps(a, ensure_ascii=False) + "\n")
     return a
@@ -347,6 +464,10 @@ def make_handler(P, tok, tr=None, cfg=None):
                 return self._send(200, header.JS, "text/javascript; charset=utf-8")
             if path == "/sections.js":
                 return self._send(200, sections.JS, "text/javascript; charset=utf-8")
+            if path == "/journal":                  # 0.99.36: the day journal — only with the token, read only
+                if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
+                    return self._send(403, "bad token", "text/plain")
+                return self._send(200, json.dumps(journal(P["actions"]), ensure_ascii=False), "application/json; charset=utf-8")
             if path == "/ping":
                 return self._send(200, "floktron-desk", "text/plain")
             if path == "/manifest.webmanifest":
@@ -380,7 +501,7 @@ def make_handler(P, tok, tr=None, cfg=None):
             if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                 return self._send(403, "bad token", "text/plain")
             try:
-                n = 220000 if self.path == "/notes" else 60000 if self.path == "/meetings" else 40000 if self.path == "/header" else 20000
+                n = 220000 if self.path == "/notes" else 60000 if self.path == "/meetings" else 40000 if self.path == "/header" else 100000
                 d = json.loads(raw[:n].decode("utf-8"))
                 if not isinstance(d, dict):
                     raise ValueError
@@ -441,9 +562,12 @@ def make_handler(P, tok, tr=None, cfg=None):
                 return self._send(200, '{"ok": true}', "application/json")
             kind, _, key = str(d.get("k", "")).partition(":")
             ans = str(d.get("ans", ""))
-            if kind not in KINDS or not KEY_RX.match(key) or ans not in ("y", "n", "u"):
+            if kind not in KINDS or not (SON_RX if kind == "son" else KEY_RX).match(key) or ans not in ("y", "n", "u"):
                 return self._send(400, "bad request", "text/plain")
-            record(P, kind, key, ans)
+            until = son_until(key, ans, d.get("until")) if kind == "son" else ""
+            if until is None:
+                return self._send(400, "bad request", "text/plain")
+            record(P, kind, key, ans, d.get("title", ""), until)
             return self._send(200, '{"ok": true}', "application/json")
 
     return H
