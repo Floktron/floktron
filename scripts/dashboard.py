@@ -982,7 +982,8 @@ def render(D, colors=None):
     if tch:
         url = f'http://localhost:{tch["port"]}/m/local'       # opens only from this very computer (channels_web.py)
         # 0.81.3: every page from the dashboard opens in a tab of its own name — a second press goes back to that tab, not a new one
-        crow = lambda x: li("wait" if x["unread"] else "ok", esc(x["title"]), esc(x["when"]), f'<span class="act"><b>{x["unread"]}</b></span>' if x["unread"] else "")
+        crow = lambda x: li("wait" if x["unread"] else "ok", f'<span data-cv="{esc(x["id"])}">{esc(x["title"])}</span>',   # 0.99.45: the desk puts fresh names in
+                           esc(x["when"]), f'<span class="act"><b>{x["unread"]}</b></span>' if x["unread"] else "")
         grp = tch.get("groups") if isinstance(tch.get("groups"), list) else None
         if grp:                                           # 0.99.18: the crews' conversations — one line that opens on a press
             gnew = sum(int(x["unread"] or 0) for x in grp)

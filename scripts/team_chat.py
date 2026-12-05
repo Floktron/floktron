@@ -355,6 +355,31 @@ TEXT_RV = {
 for _k, _v in TEXT_RV.items():
     TEXT[_k].update({k: v for k, v in _v.items() if k not in TEXT[_k]})
 
+# 0.99.45 — the archive of conversations: put away by the manager, or closed because a person left the team
+TEXT_ARCH = {
+    "en": (dict(arch_h="🗄 Archive of conversations", arch_btn="🗄 To the archive", arch_back="↩ Bring back", arch_del="✖ Delete",
+                arch_gone="a person left the team", arch_since="in the archive since {d}", arch_first="put the conversation into the archive first",
+                arch_row="🗄 in the archive", arch_n="messages: {n}", arch_last="last",
+                arch_note="Only names and dates — never the text. A private conversation of a person who left the team is closed for both and comes here by itself. «Write privately» or «Write about this task» brings a conversation back."),
+           dict(arch_q="Put this conversation into the archive? It leaves the list for everyone; nothing is deleted.",
+                arch_del_q="Delete this conversation for good, with its files? This cannot be undone.")),
+    "lv": (dict(arch_h="🗄 Sarunu arhīvs", arch_btn="🗄 Uz arhīvu", arch_back="↩ Atgriezt", arch_del="✖ Dzēst",
+                arch_gone="cilvēks aizgājis no komandas", arch_since="arhīvā kopš {d}", arch_first="vispirms ielieciet sarunu arhīvā",
+                arch_row="🗄 arhīvā", arch_n="ziņas: {n}", arch_last="pēdējā",
+                arch_note="Tikai vārdi un datumi — nekad teksts. Privāta saruna ar cilvēku, kurš aizgājis no komandas, ir slēgta abiem un nonāk šeit pati. «Rakstīt privāti» vai «Rakstīt par šo uzdevumu» sarunu atgriež."),
+           dict(arch_q="Ielikt sarunu arhīvā? Tā pazudīs no saraksta visiem; nekas netiek dzēsts.",
+                arch_del_q="Dzēst sarunu pavisam, kopā ar failiem? Atsaukt nevarēs.")),
+    "ru": (dict(arch_h="🗄 Архив разговоров", arch_btn="🗄 В архив", arch_back="↩ Вернуть", arch_del="✖ Удалить",
+                arch_gone="человек ушёл из команды", arch_since="в архиве с {d}", arch_first="сначала уберите разговор в архив",
+                arch_row="🗄 в архиве", arch_n="сообщений: {n}", arch_last="последнее",
+                arch_note="Только имена и даты — никогда текст. Личный разговор с человеком, который ушёл из команды, закрыт для обоих и попадает сюда сам. «Написать лично» или «Написать по делу» возвращает разговор."),
+           dict(arch_q="Убрать разговор в архив? Он пропадёт из списка у всех; ничего не удаляется.",
+                arch_del_q="Удалить разговор совсем, вместе с файлами? Отменить нельзя.")),
+}
+for _k, (_top, _js) in TEXT_ARCH.items():
+    TEXT[_k].update(_top)
+    TEXT[_k]["js"].update(_js)
+
 
 def tx(cfg):
     return TEXT.get(C.lang_of(cfg)) or TEXT["en"]
@@ -464,11 +489,13 @@ CREATE TABLE IF NOT EXISTS box(uid TEXT PRIMARY KEY, n INTEGER, ts REAL);
 CREATE TABLE IF NOT EXISTS review(key TEXT, rnd INTEGER, state TEXT, by TEXT, ts REAL, why TEXT, done REAL, PRIMARY KEY(key, rnd));
 CREATE TABLE IF NOT EXISTS rvmeta(k TEXT PRIMARY KEY, v TEXT);
 """)
-    if "strict" not in [r[1] for r in con.execute("PRAGMA table_info(conv)")]:      # a base made before 0.50.0
-        try:
-            con.execute("ALTER TABLE conv ADD COLUMN strict INTEGER")
-        except sqlite3.OperationalError:
-            pass
+    cols = [r[1] for r in con.execute("PRAGMA table_info(conv)")]
+    for col, typ in (("strict", "INTEGER"), ("arch", "REAL"), ("arch_by", "TEXT")):     # strict: a base made before 0.50.0; arch: before 0.99.45
+        if col not in cols:
+            try:
+                con.execute(f"ALTER TABLE conv ADD COLUMN {col} {typ}")
+            except sqlite3.OperationalError:
+                pass
     if new:
         try:
             os.chmod(path, 0o600)
@@ -619,9 +646,21 @@ def near(cfg, a, b, P=None):
     return bool(P[a]["team"]) and P[a]["team"] == P[b]["team"]
 
 
+def gone(cv, P):
+    """0.99.45: a private conversation or one about a task whose person is no longer in the team chat (switched off, taken
+    out). It is closed for everyone — also for the one who stayed — and waits in the manager's «Archive of conversations»."""
+    if cv.get("kind") == "dm":
+        return cv.get("a") not in P or cv.get("b") not in P
+    if cv.get("kind") == "task":
+        return cv.get("a") not in P
+    return False
+
+
 def can_see(cfg, pid, cv, P=None):
     P = P if P is not None else people(cfg)
     if pid not in P or not cv:
+        return False
+    if cv.get("arch") or gone(cv, P):                     # 0.99.45: in the archive — nobody reads or writes there
         return False
     u = P[pid]
     if is_guest(u):                                       # 0.87: a guest — private messages only
@@ -670,6 +709,14 @@ def _ensure(con, cid, kind, title, team="", a="", b="", task=""):
     return dict(con.execute("SELECT * FROM conv WHERE id=?", (cid,)).fetchone())
 
 
+def _unarch(con, cv):
+    """0.99.45: «Write privately» / «Write about this task» again — the conversation comes back from the archive by itself."""
+    if cv and cv.get("arch"):
+        con.execute("UPDATE conv SET arch=NULL, arch_by=NULL WHERE id=?", (cv["id"],))
+        cv = dict(cv, arch=None, arch_by=None)
+    return cv
+
+
 def sync(cfg):
     """«Whole team» and one conversation per crew / department appear by themselves."""
     with _L:
@@ -701,7 +748,7 @@ def open_dm(cfg, a, b):
     with _L:
         con = _db(cfg)
         try:
-            return _ensure(con, "d-" + _h(f"dm|{x}|{y}"), "dm", "", a=x, b=y)
+            return _unarch(con, _ensure(con, "d-" + _h(f"dm|{x}|{y}"), "dm", "", a=x, b=y))
         finally:
             con.close()
 
@@ -714,7 +761,7 @@ def open_task(cfg, pid, task_key, title):
     with _L:
         con = _db(cfg)
         try:
-            return _ensure(con, "k-" + _h(f"task|{pid}|{task_key}"), "task", title, a=pid, task=task_key)
+            return _unarch(con, _ensure(con, "k-" + _h(f"task|{pid}|{task_key}"), "task", title, a=pid, task=task_key))
         finally:
             con.close()
 
@@ -1444,7 +1491,10 @@ def team_dms(cfg, pid):
     with _L:
         con = _db(cfg)
         try:
+            P = people(cfg)
             for cv in con.execute("SELECT * FROM conv WHERE kind='dm' AND a<>? AND b<>?", (pid, pid)).fetchall():
+                if cv["arch"] or gone(dict(cv), P):              # 0.99.45: those are in the «Archive of conversations»
+                    continue
                 r = con.execute("SELECT MAX(ts), SUM(CASE WHEN ts>? THEN 1 ELSE 0 END) FROM msg WHERE conv=? AND kind<>'sys'", (wk, cv["id"])).fetchone()
                 if r[0]:
                     out.append({"a": _name(cfg, cv["a"]), "b": _name(cfg, cv["b"]), "last": datetime.datetime.fromtimestamp(r[0]).strftime("%d.%m %H:%M"),
@@ -2544,10 +2594,199 @@ def purge(cfg, force=False):
             con.execute("DELETE FROM dellog WHERE ts<?", (now - s["log_days"] * 86400,))
             if n:
                 con.execute("INSERT INTO dellog VALUES(?,?,?,?,?)", (now, "FLOKTRON", "*", n, "auto"))
+            n2 = _tidy_gone(cfg, con)                    # 0.99.45: the keys and devices of people no longer in the team
+            if n or n2:
                 con.execute("VACUUM")
         finally:
             con.close()
     return n
+
+
+# ---------------------------------------------------------------- 0.99.45: the archive of conversations, people who left
+def _kept_ids(cfg):
+    """Everyone still in the company: in config.yaml / on the desk, plus those switched off «to the archive» on the desk
+    (they may come back). None — when it cannot be said for sure (no manager found): then nothing is tidied."""
+    P = C.people(cfg)
+    if not any(u.get("manager") for u in P.values()):
+        return None
+    keep = set(P)
+    try:
+        import team
+        keep |= {k.rstrip("_") for k in team.archive_load(cfg)}
+    except Exception:  # noqa: BLE001 — without the desk's archive nothing of the switched-off is tidied: keep them all
+        return None
+    return keep
+
+
+def _wipe(cfg, con, cids):
+    """Delete conversations for good: messages, files, marks — and the conversation itself."""
+    n = 0
+    for cid in cids:
+        n += _drop(cfg, con, [x[0] for x in con.execute("SELECT id FROM msg WHERE conv=?", (cid,)).fetchall()])
+        con.execute("DELETE FROM seen WHERE conv=?", (cid,))
+        con.execute("DELETE FROM conv WHERE id=?", (cid,))
+    return n
+
+
+def _tidy_gone(cfg, con):
+    """Once an hour, with the clean-up: the device keys and notification subscriptions of people no longer in the company
+    are deleted, and private conversations where both people left — together with their messages."""
+    keep = _kept_ids(cfg)
+    if keep is None:
+        return 0
+    n = 0
+    for tb in ("dkey", "push"):
+        for (uid,) in con.execute(f"SELECT DISTINCT uid FROM {tb}").fetchall():     # nosec B608 — the table names are ours
+            if uid not in keep:
+                n += con.execute(f"DELETE FROM {tb} WHERE uid=?", (uid,)).rowcount     # nosec B608
+    both = [r["id"] for r in con.execute("SELECT id, a, b FROM conv WHERE kind='dm'").fetchall() if r["a"] not in keep and r["b"] not in keep]
+    if both:
+        k = _wipe(cfg, con, both)
+        con.execute("INSERT INTO dellog VALUES(?,?,?,?,?)", (time.time(), "FLOKTRON", "*", k, "left"))
+        n += len(both)
+    return n
+
+
+def forget(cfg, uid, wipe=False):
+    """A person switched off or taken out on the desk (scripts/team.py): their device keys and notification subscriptions go
+    at once — the old devices can no longer read new private messages. wipe — «Delete for good»: their private and task
+    conversations are deleted too. Someone still in the company is never touched."""
+    uid = str(uid or "")
+    if not PID_RX.match(uid) or uid in C.people(cfg) or not os.path.exists(os.path.join(home(cfg), "chat.db")):
+        return 0
+    with _L:
+        con = _db(cfg)
+        try:
+            n = 0
+            for tb in ("dkey", "push", "box"):
+                n += con.execute(f"DELETE FROM {tb} WHERE uid=?", (uid,)).rowcount     # nosec B608 — the table names are ours
+            if wipe:
+                cids = [r[0] for r in con.execute("SELECT id FROM conv WHERE (kind='dm' AND (a=? OR b=?)) OR (kind='task' AND a=?)", (uid, uid, uid)).fetchall()]
+                k = _wipe(cfg, con, cids)
+                con.execute("DELETE FROM seen WHERE uid=?", (uid,))
+                con.execute("DELETE FROM prefs WHERE uid=?", (uid,))
+                con.execute("INSERT INTO dellog VALUES(?,?,?,?,?)", (time.time(), "FLOKTRON", "*", k, "left"))
+                n += len(cids)
+            return n
+        finally:
+            con.close()
+
+
+def used_ids(cfg):
+    """Ids that still have conversations — the desk gives a new person another id (an old private conversation never opens
+    to a newcomer with the same first name)."""
+    if not os.path.exists(os.path.join(home(cfg), "chat.db")):
+        return set()
+    with _L:
+        con = _db(cfg)
+        try:
+            out = set()
+            for r in con.execute("SELECT a, b FROM conv WHERE kind IN ('dm', 'task')").fetchall():
+                out.update(x for x in (r["a"], r["b"]) if x)
+            return out
+        finally:
+            con.close()
+
+
+def _who(cfg, pid, arch):
+    u = C.person(cfg, pid)
+    if u:
+        return first_name(u, pid)
+    for k, v in arch.items():
+        if k.rstrip("_") == pid:
+            return first_name(v, pid)
+    return pid
+
+
+def arch_list(cfg, pid):
+    """For the manager: the conversations in the archive — names, number of messages and dates, NEVER the text."""
+    P = people(cfg)
+    if not is_boss(P.get(pid)):
+        return []
+    try:
+        import team
+        arch = team.archive_load(cfg)
+    except Exception:  # noqa: BLE001
+        arch = {}
+    t, out = tx(cfg), []
+    with _L:
+        con = _db(cfg)
+        try:
+            for r in con.execute("SELECT * FROM conv WHERE kind<>'all'").fetchall():
+                cv = dict(r)
+                g = gone(cv, P)
+                if not (cv.get("arch") or g):
+                    continue
+                m = con.execute("SELECT COUNT(*), MAX(ts) FROM msg WHERE conv=? AND kind<>'sys'", (cv["id"],)).fetchone()
+                if not m[0] and not cv.get("arch"):
+                    continue                                     # an empty conversation of someone who left — nothing to keep
+                if cv["kind"] == "dm":
+                    title = "👤 " + _who(cfg, cv["a"], arch) + " ↔ " + _who(cfg, cv["b"], arch)
+                elif cv["kind"] == "task":
+                    title = "📌 " + cv["title"] + " · " + _who(cfg, cv["a"], arch)
+                else:
+                    title = "🛠 " + cv["title"]
+                ts = m[1] or cv["created"]
+                out.append({"id": cv["id"], "title": title, "n": m[0], "gone": g, "arch": bool(cv.get("arch")), "ts": ts,
+                            "last": datetime.datetime.fromtimestamp(ts).strftime("%d.%m.%Y"),
+                            "why": t["arch_gone"] if g else t["arch_since"].format(d=datetime.datetime.fromtimestamp(cv["arch"]).strftime("%d.%m.%Y"))})
+        finally:
+            con.close()
+    return sorted(out, key=lambda x: -x["ts"])
+
+
+def arch_set(cfg, pid, cid, on):
+    """The manager puts a conversation into the archive (on) or brings it back. «Whole team» — never; someone else's private
+    conversation — only once one of the two has left the team."""
+    t, cv, P = tx(cfg), conv(cfg, cid), people(cfg)
+    if not cv or not is_boss(P.get(pid)) or cv["kind"] == "all":
+        return t["no_access"]
+    if cv["kind"] == "dm" and pid not in (cv["a"], cv["b"]) and not gone(cv, P):
+        return t["no_access"]
+    with _L:
+        con = _db(cfg)
+        try:
+            if on:
+                con.execute("UPDATE conv SET arch=?, arch_by=? WHERE id=?", (time.time(), pid, cid))
+            else:
+                con.execute("UPDATE conv SET arch=NULL, arch_by=NULL WHERE id=?", (cid,))
+        finally:
+            con.close()
+    return ""
+
+
+def arch_purge(cfg, pid, cid):
+    """«✖ Delete» in the archive: the conversation with its messages and files — for good, after a confirmation on the page."""
+    t, cv, P = tx(cfg), conv(cfg, cid), people(cfg)
+    if not cv or not is_boss(P.get(pid)) or cv["kind"] == "all":
+        return t["no_access"]
+    if not (cv.get("arch") or gone(cv, P)):
+        return t["arch_first"]
+    with _L:
+        con = _db(cfg)
+        try:
+            n = _wipe(cfg, con, [cid])
+            con.execute("INSERT INTO dellog VALUES(?,?,?,?,?)", (time.time(), pid, cid, n, "archive"))
+            con.execute("VACUUM")
+        finally:
+            con.close()
+    return ""
+
+
+def fresh_titles(cfg, h):
+    """0.99.45: the desk shows the dashboard file made earlier — the names of the conversations in it are put fresh on every
+    showing (a renamed person, a conversation gone to the archive), so the dashboard never lags behind the team."""
+    if 'data-cv="' not in h:
+        return h
+    try:
+        P = people(cfg)
+        b = next((i for i, x in P.items() if is_boss(x)), None)
+        cur = {x["id"]: x["title"] for x in list_for(cfg, b)} if b else {}
+    except Exception:  # noqa: BLE001 — the dashboard is shown as it was made
+        return h
+    arc = tx(cfg)["arch_row"]
+    return re.sub(r'<span data-cv="([A-Za-z0-9_-]{1,40})">[^<]*</span>',
+                  lambda m: f'<span data-cv="{m.group(1)}">{escape(cur.get(m.group(1)) or arc)}</span>', h)
 
 
 def _push(cfg, pid, cid, by=None):
@@ -2770,6 +3009,8 @@ document.querySelectorAll('a.cvr').forEach(function(a){var ok=!q||a.getAttribute
 document.querySelectorAll('#ppl button[data-to]').forEach(function(b){var ok=!q||b.getAttribute('data-q').indexOf(q)>=0;b.style.display=ok?'':'none';if(ok)np++});
 if(m){m.style.display=(q&&!nm)?'none':'';if(q)m.open=nm>0}if(pp){pp.style.display=(q&&!np)?'none':'';if(q)pp.open=np>0}};
 document.querySelectorAll('button[data-to]').forEach(function(b){b.onclick=function(){post('/m/chat/open',{to:b.getAttribute('data-to')}).then(function(r){if(r.id)location.href='/m/chat/c?id='+r.id;else msg(r.err||T.no_access)})}});
+document.querySelectorAll('button[data-arb]').forEach(function(b){b.onclick=function(){post('/m/chat/arch',{id:b.getAttribute('data-arb'),on:false}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}});
+document.querySelectorAll('button[data-arx]').forEach(function(b){b.onclick=function(){if(!confirm(T.arch_del_q))return;post('/m/chat/arch',{id:b.getAttribute('data-arx'),purge:true}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}});
 setInterval(function(){if(!document.hidden&&!(window.fkCall&&fkCall.busy()))location.reload()},30000);"""
 
 CONV_JS = r"""var last=0,rep=null,box=document.getElementById('ms'),tx=document.getElementById('tx'),KH={headers:{'X-Floktron-Key':U}};
@@ -2903,6 +3144,7 @@ var name=(file.name||'photo').replace(/\.(heic|heif|png|jpeg)$/i,'')+(b.type==='
 if(DM)return b.arrayBuffer().then(function(buf){var mm=magic(buf);if(!mm)throw new Error(T.bad_type);return sealSend(C,{t:cap,n:name,m:mm},buf)}).then(function(r){if(r.ok){tx.value='';tx.style.height='';after(r,T.sent_enc)}else msg(r.err)});
 return fetch('/m/chat/up?id='+C,{method:'POST',headers:{'Content-Type':b.type||'application/octet-stream','X-Floktron-Key':U,'X-Name':encodeURIComponent(name),'X-Caption':encodeURIComponent(cap)},body:b})
 .then(function(r){return r.json()}).then(function(r){if(r.ok){tx.value='';tx.style.height='';after(r,T.sent)}else msg(r.err)})}).catch(function(e){msg((e&&e.message)||T.offline)})};
+var ac=document.getElementById('arc');if(ac)ac.onclick=function(){if(!confirm(T.arch_q))return;post('/m/chat/arch',{id:C,on:true}).then(function(r){if(r.ok)location.href='/m/chat';else msg(r.err)})};
 var cl=document.getElementById('clr');if(cl)cl.onclick=function(){if(!confirm(T.clear_q))return;post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})};
 var cf=document.getElementById('cfg');if(cf)cf.onclick=function(){function tt(n){return {label:T.del_in.replace('{n}',n),go:function(){post('/m/chat/ttl',{id:C,days:n}).then(function(r){if(r.ok){document.getElementById('ttl').textContent=n;load(false)}else msg(r.err)})}}}
 modal(T.dm_title,[tt(1),tt(7),tt(30),{label:ST?T.st_off:T.st_on,go:function(){post('/m/chat/strict',{id:C,on:!ST}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}},{label:T.clear_both,go:function(){if(confirm(T.clear_both_q))post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}}])};
@@ -2959,7 +3201,7 @@ def page_list(cfg, u, shell):
     cs = contacts(cfg, pid)
     ppl = "".join(f'<button data-to="{escape(i, True)}" data-q="{escape((n + " " + r + " " + tm).lower(), True)}">{escape(n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span></button>'
                   for i, n, r, tm in cs)
-    tdm = team_dms(cfg, pid)
+    tdm, arx = team_dms(cfg, pid), arch_list(cfg, pid)
     inner = (f'<div class="top"><a href="/m">{t["back_tasks"]}</a><span class="muted">· {escape(first_name(u, pid))} · {role_label(cfg, P[pid])}</span></div>'
              f'<h2>{t["card"]}<a class="nl" href="/m/chat/prefs">{t["notif"]}</a></h2>' + _banner(cfg, pid)
              + (f'<div class="card muted">{escape(t["quiet_card"].format(t=quiet_txt(cfg, pid)))} <a href="/m/chat/prefs">{t["tune2"]}</a></div>' if quiet(cfg, pid) else "")
@@ -2970,6 +3212,11 @@ def page_list(cfg, u, shell):
              + ((f'<h2>{t["team_dms"]}</h2><div class="card">' + "".join(
                  f'<div class="l2">{escape(x["a"])} ↔ {escape(x["b"])} <span class="muted">· {t["last"]} {escape(x["last"])} · {t["n7"]}: {x["n7"]}</span></div>' for x in tdm)
                  + f'<div class="muted" style="margin-top:6px">{t["team_dms_note"]}</div></div>') if tdm else "")
+             + ((f'<details class="card" id="arx"><summary><b>{t["arch_h"]}</b> <span class="muted">({len(arx)})</span></summary>' + "".join(
+                 f'<div class="l2" data-q="{escape(x["title"].lower(), True)}">{escape(x["title"])} <span class="muted">· {escape(x["why"])} · {t["arch_n"].format(n=x["n"])} · {t["arch_last"]} {escape(x["last"])}</span> '
+                 + (f'<button class="lb" data-arb="{escape(x["id"], True)}">{t["arch_back"]}</button> ' if x["arch"] and not x["gone"] else "")
+                 + f'<button class="lb" data-arx="{escape(x["id"], True)}">{t["arch_del"]}</button></div>' for x in arx)
+                 + f'<div class="muted" style="margin-top:6px">{t["arch_note"]}</div></details>') if arx else "")
              + f'<div class="muted" style="margin-top:10px">{t["foot"].format(k=s["keep_days"], d=s["dm_days"])}</div>')
     js = (JS_COMMON % (_js(u["key"]), _js(t["js"]))) + f"var UID={_js(pid)};" + E2E_JS + LIST_JS + BADGE_JS + BADGE_POLL
     cj = _calls().js(cfg, u)                                  # 0.90: «you are being called» is seen on this page too
@@ -3022,7 +3269,8 @@ def page_conv(cfg, u, cv, shell):
     else:
         who = ", ".join(_name(cfg, i) for i in members(cfg, cv)[:12])
         head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b> · {role_label(cfg, people(cfg)[pid])}. {t["seen_by"]} {escape(who)}'
-                + (f' · <button id="clr" class="lb">{t["clear"]}</button>' if is_boss(people(cfg).get(pid)) else "") + "</div>")
+                + (f' · <button id="clr" class="lb">{t["clear"]}</button>' if is_boss(people(cfg).get(pid)) else "")
+                + (f' · <button id="arc" class="lb">{t["arch_btn"]}</button>' if is_boss(people(cfg).get(pid)) and cv["kind"] != "all" else "") + "</div>")
     inner = (f'<div class="top stk"><a href="/m/chat">{t["back_chat"]}</a><b>{escape(title)}</b>{_calls().button(cfg, u, cv)}</div>' + head   # 0.90: the line stays in sight
              + '<div id="ms"></div><div id="bar"><div id="ugl"></div>'
              f'<div id="rcl"><span id="rct">{t["js"]["rec"]}0:00</span><button id="rcx">{t["cancel"]}</button></div>'
@@ -3202,6 +3450,10 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         return J(200 if not err else 400, {"ok": not err, "err": err, "quiet": quiet(cfg, pid)})
     if path == "/m/chat/react":
         err = react(cfg, pid, num(d.get("mid")), str(d.get("e") or ""), env=d.get("e2e")) if num(d.get("mid")) else t["no_msg"]
+        return J(200 if not err else 400, {"ok": not err, "err": err})
+    if path == "/m/chat/arch":                                    # 0.99.45: the manager's archive of conversations
+        cid = str(d.get("id") or "")
+        err = arch_purge(cfg, pid, cid) if d.get("purge") is True else arch_set(cfg, pid, cid, d.get("on") is True)
         return J(200 if not err else 400, {"ok": not err, "err": err})
     if path == "/m/chat/clear":
         err = clear(cfg, pid, str(d.get("id") or ""))

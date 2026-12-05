@@ -50,6 +50,19 @@ one's own chain, one's own crew).
 Who can delete: one's own message — anyone; any work message or a whole work conversation — the manager; a private
 conversation — either of the two, for both.
 
+**The archive of conversations (0.99.45).** When a person is switched off («to the archive») or taken out of the team on
+the desk, their private conversations and their conversations about a task close for everyone — also for the person
+who stayed — and move to the manager's **«🗄 Archive of conversations»** at the bottom of the conversation list. The
+devices of that person are forgotten at once: their device keys and notification subscriptions are deleted, so an old
+phone can no longer read a new private message. The manager sees only the names, the number of messages and the dates —
+never the text — and can **✖ Delete** a conversation for good, with its files (after a confirmation). A work
+conversation (a crew, a task) the manager can also put away with **«🗄 To the archive»** in the conversation itself and
+bring back with **«↩ Bring back»**; «Whole team» is never archived. «Write privately» or «Write about this task» brings a
+conversation back by itself. «Delete for good» of a person on the desk deletes their private conversations too. Once an
+hour the clean-up deletes the device keys of anyone no longer in the company and the private conversations where both
+people left. A new person on the desk never gets the id of someone whose conversations are still kept. The dashboard
+on the desk shows the conversation names fresh on every showing — a renamed person is seen at once.
+
 **The accountant (0.49).** A person with `accountant: true` is labelled «Accountant» and is not in the «Whole team»
 conversation (add `team_chat: true` to put them there); private conversations and conversations about a task work as
 for everyone else.

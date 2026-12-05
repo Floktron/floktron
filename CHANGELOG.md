@@ -4,6 +4,28 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.45 — 05.12.2026 · Team chat: the archive of conversations — a person who left, their devices, fresh names
+- **Why** — a person renamed or taken out on the desk still showed under the old name in the team chat, their private
+  conversations stayed open for the one who stayed, their phone kept its device key, and the manager had no way to put
+  away or delete an old conversation.
+- **What** (`scripts/team_chat.py`, `scripts/team.py`, `scripts/desk.py`, `scripts/dashboard.py`) —
+  - a private conversation or one about a task whose person is no longer in the team chat is **closed for everyone**
+    and moves to the manager's new **«🗄 Archive of conversations»** (bottom of the conversation list): names, number
+    of messages, dates — **never the text**; there **✖ Delete** removes it for good with its files, after a
+    confirmation;
+  - the manager can put a crew or task conversation away with **«🗄 To the archive»** and bring it back with
+    **«↩ Bring back»**; «Whole team» — never; someone else's private conversation — never while both are in the team;
+    «Write privately» / «Write about this task» brings a conversation back by itself (new `POST /m/chat/arch`);
+  - switched off or taken out on the desk → the person's **device keys and notification subscriptions are deleted at
+    once**; «Delete for good» in the desk's archive deletes their private conversations too; once an hour the
+    clean-up does the same for anyone no longer in the company (it waits if no manager is found) and deletes private
+    conversations where both people left;
+  - a new person on the desk never gets the id of someone whose conversations are still kept;
+  - the desk puts the team chat's conversation names into the dashboard **fresh on every showing** — no more old names
+    until the next dashboard run.
+- Nothing to set up. Data: two new fields on the conversation (when and by whom it was archived) —
+  [DATA_AND_LOGS](docs/DATA_AND_LOGS.md). Tests: `tests/test_chat_archive.py` (9).
+
 ## 0.99.40 — 05.12.2026 · A site deleted for good takes its conversation with it
 - **Why** — the conversation of a site is kept with the site: while it is built, under warranty and 12 months after
   the final act, so that later one can find who solved what and when. When the manager deletes the site for good,

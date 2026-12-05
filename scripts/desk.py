@@ -316,7 +316,7 @@ def jscript(obj):
     return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c")
 
 
-def page(P, tok):
+def page(P, tok, cfg=None):
     """The dashboard file with the live layer: token, texts, layout, the desk script, the mark; a CSP that lets only
     our own script talk only to this desk."""
     try:
@@ -325,6 +325,12 @@ def page(P, tok):
     except OSError:
         return None
     tx = TX[lang_of(h)]
+    if cfg is not None and 'data-cv="' in h:             # 0.99.45: the team chat's conversation names — fresh on every showing
+        try:
+            import team_chat
+            h = team_chat.fresh_titles(cfg, h)
+        except Exception:  # noqa: BLE001 — the page is shown as it was made
+            pass
     h = re.sub(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">', f'<meta http-equiv="Content-Security-Policy" content="{LIVE_CSP}">', h, count=1)
     h = re.sub(r'<link rel="icon"[^>]*>', '<link rel="icon" type="image/svg+xml" href="/icon/favicon.svg"><link rel="apple-touch-icon" href="/icon/apple-touch-icon.png">'
                '<link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="FLOKTRON"><meta name="theme-color" content="#8B5CF6">', h, count=1)
@@ -380,7 +386,8 @@ MANIFEST = json.dumps({"name": "FLOKTRON", "short_name": "FLOKTRON", "start_url"
 def make_handler(P, tok, tr=None, cfg=None):
     cache = {}
     store = notes.Store(P["notes"])
-    mstore = meeting_notes.Store(cfg if cfg is not None else config())   # 0.73: off unless meeting_notes.enabled
+    cfg = cfg if cfg is not None else config()           # 0.99.45: also for the fresh conversation names on the dashboard
+    mstore = meeting_notes.Store(cfg)                    # 0.73: off unless meeting_notes.enabled
     last = [None]
 
     def desk_lang():
@@ -426,7 +433,7 @@ def make_handler(P, tok, tr=None, cfg=None):
                 return self._send(403, "forbidden", "text/plain")
             path = self.path.split("?")[0]
             if path in ("/", "/index.html"):
-                h = page(P, tok)
+                h = page(P, tok, cfg)
                 return self._send(200, h) if h else self._send(404, "no dashboard yet — python3 scripts/run.py dashboard", "text/plain")
             if path == "/desk.js":
                 return self._send(200, JS, "text/javascript; charset=utf-8")

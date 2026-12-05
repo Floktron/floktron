@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.40. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.45. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.40 · last update 05.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.45 · last update 05.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3422,6 +3422,19 @@ one's own chain, one's own crew).
 Who can delete: one's own message — anyone; any work message or a whole work conversation — the manager; a private
 conversation — either of the two, for both.
 
+**The archive of conversations (0.99.45).** When a person is switched off («to the archive») or taken out of the team on
+the desk, their private conversations and their conversations about a task close for everyone — also for the person
+who stayed — and move to the manager's **«🗄 Archive of conversations»** at the bottom of the conversation list. The
+devices of that person are forgotten at once: their device keys and notification subscriptions are deleted, so an old
+phone can no longer read a new private message. The manager sees only the names, the number of messages and the dates —
+never the text — and can **✖ Delete** a conversation for good, with its files (after a confirmation). A work
+conversation (a crew, a task) the manager can also put away with **«🗄 To the archive»** in the conversation itself and
+bring back with **«↩ Bring back»**; «Whole team» is never archived. «Write privately» or «Write about this task» brings a
+conversation back by itself. «Delete for good» of a person on the desk deletes their private conversations too. Once an
+hour the clean-up deletes the device keys of anyone no longer in the company and the private conversations where both
+people left. A new person on the desk never gets the id of someone whose conversations are still kept. The dashboard
+on the desk shows the conversation names fresh on every showing — a renamed person is seen at once.
+
 **The accountant (0.49).** A person with `accountant: true` is labelled «Accountant» and is not in the «Whole team»
 conversation (add `team_chat: true` to put them there); private conversations and conversations about a task work as
 for everyone else.
@@ -3941,10 +3954,10 @@ this page is written so it can be handed to them as it is.
 | Voice messages of work conversations (recorded on the page, up to 2 minutes; no speech recognition) | the same folder, `files/`, as a sound file | 30 days (`keep_days`), like a text message | whoever sees the conversation | `upload()`, `sniff()`, `purge()` |
 | Private messages and files (voice messages too) | the same place, sealed only | 7 days by default; the two people choose 1 / 7 / 30 (`dm_days`) | only the two people, on their own devices | `post_e2e()`, `_env_check()`, `set_ttl()` |
 | Strict mode of a private conversation | one flag on the conversation (on / off) and a service line saying who switched it | lives with the conversation | the two people | `set_strict()`; the blur and the signature are drawn on the device — `STRICT_JS` sends nothing |
-| The list of conversations: kind, title, the two people of a private one | the same base | while the conversation exists | the program | table `conv` |
+| The list of conversations: kind, title, the two people of a private one; since 0.99.45 when the manager put it into the archive and who | the same base | while the conversation exists | the program; the manager sees the archive — names and dates, never the text | table `conv`, `arch_set()`, `arch_list()` |
 | «Read up to message No.» | the same base | while the conversation exists | the program (the «new» counter); since 0.57 in WORK conversations the members see «👁 seen: …» from the same mark — in private ones nobody | table `seen`, `seen_state()` |
 | «Opened the task» (0.57): the task key, who, when their page first showed it. No text | the same base | 90 days | whoever gave the task (in its status) and the office dashboard (number and first names — «not opened 2 h») | table `opened`, `mark_opened()`, `not_opened()` |
-| Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()` |
+| Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()`; deleted at once when the person is switched off or taken out on the desk, and once an hour for anyone no longer in the company (0.99.45, `forget()`, `_tidy_gone()`) |
 | «This message became a task»: who gave it, to whom, the due day | the same base | together with the message | the people of the conversation | table `task`, `make_task()` |
 | Reactions to messages: who, to which message, one of six emoji, time. In a private conversation — only a sealed envelope: the computer does not know which emoji | the same base | together with the message | the people of the conversation; in a private one — only the two | table `react`, `react()`, `reactions()` |
 | Urgent messages: which message, who sent it, to whom, when, whether «Seen» was pressed and when, whether a reminder went out and to whom it was passed up. **Never the text.** The reminder and the line that goes up are one line in the person's task list («who is waiting, since when»), also without the text | the same base | together with the message | the people of the conversation (in a private one — only the two); the person it was passed up to gets one line «has not seen an urgent message», without the text | table `urgent`, `urgent()`, `urgent_seen()`, `tick()` |
@@ -3953,7 +3966,7 @@ this page is written so it can be handed to them as it is.
 | Each person's own notification settings: which conversations do not notify, quiet hours, «quiet» until when, whose messages notify | the same base | until the person changes them | the program | table `prefs`, `set_prefs()` |
 | Devices that asked for system notifications: the address the device's own browser gave for them and the device's two public values a notification is sealed with | the same base; the sender's own key is one file next to it, `push_key.json`, mode 0600, made when the first device asks | until the person's device unsubscribes (5 devices per person) | the program | table `push`, `push_sub()`, `scripts/web_push.py` |
 | The number of invoices and tasks that came to a person since they last opened their page (0.77.1): who and how many. No text, no name, no sum | the same base | until the person opens their page `/m` | the program (the number on the app icon) | table `box`, `box_add()`, `box_clear()`; `tests/test_app_icon.py` |
-| Deletion journal: who, when, in which conversation, how many messages. **Never the text** | the same base | 365 days (`log_days`) | the manager (through the base) | table `dellog`, `delete()`, `clear()`, `purge()` |
+| Deletion journal: who, when, in which conversation, how many messages. **Never the text** | the same base | 365 days (`log_days`) | the manager (through the base) | table `dellog`, `delete()`, `clear()`, `purge()`, `arch_purge()`, `forget()` |
 | A voice or video call between the two people of a private conversation (0.90, only if the company switched calls on) | nothing but one service line in that conversation: «📞 Call · 2:15», «📞 Missed call from …», «📞 Call declined», «📞 The call did not connect» (📹 for video). The invitation and the connection data live in the memory of the page server while the call lasts | the line lives as long as the messages of that conversation | the two people | `scripts/team_calls.py`, `_line()`; test «nothing but a service line» |
 
 There are no other tables (test «statement tables»).
