@@ -124,13 +124,14 @@ def trial_seen(root):
 
 
 def trial_gate(root, ask=None, err=sys.stderr):
-    """No trial letter yet → say the order. At a keyboard: ask once, «yes» goes on. → True = go on."""
+    """No trial letter yet → say the order. From an installer at a keyboard (FLOKTRON_ASK_TRIAL=1): ask once, «yes» goes on.
+    → True = go on."""
     if trial_seen(root):
         return True
     print(TRIAL, file=err)
     if ask is None:
-        if not sys.stdin or not sys.stdin.isatty():
-            return True                                  # nobody at the keyboard (tests, a script): only the warning
+        if os.environ.get("FLOKTRON_ASK_TRIAL") != "1" or not sys.stdin or not sys.stdin.isatty():
+            return True                                  # not from an installer at a keyboard (tests, a script): only the warning
 
         def ask(q):                                      # the question goes to stderr: stdout carries the entries
             print(q, end="", file=err, flush=True)

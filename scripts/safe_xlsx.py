@@ -48,9 +48,14 @@ def _safe_save(self, filename):
         import durable
         try:
             durable.replace(tmp, path)
-        except PermissionError as e:
-            raise PermissionError(e.errno, f"{path} is open in another program (Excel?) or locked by a sync app — "
-                                           "close it and run again") from e
+        except PermissionError:
+            # Windows refuses to swap over a file that is open or read-only: save in place as before 0.99.33. If that
+            # fails too, the error names the file (open in Excel or held by a sync app).
+            try:
+                _ORIGINAL_SAVE(self, path)
+            except PermissionError as e:
+                raise PermissionError(e.errno, f"{path} is open in another program (Excel?) or locked by a sync app — "
+                                               "close it and run again") from e
     finally:
         if os.path.exists(tmp):
             try:

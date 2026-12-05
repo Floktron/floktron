@@ -148,6 +148,7 @@ def test_schedule_asks_for_a_trial_first(tmp_path):
     import schedule
     err = io.StringIO()
     assert schedule.trial_gate(str(tmp_path), ask=lambda q: "no", err=err) is False
+    assert schedule.trial_gate(str(tmp_path), err=io.StringIO()) is True                  # not from an installer: no question
     assert "--dry" in err.getvalue() and "--test" in err.getvalue()
     assert schedule.trial_gate(str(tmp_path), ask=lambda q: "yes", err=io.StringIO()) is True
     d = tmp_path / "data" / "letters" / "2099-01-01"
@@ -208,3 +209,18 @@ def test_the_morning_check_finds_a_section_missing_from_the_copy(cfg, tmp_path):
 def test_a_section_left_out_stays_out_of_the_archive(cfg, tmp_path):
     files, skipped = BB.collect(cfg, off={"chat"})
     assert not any(k.startswith("bases/team_chat") for k in files) and any("move.sections" in w for _, w in skipped)
+
+
+def test_a_refused_swap_falls_back_to_saving_in_place(tmp_path, monkeypatch):
+    import openpyxl
+    import durable
+    import safe_xlsx  # noqa: F401
+
+    def refuse(tmp, path):
+        raise PermissionError(13, "TEST: Windows refuses the swap")
+    monkeypatch.setattr(durable, "replace", refuse)
+    p = tmp_path / "base.xlsx"
+    wb = openpyxl.Workbook()
+    wb.active["A1"] = "TEST"
+    wb.save(str(p))
+    assert sorted(os.listdir(tmp_path)) == ["base.xlsx"] and openpyxl.load_workbook(str(p)).active["A1"].value == "TEST"
