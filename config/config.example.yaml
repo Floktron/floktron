@@ -350,6 +350,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
     # team_phone: false         # 0.88.1 — «👥 Team» on the manager's own page /m/team is on by default; false turns it off (docs/TEAM.md)
     passkey: {}                 # 0.43 — sign-in by Face ID / fingerprint / phone code; each person turns it on once on the page
                                 # 0.99.11: invite_hours: 24 — a link with no phone added yet turns protection on only this long (0 = no limit)
+                                # 0.99.51: one_device: true — a person's link with a device adds no other one (false = as before); ask_hour: 3 — requests an hour from one link
                                 #   {idle_min: 10, hours: 12}: phone put away 10 min → asks again; never longer than 12 h
                                 #   0.85.4: idle_days: 7 — a device nobody signed in from for 7 days stops signing in and is
                                 #   added again with «Allow» in Telegram; 0 = off (docs/CHANNELS.md)

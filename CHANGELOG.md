@@ -4,6 +4,31 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.51 — 05.12.2026 · One link — one device; a schedule that stays silent is noticed
+- **Why** — anyone holding a person's link could ask «Allow?» for one more device again and again: a link forwarded
+  to a hundred people meant a hundred questions in Telegram, and one wrong tap. After a tap Telegram showed only a
+  closed button, not what happened. On a Mac, a FLOKTRON folder in iCloud Drive, Documents, Desktop or Downloads lets
+  the schedule be switched on while macOS privacy protection stops every background run — nothing comes, and
+  nothing says so.
+- **What** —
+  - `scripts/passkey.py`: **one link of a person — one device.** A link that already has a device that signs in adds
+    no other one and sends no «Allow?»; the page says so; the manager gets one line a day at most about a try, with
+    «🔓 Turn off the old one». After that the link takes one new device the usual way. A device closed after
+    `idle_days` comes back as before. **One request waits at a time** (a newer one replaces it), **at most
+    `passkey.ask_hour` (3) in an hour** from one link. After «Allow» / «No» Telegram answers with the **result**
+    (allowed, then «key created»; refused; expired — not added; replaced by a newer one; for a manager's device —
+    not from Telegram). Switch: `channels.web.passkey.one_device` (on; `false` — as before). A manager's devices —
+    unchanged (0.99.26, 0.99.27).
+  - `scripts/install/schedule.py`, `install_mac.command`: before switching the schedule on — a plain warning when the
+    folder sits in a place macOS protects (at the keyboard: «switch on anyway? yes/no»); right after — one background
+    run at once and a plain answer: ✅ it worked / ⛔ macOS stopped it (with the way out) / ⏳ look at the log in a
+    few minutes.
+  - `scripts/health.py`: the morning line ends with **the time of the next check** («next 08.12 07:40») — no line by
+    then means something is wrong; the «runs» row reads `data/launchd.log` and warns when macOS refused a background
+    run.
+- Docs: [CHANNELS](docs/CHANNELS.md) (point 4), [CORE_GUARD](docs/CORE_GUARD.md), [ANTIVIRUS](docs/ANTIVIRUS.md).
+  Tests: `tests/test_one_device.py` (8), `tests/test_silent_schedule.py` (6).
+
 ## 0.99.45 — 05.12.2026 · Team chat: the archive of conversations — a person who left, their devices, fresh names
 - **Why** — a person renamed or taken out on the desk still showed under the old name in the team chat, their private
   conversations stayed open for the one who stayed, their phone kept its device key, and the manager had no way to put
