@@ -37,6 +37,26 @@ Two steps cannot be done for someone else, by design:
 The invite counts in days (1–30, 7 by default). A link to the page has no expiry; it is protected by the sign-in on the
 phone and can be replaced with «🔗 New link» at any time.
 
+## Handing over a phone — check it with your own eyes (0.99.33)
+
+A notification that never arrives looks the same as a quiet day. When a person gets their work phone (or starts on
+their own), check these five things together, at the phone, before they leave:
+
+1. **The page is opened from its icon.** iPhone: the private link in **Safari** → Share → **Add to Home Screen**, then
+   open FLOKTRON from that icon, not from Safari and not inside a messenger. Android: the link in **Chrome** → ⋮ →
+   **Install app**, then from the icon.
+2. **Sign-in protection is on** (Face ID, fingerprint or the phone's code) and you confirmed the new device.
+3. **Notifications on this device:** «🔔 Notifications» → «Turn on notifications on this device» → allow → **«Test»**.
+   The test signal must appear on this phone with the app closed. An iPhone shows notifications from a web app only
+   from iOS 16.4 and only from the home-screen icon; the page says so itself on an older iPhone.
+4. **No signal on this phone** (an older iPhone, a phone that blocks it) → switch on **«Call in Telegram»** on the same
+   settings page: the bot writes one line when there is something new. The person must have pressed Start in the bot.
+5. **One real task:** send them a test task from the desk and watch it arrive and close with ✅.
+
+The morning check (`scripts/health.py`, «🩺 Systems») counts the people of the team chat who get no signal on the
+phone at all — no device notifications and no «Call in Telegram» — and shows the number, never names.
+A one-time point on the map («📍 Confirm place») is asked by the page in the browser and does not need the icon.
+
 ## Confirmed contacts (0.89)
 
 So that a made-up or mistyped address or number does not stay in the team unnoticed, the list shows under each

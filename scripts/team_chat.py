@@ -1900,6 +1900,29 @@ def _prefs(con, pid):
     return d if isinstance(d, dict) else {}
 
 
+def without_signal(cfg):
+    """0.99.33: how many people of the team chat get NO signal on the phone — no notifications on any device of theirs
+    and no «Call in Telegram». → (n without, m people) or None when the chat is off or has no base yet. Counts only:
+    no names, and the base is opened read-only (nothing is created)."""
+    if not enabled(cfg):
+        return None
+    ppl = people(cfg)
+    path = os.path.join(home(cfg), "chat.db")
+    if not ppl or not os.path.exists(path):
+        return None
+    try:
+        con = sqlite3.connect("file:" + urllib.parse.quote(path) + "?mode=ro", uri=True, timeout=5)
+        try:
+            pushed = {r[0] for r in con.execute("SELECT DISTINCT uid FROM push")}
+            n = sum(1 for pid, u in ppl.items()
+                    if pid not in pushed and not (_prefs(con, pid).get("tg") and tg_chat(u)))
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return None
+    return n, len(ppl)
+
+
 def prefs(cfg, pid):
     """A person's notification settings: mute — conversations that do not notify; q — quiet hours [from, to];
     roles — whose messages notify in work conversations (no key — everyone's); sil — «quiet» until this time (0 — off)."""

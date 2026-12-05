@@ -224,16 +224,19 @@ def check_floktron(rep):
     else:
         rep.add(WARN, a, ".gitignore is missing or changed", "settings or data could end up in a repository",
                 "restore .gitignore from the FLOKTRON repository")
-    low = ROOT.lower()
-    cloud = next((n for k, n in (("mobile documents", "iCloud Drive"), ("google drive", "Google Drive"), ("googledrive", "Google Drive"),
-                                 ("onedrive", "OneDrive"), ("dropbox", "Dropbox")) if k in low), None)
+    import neighbour
+    cloud = neighbour.cloud_place(ROOT) or neighbour.cloud_place(os.path.join(ROOT, "data"))
     if cloud:
-        rep.add(INFO, a, f"FLOKTRON folder is in {cloud}",
-                "good: version history restores a damaged base. Sync is not a backup — a deleted or encrypted file "
-                "is deleted everywhere. Keep one extra copy that is NOT always connected (section 5 of the manual list)")
+        rep.add(WARN, a, f"FLOKTRON folder is in {cloud}",
+                "the cloud app syncs the tables and journals while FLOKTRON writes them: a half-written file or a "
+                "«name 2» copy can travel to every device, and macOS stops background runs in iCloud Drive. Sync is "
+                "not a backup either — a deleted or encrypted file is deleted everywhere",
+                "keep the FLOKTRON folder on this disk (~/FLOKTRON or C:\\FLOKTRON: move.py pack, then unpack there — docs/MOVE.md) and let "
+                "the weekly backup carry a copy to the cloud and to an unplugged disk (docs/RANSOMWARE.md)")
     else:
-        rep.add(WARN, a, "FLOKTRON folder is only on this disk", "a broken disk or a lost laptop takes the bases with it",
-                "keep the folder in a cloud with version history, or back it up regularly (docs/STORAGE.md)")
+        rep.add(INFO, a, "FLOKTRON folder is on this disk",
+                "good for the tables: nothing syncs them while they are written. A broken disk or a lost laptop takes "
+                "them with it — keep the weekly backup on (move.backup) and an unplugged disk (docs/RANSOMWARE.md)")
 
 
 def check_account(rep, system):

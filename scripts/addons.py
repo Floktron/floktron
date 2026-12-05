@@ -74,19 +74,19 @@ T = {
                failed="switched off after {n} failures in a row", bad="declaration: {err}", last_ok="last run {at}", last_bad="last run {at} — error",
                never="not run yet", q="Switch on the add-on «{name}» {ver} by {author}: {what} Reads: {reads}. Writes: {writes}. Network: {net}. Mail: {mail}.",
                none_w="nothing", yes="yes", no="no", on_done="✅ «{name}» is on — it runs with: {when}.", off_done="⏸ «{name}» is off.",
-               no_such="⛔ No add-on «{name}» in my_addons/.", try_ok="✅ trial run ended without an error ({sec} s)", try_bad="⚠️ trial run ended with an error (exit {code})",
+               no_such="⛔ No add-on «{name}» in my_addons/.", try_first="⛔ First a trial run of exactly these files: python3 scripts/addons.py try {name} — then on.", try_ok="✅ trial run ended without an error ({sec} s)", try_bad="⚠️ trial run ended with an error (exit {code})",
                timeout="time limit of {s} s", fix="python3 scripts/addons.py", shown="The declaration is not a fence: read the code of an add-on before you switch it on."),
     "ru": dict(title="Дополнения", none="В my_addons/ дополнений нет.", on="вкл", off="выкл", changed="файлы изменены — ждёт нового «да»",
                failed="выключено после {n} сбоев подряд", bad="описание: {err}", last_ok="последний запуск {at}", last_bad="последний запуск {at} — ошибка",
                never="ещё не запускалось", q="Включить дополнение «{name}» {ver}, автор {author}: {what} Читает: {reads}. Пишет: {writes}. Сеть: {net}. Почта: {mail}.",
                none_w="ничего", yes="да", no="нет", on_done="✅ «{name}» включено — запускается с: {when}.", off_done="⏸ «{name}» выключено.",
-               no_such="⛔ В my_addons/ нет дополнения «{name}».", try_ok="✅ пробный запуск прошёл без ошибки ({sec} с)", try_bad="⚠️ пробный запуск закончился ошибкой (код {code})",
+               no_such="⛔ В my_addons/ нет дополнения «{name}».", try_first="⛔ Сначала пробный запуск именно этих файлов: python3 scripts/addons.py try {name} — потом on.", try_ok="✅ пробный запуск прошёл без ошибки ({sec} с)", try_bad="⚠️ пробный запуск закончился ошибкой (код {code})",
                timeout="лимит времени {s} с", fix="python3 scripts/addons.py", shown="Описание — не ограждение: прочитайте код дополнения, прежде чем включать."),
     "lv": dict(title="Papildinājumi", none="Mapē my_addons/ papildinājumu nav.", on="iesl.", off="izsl.", changed="faili mainīti — gaida jaunu «jā»",
                failed="izslēgts pēc {n} kļūmēm pēc kārtas", bad="apraksts: {err}", last_ok="pēdējā palaišana {at}", last_bad="pēdējā palaišana {at} — kļūda",
                never="vēl nav palaists", q="Ieslēgt papildinājumu «{name}» {ver}, autors {author}: {what} Lasa: {reads}. Raksta: {writes}. Tīkls: {net}. Pasts: {mail}.",
                none_w="neko", yes="jā", no="nē", on_done="✅ «{name}» ir ieslēgts — tiek palaists ar: {when}.", off_done="⏸ «{name}» ir izslēgts.",
-               no_such="⛔ Mapē my_addons/ nav papildinājuma «{name}».", try_ok="✅ izmēģinājuma palaišana bez kļūdas ({sec} s)", try_bad="⚠️ izmēģinājuma palaišana beidzās ar kļūdu (kods {code})",
+               no_such="⛔ Mapē my_addons/ nav papildinājuma «{name}».", try_first="⛔ Vispirms izmēģinājuma palaišana tieši šiem failiem: python3 scripts/addons.py try {name} — tad on.", try_ok="✅ izmēģinājuma palaišana bez kļūdas ({sec} s)", try_bad="⚠️ izmēģinājuma palaišana beidzās ar kļūdu (kods {code})",
                timeout="laika limits {s} s", fix="python3 scripts/addons.py", shown="Apraksts nav žogs: izlasiet papildinājuma kodu, pirms to ieslēdzat."),
 }
 
@@ -279,6 +279,26 @@ def run_due(cfg, when, data=None, root=ROOT, now=None, out=print, runner=subproc
     return ran
 
 
+def trial(cfg, name, data=None, root=ROOT, runner=subprocess.run, now=None):
+    """0.99.33: one trial run (FLOKTRON_DRY=1). A run without an error is remembered with the fingerprint of the files:
+    «on» is possible only after it, and a changed file needs a new trial. → result of run_one, or None (no such add-on)."""
+    data = _data(cfg, data)
+    a = next((x for x in found(root) if x["name"] == name), None)
+    if not a or not a["decl"]:
+        return None
+    res = run_one(a, data, root, dry=True, runner=runner)
+    st = load_state(data)
+    st[name] = dict(st.get(name) or {}, tried=dict(fp=a["fp"], ok=res["ok"], at=(now or datetime.datetime.now()).strftime("%Y-%m-%d %H:%M")))
+    save_state(data, st)
+    return res
+
+
+def tried(data, a):
+    """Did a trial of exactly these files end without an error?"""
+    tr = (load_state(data).get(a["name"]) or {}).get("tried") or {}
+    return tr.get("ok") is True and tr.get("fp") == a["fp"]
+
+
 def switch_on(cfg, name, data=None, root=ROOT, out=print, ask=None, now=None):
     import action_gate
     data = _data(cfg, data)
@@ -289,6 +309,9 @@ def switch_on(cfg, name, data=None, root=ROOT, out=print, ask=None, now=None):
         return False
     if not a["decl"]:
         out("⛔ " + t["bad"].format(err=a["err"]))
+        return False
+    if not tried(data, a):
+        out(t["try_first"].format(name=_txt(name, 40)))
         return False
     text = describe(a, cfg)
     out(text)
@@ -406,7 +429,7 @@ def main(argv=None):
     print(describe(one, cfg))
     print(t["shown"])
     if a.do == "try":
-        res = run_one(one, data, dry=True)
+        res = trial(cfg, a.arg, data)
         print(res["tail"].rstrip())
         print(t["try_ok"].format(sec=res["sec"]) if res["ok"] else t["try_bad"].format(code=res["code"]))
         return 0 if res["ok"] else 1

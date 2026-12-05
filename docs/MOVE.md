@@ -24,6 +24,7 @@ Behind the buttons is one script, `scripts/move.py` (`pack`, `check`, `unpack`, 
 | `config/config.yaml` | your settings **without passwords** (any field that looks like a password or token is emptied) |
 | `config/…` | the other settings files you made: bot dialog, channel list, keywords |
 | `data/` | bases, company library, documents, reports, snapshots, audio; `data/context/` — the company's notes for its assistant |
+| `bases/` (0.99.33) | the bases that live outside the FLOKTRON folder, in `~/.floktron/`: the objects (`sites.db` and the passport files), the team chat (`chat.db` with the **work** conversations and their files) and the partners (`partners.json`). Private conversations and any conversation with its own deletion time are taken out of the copy before it is packed, and so are the device notification addresses — the live base is not touched. A new manager's archive (`--profile handover`) carries the objects only |
 | `custom/` | only the files in `prompts/` and `agents/` the company changed (compared with the shipped version) |
 | `COMPANY_CONTEXT.md` | the company in one page for any AI assistant: name, departments, parts switched on, words that must never leave the company, and every note in `data/context/` |
 | `SECRETS_TO_ENTER.md` | which passwords to type in again — **names only**, where they are read from (environment variable or keychain) |
@@ -103,6 +104,25 @@ with it. A synced folder is not enough against ransomware (it syncs the damage t
 removed while the data looks damaged, more history is kept (`keep_monthly`, `keep_quarterly`), and a USB disk named
 in `disk_label` gets a checked copy and is ejected — [RANSOMWARE](RANSOMWARE.md). Restore = the same `unpack`. Switch the automatic runs on again after changing `move.backup`
 (`scripts/install/…` → `on`).
+
+## The map — what the copy holds (0.99.33)
+
+Like the backup list of a phone: everything made during the working day goes in, the program itself does not (it
+comes back from the release), passwords never.
+
+    python3 scripts/move.py map
+
+shows each section — tables, journals, notes, letters, documents, voice, photos, meetings, work time, objects, team
+chat, partners, other — with where it lives, how many files and MB, and whether it was in the last copy. To leave a
+section out on purpose: `config.yaml → move: {sections: {photos: false}}` (all are on by default).
+
+After each weekly backup the number of files per section goes to `data/backup_map.json` (numbers only). The morning
+check («🩺 Systems», line «copy», `scripts/health.py`) compares it with the disk: a section that has files, is on and
+was not in the last copy — or a folder in `~/.floktron/` that no section knows — is a warning with
+`python3 scripts/move.py map` next to it.
+
+**On the new computer** a base from `bases/` goes back to its place only when there is no base there yet. A base that
+is already there is not touched; the copy waits in `data/move/last/bases/` and `AFTER_MOVE.md` says so.
 
 ## Check it yourself
 
