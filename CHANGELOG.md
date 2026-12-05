@@ -4,6 +4,20 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.40 — 05.12.2026 · A site deleted for good takes its conversation with it
+- **Why** — the conversation of a site is kept with the site: while it is built, under warranty and 12 months after
+  the final act, so that later one can find who solved what and when. When the manager deletes the site for good,
+  keeping its conversation for another 30 days had no purpose left.
+- **What** (`scripts/sites.py`) — «Delete for good» (only the manager, only from the archive of sites, with the name
+  typed) now erases the messages of the site's crew conversation too, with their photos and files, through the same
+  path as the age cleaning of the chat. The deletion journal of the chat gets one more line: who, when, the number of
+  the site and how many messages — never the name or the text. The delete form says what goes.
+- **Switch** — `channels.sites.conv_with_site` (on by default); `false` keeps the conversation as before: it goes by
+  the usual keeping time of the chat, and the form says so.
+- **Copies** — archives made earlier still hold the conversation until they leave the rotation of the backup (with the
+  defaults about half a year at most) — [MOVE](docs/MOVE.md#a-deleted-site-and-the-copies).
+- Nothing to set up. Tests: `tests/test_site_conv_delete.py` (6).
+
 ## 0.99.39 — 05.12.2026 · «📍 Confirm place» outside the shift — only when the person allows it
 - **Why** — a person on a forest road without an address, or simply «where are you, I can't see you» after work: the
   manager needs one point, and finding «share location» in the phone's settings at that moment is hard. Until now a
