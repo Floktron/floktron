@@ -29,6 +29,19 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   consent, points 21–22 — [WORKTIME](docs/WORKTIME.md#confirm-place--one-point-on-request).
 - Nothing to set up (the switch exists where «Confirm place» is on). Tests: `tests/test_place_off_shift.py` (10,
   fictional people).
+## 0.99.30 — 05.12.2026 · what you decided on the desk stays gone
+- **Why** — a manager went through «Mail and channels» on the desk, pressed ✅ done or ⛔ not needed on a dozen items,
+  reloaded the page — and every item was back. The dashboard file is rebuilt on the next run (every 30 minutes); until
+  then the desk served the old file, and only the open browser tab knew what had been pressed. With 25 items a day
+  that means deciding the same things twice.
+- **The desk** (`scripts/desk.py`) — every time it serves the page it reads `data/task_actions.jsonl` again (presses
+  from the desk, Telegram, the person page and the e-mail buttons; the last press wins, «undo» brings the item back)
+  and the page drops those tasks, letters and invoices before anything is drawn — also from «📌 Pinned». A reload of
+  the page or «🔄 Restart the desk» between two runs no longer brings a decided item back. Only the page changes: the
+  dashboard file, the sheets, the mail, the calendar and the notes are not touched; ask for an item again and it is
+  still there. «Remind tomorrow» on the update line and 📌 work as before.
+- Tests: `tests/test_desk.py` (fictional data only).
+
 ## 0.99.28 — 05.12.2026 · open days closed the right way, no leftovers on the dashboard
 - **Why** — a manager closing forgotten shifts saw three things go wrong on a real dashboard: a past webinar stayed in
   «Upcoming», a person already taken out of the team still showed in «task not opened for 2 h», and a fix given by a
