@@ -229,6 +229,24 @@ for themselves; it needs `public_url` with https):
    in Telegram.
 5. In Telegram: **«🔐 Close sign-ins now»** — every open session stops at once (a phone handed to someone);
    **«🔓 Turn off protection»** — the phone was replaced and the page does not open.
+   **A manager's own devices (0.99.26).** For a person with `manager: true` who already has a device, two things are
+   no longer Telegram buttons — otherwise whoever holds the manager's Telegram account could remove the phone check
+   and put their own phone in its place:
+   - *a new device*: the Telegram message has no «Allow». The request appears at the top of the manager's page on a
+     device that is already added, and the answer is signed by that device (Face ID / fingerprint / code). No such
+     device at hand — on the company computer: `python3 scripts/passkey.py allow` (within 10 minutes of the request);
+   - *turning protection off*: `python3 scripts/passkey.py off <id>` on the company computer. The button in Telegram
+     answers with this line and changes nothing.
+   `python3 scripts/passkey.py list` shows every person's devices and what waits. The first device of a manager is
+   still allowed in Telegram — add it during setup. Other people's devices are decided by the manager in Telegram,
+   as before. `passkey.manager_telegram: true` brings the old behaviour back.
+   **Recovery codes (0.99.27)** — for the day when the manager's only phone is lost and the company computer is not at
+   hand. `python3 scripts/passkey.py codes` on the company computer prints ten one-time codes, once; the program
+   keeps only their hashes. Write them on paper and keep it apart from the phone. On a new device: «➕ Add this
+   device» → the «Recovery code» field → the usual «Continue». One code works once; five wrong ones in an hour close
+   the field for an hour; under the lockdown codes do not work; each use and each wrong code is told to the managers
+   in Telegram. `codes` again — a new set, the old one ends; `codes-off` — cancel; `list` — how many are left.
+   The limit: whoever holds the paper and the manager's personal link can add a device — keep it as a spare key.
 6. **A device nobody uses** (0.85.4, `passkey.idle_days`, 7): a device nobody signed in from for 7 days stops signing
    in — the manager gets one line in Telegram (whose device, the last sign-in). Its record stays, marked, so the page
    does not become open without a check; on the page it shows as «sign-in closed: not used». It comes back the same

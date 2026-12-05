@@ -241,21 +241,30 @@ def _t(s):
 
 
 def apply_fixes(evs):
-    """A manager fix (ev=fix, date, start/end, why) replaces that person's start or end mark of that day."""
+    """A manager fix (ev=fix, date, start/end, why) replaces that person's start or end mark of that day.
+    0.99.28: an end fix on a day whose last shift is still open closes THAT shift (it used to move the end of an
+    earlier, finished shift of the same day), and a mark the fix adds carries the person's name from that day —
+    a fix given by an id never renames the person (which also hid a twin shift)."""
     fixes = [e for e in evs if e["ev"] == "fix"]
     rest = [e for e in evs if e["ev"] != "fix"]
     for fx in fixes:
         d = fx.get("date") or fx["ts"][:10]
+        mine = lambda: [e for e in rest if e["who"] == fx["who"] and e["ts"][:10] == d]
+        name = next((e.get("name") for e in reversed(mine()) if e.get("name")), "") or fx.get("name", "")
         for part in ("start", "end"):
             hhmm = fx.get(part)
             if not hhmm:
                 continue
-            same = [e for e in rest if e["who"] == fx["who"] and e["ts"][:10] == d and e["ev"] == part]
+            same = [e for e in mine() if e["ev"] == part]
             ts = f"{d} {hhmm}"
+            if part == "end" and same:
+                starts = [e for e in mine() if e["ev"] == "start"]
+                if starts and starts[-1]["ts"] > same[-1]["ts"] and ts >= starts[-1]["ts"]:
+                    same = []              # the last shift of the day is open: the fix closes it
             if same:
                 (same[0] if part == "start" else same[-1]).update(ts=ts, fixed=fx.get("why", ""))
             else:
-                rest.append({"ts": ts, "who": fx["who"], "name": fx.get("name", ""), "ev": part, "by": "manager", "fixed": fx.get("why", "")})
+                rest.append({"ts": ts, "who": fx["who"], "name": name, "ev": part, "by": "manager", "fixed": fx.get("why", "")})
     rest.sort(key=lambda r: r["ts"])
     return rest, fixes
 
@@ -584,6 +593,8 @@ def collect(cfg, data=None, now=None):
             continue
         for f in r["flags"]:
             lvl = "warn" if f[0] in ("noend", "far", "long", "twin") else "idle"
+            if f[0] == "twin" and any(x[0] == "fix" for x in r["flags"]):
+                lvl = "idle"                     # 0.99.28: the manager has already looked at this twin shift
             flags.append(dict(lvl=lvl, name=names.get(r["who"], r["name"]), text=flag_text(f, r, L), d=r["date"]))
             if lvl == "warn":
                 att.append(dict(lvl="warn", text=f'{L["title"]}: {names.get(r["who"], r["name"])} — {flag_text(f, r, L)}', act=""))

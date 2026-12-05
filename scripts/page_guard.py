@@ -264,7 +264,17 @@ class Guard:
     def stamp():
         return datetime.datetime.now().strftime("%d.%m %H:%M")
 
+    def locked(self):
+        """0.99.26: scripts/lockdown.py is on — the page is closed from outside and Telegram presses are not acted on."""
+        try:
+            import lockdown
+            return lockdown.active(C.data_dir(self.cfg))
+        except Exception:  # noqa: BLE001
+            return False
+
     def closed(self):
+        if self.locked():
+            return True
         with self.lock:
             return bool(self.load().get("closed"))
 
@@ -361,6 +371,8 @@ class Guard:
         end = raw.rfind(b"\n") + 1
         st["offset"] = off + end
         self.save()
+        if self.locked():                                # lockdown: the presses made meanwhile are skipped for good
+            return []
         mgr = {str(x) for x in ((self.cfg.get("telegram") or {}).get("manager_chat_ids") or [])}
         out = []
         for line in raw[:end].decode("utf-8", "replace").splitlines():
@@ -469,7 +481,7 @@ class Guard:
         bucket, cap = (("p:" + who, int(g["per_person_min"])) if who else (ip, int(g["per_ip_min"])))
         total = max(int(g["all_min"]), int(g["all_per_person"]) * max(1, self._n_people()))
         with self.lock:
-            if self.load().get("closed"):
+            if self.load().get("closed") or self.locked():
                 res = (403, "closed")
             elif self.ban.get(ip, 0) > now:
                 res = (429, "too many requests")

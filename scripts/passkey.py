@@ -274,7 +274,80 @@ TEXT = {
            "h_": "ч", "d_": "дн.",
            "restart": "Не открылось после «Готово»? Закройте приложение полностью (смахните вверх) и откройте снова — спросит Face ID, отпечаток или код и пустит."},
 }
+# 0.99.26: a manager's own sign-in protection is not decided by a Telegram button once a device was added
+MGR = {"en": {"ask": "🔐 FLOKTRON: a new device wants to sign in as the manager «{name}».\nDevice: {dev}.\n"
+                     "There is no button here: a manager's device is allowed from a device that is already added (open your page — the question "
+                     "is at the top, the answer is signed by Face ID / fingerprint / code) or on the company computer:\n"
+                     "python3 scripts/passkey.py allow\nNot you? Do nothing — the request ends in {m} min.",
+              "off": "🔓 FLOKTRON: sign-in protection of the manager «{name}» is not turned off from Telegram. On the company computer:\n"
+                     "python3 scripts/passkey.py off {id}",
+              "wait": "Confirm on a device that is already added (the question is at the top of your page) or on the company computer…",
+              "what": "let a new device sign in as a manager", "text": "«{name}» — {dev}. Asked from the page at {at}.",
+              "note": "Asked from the page, not on the company computer. The answer is signed by this phone (Face ID / fingerprint / code). Not you — «No».",
+              "gate": "\nUntil a device of a manager signs in again, questions of the confirmation of actions wait: there are no Telegram buttons for them.",
+              "code_hint": "Neither at hand — a recovery code can be typed on the new device.\n",
+              "code_ph": "Recovery code", "code_btn": "Use the code", "code_fail": "It did not work",
+              "code_locked": "The lockdown is on — recovery codes do not work now", "code_stale": "The request is out of date — start again",
+              "code_none": "There are no recovery codes", "code_many": "Too many wrong codes — the field is closed for an hour",
+              "code_bad": "Wrong code", "code_bad_last": "Wrong code. The field is closed for an hour.",
+              "code_tg_bad": "⚠️ FLOKTRON: a wrong recovery code was typed on the page of the manager «{name}» ({n} of {max} in an hour).\nDevice: {dev}.\n{closed}"
+                             "Not you? On the company computer: python3 scripts/lockdown.py on, or python3 scripts/passkey.py codes-off",
+              "code_tg_closed": "The field is closed for an hour. ",
+              "code_tg_ok": "🔐 FLOKTRON: a new device of the manager «{name}» was allowed by a recovery code.\nDevice: {dev}.\nCodes left: {left}.\n"
+                            "Not you? On the company computer at once: python3 scripts/lockdown.py on, then python3 scripts/passkey.py list and codes-off."},
+       "lv": {"ask": "🔐 FLOKTRON: jauna ierīce grib ienākt kā vadītājs «{name}».\nIerīce: {dev}.\n"
+                     "Pogas šeit nav: vadītāja ierīci atļauj no jau pievienotas ierīces (atveriet savu lapu — jautājums ir augšā, atbildi "
+                     "paraksta Face ID / nospiedums / kods) vai uzņēmuma datorā:\n"
+                     "python3 scripts/passkey.py allow\nNe jūs? Nedariet neko — pieprasījums beidzas pēc {m} min.",
+              "off": "🔓 FLOKTRON: vadītāja «{name}» ieejas aizsardzību no Telegram neizslēdz. Uzņēmuma datorā:\n"
+                     "python3 scripts/passkey.py off {id}",
+              "wait": "Apstipriniet no jau pievienotas ierīces (jautājums ir jūsu lapas augšā) vai uzņēmuma datorā…",
+              "what": "ļaut jaunai ierīcei ienākt kā vadītājam", "text": "«{name}» — {dev}. Pieprasīts no lapas {at}.",
+              "note": "Pieprasīts no lapas, nevis uzņēmuma datorā. Atbildi paraksta šis tālrunis (Face ID / nospiedums / kods). Ne jūs — «Nē».",
+              "gate": "\nKamēr vadītāja ierīce nav ienākusi no jauna, darbību apstiprināšanas jautājumi gaida: Telegram pogu tiem nav.",
+              "code_hint": "Nav ne viena, ne otra — jaunajā ierīcē var ievadīt atjaunošanas kodu.\n",
+              "code_ph": "Atjaunošanas kods", "code_btn": "Ievadīt kodu", "code_fail": "Neizdevās",
+              "code_locked": "Ieslēgta bloķēšana — atjaunošanas kodi pašlaik nedarbojas", "code_stale": "Pieprasījums ir novecojis — sāciet no jauna",
+              "code_none": "Atjaunošanas kodu nav", "code_many": "Pārāk daudz nepareizu kodu — ievade slēgta uz stundu",
+              "code_bad": "Nepareizs kods", "code_bad_last": "Nepareizs kods. Ievade slēgta uz stundu.",
+              "code_tg_bad": "⚠️ FLOKTRON: vadītāja «{name}» lapā ievadīts nepareizs atjaunošanas kods ({n} no {max} stundā).\nIerīce: {dev}.\n{closed}"
+                             "Ne jūs? Uzņēmuma datorā: python3 scripts/lockdown.py on vai python3 scripts/passkey.py codes-off",
+              "code_tg_closed": "Ievade slēgta uz stundu. ",
+              "code_tg_ok": "🔐 FLOKTRON: vadītāja «{name}» jauna ierīce atļauta ar atjaunošanas kodu.\nIerīce: {dev}.\nAtlikuši kodi: {left}.\n"
+                            "Ne jūs? Uzņēmuma datorā uzreiz: python3 scripts/lockdown.py on, pēc tam python3 scripts/passkey.py list un codes-off."},
+       "ru": {"ask": "🔐 FLOKTRON: новое устройство хочет входить как управляющий «{name}».\nУстройство: {dev}.\n"
+                     "Кнопки здесь нет: устройство управляющего разрешают с уже добавленного устройства (откройте свою страницу — вопрос "
+                     "наверху, ответ подписывает Face ID / отпечаток / код) или на компьютере фирмы:\n"
+                     "python3 scripts/passkey.py allow\nНе вы? Ничего не делайте — запрос закончится через {m} мин.",
+              "off": "🔓 FLOKTRON: защита входа управляющего «{name}» из Telegram не отключается. На компьютере фирмы:\n"
+                     "python3 scripts/passkey.py off {id}",
+              "wait": "Подтвердите с уже добавленного устройства (вопрос наверху вашей страницы) или на компьютере фирмы…",
+              "what": "разрешить новому устройству входить как управляющий", "text": "«{name}» — {dev}. Запрошено со страницы в {at}.",
+              "note": "Запрошено со страницы, не на компьютере фирмы. Ответ подписывает этот телефон (Face ID / отпечаток / код). Не вы — «Нет».",
+              "gate": "\nПока устройство управляющего не войдёт заново, вопросы подтверждения действий ждут: кнопок Telegram для них нет.",
+              "code_hint": "Нет ни того, ни другого — на новом устройстве можно ввести код восстановления.\n",
+              "code_ph": "Код восстановления", "code_btn": "Ввести код", "code_fail": "Не вышло",
+              "code_locked": "Включена блокировка — коды восстановления сейчас не действуют", "code_stale": "Запрос устарел — начните заново",
+              "code_none": "Кодов восстановления нет", "code_many": "Слишком много неверных кодов — ввод закрыт на час",
+              "code_bad": "Неверный код", "code_bad_last": "Неверный код. Ввод закрыт на час.",
+              "code_tg_bad": "⚠️ FLOKTRON: на странице управляющего «{name}» ввели неверный код восстановления ({n} из {max} за час).\nУстройство: {dev}.\n{closed}"
+                             "Не вы? На компьютере фирмы: python3 scripts/lockdown.py on или python3 scripts/passkey.py codes-off",
+              "code_tg_closed": "Ввод закрыт на час. ",
+              "code_tg_ok": "🔐 FLOKTRON: новое устройство управляющего «{name}» разрешено кодом восстановления.\nУстройство: {dev}.\nОсталось кодов: {left}.\n"
+                            "Не вы? На компьютере фирмы сразу: python3 scripts/lockdown.py on, затем python3 scripts/passkey.py list и codes-off."}}
+
 ASK_MIN = 10       # «Allow» in Telegram is valid 10 minutes
+CODE_N = 10        # 0.99.27: recovery codes of a manager — how many in a set
+CODE_BAD = 5       # wrong codes in an hour before the field closes
+CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # no 0/O and 1/I — not mixed up on paper
+
+
+def code_norm(s):
+    return "".join(ch for ch in str(s or "").upper() if ch in CODE_ABC)[:40]
+
+
+def code_hash(salt, code):
+    return hashlib.sha256(f"pk-code|{salt}|{code}".encode()).hexdigest()
 
 JS_B64 = ("function b2u(b){b=new Uint8Array(b);var s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);"
           "return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}"
@@ -309,6 +382,7 @@ class Passkeys:
         self.lock = threading.RLock()
         self.ch = {}             # pid → [(challenge, until, "create" | "get"), …] — several at once: the page asks ahead of the tap
         self.noted = {}          # pid → the time of the last «the phone refused» line
+        self.mgr_tg = pk.get("manager_telegram") is True   # 0.99.26: True — a manager's protection is decided by Telegram buttons, as before
         self.days = idle_days(cfg)   # 0.85.4: a device not used for that many days stops signing in (0 — off)
         self.swept = 0
         self.tk = {}             # 0.99.3: one-time pass after Face ID → (pid, until); the next page load opens by it, not by the cookie of a fetch
@@ -329,6 +403,46 @@ class Passkeys:
         """A key exists, a closed one too: the page from outside stays behind the check."""
         with self.lock:
             return bool(self.load()["creds"].get(pid))
+
+    def m(self):
+        return MGR.get(C.lang_of(self.cfg)) or MGR["en"]
+
+    def strict(self, pid):
+        """0.99.26: a manager who already has a device (a closed one too). Adding a device for them and turning their
+        protection off is no longer decided by a Telegram button: only by a device already added (a signed answer on
+        the page) or on the company computer (`passkey.py allow` / `off`). Otherwise whoever holds the manager's
+        Telegram account could remove the phone check and put their own phone in its place."""
+        if self.mgr_tg:
+            return False
+        return bool((C.people(self.cfg).get(pid) or {}).get("manager")) and self.enabled(pid)
+
+    @staticmethod
+    def dev_fp(aid, a):
+        return hashlib.sha256(f"pk-add|{aid}|{a.get('pid')}|{a.get('dev')}".encode()).hexdigest()[:32]
+
+    def dev_waiting(self, now=None):
+        """Devices that wait to be allowed for a manager → [(id, fingerprint, what, text)] — shown at the top of a
+        manager's page, answered with a signature of a device already added (scripts/channels_web.py)."""
+        now = now or time.time()
+        m, people = self.m(), C.people(self.cfg)
+        with self.lock:
+            asks = self.load()["asks"]
+        return [("d-" + aid, self.dev_fp(aid, a), m["what"],
+                 m["text"].format(name=(people.get(a.get("pid")) or {}).get("name") or a.get("pid"), dev=a.get("dev") or self.t()["device"],
+                                  at=time.strftime("%H:%M", time.localtime(a.get("at", 0)))))
+                for aid, a in sorted(asks.items()) if a.get("strict") and a.get("state") == "wait" and a.get("at", 0) > now - ASK_MIN * 60]
+
+    def decide(self, aid, yes):
+        """An answer to a waiting device given past Telegram: signed on the page, or typed on the company computer."""
+        with self.lock:
+            st = self.load()
+            a = st["asks"].get(aid)
+            if not a or a.get("state") != "wait" or a.get("at", 0) < time.time() - ASK_MIN * 60:
+                return False
+            a["state"] = "ok" if yes else "no"
+            a["until"] = time.time() + ASK_MIN * 60
+            self.save(st)
+        return True
 
     def invite_over(self, u, now=None):
         """0.99.11: a link nobody has added a phone with yet turns sign-in protection on only for `invite_hours` (24) after
@@ -370,7 +484,11 @@ class Passkeys:
         if out:
             t, people = self.t(), C.people(self.cfg)
             for pid, dev, last in out:
-                self.say(t["tg_idle"].format(name=(people.get(pid) or {}).get("name") or pid, dev=dev or t["device"], d=f"{self.days:g}", last=last))
+                gate = ""
+                if (people.get(pid) or {}).get("manager") and not self.mgr_tg and not any(
+                        live(v) for k, v in st["creds"].items() if (people.get(k) or {}).get("manager")):
+                    gate = self.m()["gate"]             # 0.99.26: say it — the confirmation of actions now waits for a device
+                self.say(t["tg_idle"].format(name=(people.get(pid) or {}).get("name") or pid, dev=dev or t["device"], d=f"{self.days:g}", last=last) + gate)
         return out
 
     def rp(self):
@@ -453,11 +571,15 @@ class Passkeys:
                     st["epoch"][pid] = int(st["epoch"].get(pid, 0)) + 1
                     self.save(st)
                     return [(t["tg_now"].format(name=people[pid]["name"]), [(t["close_now"], f"fk:pk:now-{safe_id(pid)}:y")])]
+                if self.strict(pid):                  # 0.99.26: a manager's phone check is not removed by a Telegram button
+                    return [(self.m()["off"].format(name=people[pid]["name"], id=pid), None)]
                 st["creds"].pop(pid, None)
                 self.save(st)
                 return [(t["tg_off"].format(name=people[pid]["name"]), None)]
             a = st["asks"].get(key[4:] if key.startswith("ask-") else key)
             if not a or a.get("state") != "wait":
+                return []
+            if yes and (a.get("strict") or self.strict(a.get("pid"))):   # 0.99.26: «Allow» for a manager's device — not from Telegram
                 return []
             a["state"] = "ok" if yes else "no"
             a["until"] = time.time() + ASK_MIN * 60
@@ -490,6 +612,72 @@ class Passkeys:
             self.ch[pid] = [x for x in self._chs(pid) if x[1] > now][-7:] + [(ch, now + 300, kind)]
         return ch
 
+    # ---- 0.99.27: recovery codes of a manager — made only on the company computer, shown once, kept as hashes ----
+    def codes_new(self, pid, n=CODE_N):
+        """A new set (the old one stops working). Returns the codes to show once; the file keeps only their hashes."""
+        codes = ["".join(secrets.choice(CODE_ABC) for _ in range(16)) for _ in range(n)]
+        salt = secrets.token_hex(8)
+        with self.lock:
+            st = self.load()
+            st.setdefault("codes", {})[pid] = {"salt": salt, "h": [code_hash(salt, c) for c in codes],
+                                               "at": time.strftime("%d.%m.%Y %H:%M"), "bad": []}
+            self.save(st)
+        return ["-".join(c[i:i + 4] for i in range(0, 16, 4)) for c in codes]
+
+    def codes_left(self, pid):
+        with self.lock:
+            return len(((self.load().get("codes") or {}).get(pid) or {}).get("h") or [])
+
+    def codes_off(self, pid):
+        with self.lock:
+            st = self.load()
+            was = (st.get("codes") or {}).pop(pid, None)
+            if was is not None:
+                self.save(st)
+        return was is not None
+
+    def code_try(self, pid, aid, code, device="", name=""):
+        """A recovery code in place of the answer of a device already added → (True, "") or (False, why).
+        One code works once; CODE_BAD wrong ones in an hour close the field; under the lockdown codes do not work."""
+        m = self.m()
+        try:
+            import lockdown
+            if lockdown.active_cfg(self.cfg):
+                return False, m["code_locked"]
+        except ImportError:
+            pass
+        now, code = time.time(), code_norm(code)
+        with self.lock:
+            st = self.load()
+            a, cd = st["asks"].get(str(aid)), (st.get("codes") or {}).get(pid)
+            if not a or a.get("pid") != pid or not a.get("strict") or a.get("state") != "wait" or a.get("at", 0) < now - ASK_MIN * 60:
+                return False, m["code_stale"]
+            if not cd or not cd.get("h"):
+                return False, m["code_none"]
+            cd["bad"] = [x for x in cd.get("bad", []) if x > now - 3600]
+            if len(cd["bad"]) >= CODE_BAD:
+                return False, m["code_many"]
+            hh = code_hash(cd.get("salt", ""), code)
+            hit = [x for x in cd["h"] if hmac.compare_digest(x, hh)]
+            left = nbad = None
+            if len(code) == 16 and hit:
+                cd["h"].remove(hit[0])
+                a["state"], a["until"], a["code"] = "ok", now + ASK_MIN * 60, True
+                left = len(cd["h"])
+            else:
+                cd["bad"].append(now)
+                nbad = len(cd["bad"])
+            self.save(st)
+        dev = device or a.get("dev") or self.t()["device"]
+        if left is None:
+            print(f"passkey: {pid} — a wrong recovery code ({nbad} of {CODE_BAD} in an hour; {dev[:40]})")
+            self.say(m["code_tg_bad"].format(name=name or pid, n=nbad, max=CODE_BAD, dev=dev,
+                                             closed=m["code_tg_closed"] if nbad >= CODE_BAD else ""), None)
+            return False, m["code_bad_last"] if nbad >= CODE_BAD else m["code_bad"]
+        print(f"passkey: {pid} — a new device allowed by a recovery code (codes left: {left}; {dev[:40]})")
+        self.say(m["code_tg_ok"].format(name=name or pid, dev=dev, left=left), None)
+        return True, ""
+
     def api(self, h, op, d, u, device=""):
         """→ (code, dict, extra headers)."""
         t = self.t()
@@ -497,6 +685,9 @@ class Passkeys:
         rp, origin = self.rp()
         if not rp:
             return 400, {"ok": False, "err": t["https"]}, None
+        if op == "code":                              # 0.99.27: a recovery code in place of the signed answer
+            good, err = self.code_try(pid, d.get("id", ""), d.get("code", ""), device, u.get("name") or pid)
+            return (200 if good else 403), {"ok": good, "err": err}, None
         if op == "ask":
             if self.invite_over(u):                   # 0.99.11: an old first link — no request to the manager at all
                 return 403, {"ok": False, "err": t["invite_old"].format(h=f"{self.invite:g}")}, None
@@ -506,7 +697,15 @@ class Passkeys:
                 first = not st["creds"].get(pid)
                 st["asks"] = {k: v for k, v in st["asks"].items() if v.get("at", 0) > time.time() - 86400}
                 st["asks"][aid] = {"pid": pid, "state": "wait", "at": time.time(), "dev": device[:60]}
+                strict = self.strict(pid)
+                if strict:
+                    st["asks"][aid]["strict"] = True
                 self.save(st)
+            if strict:                                # 0.99.26: no button — a device already added, or the company computer
+                has = self.codes_left(pid) > 0
+                self.say(self.m()["ask"].format(name=u["name"], dev=device or t["device"], m=ASK_MIN)
+                         + ("\n" + self.m()["code_hint"].rstrip() if has else ""), None)
+                return 200, {"ok": True, "id": aid, "msg": self.m()["wait"], "code": has}, None
             more = "\n" + t["tg_first"].format(yn=t["yes"] if first else t["no_w"], age=self.age_text(u))
             if u.get("key_at") and time.time() - float(u["key_at"]) > 86400:
                 more += "\n" + t["tg_warn"]
@@ -628,7 +827,7 @@ class Passkeys:
     def _reg_js(self, key, bid, mid, label):
         t = self.t()
         return ('<script>(function(){var K=' + _js(key) + ',T=' + _js({k: t[k] for k in ("no_api", "allowed", "cont", "said_no", "late", "wait", "done", "again", "have", "have2")})
-                + ';' + JS_B64 +
+                + ',M=' + _js({k: self.m()[k] for k in ("code_ph", "code_btn", "code_fail")}) + ';' + JS_B64 +
                 "var m=document.getElementById('" + mid + "'),b=document.getElementById('" + bid + "'),A='',L=" + _js(label) + ";"
                 "if(!window.PublicKeyCredential){b.disabled=true;m.textContent=T.no_api;return}"
                 "var O=null,OT=0;"
@@ -637,7 +836,14 @@ class Passkeys:
                 "pre();b.disabled=false;b.textContent=T.cont;b.onclick=reg}else if(s.state==='wait'){setTimeout(wait,3000)}"
                 "else{m.textContent=s.state==='no'?T.said_no:T.late;b.disabled=false;b.textContent=L;b.onclick=ask}})}"
                 "function ask(){b.disabled=true;fp('/m/pk/ask').then(function(r){if(!r.ok){m.textContent=r.err;b.disabled=false;return}"
-                "A=r.id;m.textContent=T.wait;wait()})}"
+                "A=r.id;m.textContent=r.msg||T.wait;if(r.code)code();try{m.scrollIntoView({block:'center'})}catch(e){}wait()})}"
+                "function code(){if(document.getElementById('" + mid + "k'))return;var w=document.createElement('div');w.id='" + mid + "k';w.style.marginTop='10px';"   # 0.99.27
+                "var i=document.createElement('input');i.placeholder=M.code_ph;i.autocapitalize='characters';i.autocomplete='off';"
+                "i.style.cssText='width:100%;padding:10px;font-size:16px;box-sizing:border-box;margin-bottom:8px';"
+                "var k=document.createElement('button');k.className='b';k.style.width='100%';k.textContent=M.code_btn;"
+                "k.onclick=function(){k.disabled=true;fp('/m/pk/code',{id:A,code:i.value}).then(function(x){k.disabled=false;"
+                "if(x&&x.ok){w.parentNode.removeChild(w)}else{m.textContent=(x&&x.err)||M.code_fail}}).catch(function(){k.disabled=false})};"
+                "w.appendChild(i);w.appendChild(k);m.parentNode.insertBefore(w,m.nextSibling)}"
                 "function mk(o){return navigator.credentials.create({publicKey:{challenge:u2b(o.challenge),rp:o.rp,user:{id:u2b(o.user.id),name:o.user.name,displayName:o.user.displayName},"
                 "pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{userVerification:'required',residentKey:'preferred'},attestation:'none',timeout:60000,"
                 "excludeCredentials:o.exclude.map(function(i){return{type:'public-key',id:u2b(i)}})}}).then(function(c){var r=c.response;"
@@ -696,3 +902,88 @@ class Passkeys:
         return (f'<h2>{escape(t["h"])}</h2><div class="card"><div class="muted" style="margin-bottom:10px">{escape(t["off"])}</div>'
                 f'<button class="b y" id="pkon" style="width:100%">{escape(t["turn_on"])}</button><div class="muted" id="pkonm" style="margin-top:8px"></div></div>'
                 + self._reg_js(u["key"], "pkon", "pkonm", t["turn_on"]))
+
+
+# ---------------------------------------------------------------- 0.99.26: the company computer (no Telegram needed)
+def main(argv=None):
+    """python3 scripts/passkey.py list | allow [<id>] | no [<id>] | off <person id> | codes [<person id>] | codes-off [<person id>]
+    Only on this computer. `allow` lets in a device that waits (a manager's new phone); `off` removes every device of
+    a person — the page is then asked to turn protection on again, and for a manager the confirmation of actions goes
+    back to Telegram buttons until a device is added. `codes` (0.99.27) prints a new set of one-time recovery codes of a
+    manager who has a device — once; the file keeps only hashes; a code typed on a new device stands in for the answer
+    of a device already added. `codes-off` cancels them."""
+    import argparse
+    import sys
+    ap = argparse.ArgumentParser(description="FLOKTRON · sign-in protection of the page, from the company computer")
+    ap.add_argument("what", nargs="?", choices=["list", "allow", "no", "off", "codes", "codes-off"], default="list")
+    ap.add_argument("id", nargs="?", default="")
+    ap.add_argument("--config", default=None)
+    a = ap.parse_args(argv)
+    cfg = C.load_cfg(a.config)
+    pks = Passkeys(cfg)
+    people = C.people(cfg)
+    st = pks.load()
+    now = time.time()
+    waiting = {k: v for k, v in st["asks"].items() if v.get("state") == "wait" and v.get("at", 0) > now - ASK_MIN * 60}
+    if a.what == "list":
+        for pid, lst in sorted(st["creds"].items()):
+            print(f"{pid} · {(people.get(pid) or {}).get('name', '?')}" + (" · manager" if (people.get(pid) or {}).get("manager") else ""))
+            for x in lst:
+                print(f"    {x.get('dev') or 'device'} · added {x.get('at', '?')} · last sign-in {x.get('last', '—')}"
+                      + (" · CLOSED (not used)" if x.get("exp") else ""))
+        if not st["creds"]:
+            print("No device is added yet.")
+        for pid, cd in sorted((st.get("codes") or {}).items()):
+            print(f"RECOVERY CODES: {pid} · {len(cd.get('h') or [])} left · made {cd.get('at', '?')}")
+        for k, v in sorted(waiting.items()):
+            print(f"WAITS: {k} · {v.get('pid')} · {v.get('dev') or 'device'} · asked {time.strftime('%H:%M', time.localtime(v.get('at', 0)))}"
+                  f" → python3 scripts/passkey.py allow {k}")
+        return 0
+    if a.what in ("allow", "no"):
+        key = a.id or (next(iter(waiting)) if len(waiting) == 1 else "")
+        if key not in waiting:
+            print("Nothing waits." if not waiting else "Several devices wait — give the id:\n" + "\n".join(
+                f"  {k} · {v.get('pid')} · {v.get('dev') or 'device'}" for k, v in sorted(waiting.items())))
+            return 1
+        v = waiting[key]
+        pks.decide(key, a.what == "allow")
+        print(f"{'Allowed' if a.what == 'allow' else 'Refused'}: {v.get('pid')} · {v.get('dev') or 'device'}."
+              + (f" On that device tap «Continue» within {ASK_MIN} minutes." if a.what == "allow" else ""))
+        return 0
+    if a.what in ("codes", "codes-off"):
+        mgrs = [p for p in st["creds"] if pks.strict(p)]
+        pid = a.id or (mgrs[0] if len(mgrs) == 1 else "")
+        if a.what == "codes-off":
+            pid = pid or next(iter(st.get("codes") or {}), "")
+            print("Recovery codes are cancelled." if pid and pks.codes_off(pid) else "There are no recovery codes.")
+            return 0
+        if not pid or not pks.strict(pid):
+            print("Recovery codes are only for a manager who already has a device"
+                  + (" (and not with manager_telegram: true)." if pks.mgr_tg else ".") + " See: python3 scripts/passkey.py list")
+            return 1
+        codes = pks.codes_new(pid)
+        print(f"Recovery codes of «{(people.get(pid) or {}).get('name', pid)}» — {len(codes)}. An earlier set no longer works.\n"
+              "They are shown ONCE: write them on paper or print them, and keep them apart from the phone. "
+              "The program keeps only their hashes.\n")
+        for i, c in enumerate(codes, 1):
+            print(f"  {i:2}.  {c}")
+        print("\nEach code works once: on a new device «Add this device» → the «Recovery code» field.\n"
+              "Cancel all: python3 scripts/passkey.py codes-off")
+        return 0
+    if a.id not in st["creds"]:
+        print("No such person with a device. See: python3 scripts/passkey.py list")
+        return 1
+    with pks.lock:
+        st = pks.load()
+        st["creds"].pop(a.id, None)
+        st["epoch"][a.id] = int(st["epoch"].get(a.id, 0)) + 1
+        pks.save(st)
+    print(f"Sign-in protection of «{(people.get(a.id) or {}).get('name', a.id)}» is off: every device is removed. Turn it on again — on the page.")
+    if (people.get(a.id) or {}).get("manager"):
+        print("This person is a manager: until a device is added again, the confirmation of actions (docs/ACTION_GATE.md) "
+              "asks with Telegram buttons, as for a manager who never had a device.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

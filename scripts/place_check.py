@@ -14,7 +14,7 @@ What it does:
     - the log (data/place_checks.jsonl, next to worktime.jsonl) is cleaned after keep_days;
     - the worker sees their own log with /mesto (/place).
 
-Outside the shift (0.99.20) — only when the person allowed it themselves:
+Outside the shift (0.99.31) — only when the person allowed it themselves:
     - each person has their own switch «🌙 Place requests outside my shift», OFF by default; only the person turns it
       on or off (/mesto in the bot, or their page /m); every change is a line in the log (who, when) — the company can
       show the choice was the person's own;
@@ -36,8 +36,8 @@ Config (worktime: in config.yaml) — off by default:
       answer_min: 15
       repeat_min: 30
       keep_days: 60
-      off_shift_day: 3      # 0.99.20: requests outside the shift per person in 24 h (only to people who allowed them)
-      quiet_cmd: []         # 0.99.20: only if quiet settings live outside this config — your own command, see quiet_cmd()
+      off_shift_day: 3      # 0.99.31: requests outside the shift per person in 24 h (only to people who allowed them)
+      quiet_cmd: []         # 0.99.31: only if quiet settings live outside this config — your own command, see quiet_cmd()
 
 Standard library only. No network.
 """
@@ -255,7 +255,7 @@ def open_for(path, who, now=None, answer_min=15):
 
 
 def consent(path, who):
-    """(allowed, since) — the person's own choice (0.99.20): may the manager ask for their place outside the shift.
+    """(allowed, since) — the person's own choice (0.99.31): may the manager ask for their place outside the shift.
     Off until the person turns it on; the last line about them wins."""
     on, since = False, ""
     for r in load(path):
@@ -300,7 +300,7 @@ def quiet_cmd(c, who):
 
 def can_ask(c, path, who, on_shift, allowed, now=None, manager=False, quiet=False):
     """(True, '') or (False, reason key, {format values}).
-    Outside the shift (0.99.20): only if the person allowed it, only a manager, never in their quiet time, off_shift_day a day."""
+    Outside the shift (0.99.31): only if the person allowed it, only a manager, never in their quiet time, off_shift_day a day."""
     now = _now(now)
     if not c.get("enabled"):
         return False, "off", {}
@@ -380,7 +380,7 @@ def purge(path, now=None, keep_days=60):
     cut = _ts(now - datetime.timedelta(days=int(keep_days)))
     rows = load(path)
     old = {r["id"] for r in rows if r.get("ev") == "ask" and r.get("t", "") < cut}
-    last = {}                                       # 0.99.20: the person's latest choice stays; older changes go after keep_days
+    last = {}                                       # 0.99.31: the person's latest choice stays; older changes go after keep_days
     for i, r in enumerate(rows):
         if r.get("ev") == "consent":
             last[str(r.get("who"))] = i
@@ -426,7 +426,7 @@ def result_text(rec, lang, answer_min=15):
                 s = s.replace("\n", L["rough"] + "\n", 1)
             return s
         return L["sent_by_noacc"].format(n=n, t=t, where=where, map=map_link(rec["lat"], rec["lon"]))
-    if rec.get("off"):                               # 0.99.20: outside the shift «Not now» and silence look the same
+    if rec.get("off"):                               # 0.99.31: outside the shift «Not now» and silence look the same
         return L["not_got"].format(n=n, t=t)
     if rec["status"] == "declined":
         return L["declined_by"].format(n=n, t=t)

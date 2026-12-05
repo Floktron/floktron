@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.99.20 — 04.12.2026 · «📍 Confirm place» outside the shift — only when the person allows it
+## 0.99.31 — 05.12.2026 · «📍 Confirm place» outside the shift — only when the person allows it
 - **Why** — a person on a forest road without an address, or simply «where are you, I can't see you» after work: the
   manager needs one point, and finding «share location» in the phone's settings at that moment is hard. Until now a
   request went only to people on shift.
@@ -29,6 +29,97 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   consent, points 21–22 — [WORKTIME](docs/WORKTIME.md#confirm-place--one-point-on-request).
 - Nothing to set up (the switch exists where «Confirm place» is on). Tests: `tests/test_place_off_shift.py` (10,
   fictional people).
+## 0.99.28 — 05.12.2026 · open days closed the right way, no leftovers on the dashboard
+- **Why** — a manager closing forgotten shifts saw three things go wrong on a real dashboard: a past webinar stayed in
+  «Upcoming», a person already taken out of the team still showed in «task not opened for 2 h», and a fix given by a
+  chat id or page id closed the wrong shift of the day.
+- **Work time, manager fix** (`scripts/worktime.py`) — `worktime.py fix --end` on a day whose last shift is still open
+  now closes that open shift (before, it moved the end of an earlier, finished shift of the same day). A mark the fix
+  adds carries the person's name from that day, so a fix given by an id never renames the person — and a second start
+  of the same person under another id stays a twin, not counted. A twin shift the manager has already fixed stays in
+  «to check» but no longer asks for attention. The log is still append-only.
+- **Meeting links** (`scripts/meeting_links.py`) — a letter with a meeting link but without a readable time («time —
+  in the letter») is no longer shown once every date it names has passed (for example «webinar 02.12.26. 16:00»
+  seen on 04.12). A letter that names no date is kept for three days, as before.
+- **Team chat** (`scripts/team_chat.py`) — «task not opened» counts only people who are still in the team; tasks of a
+  removed or test person no longer show on the dashboard.
+- Tests: `tests/test_worktime.py`, `tests/test_meeting_links.py`, `tests/test_chat_seen_call.py` (fictional data only).
+
+## 0.99.27 — 05.12.2026 · recovery codes for a manager's sign-in
+- **Why** — since 0.99.26 a manager's new device is allowed only by a device already added or on the company
+  computer. A manager whose only phone is lost and who is away from that computer could not sign in at all.
+- **Recovery codes** (`scripts/passkey.py`) — `python3 scripts/passkey.py codes` on the company computer prints ten
+  one-time codes for a manager who already has a device. They are shown once: write them on paper and keep them apart
+  from the phone. The program keeps only their hashes (`data/passkeys.json`). On a new device, after «Add this
+  device», the page shows a «Recovery code» field next to «confirm on a device already added»; a right code allows
+  that one device, and the usual «Continue» with Face ID / fingerprint / code follows.
+- **Limits built in** — one code works once; five wrong codes in an hour close the field for an hour; a code is taken
+  only for the manager's own request and within its 10 minutes; under the lockdown codes do not work. Each use and
+  each wrong code is told to the managers in Telegram (the device, how many codes are left) — the code itself is never
+  sent or logged. `codes` again makes a new set and ends the old one; `codes-off` cancels them; `list` shows how many
+  are left. Nobody gets codes by default: without the command there is no field on the page.
+- **What it does not do** — whoever holds the paper with the codes and the manager's personal link can add a device:
+  keep the paper as you keep a spare key. Codes do not open the page by themselves and do not confirm actions — they
+  only allow a device to be added. With `manager_telegram: true` there are no codes (Telegram buttons decide).
+- **The page scrolls to the answer** — after «Add this device» the line under the button (and the code field) could
+  stay below the screen on a phone, so the tap looked like it did nothing. The page now scrolls to it.
+- **Docs** — `docs/CHANNELS.md` («A manager's own devices»), `docs/TELEGRAM.md`, `SECURITY.md`.
+- Tests: `tests/test_recovery_codes.py` (10, fictional data only).
+
+## 0.99.26 — 04.12.2026 · the manager's Telegram account alone no longer decides the phone check
+- **Why** — an outside reader of the guide and the code pointed at it: the manager's Telegram chat allowed new
+  devices for Face ID, could turn that protection off with one button, and the confirmation of actions then went back
+  to Telegram buttons without saying so (the same after 7 days without a sign-in). So the phone check stood on the
+  Telegram account it was meant to add to. Checked against the code — it held.
+- **A manager's own devices** (`scripts/passkey.py`) — for a manager who already has a device, «Allow» a new device
+  and «Turn off protection» are no longer Telegram buttons. A new device is allowed by a device already added (the
+  request is at the top of the manager's page, the answer is signed by Face ID / fingerprint / code) or on the company
+  computer: `python3 scripts/passkey.py allow`. Turning off: `python3 scripts/passkey.py off <id>`.
+  `python3 scripts/passkey.py list` shows devices and what waits. Other people's devices — as before.
+  `channels.web.passkey.manager_telegram: true` brings the buttons back.
+- **The confirmation of actions does not go back to buttons by itself** (`scripts/action_gate.py`) — every device of
+  the managers closed → the question goes to the page and waits; Telegram says that no device can sign now and how to
+  bring one back. The line about a closed device says it too. `actions.fallback: telegram` — buttons, as before.
+- **Lockdown** (`scripts/lockdown.py on | off`, new) — one command on the company computer for the hour when the
+  manager's Telegram account may be in other hands: the page is closed from outside, open sign-ins end, Telegram
+  presses that change protection are skipped, nothing is confirmed, the bot takes nothing from manager chats and
+  debuggers. Turned on and off only on that computer. One line on the dashboard while it is on (`scripts/health.py`).
+- **What it does not do** — a manager who never added a device is still asked and allowed through Telegram (add the
+  first device during setup); the lock does not get the Telegram account back and does not change the bot token;
+  messages already in the bot's chat stay readable for whoever holds the account. No recovery codes yet.
+- **Docs** — `docs/ACTION_GATE.md` (honest limits), `docs/CHANNELS.md` («A manager's own devices»),
+  `docs/TELEGRAM.md` («If the manager's Telegram account is taken over»), `SECURITY.md`.
+- Tests: `tests/test_manager_lock.py` (14, fictional data only).
+- Thanks to Mariia Krasnorutska for reporting the manager sign-in issue.
+
+## 0.99.24 — 04.12.2026 · reply to the assistant's answer in Telegram — the same conversation
+- **Why** — a manager got the assistant's answer in the bot («🔎 №33 …»: three ways on), wanted to say «no paid
+  promotion for now — what next?» and had to leave Telegram for it: a reply in the bot went nowhere, and the assistant
+  is started anew for each item, seeing only that item. Tried first in the operating company.
+- **«Reply» on «🔎 №N» goes on with the conversation** (`scripts/bot/telegram_bot.py`) — text, a voice note (transcribed
+  on this computer as before; with `notes_dir` it is not a note) or a picture. The reply is a new item of the queue
+  that goes on from №N; the bot says «💬 №M — goes on from №N. The answer comes here.» (`telegram.debuggers.texts.follow`).
+  Only a manager, only with the journal on, only a reply to the bot's own answer; a command stays a command.
+- **The assistant gets the earlier words** (`scripts/triage.py`, `scripts/debuggers.py`) — the journal line keeps
+  `follow`; `triage.py --json` gives `follow` and `thread` (the first message, the answer, the next reply …, at most
+  12 lines, oldest first). No session of the assistant is kept: the conversation is the journal. The answer starts
+  «🔎 №M … · ↩ №N», so a reply to it goes on further.
+- **prompts/59_triage.md v0.2, point 3a** — answer the new words in the context; «no» is a decision; a «yes» still
+  changes nothing from here — say what is done next and by whom.
+- Tests: `tests/test_triage_reply.py`. Docs: docs/TELEGRAM.md → «The review queue».
+
+## 0.99.21 — 04.12.2026 · an audio file in the bot is a voice message; the manager's voice goes to «Notes»
+- **Why** — a manager recorded a thought in the phone's voice recorder while driving and sent it to the bot: as a voice
+  message it was transcribed into the reports of the team, sent «as a file» (M4A, MP3) it was not taken at all, and the
+  place for one's own thoughts is «Notes». Tried first in the operating company.
+- **An audio file = a voice message** (`scripts/bot/telegram_bot.py`) — `.m4a`, `.mp3`, `.aac`, `.wav`, `.ogg`, `.opus`,
+  `.flac`, `.caf` sent as a file or as music is transcribed the same way, on this computer; the file keeps its own
+  extension. Only the team; strangers get nothing. Over 20 MB (the Telegram limit for bots) — «please split it».
+- **The manager's voice → «Notes»** — with `telegram.voice.notes_dir` (e.g. `"../data/notes"`) a voice message or an audio
+  file from `manager_chat_ids` becomes a note `#voice` titled «🎙 date time · file name», up to `notes_max_seconds`
+  (20 min); the bot answers with the text. Off by default; the team's voice messages stay reports.
+- Tests: `tests/test_audio_notes.py`. Docs: docs/VOICE.md, config.example.yaml.
+
 ## 0.99.18 — 04.12.2026 · a crew to the archive and back; the crews' conversations in one line on the dashboard
 - **Why** — a manager's words after a day of setting up a team: offices and test crews pile up, «too many pictures,
   the eyes run apart», and a crew could only be removed by editing every person. Tried first in the operating company.

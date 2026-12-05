@@ -102,7 +102,15 @@ VOICE_TEXT = {  # replies to the person who sent a voice message (override in te
     "later": "✅ Voice message received — it will be transcribed a little later.",
     "not_team": "Voice reports are accepted only from the team. Please write your question as text 🙂",
     "off": "Please write your message as text 🙂",
+    "note": "📝 Saved to «Notes»:\n«{text}»",                          # 0.99.21: the manager's own voice / audio file
+    "too_big": "⚠️ This audio file is bigger than 20 MB — Telegram does not give it to the bot. Please split it or send it as a voice message.",
 }
+# 0.99.21: an audio file sent «as a file» (Voice Memos .m4a, .mp3 …) is taken like a voice message
+AUDIO_EXT = (".mp3", ".m4a", ".aac", ".wav", ".ogg", ".oga", ".opus", ".flac", ".caf")
+AUDIO_MIME = {"audio/ogg": ".oga", "audio/mpeg": ".mp3", "audio/mp3": ".mp3", "audio/mp4": ".m4a", "audio/x-m4a": ".m4a",
+              "audio/m4a": ".m4a", "audio/aac": ".aac", "audio/x-aac": ".aac", "audio/wav": ".wav", "audio/x-wav": ".wav",
+              "audio/wave": ".wav", "audio/flac": ".flac", "audio/x-flac": ".flac", "audio/opus": ".opus", "audio/x-caf": ".caf"}
+AUDIO_MAX_BYTES = 20 * 1024 * 1024        # the Bot API gives a bot files up to 20 MB
 
 
 TEAM_TEXT = {  # replies in the team's own chat — managers never get the client dialog (override in telegram.team_texts)
@@ -140,7 +148,10 @@ DBG_TEXT = {  # the white list of trusted debuggers (override in telegram.debugg
     "journal_empty": "The journal is empty.",
     "to_manager": "🛠 {name} (level {level}): {file}\n{caption}",
     "note_to_manager": "🛠 {name} (level {level}), line {n}:\n{text}",
+    "follow": "💬 №{n} — goes on from №{re}. The answer comes here.",      # reply-v1: a reply to «🔎 №N»
 }
+
+TRIAGE_ANSWER = re.compile(r"^🔎 №(\d+) ·")   # reply-v1: the first line of an answer from scripts/triage.py
 
 
 def update_check_affected(sec, cur):
@@ -518,6 +529,17 @@ def session_id(chat_id, started):
 
 
 # ---------------------------------------------------------------- the bot
+def rp_abs(vc, bot):
+    """telegram.voice.reports_file → an absolute path (relative to the config file), or None."""
+    rp = vc.get("reports_file")
+    if rp and not os.path.isabs(os.path.expanduser(rp)):
+        rp = os.path.join(os.path.dirname(bot.config_path or bot.store.state_path), rp)
+    return rp and os.path.expanduser(rp)
+
+
+LOCK_TEXT = ("🚨 FLOKTRON: lockdown is on. Nothing is taken from this chat until it is taken off on the company computer "
+             "(python3 scripts/lockdown.py off).")
+
 class Bot:
     def __init__(self, api, flow, cfg, store):
         self.api, self.flow, self.cfg, self.store = api, flow, cfg, store
@@ -700,8 +722,40 @@ class Bot:
         if n[day] in (1, 10, 100):
             print(f"{now_str()} ignored {what} from a chat outside the team (today: {n[day]})")
 
+    def locked_chat(self, upd):
+        """0.99.26: scripts/lockdown.py is on → nothing is taken from a manager's chat or from a trusted debugger: no
+        command, no picture, no press. One line back, at most once in 10 minutes. The team's work chats go on.
+        The lock is taken off only on the company computer — never from here."""
+        try:
+            import lockdown
+            if not lockdown.active(self.dbg_dir()):
+                return False
+        except Exception:  # noqa: BLE001
+            return False
+        q = upd.get("callback_query") or {}
+        chat_id = ((q.get("message") or upd.get("message") or {}).get("chat") or {}).get("id")
+        if chat_id is None:
+            return False
+        dbg = None
+        if str(chat_id) not in self.managers:
+            try:
+                dbg = self.dbg_on() and self.dbg_who(chat_id)
+            except Exception:  # noqa: BLE001
+                dbg = None
+            if not dbg:
+                return False
+        if q:
+            self._answer(q)
+        told = self.__dict__.setdefault("_lock_told", {})
+        if time.time() - told.get(str(chat_id), 0) > 600:
+            told[str(chat_id)] = time.time()
+            self.send(chat_id, (self.cfg.get("menu_texts") or {}).get("locked") or LOCK_TEXT)
+        return True
+
     def handle(self, upd):
         self.refresh_team()
+        if self.locked_chat(upd):
+            return
         if "callback_query" in upd:
             q = upd["callback_query"]
             if not isinstance(q.get("message"), dict) or not (q["message"].get("chat") or {}).get("id"):
@@ -722,7 +776,7 @@ class Bot:
                 return self.on_desk_button(q)
             if str(q.get("data", "")).startswith("pl:"):     # «📍 Confirm place»: the requester picked a person
                 return self.on_pc_button(q)
-            if str(q.get("data", "")).startswith("po:"):     # 0.99.20: the person's own switch «place requests outside my shift»
+            if str(q.get("data", "")).startswith("po:"):     # 0.99.31: the person's own switch «place requests outside my shift»
                 return self.on_pc_consent(q)
             try:
                 self.api.call("answerCallbackQuery", callback_query_id=q["id"])
@@ -742,9 +796,11 @@ class Bot:
             (msg.get("from", {}).get("first_name") or "")
         text = (msg.get("text") or "").strip()
         lang = (self.store.state["sessions"].get(str(chat_id)) or {}).get("lang") or self.langs[0]
-        if (msg.get("voice") or msg.get("audio") or msg.get("video_note")) and not (
+        if self.voice_media(msg) and not (
                 self.strangers == "ignore" and self.stranger(chat_id)):
             return self.on_voice(chat_id, user, msg)
+        if text and not text.startswith("/") and self.triage_reply_of(chat_id, msg):   # reply-v1: a reply to «🔎 №N»
+            return self.triage_follow(chat_id, self.triage_reply_of(chat_id, msg), text)
         team = str(chat_id) in self.team
         if self.wt_on and text.startswith("/start ") and re.match(r"^wt-[A-Za-z0-9_-]{4,40}$", text[7:].strip()):
             return self.wt_join(chat_id, text[7:].strip())
@@ -945,6 +1001,25 @@ class Bot:
             import shlex
             run = shlex.split(run)
         return [str(x) for x in run] if isinstance(run, list) and run else []
+
+    def triage_reply_of(self, chat_id, msg):
+        """reply-v1: the manager replied (Telegram «Reply») to the bot's own answer «🔎 №N …» → N, else 0. Only a manager,
+        only with the journal on, only a message the bot itself sent: a reply to anything else stays what it was."""
+        if str(chat_id) not in self.managers or not self.dbg_on():
+            return 0
+        rep = msg.get("reply_to_message") or {}
+        if not isinstance(rep, dict) or not (rep.get("from") or {}).get("is_bot"):
+            return 0
+        m = TRIAGE_ANSWER.match(str(rep.get("text") or ""))
+        return int(m.group(1)) if m else 0
+
+    def triage_follow(self, chat_id, n, text, said=""):
+        """reply-v1: the reply is a new item of the queue that goes on from №n — the assistant gets the earlier words with
+        it (scripts/triage.py → «thread») and answers in the same conversation. Text and voice; a picture goes as a shot."""
+        import debuggers
+        row = debuggers.log(self.dbg_dir(), "manager", debuggers.MANAGER_LEVEL, "note", text, follow=n)
+        self.triage_poke()
+        return self.send(chat_id, said + self.dbg_text("follow").format(n=row["n"], re=n))
 
     def triage_poke(self):
         """A new item is in the queue: start the assistant a little later (an album arrives as several messages)."""
@@ -1284,7 +1359,7 @@ class Bot:
                                  + place_check.consent_line(self.pc_path(), chat_id, lang),
                                  markup=place_check.consent_keyboard(self.pc_path(), chat_id, lang))
             on = self.pc_on_shift()
-            off = self.pc_off_ok(on) if str(chat_id) in self.managers else {}    # 0.99.20: outside the shift — only the manager
+            off = self.pc_off_ok(on) if str(chat_id) in self.managers else {}    # 0.99.31: outside the shift — only the manager
             if arg:
                 both = {**off, **on}
                 hit = [w for w, n in both.items() if w == arg or n.lower().startswith(arg.lower())]
@@ -1337,7 +1412,7 @@ class Bot:
         return self.send(chat_id, L["asked"].format(n=name, m=c["answer_min"]))
 
     def pc_off_ok(self, on=None):
-        """0.99.20: people NOT on shift who allowed place requests outside the shift themselves → {id: name}."""
+        """0.99.31: people NOT on shift who allowed place requests outside the shift themselves → {id: name}."""
         import place_check
         on = self.pc_on_shift() if on is None else on
         people = {str(k): str(v) for k, v in (self.wt["worktime"].get("people") or {}).items()}
@@ -1814,7 +1889,7 @@ class Bot:
             import debuggers
             jr = debuggers.log(self.dbg_dir(), dbg["name"] if dbg else "manager", dbg["level"] if dbg else debuggers.MANAGER_LEVEL,
                                "shot", row["caption"], file=name, file_sha=debuggers.file_sha(os.path.join(d, name)),
-                               group=row.get("group"))
+                               group=row.get("group"), follow=0 if dbg else self.triage_reply_of(chat_id, msg))
             queued = t["queued"].format(n=jr["n"])       # 0.99: the line waits for the review (scripts/triage.py)
             self.triage_poke()
         if dbg:
@@ -2088,6 +2163,36 @@ class Bot:
     def vtext(self, key):
         return (self.vcfg().get("texts") or {}).get(key) or VOICE_TEXT[key]
 
+    @staticmethod
+    def audio_doc(msg):
+        """0.99.21: a document that is audio (by its type or its name) — None otherwise."""
+        doc = msg.get("document") or {}
+        if not doc.get("file_id"):
+            return None
+        mime = str(doc.get("mime_type") or "").lower()
+        ext = os.path.splitext(str(doc.get("file_name") or ""))[1].lower()
+        return doc if (mime.startswith("audio/") or ext in AUDIO_EXT) else None
+
+    def voice_media(self, msg):
+        return msg.get("voice") or msg.get("audio") or msg.get("video_note") or self.audio_doc(msg) or {}
+
+    @staticmethod
+    def audio_ext(msg, media):
+        if msg.get("video_note"):
+            return ".mp4"
+        ext = os.path.splitext(str(media.get("file_name") or ""))[1].lower()
+        if ext in AUDIO_EXT:
+            return ext
+        return AUDIO_MIME.get(str(media.get("mime_type") or "").lower().split(";")[0]) or (".oga" if msg.get("voice") else ".m4a")
+
+    def notes_dir(self, vc=None):
+        """0.99.21: telegram.voice.notes_dir — the folder of the «Notes» block; empty = the manager's voice stays a report."""
+        d = (vc if vc is not None else self.vcfg()).get("notes_dir")
+        if not d:
+            return None
+        d = os.path.expanduser(str(d))
+        return d if os.path.isabs(d) else os.path.join(os.path.dirname(self.config_path or self.store.state_path), d)
+
     def on_voice(self, chat_id, user, msg):
         vc = self.vcfg()
         if not vc.get("enabled"):
@@ -2096,9 +2201,12 @@ class Bot:
         is_mgr = str(chat_id) in self.managers
         if str(chat_id) not in users and not is_mgr and not vc.get("accept_unknown"):
             return self.send(chat_id, self.vtext("not_team"))
-        media = msg.get("voice") or msg.get("audio") or msg.get("video_note") or {}
-        if int(media.get("duration") or 0) > int(vc.get("max_seconds", 300)):
-            return self.send(chat_id, f"⚠️ Max {int(vc.get('max_seconds', 300)) // 60} min per message — please split it.")
+        media = self.voice_media(msg)
+        if int(media.get("file_size") or 0) > AUDIO_MAX_BYTES:
+            return self.send(chat_id, self.vtext("too_big"))
+        mx = int(vc.get("notes_max_seconds", 1200) if (is_mgr and self.notes_dir(vc)) else vc.get("max_seconds", 300))
+        if int(media.get("duration") or 0) > mx:
+            return self.send(chat_id, f"⚠️ Max {mx // 60} min per message — please split it.")
         if getattr(self, "voice_async", False):          # 0.55.2: --loop — transcription in its own queue, the bot keeps answering
             import queue
             try:
@@ -2140,25 +2248,42 @@ class Bot:
         vc = self.vcfg()
         users = self.voice_users(vc)
         is_mgr = str(chat_id) in self.managers
-        media = msg.get("voice") or msg.get("audio") or msg.get("video_note") or {}
+        media = self.voice_media(msg)
         vdir = os.path.join(os.path.dirname(self.store.state_path), "voice")
         os.makedirs(vdir, exist_ok=True)
-        ext = ".oga" if msg.get("voice") else ".mp4" if msg.get("video_note") else ".m4a"
+        ext = self.audio_ext(msg, media)
         path = os.path.join(vdir, datetime.datetime.now().strftime("%Y%m%d_%H%M%S") + f"_{chat_id}{ext}")
         who = users.get(str(chat_id), "manager" if is_mgr else "unknown")
         row = {"Date": now_str(), "Chat ID": str(chat_id), "Telegram": user, "Who / ray": who,
                "Seconds": media.get("duration", ""), "File": os.path.basename(path), "Status": "New"}
+        full = ""
         try:
             self.api.download(media["file_id"], path)
             import voice
-            row["Transcript"] = voice.stt(path, lang=vc.get("stt_lang"), engine=vc.get("stt_engine", "auto"),
-                                          model=vc.get("stt_model", "small"))[:3000]
+            full = voice.stt(path, lang=vc.get("stt_lang"), engine=vc.get("stt_engine", "auto"),
+                             model=vc.get("stt_model", "small")) or ""
+            row["Transcript"] = full[:3000]
         except Exception as e:  # noqa: BLE001 — keep the file, transcribe later
             row["Transcript"], row["Status"] = "", f"not transcribed: {str(e)[:120]}"
-        rp = vc.get("reports_file")
-        if rp and not os.path.isabs(os.path.expanduser(rp)):
-            rp = os.path.join(os.path.dirname(self.config_path or self.store.state_path), rp)
-        self.store.add_voice(row, rp and os.path.expanduser(rp))
+        follow = self.triage_reply_of(chat_id, msg) if is_mgr else 0
+        if follow and full.strip():                      # reply-v1: a voice reply to «🔎 №N» goes on with that conversation
+            row["Status"] = f"reply to №{follow}"
+            self.store.add_voice(row, rp_abs(vc, self))
+            return self.triage_follow(chat_id, follow, full, said="🎙 «" + full[:1500] + "»\n")
+        nd = self.notes_dir(vc) if is_mgr else None
+        if nd and full.strip():                          # 0.99.21: the manager's own voice → «Notes», tag #voice
+            try:
+                import notes
+                tag = str(vc.get("notes_tag") or "voice")
+                name = str(media.get("file_name") or "").strip()
+                made = notes.Store(nd).add(full, src="other", tags=(tag,),
+                                           title="🎙 " + now_str() + (" · " + name[:60] if name else ""))
+                row["Status"] = "note " + made[0]["id"]
+                self.store.add_voice(row, rp_abs(vc, self))
+                return self.send(chat_id, self.vtext("note").replace("{text}", full[:1500]))
+            except Exception as e:  # noqa: BLE001 — the note failed: the report path below still keeps the text
+                row["Status"] = f"note failed: {str(e)[:100]}"
+        self.store.add_voice(row, rp_abs(vc, self))
         if row["Transcript"]:
             self.send(chat_id, self.vtext("saved").replace("{text}", row["Transcript"][:1500]))
         else:

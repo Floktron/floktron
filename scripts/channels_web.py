@@ -637,12 +637,19 @@ def act_card(cfg, u):
         items = action_gate.waiting(cfg)
     except Exception as e:  # noqa: BLE001
         print(f"channels_web: action_gate — {str(e)[:80]}", file=sys.stderr)
-        return ""
+        items = []
+    try:                                              # 0.99.26: a new device of a manager waits for a device already added
+        pks = PK.Passkeys(cfg)
+        dev, dnote = pks.dev_waiting(), pks.m()["note"]
+    except Exception as e:  # noqa: BLE001
+        print(f"channels_web: passkey — {str(e)[:80]}", file=sys.stderr)
+        dev, dnote = [], ""
+    items = dev + items
     if not items:
         return ""
     h, yes, no, note, done, fail = ACT_T.get(C.lang_of(cfg)) or ACT_T["en"]
     rows = "".join(f'<div class="card" style="border:2px solid #8B5CF6"><b>{escape(what)}</b><div class="t">{escape(text)}</div>'
-                   f'<div class="muted" style="margin:8px 0">{escape(note)}</div><div class="row">'
+                   f'<div class="muted" style="margin:8px 0">{escape(dnote if aid.startswith("d-") else note)}</div><div class="row">'
                    f'<button class="b y" data-act="{escape(aid, True)}" data-ans="y">{escape(yes)}</button>'
                    f'<button class="b n" data-act="{escape(aid, True)}" data-ans="n">{escape(no)}</button></div>'
                    f'<div class="muted" data-actm="{escape(aid, True)}"></div></div>' for aid, _fp, what, text in items)
@@ -664,7 +671,7 @@ def act_api(cfg, pk, u, op, d):
     import action_gate
     fail = (ACT_T.get(C.lang_of(cfg)) or ACT_T["en"])[5]
     aid, ans = str(d.get("act" if op == "answer" else "id") or ""), str(d.get("ans") or "")
-    item = next((x for x in action_gate.waiting(cfg) if x[0] == aid), None)
+    item = next((x for x in (pk.dev_waiting() if aid.startswith("d-") else action_gate.waiting(cfg)) if x[0] == aid), None)
     if not u.get("manager") or not item or ans not in ("y", "n"):
         return 403, {"ok": False, "err": fail}
     if op == "opts":
@@ -677,6 +684,8 @@ def act_api(cfg, pk, u, op, d):
         sig = {k: str(d.get(k) or "")[:4000] for k in ("id", "clientDataJSON", "authenticatorData", "signature")}
         if not PK.act_signed(creds, rp, origin, aid, item[1], ans, sig):
             return 403, {"ok": False, "err": fail}
+        if aid.startswith("d-"):                      # 0.99.26: a manager's new device — allowed by a device already added
+            return (200, {"ok": True}) if pk.decide(aid[2:], ans == "y") else (403, {"ok": False, "err": fail})
         C.record(cfg, "act", aid, ans, "page", u["id"], pk=sig)
         return 200, {"ok": True}
     return 404, {"ok": False}
@@ -1022,7 +1031,7 @@ def make_handler(cfg):
                 d = json.loads(self._body() or "{}")
             except ValueError:
                 return self._send(400, "bad request", "text/plain")
-            if path in ("/m/place/ask", "/m/place/ans", "/m/place/consent"):   # 0.81: «Confirm place» on the page; 0.99.20 the own switch
+            if path in ("/m/place/ask", "/m/place/ans", "/m/place/consent"):   # 0.81: «Confirm place» on the page; 0.99.31 the own switch
                 code, r = PP.handle(cfg, u, path, d if isinstance(d, dict) else {})
                 return self._send(code, json.dumps(r, ensure_ascii=False), "application/json")
             if path == "/m/act":
