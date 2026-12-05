@@ -302,10 +302,10 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
     keep_days: 60
   remind_at: "20:00"            # «Still at work?» to whoever has not ended
   # off_file: ""                # optional: {"off": [chat ids]} kept by another program — no work-time buttons for them.
-  # day_end: "17:30"            # 0.99.29: the company's contract end of the working day (a person's own in «👥 Team» wins)
+  # day_end: "17:30"            # 0.99.35: the company's contract end of the working day (a person's own in «👥 Team» wins)
   # day_ends: {}                # {chat id: "HH:MM"} — per person, here instead of «👥 Team»
   # day_file: ""                # optional: JSON {chat id: "HH:MM"} kept by another program
-  auto_end:                     # 0.99.29: a forgotten «⏹ End» — the shift ends at the contract end, flagged «auto». Never a start
+  auto_end:                     # 0.99.35: a forgotten «⏹ End» — the shift ends at the contract end, flagged «auto». Never a start
     enabled: false
     ask_after_min: 60           # «Still at work?» this long after the contract end
     close_at: "23:59"           # then the end mark is written (at the contract end time)

@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.99.29 — 05.12.2026 · the working day ends by the contract when the end mark is forgotten
+## 0.99.35 — 05.12.2026 · the working day ends by the contract when the end mark is forgotten
 - **Why** — a phone left at work, a dead battery, a site locked for the night: the shift stayed open, the next morning
   started with yesterday unfinished, and the day counted 0 hours until the manager fixed it by hand.
 - **Automatic end** (`scripts/worktime.py`, `worktime.auto_end`, off by default) — for a person with a contract end of
@@ -17,6 +17,48 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   in the month table; the 20:00 question is not sent to people handled this way.
 - **Docs** — `docs/WORKTIME.md`, `config/config.example.yaml`.
 - Tests: `tests/test_worktime.py` (fictional data only).
+
+## 0.99.33 — 05.12.2026 · the computer FLOKTRON runs on: folder, copy, trial, phones
+- **Why** — an outside checklist for the computer FLOKTRON runs on named three rules: keep the working folder out of
+  iCloud / Google Drive, switch a new part on only after a trial, and check notifications on each phone by eye. A check
+  of the code against them found that the checkup itself still called a folder in iCloud «good», that nothing made the
+  trial order happen, and — more important — that the weekly copy left out the bases that live outside the FLOKTRON
+  folder (the team chat, the objects, the partners): a broken disk took them with it.
+- **The folder** — the security checkup now warns when the FLOKTRON folder is in iCloud Drive, Google Drive, OneDrive,
+  Dropbox or Proton Drive (`scripts/neighbour.py cloud_place`), and the morning check («🩺 Systems») gets the line
+  «place». Each table is now written next to itself and swapped in whole (`scripts/safe_xlsx.py`): a sync app or an
+  antivirus never picks up half a file, and a table open in Excel is named. `SECURITY.md`, `docs/STORAGE.md` and the
+  setup wizard say the same: the folder on this disk, copies in the cloud.
+- **The copy** — `scripts/bases_backup.py`: `move.py pack` and the weekly `backup` carry the objects (`sites.db` and
+  the passport files), the work conversations of the team chat with their files, and the partners. Private
+  conversations and any conversation with its own deletion time are taken out of the copy before it is packed (the
+  live base is not touched); device notification addresses too. `unpack` puts a base back only where none is yet.
+- **The map** — `python3 scripts/move.py map` lists what the copy holds section by section (tables, journals, notes,
+  letters, documents, voice, photos, meetings, work time, objects, team chat, partners, other): where, how much, in the
+  last copy or not. A section can be left out on purpose (`move.sections`). The morning check gets the line «copy»:
+  a section with files that was not in the last copy, or an unknown folder in `~/.floktron`, is a warning
+  (`scripts/backup_map.py`, `docs/MOVE.md`).
+- **The trial first** — `addons.py on` works only after `try` of exactly the same files ended without an error; a
+  changed file needs a new trial. Switching the schedule on with no trial letter found (`--test`) says the order
+  `--dry` → `--test` → schedule and asks once at the keyboard (`scripts/install/schedule.py`).
+- **Phones** — `docs/TEAM.md` «Handing over a phone»: five things to check at the phone, with the iPhone note (web app
+  notifications from iOS 16.4 and from the home-screen icon only) and «Call in Telegram» as the way for the others.
+  The morning check gets the line «signals»: how many people of the team chat get no signal on the phone at all —
+  a number, never names.
+- Tests: `tests/test_node_rules.py`, `tests/test_addons.py` (fictional data only).
+
+## 0.99.30 — 05.12.2026 · what you decided on the desk stays gone
+- **Why** — a manager went through «Mail and channels» on the desk, pressed ✅ done or ⛔ not needed on a dozen items,
+  reloaded the page — and every item was back. The dashboard file is rebuilt on the next run (every 30 minutes); until
+  then the desk served the old file, and only the open browser tab knew what had been pressed. With 25 items a day
+  that means deciding the same things twice.
+- **The desk** (`scripts/desk.py`) — every time it serves the page it reads `data/task_actions.jsonl` again (presses
+  from the desk, Telegram, the person page and the e-mail buttons; the last press wins, «undo» brings the item back)
+  and the page drops those tasks, letters and invoices before anything is drawn — also from «📌 Pinned». A reload of
+  the page or «🔄 Restart the desk» between two runs no longer brings a decided item back. Only the page changes: the
+  dashboard file, the sheets, the mail, the calendar and the notes are not touched; ask for an item again and it is
+  still there. «Remind tomorrow» on the update line and 📌 work as before.
+- Tests: `tests/test_desk.py` (fictional data only).
 
 ## 0.99.28 — 05.12.2026 · open days closed the right way, no leftovers on the dashboard
 - **Why** — a manager closing forgotten shifts saw three things go wrong on a real dashboard: a past webinar stayed in

@@ -1303,7 +1303,7 @@ class Bot:
         full = None
         auto = worktime.auto_cfg(self.wt)["enabled"]
         both = self.wt
-        if auto:                             # 0.99.29: «👥 Team» (contract end of each person) lives in the whole config
+        if auto:                             # 0.99.35: «👥 Team» (contract end of each person) lives in the whole config
             try:
                 full = worktime.load_cfg(self.config_path) if self.config_path else {}
                 both = {**full, "worktime": self.wt["worktime"], "company": self.wt["company"]}
@@ -1323,7 +1323,7 @@ class Bot:
                     print(f"{now_str()} worktime reminder {chat}: {e}")
         except Exception as e:  # noqa: BLE001 — never stop the bot
             print(f"{now_str()} worktime: {e}")
-        try:                                 # 0.99.29: the end of the working day by the contract (worktime.auto_end)
+        try:                                 # 0.99.35: the end of the working day by the contract (worktime.auto_end)
             for chat, text, kind in (worktime.auto_end_due(both, self.wt_path()) if auto else []):
                 if full is None:
                     full = worktime.load_cfg(self.config_path) if self.config_path else {}
@@ -1477,10 +1477,10 @@ class Bot:
                                          data[6:], lang=lang, at=at)
             elif data == "wt:no":
                 reply = worktime.texts(lang)["no_done"]
-            elif data == "wt:auto:ok":      # 0.99.29: the person agrees with the automatic end of the day
+            elif data == "wt:auto:ok":      # 0.99.35: the person agrees with the automatic end of the day
                 reply = worktime.texts(lang)["auto_ok"]
             else:
-                if data == "wt:keep":         # 0.99.29: «▶ Still working» — no automatic end for this shift
+                if data == "wt:keep":         # 0.99.35: «▶ Still working» — no automatic end for this shift
                     worktime.auto_keep(self.wt_path(), chat_id)
                 reply = worktime.texts(lang)["keep"]
             if q["message"].get("message_id") is not None:   # the reminder turns into the answer, its buttons go away

@@ -6,6 +6,9 @@
     gate      is the journal of confirmed actions whole?                    (scripts/action_gate.py)
     disk      is there room left where the data lives?
     backup    when did the last backup check pass?                          (scripts/backup_guard.py, if you use it)
+    place     is the data folder inside a folder a cloud app syncs?         (0.99.33, a line only when it is)
+    signals   how many people of the team chat get no signal on the phone?  (0.99.33, a line only when the chat is on)
+    copy      did every section with data get into the last weekly copy?   (0.99.33, scripts/backup_map.py)
 
 The morning run calls it once a day (`scripts/run.py morning`). The result goes to data/health.json — the dashboard
 shows it in «🩺 Systems» — and, when the Telegram bot is on, the manager gets ONE short line in the morning:
@@ -42,7 +45,7 @@ DISK_MIN_GB = 1.0
 BACKUP_DAYS = 14
 
 T = {
-    "en": dict(core="core", runs="runs", gate="actions", rights="rights", lock="lockdown", fix_rights="python3 scripts/rights_guard.py", disk="disk", backup="backup",
+    "en": dict(copy="copy", copy_ok="every section with data is in the last copy", copy_bad="not in the last copy: {what}", fix_copy="python3 scripts/move.py map", place="place", signals="signals", place_bad="the data folder is in {c}: the cloud app syncs tables and journals while they are written", fix_place="docs/STORAGE.md", sig_ok="all {m} people of the team chat get a signal on the phone", sig_bad="{n} of {m} people of the team chat get no signal on the phone (no notifications, no «Call in Telegram»)", fix_sig="docs/TEAM.md — «Handing over a phone»", core="core", runs="runs", gate="actions", rights="rights", lock="lockdown", fix_rights="python3 scripts/rights_guard.py", disk="disk", backup="backup",
                runs_ok="last run {when}, no errors in {d} days", runs_bad="{n} run(s) ended with an error in {d} days (last: {job} {when})",
                runs_quiet="no run for {h} hours — is the schedule on?", runs_none="no run yet",
                gate_ok="journal of confirmed actions is whole", gate_bad="journal of confirmed actions: {msg}",
@@ -51,7 +54,7 @@ T = {
                fix_core="python3 scripts/core_guard.py", fix_runs="data/run.log", fix_gate="python3 scripts/action_gate.py --check",
                fix_disk="free some space", fix_backup="docs/RANSOMWARE.md",
                self="Health check", stale="the daily check of the program did not run for {d} days — is the morning run on?", never="the daily check of the program has not run yet", fix_self="python3 scripts/health.py"),
-    "ru": dict(core="ядро", runs="прогоны", gate="действия", rights="права", lock="блокировка", fix_rights="python3 scripts/rights_guard.py", disk="диск", backup="копия",
+    "ru": dict(copy="копия", copy_ok="все разделы с данными есть в последней копии", copy_bad="нет в последней копии: {what}", fix_copy="python3 scripts/move.py map", place="место", signals="сигналы", place_bad="папка данных лежит в {c}: облако синхронизирует таблицы и журналы, пока они пишутся", fix_place="docs/STORAGE.md", sig_ok="все {m} участников чата команды получают сигнал на телефон", sig_bad="{n} из {m} участников чата команды не получают сигнала на телефон (нет уведомлений и «Зова в Telegram»)", fix_sig="docs/TEAM.md — «Выдача телефона»", core="ядро", runs="прогоны", gate="действия", rights="права", lock="блокировка", fix_rights="python3 scripts/rights_guard.py", disk="диск", backup="копия",
                runs_ok="последний прогон {when}, без ошибок за {d} дн.", runs_bad="прогонов с ошибкой за {d} дн.: {n} (последний: {job} {when})",
                runs_quiet="прогонов нет {h} ч. — расписание включено?", runs_none="прогонов ещё не было",
                gate_ok="журнал подтверждённых действий цел", gate_bad="журнал подтверждённых действий: {msg}",
@@ -60,7 +63,7 @@ T = {
                fix_core="python3 scripts/core_guard.py", fix_runs="data/run.log", fix_gate="python3 scripts/action_gate.py --check",
                fix_disk="освободите место", fix_backup="docs/RANSOMWARE.md",
                self="Проверка здоровья", stale="ежедневная проверка программы не запускалась {d} дн. — утренний прогон включён?", never="ежедневная проверка программы ещё не запускалась", fix_self="python3 scripts/health.py"),
-    "lv": dict(core="kodols", runs="palaišanas", gate="darbības", rights="tiesības", lock="bloķēšana", fix_rights="python3 scripts/rights_guard.py", disk="disks", backup="kopija",
+    "lv": dict(copy="kopija", copy_ok="visas sadaļas ar datiem ir pēdējā kopijā", copy_bad="nav pēdējā kopijā: {what}", fix_copy="python3 scripts/move.py map", place="vieta", signals="signāli", place_bad="datu mape atrodas {c}: mākonis sinhronizē tabulas un žurnālus, kamēr tie tiek rakstīti", fix_place="docs/STORAGE.md", sig_ok="visi {m} komandas tērzēšanas dalībnieki saņem signālu tālrunī", sig_bad="{n} no {m} komandas tērzēšanas dalībniekiem nesaņem signālu tālrunī (nav paziņojumu, nav «Saukt Telegram»)", fix_sig="docs/TEAM.md — «Tālruņa izsniegšana»", core="kodols", runs="palaišanas", gate="darbības", rights="tiesības", lock="bloķēšana", fix_rights="python3 scripts/rights_guard.py", disk="disks", backup="kopija",
                runs_ok="pēdējā palaišana {when}, bez kļūdām {d} dienās", runs_bad="palaišanas ar kļūdu {d} dienās: {n} (pēdējā: {job} {when})",
                runs_quiet="nav palaišanu {h} st. — vai grafiks ir ieslēgts?", runs_none="palaišanu vēl nav bijis",
                gate_ok="apstiprināto darbību žurnāls ir vesels", gate_bad="apstiprināto darbību žurnāls: {msg}",
@@ -170,6 +173,41 @@ def check_backup(data, t, today):
         else row("backup", "warn", t["backup_old"].format(d=days), t["fix_backup"])
 
 
+def check_place(cfg, data, t, root=ROOT):
+    """0.99.33: the data folder inside a folder that a cloud app syncs → a warning (no line when it is on this disk)."""
+    import neighbour
+    c = neighbour.cloud_place(data) or neighbour.cloud_place(root)
+    return row("place", "warn", t["place_bad"].format(c=c), t["fix_place"]) if c else None
+
+
+def check_copy(cfg, data, t, root=ROOT):
+    """0.99.33: a section that has files, is on, and was not in the last weekly copy — or an unknown folder in ~/.floktron."""
+    try:
+        import backup_map
+        g = backup_map.gaps(cfg, root, data)
+    except Exception:  # noqa: BLE001 — the map is a hint, never a crash
+        return None
+    if g is None:
+        return None                                   # no copy made here yet — the «backup» line speaks for that
+    if not g:
+        return row("copy", "ok", t["copy_ok"])
+    names = backup_map.NAMES[lang_of(cfg)]
+    return row("copy", "warn", t["copy_bad"].format(what=", ".join(names.get(k, k) for k in g)[:200]), t["fix_copy"])
+
+
+def check_signals(cfg, t):
+    """0.99.33: people of the team chat without any signal on the phone. Counts only — the names are on the person's page."""
+    try:
+        import team_chat
+        got = team_chat.without_signal(cfg)
+    except Exception:  # noqa: BLE001 — the count is a hint, never a crash
+        return None
+    if not got:
+        return None
+    n, m = got
+    return row("signals", "warn", t["sig_bad"].format(n=n, m=m), t["fix_sig"]) if n else row("signals", "ok", t["sig_ok"].format(m=m))
+
+
 def collect(cfg=None, data=None, now=None, online=True, root=ROOT):
     import action_gate
     import update_check
@@ -178,7 +216,8 @@ def collect(cfg=None, data=None, now=None, online=True, root=ROOT):
     now = now or datetime.datetime.now()
     t = T[lang_of(cfg)]
     rows = [r for r in (check_core(cfg, data, t, online, root), check_runs(data, t, now), check_gate(cfg, data, t), check_rights(cfg, data), check_lock(cfg, data),
-                        check_disk(data, t), check_backup(data, t, now.date())) if r]
+                        check_disk(data, t), check_backup(data, t, now.date()), check_place(cfg, data, t, root),
+                        check_copy(cfg, data, t, root), check_signals(cfg, t)) if r]
     for r in rows:
         r["name"] = t[r["key"]]
     ver = update_check.local_version(root) or "?"

@@ -806,7 +806,7 @@ def due_reminders(cfg, path, now=None):
     for r in days(read(path), now, w):
         if r["state"] not in ("work", "pause"):
             continue
-        if r["who"] in auto:             # 0.99.29: asked at the contract end instead (auto_end_due)
+        if r["who"] in auto:             # 0.99.35: asked at the contract end instead (auto_end_due)
             continue
         k = f'{r["who"]}:{r["date"]}'
         if k in done:
@@ -819,7 +819,7 @@ def due_reminders(cfg, path, now=None):
     return out
 
 
-# ---------------------------------------------------------------- 0.99.29: the day ends by the contract when the end mark is missing
+# ---------------------------------------------------------------- 0.99.35: the day ends by the contract when the end mark is missing
 HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
