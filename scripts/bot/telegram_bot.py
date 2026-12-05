@@ -776,7 +776,7 @@ class Bot:
                 return self.on_desk_button(q)
             if str(q.get("data", "")).startswith("pl:"):     # «📍 Confirm place»: the requester picked a person
                 return self.on_pc_button(q)
-            if str(q.get("data", "")).startswith("po:"):     # 0.99.34: the person's own switch «place requests outside my shift»
+            if str(q.get("data", "")).startswith("po:"):     # 0.99.39: the person's own switch «place requests outside my shift»
                 return self.on_pc_consent(q)
             try:
                 self.api.call("answerCallbackQuery", callback_query_id=q["id"])
@@ -1359,7 +1359,7 @@ class Bot:
                                  + place_check.consent_line(self.pc_path(), chat_id, lang),
                                  markup=place_check.consent_keyboard(self.pc_path(), chat_id, lang))
             on = self.pc_on_shift()
-            off = self.pc_off_ok(on) if str(chat_id) in self.managers else {}    # 0.99.34: outside the shift — only the manager
+            off = self.pc_off_ok(on) if str(chat_id) in self.managers else {}    # 0.99.39: outside the shift — only the manager
             if arg:
                 both = {**off, **on}
                 hit = [w for w, n in both.items() if w == arg or n.lower().startswith(arg.lower())]
@@ -1412,7 +1412,7 @@ class Bot:
         return self.send(chat_id, L["asked"].format(n=name, m=c["answer_min"]))
 
     def pc_off_ok(self, on=None):
-        """0.99.34: people NOT on shift who allowed place requests outside the shift themselves → {id: name}."""
+        """0.99.39: people NOT on shift who allowed place requests outside the shift themselves → {id: name}."""
         import place_check
         on = self.pc_on_shift() if on is None else on
         people = {str(k): str(v) for k, v in (self.wt["worktime"].get("people") or {}).items()}
