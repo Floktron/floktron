@@ -246,3 +246,44 @@ def test_restart_desk_button_needs_the_token_and_starts_the_desk_again(tmp_path,
     finally:
         srv.shutdown()
         desk.ARGV[:] = []
+
+
+def test_decided_items_stay_gone_after_a_reload_or_a_restart(tmp_path):
+    """0.99.30: a press between two dashboard runs — the page is not rebuilt yet, but a reload or a restart of the desk
+    still keeps the item away; «undo» brings it back; the dashboard file and the sheets are not touched by the desk."""
+    built(tmp_path)
+    before = (tmp_path / "dashboard.html").read_text(encoding="utf-8")
+    assert 'data-k="task:T3"' in before
+    done = lambda body: json.loads(body.split('<script id="desk-done" type="application/json">')[1].split("</script>")[0])
+    srv, port = start(tmp_path)
+    try:
+        tok = (tmp_path / ".desk_token").read_text().strip()
+        H = {"X-Floktron-Desk": tok}
+        assert done(req(port, "GET", "/")[1]) == []
+        assert req(port, "POST", "/act", {"k": "task:T3", "ans": "n"}, H)[0] == 200
+        assert req(port, "POST", "/act", {"k": "task:T1", "ans": "y"}, H)[0] == 200
+        assert req(port, "POST", "/act", {"k": "task:T1", "ans": "u"}, H)[0] == 200      # undone: it comes back
+        body = req(port, "GET", "/")[1]
+        assert done(body) == ["task:T3"]
+        assert body.index('id="desk-done"') < body.index('<script src="/desk.js">')
+        js = req(port, "GET", "/desk.js")[1]
+        assert "getElementById('desk-done')" in js and "li.remove()" in js
+        assert js.index("li.remove()") < js.index("function drawPins")                   # gone before pins are drawn
+    finally:
+        srv.shutdown()
+    srv, port = start(tmp_path)                                                           # the desk restarted
+    try:
+        assert done(req(port, "GET", "/")[1]) == ["task:T3"]
+    finally:
+        srv.shutdown()
+    assert (tmp_path / "dashboard.html").read_text(encoding="utf-8") == before
+
+
+def test_pressed_reads_every_channel_and_the_last_press_wins(tmp_path):
+    f = tmp_path / "task_actions.jsonl"
+    rows = [{"kind": "mail", "key": "abc123", "ans": "n", "by": "telegram"}, {"kind": "inv", "key": "I-1", "ans": "y", "by": "web"},
+            {"kind": "inv", "key": "I-1", "ans": "u", "by": "desk"}, {"kind": "task", "key": "T5", "ans": "u", "by": "desk"},
+            {"kind": "task", "key": "T5", "ans": "y", "by": "email"}, {"kind": "upd", "key": "1.0.0", "ans": "n", "by": "desk"}]
+    f.write_text("".join(json.dumps(r) + "\n" for r in rows) + "not json\n", encoding="utf-8")
+    assert desk.pressed(str(f)) == ["mail:abc123", "task:T5"]
+    assert desk.pressed(str(tmp_path / "missing.jsonl")) == []

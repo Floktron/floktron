@@ -18,6 +18,9 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
 ## The desk — act on the dashboard
 `python3 scripts/desk.py --open` (0.56) — the same page at **http://127.0.0.1:8765**, only on this computer, with:
 - **✅ done / ⛔ not needed** on open tasks and on mail that waits for you. The item leaves at once; «undo» next to it.
+  It stays gone (0.99.30): each time the desk serves the page it reads the presses again, so reloading the page or
+  restarting the desk before the next dashboard run does not bring a decided item back. The mail, the calendar, the
+  notes and the sheets keep everything — only the line on the page goes.
   A press is one line in `data/task_actions.jsonl` (like a Telegram button, by «desk»): `tasks_tidy.py` sets the task
   Done / Cancelled on the next run, `mail_watch.py` closes the letter; the page itself hides pressed items at once.
 - **Own order** — drag a block by its title; **📌** — pin any item into the block on top. Kept in `data/desk_layout.json`;

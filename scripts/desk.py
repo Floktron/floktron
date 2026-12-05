@@ -8,6 +8,8 @@
 The dashboard file (data/dashboard.html) stays what it was: read-only, no script, sends nothing. The desk is a tiny
 server ONLY on this computer — http://127.0.0.1:8765 (not the network, not the phone) — that shows the same page with:
   • ✅ done / ⛔ not needed on open tasks and on mail that waits for you — the item leaves at once, «undo» for a while;
+    0.99.30: it stays gone — every time the desk serves the page it reads the presses again, so a reload of the page or
+    a restart of the desk between two dashboard runs no longer brings a decided item back (the sources are not touched);
     the press is the same line in data/task_actions.jsonl as a Telegram button (by «desk»), the sheets follow on the
     next run (tasks_tidy.py → Tasks, mail_watch.py → Mail);
   • your own order of the blocks (drag a block by its title) and 📌 pinned items in a block on top — kept in
@@ -79,6 +81,9 @@ TX = {
 JS = r"""(function(){var b=document.body,t=b.getAttribute('data-desk');if(!t)return;b.classList.add('live');
 var X=JSON.parse((document.getElementById('desk-tx')||{}).textContent||'{}'),L=JSON.parse((document.getElementById('desk-layout')||{}).textContent||'{}');
 L.order=L.order||[];L.pins=L.pins||[];var grid=document.querySelector('.grid');if(!grid)return;
+/* 0.99.30: what was decided (✅ / ⛔ from any channel) leaves before anything is drawn — a reload never brings it back */
+var DN={};JSON.parse((document.getElementById('desk-done')||{}).textContent||'[]').forEach(function(k){DN[k]=1});
+document.querySelectorAll('li[data-k]').forEach(function(li){if(DN[li.getAttribute('data-k')])li.remove()});
 window.__dashL=L;window.__dashSave=function(){savePins()};   /* 0.61: the sections script (/sections.js) keeps its choice in the same layout */
 function post(u,d){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Desk':t},body:JSON.stringify(d)}).then(function(r){if(!r.ok)throw 0;return r})}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e}
@@ -175,6 +180,25 @@ def lang_of(html_text):
     return m.group(1) if m and m.group(1) in TX else "en"
 
 
+def pressed(path):
+    """0.99.30: «kind:key» of every task, letter and invoice whose last press is ✅ or ⛔ («u» undoes) — from any channel
+    (desk, Telegram, the person page, the e-mail buttons). The page hides them at once, so a reload between two dashboard
+    runs never brings a decided item back. Only the page is changed: the sheets, the mail and the calendar are not."""
+    last = {}
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                try:
+                    a = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(a, dict) and a.get("kind") in ("task", "mail", "inv") and a.get("ans") in ("y", "n", "u"):
+                    last[f'{a["kind"]}:{a.get("key")}'] = a["ans"]
+    except OSError:
+        pass
+    return sorted(k for k, v in last.items() if v in ("y", "n"))
+
+
 def jscript(obj):
     return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c")
 
@@ -195,7 +219,8 @@ def page(P, tok):
     h = h.replace("<body>", f'<body data-desk="{tok}"{bot}>', 1)
     h = h.replace("</head>", f"<style>{sections.CSS}header .top .desk-bot+.tm-btn{{margin-left:0}}</style></head>", 1)
     h = h.replace("</main>", f'</main><script id="desk-tx" type="application/json">{jscript(tx)}</script>'
-                  f'<script id="desk-layout" type="application/json">{jscript(layout(P["layout"]))}</script><script src="/desk.js"></script>'
+                  f'<script id="desk-layout" type="application/json">{jscript(layout(P["layout"]))}</script>'
+                  f'<script id="desk-done" type="application/json">{jscript(pressed(P["actions"]))}</script><script src="/desk.js"></script>'
                   f'{sections.page_bits(lang_of(h))}<script src="/sections.js"></script>'
                   f'{notes.page_bits(lang_of(h))}<script src="/notes.js"></script>'
                   f'{team.page_bits(lang_of(h))}<script src="/team.js"></script>'
