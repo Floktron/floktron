@@ -481,6 +481,8 @@ def build(cal_events, mails, now):
         else:
             if x["bulk"] or (now - d).days >= NODATE_DAYS:
                 continue
+            if x.get("days") and max(x["days"]) < now.date().isoformat():
+                continue                                   # 0.99.28: the letter names the meeting's date, and it has passed
             ev = dict(uid="", title=x["subj"], day=d.date().isoformat(), start=None, end=None)
         if lk and ((ev["day"], lk["url"]) in have or (not x["when"] and lk["url"] in {i["url"] for i in items})):
             continue                                       # the same link is already shown with its meeting

@@ -4,6 +4,22 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.28 — 05.12.2026 · open days closed the right way, no leftovers on the dashboard
+- **Why** — a manager closing forgotten shifts saw three things go wrong on a real dashboard: a past webinar stayed in
+  «Upcoming», a person already taken out of the team still showed in «task not opened for 2 h», and a fix given by a
+  chat id or page id closed the wrong shift of the day.
+- **Work time, manager fix** (`scripts/worktime.py`) — `worktime.py fix --end` on a day whose last shift is still open
+  now closes that open shift (before, it moved the end of an earlier, finished shift of the same day). A mark the fix
+  adds carries the person's name from that day, so a fix given by an id never renames the person — and a second start
+  of the same person under another id stays a twin, not counted. A twin shift the manager has already fixed stays in
+  «to check» but no longer asks for attention. The log is still append-only.
+- **Meeting links** (`scripts/meeting_links.py`) — a letter with a meeting link but without a readable time («time —
+  in the letter») is no longer shown once every date it names has passed (for example «webinar 02.12.26. 16:00»
+  seen on 04.12). A letter that names no date is kept for three days, as before.
+- **Team chat** (`scripts/team_chat.py`) — «task not opened» counts only people who are still in the team; tasks of a
+  removed or test person no longer show on the dashboard.
+- Tests: `tests/test_worktime.py`, `tests/test_meeting_links.py`, `tests/test_chat_seen_call.py` (fictional data only).
+
 ## 0.99.27 — 05.12.2026 · recovery codes for a manager's sign-in
 - **Why** — since 0.99.26 a manager's new device is allowed only by a device already added or on the company
   computer. A manager whose only phone is lost and who is away from that computer could not sign in at all.

@@ -1220,7 +1220,8 @@ def not_opened(cfg, now=None):
                                                  "ON o.k='chat:'||t.key AND o.uid=t.who WHERE o.k IS NULL")]
         finally:
             con.close()
-    late = [r for r in rows if ("chat", r["key"]) not in ans and _due(r["created"], v) <= now]
+    late = [r for r in rows if ("chat", r["key"]) not in ans and _due(r["created"], v) <= now
+            and C.person(cfg, r["who"]) is not None]     # 0.99.28: a person no longer in the team (removed, a test one) is not counted
     return {"n": len(late), "who": sorted({_name(cfg, r["who"]) for r in late})}
 
 

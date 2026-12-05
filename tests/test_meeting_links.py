@@ -183,3 +183,15 @@ def test_changed_file_shows_nothing(tmp_path):
 def test_off_by_default(tmp_path):
     D = db.collect({"company": {"language": "en"}}, str(tmp_path), NOW.replace(tzinfo=None))
     assert D["meetings"] is None and 'id="meetings"' not in db.render(D)
+
+
+def test_letter_without_time_disappears_once_its_named_date_has_passed():
+    raw = mail("TEST: webinar starts in 1 hour (02.12.26. 16:00)", "TEST Organiser <org@example.invalid>",
+               body=f"Join: {Z}", date=datetime.datetime(2026, 12, 2, 15, 0, tzinfo=RIGA))
+    on_the_day = datetime.datetime(2026, 12, 2, 15, 10, tzinfo=RIGA)
+    later = datetime.datetime(2026, 12, 4, 9, 0, tzinfo=RIGA)            # still within the 3 days of a letter «time — in the letter»
+    assert [i["url"] for i in ml.build([], [ml.parse_mail(raw, on_the_day.date(), "Europe/Riga")], on_the_day)] == [Z]
+    assert ml.build([], [ml.parse_mail(raw, later.date(), "Europe/Riga")], later) == []
+    no_date = mail("TEST: join us online", "TEST Organiser <org@example.invalid>", body=f"Join: {Z}",
+                   date=datetime.datetime(2026, 12, 2, 15, 0, tzinfo=RIGA))
+    assert len(ml.build([], [ml.parse_mail(no_date, later.date(), "Europe/Riga")], later)) == 1   # no date named — kept 3 days, as before
