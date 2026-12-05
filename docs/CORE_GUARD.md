@@ -87,7 +87,11 @@ The morning run (`scripts/run.py morning`) calls it once a day; a finding never 
 The result is written to `data/health.json`; the dashboard shows it in «🩺 Systems». With the Telegram bot on, the
 manager gets one line in the morning:
 
-    🩺 FLOKTRON 0.75.0 · core ✓ · runs ✓ · actions ✓ · disk ✓
+    🩺 FLOKTRON 0.99.51 · core ✓ · runs ✓ · actions ✓ · disk ✓ · next 08.12 07:40
+
+**No line by the time it names — something is wrong:** the computer slept or was off, or macOS stopped the background
+run. Silence is not «all fine» (0.99.51). The «runs» row also reads `data/launchd.log`: macOS refusing a background run
+(«Operation not permitted») is a warning, not silence.
 
 `✓` fine · `!` look at the dashboard · `‼` a finding of the guard or of the journal · `–` not in use. The line
 carries marks only — no file names, no company data. It is on the phone, outside the computer the check ran on.

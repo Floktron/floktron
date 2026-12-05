@@ -223,15 +223,22 @@ for themselves; it needs `public_url` with https):
    **A link turns protection on only for `passkey.invite_hours` (24) after it was made**, as long as no phone was added
    with it yet: a link forwarded to a group chat a week later no longer even sends «Allow?» — the page says «ask your
    manager for a new link». A new link — «🔗 New link» on the person's card in «Team» (or `python3 scripts/channels.py
-   newkey <id>`). A person who already has a device adds the next one as before. `invite_hours: 0` turns the limit off.
+   newkey <id>`). `invite_hours: 0` turns the limit off.
    In the office network (`lan: true`) the page opens without Face ID — that is the office, by choice.
 2. «Continue» → the phone asks Face ID, a fingerprint or the screen-lock code (a phone without Face ID uses the
    fingerprint or the code by itself) → done.
 3. From outside the page now first shows only «Open». After the check it works like a banking app: while it is in use —
    no questions; the phone put away for `passkey.idle_min` (10) minutes or more — it asks again (a page back from the
    background after that pause reloads and shows the lock); never longer than `passkey.hours` (12) after the last check.
-4. A second phone or a computer: «➕ Add this device» on the closed page (or «Another device? Add») — again with «Allow»
-   in Telegram.
+4. **One link — one device (0.99.51).** Once a person's link has a device that signs in, it adds no other one: a
+   forwarded link sends no «Allow?» at all — the page says «already connected to another device, a new phone through
+   the manager». The manager gets one line a day at most about such a try, with **«🔓 Turn off the old one»**. A new
+   phone: the manager turns the old one off (that button, or «🔓 Turn off protection»), then the link takes one new
+   device the usual way, with «Allow». A device closed after `passkey.idle_days` does not count — it comes back with
+   «➕ Add this device». One request waits at a time (a newer one replaces it) and at most `passkey.ask_hour` (3) in an
+   hour from one link. After «Allow» or «No» Telegram answers with the result (allowed — «key created» follows;
+   refused; expired — not added) instead of only a closed button. `passkey.one_device: false` brings back «Another
+   device? Add» for everyone. A manager adds a second device as before (point 5).
 5. In Telegram: **«🔐 Close sign-ins now»** — every open session stops at once (a phone handed to someone);
    **«🔓 Turn off protection»** — the phone was replaced and the page does not open.
    **A manager's own devices (0.99.26).** For a person with `manager: true` who already has a device, two things are

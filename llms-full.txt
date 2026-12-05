@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.45. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.51. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -184,7 +184,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.45 · last update 05.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.51 · last update 05.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3254,15 +3254,22 @@ for themselves; it needs `public_url` with https):
    **A link turns protection on only for `passkey.invite_hours` (24) after it was made**, as long as no phone was added
    with it yet: a link forwarded to a group chat a week later no longer even sends «Allow?» — the page says «ask your
    manager for a new link». A new link — «🔗 New link» on the person's card in «Team» (or `python3 scripts/channels.py
-   newkey <id>`). A person who already has a device adds the next one as before. `invite_hours: 0` turns the limit off.
+   newkey <id>`). `invite_hours: 0` turns the limit off.
    In the office network (`lan: true`) the page opens without Face ID — that is the office, by choice.
 2. «Continue» → the phone asks Face ID, a fingerprint or the screen-lock code (a phone without Face ID uses the
    fingerprint or the code by itself) → done.
 3. From outside the page now first shows only «Open». After the check it works like a banking app: while it is in use —
    no questions; the phone put away for `passkey.idle_min` (10) minutes or more — it asks again (a page back from the
    background after that pause reloads and shows the lock); never longer than `passkey.hours` (12) after the last check.
-4. A second phone or a computer: «➕ Add this device» on the closed page (or «Another device? Add») — again with «Allow»
-   in Telegram.
+4. **One link — one device (0.99.51).** Once a person's link has a device that signs in, it adds no other one: a
+   forwarded link sends no «Allow?» at all — the page says «already connected to another device, a new phone through
+   the manager». The manager gets one line a day at most about such a try, with **«🔓 Turn off the old one»**. A new
+   phone: the manager turns the old one off (that button, or «🔓 Turn off protection»), then the link takes one new
+   device the usual way, with «Allow». A device closed after `passkey.idle_days` does not count — it comes back with
+   «➕ Add this device». One request waits at a time (a newer one replaces it) and at most `passkey.ask_hour` (3) in an
+   hour from one link. After «Allow» or «No» Telegram answers with the result (allowed — «key created» follows;
+   refused; expired — not added) instead of only a closed button. `passkey.one_device: false` brings back «Another
+   device? Add» for everyone. A manager adds a second device as before (point 5).
 5. In Telegram: **«🔐 Close sign-ins now»** — every open session stops at once (a phone handed to someone);
    **«🔓 Turn off protection»** — the phone was replaced and the page does not open.
    **A manager's own devices (0.99.26).** For a person with `manager: true` who already has a device, two things are
@@ -5301,7 +5308,11 @@ The morning run (`scripts/run.py morning`) calls it once a day; a finding never 
 The result is written to `data/health.json`; the dashboard shows it in «🩺 Systems». With the Telegram bot on, the
 manager gets one line in the morning:
 
-    🩺 FLOKTRON 0.75.0 · core ✓ · runs ✓ · actions ✓ · disk ✓
+    🩺 FLOKTRON 0.99.51 · core ✓ · runs ✓ · actions ✓ · disk ✓ · next 08.12 07:40
+
+**No line by the time it names — something is wrong:** the computer slept or was off, or macOS stopped the background
+run. Silence is not «all fine» (0.99.51). The «runs» row also reads `data/launchd.log`: macOS refusing a background run
+(«Operation not permitted») is a warning, not silence.
 
 `✓` fine · `!` look at the dashboard · `‼` a finding of the guard or of the journal · `–` not in use. The line
 carries marks only — no file names, no company data. It is on the phone, outside the computer the check ran on.
