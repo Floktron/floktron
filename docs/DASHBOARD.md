@@ -23,6 +23,13 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   notes and the sheets keep everything — only the line on the page goes.
   A press is one line in `data/task_actions.jsonl` (like a Telegram button, by «desk»): `tasks_tidy.py` sets the task
   Done / Cancelled on the next run, `mail_watch.py` closes the letter; the page itself hides pressed items at once.
+- **One standard for every line (0.99.36)** — on the desk every line of a list block has ✅ done / used, ⛔ not needed,
+  💤 later (tomorrow, 3 days, a week — it comes back by itself) and 📌 pin. A decided line leaves the page whole; «undo»
+  is offered for 8 seconds, and «📅 Day journal» in «Needs your attention» shows what was decided on each of the last
+  14 days, with «bring back». Only the page changes — the sheets, the mail and the news sources are not touched.
+- **Numbers on the tabs (0.99.36)** — a tab counts the lines with a yellow or red dot; Home also counts every line of
+  «Needs your attention». «🔔 Waiting for you: N» under the tabs shows what the total is made of and, on a tab, the
+  counted lines themselves. The app icon and the window title show the same number.
 - **Needs your attention leads to the place (0.99.36)** — every line there is a link: it opens the section and the block
   it is about and lights up the lines (a ray that did not answer, the invoice, the letter, the team chat, the sites).
   **A ray opens its breakdown**: click a ray tile and you see who answered the last letter and in what role (the ray's

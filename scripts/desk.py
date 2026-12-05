@@ -75,13 +75,13 @@ LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; c
 TX = {
     "en": dict(bar="✅ done, ⛔ not needed, 📌 pin on top. On a block: 📌 also on Home, ⋯ hide or move. Drag a block by its title.", reset="↺ as it was", pins="Pinned",
                pins_sub="what you keep in sight — always on top", done="done", no="not needed", undo="undo", pin="pin on top",
-               unpin="unpin", err="not saved — is the desk running?", later="later — it comes back by itself", l1="tomorrow", l3="in 3 days", l7="in a week", t_done="✅ Done — removed from the dashboard.", t_no="⛔ Not needed — removed from the dashboard.", t_later="💤 Put off until", all_done="✅ All decided", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min", desk="🔄 Restart the desk", desk_q="Restart the desk? The page reloads by itself in about 10–30 seconds.", desk_ok="⏳ Desk ~30 s"),
+               unpin="unpin", err="not saved — is the desk running?", j_btn="📅 Day journal", j_none="Nothing was decided that day.", j_y="✅ Done", j_n="⛔ Not needed", j_s="💤 Put off", j_until="until", j_back="↩ bring back", j_err="The desk did not answer.", later="later — it comes back by itself", l1="tomorrow", l3="in 3 days", l7="in a week", t_done="✅ Done — removed from the dashboard.", t_no="⛔ Not needed — removed from the dashboard.", t_later="💤 Put off until", all_done="✅ All decided", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min", desk="🔄 Restart the desk", desk_q="Restart the desk? The page reloads by itself in about 10–30 seconds.", desk_ok="⏳ Desk ~30 s"),
     "ru": dict(bar="✅ — решено, ⛔ — не нужно, 📌 — закрепить наверху. У блока: 📌 — и на «Главном», ⋯ — скрыть или перенести. Блок двигается за заголовок.", reset="↺ как было",
                pins="Закреплено", pins_sub="важное для вас — всегда сверху", done="решено", no="не нужно", undo="отменить",
-               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", later="отложить — вернётся само", l1="завтра", l3="через 3 дня", l7="через неделю", t_done="✅ Решено — убрано с дашборда.", t_no="⛔ Не нужно — убрано с дашборда.", t_later="💤 Отложено до", all_done="✅ Всё решено", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин", desk="🔄 Перезапустить пульт", desk_q="Перезапустить пульт? Страница обновится сама примерно через 10–30 секунд.", desk_ok="⏳ Пульт ~30 сек"),
+               pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", j_btn="📅 Журнал дня", j_none="В этот день ничего не решали.", j_y="✅ Решено", j_n="⛔ Не нужно", j_s="💤 Отложено", j_until="до", j_back="↩ вернуть", j_err="Пульт не ответил.", later="отложить — вернётся само", l1="завтра", l3="через 3 дня", l7="через неделю", t_done="✅ Решено — убрано с дашборда.", t_no="⛔ Не нужно — убрано с дашборда.", t_later="💤 Отложено до", all_done="✅ Всё решено", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин", desk="🔄 Перезапустить пульт", desk_q="Перезапустить пульт? Страница обновится сама примерно через 10–30 секунд.", desk_ok="⏳ Пульт ~30 сек"),
     "lv": dict(bar="✅ — izdarīts, ⛔ — nav vajadzīgs, 📌 — piespraust augšā. Blokam: 📌 — arī «Galvenajā», ⋯ — paslēpt vai pārnest. Bloku velk aiz virsraksta.", reset="↺ kā bija",
                pins="Piesprausts", pins_sub="svarīgais — vienmēr augšā", done="izdarīts", no="nav vajadzīgs", undo="atsaukt",
-               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", later="atlikt — atgriezīsies pats", l1="rīt", l3="pēc 3 dienām", l7="pēc nedēļas", t_done="✅ Izdarīts — noņemts no paneļa.", t_no="⛔ Nav vajadzīgs — noņemts no paneļa.", t_later="💤 Atlikts līdz", all_done="✅ Viss izlemts", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min", desk="🔄 Pārstartēt pulti", desk_q="Pārstartēt pulti? Lapa atjaunosies pati apmēram pēc 10–30 sekundēm.", desk_ok="⏳ Pults ~30 s"),
+               pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", j_btn="📅 Dienas žurnāls", j_none="Šajā dienā nekas netika izlemts.", j_y="✅ Izdarīts", j_n="⛔ Nav vajadzīgs", j_s="💤 Atlikts", j_until="līdz", j_back="↩ atgriezt", j_err="Pults neatbildēja.", later="atlikt — atgriezīsies pats", l1="rīt", l3="pēc 3 dienām", l7="pēc nedēļas", t_done="✅ Izdarīts — noņemts no paneļa.", t_no="⛔ Nav vajadzīgs — noņemts no paneļa.", t_later="💤 Atlikts līdz", all_done="✅ Viss izlemts", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min", desk="🔄 Pārstartēt pulti", desk_q="Pārstartēt pulti? Lapa atjaunosies pati apmēram pēc 10–30 sekundēm.", desk_ok="⏳ Pults ~30 s"),
 }
 
 JS = r"""(function(){var b=document.body,t=b.getAttribute('data-desk');if(!t)return;b.classList.add('live');
@@ -130,6 +130,16 @@ function later(li,s){var old=document.querySelector('.desk-zmenu');if(old){var s
   var iso=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),k=li.getAttribute('data-k');m.remove();
   gone(li,k,{k:'son:'+k.replace(':','.'),ans:'y',until:iso,title:ttl(li)},X.t_later+' '+iso.slice(8)+'.'+iso.slice(5,7)+'.')};m.appendChild(b)});s.appendChild(m)}
 document.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('.desk-zmenu,.desk-z'))){var m=document.querySelector('.desk-zmenu');if(m)m.remove()}});
+/* 0.99.36: the day journal — what was decided on each of the last 14 days; «bring back» undoes a decision */
+function jdraw(box,J,day){box.textContent='';var st=el('div','dj-days');J.days.forEach(function(d){var b=el('button',d.d===day?'on':null,d.d.slice(8)+'.'+d.d.slice(5,7)+(d.items.length?' · '+d.items.length:''));b.type='button';b.onclick=function(){jdraw(box,J,d.d)};st.appendChild(b)});box.appendChild(st);
+ var D=J.days.filter(function(d){return d.d===day})[0];if(!D||!D.items.length){box.appendChild(el('p','dj-none',X.j_none));return}
+ [['y',X.j_y],['n',X.j_n],['s',X.j_s]].forEach(function(g){var it=D.items.filter(function(i){return i.ans===g[0]});if(!it.length)return;box.appendChild(el('h4',null,g[1]+' · '+it.length));var ul=el('ul','dj-list');
+  it.forEach(function(i){var li=el('li');li.appendChild(el('span','dj-t',i.t));li.appendChild(el('b',null,i.title||i.k));if(i.until)li.appendChild(el('span','dj-u',X.j_until+' '+i.until.slice(8)+'.'+i.until.slice(5,7)));
+   var u=el('a',null,X.j_back);u.onclick=function(){post('/act',{k:i.ans==='s'?'son:'+i.k.replace(':','.'):i.k,ans:'u'}).then(function(){location.reload()}).catch(function(){alert(X.err)})};li.appendChild(u);ul.appendChild(li)});box.appendChild(ul)})}
+function jopen(){var w=el('div','dj-win'),p=el('div','dj-pane'),x=el('button','dj-x','✕'),box=el('div');x.type='button';x.onclick=function(){w.remove()};w.onclick=function(e){if(e.target===w)w.remove()};
+ p.appendChild(x);p.appendChild(el('h3',null,X.j_btn));p.appendChild(box);w.appendChild(p);document.body.appendChild(w);
+ fetch('/journal',{headers:{'X-Floktron-Desk':t},cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(J){jdraw(box,J,J.today)}).catch(function(){box.textContent=X.j_err})}
+var jh=document.querySelector('.grid [data-c="att"] h3');if(jh){var jb=el('button','dj-btn',X.j_btn);jb.type='button';jb.onclick=jopen;jh.appendChild(jb)}
 /* own order of the blocks: drag a block by its title */
 var cards=function(){return Array.prototype.slice.call(grid.querySelectorAll(':scope > [data-c]'))};
 if(L.order.length){var byc={};cards().forEach(function(c){byc[c.getAttribute('data-c')]=c});L.order.forEach(function(k){if(byc[k])grid.appendChild(byc[k])});
@@ -260,6 +270,46 @@ def son_until(key, ans, until, today=None):
     except ValueError:
         return None
     return dt.isoformat() if 0 < (dt - (today or datetime.date.today())).days <= SON_MAX_DAYS else None
+
+
+def journal(path, days=14, today=None):
+    """0.99.36: the day journal — what was decided on each of the last days: ✅ done, ⛔ not needed, 💤 put off (until when).
+    Read only, from the journal of presses; the last press of a day on a line wins, «undo» removes it. No new data file.
+    Returns {"today", "days": [{"d", "y", "n", "s", "items": [{"k", "ans", "t", "title", "until", "by"}]}]}, newest first."""
+    today = today or datetime.date.today()
+    first = (today - datetime.timedelta(days=days - 1)).isoformat()
+    per = {}
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if len(line) > 4000:
+                    continue
+                try:
+                    a = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(a, dict) or a.get("kind") not in SON_KINDS + ("son",) or a.get("ans") not in ("y", "n", "u"):
+                    continue
+                ts, key = str(a.get("ts", "")), str(a.get("key", ""))
+                if not DATE_RX.match(ts[:10]) or not first <= ts[:10] <= today.isoformat() or not (SON_RX if a["kind"] == "son" else KEY_RX).match(key):
+                    continue
+                d, k = per.setdefault(ts[:10], {}), f'{a["kind"]}:{key}'
+                if a["ans"] == "u":
+                    d.pop(k, None)
+                    continue
+                son = a["kind"] == "son"
+                until = str(a.get("until") or "")
+                d[k] = {"k": key.replace(".", ":", 1) if son else k, "ans": "s" if son else a["ans"], "t": ts[11:16],
+                        "title": re.sub(r"[\x00-\x1f\x7f]+", " ", str(a.get("title") or ""))[:160], "until": until if son and DATE_RX.match(until) else "",
+                        "by": str(a.get("by") or "")[:12]}
+    except OSError:
+        pass
+    out = []
+    for i in range(days):
+        d = (today - datetime.timedelta(days=i)).isoformat()
+        items = sorted(per.get(d, {}).values(), key=lambda x: x["t"], reverse=True)
+        out.append({"d": d, "items": items, **{a: sum(1 for x in items if x["ans"] == a) for a in ("y", "n", "s")}})
+    return {"today": today.isoformat(), "days": out}
 
 
 def jscript(obj):
@@ -414,6 +464,10 @@ def make_handler(P, tok, tr=None, cfg=None):
                 return self._send(200, header.JS, "text/javascript; charset=utf-8")
             if path == "/sections.js":
                 return self._send(200, sections.JS, "text/javascript; charset=utf-8")
+            if path == "/journal":                  # 0.99.36: the day journal — only with the token, read only
+                if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
+                    return self._send(403, "bad token", "text/plain")
+                return self._send(200, json.dumps(journal(P["actions"]), ensure_ascii=False), "application/json; charset=utf-8")
             if path == "/ping":
                 return self._send(200, "floktron-desk", "text/plain")
             if path == "/manifest.webmanifest":
@@ -447,7 +501,7 @@ def make_handler(P, tok, tr=None, cfg=None):
             if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                 return self._send(403, "bad token", "text/plain")
             try:
-                n = 220000 if self.path == "/notes" else 60000 if self.path == "/meetings" else 40000 if self.path == "/header" else 20000
+                n = 220000 if self.path == "/notes" else 60000 if self.path == "/meetings" else 40000 if self.path == "/header" else 100000
                 d = json.loads(raw[:n].decode("utf-8"))
                 if not isinstance(d, dict):
                     raise ValueError

@@ -772,6 +772,12 @@ table.ct .num{text-align:right;white-space:nowrap}table.ct a{color:var(--main)}
 .desk-btns button:hover{background:var(--bg)}.desk-pin{opacity:.35}.desk-pin.on,.desk-pin:hover{opacity:1}
 .desk-btns{position:relative}.desk-zmenu{position:absolute;right:0;top:100%;z-index:50;display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .desk-zmenu button{white-space:nowrap;font-size:13px;padding:5px 10px;text-align:left}
+.dj-btn{display:none;margin-left:10px;border:1px solid var(--line);background:var(--card);border-radius:9px;font:600 12.5px/1 inherit;font-family:inherit;padding:6px 10px;cursor:pointer;color:inherit}body.live .dj-btn{display:inline-block}
+.dj-win{position:fixed;inset:0;z-index:300;background:rgba(16,32,64,.45);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;overflow:auto}
+.dj-pane{position:relative;background:var(--card);border-radius:16px;padding:20px 22px;max-width:760px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}.dj-x{position:absolute;right:14px;top:12px;border:0;background:none;font-size:18px;cursor:pointer;color:var(--mut)}
+.dj-days{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.dj-days button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:inherit}.dj-days button.on{background:#8B5CF6;border-color:#8B5CF6;color:#fff}
+.dj-pane h4{margin:14px 0 6px;font-size:14px}.dj-list{list-style:none;margin:0;padding:0}.dj-list li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.dj-t,.dj-u,.dj-none{color:var(--mut);font-size:12.5px}.dj-list b{flex:1;font-weight:600}.dj-list a{color:#8B5CF6;cursor:pointer;font-size:12.5px;white-space:nowrap}
 .desk-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:200;background:#1A365D;color:#fff;border-radius:12px;padding:11px 18px;font-size:14.5px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.3)}
 .desk-toast a{color:#9ae6b4;margin-left:14px;cursor:pointer;text-decoration:underline}
 .desk-done{font-size:12.5px;color:var(--okc);font-weight:600;margin-left:6px}.desk-done a{color:var(--mut);font-weight:500;margin-left:6px;cursor:pointer;text-decoration:underline}

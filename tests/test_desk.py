@@ -351,3 +351,36 @@ def test_tab_numbers_follow_one_rule_and_match_the_icon():
     assert "setAppBadge(tot)" in js and "'('+tot+') '" in js and "MutationObserver" in js and "innerHTML" not in js
     for lang in ("en", "ru", "lv"):
         assert all(sections.TX[lang].get(k) for k in ("wait", "wait0", "rule"))
+
+
+def test_day_journal_is_read_only_and_needs_the_token(tmp_path):
+    """0.99.36: the day journal — per day what was done, not needed, put off; the last press of the day wins, undo removes;
+    only with the token; a spoiled or foreign line is skipped; nothing is written."""
+    built(tmp_path)
+    day = lambda n: (datetime.date.today() + datetime.timedelta(days=n)).isoformat()
+    acts = tmp_path / "task_actions.jsonl"
+    rows = [{"ts": day(0) + " 09:00", "kind": "task", "key": "T1", "ans": "n", "title": "First"},
+            {"ts": day(0) + " 09:05", "kind": "task", "key": "T1", "ans": "y", "title": "First\x07 <b>"},
+            {"ts": day(0) + " 09:10", "kind": "mail", "key": "m1", "ans": "y"}, {"ts": day(0) + " 09:11", "kind": "mail", "key": "m1", "ans": "u"},
+            {"ts": day(0) + " 10:00", "kind": "son", "key": "row.opps-0123", "ans": "y", "until": day(3), "title": "Grant A"},
+            {"ts": day(-1) + " 18:00", "kind": "row", "key": "radar-1", "ans": "n", "title": "Old news"},
+            {"ts": day(-40) + " 18:00", "kind": "task", "key": "T0", "ans": "y"}, {"ts": day(0) + " 11:00", "kind": "upd", "key": "1", "ans": "n"},
+            {"ts": day(0) + " 11:00", "kind": "task", "key": "../x", "ans": "y"}, {"ts": "nonsense", "kind": "task", "key": "T9", "ans": "y"}]
+    acts.write_text("\n".join(json.dumps(r) for r in rows) + "\nnot json\n", encoding="utf-8")
+    before = acts.read_bytes()
+    j = desk.journal(str(acts))
+    d0, d1 = j["days"][0], j["days"][1]
+    assert j["today"] == day(0) and len(j["days"]) == 14 and (d0["y"], d0["n"], d0["s"]) == (1, 0, 1) and d1["n"] == 1
+    assert [(i["k"], i["ans"]) for i in d0["items"]] == [("row:opps-0123", "s"), ("task:T1", "y")]
+    assert d0["items"][0]["until"] == day(3) and d0["items"][1]["title"] == "First  <b>" and d1["items"][0]["title"] == "Old news"
+    srv, port = start(tmp_path)
+    try:
+        tok = (tmp_path / ".desk_token").read_text().strip()
+        assert req(port, "GET", "/journal")[0] == 403
+        st, body = req(port, "GET", "/journal", None, {"X-Floktron-Desk": tok})
+        assert st == 200 and json.loads(body)["days"][0]["y"] == 1
+        js = req(port, "GET", "/desk.js")[1]
+        assert "fetch('/journal'" in js and "jdraw" in js and "innerHTML" not in js
+    finally:
+        srv.shutdown()
+    assert acts.read_bytes() == before

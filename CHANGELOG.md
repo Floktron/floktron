@@ -4,7 +4,33 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.99.36 — 05.12.2026 · «Needs your attention» leads to the place, a ray shows what «Cannot» means
+## 0.99.36 — 05.12.2026 · one standard for every line: ✅ ⛔ 💤, the day journal, numbers you can read; «Needs your attention» leads to the place
+- **A decided line leaves whole** (`scripts/desk.py`) — after ✅ or ⛔ the line is removed from the page, no grey trace
+  stays; a note at the bottom offers «undo» for 8 seconds. The decision itself stays in the journal of presses. The
+  dashboard shows only what is not decided yet.
+- **The same buttons on every tab** — a line of any list block (opportunities, news, supply chain, coming up, offers,
+  voice notes…) gets its own key `row:<block>-<hash of its link or title>` and the buttons ✅ / ⛔ / 💤 / 📌. Only the
+  page changes: the sheets, the mail and the news sources are not touched. The «System» block has no such buttons.
+- **💤 Later** — tomorrow, in 3 days or in a week: the line leaves and comes back by itself on that day. Written as
+  `son:<kind>.<key>` with `until`; no new answer value, so the scripts that read ✅ / ⛔ never take it for «not needed».
+  The desk accepts a date only from tomorrow to 60 days ahead.
+- **Day journal** — «📅 Day journal» in «Needs your attention»: for each of the last 14 days what was done, what was
+  not needed and what was put off (until when), with «bring back». Read only, from the journal of presses
+  (`desk.journal`, `GET /journal` with the desk token); no new data file. Each press now also keeps the title of its line.
+- **Numbers on the tabs** (`scripts/sections.py`) — one rule: a tab counts the lines with a yellow or red dot, Home also
+  every line of «Needs your attention». Under the tabs: «🔔 Waiting for you: N», the tabs it is made of, and on a tab
+  the very lines that are counted — a click leads to the line. The window title and the app icon show the same total.
+  Everything is counted again the moment a line leaves.
+- **The phone page** (`scripts/channels.py`, `scripts/channels_web.py`) — what needs you is the first thing on `/m`,
+  the list under it; «Where tasks come» is folded and remembers its state. «💤 Later» for one's own tasks: the manager
+  without a limit and with a choice of term; a worker once, a lead or a head twice, and only until tomorrow — then the
+  task has to be decided, so the work keeps moving. The node counts the date and the tries from the journal, never the
+  phone; an undo gives a try back only on the same day.
+- **Checked against** — someone else's or an invented task (403), a date from the phone (ignored), a nested or spoiled
+  key (400), a spoiled line in the journal (hides nothing), text in the request (not stored from the phone; on the desk
+  the title is cut to 160 characters and shown as text, never as HTML).
+- Not in this version: the «No answer» block with the delivery journal, tabs and pins on the phone page.
+- **«Needs your attention» leads to the place, a ray shows what «Cannot» means:**
 - **Why** — a manager saw «Test rays: overdue 1, questions 1» and «L7 Sales — Cannot» on the dashboard and asked:
   where do I go now? Which object, which office, who said it — the lead or a team member? The answer was spread over
   the receipts, the tasks and the team.
