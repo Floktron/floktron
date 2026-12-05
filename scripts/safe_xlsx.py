@@ -7,10 +7,16 @@ openpyxl stores any string that starts with "=" as a FORMULA, so a reply like
 FLOKTRON bases have no formulas of their own, so before every save each formula cell is turned
 back into plain text (a leading apostrophe is added). Imported by every script that writes a base.
 """
+import os
+import sys
+
 import openpyxl
 from openpyxl.workbook.workbook import Workbook
 
 _ORIGINAL_SAVE = Workbook.save
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
 
 
 def defuse(wb):
@@ -29,8 +35,28 @@ def defuse(wb):
 
 
 def _safe_save(self, filename):
+    """0.99.33: a base is written next to itself first and swapped in whole — a cloud app, an antivirus or a power cut
+    never sees a half-written .xlsx. A file object (not a path) is saved as before."""
     defuse(self)
-    return _ORIGINAL_SAVE(self, filename)
+    if not isinstance(filename, (str, os.PathLike)):
+        return _ORIGINAL_SAVE(self, filename)
+    path = os.fspath(filename)
+    folder, name = os.path.split(os.path.abspath(path))
+    tmp = os.path.join(folder, f".{name}.{os.getpid()}.part")
+    try:
+        _ORIGINAL_SAVE(self, tmp)
+        import durable
+        try:
+            durable.replace(tmp, path)
+        except PermissionError as e:
+            raise PermissionError(e.errno, f"{path} is open in another program (Excel?) or locked by a sync app — "
+                                           "close it and run again") from e
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
 
 
 if getattr(Workbook.save, "__name__", "") != "_safe_save":

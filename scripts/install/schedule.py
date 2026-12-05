@@ -17,6 +17,7 @@ config.yaml → schedule (defaults shown):
     collect_every_minutes: 30
     catch_up_hours: 4        # scripts/catchup.py: a job missed while the computer was off runs when it is back (0 = never)
 """
+import glob
 import os
 import sys
 
@@ -110,8 +111,42 @@ def windows(root, py):
     print(f'schtasks /Create /F /TN "FLOKTRON\\collect" /TR "\\"{py}\\" \\"{run}\\" collect" /SC MINUTE /MO {every}')
 
 
+TRIAL = ("Before the schedule: the order is always --dry (build only) -> --test <your own address> -> the schedule.\n"
+         "No trial letter was found in data/letters/. First:\n"
+         "    python3 scripts/send_morning.py --dry\n"
+         "    python3 scripts/send_morning.py --test <your own address>\n"
+         "and look at the letter yourself.")
+
+
+def trial_seen(root):
+    """0.99.33: did a --test run build a letter here? (send_morning.py writes data/letters/<day>/<id>-TEST.html)"""
+    return bool(glob.glob(os.path.join(root, "data", "letters", "*", "*-TEST.html")))
+
+
+def trial_gate(root, ask=None, err=sys.stderr):
+    """No trial letter yet → say the order. At a keyboard: ask once, «yes» goes on. → True = go on."""
+    if trial_seen(root):
+        return True
+    print(TRIAL, file=err)
+    if ask is None:
+        if not sys.stdin or not sys.stdin.isatty():
+            return True                                  # nobody at the keyboard (tests, a script): only the warning
+
+        def ask(q):                                      # the question goes to stderr: stdout carries the entries
+            print(q, end="", file=err, flush=True)
+            return input()
+    try:
+        ans = ask("Switch the schedule on anyway? (yes/no) ")
+    except EOFError:
+        return False
+    return str(ans).strip().lower() in ("yes", "y", "jā", "ja", "да")
+
+
 if __name__ == "__main__":
     kind = sys.argv[1]
+    if not trial_gate(sys.argv[2]):
+        print("Nothing was switched on.", file=sys.stderr)
+        sys.exit(3)
     if kind == "mac":
         mac(*sys.argv[2:6])
     elif kind == "linux":

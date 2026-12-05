@@ -153,7 +153,9 @@ browser's own cryptography (Web Crypto), not code written here — their limits 
 - For the first run use a separate user account on your computer or a virtual machine, with test data and the test mailbox only.
 - Run FLOKTRON under an ordinary user account, not an administrator.
 - Run the security checkup once a month and after big updates: `python3 scripts/security_check.py --manual`.
-- Keep the storage folder in a cloud with version history (iCloud / Google Drive / OneDrive) — a damaged base can be restored.
+- Keep the FLOKTRON folder on this computer's own disk (`~/FLOKTRON` or `C:\FLOKTRON`), not in iCloud Drive, Google
+  Drive, OneDrive or Dropbox: a cloud app syncs tables and journals while they are written. Let the weekly backup
+  (`move.backup`) carry a copy to the cloud and to an unplugged disk ([STORAGE](docs/STORAGE.md), [RANSOMWARE](docs/RANSOMWARE.md)).
 
 ## Report a vulnerability
 

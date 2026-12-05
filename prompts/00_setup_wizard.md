@@ -253,7 +253,8 @@ person's own profile if they post or repost as a person — and write them into 
 5. Test every branch with the person: each finished dialog arrives as a message and as a row in `floktron_leads.xlsx`.
 6. Channels (optional): explain "forward any post from a public channel to the bot"; set `telegram.watch_times` and the
    keywords (`keywords_file` or a column of the person's keyword workbook). Suggest official sources only.
-7. Autostart: `4_autostart_on.command` on Mac (works when the folder is in iCloud). Show the person how to see it is on.
+7. Autostart: `4_autostart_on.command` on Mac. Best with the folder outside iCloud Drive (`~/FLOKTRON`); inside it the
+   bot starts through Terminal (see "macOS and iCloud"). Show the person how to see it is on.
 
 ## 11. Switch on
 `docs/INSTALL.md` for the person's computer (ask before switching on), or the hosted option (support runs it on a

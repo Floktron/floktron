@@ -75,6 +75,15 @@ def quiet(*a):
     pass
 
 
+def pretried(box, *names):
+    """0.99.33: «on» needs a trial of exactly these files without an error — written here as if `try` had passed."""
+    st = A.load_state(str(box.data))
+    for a in A.found(str(box.root)):
+        if a["name"] in names:
+            st[a["name"]] = dict(st.get(a["name"]) or {}, tried=dict(fp=a["fp"], ok=True, at="2099-01-01 00:00"))
+    A.save_state(str(box.data), st)
+
+
 def states(box, cfg=CFG):
     st = A.load_state(str(box.data))
     return {a["name"]: A.state_of(cfg, a, st, str(box.data)) for a in A.found(str(box.root))}
@@ -102,11 +111,13 @@ def test_nothing_runs_until_it_is_switched_on(box):
 def test_on_asks_the_manager_and_names_what_is_declared(box, phone):
     box.add("friday")
     said = []
+    pretried(box, "friday")
     assert A.switch_on(MGR, "friday", out=said.append, **box.kw) is False           # the first run only asks
     q = phone.asked[0][0]
     assert "TEST Friday report" in q and "TEST Demo Dev" in q and "base: Tasks" in q and "Network: no" in q and "Mail: no" in q
     assert states(box, MGR)["friday"] == "off"
     phone.press("y")
+    pretried(box, "friday")
     assert A.switch_on(MGR, "friday", out=said.append, **box.kw) is True
     assert states(box, MGR)["friday"] == "on" and any("not a fence" in s for s in said)
 
@@ -121,6 +132,7 @@ def test_on_written_into_the_file_by_hand_does_not_count(box, phone):
 
 def test_runs_isolated_with_its_own_folder_and_a_changed_file_stops_it(box):
     d = box.add("friday", "import os, sys\nassert sys.flags.isolated\nopen(os.path.join(os.environ['FLOKTRON_ADDON_OUT'], 'out.txt'), 'w').write(os.environ['FLOKTRON_ADDON'])\n")
+    pretried(box, "friday")
     assert A.switch_on(CFG, "friday", out=quiet, now=NOW, **box.kw) is True          # no Telegram: acts at once, like the gate
     lines = []
     assert A.run_due(CFG, "morning", now=NOW, out=lines.append, **box.kw) == 1
@@ -135,6 +147,7 @@ def test_three_failures_switch_it_off_and_the_run_goes_on(box):
     box.add("friday", "raise SystemExit(3)\n")
     box.add("second", "print('fine')\n")
     for n in ("friday", "second"):
+        pretried(box, n)
         A.switch_on(CFG, n, out=quiet, **box.kw)
     for _ in range(3):
         assert A.run_due(CFG, "morning", now=NOW, out=quiet, **box.kw) == 2
@@ -142,6 +155,7 @@ def test_three_failures_switch_it_off_and_the_run_goes_on(box):
     assert A.run_due(CFG, "morning", now=NOW, out=quiet, **box.kw) == 1
     rows = {r["name"]: r for r in A.dash(CFG, **box.kw)["rows"]}
     assert rows["friday"]["st"] == "bad" and "3 failures" in rows["friday"]["note"] and rows["second"]["st"] == "ok"
+    pretried(box, "friday")
     A.switch_on(CFG, "friday", out=quiet, **box.kw)                                  # on again starts the count anew
     assert states(box)["friday"] == "on"
 
@@ -152,6 +166,7 @@ def test_time_limit(box):
     def slow(cmd, **kw):
         raise subprocess.TimeoutExpired(cmd, kw["timeout"])
     box.add("friday")
+    pretried(box, "friday")
     A.switch_on(CFG, "friday", out=quiet, **box.kw)
     res = A.run_one(A.found(str(box.root))[0], str(box.data), str(box.root), runner=slow)
     assert not res["ok"] and "timeout 30" in res["tail"]
@@ -175,6 +190,7 @@ def test_trial_run_sets_dry_and_the_api_reads_and_writes_only_its_folder(box):
 def test_dashboard_block_escapes_the_card(box):
     import dashboard as D
     box.add("friday")
+    pretried(box, "friday")
     A.switch_on(CFG, "friday", out=quiet, **box.kw)
     os.makedirs(box.data / "addons" / "friday")
     (box.data / "addons" / "friday" / "card.json").write_text(json.dumps(
@@ -210,3 +226,18 @@ def test_desk_shows_the_version_of_the_changelog():
     import desk
     import update_check
     assert desk.VERSION == update_check.local_version(ROOT)
+
+
+def test_on_needs_a_trial_of_these_files(box):
+    d = box.add("friday")
+    said = []
+    assert A.switch_on(CFG, "friday", out=said.append, **box.kw) is False and "addons.py try friday" in said[0]
+    assert A.trial(CFG, "friday", **box.kw)["ok"]                                      # a real trial, FLOKTRON_DRY=1
+    assert A.switch_on(CFG, "friday", out=quiet, now=NOW, **box.kw) is True
+    A.switch_off(CFG, "friday", data=str(box.data), out=quiet)
+    (d / "run.py").write_text("print('improved')\n", encoding="utf-8")               # a changed file needs a new trial
+    assert A.switch_on(CFG, "friday", out=quiet, **box.kw) is False
+    (d / "run.py").write_text("raise SystemExit(4)\n", encoding="utf-8")
+    assert not A.trial(CFG, "friday", **box.kw)["ok"]                                  # a failed trial does not count
+    assert A.switch_on(CFG, "friday", out=quiet, **box.kw) is False
+    assert A.trial(CFG, "nobody", **box.kw) is None
