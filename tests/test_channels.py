@@ -333,3 +333,68 @@ def test_still_at_work_reminder_reaches_the_page(cfg, tmp_path):
     C.choose(cfg, "site1", "telegram")
     assert worktime.remind_page(cfg, "777", "x", out) is False                                  # chose Telegram → Telegram
     assert worktime.remind_page({"worktime": {}}, "777", "x", out) is False                     # channels off
+
+
+def test_later_on_the_phone_page_has_a_limit(tmp_path):
+    """0.99.36: «💤 later» on /m — the manager without a limit and with a choice of term; a worker once, a lead twice and only
+    until tomorrow; the node counts the date and the tries from the journal; then the task has to be decided."""
+    cfg = make_cfg(tmp_path)
+    cfg["channels"]["people"]["site1"]["tasks"] = True
+    cfg["channels"]["people"]["lead1"] = {"name": "Līga TEST (fictional)", "channel": "web", "role": "lead"}
+    srv = CW.server(cfg, port=0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    port = srv.server_address[1]
+
+    def req(method, path, body=None, key=""):
+        cn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        h = {"Host": "127.0.0.1", "Content-Type": "application/json"}
+        if key:
+            h["X-Floktron-Key"] = key
+        cn.request(method, path, body=json.dumps(body) if body is not None else None, headers=h)
+        r = cn.getresponse()
+        return r.status, r.read().decode("utf-8", "replace")
+    day = lambda n: (datetime.date.today() + datetime.timedelta(days=n)).isoformat()
+    try:
+        C.deliver(cfg, "📬 TEST task (fictional)", tn.buttons("mail", "z1"), lambda t, m: "")
+        P = C.people(cfg)
+        km, kw, kl = P["manager"]["key"], P["site1"]["key"], P["lead1"]["key"]
+        act = lambda key, b: req("POST", "/m/act", b, key)
+        acts = C.paths(cfg)["actions"]
+        body = req("GET", "/m?k=" + km)[1]
+        assert 'id="fkw"' in body and body.index('id="fkw"') < body.index('id="zhd"') < body.index('id="dkd"')      # the plaque is on top
+        assert body.count('data-z="1"') == 1 and body.count('data-zd="') == 3
+        bw = req("GET", "/m?k=" + kw)[1]
+        assert 'data-z="1"' not in bw and bw.count('data-zd="1"') == 1 and 'data-zd="3"' not in bw and "· 1<" in bw
+        assert "· 2<" in req("GET", "/m?k=" + kl)[1]
+        assert act("", {"k": "son:mail.z1", "ans": "y", "days": 1})[0] == 403
+        for bad in ({"days": 2}, {"days": "1"}, {"days": True}, {"days": 365}, {}, {"ans": "n", "days": 1}, {"k": "son:son.mail.z1", "days": 1},
+                    {"k": "son:mail.../x", "days": 1}):
+            assert act(km, {"k": "son:mail.z1", "ans": "y", **bad})[0] == 400, bad
+        assert act(km, {"k": "son:mail.nope", "ans": "y", "days": 1})[0] == 403                      # not in the feed
+        assert act(kw, {"k": "son:mail.z1", "ans": "y", "days": 3})[0] == 400                        # a worker: tomorrow only
+        assert not os.path.exists(acts) or lines(acts) == []
+        st, r = act(km, {"k": "son:mail.z1", "ans": "y", "days": 3, "until": day(50), "title": "<b>x</b>"})
+        row = lines(acts)[-1]
+        assert st == 200 and json.loads(r)["until"] == day(3) and row["until"] == day(3) and row["kind"] == "son" and "title" not in row
+        body = req("GET", "/m?k=" + km)[1]
+        assert 'data-zu="1"' in body and 'data-a="y"' not in body.split('id="zhd"')[1].split("</details>")[0]
+        assert act(km, {"k": "son:mail.z1", "ans": "u"})[0] == 200 and 'data-z="1"' in req("GET", "/m?k=" + km)[1]
+        assert all(act(km, {"k": "son:mail.z1", "ans": "y", "days": 1})[0] == 200 for _ in range(4))   # the manager: no limit
+        assert act(kw, {"k": "son:mail.z1", "ans": "y", "days": 1})[0] == 200
+        st, r = act(kw, {"k": "son:mail.z1", "ans": "y", "days": 1})
+        assert st == 409 and "✅" in json.loads(r)["err"]
+        assert [act(kl, {"k": "son:mail.z1", "ans": "y", "days": 1})[0] for _ in range(3)] == [200, 200, 409]
+        assert act(kl, {"k": "son:mail.z1", "ans": "u"})[0] == 200                                    # undone the same day: one try back
+        assert [act(kl, {"k": "son:mail.z1", "ans": "y", "days": 1})[0] for _ in range(2)] == [200, 409]
+        with open(acts, "a", encoding="utf-8") as f:                                                # «back» a day later gives nothing back
+            f.write(json.dumps({"ts": day(1) + " 09:00", "by": "web", "person": "lead1", "kind": "son", "key": "mail.z1", "ans": "u"}) + "\n")
+            f.write(json.dumps({"ts": day(1) + " 09:00", "by": "web", "person": "site1", "kind": "son", "key": "mail.z1", "ans": "u"}) + "\n")
+        assert act(kl, {"k": "son:mail.z1", "ans": "y", "days": 1})[0] == 409
+        bw = req("GET", "/m?k=" + kw)[1]
+        assert 'data-zd="1"' not in bw and 'data-a="y"' in bw and "✅" in bw.split('id="zhd"')[1]       # only ✅ / ⛔ are left
+        with open(acts, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"ts": day(0) + " 10:00", "by": "web", "person": "manager", "kind": "son", "key": "mail.z1", "ans": "y", "until": "9999<script>"}) + "\n")
+        body = req("GET", "/m?k=" + km)[1]
+        assert "9999" not in body and 'data-z="1"' in body                                          # a spoiled date hides nothing
+    finally:
+        srv.shutdown()

@@ -12,6 +12,11 @@ their tasks come — and can switch at any time, by themselves, from their own p
 On the page a task can also be **swiped**: right — done ✅, left — not needed ⛔. For 6 seconds an «Undo» button stays at
 the bottom; a short or slanting move closes nothing. The buttons work as before.
 
+**💤 Later (0.99.36)**: what needs the person is the first thing on the page. A task can be put off: the manager — until
+tomorrow, 3 days or a week, as often as needed; a worker — once, a lead or a head — twice, and only until tomorrow.
+After that the button is gone and the task has to be decided with ✅ or ⛔. The node counts the date and the tries from
+the journal of presses, so a phone cannot change them; a put-off task is listed under «💤 Put off» with «bring back now».
+
 **No connection (0.47).** A work-time button tapped on the page without a connection (a basement, the road) is not
 lost: the page keeps the mark on the phone with the time of the tap and sends it by itself when the connection is
 back — «No connection — the mark is kept on this phone…», then «Sent ✓». The day shows the time of the tap; the

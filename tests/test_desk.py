@@ -287,3 +287,100 @@ def test_pressed_reads_every_channel_and_the_last_press_wins(tmp_path):
     f.write_text("".join(json.dumps(r) + "\n" for r in rows) + "not json\n", encoding="utf-8")
     assert desk.pressed(str(f)) == ["mail:abc123", "task:T5"]
     assert desk.pressed(str(tmp_path / "missing.jsonl")) == []
+
+
+def test_later_puts_a_line_off_and_it_comes_back_by_itself(tmp_path):
+    """0.99.36: «💤 later» — son:<kind>.<key> with a date from tomorrow to 60 days; no new answer value, so the scripts that
+    read ✅ / ⛔ do not mistake it for «not needed»; the line is hidden only while the date is ahead."""
+    built(tmp_path)
+    day = lambda n: (datetime.date.today() + datetime.timedelta(days=n)).isoformat()
+    done = lambda body: json.loads(body.split('<script id="desk-done" type="application/json">')[1].split("</script>")[0])
+    srv, port = start(tmp_path)
+    try:
+        H = {"X-Floktron-Desk": (tmp_path / ".desk_token").read_text().strip()}
+        act = lambda b, h=H: req(port, "POST", "/act", b, h)[0]
+        assert act({"k": "son:task.T3", "ans": "y", "until": day(1)}, {}) == 403
+        for bad in ({"k": "son:task.T3", "ans": "y"}, {"k": "son:task.T3", "ans": "y", "until": "tomorrow"},
+                    {"k": "son:task.T3", "ans": "y", "until": day(0)}, {"k": "son:task.T3", "ans": "y", "until": day(-1)},
+                    {"k": "son:task.T3", "ans": "y", "until": day(61)}, {"k": "son:task.T3", "ans": "n", "until": day(1)},
+                    {"k": "son:rm.T3", "ans": "y", "until": day(1)}, {"k": "son:son.task.T3", "ans": "y", "until": day(1)},
+                    {"k": "son:upd.1", "ans": "y", "until": day(1)}, {"k": "son:T3", "ans": "y", "until": day(1)},
+                    {"k": "son:task.../x", "ans": "y", "until": day(1)}):
+            assert act(bad) == 400, bad
+        acts = tmp_path / "task_actions.jsonl"
+        assert not acts.exists() or acts.read_text() == ""
+        assert act({"k": "son:task.T3", "ans": "y", "until": day(1), "title": "Send\nthe <b>offer</b>" + "x" * 300}) == 200
+        assert act({"k": "son:mail." + "a" * 60, "ans": "y", "until": day(60)}) == 200          # a full-length key fits
+        assert act({"k": "row:opps-0123456789abcdef", "ans": "y", "title": "Grant A"}) == 200
+        rows = [json.loads(x) for x in acts.read_text(encoding="utf-8").splitlines()]
+        assert rows[0]["kind"] == "son" and rows[0]["key"] == "task.T3" and rows[0]["ans"] == "y" and rows[0]["until"] == day(1)
+        assert "\n" not in rows[0]["title"] and len(rows[0]["title"]) == 160 and "until" not in rows[2]
+        assert {"task:T3", "row:opps-0123456789abcdef"} <= set(done(req(port, "GET", "/")[1]))
+        assert act({"k": "son:task.T3", "ans": "u"}) == 200
+        assert "task:T3" not in done(req(port, "GET", "/")[1])                                  # undo: back at once
+    finally:
+        srv.shutdown()
+    f = tmp_path / "a.jsonl"
+    f.write_text("\n".join(json.dumps(x) for x in (
+        {"kind": "son", "key": "task.T1", "ans": "y", "until": day(0)},                          # the day has come
+        {"kind": "son", "key": "task.T2", "ans": "y", "until": day(2)},
+        {"kind": "son", "key": "task.T4", "ans": "y", "until": "9999-99-99<script>"},            # a spoiled line hides nothing
+        {"kind": "son", "key": "mail.m1", "ans": "y", "until": day(2)}, {"kind": "mail", "key": "m1", "ans": "y"})), encoding="utf-8")
+    assert desk.pressed(str(f)) == ["mail:m1", "task:T2"]
+    assert desk.pressed(str(f), datetime.date.today() + datetime.timedelta(days=2)) == ["mail:m1"]
+
+
+def test_a_decided_line_leaves_whole_and_every_list_block_has_the_buttons():
+    """0.99.36: no grey trace of a decided line — it is removed, a note offers «undo»; a line of any list block gets its own
+    row key; texts go in as text, never as HTML."""
+    js = desk.JS
+    assert "desk-toast" in js and "li.remove();tidy();drawPins()" in js and "class','desk-done'" not in js
+    assert "'row:'+c+'-'+fnv(" in js and "kind==='row'" in js and "'son:'+k.replace(':','.')" in js
+    assert js.index("setAttribute('data-k','row:'") < js.index("if(DN[li.getAttribute('data-k')])li.remove()")   # keys first
+    assert "innerHTML" not in js
+    for lang in ("en", "ru", "lv"):
+        assert all(desk.TX[lang].get(k) for k in ("later", "l1", "l3", "l7", "t_done", "t_no", "t_later", "all_done"))
+
+
+def test_tab_numbers_follow_one_rule_and_match_the_icon():
+    """0.99.36: a tab counts the lines with a yellow or red dot (Home — every line of «Needs your attention» too); the
+    same total is in the window title and on the app icon; it is counted again whenever a line leaves."""
+    import sections
+    js = sections.JS
+    assert ".dot.bad,.dot.warn" in js and "key(c)==='att'" in js and "has(L.hidden,key(c))" in js
+    assert "setAppBadge(tot)" in js and "'('+tot+') '" in js and "MutationObserver" in js and "innerHTML" not in js
+    for lang in ("en", "ru", "lv"):
+        assert all(sections.TX[lang].get(k) for k in ("wait", "wait0", "rule"))
+
+
+def test_day_journal_is_read_only_and_needs_the_token(tmp_path):
+    """0.99.36: the day journal — per day what was done, not needed, put off; the last press of the day wins, undo removes;
+    only with the token; a spoiled or foreign line is skipped; nothing is written."""
+    built(tmp_path)
+    day = lambda n: (datetime.date.today() + datetime.timedelta(days=n)).isoformat()
+    acts = tmp_path / "task_actions.jsonl"
+    rows = [{"ts": day(0) + " 09:00", "kind": "task", "key": "T1", "ans": "n", "title": "First"},
+            {"ts": day(0) + " 09:05", "kind": "task", "key": "T1", "ans": "y", "title": "First\x07 <b>"},
+            {"ts": day(0) + " 09:10", "kind": "mail", "key": "m1", "ans": "y"}, {"ts": day(0) + " 09:11", "kind": "mail", "key": "m1", "ans": "u"},
+            {"ts": day(0) + " 10:00", "kind": "son", "key": "row.opps-0123", "ans": "y", "until": day(3), "title": "Grant A"},
+            {"ts": day(-1) + " 18:00", "kind": "row", "key": "radar-1", "ans": "n", "title": "Old news"},
+            {"ts": day(-40) + " 18:00", "kind": "task", "key": "T0", "ans": "y"}, {"ts": day(0) + " 11:00", "kind": "upd", "key": "1", "ans": "n"},
+            {"ts": day(0) + " 11:00", "kind": "task", "key": "../x", "ans": "y"}, {"ts": "nonsense", "kind": "task", "key": "T9", "ans": "y"}]
+    acts.write_text("\n".join(json.dumps(r) for r in rows) + "\nnot json\n", encoding="utf-8")
+    before = acts.read_bytes()
+    j = desk.journal(str(acts))
+    d0, d1 = j["days"][0], j["days"][1]
+    assert j["today"] == day(0) and len(j["days"]) == 14 and (d0["y"], d0["n"], d0["s"]) == (1, 0, 1) and d1["n"] == 1
+    assert [(i["k"], i["ans"]) for i in d0["items"]] == [("row:opps-0123", "s"), ("task:T1", "y")]
+    assert d0["items"][0]["until"] == day(3) and d0["items"][1]["title"] == "First  <b>" and d1["items"][0]["title"] == "Old news"
+    srv, port = start(tmp_path)
+    try:
+        tok = (tmp_path / ".desk_token").read_text().strip()
+        assert req(port, "GET", "/journal")[0] == 403
+        st, body = req(port, "GET", "/journal", None, {"X-Floktron-Desk": tok})
+        assert st == 200 and json.loads(body)["days"][0]["y"] == 1
+        js = req(port, "GET", "/desk.js")[1]
+        assert "fetch('/journal'" in js and "jdraw" in js and "innerHTML" not in js
+    finally:
+        srv.shutdown()
+    assert acts.read_bytes() == before
