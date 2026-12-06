@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.65. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.66. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -193,7 +193,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.65 · last update 06.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.66 · last update 06.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3684,6 +3684,11 @@ opened from its icon on the home screen. What is worth knowing:
 - **A task from the chat** shows its way to whoever gave it: «⏳ not opened» → «👁 opened 10:20» → «✅ done» / «⛔ not
   needed». «Opened» is the first time the person's page showed them the task among the open ones. Kept: the task key,
   the person and that time — no text — for 90 days (table `opened`).
+- **«👁 Seen» on a task (0.99.66).** The person a task is given to sees a «👁 Seen» button in the task's line «📌 …» under
+  the message, until they press it or close the task. Only they can press it. Whoever gave the task then sees «👁 seen
+  10:20» instead of «opened», and the task no longer counts as «not opened». «Forward» stays a plain message («this is
+  what the boss said»); «as a task» stays an instruction down the chain with ✅/⛔ and now «👁 Seen». Kept: the task key,
+  the person and that time — no text — for 90 days (table `taskseen`).
 - **Work conversations** (whole team, a crew, about a task): under a message «👁 seen: Anna, Jānis» or «👁 seen by all»,
   from the same «read up to» mark that counts new messages. **Private conversations show nothing** — the two decide
   themselves when to look and when to answer.
@@ -4075,6 +4080,7 @@ this page is written so it can be handed to them as it is.
 | The list of conversations: kind, title, the two people of a private one; since 0.99.45 when the manager put it into the archive and who | the same base | while the conversation exists | the program; the manager sees the archive — names and dates, never the text | table `conv`, `arch_set()`, `arch_list()` |
 | «Read up to message No.» | the same base | while the conversation exists | the program (the «new» counter); since 0.57 in WORK conversations the members see «👁 seen: …» from the same mark — in private ones nobody | table `seen`, `seen_state()` |
 | «Opened the task» (0.57): the task key, who, when their page first showed it. No text | the same base | 90 days | whoever gave the task (in its status) and the office dashboard (number and first names — «not opened 2 h») | table `opened`, `mark_opened()`, `not_opened()` |
+| «👁 Seen» on a task (0.99.66): the task key, who pressed, when. No text | the same base | 90 days | whoever gave the task (in its status: «👁 seen 10:20») | table `taskseen`, `task_seen()`, `task_mine()` |
 | Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()`; deleted at once when the person is switched off or taken out on the desk, and once an hour for anyone no longer in the company (0.99.45, `forget()`, `_tidy_gone()`) |
 | «This message became a task»: who gave it, to whom, the due day | the same base | together with the message | the people of the conversation | table `task`, `make_task()` |
 | Reactions to messages: who, to which message, one of six emoji, time. In a private conversation — only a sealed envelope: the computer does not know which emoji | the same base | together with the message | the people of the conversation; in a private one — only the two | table `react`, `react()`, `reactions()` |
@@ -4197,7 +4203,7 @@ every archived letter.
 python3 -m pytest tests/test_team_chat.py -q      # every check of this page, a fictional company (TEST · FICTIONAL)
 python3 scripts/team_chat.py                      # where the base is, who has which role
 python3 scripts/team_chat.py purge                # delete everything older than its limit right now
-sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # fourteen tables: conv msg seen dellog att task dkey react urgent prefs question push opened box
+sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # seventeen tables: conv msg seen dellog att task dkey react urgent prefs question push opened box review rvmeta taskseen
 ```
 
 ## 6. Why these numbers
