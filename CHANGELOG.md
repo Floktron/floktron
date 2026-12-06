@@ -4,6 +4,15 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.66 — 06.12.2026 · «👁 Seen» on a task given in the team chat
+- **Why** — when a message was made a task for someone, whoever gave it only saw «opened» (the person's page had shown
+  it). The person could not say «I have seen it» themselves, as they can on an urgent message.
+- **What** — the person a task is given to sees a «👁 Seen» button in the task's line «📌 …» under the message, until
+  they press it or close the task. Only they can press it (`POST /m/chat/task_seen`). Whoever gave the task sees
+  «👁 seen 10:20», and the task no longer counts as «not opened» on the office dashboard. «Forward» stays a plain
+  message; «as a task» stays an instruction with ✅/⛔ and now «👁 Seen».
+- **Kept** — the task key, who pressed, when; no text; 90 days (table `taskseen`, docs/DATA_AND_LOGS.md).
+- Tests: `tests/test_chat_task_seen.py` (4).
 ## 0.99.65 — 06.12.2026 · what a department got is seen in the crew's conversation
 - **Why** — what the people of a department sent the bot was seen by the manager only; the crew did not know what had
   already been found and sent the same again.

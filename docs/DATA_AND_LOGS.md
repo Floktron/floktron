@@ -39,6 +39,7 @@ this page is written so it can be handed to them as it is.
 | The list of conversations: kind, title, the two people of a private one; since 0.99.45 when the manager put it into the archive and who | the same base | while the conversation exists | the program; the manager sees the archive — names and dates, never the text | table `conv`, `arch_set()`, `arch_list()` |
 | «Read up to message No.» | the same base | while the conversation exists | the program (the «new» counter); since 0.57 in WORK conversations the members see «👁 seen: …» from the same mark — in private ones nobody | table `seen`, `seen_state()` |
 | «Opened the task» (0.57): the task key, who, when their page first showed it. No text | the same base | 90 days | whoever gave the task (in its status) and the office dashboard (number and first names — «not opened 2 h») | table `opened`, `mark_opened()`, `not_opened()` |
+| «👁 Seen» on a task (0.99.66): the task key, who pressed, when. No text | the same base | 90 days | whoever gave the task (in its status: «👁 seen 10:20») | table `taskseen`, `task_seen()`, `task_mine()` |
 | Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()`; deleted at once when the person is switched off or taken out on the desk, and once an hour for anyone no longer in the company (0.99.45, `forget()`, `_tidy_gone()`) |
 | «This message became a task»: who gave it, to whom, the due day | the same base | together with the message | the people of the conversation | table `task`, `make_task()` |
 | Reactions to messages: who, to which message, one of six emoji, time. In a private conversation — only a sealed envelope: the computer does not know which emoji | the same base | together with the message | the people of the conversation; in a private one — only the two | table `react`, `react()`, `reactions()` |
@@ -161,7 +162,7 @@ every archived letter.
 python3 -m pytest tests/test_team_chat.py -q      # every check of this page, a fictional company (TEST · FICTIONAL)
 python3 scripts/team_chat.py                      # where the base is, who has which role
 python3 scripts/team_chat.py purge                # delete everything older than its limit right now
-sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # fourteen tables: conv msg seen dellog att task dkey react urgent prefs question push opened box
+sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # seventeen tables: conv msg seen dellog att task dkey react urgent prefs question push opened box review rvmeta taskseen
 ```
 
 ## 6. Why these numbers
