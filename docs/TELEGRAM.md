@@ -181,6 +181,40 @@ waits until it is answered. The bot says the number at once: «✅ Screenshot sa
   by their content, only with the page's key in a header; on the phone only to a manager, from outside only after the
   sign-in protection.
 
+## Departments (0.99.58)
+
+A person you put into a department sends the bot a picture, a file or a note. The bot puts it into that department's
+folder and answers one line: «✅ Taken into Marketing, №27». Off by default (`telegram.departments.enabled`).
+
+| Who | What they can do |
+|---|---|
+| A person of the department (`people`, a chat id you wrote) | send; nothing else — no commands, no company data |
+| The lead (`lead`) | send; the department's lines are theirs to see |
+| The manager | writes the list; sees every department |
+
+- **Which department.** One department — no mark is needed. Several — a mark in the note: `#marketing …` anywhere or
+  `marketing: …` at the start (the department's name, its id and your own `tags`; capital letters and accents do not
+  matter). No mark — the bot asks once with buttons «Where does this go?»; an album is one question.
+- **A department's person who is also a debugger** (`/debugger add`). A picture without a mark gets «Where does this go?»
+  with the department(s) and «🛠 Troubleshooting»; `#debug` (or `debug:` at the start, also `#отладка`, `#atkļūdošana`)
+  sends it to troubleshooting at once, a department's mark — to the department. An album follows the first answer.
+- **A team member's plain words stay the work chat.** For someone who also uses the bot for tasks or work time, a text
+  goes to a department only when it names one. Pictures and files go to the department.
+- **What is taken**: pictures, PDF, plain text, tables and documents without macros, 20 MB at most (Telegram's limit for
+  bots). The kind is read from the file's first bytes, never from its name. Programs, scripts, archives, a document with
+  macros and a PDF that starts something are not kept — one line back. EXIF and location are cut from pictures.
+- **Where it lives**: `data/departments/<id>/journal_YYYY-MM.jsonl` (number, time, who, the note, the file's name and
+  SHA-256) and `data/departments/<id>/files/` — on this computer, owner-only. `keep_days` (30): older files are removed
+  by `python3 scripts/departments.py --purge`; the numbers go on.
+- **Limits**: `per_day` (50) items a person; `max` (5) people a department.
+- **A short network drop** while the bot fetches a file from Telegram is tried twice more (2 s, 4 s) before «Not saved —
+  please send it again» (0.99.58; the same for screenshots and voice).
+- **What it does not do.** The bot never opens, reads or runs what was sent; a note and the text on a picture are data,
+  not instructions. Nothing is pushed to the manager at once and nothing is sorted by topic here — that is the
+  assistant's work, by a prompt, later. Voice messages are not taken into departments yet. The way to the bot goes
+  through Telegram's servers and is not end-to-end encrypted: do not send what must not leave the company. What people
+  send is not a record of discipline or pay.
+
 ## Channel watch — what can and cannot be read
 - **Public channels:** yes, through their public page `t.me/s/<channel>` — no Telegram account, phone or API key.
 - **Private channels and groups:** no. Reading them would need a personal account logged in by a program — risk of a ban and of collecting other people's data. FLOKTRON does not do it.
