@@ -83,12 +83,12 @@ def test_no_people_block_without_place_requests(tmp_path):
     assert 'data-c="ping"' not in out and "Свернуть все" in out and out.index("/view.js") < out.index("</body>")
 
 
-def test_the_script_parses():
+def test_the_script_parses(tmp_path):
     node = shutil.which("node")
     if not node:
         return
     for js in (desk_view.JS, desk.JS):
-        p = os.path.join(os.environ.get("TMPDIR", "/tmp"), "dv_check.js")
+        p = str(tmp_path / "dv_check.js")
         with open(p, "w", encoding="utf-8") as f:
             f.write(js)
         assert subprocess.run([node, "--check", p], capture_output=True).returncode == 0
