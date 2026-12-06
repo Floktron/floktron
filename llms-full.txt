@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.56. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.57. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -184,7 +184,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.56 · last update 06.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.57 · last update 06.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -2869,6 +2869,9 @@ On the dashboard ([DASHBOARD](DASHBOARD.md)), the block **⏱ Work time**:
 - the month: days, hours, overtime (over `day_hours` a day), night hours, weekend and holiday hours;
 - **to check**: no end mark, started far from the site, a very long day, a mark that arrived late, every manager correction with its reason.
   The first ones also go to "Needs your attention".
+- **A person no longer in the team (0.99.57)** — marks of a person who has left the team (not in `worktime.people`,
+  not joined by a link, not on the page) are still shown, with «🗄 no longer in the team — does not need attention»,
+  and do not go to «Needs your attention». Bring the person back in «👥 Team» and the marks count as before.
 
 In the bot, `/who` (managers only) lists who is at work now.
 
@@ -3022,6 +3025,17 @@ EDPB guidelines on consent (05/2020, points 21–22) say that an employee's cons
 no consequence at all — the switch is off by default, the person turns it off with one tap, and a «no» cannot be
 told from silence. Your company decides its own rules and tells the team; FLOKTRON gives this small default.
 
+**A point right after an answer (0.99.57).** A person outside the shift answers a place request and, within 2 minutes,
+sends a location again — often a tap on the button that was there a moment ago. The bot no longer takes it as «Start»:
+it asks «Start the shift at HH:MM with this point? ✅ / ✖». ✅ starts the shift with that point, ✖ starts nothing.
+
+**People of a site (0.99.57).** On a site's card (phone) and in the desk block «📍 People on sites» the manager or a
+requester sees the people of that site's crew: who is on shift and since when, the last request and its answer,
+outside the shift only who allowed it (and only for the manager). Check boxes, «Mark everyone who can be asked»,
+«🔴 Urgent», «📍 Ask the marked»; with more than 5 people a search that finds a name in any alphabet. A request asked
+from a site carries the site (`"sid"` in `place_checks.jsonl`), writes one line in the site journal, and the answers
+show under «🧾 Place requests on this site». The same rules and limits as above.
+
 ## Personal data — keep it small
 
 Working-time records are an employer's duty in many countries (in the EU see the Court of Justice judgment C-55/18,
@@ -3149,6 +3163,18 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   Every `web.refresh.check_hours` (1 by default; 2, 4, 8 or 24) and on coming back to the app, something new shows a
   button at the bottom — «🔄 Something new — show». `web.refresh.mode: reload` — the page reloads every 90 s while it
   is open, as before 0.99.54.
+- **New things appear by themselves (0.99.57).** In the calm mode, when the fingerprint changed and nobody is using
+  the page (8 s without a touch, no field open, no card half swiped), the page fetches itself and puts the new cards
+  on top with a short light, lets a card decided elsewhere fade away and changes the numbers in place — the scroll
+  does not move. While someone is busy, the old «🔄 Something new — show» button is shown instead.
+- **Urgent first (0.99.57).** «🔴 Urgent» and «waiting for your answer» lines of the team chat are the first thing on
+  the page, before the tasks.
+- **Theme (0.99.57).** 🌓 in the header switches the page: as the phone → ☀️ light → 🌙 dark. The choice is a cookie of
+  this phone only (`fk_th`, for /m) and comes back to the same page. In dark mode every page meets WCAG AA contrast.
+- **🛠 Work (0.99.57).** For the manager and the people who may ask for a place, a tab of its own: «At work now» and
+  «📍 Confirm place». The tasks page keeps only the tasks.
+- **«Needs your attention» leads to its page (0.99.57).** Each kind in the manager's three lines is a link where the
+  phone has that page (sites, work time, invoices, team chat); the rest says «decided on the desk».
 - Messages are shown as blocks: title, sections, news cards with the source and a short link button instead of a long
   address. No pictures are loaded from other sites.
 - In the same Wi-Fi only: set `web.lan: true` and open `http://<computer address>:8765/m?k=…`. This is plain HTTP:
@@ -4154,6 +4180,9 @@ Off by default. It needs the team chat ([TEAM_CHAT.md](TEAM_CHAT.md)); everythin
 - **The archive** by month, and a search over the conversation of the site and over the passport.
 - **Printing.** «🖨 Passport for printing» is one page grouped by the kind of work — print it or save it as a PDF from
   the browser and hand it to the customer with the acts.
+- **📍 People of the site (0.99.57)** — on the card of an open site, for the manager and the people who may ask for a
+  place: who of the crew is on shift, check boxes and «📍 Ask the marked»; the answers go into the site's report.
+  Details in [WORKTIME](WORKTIME.md#confirm-place--one-point-on-request).
 
 ## Who does what
 
@@ -4579,6 +4608,20 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   line for the chat with your own assistant; «✉️ Ask FLOKTRON» shows a text for support@floktron.com without the
   pictures, with e-mails, phones, IBANs, links and long keys cut out — nothing is sent by itself. New items, answers and
   presses made on the other screen (desk ↔ phone) appear without a reload; an answer that came is marked «🆕 answer». The same block is on the manager's own phone page (`/m/dbg`, a card on /m), bigger buttons.
+- **Theme, collapsing, fresh by itself (0.99.57)** — at the bottom left «🌓 As the computer → ☀️ Light → 🌙 Dark»: the
+  page's own dark rules are switched on or off, the choice stays in this browser. «▸ Collapse all / ▾ Expand all» next
+  to «↺ as it was», and ▾ / ▸ on the title of every block: a collapsed block is only its title, easy to drag. A list of
+  more than 6 lines shows 5 and «▸ Show all · N» (the choice is kept per block). In dark mode every text meets WCAG AA.
+  Once a minute, when nobody has touched the page for 15 s and no field or window is open, the desk asks for the page
+  again; only if a list changed is it shown again at the same place, the new lines lit up. The page's own full refresh
+  is once an hour instead of every 15 minutes.
+- **📌 A pin leads to its place (0.99.57)** — every pinned line says «↗ <block>»; a click opens the block's section,
+  unfolds it and lights the line up, where ✅ / ⛔ / 💤 are at hand.
+- **📍 People on sites (0.99.57)** — with place requests on ([WORKTIME](WORKTIME.md#confirm-place--one-point-on-request)) and
+  sites, the section «Sites and people» has one block: a folded line per open site with who is on shift, check boxes,
+  «🔴 Urgent», «📍 Ask the marked» and the site's report; one search for every site when there are more than 5 people.
+  The requests go in the manager's name, only from this computer with the desk token; the block refreshes itself once
+  a minute while nobody uses it.
 - **Numbers on the tabs (0.99.36)** — a tab counts the lines with a yellow or red dot; Home also counts every line of
   «Needs your attention». «🔔 Waiting for you: N» under the tabs shows what the total is made of and, on a tab, the
   counted lines themselves. The app icon and the window title show the same number.

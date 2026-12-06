@@ -1410,7 +1410,7 @@ class Bot:
             return self.send(chat_id, L["pick_off"] if off else L["pick"], markup={"inline_keyboard": kb})
         o = place_check.open_for(self.pc_path(), chat_id, None, c["answer_min"])
         if not o:
-            return False
+            return self.pc_after(chat_id, msg)                  # 0.99.57
         back = worktime.keyboard(lang, self.wt["worktime"].get("geo"),
                                  worktime.state_of(worktime.read(self.wt_path()), chat_id, datetime.datetime.now())[0]) if self.wt_for(chat_id) else None
         if msg.get("location"):
@@ -1426,6 +1426,53 @@ class Bot:
             self.pc_tell(o["by"], place_check.result_text(rec, lang, c["answer_min"]))
             return self.send(chat_id, L["declined_me"], markup=back)
         return False
+
+    PC_AFTER_SEC = 120
+    PC_AFTER_TEXT = {"ru": "📍 Место уже отправлено. Начать смену в {t} с этой точкой?",
+                     "en": "📍 Your location is already sent. Start the shift at {t} with this point?",
+                     "lv": "📍 Vieta jau nosūtīta. Sākt maiņu {t} ar šo punktu?"}
+
+    def pc_after(self, chat_id, msg):
+        """0.99.57: a second location right after answering a place request outside the shift
+        (the «▶ Start» button takes the place of «📍 Send location») does not start the shift by itself — it asks.
+        False = not this case, the normal flow goes on."""
+        import place_check
+        import worktime
+        loc = msg.get("location")
+        if not loc or loc.get("live_period") or not self.wt_for(chat_id):
+            return False
+        try:
+            at = datetime.datetime.fromtimestamp(int(msg["date"]))
+        except (KeyError, TypeError, ValueError, OverflowError, OSError):
+            at = datetime.datetime.now()
+        if worktime.state_of(worktime.read(self.wt_path()), chat_id, at)[0] in ("work", "pause"):
+            return False
+        hit = False
+        for r in place_check.requests(self.pc_path()).values():
+            if r.get("who") != str(chat_id) or r["status"] != "sent" or not r.get("off"):
+                continue
+            try:
+                dt = (at - datetime.datetime.strptime(str(r.get("answered") or ""), place_check.FMT)).total_seconds()
+            except ValueError:
+                continue
+            if -5 <= dt <= self.PC_AFTER_SEC:
+                hit = True
+        if not hit:
+            return False
+        if not hasattr(self, "_pc_pend"):
+            self._pc_pend = {}
+        self._pc_pend[str(chat_id)] = (loc, datetime.datetime.now())
+        lang = self.wt["company"].get("language", "en")
+        p = {"chat_id": chat_id, "text": self.PC_AFTER_TEXT.get(lang, self.PC_AFTER_TEXT["en"]).format(t=at.strftime("%H:%M")),
+             "reply_markup": {"inline_keyboard": worktime.ask_buttons(lang, "start")}}
+        if msg.get("message_id"):
+            p["reply_to_message_id"] = msg["message_id"]
+        return self.api.call("sendMessage", **p)
+
+    def pc_pend_loc(self, chat_id):
+        """0.99.57: the location kept for «✅ Yes» (at most 15 minutes), taken once."""
+        x = getattr(self, "_pc_pend", {}).pop(str(chat_id), None)
+        return x[0] if x and (datetime.datetime.now() - x[1]).total_seconds() <= 900 else None
 
     def pc_ask(self, chat_id, frm, who):
         import place_check
@@ -1542,9 +1589,11 @@ class Bot:
                     at = datetime.datetime.fromtimestamp(int(q["message"]["reply_to_message"]["date"]))
                 except (KeyError, TypeError, ValueError, OverflowError, OSError):
                     pass
+                loc = self.pc_pend_loc(chat_id) if data == "wt:ok:start" else None      # 0.99.57
                 reply, _ = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, q.get("from") or {}),
-                                         data[6:], lang=lang, at=at)
+                                         data[6:], lang=lang, at=at, **({"location": loc} if loc else {}))
             elif data == "wt:no":
+                self.pc_pend_loc(chat_id)                                                   # 0.99.57
                 reply = worktime.texts(lang)["no_done"]
             elif data == "wt:auto:ok":      # 0.99.55: the person agrees with the automatic end of the day
                 reply = worktime.texts(lang)["auto_ok"]

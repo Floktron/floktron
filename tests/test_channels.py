@@ -237,7 +237,9 @@ def test_manager_block_minimum_data(web, tmp_path):
     assert [(x["cat"], x["n"]) for x in b["cats"]] == [("mail", 2), ("bills", 1), ("other", 1)] and not re.search(r"TEST|Jānis|1 234|€", raw)
     body = req("GET", "/m?k=" + k)[1]
     blk = body.split("For the manager")[1].split("Waiting for you")[0]
-    assert "At work · 1 of 1" in blk and "<b>Jānis</b>" in blk and "TESTS" not in blk and "56.95" not in blk and "📍" not in blk
+    assert "At work" not in blk and 'href="/m/work"' in body                  # 0.99.57: who is at work — in «🛠 Work»
+    wk = req("GET", "/m/work?k=" + k)[1]
+    assert "At work · 1 of 1" in wk and "<b>Jānis</b>" in wk and "TESTS" not in wk and "56.95" not in wk and "📍" not in blk
     assert "TEST demo call" in blk and 'href="https://zoom.us/j/1234567890?pwd=TESTtest"' in blk and "Zoom ↗" in blk
     assert "trick" not in blk and "evil.example" not in blk
     assert "Needs attention · 4" in blk and "Mail <b>2</b>" in blk and "Invoices <b>1</b>" in blk and "Supplier" not in blk and "1 234" not in blk

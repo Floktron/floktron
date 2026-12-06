@@ -586,3 +586,16 @@ def test_bot_sends_the_auto_end_and_keeps_a_shift_on_still_working(tmp_path, mon
     b.wt_due()
     closed = [p_ for m, p_ in api.sent if m == "sendMessage" and "закрыт автоматически" in p_["text"]]
     assert [str(x["chat_id"]) for x in closed] == ["2"] and closed[0]["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == "wt:auto:ok"
+
+
+def test_a_person_who_left_the_team_waits_for_nothing(tmp_path):
+    """0.99.57: an open shift of a person no longer in the team is shown with a plain label, not in «Needs attention»."""
+    p = tmp_path / "worktime.jsonl"
+    wt.add(str(p), "9", "Gone (TEST)", "start", "2026-11-26 08:00", by="bot")       # not in worktime.people any more
+    put(p, "1", "start", "2026-11-26 08:00")
+    D = wt.collect(CFG, str(tmp_path), T(2026, 11, 27, 9))
+    g = [f for f in D["flags"] if f["name"] == "Gone (TEST)"]
+    a = [f for f in D["flags"] if f["name"] == "Anna (TEST)"]
+    assert g and all(f["lvl"] == "idle" and "no longer in the team" in f["text"] for f in g)
+    assert a and any(f["lvl"] == "warn" for f in a)
+    assert not any("Gone (TEST)" in x["text"] for x in D["attention"]) and any("Anna (TEST)" in x["text"] for x in D["attention"])

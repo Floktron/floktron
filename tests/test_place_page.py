@@ -172,7 +172,7 @@ def test_through_the_page_server(env):
         st, body, _ = req("POST", "/m/place/ans", {"id": rid, "ans": "send", "lat": 56.96, "lon": 24.1, "acc": 12}, kw)
         assert json.loads(body)["ok"] and "off site" in env["tg"][-1]["text"]
         assert req("POST", "/m/place/ask", {"who": "wrk"})[0] == 403                 # no key — no
-        st, page, hd = req("GET", f"/m?k={kb}")
+        st, page, hd = req("GET", f"/m/work?k={kb}")                      # 0.99.57: «Confirm place» lives in «🛠 Work»
         assert st == 200 and 'id="place"' in page and 'data-pw="wrk"' in page
         assert "<script>" not in page and "nonce-" in hd.get("Content-Security-Policy", "")   # every script carries the page nonce
     finally:
