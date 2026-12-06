@@ -881,9 +881,9 @@ def page(cfg, u, protect=""):
             + (f'<div class="muted" style="margin:-2px 0 8px">{t["swipe"]}</div>' if open_ else "")
             + ("".join(card(cfg, i, chat, zz) for i in open_) or f'<div class="card muted">{t["none"]}</div>') + "</details>"
             + (f'<details><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details>" if later_ else ""))
-    inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + (TC.banners(cfg, u["id"]) if chat else "") + wait + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
+    inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + f'<div id="fkban">{TC.banners(cfg, u["id"]) if chat else ""}</div>' + wait + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
              + act_card(cfg, u) + (boss_block(cfg, u=u) if u.get("manager") else "") + ("" if work_on(cfg, u) else PP.cards(cfg, u, True)) + (TC.card_link(cfg, u, banner=False) if chat else "") + extra_cards(cfg, u)
-             + (f'<h2>{t["msgs"]}</h2>' + "".join(card(cfg, i) for i in info[:10]) if info else "")
+             + '<div id="fkinf">' + (f'<h2>{t["msgs"]}</h2>' + "".join(card(cfg, i) for i in info[:10]) if info else "") + '</div>'
              + (f'<details><summary>{t["closed"]} · {len(done)}</summary>' + "".join(card(cfg, i) for i in done) + "</details>" if done else "")
              + protect + f'<details id="dkd" data-keep="1"><summary>{t["where"]}</summary><div class="card"><div class="seg" id="seg">{seg}</div>'
              f'<label><input type="checkbox" id="push" {"checked" if u["push"] else ""}> {t["push"]}</label>'
@@ -903,24 +903,24 @@ def page(cfg, u, protect=""):
           "c.classList.add('gone');if(!c.classList.contains('closed'))dn();c.style.transform='';c.classList.remove('sy','sn','go');"
           "msg(a==='y'?T.ok_y:T.ok_n,function(){clearTimeout(rt);post('/m/act',{k:k,ans:'u'}).then(function(){msg(T.back);later(700)})},6000);later(6000)})"
           ".catch(function(){if(b)b.disabled=false;back(c);msg(T.offline)})}"
-          "document.querySelectorAll('.card[data-k] button[data-a]').forEach(function(b){b.onclick=function(){act(b.closest('.card'),b.getAttribute('data-a'),b)}});"
+          "function bind(R){R.querySelectorAll('.card[data-k] button[data-a]').forEach(function(b){b.onclick=function(){act(b.closest('.card'),b.getAttribute('data-a'),b)}});"
           "function sk(c){return 'son:'+c.getAttribute('data-k').replace(':','.')}"
           "document.querySelectorAll('details[data-keep]').forEach(function(d){var k='fkd:'+d.id;try{var v=localStorage.getItem(k);if(v==='1')d.open=true;else if(v==='0')d.open=false}catch(e){}"
           "d.addEventListener('toggle',function(){try{localStorage.setItem(k,d.open?'1':'0')}catch(e){}})});"
-          "document.querySelectorAll('.card[data-k] button[data-z]').forEach(function(b){b.onclick=function(){var r=b.closest('.card').querySelector('.zr');r.style.display=r.style.display==='none'?'flex':'none'}});"
-          "document.querySelectorAll('.card[data-k] button[data-zd]').forEach(function(b){b.onclick=function(){var c=b.closest('.card'),k=sk(c);b.disabled=true;post('/m/act',{k:k,ans:'y',days:+b.getAttribute('data-zd')}).then(function(r){"
+          "R.querySelectorAll('.card[data-k] button[data-z]').forEach(function(b){b.onclick=function(){var r=b.closest('.card').querySelector('.zr');r.style.display=r.style.display==='none'?'flex':'none'}});"
+          "R.querySelectorAll('.card[data-k] button[data-zd]').forEach(function(b){b.onclick=function(){var c=b.closest('.card'),k=sk(c);b.disabled=true;post('/m/act',{k:k,ans:'y',days:+b.getAttribute('data-zd')}).then(function(r){"
           "if(r&&r.err){b.disabled=false;msg(r.err,null,5000);return}if(!r||!r.ok)throw 0;c.classList.add('gone');dn();"
           "msg(T.z_ok+' '+r.until.slice(8)+'.'+r.until.slice(5,7),function(){clearTimeout(rt);post('/m/act',{k:k,ans:'u'}).then(function(){msg(T.back);later(700)})},6000);later(6000)})"
           ".catch(function(){b.disabled=false;msg(T.offline)})}});"
-          "document.querySelectorAll('.card[data-k] button[data-zu]').forEach(function(b){b.onclick=function(){b.disabled=true;post('/m/act',{k:sk(b.closest('.card')),ans:'u'}).then(function(){msg(T.back);later(700)}).catch(function(){b.disabled=false;msg(T.offline)})}});"
-          "document.querySelectorAll('.card[data-k]:not(.closed)').forEach(function(c){var x0=null,y0=0,dx=0,mv=false,by=c.querySelector('button[data-a=y]'),bn=c.querySelector('button[data-a=n]');"
+          "R.querySelectorAll('.card[data-k] button[data-zu]').forEach(function(b){b.onclick=function(){b.disabled=true;post('/m/act',{k:sk(b.closest('.card')),ans:'u'}).then(function(){msg(T.back);later(700)}).catch(function(){b.disabled=false;msg(T.offline)})}});"
+          "R.querySelectorAll('.card[data-k]:not(.closed)').forEach(function(c){var x0=null,y0=0,dx=0,mv=false,by=c.querySelector('button[data-a=y]'),bn=c.querySelector('button[data-a=n]');"
           "function th(){return Math.min(110,c.offsetWidth*0.3)}"
           "c.addEventListener('touchstart',function(e){if(e.touches.length!==1||e.target.closest('a,button')){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;mv=false},{passive:true});"
           "c.addEventListener('touchmove',function(e){if(x0===null)return;var X=e.touches[0].clientX-x0,Y=e.touches[0].clientY-y0;"
           "if(!mv){if(Math.abs(X)<12)return;if(Math.abs(Y)>Math.abs(X)){x0=null;return}mv=true;c.style.transition='none'}"
           "if((X>0&&!by)||(X<0&&!bn))X=0;dx=X;c.style.transform='translateX('+X+'px)';c.classList.toggle('sy',X>0);c.classList.toggle('sn',X<0);c.classList.toggle('go',Math.abs(X)>=th())},{passive:true});"
           "function end(cancel){if(x0===null)return;x0=null;c.style.transition='';if(!cancel&&mv&&Math.abs(dx)>=th()){c.classList.add('gone');act(c,dx>0?'y':'n',null)}else back(c)}"
-          "c.addEventListener('touchend',function(){end(false)});c.addEventListener('touchcancel',function(){end(true)})});"
+          "c.addEventListener('touchend',function(){end(false)});c.addEventListener('touchcancel',function(){end(true)})});}bind(document);"
           "document.querySelectorAll('#seg button').forEach(function(b){b.onclick=function(){post('/m/chan',{channel:b.getAttribute('data-ch')}).then(function(r){if(r.ok){msg(T.channel+b.textContent);setTimeout(function(){location.reload()},700)}else msg(r.err)})}});"
           "var p=document.getElementById('push');p.onchange=function(){post('/m/chan',{push:p.checked}).then(function(){msg(p.checked?'Push ✓':'Push ✗')})};"
           # 0.47: a work-time mark tapped without a connection waits on the phone with the time of the tap and goes by itself
@@ -943,13 +943,28 @@ def page(cfg, u, protect=""):
           "if(RZ.mode==='reload')setInterval(function(){if(!document.hidden&&idle())location.reload()},90000);"
           # 0.99.54: calm — no reload while someone looks; a light check once a minute (a closed sign-in → the sign-in
           # screen), something new → a button at the bottom, every check_hours and on coming back to the app
-          "else{var t0=Date.now(),H=RZ.hours*3600000,hid=0;"
+          # 0.99.57: live — when the page is idle (no touch for 8 s, no field in use, no message on screen), what is new comes in
+          # by itself: new tasks on top of «Waiting» with a short highlight, the ones solved elsewhere fade out, the numbers change
+          # in place, the page does not jump. While the person is busy — the button as before.
+          "else{var t0=Date.now(),H=RZ.hours*3600000,hid=0,tch=0;document.addEventListener('touchstart',function(){tch=Date.now()},{passive:true});"
+          "var st0=document.createElement('style');st0.textContent='@keyframes fkin{from{background:rgba(139,92,246,.35)}to{background:transparent}}.fkin{animation:fkin 4s ease}';document.head.appendChild(st0);"
+          "function busy(){var a=document.activeElement;return Date.now()-tch<8000||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||!idle()||!!document.querySelector('.card[data-k].sy,.card[data-k].sn')}"
+          "function live(s){var y=window.scrollY;fetch(location.pathname+location.search,{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.text():null}).then(function(t){if(!t||busy()){if(t)pill();return}"
+          "var d=new DOMParser().parseFromString(t,'text/html'),z=document.getElementById('zhd'),nz=d.getElementById('zhd');if(!z||!nz){pill();return}"
+          "var have={};z.querySelectorAll('.card[data-k]').forEach(function(c){have[c.getAttribute('data-k')]=c});var now={},top=z.querySelector('.card[data-k],.card.muted'),n=0;"
+          "nz.querySelectorAll('.card[data-k]').forEach(function(c){var k=c.getAttribute('data-k');now[k]=1;if(have[k])return;var w=document.createElement('div');w.appendChild(document.importNode(c,true));var x=w.firstChild;bind(w);x.classList.add('fkin');"
+          "if(top)z.insertBefore(x,top);else z.appendChild(x);n++});"
+          "Object.keys(have).forEach(function(k){var c=have[k];if(!now[k]&&!c.classList.contains('gone'))c.classList.add('gone')});"
+          "var em=z.querySelector('.card.muted');if(em&&z.querySelector('.card[data-k]:not(.gone)'))em.remove();"
+          "var nw=d.getElementById('fkw'),w=document.getElementById('fkw');if(nw&&w){var v=nw.getAttribute('data-d');w.setAttribute('data-d',v);['fkwn','fkwz'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=v})}"
+          "['fkban','fkinf'].forEach(function(i){var a=document.getElementById(i),b=d.getElementById(i);if(a&&b&&a.innerHTML!==b.innerHTML){a.innerHTML=b.innerHTML;a.classList.remove('fkin');void a.offsetWidth;a.classList.add('fkin')}});"
+          "if(n&&!z.open)z.open=true;window.scrollTo(0,y);RZ.sig=s;var u=document.getElementById('fkupd');if(u)u.remove()}).catch(function(){pill()})}"
           "function pill(){if(document.getElementById('fkupd'))return;var b=document.createElement('button');b.id='fkupd';b.textContent=T.new_b;"
           "b.style.cssText='position:fixed;left:50%%;transform:translateX(-50%%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;background:#8B5CF6;color:#fff;border:0;border-radius:24px;padding:13px 22px;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)';"
           "b.onclick=function(){b.disabled=true;location.reload()};document.body.appendChild(b)}"
           "function chk(cmp){fetch('/m/sig',{cache:'no-store',credentials:'same-origin'}).then(function(r){if(r.status===403){location.reload();return null}return r.ok?r.json():null})"
-          ".then(function(r){if(!r||!r.ok||!cmp)return;t0=Date.now();if(r.s!==RZ.sig)pill()}).catch(function(){})}"
-          "setInterval(function(){if(!document.hidden)chk(Date.now()-t0>=H)},60000);"
+          ".then(function(r){if(!r||!r.ok||!cmp)return;t0=Date.now();if(r.s!==RZ.sig){if(busy())pill();else live(r.s)}}).catch(function(){})}"
+          "setInterval(function(){if(!document.hidden)chk(true)},60000);"
           "document.addEventListener('visibilitychange',function(){if(document.hidden){hid=Date.now();return}if(hid&&Date.now()-hid>=120000)chk(true)})}"
           "})();") % (
         json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent", "z_ok", "new_b")}, ensure_ascii=False).replace("<", "\\u003c"),

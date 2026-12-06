@@ -90,3 +90,21 @@ def test_needs_attention_kinds_lead_to_their_page(tmp_path):
     h = CW.boss_block(cfg, u=u)
     assert '<a class="chip bad go" href="/m/chat">' in h and 'href="/m/invoices"' not in h and "solved on the dashboard" in h
     assert CW.att_go(cfg, u, "due") is None and CW.att_go(cfg, u, "chat") == "/m/chat"
+
+
+def test_new_appears_by_itself(srv, tmp_path):
+    """Calm mode: the page carries the parts that are swapped in place and the script that fetches them (0.99.57)."""
+    get, _ = srv
+    b = get("/m")[1]
+    assert 'id="fkban"' in b and 'id="fkinf"' in b
+    assert "function live(" in b and "DOMParser" in b and "function bind(R)" in b
+    import re
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("no node")
+    js = "\n".join(re.findall(r"<script[^>]*>(.*?)</script>", b, re.S))
+    p = tmp_path / "page.js"
+    p.write_text(js, encoding="utf-8")
+    assert subprocess.run([node, "--check", str(p)], capture_output=True).returncode == 0
