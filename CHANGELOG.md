@@ -9,7 +9,7 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   started with yesterday unfinished, and the day counted 0 hours until the manager fixed it by hand.
 - **Automatic end** (`scripts/worktime.py`, `worktime.auto_end`, off by default) — for a person with a contract end of
   the working day (`day_end` in «👥 Team», `worktime.day_ends`, `worktime.day_file` or `worktime.day_end`), the bot asks
-  «Still at work?» `ask_after_min` after that time; at `close_at` (or when the open day is found later) the log gets a
+  «Still at work?» `ask_after_min` after that time; `close_after_min` after it (if set) or at `close_at` (or when the open day is found later) the log gets a
   plain end mark at the contract end, `"by": "auto"`. The person is told the time and the hours and that a crew lead
   or the manager corrects it with a reason if it was different. «▶ Still working» keeps the shift open. Nothing starts
   automatically; a shift that began after the contract end and a person without a contract time are never closed.

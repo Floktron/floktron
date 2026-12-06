@@ -310,6 +310,7 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
   auto_end:                     # 0.99.42: a forgotten «⏹ End» — the shift ends at the contract end, flagged «auto». Never a start
     enabled: false
     ask_after_min: 60           # «Still at work?» this long after the contract end
+    # close_after_min: 120      # close this long after the contract end (no answer); without it — at close_at
     close_at: "23:59"           # then the end mark is written (at the contract end time)
     max_days: 3                 # open days older than this are left to the manager
                                 #   People added in «👥 Team» with «work time: no» get none anyway (0.92.1)

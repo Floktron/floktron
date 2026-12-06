@@ -824,7 +824,8 @@ HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 def auto_cfg(cfg):
-    """worktime.auto_end: {enabled, ask_after_min, close_at, max_days} — off unless switched on."""
+    """worktime.auto_end: {enabled, ask_after_min, close_after_min, close_at, max_days} — off unless switched on.
+    close_after_min (optional): close that many minutes after the contract end instead of waiting for close_at."""
     a = dict((cfg.get("worktime") or {}).get("auto_end") or {})
     try:
         ask = max(0, int(a.get("ask_after_min", 60)))
@@ -834,8 +835,14 @@ def auto_cfg(cfg):
         md = max(1, int(a.get("max_days", 3)))
     except (TypeError, ValueError):
         md = 3
+    try:
+        ca = a.get("close_after_min")
+        ca = None if ca in (None, "") else max(ask, int(ca))
+    except (TypeError, ValueError):
+        ca = None
     at = str(a.get("close_at") or "23:59")
-    return {"enabled": a.get("enabled") is True, "ask_after_min": ask, "close_at": at if HHMM.match(at) else "23:59", "max_days": md}
+    return {"enabled": a.get("enabled") is True, "ask_after_min": ask, "close_after_min": ca,
+            "close_at": at if HHMM.match(at) else "23:59", "max_days": md}
 
 
 def day_ends(cfg, log=None):
@@ -922,6 +929,8 @@ def auto_end_due(cfg, path, now=None):
         if end_at <= _t(f'{r["date"]} {r["start"]}'):
             continue                      # started after the contract end (a night or extra shift): the person ends it
         close = _t(f'{r["date"]} {a["close_at"]}')
+        if a["close_after_min"] is not None:  # 0.99.47: close soon after the contract end, not only late at night
+            close = min(close, end_at + datetime.timedelta(minutes=a["close_after_min"]))
         if now >= close or now.date().isoformat() > r["date"]:
             add(path, r["who"], team.get(r["who"], r["name"]), "end", end_at.strftime(FMT), by="auto")
             st[k] = "closed"

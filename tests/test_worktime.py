@@ -532,6 +532,20 @@ def test_auto_end_only_for_people_with_a_contract_time_and_off_by_default(tmp_pa
     assert wt.day_ends(cfg, p) == {"1": "17:00"}
 
 
+def test_auto_end_can_close_soon_after_the_contract_end(tmp_path):
+    p = str(tmp_path / "w.jsonl")
+    put(p, "1", "start", "2026-12-06 08:58")
+    cfg = auto(tmp_path, day_end="09:00", ask_after_min=15, close_after_min=120)
+    assert wt.auto_end_due(cfg, p, T(2026, 12, 6, 9, 10)) == []
+    assert [k for _, _, k in wt.auto_end_due(cfg, p, T(2026, 12, 6, 9, 16))] == ["ask"]
+    assert wt.auto_end_due(cfg, p, T(2026, 12, 6, 10, 59)) == []
+    assert [k for _, _, k in wt.auto_end_due(cfg, p, T(2026, 12, 6, 11, 0))] == ["closed"]
+    rows = wt.days(wt.read(p), T(2026, 12, 6, 11, 1))
+    assert rows[0]["end"] == "09:00" and rows[0]["worked"] == 2
+    assert wt.auto_cfg({"worktime": {"auto_end": {"ask_after_min": 60, "close_after_min": 10}}})["close_after_min"] == 60
+    assert wt.auto_cfg({"worktime": {"auto_end": {}}})["close_after_min"] is None
+
+
 def test_team_contract_end_only_counts_with_work_time_on(tmp_path, monkeypatch):
     import types
     fake = types.SimpleNamespace(
