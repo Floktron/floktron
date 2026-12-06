@@ -466,7 +466,7 @@ def test_the_manager_without_work_time_has_no_buttons_either(tmp_path):
     assert wt.untracked(base, log) == set()                                          # no channels → nothing changes
 
 
-# ---------------------------------------------------------------- 0.99.42: the day ends by the contract when the end mark is missing
+# ---------------------------------------------------------------- 0.99.55: the day ends by the contract when the end mark is missing
 def auto(tmp, day_end="17:30", **a):
     w = dict(CFG["worktime"], day_end=day_end, auto_end=dict({"enabled": True}, **a))
     return dict(CFG, worktime=w)

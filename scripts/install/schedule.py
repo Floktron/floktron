@@ -16,10 +16,17 @@ config.yaml → schedule (defaults shown):
     backup:   "Sun 19:30"  # added by itself when move.backup is true (docs/MOVE.md)
     collect_every_minutes: 30
     catch_up_hours: 4        # scripts/catchup.py: a job missed while the computer was off runs when it is back (0 = never)
+
+0.99.51 (macOS): before switching on it says when the folder sits where macOS privacy protection stops background runs
+(iCloud Drive, Documents, Desktop, Downloads), and after switching on the installer starts one background run at once
+(`schedule.py probe`) and says plainly whether it worked — instead of a schedule that stays silent.
 """
 import glob
 import os
 import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # scripts/ — neighbour.py
 
 DEFAULTS = {"morning": "07:40", "deadline": "09:00", "evening": "18:30", "news": "18:56", "content": "07:12",
             "summary": "Fri 16:00", "gaps": "Fri 16:10", "registry": "Mon 07:00", "collect_every_minutes": 30}
@@ -143,8 +150,76 @@ def trial_gate(root, ask=None, err=sys.stderr):
     return str(ans).strip().lower() in ("yes", "y", "jā", "ja", "да")
 
 
+PLACE = ("⚠️  The FLOKTRON folder is inside {where}. macOS privacy protection stops background runs there: the schedule\n"
+         "would be switched on and stay silent — no morning letter, no checks.\n"
+         "Best: move the folder outside (for example ~/FLOKTRON) and switch the schedule on from there.\n"
+         "Or give Full Disk Access to Python yourself: System Settings → Privacy & Security → Full Disk Access.\n"
+         "Right after switching on, one background run is started to see whether it works.")
+
+
+def place_gate(root, system=None, ask=None, err=None):
+    """0.99.51: the folder in a place macOS protects → say it before the schedule; at a keyboard ask once. → True = go on."""
+    import neighbour
+    err = err or sys.stderr
+    where = neighbour.protected_place(root, system=system or ("Darwin" if sys.platform == "darwin" else None))
+    if not where:
+        return True
+    print(PLACE.format(where=where), file=err)
+    if ask is None:
+        if os.environ.get("FLOKTRON_ASK_TRIAL") != "1" or not sys.stdin or not sys.stdin.isatty():
+            return True
+
+        def ask(q):
+            print(q, end="", file=err, flush=True)
+            return input()
+    try:
+        ans = ask("Switch the schedule on here anyway? (yes/no) ")
+    except EOFError:
+        return False
+    return str(ans).strip().lower() in ("yes", "y", "jā", "ja", "да")
+
+
+PROBE = {"ok": "✅ A background run worked ({when}). The schedule is on.",
+         "blocked": "⛔ macOS stopped the background run: «{line}».\n{hint}\nThe schedule is switched on, but it will stay silent until this is fixed.",
+         "silent": "⏳ The background run has not answered yet. In a few minutes look at data/run.log: a new line «=== … collect» means it works;\n"
+                   "«Operation not permitted» in data/launchd.log means macOS stops it (see docs/ANTIVIRUS.md → «Where the folder lives»)."}
+
+
+def probe(root, since, system="Darwin"):
+    """0.99.51: after `launchctl kickstart` of the collect job: did the run start (data/run.log), or did macOS refuse it
+    (data/launchd.log)? → ("ok" | "blocked" | "silent", text)."""
+    import neighbour
+    data = os.path.join(root, "data")
+    stamp = time.strftime("%Y-%m-%d %H:%M", time.localtime(since - 60))
+    try:
+        with open(os.path.join(data, "launchd.log"), encoding="utf-8", errors="replace") as f:
+            tail = f.readlines()[-40:]
+        if os.path.getmtime(os.path.join(data, "launchd.log")) >= since - 1:
+            bad = next((ln.strip() for ln in reversed(tail) if neighbour.blocked_hint(ln, system)), "")
+            if bad:
+                return "blocked", PROBE["blocked"].format(line=bad[:160], hint=neighbour.blocked_hint(bad, system))
+    except OSError:
+        pass
+    try:
+        with open(os.path.join(data, "run.log"), encoding="utf-8", errors="replace") as f:
+            for ln in reversed(f.readlines()[-400:]):
+                if (ln.startswith("=== ") and ln[4:20] >= stamp and ln.rstrip().endswith(" collect")) or \
+                        (ln[:16] >= stamp and " collect: skipped" in ln):
+                    return "ok", PROBE["ok"].format(when=ln[4:20] if ln.startswith("=== ") else ln[:16])
+    except OSError:
+        pass
+    return "silent", PROBE["silent"]
+
+
 if __name__ == "__main__":
     kind = sys.argv[1]
+    if kind == "probe":                                  # schedule.py probe <root> <since, unix seconds>
+        st, txt = probe(sys.argv[2], float(sys.argv[3]))
+        print(txt)
+        sys.exit({"ok": 0, "blocked": 4, "silent": 5}[st])
+    if kind == "mac" and not place_gate(sys.argv[2], "Darwin"):
+        print("Nothing was switched on.", file=sys.stderr)
+        sys.exit(3)
     if not trial_gate(sys.argv[2]):
         print("Nothing was switched on.", file=sys.stderr)
         sys.exit(3)

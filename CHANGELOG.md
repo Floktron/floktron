@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.99.42 — 05.12.2026 · the working day ends by the contract when the end mark is forgotten
+## 0.99.55 — 06.12.2026 · the working day ends by the contract when the end mark is forgotten
 - **Why** — a phone left at work, a dead battery, a site locked for the night: the shift stayed open, the next morning
   started with yesterday unfinished, and the day counted 0 hours until the manager fixed it by hand.
 - **Automatic end** (`scripts/worktime.py`, `worktime.auto_end`, off by default) — for a person with a contract end of
@@ -12,11 +12,73 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   «Still at work?» `ask_after_min` after that time; `close_after_min` after it (if set) or at `close_at` (or when the open day is found later) the log gets a
   plain end mark at the contract end, `"by": "auto"`. The person is told the time and the hours and that a crew lead
   or the manager corrects it with a reason if it was different. «▶ Still working» keeps the shift open. Nothing starts
-  automatically; a shift that began after the contract end and a person without a contract time are never closed.
+  automatically; a shift that began after the contract end and a person without a contract time are never closed. A
+  `day_end` in «👥 Team» counts only while the person's work time is on.
 - **Shown** — the day carries «closed automatically at 17:30 — the contract end» (not an alarm) on the dashboard and
   in the month table; the 20:00 question is not sent to people handled this way.
 - **Docs** — `docs/WORKTIME.md`, `config/config.example.yaml`.
 - Tests: `tests/test_worktime.py` (fictional data only).
+
+## 0.99.51 — 05.12.2026 · One link — one device; a schedule that stays silent is noticed
+- **Why** — anyone holding a person's link could ask «Allow?» for one more device again and again: a link forwarded
+  to a hundred people meant a hundred questions in Telegram, and one wrong tap. After a tap Telegram showed only a
+  closed button, not what happened. On a Mac, a FLOKTRON folder in iCloud Drive, Documents, Desktop or Downloads lets
+  the schedule be switched on while macOS privacy protection stops every background run — nothing comes, and
+  nothing says so.
+- **What** —
+  - `scripts/passkey.py`: **one link of a person — one device.** A link that already has a device that signs in adds
+    no other one and sends no «Allow?»; the page says so; the manager gets one line a day at most about a try, with
+    «🔓 Turn off the old one». After that the link takes one new device the usual way. A device closed after
+    `idle_days` comes back as before. **One request waits at a time** (a newer one replaces it), **at most
+    `passkey.ask_hour` (3) in an hour** from one link. After «Allow» / «No» Telegram answers with the **result**
+    (allowed, then «key created»; refused; expired — not added; replaced by a newer one; for a manager's device —
+    not from Telegram). Switch: `channels.web.passkey.one_device` (on; `false` — as before). A manager's devices —
+    unchanged (0.99.26, 0.99.27).
+  - `scripts/install/schedule.py`, `install_mac.command`: before switching the schedule on — a plain warning when the
+    folder sits in a place macOS protects (at the keyboard: «switch on anyway? yes/no»); right after — one background
+    run at once and a plain answer: ✅ it worked / ⛔ macOS stopped it (with the way out) / ⏳ look at the log in a
+    few minutes.
+  - `scripts/health.py`: the morning line ends with **the time of the next check** («next 08.12 07:40») — no line by
+    then means something is wrong; the «runs» row reads `data/launchd.log` and warns when macOS refused a background
+    run.
+- Docs: [CHANNELS](docs/CHANNELS.md) (point 4), [CORE_GUARD](docs/CORE_GUARD.md), [ANTIVIRUS](docs/ANTIVIRUS.md).
+  Tests: `tests/test_one_device.py` (8), `tests/test_silent_schedule.py` (6).
+
+## 0.99.45 — 05.12.2026 · Team chat: the archive of conversations — a person who left, their devices, fresh names
+- **Why** — a person renamed or taken out on the desk still showed under the old name in the team chat, their private
+  conversations stayed open for the one who stayed, their phone kept its device key, and the manager had no way to put
+  away or delete an old conversation.
+- **What** (`scripts/team_chat.py`, `scripts/team.py`, `scripts/desk.py`, `scripts/dashboard.py`) —
+  - a private conversation or one about a task whose person is no longer in the team chat is **closed for everyone**
+    and moves to the manager's new **«🗄 Archive of conversations»** (bottom of the conversation list): names, number
+    of messages, dates — **never the text**; there **✖ Delete** removes it for good with its files, after a
+    confirmation;
+  - the manager can put a crew or task conversation away with **«🗄 To the archive»** and bring it back with
+    **«↩ Bring back»**; «Whole team» — never; someone else's private conversation — never while both are in the team;
+    «Write privately» / «Write about this task» brings a conversation back by itself (new `POST /m/chat/arch`);
+  - switched off or taken out on the desk → the person's **device keys and notification subscriptions are deleted at
+    once**; «Delete for good» in the desk's archive deletes their private conversations too; once an hour the
+    clean-up does the same for anyone no longer in the company (it waits if no manager is found) and deletes private
+    conversations where both people left;
+  - a new person on the desk never gets the id of someone whose conversations are still kept;
+  - the desk puts the team chat's conversation names into the dashboard **fresh on every showing** — no more old names
+    until the next dashboard run.
+- Nothing to set up. Data: two new fields on the conversation (when and by whom it was archived) —
+  [DATA_AND_LOGS](docs/DATA_AND_LOGS.md). Tests: `tests/test_chat_archive.py` (9).
+
+## 0.99.40 — 05.12.2026 · A site deleted for good takes its conversation with it
+- **Why** — the conversation of a site is kept with the site: while it is built, under warranty and 12 months after
+  the final act, so that later one can find who solved what and when. When the manager deletes the site for good,
+  keeping its conversation for another 30 days had no purpose left.
+- **What** (`scripts/sites.py`) — «Delete for good» (only the manager, only from the archive of sites, with the name
+  typed) now erases the messages of the site's crew conversation too, with their photos and files, through the same
+  path as the age cleaning of the chat. The deletion journal of the chat gets one more line: who, when, the number of
+  the site and how many messages — never the name or the text. The delete form says what goes.
+- **Switch** — `channels.sites.conv_with_site` (on by default); `false` keeps the conversation as before: it goes by
+  the usual keeping time of the chat, and the form says so.
+- **Copies** — archives made earlier still hold the conversation until they leave the rotation of the backup (with the
+  defaults about half a year at most) — [MOVE](docs/MOVE.md#a-deleted-site-and-the-copies).
+- Nothing to set up. Tests: `tests/test_site_conv_delete.py` (6).
 
 ## 0.99.39 — 05.12.2026 · «📍 Confirm place» outside the shift — only when the person allows it
 - **Why** — a person on a forest road without an address, or simply «where are you, I can't see you» after work: the

@@ -16,6 +16,9 @@ shows it in «🩺 Systems» — and, when the Telegram bot is on, the manager g
     🩺 FLOKTRON 0.75.0 · core ✓ · runs ✓ · actions ✓ · disk ✓
 
 That line is on the phone, outside this computer. If it stops coming, or says «!», look at the dashboard.
+0.99.51: the line ends with the time of the next check («next 08.12 07:40»), so a missing line is noticed: no line by
+then — the computer slept, was off, or macOS stopped the background run. The «runs» row also reads data/launchd.log:
+macOS refusing a background run («Operation not permitted») is a warning, not silence.
 Only technical facts: no names, no texts, no addresses. Nothing is sent to the authors.
 
 Usage:
@@ -47,7 +50,7 @@ BACKUP_DAYS = 14
 T = {
     "en": dict(copy="copy", copy_ok="every section with data is in the last copy", copy_bad="not in the last copy: {what}", fix_copy="python3 scripts/move.py map", place="place", signals="signals", place_bad="the data folder is in {c}: the cloud app syncs tables and journals while they are written", fix_place="docs/STORAGE.md", sig_ok="all {m} people of the team chat get a signal on the phone", sig_bad="{n} of {m} people of the team chat get no signal on the phone (no notifications, no «Call in Telegram»)", fix_sig="docs/TEAM.md — «Handing over a phone»", core="core", runs="runs", gate="actions", rights="rights", lock="lockdown", fix_rights="python3 scripts/rights_guard.py", disk="disk", backup="backup",
                runs_ok="last run {when}, no errors in {d} days", runs_bad="{n} run(s) ended with an error in {d} days (last: {job} {when})",
-               runs_quiet="no run for {h} hours — is the schedule on?", runs_none="no run yet",
+               runs_quiet="no run for {h} hours — is the schedule on?", runs_blocked="macOS stopped a background run ({when}): the folder is in a protected place", fix_blocked="docs/ANTIVIRUS.md — «Where the folder lives»", next="next", runs_none="no run yet",
                gate_ok="journal of confirmed actions is whole", gate_bad="journal of confirmed actions: {msg}",
                disk_ok="{gb} GB free", disk_bad="only {gb} GB free where the data lives",
                backup_ok="last check passed {d} day(s) ago", backup_old="last backup check passed {d} days ago",
@@ -56,7 +59,7 @@ T = {
                self="Health check", stale="the daily check of the program did not run for {d} days — is the morning run on?", never="the daily check of the program has not run yet", fix_self="python3 scripts/health.py"),
     "ru": dict(copy="копия", copy_ok="все разделы с данными есть в последней копии", copy_bad="нет в последней копии: {what}", fix_copy="python3 scripts/move.py map", place="место", signals="сигналы", place_bad="папка данных лежит в {c}: облако синхронизирует таблицы и журналы, пока они пишутся", fix_place="docs/STORAGE.md", sig_ok="все {m} участников чата команды получают сигнал на телефон", sig_bad="{n} из {m} участников чата команды не получают сигнала на телефон (нет уведомлений и «Зова в Telegram»)", fix_sig="docs/TEAM.md — «Выдача телефона»", core="ядро", runs="прогоны", gate="действия", rights="права", lock="блокировка", fix_rights="python3 scripts/rights_guard.py", disk="диск", backup="копия",
                runs_ok="последний прогон {when}, без ошибок за {d} дн.", runs_bad="прогонов с ошибкой за {d} дн.: {n} (последний: {job} {when})",
-               runs_quiet="прогонов нет {h} ч. — расписание включено?", runs_none="прогонов ещё не было",
+               runs_quiet="прогонов нет {h} ч. — расписание включено?", runs_blocked="macOS остановила фоновый прогон ({when}): папка лежит в защищённом месте", fix_blocked="docs/ANTIVIRUS.md — «Where the folder lives»", next="следующая", runs_none="прогонов ещё не было",
                gate_ok="журнал подтверждённых действий цел", gate_bad="журнал подтверждённых действий: {msg}",
                disk_ok="свободно {gb} ГБ", disk_bad="свободно только {gb} ГБ там, где лежат данные",
                backup_ok="последняя проверка прошла {d} дн. назад", backup_old="последняя проверка копии прошла {d} дн. назад",
@@ -65,7 +68,7 @@ T = {
                self="Проверка здоровья", stale="ежедневная проверка программы не запускалась {d} дн. — утренний прогон включён?", never="ежедневная проверка программы ещё не запускалась", fix_self="python3 scripts/health.py"),
     "lv": dict(copy="kopija", copy_ok="visas sadaļas ar datiem ir pēdējā kopijā", copy_bad="nav pēdējā kopijā: {what}", fix_copy="python3 scripts/move.py map", place="vieta", signals="signāli", place_bad="datu mape atrodas {c}: mākonis sinhronizē tabulas un žurnālus, kamēr tie tiek rakstīti", fix_place="docs/STORAGE.md", sig_ok="visi {m} komandas tērzēšanas dalībnieki saņem signālu tālrunī", sig_bad="{n} no {m} komandas tērzēšanas dalībniekiem nesaņem signālu tālrunī (nav paziņojumu, nav «Saukt Telegram»)", fix_sig="docs/TEAM.md — «Tālruņa izsniegšana»", core="kodols", runs="palaišanas", gate="darbības", rights="tiesības", lock="bloķēšana", fix_rights="python3 scripts/rights_guard.py", disk="disks", backup="kopija",
                runs_ok="pēdējā palaišana {when}, bez kļūdām {d} dienās", runs_bad="palaišanas ar kļūdu {d} dienās: {n} (pēdējā: {job} {when})",
-               runs_quiet="nav palaišanu {h} st. — vai grafiks ir ieslēgts?", runs_none="palaišanu vēl nav bijis",
+               runs_quiet="nav palaišanu {h} st. — vai grafiks ir ieslēgts?", runs_blocked="macOS apturēja fona palaišanu ({when}): mape atrodas aizsargātā vietā", fix_blocked="docs/ANTIVIRUS.md — «Where the folder lives»", next="nākamā", runs_none="palaišanu vēl nav bijis",
                gate_ok="apstiprināto darbību žurnāls ir vesels", gate_bad="apstiprināto darbību žurnāls: {msg}",
                disk_ok="brīvi {gb} GB", disk_bad="brīvi tikai {gb} GB tur, kur glabājas dati",
                backup_ok="pēdējā pārbaude izdevās pirms {d} d.", backup_old="pēdējā kopijas pārbaude izdevās pirms {d} dienām",
@@ -95,16 +98,36 @@ def check_core(cfg, data, t, online=True, root=ROOT):
     return r
 
 
+def blocked_run(data, since):
+    """0.99.51: macOS refused a background run (launchd could not start Python on run.py): the refusal is only in
+    data/launchd.log — run.log stays silent. → the time of the refusal («dd.mm HH:MM») or ""."""
+    import neighbour
+    p = os.path.join(data, "launchd.log")
+    try:
+        at = datetime.datetime.fromtimestamp(os.path.getmtime(p))
+        if at < since:
+            return ""
+        with open(p, encoding="utf-8", errors="replace") as f:
+            tail = f.readlines()[-20:]
+    except OSError:
+        return ""
+    return f"{at:%d.%m %H:%M}" if any(neighbour.blocked_hint(ln, "Darwin") for ln in tail) else ""
+
+
 def check_runs(data, t, now):
     import run_stats
     try:
         with open(os.path.join(data, "run.log"), encoding="utf-8", errors="replace") as f:
             runs, _ = run_stats.parse(f)
     except OSError:
-        return row("runs", "idle", t["runs_none"])
+        runs = []
     if not runs:
-        return row("runs", "idle", t["runs_none"])
+        b = blocked_run(data, now - datetime.timedelta(days=RUN_DAYS))
+        return row("runs", "warn", t["runs_blocked"].format(when=b), t["fix_blocked"]) if b else row("runs", "idle", t["runs_none"])
     last = max(runs, key=lambda r: r["when"])
+    b = blocked_run(data, last["when"])
+    if b:
+        return row("runs", "warn", t["runs_blocked"].format(when=b), t["fix_blocked"])
     hours = int((now - last["when"]).total_seconds() // 3600)
     if hours >= RUN_QUIET_H:
         return row("runs", "warn", t["runs_quiet"].format(h=hours), t["fix_runs"])
@@ -221,7 +244,23 @@ def collect(cfg=None, data=None, now=None, online=True, root=ROOT):
     for r in rows:
         r["name"] = t[r["key"]]
     ver = update_check.local_version(root) or "?"
-    return dict(at=now.strftime("%Y-%m-%d %H:%M"), version=ver, rows=rows, line=line(ver, rows))
+    nxt = next_check(cfg, now)
+    return dict(at=now.strftime("%Y-%m-%d %H:%M"), version=ver, rows=rows, next=nxt,
+                line=line(ver, rows) + (f" · {t['next']} {nxt}" if nxt else ""))
+
+
+def next_check(cfg, now):
+    """0.99.51: when the next morning check runs (config.yaml → schedule.morning, working days; 07:40 by default) →
+    «dd.mm HH:MM», or "" when the morning run is switched off. A missing line is then visible on the phone."""
+    m = ((cfg or {}).get("schedule") or {}).get("morning", "07:40")
+    try:
+        h, mi = (int(x) for x in str(m).split(":"))
+    except (ValueError, TypeError):
+        return ""
+    d = now.date() + datetime.timedelta(days=0 if (now.hour, now.minute) < (h, mi) else 1)
+    while d.weekday() >= 5:                            # the morning run is on working days
+        d += datetime.timedelta(days=1)
+    return f"{d:%d.%m} {h:02d}:{mi:02d}"
 
 
 def line(ver, rows):

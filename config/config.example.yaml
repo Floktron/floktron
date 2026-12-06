@@ -304,10 +304,10 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
     quiet_cmd: []               # the bot only, if people's quiet settings live outside this config: your own command (list of words); gets the id, prints «quiet»
   remind_at: "20:00"            # «Still at work?» to whoever has not ended
   # off_file: ""                # optional: {"off": [chat ids]} kept by another program — no work-time buttons for them.
-  # day_end: "17:30"            # 0.99.42: the company's contract end of the working day (a person's own in «👥 Team» wins)
+  # day_end: "17:30"            # 0.99.55: the company's contract end of the working day (a person's own in «👥 Team» wins)
   # day_ends: {}                # {chat id: "HH:MM"} — per person, here instead of «👥 Team»
   # day_file: ""                # optional: JSON {chat id: "HH:MM"} kept by another program
-  auto_end:                     # 0.99.42: a forgotten «⏹ End» — the shift ends at the contract end, flagged «auto». Never a start
+  auto_end:                     # 0.99.55: a forgotten «⏹ End» — the shift ends at the contract end, flagged «auto». Never a start
     enabled: false
     ask_after_min: 60           # «Still at work?» this long after the contract end
     # close_after_min: 120      # close this long after the contract end (no answer); without it — at close_at
@@ -359,6 +359,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
     # team_phone: false         # 0.88.1 — «👥 Team» on the manager's own page /m/team is on by default; false turns it off (docs/TEAM.md)
     passkey: {}                 # 0.43 — sign-in by Face ID / fingerprint / phone code; each person turns it on once on the page
                                 # 0.99.11: invite_hours: 24 — a link with no phone added yet turns protection on only this long (0 = no limit)
+                                # 0.99.51: one_device: true — a person's link with a device adds no other one (false = as before); ask_hour: 3 — requests an hour from one link
                                 #   {idle_min: 10, hours: 12}: phone put away 10 min → asks again; never longer than 12 h
                                 #   0.85.4: idle_days: 7 — a device nobody signed in from for 7 days stops signing in and is
                                 #   added again with «Allow» in Telegram; 0 = off (docs/CHANNELS.md)
@@ -393,6 +394,8 @@ channels:                  # each person chooses where tasks come: Telegram, the
     enabled: false              # needs chat.enabled; a site = the crew conversation with the same name
     warranty_months: 12         # the default warranty; set per site at the handover
     keep_months: 12             # how long the conversation is kept after the final acceptance act; the passport stays
+    conv_with_site: true        # 0.99.40 — «delete for good» of a site erases its conversation too; false = it stays and
+                                #   goes by the usual keeping time of the chat (docs/SITES.md)
     names: false                # true = an entry of the passport shows the author's name, not only the role and the crew
     industry: construction      # 0.84 — the kinds of work in the passport form: construction | logistics | rental | production |
                                 #   wholesale | services (templates/industry/<id>.json → work_kinds); «other» = own words

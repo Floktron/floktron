@@ -8,6 +8,9 @@ code (a passkey, WebAuthn). Even with the person's link, nobody opens the page f
     while it is in use — no questions; the phone put away for channels.web.passkey.idle_min (10) minutes or more —
     it asks again; never longer than passkey.hours (12) after the last check;
   • «➕ Add this device» — a second phone or a computer is added the same way, with «Allow» in Telegram;
+    0.99.51: not for a person whose link already has a device (one link — one device, `passkey.one_device`): the
+    manager turns the old one off first. One request waits at a time, at most `passkey.ask_hour` (3) an hour;
+    Telegram answers every press with the result;
   • Telegram: «🔐 Close sign-ins now» (every open session stops at once — a phone handed to someone) and
     «🔓 Turn off protection» (the phone was replaced and the page does not open);
   • on this computer (127.0.0.1) and in the office network it never asks;
@@ -184,7 +187,7 @@ TEXT = {
            "tg_ask": "🔐 FLOKTRON: on the page of «{name}» someone wants to turn on sign-in protection (Face ID, fingerprint or phone code).\n"
                      "Device: {dev}.\nYou or your person — «Allow» (valid {m} min). If not — «No».",
            "allow": "✅ Allow", "no": "⛔ No",
-           "tg_on": "🔐 FLOKTRON: sign-in protection is on for «{name}» ({dev}). The page opens by Face ID, fingerprint or phone code.\n"
+           "tg_on": "🔐 FLOKTRON: key created — sign-in protection is on for «{name}» ({dev}). The page opens by Face ID, fingerprint or phone code.\n"
                     "If the page stops opening — «Turn off protection».",
            "idle": "Sign-in from this device is closed: it was not used for {d} days. Tap «➕ Add this device» below — the confirmation comes to the manager in Telegram.",
            "idle_dev": "sign-in closed: not used", "idle_note": " A device nobody signed in from for {d} days stops signing in and is added again.",
@@ -198,6 +201,18 @@ TEXT = {
            "fail": "Did not work. Tap «Open» once more. A new device? Tap «Add this device» below.",
            "invite_old": "This link was made more than {h} h ago and no phone was added with it yet. For safety it no longer turns sign-in on. Ask your manager for a new link.",
            "tg_first": "First device of this person: {yn}. The link was made {age} ago.", "yes": "yes", "no_w": "no",
+           "busy": "This link is already connected to another device. A new phone — through the manager: they turn the old one off, and the link takes one new device.",
+           "hour": "Too many requests from this link. Try again in an hour.",
+           "tg_busy": "ℹ️ FLOKTRON: on the link of «{name}» someone tried to add one more device ({dev}). No request was made: the link is already connected to {devs}.\nThe person changed the phone — «🔓 Turn off the old one», and the link takes one new device. Not them — do nothing; if it repeats, give them a new link.",
+           "off_old": "🔓 Turn off the old one",
+           "tg_ok": "✅ FLOKTRON: allowed ({dev}). On that device tap «Continue» within {m} min — then «key created» comes here. If it does not come, the device was not added.",
+           "tg_no": "⛔ FLOKTRON: refused — the device ({dev}) was NOT added.",
+           "tg_late": "⌛ FLOKTRON: the request has expired — the device was NOT added. If it is needed, ask again on the page.",
+           "tg_done": "ℹ️ FLOKTRON: this request was already answered.",
+           "tg_used": "ℹ️ FLOKTRON: a key was already created by this request.",
+           "tg_repl": "ℹ️ FLOKTRON: this request was replaced by a newer one — answer the latest.",
+           "tg_mgr_no": "⛔ FLOKTRON: a manager's device is not allowed from Telegram — only from a device already added, by a recovery code or on the company computer. The device was NOT added.",
+           "tg_off_one": "🔓 FLOKTRON: sign-in protection of «{name}» is off: the old device is removed. The link takes one new device: the person opens it on the new phone and taps «Turn on sign-in protection», the permission comes here.",
            "tg_warn": "⚠️ The link is older than a day. If you did not send it to this person recently — tap «No» and give a new link.",
            "h_": "h", "d_": "d",
            "restart": "Still not open after «Done»? Close the app completely (swipe it away) and open it again — it asks Face ID, fingerprint or code and lets you in."},
@@ -220,7 +235,7 @@ TEXT = {
            "tg_ask": "🔐 FLOKTRON: lapā «{name}» grib ieslēgt ieejas aizsardzību (Face ID, nospiedums vai tālruņa kods).\n"
                      "Ierīce: {dev}.\nJūs vai jūsu cilvēks — «Atļaut» (derīgs {m} min). Ja nē — «Nē».",
            "allow": "✅ Atļaut", "no": "⛔ Nē",
-           "tg_on": "🔐 FLOKTRON: «{name}» ieejas aizsardzība ieslēgta ({dev}). Lapa atveras ar Face ID, nospiedumu vai tālruņa kodu.\n"
+           "tg_on": "🔐 FLOKTRON: atslēga izveidota — «{name}» ieejas aizsardzība ieslēgta ({dev}). Lapa atveras ar Face ID, nospiedumu vai tālruņa kodu.\n"
                     "Ja lapa vairs neatveras — «Izslēgt aizsardzību».",
            "idle": "Ieeja no šīs ierīces ir slēgta: tā nav lietota {d} dienas. Nospiediet «➕ Pievienot šo ierīci» zemāk — apstiprinājums atnāks vadītājam Telegram.",
            "idle_dev": "ieeja slēgta: nav lietota", "idle_note": " Ierīce, no kuras neviens nav ienācis {d} dienas, vairs neienāk, un to pievieno no jauna.",
@@ -234,6 +249,18 @@ TEXT = {
            "fail": "Nesanāca. Nospiediet «Atvērt» vēlreiz. Jauna ierīce? Nospiediet «Pievienot šo ierīci» zemāk.",
            "invite_old": "Šī saite izveidota vairāk nekā pirms {h} st. un ar to vēl nav pievienots neviens tālrunis. Drošības dēļ tā vairs neieslēdz ieejas aizsardzību. Palūdziet vadītājam jaunu saiti.",
            "tg_first": "Šī cilvēka pirmā ierīce: {yn}. Saite izveidota pirms {age}.", "yes": "jā", "no_w": "nē",
+           "busy": "Šī saite jau ir pievienota citai ierīcei. Jauns tālrunis — caur vadītāju: viņš atslēdz veco, un saite pieņem vienu jaunu ierīci.",
+           "hour": "No šīs saites ir pārāk daudz pieprasījumu. Mēģiniet pēc stundas.",
+           "tg_busy": "ℹ️ FLOKTRON: ar «{name}» saiti mēģināja pievienot vēl vienu ierīci ({dev}). Pieprasījums nav nosūtīts: saite jau ir pievienota {devs}.\nCilvēks nomainīja tālruni — «🔓 Atslēgt veco», un saite pieņems vienu jaunu ierīci. Ne viņš — nedariet neko; ja atkārtojas, iedodiet viņam jaunu saiti.",
+           "off_old": "🔓 Atslēgt veco",
+           "tg_ok": "✅ FLOKTRON: atļauts ({dev}). Tajā ierīcē {m} min laikā jāspiež «Turpināt» — tad šeit atnāks «atslēga izveidota». Ja neatnāks, ierīce nav pievienota.",
+           "tg_no": "⛔ FLOKTRON: atteikts — ierīce ({dev}) NAV pievienota.",
+           "tg_late": "⌛ FLOKTRON: pieprasījumam beidzies laiks — ierīce NAV pievienota. Ja vajag, pieprasiet lapā vēlreiz.",
+           "tg_done": "ℹ️ FLOKTRON: uz šo pieprasījumu jau atbildēts.",
+           "tg_used": "ℹ️ FLOKTRON: ar šo pieprasījumu atslēga jau izveidota.",
+           "tg_repl": "ℹ️ FLOKTRON: šo pieprasījumu aizstāja jaunāks — atbildiet uz pēdējo.",
+           "tg_mgr_no": "⛔ FLOKTRON: vadītāja ierīci no Telegram neatļauj — tikai no jau pievienotas ierīces, ar atjaunošanas kodu vai uzņēmuma datorā. Ierīce NAV pievienota.",
+           "tg_off_one": "🔓 FLOKTRON: «{name}» vecā ierīce atslēgta, ieejas aizsardzība noņemta. Saite pieņems vienu jaunu ierīci: cilvēks to atver jaunajā tālrunī un spiež «Ieslēgt ieejas aizsardzību», atļauja atnāks šeit.",
            "tg_warn": "⚠️ Saite ir vecāka par dienu. Ja nesen to šim cilvēkam nesūtījāt — spiediet «Nē» un iedodiet jaunu saiti.",
            "h_": "st.", "d_": "d.",
            "restart": "Pēc «Gatavs» neatveras? Pilnībā aizveriet lietotni (pavelciet prom) un atveriet vēlreiz — tā prasīs Face ID, nospiedumu vai kodu un ielaidīs."},
@@ -256,7 +283,7 @@ TEXT = {
            "tg_ask": "🔐 FLOKTRON: на странице «{name}» хотят включить защиту входа (Face ID, отпечаток или код телефона).\n"
                      "Устройство: {dev}.\nВы или ваш человек — «Разрешить» (действует {m} мин). Если нет — «Нет».",
            "allow": "✅ Разрешить", "no": "⛔ Нет",
-           "tg_on": "🔐 FLOKTRON: защита входа «{name}» включена ({dev}). Страница открывается по Face ID, отпечатку или коду телефона.\n"
+           "tg_on": "🔐 FLOKTRON: ключ создан — защита входа «{name}» включена ({dev}). Страница открывается по Face ID, отпечатку или коду телефона.\n"
                     "Если страница перестанет открываться — «Отключить защиту».",
            "idle": "Вход с этого устройства закрыт: им не пользовались {d} дн. Нажмите «➕ Добавить это устройство» ниже — подтверждение придёт управляющему в Telegram.",
            "idle_dev": "вход закрыт: не пользовались", "idle_note": " Устройство, с которого не входили {d} дн., входить перестаёт, и его добавляют заново.",
@@ -270,6 +297,18 @@ TEXT = {
            "fail": "Не вышло. Нажмите «Открыть» ещё раз. Новое устройство? Нажмите «Добавить это устройство» ниже.",
            "invite_old": "Эта ссылка выдана больше {h} ч назад, и по ней ещё не добавлен ни один телефон. Для безопасности она больше не включает защиту входа. Попросите у управляющего новую ссылку.",
            "tg_first": "Первое устройство этого человека: {yn}. Ссылка выдана {age} назад.", "yes": "да", "no_w": "нет",
+           "busy": "Эта ссылка уже подключена к другому устройству. Новый телефон — через управляющего: он отключит старый, и ссылка примет одно новое устройство.",
+           "hour": "Слишком много запросов с этой ссылки. Попробуйте через час.",
+           "tg_busy": "ℹ️ FLOKTRON: по ссылке «{name}» пытались добавить ещё одно устройство ({dev}). Запрос не отправлен: ссылка уже подключена к {devs}.\nЧеловек сменил телефон — «🔓 Отключить старый», и ссылка примет одно новое устройство. Не он — ничего не делайте; если повторяется — выдайте ему новую ссылку.",
+           "off_old": "🔓 Отключить старый",
+           "tg_ok": "✅ FLOKTRON: разрешено ({dev}). На том устройстве нужно нажать «Продолжить» в течение {m} мин — тогда сюда придёт «ключ создан». Не придёт — устройство не добавлено.",
+           "tg_no": "⛔ FLOKTRON: отказано — устройство ({dev}) НЕ добавлено.",
+           "tg_late": "⌛ FLOKTRON: запрос истёк — устройство НЕ добавлено. Если нужно — пусть попросят на странице снова.",
+           "tg_done": "ℹ️ FLOKTRON: на этот запрос уже ответили.",
+           "tg_used": "ℹ️ FLOKTRON: по этому запросу ключ уже создан.",
+           "tg_repl": "ℹ️ FLOKTRON: этот запрос заменён более новым — отвечайте на последний.",
+           "tg_mgr_no": "⛔ FLOKTRON: устройство управляющего из Telegram не разрешается — только с уже добавленного устройства, кодом восстановления или на компьютере фирмы. Устройство НЕ добавлено.",
+           "tg_off_one": "🔓 FLOKTRON: старое устройство «{name}» отключено, защита входа снята. Ссылка примет одно новое устройство: человек открывает её на новом телефоне и нажимает «Включить защиту входа», разрешение придёт сюда.",
            "tg_warn": "⚠️ Ссылке больше суток. Если вы не отправляли её этому человеку недавно — нажмите «Нет» и выдайте новую ссылку.",
            "h_": "ч", "d_": "дн.",
            "restart": "Не открылось после «Готово»? Закройте приложение полностью (смахните вверх) и откройте снова — спросит Face ID, отпечаток или код и пустит."},
@@ -337,6 +376,7 @@ MGR = {"en": {"ask": "🔐 FLOKTRON: a new device wants to sign in as the manage
                             "Не вы? На компьютере фирмы сразу: python3 scripts/lockdown.py on, затем python3 scripts/passkey.py list и codes-off."}}
 
 ASK_MIN = 10       # «Allow» in Telegram is valid 10 minutes
+BUSY_NOTE_H = 24   # 0.99.51: a try to add one more device to a connected link — one line to the manager at most this often
 CODE_N = 10        # 0.99.27: recovery codes of a manager — how many in a set
 CODE_BAD = 5       # wrong codes in an hour before the field closes
 CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # no 0/O and 1/I — not mixed up on paper
@@ -385,6 +425,8 @@ class Passkeys:
         self.mgr_tg = pk.get("manager_telegram") is True   # 0.99.26: True — a manager's protection is decided by Telegram buttons, as before
         self.days = idle_days(cfg)   # 0.85.4: a device not used for that many days stops signing in (0 — off)
         self.swept = 0
+        self.one = pk.get("one_device") is not False   # 0.99.51: a person's link that has a device adds no other one (a manager's — as before)
+        self.ask_hour = int(pk.get("ask_hour") or 3)    # 0.99.51: requests from one link in an hour; a new one replaces the waiting one
         self.tk = {}             # 0.99.3: one-time pass after Face ID → (pid, until); the next page load opens by it, not by the cookie of a fetch
 
     def t(self):
@@ -406,6 +448,17 @@ class Passkeys:
 
     def m(self):
         return MGR.get(C.lang_of(self.cfg)) or MGR["en"]
+
+    def busy(self, pid, creds=None):
+        """0.99.51: one link — one device. A person (not a manager) whose link already has a live key gets no «Add»:
+        a forwarded link does not ask the manager again and again. To change the phone the manager turns the old one
+        off («🔓 Turn off the old one»), then the link takes one new device. A key closed after idle_days does not count."""
+        if not self.one or (C.people(self.cfg).get(pid) or {}).get("manager"):
+            return False
+        if creds is None:
+            with self.lock:
+                creds = self.load()["creds"].get(pid)
+        return bool(live(creds))
 
     def strict(self, pid):
         """0.99.26: a manager who already has a device (a closed one too). Adding a device for them and turning their
@@ -575,16 +628,18 @@ class Passkeys:
                     return [(self.m()["off"].format(name=people[pid]["name"], id=pid), None)]
                 st["creds"].pop(pid, None)
                 self.save(st)
-                return [(t["tg_off"].format(name=people[pid]["name"]), None)]
+                return [(t["tg_off_one" if self.one and not people[pid].get("manager") else "tg_off"].format(name=people[pid]["name"]), None)]
             a = st["asks"].get(key[4:] if key.startswith("ask-") else key)
-            if not a or a.get("state") != "wait":
+            if not a:
                 return []
+            if a.get("state") != "wait" or a.get("at", 0) < time.time() - ASK_MIN * 60:   # 0.99.51: an answer, not silence
+                return [({"replaced": t["tg_repl"], "used": t["tg_used"], "ok": t["tg_done"], "no": t["tg_done"]}.get(a.get("state"), t["tg_late"]), None)]
             if yes and (a.get("strict") or self.strict(a.get("pid"))):   # 0.99.26: «Allow» for a manager's device — not from Telegram
-                return []
+                return [(t["tg_mgr_no"], None)]
             a["state"] = "ok" if yes else "no"
             a["until"] = time.time() + ASK_MIN * 60
             self.save(st)
-        return []
+        return [(t["tg_ok"].format(dev=a.get("dev") or t["device"], m=ASK_MIN) if yes else t["tg_no"].format(dev=a.get("dev") or t["device"]), None)]
 
     # ------------------------------------------------------------ the page API: POST /m/pk/<op>
     def _client_data(self, d, typ, pid, origin):
@@ -691,12 +746,29 @@ class Passkeys:
         if op == "ask":
             if self.invite_over(u):                   # 0.99.11: an old first link — no request to the manager at all
                 return 403, {"ok": False, "err": t["invite_old"].format(h=f"{self.invite:g}")}, None
-            aid = secrets.token_hex(4)
+            aid, now = secrets.token_hex(4), time.time()
             with self.lock:
                 st = self.load()
                 first = not st["creds"].get(pid)
-                st["asks"] = {k: v for k, v in st["asks"].items() if v.get("at", 0) > time.time() - 86400}
-                st["asks"][aid] = {"pid": pid, "state": "wait", "at": time.time(), "dev": device[:60]}
+                st["asks"] = {k: v for k, v in st["asks"].items() if v.get("at", 0) > now - 86400}
+                mine = [v for v in st["asks"].values() if v.get("pid") == pid]
+                if self.busy(pid, st["creds"].get(pid)):          # 0.99.51: one link — one device
+                    note = st.setdefault("busy_note", {}).get(pid, 0) < now - BUSY_NOTE_H * 3600
+                    if note:
+                        st["busy_note"][pid] = int(now)
+                        self.save(st)
+                    devs = ", ".join(x.get("dev") or t["device"] for x in live(st["creds"].get(pid)))
+                    print(f"passkey: {pid} — one more device refused, the link is connected ({device[:40]})")
+                    if note:
+                        self.say(t["tg_busy"].format(name=u["name"], dev=device or t["device"], devs=devs),
+                                 [(t["off_old"], f"fk:pk:off-{safe_id(pid)}:y")])
+                    return 403, {"ok": False, "err": t["busy"]}, None
+                if len([v for v in mine if v.get("at", 0) > now - 3600]) >= self.ask_hour:
+                    return 403, {"ok": False, "err": t["hour"]}, None
+                for v in mine:                                 # 0.99.51: one request waits at a time — the older one is replaced
+                    if v.get("state") == "wait":
+                        v["state"] = "replaced"
+                st["asks"][aid] = {"pid": pid, "state": "wait", "at": now, "dev": device[:60]}
                 strict = self.strict(pid)
                 if strict:
                     st["asks"][aid]["strict"] = True
@@ -892,8 +964,9 @@ class Passkeys:
             note = escape(t["idle_note"].format(d=f"{self.days:g}")) if self.days else ""
             return (f'<h2>{escape(t["h"])}</h2><div class="card"><div class="muted" style="margin-bottom:10px">'
                     + escape(t["on"]).replace("{devs}", devs).replace("{m}", f"{self.idle:g}") + note + '</div>'
-                    f'<button class="b p" id="pkon" style="width:100%">{escape(t["other"])}</button><div class="muted" id="pkonm" style="margin-top:8px"></div></div>'
-                    + self._reg_js(u["key"], "pkon", "pkonm", t["other"]) +
+                    + (f'<div class="muted">{escape(t["busy"])}</div></div>' if self.busy(u["id"], creds) else
+                       f'<button class="b p" id="pkon" style="width:100%">{escape(t["other"])}</button><div class="muted" id="pkonm" style="margin-top:8px"></div></div>'
+                       + self._reg_js(u["key"], "pkon", "pkonm", t["other"])) +
                     "<script>(function(){var t=0;document.addEventListener('visibilitychange',function(){if(document.hidden)t=Date.now();"
                     "else if(t&&Date.now()-t>" + str(int(self.idle * 60000)) + ")location.reload()})})();</script>")   # back from the background after a pause → the lock
         if self.invite_over(u):                           # 0.99.11: no button — the link is too old to turn sign-in on

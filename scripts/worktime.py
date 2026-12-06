@@ -806,7 +806,7 @@ def due_reminders(cfg, path, now=None):
     for r in days(read(path), now, w):
         if r["state"] not in ("work", "pause"):
             continue
-        if r["who"] in auto:             # 0.99.42: asked at the contract end instead (auto_end_due)
+        if r["who"] in auto:             # 0.99.55: asked at the contract end instead (auto_end_due)
             continue
         k = f'{r["who"]}:{r["date"]}'
         if k in done:
@@ -819,7 +819,7 @@ def due_reminders(cfg, path, now=None):
     return out
 
 
-# ---------------------------------------------------------------- 0.99.42: the day ends by the contract when the end mark is missing
+# ---------------------------------------------------------------- 0.99.55: the day ends by the contract when the end mark is missing
 HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
@@ -929,7 +929,7 @@ def auto_end_due(cfg, path, now=None):
         if end_at <= _t(f'{r["date"]} {r["start"]}'):
             continue                      # started after the contract end (a night or extra shift): the person ends it
         close = _t(f'{r["date"]} {a["close_at"]}')
-        if a["close_after_min"] is not None:  # 0.99.47: close soon after the contract end, not only late at night
+        if a["close_after_min"] is not None:  # 0.99.55: close soon after the contract end, not only late at night
             close = min(close, end_at + datetime.timedelta(minutes=a["close_after_min"]))
         if now >= close or now.date().isoformat() > r["date"]:
             add(path, r["who"], team.get(r["who"], r["name"]), "end", end_at.strftime(FMT), by="auto")
