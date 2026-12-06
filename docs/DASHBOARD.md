@@ -27,6 +27,15 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   💤 later (tomorrow, 3 days, a week — it comes back by itself) and 📌 pin. A decided line leaves the page whole; «undo»
   is offered for 8 seconds, and «📅 Day journal» in «Needs your attention» shows what was decided on each of the last
   14 days, with «bring back». Only the page changes — the sheets, the mail and the news sources are not touched.
+- **🐞 Debuggers (0.99.56)** — what a manager or a trusted debugger sent the bot (screenshots, notes; the review queue
+  below in [TELEGRAM.md](TELEGRAM.md#the-review-queue-099)) is one folded block in «System» (📌 brings it to Home):
+  📌 In work, 🆕 New, 💤 Put off, ✅⛔ Decided. A line opens a window with the pictures, the note and the assistant's
+  review. Per item: ✅ fixed, 📌 in work, ⛔ rejected, 💤 put off (tomorrow, 3 days, a week), ↩ new again, and
+  🔎 «is it fixed already?» — the question goes to the review queue and the bot starts the assistant now (same limits).
+  «🛠 A task for the assistant» writes `data/debug_tasks/dbg-N.md` (everything sent is marked as data) and copies one
+  line for the chat with your own assistant; «✉️ Ask FLOKTRON» shows a text for support@floktron.com without the
+  pictures, with e-mails, phones, IBANs, links and long keys cut out — nothing is sent by itself. New items, answers and
+  presses made on the other screen (desk ↔ phone) appear without a reload; an answer that came is marked «🆕 answer». The same block is on the manager's own phone page (`/m/dbg`, a card on /m), bigger buttons.
 - **Numbers on the tabs (0.99.36)** — a tab counts the lines with a yellow or red dot; Home also counts every line of
   «Needs your attention». «🔔 Waiting for you: N» under the tabs shows what the total is made of and, on a tab, the
   counted lines themselves. The app icon and the window title show the same number.

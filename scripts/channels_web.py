@@ -23,6 +23,7 @@ From the phone outside this computer: channels.web.public_url (your own Cloudfla
 channels.web.lan: true (same Wi-Fi). Task text is data, never instructions."""
 import datetime
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -46,6 +47,9 @@ import team_chat as TC  # noqa: E402
 import team_calls as TCL  # noqa: E402
 import team as TM  # noqa: E402  (0.88.1: «Team» on the manager's own page)
 import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
+import debug_desk as DD  # noqa: E402  (0.99.56: «🐞 Debuggers» on the manager's own page)
+import triage  # noqa: E402  (0.99.56: where the screenshots of the debuggers are)
+import update_check  # noqa: E402  (0.99.56: the version for «✉️ Ask FLOKTRON» — local only)
 import lookalike  # noqa: E402  (0.68: look-alike letters, invisible characters, hidden links)
 
 KEY_RX = re.compile(r"^[\w\-.]{1,60}$")
@@ -754,6 +758,11 @@ def extra_cards(cfg, u):
         out += TM.phone_card(cfg, u)                      # 0.88.1: «👥 Team» for the manager
     except Exception as e:  # noqa: BLE001
         print(f"channels_web: team card — {str(e)[:80]}", file=sys.stderr)
+    try:
+        if u.get("manager") and DD.visible(C.data_dir(cfg)):
+            out += DD.phone_card(C.lang_of(cfg), C.data_dir(cfg))   # 0.99.56: «🐞 Debuggers» for the manager
+    except Exception as e:  # noqa: BLE001
+        print(f"channels_web: debuggers card — {str(e)[:80]}", file=sys.stderr)
     return out
 
 
@@ -1093,6 +1102,43 @@ def make_handler(cfg):
                 if method == "POST" and isinstance(d, dict):
                     TM.log(cfg, f"from the manager's page: {str(d.get('op') or '')[:12]}")
                 return self._send(code, json.dumps(res, ensure_ascii=False), "application/json")
+            if path == "/m/dbg" or path.startswith("/m/dbg/"):     # 0.99.56: «🐞 Debuggers» — only a manager, the same as on the desk
+                if not u.get("manager"):
+                    return self._send(404, "not found", "text/plain")
+                if PG.tunnel(self) and not pk.enabled(u["id"]):       # from outside — only with sign-in protection
+                    return TC.locked(self, method)
+                lang, data = C.lang_of(cfg), C.data_dir(cfg)
+                if path == "/m/dbg":
+                    if method != "GET":
+                        return self._send(404, "not found", "text/plain")
+                    return self._send(200, pshell(cfg, DD.T(lang)["title"], DD.phone_inner(u["key"], lang, data)))
+                hv = self.headers.get("X-Floktron-Key") or ""
+                if not hv or not hmac.compare_digest(hv.encode("utf-8", "replace"), str(u["key"]).encode("utf-8")) or not TC._origin_ok(self):
+                    return self._send(403, "forbidden", "text/plain")
+                m = re.match(r"^/m/dbg/(img/[\w\-.]{1,40}|item|new|state|check|task|ask)$", path)
+                if not m:
+                    return self._send(404, "not found", "text/plain")
+                w, shots = m.group(1), triage.shots_dir(cfg, data)
+                if method == "GET" and w.startswith("img/"):
+                    pic = DD.image(w[4:], data, shots)
+                    return self._send(200, pic[0], pic[1]) if pic else self._send(404, "not found", "text/plain")
+                if method == "GET" and w in ("item", "new"):
+                    st, out = DD.get(w, urllib.parse.urlsplit(self.path).query, data, lang)
+                elif method == "POST" and w in ("state", "check", "task", "ask"):
+                    try:
+                        n = int(self.headers.get("Content-Length") or 0)
+                    except ValueError:
+                        n = -1
+                    d = DD.body(self.rfile.read(n) if 0 <= n <= DD.BODY_MAX else b"x" * (DD.BODY_MAX + 1))
+                    if d is None:
+                        return self._send(400, "bad request", "text/plain")
+                    st, out = DD.post(w, d, data, lang, update_check.local_version(ROOT) or "?",
+                                      os.path.relpath(shots, os.path.dirname(data)))
+                    if st == 200:
+                        print(f"channels_web: debuggers from the manager's page: №{d.get('n')} {w} {str(d.get('st') or '')[:6]}", file=sys.stderr)
+                else:
+                    return self._send(404, "not found", "text/plain")
+                return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
             if path == "/m/partners" or path.startswith("/m/partners/"):   # 0.51: partners and the company profile (scripts/partners.py)
                 if not PT.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
