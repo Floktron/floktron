@@ -98,13 +98,13 @@ def test_new_appears_by_itself(srv, tmp_path):
     b = get("/m")[1]
     assert 'id="fkban"' in b and 'id="fkinf"' in b
     assert "function live(" in b and "DOMParser" in b and "function bind(R)" in b
-    import re
     import shutil
     import subprocess
     node = shutil.which("node")
     if not node:
         pytest.skip("no node")
-    js = "\n".join(re.findall(r"<script[^>]*>(.*?)</script>", b, re.S))
+    from test_calm_page import scripts                              # the HTML parser, not a regular expression
+    js = "\n".join(scripts(b))
     p = tmp_path / "page.js"
     p.write_text(js, encoding="utf-8")
     assert subprocess.run([node, "--check", str(p)], capture_output=True).returncode == 0
