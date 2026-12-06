@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.55. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.56. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -184,7 +184,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.55 · last update 06.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.56 · last update 06.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -1219,6 +1219,15 @@ waits until it is answered. The bot says the number at once: «✅ Screenshot sa
   the first message, its answer, the next reply …, at most 12 lines) and answers the new words in that context; its
   answer starts «🔎 №M … · ↩ №N», so the chain goes on. Only a manager, only a reply to the bot's own answer; a voice
   reply is not a note. A command (`/…`) stays a command. The text kept in the journal is cut at 1000 characters.
+- **On the desk and the phone (0.99.56)** — the queue is also the block «🐞 Debuggers» on the desk and on the manager's
+  page `/m/dbg` ([DASHBOARD.md](DASHBOARD.md)): ✅ fixed / 📌 in work / ⛔ rejected / 💤 put off / ↩ new again per item
+  — one line `"kind": "state"` from the manager with `re` = the item; the last one counts, a state from anyone else
+  does not. 🔎 «is it fixed already?» adds a manager's note that goes on from the item and leaves
+  `data/triage_poke.request`; the bot takes the file and starts the assistant as for a new item from Telegram (only
+  with `telegram.triage.run` set and the debuggers on; one run at a time, `max_per_hour`). One check of an item at a time,
+  at most 20 an hour. Pictures are shown only from `debug_shots`, only by a name that is in the journal, only JPEG / PNG
+  by their content, only with the page's key in a header; on the phone only to a manager, from outside only after the
+  sign-in protection.
 
 ## Channel watch — what can and cannot be read
 - **Public channels:** yes, through their public page `t.me/s/<channel>` — no Telegram account, phone or API key.
@@ -4561,6 +4570,15 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   💤 later (tomorrow, 3 days, a week — it comes back by itself) and 📌 pin. A decided line leaves the page whole; «undo»
   is offered for 8 seconds, and «📅 Day journal» in «Needs your attention» shows what was decided on each of the last
   14 days, with «bring back». Only the page changes — the sheets, the mail and the news sources are not touched.
+- **🐞 Debuggers (0.99.56)** — what a manager or a trusted debugger sent the bot (screenshots, notes; the review queue
+  below in [TELEGRAM.md](TELEGRAM.md#the-review-queue-099)) is one folded block in «System» (📌 brings it to Home):
+  📌 In work, 🆕 New, 💤 Put off, ✅⛔ Decided. A line opens a window with the pictures, the note and the assistant's
+  review. Per item: ✅ fixed, 📌 in work, ⛔ rejected, 💤 put off (tomorrow, 3 days, a week), ↩ new again, and
+  🔎 «is it fixed already?» — the question goes to the review queue and the bot starts the assistant now (same limits).
+  «🛠 A task for the assistant» writes `data/debug_tasks/dbg-N.md` (everything sent is marked as data) and copies one
+  line for the chat with your own assistant; «✉️ Ask FLOKTRON» shows a text for support@floktron.com without the
+  pictures, with e-mails, phones, IBANs, links and long keys cut out — nothing is sent by itself. New items and answers
+  appear without a reload. The same block is on the manager's own phone page (`/m/dbg`, a card on /m), bigger buttons.
 - **Numbers on the tabs (0.99.36)** — a tab counts the lines with a yellow or red dot; Home also counts every line of
   «Needs your attention». «🔔 Waiting for you: N» under the tabs shows what the total is made of and, on a tab, the
   counted lines themselves. The app icon and the window title show the same number.

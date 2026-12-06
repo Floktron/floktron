@@ -1026,6 +1026,22 @@ class Bot:
         if self.triage_run_cmd():
             self._tri_at = time.time() + float(self.triage_cfg().get("delay_s", 30))
 
+    TRIAGE_POKE_FILE = "triage_poke.request"
+
+    def triage_req(self):
+        """otl-v1 (06.12.2026): the manager's desk added an item to the queue («🔎 is it fixed?») and left
+        data/triage_poke.request — start the assistant as for a new item from Telegram (same delay, one run at a time,
+        max_per_hour). The file carries nothing the run uses: the assistant reads the queue itself."""
+        if not self.triage_run_cmd() or not self.dbg_on():
+            return
+        p = os.path.join(self.dbg_dir(), self.TRIAGE_POKE_FILE)
+        if os.path.exists(p):
+            try:
+                os.remove(p)
+            except OSError:
+                return
+            self.triage_poke()
+
     def triage_due(self, now=None):
         """Once per turn of the loop. One run at a time; a run longer than timeout_s (600) is stopped; at most max_per_hour
         (12) runs — more items simply wait for the next run. The command gets no text of the item: only where the data
@@ -2393,6 +2409,7 @@ class Bot:
             self.pulse_due()
             self.update_due()
             self.rights_due()
+            self.triage_req()
             self.triage_due()
             self.wt_due()
             try:

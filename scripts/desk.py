@@ -52,6 +52,7 @@ import update_check  # noqa: E402  (only local_version — the desk asks nothing
 import restore_point  # noqa: E402  (0.76: «⚙ → ↩ As it was» — saved points of the settings)
 import header  # noqa: E402  (0.69: the header in groups — pinned, «☰ Sections», «⚙»)
 import meeting_notes  # noqa: E402  (0.73: «🎙 Meetings» — notes after online meetings)
+import debug_desk  # noqa: E402  (0.99.56: «🐞 Debuggers» — what the debuggers sent the bot)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -69,7 +70,7 @@ SON_KINDS = ("task", "mail", "inv", "row")
 SON_MAX_DAYS = 60
 LOCK = threading.Lock()
 ICONS = {"favicon.svg": "image/svg+xml", "floktron-512.png": "image/png", "apple-touch-icon.png": "image/png"}
-LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; "
+LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; "
             "media-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'")
 
 TX = {
@@ -316,6 +317,19 @@ def jscript(obj):
     return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c")
 
 
+def dbg_data(P, cfg=None):
+    """0.99.56: where the debuggers' journal is — the bot's data folder (telegram.data_dir), else the desk's own."""
+    if cfg and (cfg.get("telegram") or {}).get("data_dir"):
+        import task_notice
+        return task_notice.data_dir(cfg)
+    return os.path.dirname(P["layout"])
+
+
+def dbg_shots(P, cfg=None):
+    import triage
+    return triage.shots_dir(cfg or {}, dbg_data(P, cfg))
+
+
 def page(P, tok, cfg=None):
     """The dashboard file with the live layer: token, texts, layout, the desk script, the mark; a CSP that lets only
     our own script talk only to this desk."""
@@ -334,6 +348,7 @@ def page(P, tok, cfg=None):
     h = re.sub(r'<meta http-equiv="Content-Security-Policy" content="[^"]*">', f'<meta http-equiv="Content-Security-Policy" content="{LIVE_CSP}">', h, count=1)
     h = re.sub(r'<link rel="icon"[^>]*>', '<link rel="icon" type="image/svg+xml" href="/icon/favicon.svg"><link rel="apple-touch-icon" href="/icon/apple-touch-icon.png">'
                '<link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="FLOKTRON"><meta name="theme-color" content="#8B5CF6">', h, count=1)
+    h = debug_desk.desk_block(h, dbg_data(P, cfg), lang_of(h))           # 0.99.56: «🐞 Debuggers» — fresh on every showing
     bot = ' data-bot="1"' if os.path.exists(P.get("pid", "")) else ""      # 0.68.3: the bot runs on this computer
     h = h.replace("<body>", f'<body data-desk="{tok}"{bot}>', 1)
     h = h.replace("</head>", f"<style>{sections.CSS}header .top .desk-bot+.tm-btn{{margin-left:0}}</style></head>", 1)
@@ -345,8 +360,9 @@ def page(P, tok, cfg=None):
                   f'{team.page_bits(lang_of(h))}<script src="/team.js"></script>'
                   f'{meeting_notes.page_bits(lang_of(h))}<script src="/meetings.js"></script>'
                   f'{restore_point.page_bits(lang_of(h))}<script src="/restore.js"></script>'
-                  f'{header.page_bits(lang_of(h), P["header"], {"version": VERSION, "bot": bool(bot)})}<script src="/header.js"></script>', 1)
-    h = h.replace("</head>", f"<style>{notes.CSS}{team.CSS}{meeting_notes.CSS}</style></head>", 1)
+                  f'{header.page_bits(lang_of(h), P["header"], {"version": VERSION, "bot": bool(bot)})}<script src="/header.js"></script>'
+                  f'{debug_desk.page_bits(lang_of(h))}<script src="/debug.js"></script>', 1)
+    h = h.replace("</head>", f"<style>{notes.CSS}{team.CSS}{meeting_notes.CSS}{debug_desk.CSS}</style></head>", 1)
     return h
 
 
@@ -469,6 +485,17 @@ def make_handler(P, tok, tr=None, cfg=None):
                 return self._send(st, json.dumps(d, ensure_ascii=False), "application/json; charset=utf-8")
             if path == "/header.js":
                 return self._send(200, header.JS, "text/javascript; charset=utf-8")
+            if path == "/debug.js":
+                return self._send(200, debug_desk.JS, "text/javascript; charset=utf-8")
+            m = re.match(r"^/dbg/(img/[\w\-.]{1,40}|item|new)$", path)   # 0.99.56: «🐞 Debuggers» — only with the token
+            if m:
+                if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
+                    return self._send(403, "bad token", "text/plain")
+                if m.group(1).startswith("img/"):
+                    pic = debug_desk.image(m.group(1)[4:], dbg_data(P, cfg), dbg_shots(P, cfg))
+                    return self._send(200, pic[0], pic[1]) if pic else self._send(404, "not found", "text/plain")
+                st, out = debug_desk.get(m.group(1), self.path.split("?", 1)[1] if "?" in self.path else "", dbg_data(P, cfg), desk_lang())
+                return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
             if path == "/sections.js":
                 return self._send(200, sections.JS, "text/javascript; charset=utf-8")
             if path == "/journal":                  # 0.99.36: the day journal — only with the token, read only
@@ -503,10 +530,19 @@ def make_handler(P, tok, tr=None, cfg=None):
             raw = self.rfile.read(size) if size > 0 else b""
             if not self._ok():
                 return self._send(403, "forbidden", "text/plain")
-            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk", "/header", "/meetings", "/restore"):
+            dbg = re.match(r"^/dbg/(state|check|task|ask)$", self.path)   # 0.99.56: «🐞 Debuggers» presses
+            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk", "/header", "/meetings", "/restore") and not dbg:
                 return self._send(404, "not found", "text/plain")
             if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                 return self._send(403, "bad token", "text/plain")
+            if dbg:
+                d = debug_desk.body(raw)
+                if d is None:
+                    return self._send(400, "bad request", "text/plain")
+                with LOCK:
+                    st, out = debug_desk.post(dbg.group(1), d, dbg_data(P, cfg), desk_lang(), VERSION,
+                                              os.path.relpath(dbg_shots(P, cfg), os.path.dirname(dbg_data(P, cfg))))
+                return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
             try:
                 n = 220000 if self.path == "/notes" else 60000 if self.path == "/meetings" else 40000 if self.path == "/header" else 100000
                 d = json.loads(raw[:n].decode("utf-8"))

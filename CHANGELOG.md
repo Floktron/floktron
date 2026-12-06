@@ -4,6 +4,31 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.56 — 06.12.2026 · What the debuggers send — on the desk and on the phone, with a status for each
+- **Why** — screenshots and notes of the debuggers lived only in Telegram and in a journal file. The manager could not
+  see at a glance what is new, what is being fixed, what was fixed or rejected, or ask «is it fixed already?» without
+  writing to the assistant by hand.
+- **What** (`scripts/debug_desk.py`, new) — the block «🐞 Debuggers» on the desk (section «System», 📌 brings it to
+  Home) and on the manager's own page `/m/dbg` (a card on /m, buttons for a finger). One folded box: 📌 In work,
+  🆕 New, 💤 Put off, ✅⛔ Decided. A line opens a window with the pictures, the note, the assistant's review and its
+  checks. Per item one set of buttons: ✅ fixed, 📌 in work, ⛔ rejected, 💤 put off (tomorrow, 3 days, a week),
+  ↩ new again — one line of kind `state` in `data/debug_journal.jsonl`, written only through `debuggers.log`.
+  - **🔎 «Is it fixed already?»** — a manager's note that goes on from the item; `data/triage_poke.request` asks the
+    bot to start the assistant now (`scripts/bot/telegram_bot.py` `triage_req`, same limits as a new item from
+    Telegram). The answer «Fixed / Not fixed / Not checked» comes in Telegram and appears in the block by itself.
+  - **🛠 A task for the assistant** — `data/debug_tasks/dbg-N.md` (what was sent, the pictures, the review, the checks;
+    everything sent is in blocks marked as data) and one line copied for the chat with your own assistant; the item
+    goes to 📌. Nothing is started and no code is changed by the desk.
+  - **✉️ Ask FLOKTRON** — a text for support@floktron.com without the pictures; e-mails, phones, IBANs, links and long
+    keys are cut out. It is shown and copied — nothing is sent.
+  - New items and answers appear without a reload (asked every 15 s only while the page is visible).
+- **Safety** — texts are escaped and are data, never commands; a picture only by a name from the journal, only from
+  `debug_shots`, no links, JPEG / PNG by content, ≤ 25 MB, only with the page's key in a header; a press only with the
+  key, a body of at most 300 bytes, a status from the list, an existing item; on the phone only a manager, from outside
+  only after the sign-in protection. The desk's page policy now lets a picture fetched with the key be shown (`blob:`).
+- **Docs** — `docs/DASHBOARD.md`, `docs/TELEGRAM.md` («The review queue»).
+- Tests: `tests/test_debug_desk.py`, `tests/test_triage.py` (fictional data only).
+
 ## 0.99.55 — 06.12.2026 · the working day ends by the contract when the end mark is forgotten
 - **Why** — a phone left at work, a dead battery, a site locked for the night: the shift stayed open, the next morning
   started with yesterday unfinished, and the day counted 0 hours until the manager fixed it by hand.

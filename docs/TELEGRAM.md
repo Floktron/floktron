@@ -171,6 +171,15 @@ waits until it is answered. The bot says the number at once: «✅ Screenshot sa
   the first message, its answer, the next reply …, at most 12 lines) and answers the new words in that context; its
   answer starts «🔎 №M … · ↩ №N», so the chain goes on. Only a manager, only a reply to the bot's own answer; a voice
   reply is not a note. A command (`/…`) stays a command. The text kept in the journal is cut at 1000 characters.
+- **On the desk and the phone (0.99.56)** — the queue is also the block «🐞 Debuggers» on the desk and on the manager's
+  page `/m/dbg` ([DASHBOARD.md](DASHBOARD.md)): ✅ fixed / 📌 in work / ⛔ rejected / 💤 put off / ↩ new again per item
+  — one line `"kind": "state"` from the manager with `re` = the item; the last one counts, a state from anyone else
+  does not. 🔎 «is it fixed already?» adds a manager's note that goes on from the item and leaves
+  `data/triage_poke.request`; the bot takes the file and starts the assistant as for a new item from Telegram (only
+  with `telegram.triage.run` set and the debuggers on; one run at a time, `max_per_hour`). One check of an item at a time,
+  at most 20 an hour. Pictures are shown only from `debug_shots`, only by a name that is in the journal, only JPEG / PNG
+  by their content, only with the page's key in a header; on the phone only to a manager, from outside only after the
+  sign-in protection.
 
 ## Channel watch — what can and cannot be read
 - **Public channels:** yes, through their public page `t.me/s/<channel>` — no Telegram account, phone or API key.

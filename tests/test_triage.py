@@ -134,3 +134,20 @@ def test_the_queue_can_start_after_what_was_sent_before(tmp_path):
     b.handle(msg(999, "", photo=[{"file_id": "b", "file_size": 900}], caption="new (TEST)"))
     assert [i["text"] for i in triage.items(d)] == ["new (TEST)"]
     assert triage.answer({}, d, 1, "late (TEST)", outbox=str(tmp_path / "o"))[1] is None
+
+
+def test_the_desk_can_ask_for_a_run_with_a_request_file(tmp_path):
+    """otl-v1: the desk adds «is it fixed?» to the queue and leaves data/triage_poke.request — the bot starts the
+    assistant as for an item from Telegram; the file is taken once; no command in the settings → the file is left alone."""
+    b0, _, d0 = bot(tmp_path / "off")
+    open(os.path.join(d0, b0.TRIAGE_POKE_FILE), "w").write("x")
+    b0.triage_req()
+    assert os.path.exists(os.path.join(d0, b0.TRIAGE_POKE_FILE)) and not getattr(b0, "_tri_at", 0)
+    b, api = make(tmp_path / "on", **ON, triage={"run": [sys.executable, "-c", "pass"], "delay_s": 0})
+    d = b.dbg_dir()
+    os.makedirs(d, exist_ok=True)
+    b.triage_req()
+    assert not getattr(b, "_tri_at", 0)                         # no file — nothing
+    open(os.path.join(d, b.TRIAGE_POKE_FILE), "w").write("anything; rm -rf / (TEST)")
+    b.triage_req()
+    assert getattr(b, "_tri_at", 0) and not os.path.exists(os.path.join(d, b.TRIAGE_POKE_FILE))
