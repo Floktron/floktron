@@ -4584,8 +4584,8 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   🔎 «is it fixed already?» — the question goes to the review queue and the bot starts the assistant now (same limits).
   «🛠 A task for the assistant» writes `data/debug_tasks/dbg-N.md` (everything sent is marked as data) and copies one
   line for the chat with your own assistant; «✉️ Ask FLOKTRON» shows a text for support@floktron.com without the
-  pictures, with e-mails, phones, IBANs, links and long keys cut out — nothing is sent by itself. New items and answers
-  appear without a reload. The same block is on the manager's own phone page (`/m/dbg`, a card on /m), bigger buttons.
+  pictures, with e-mails, phones, IBANs, links and long keys cut out — nothing is sent by itself. New items, answers and
+  presses made on the other screen (desk ↔ phone) appear without a reload; an answer that came is marked «🆕 answer». The same block is on the manager's own phone page (`/m/dbg`, a card on /m), bigger buttons.
 - **Numbers on the tabs (0.99.36)** — a tab counts the lines with a yellow or red dot; Home also counts every line of
   «Needs your attention». «🔔 Waiting for you: N» under the tabs shows what the total is made of and, on a tab, the
   counted lines themselves. The app icon and the window title show the same number.

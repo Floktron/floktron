@@ -62,7 +62,7 @@ TX = {
         empty="Nothing was sent yet. A screenshot or a note to the bot shows here.",
         st_fix="✅ fixed", st_work="📌 in work", st_rej="⛔ rejected", st_son="💤 put off", st_new="new",
         b_fix="Fixed", b_work="In work", b_rej="Rejected", b_son="Put off", b_check="Is it fixed already? (asks the assistant)", b_new="New again",
-        until="until", you="you", shot="screenshot without a note", note="note", checking="🔎 checking…", check="🔎 check:",
+        until="until", you="you", shot="screenshot without a note", note="note", checking="🔎 waits in the assistant's queue…", check="🔎 the check's answer:", fresh="🆕 answer", other="№{n} — changed on the other screen",
         before="before the review queue", waits="waits for a review", follow="💬 goes on from №{n}", status="Status",
         ans_h="🔎 the assistant's review", no_ans="No review of the assistant.", chk_h="🔎 «is it fixed?» · asked {a} · answer {b}",
         chk_wait="🔎 «is it fixed?» · asked {a} · waits for the assistant (usually 1–3 min)",
@@ -108,7 +108,7 @@ TX = {
         empty="Пока ничего не присылали. Скриншот или пометка боту — появится здесь.",
         st_fix="✅ исправлено", st_work="📌 в работе", st_rej="⛔ отклонено", st_son="💤 отложено", st_new="новое",
         b_fix="Исправлено", b_work="В работе", b_rej="Отклонено", b_son="Отложить", b_check="Проверить, исправлено ли уже (спросит помощника)", b_new="Снова новое",
-        until="до", you="вы", shot="скриншот без пометки", note="пометка", checking="🔎 проверяется…", check="🔎 проверка:",
+        until="до", you="вы", shot="скриншот без пометки", note="пометка", checking="🔎 в очереди у помощника…", check="🔎 ответ проверки:", fresh="🆕 ответ", other="№{n} — изменено на другом экране",
         before="до очереди разбора", waits="ждёт разбора", follow="💬 продолжение №{n}", status="Статус",
         ans_h="🔎 ответ помощника", no_ans="Ответа помощника нет.", chk_h="🔎 проверка «исправлено ли» · спросили {a} · ответ {b}",
         chk_wait="🔎 проверка «исправлено ли» · спросили {a} · ждёт ответа помощника (обычно 1–3 мин)",
@@ -154,7 +154,7 @@ TX = {
         empty="Vēl nekas nav atsūtīts. Ekrānuzņēmums vai piezīme botam parādīsies šeit.",
         st_fix="✅ izlabots", st_work="📌 darbā", st_rej="⛔ noraidīts", st_son="💤 atlikts", st_new="jauns",
         b_fix="Izlabots", b_work="Darbā", b_rej="Noraidīts", b_son="Atlikt", b_check="Pārbaudīt, vai jau izlabots (pajautās asistentam)", b_new="Atkal jauns",
-        until="līdz", you="jūs", shot="ekrānuzņēmums bez piezīmes", note="piezīme", checking="🔎 pārbauda…", check="🔎 pārbaude:",
+        until="līdz", you="jūs", shot="ekrānuzņēmums bez piezīmes", note="piezīme", checking="🔎 gaida asistenta rindā…", check="🔎 pārbaudes atbilde:", fresh="🆕 atbilde", other="№{n} — mainīts otrā ekrānā",
         before="pirms pārskata rindas", waits="gaida pārskatu", follow="💬 turpinājums №{n}", status="Statuss",
         ans_h="🔎 asistenta pārskats", no_ans="Asistenta pārskata nav.", chk_h="🔎 pārbaude «vai izlabots» · jautāts {a} · atbilde {b}",
         chk_wait="🔎 pārbaude «vai izlabots» · jautāts {a} · gaida asistentu (parasti 1–3 min)",
@@ -246,9 +246,9 @@ def items(data_dir, today=None):
         if re_n is None:
             continue
         if r.get("kind") == "answer":
-            ans.setdefault(re_n, []).append({"at": str(r.get("at") or "")[:16], "text": str(r.get("text") or "")[:ANS_MAX]})
+            ans.setdefault(re_n, []).append({"at": str(r.get("at") or "")[:16], "text": str(r.get("text") or "")[:ANS_MAX], "row": _n(r.get("n")) or 0})
         elif r.get("kind") == "state" and r.get("who") == "manager":
-            sts[re_n] = (str(r.get("text") or ""), str(r.get("at") or "")[:16])      # the last one wins
+            sts[re_n] = (str(r.get("text") or ""), str(r.get("at") or "")[:16], _n(r.get("n")) or 0)      # the last one wins
     out, group, checks = [], {}, []
     for r in rs:
         if r.get("kind") not in ("shot", "note") or _n(r.get("n")) is None:
@@ -269,10 +269,11 @@ def items(data_dir, today=None):
             if r.get("text") and not it["text"]:
                 it["text"] = str(r["text"])[:TEXT_MAX]
             it["answers"] += ans.get(n, [])
+            it["rows"].append(n)
             continue
         it = {"n": n, "at": str(r.get("at") or "")[:16], "who": str(r.get("who") or "")[:40], "kind": r.get("kind"),
               "text": str(r.get("text") or "")[:TEXT_MAX], "files": [_img(r.get("file"))] if _img(r.get("file")) else [],
-              "follow": _n(r.get("follow")), "answers": list(ans.get(n, [])), "before": n < qstart and not ans.get(n), "checks": []}
+              "follow": _n(r.get("follow")), "answers": list(ans.get(n, [])), "before": n < qstart and not ans.get(n), "checks": [], "rows": [n]}
         if g:
             group[g] = it
         out.append(it)
@@ -282,9 +283,11 @@ def items(data_dir, today=None):
         if tgt is not None:
             tgt["checks"].append(c)
     for it in out:
-        t, at = sts.get(it["n"], ("new", ""))
+        t, at, srow = sts.get(it["n"], ("new", "", 0))
         it["st"], it["until"] = _state(t, today)
         it["st_at"] = at if it["st"] != "new" else ""
+        it["touch"] = max(it["rows"] + [srow] + [a.get("row", 0) for a in it["answers"]]      # the last journal line about the item
+                          + [c["n"] for c in it["checks"]] + [a.get("row", 0) for c in it["checks"] for a in c["answers"]])
     out.sort(key=lambda x: x["n"], reverse=True)
     return out
 
@@ -542,7 +545,7 @@ def card(its, lang="en", attrs="", open_=False):
                 f'<b>{esc(x["new"])} <span class="dbg-sum">{len(new)}</span></b> · {esc(x["work"])} {len(work)} · {esc(x["put_off"])} {len(son)} · {esc(x["decided"])} {len(done)}</summary>'
                 + _group("work", x["g_work"], work, lang, True) + _group("new", x["g_new"], new, lang, True)
                 + _group("son", x["g_son"], son, lang) + _group("done", x["g_done"], done, lang) + "</details>")
-    top = max([i["n"] for i in its] or [0])
+    top = max([i.get("touch", i["n"]) for i in its] or [0])
     return f'<div class="card w12" id="dbg" data-c="dbg" data-max="{top}"{attrs}>{head}{body}</div>'
 
 
@@ -551,20 +554,24 @@ def page_bits(lang="en"):
     x = T(lang)
     keys = ("st_fix", "st_work", "st_rej", "st_son", "st_new", "l1", "l3", "l7", "undo", "copy", "m_saved", "m_err", "m_check", "m_nobot",
             "m_fail", "m_reload", "m_task", "m_file", "m_to", "m_copied", "m_answer", "m_new", "gone", "pic", "t_task", "t_task_h",
-            "t_ask", "t_ask_h", "checking")
+            "t_ask", "t_ask_h", "checking", "fresh", "other")
     j = json.dumps({k: x[k] for k in keys}, ensure_ascii=False).replace("<", "\\u003c")
     return f'<script id="dbg-tx" type="application/json">{j}</script>'
 
 
 def get(word, query, data_dir, lang="en", today=None):
-    """GET item?n=N → (code, {n, wait, li}); new?after=N → (code, {items:[{n, li}]}) — at most 20 new ones."""
+    """GET item?n=N → (code, {n, wait, li}); new?after=R → (code, {items, upd, row}): at most 20 new items and 30 changed
+    ones (a status, a check, an answer — pressed on the other screen) after the journal line R; row — the last line seen."""
     x = T(lang)
     if word == "new":
         m = re.fullmatch(r"after=(\d{1,9})", str(query or ""))
         if not m:
             return 400, {"error": x["e_bad"]}
-        new = [i for i in items(data_dir, today=today) if i["n"] > int(m.group(1)) and i["st"] == "new"][:20]
-        return 200, {"items": [{"n": i["n"], "li": li(i, lang)} for i in new]}
+        after, its = int(m.group(1)), items(data_dir, today=today)
+        new = [i for i in its if i["n"] > after and i["st"] == "new"][:20]
+        upd = [i for i in its if i["touch"] > after and i not in new][:30]
+        return 200, {"items": [{"n": i["n"], "li": li(i, lang)} for i in new], "upd": [{"n": i["n"], "li": li(i, lang)} for i in upd],
+                     "row": max([i["touch"] for i in its] + [after])}
     if word != "item":
         return 404, {"error": "not found"}
     m = re.fullmatch(r"n=(\d{1,9})", str(query or ""))
@@ -655,6 +662,7 @@ CSS = """.dbg-box>summary{cursor:pointer;font-size:14px;padding:6px 0;list-style
 .dbg-warn{margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(239,68,68,.1);font-size:13px}.dbg-cp{margin-top:6px;border:1px solid #8B5CF6;background:transparent;color:inherit;border-radius:8px;padding:4px 10px;cursor:pointer}
 #dbg-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1A365D;color:#fff;padding:9px 14px;border-radius:12px;z-index:10000;font-size:14px;max-width:92vw}
 #dbg-toast button{margin-left:10px;border:1px solid #fff;background:transparent;color:#fff;border-radius:8px;padding:2px 8px;cursor:pointer}
+.dbg-fresh{display:inline-block;margin-right:6px;padding:0 6px;border-radius:8px;background:#8B5CF6;color:#fff;font-size:12px;font-weight:600}
 .dbg-flash{animation:dbgf 2.5s}@keyframes dbgf{from{background:rgba(139,92,246,.25)}to{background:transparent}}"""
 
 PHONE_CSS = """.card#dbg h3{margin:0 0 6px;font-size:17px}.card#dbg h3 .ic{margin-right:6px}.card#dbg h3 .n{display:block;font-size:13px;font-weight:400;opacity:.7;margin-top:2px}
@@ -678,7 +686,7 @@ function img(im){var n=im.getAttribute('data-dbg');if(!/^\d{4}-\d{2}-\d{2}_\d{6}
  fetch(B+'img/'+n,{headers:hd(),cache:'no-store',credentials:'same-origin'}).then(function(r){if(!r.ok)throw 0;return r.blob()})
  .then(function(b){if(b.type!=='image/jpeg'&&b.type!=='image/png')throw 0;im.src=URL.createObjectURL(b)}).catch(function(){im.alt=X.gone||'—'})}
 function close(){var w=document.getElementById('dbg-win');if(w)w.remove()}
-function open(li){close();var n=li.getAttribute('data-dbg-n'),tp=document.getElementById('dbg-t-'+n);if(!tp)return;
+function open(li){close();var fb0=li.querySelector('.dbg-fresh');if(fb0)fb0.remove();var n=li.getAttribute('data-dbg-n'),tp=document.getElementById('dbg-t-'+n);if(!tp)return;
  var w=el('div');w.id='dbg-win';var b=el('div','dbg-wb');var x=el('button','dbg-x','×');x.type='button';x.onclick=close;b.appendChild(x);
  b.appendChild(tp.content.cloneNode(true));var bt=li.querySelector('.dbg-b').cloneNode(true);bt.style.marginTop='10px';var hold=el('div');hold.appendChild(bt);
  bt.addEventListener('click',function(e){var k=e.target.closest('button');if(k){e.stopPropagation();act(li,k.getAttribute('data-st'),k)}});b.appendChild(hold);
@@ -721,14 +729,19 @@ box.addEventListener('click',function(e){var li=e.target.closest('li.dbg-li');if
 document.addEventListener('click',function(e){var im=e.target.closest&&e.target.closest('#dbg-win img.dbg-im');if(!im||!im.src)return;
  var o=el('div');o.id='dbg-big';var b=el('img');b.src=im.src;b.alt=X.pic||'';o.appendChild(b);o.onclick=function(){o.remove()};document.body.appendChild(o)});
 function frag(h){var tp=document.createElement('template');tp.innerHTML=h;var nl=tp.content.firstElementChild;return nl&&nl.classList.contains('dbg-li')?nl:null}
-function tick(){if(document.hidden)return;Array.prototype.slice.call(box.querySelectorAll('li.dbg-li[data-wait="1"]'),0,10).forEach(function(li){
- var n=li.getAttribute('data-dbg-n');fetch(B+'item?n='+n,{headers:hd(),cache:'no-store',credentials:'same-origin'}).then(function(r){if(!r.ok)throw 0;return r.json()})
- .then(function(j){if(j.wait||!j.li||+j.n!==+n)return;var nl=frag(j.li);if(!nl)return;li.parentNode.replaceChild(nl,li);nl.classList.add('dbg-flash');toast(f(X.m_answer,{n:n}))}).catch(function(){})})}
+function put(nl){var ul=box.querySelector('.dbg-g[data-g="'+GRP[nl.getAttribute('data-st')]+'"] ul');if(!ul)return false;var n=+nl.getAttribute('data-dbg-n'),kids=ul.children,i=0;
+ while(i<kids.length&&+kids[i].getAttribute('data-dbg-n')>n)i++;ul.insertBefore(nl,kids[i]||null);return true}
 function fresh(){if(document.hidden)return;var mx=+box.getAttribute('data-max')||0;
  fetch(B+'new?after='+mx,{headers:hd(),cache:'no-store',credentials:'same-origin'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
-  var its=(j&&j.items)||[];if(!its.length)return;var ul=box.querySelector('.dbg-g[data-g="new"] ul');if(!ul){location.reload();return}
-  its.slice().reverse().forEach(function(x){if(+x.n<=mx||box.querySelector('li.dbg-li[data-dbg-n="'+(+x.n)+'"]'))return;var nl=frag(x.li);if(!nl)return;ul.insertBefore(nl,ul.firstChild);nl.classList.add('dbg-flash')});
-  box.setAttribute('data-max',Math.max.apply(null,its.map(function(x){return +x.n}).concat([mx])));recount();
-  toast(f(X.m_new,{l:its.map(function(x){return '№'+x.n}).join(', ')}))}).catch(function(){})}
-setInterval(function(){tick();fresh()},15000);document.addEventListener('visibilitychange',function(){if(!document.hidden){tick();fresh()}});
+  var its=(j&&j.items)||[],up=(j&&j.upd)||[],msg=[];if(!its.length&&!up.length){if(j&&j.row)box.setAttribute('data-max',Math.max(mx,+j.row));return}
+  var ul=box.querySelector('.dbg-g[data-g="new"] ul');if(!ul){location.reload();return}
+  its.slice().reverse().forEach(function(x){if(box.querySelector('li.dbg-li[data-dbg-n="'+(+x.n)+'"]'))return;var nl=frag(x.li);if(!nl)return;ul.insertBefore(nl,ul.firstChild);nl.classList.add('dbg-flash')});
+  if(its.length)msg.push(f(X.m_new,{l:its.map(function(x){return '№'+x.n}).join(', ')}));
+  up.forEach(function(x){var li=box.querySelector('li.dbg-li[data-dbg-n="'+(+x.n)+'"]'),nl=frag(x.li);if(!nl)return;
+   var had=!!li&&(li.getAttribute('data-wait')==='1'||!!li.querySelector('.dbg-fresh')),was=li&&li.querySelector('.dbg-sub')?li.querySelector('.dbg-sub').textContent:'';
+   if(li)li.remove();if(!put(nl))return;nl.classList.add('dbg-flash');var now=nl.querySelector('.dbg-sub')?nl.querySelector('.dbg-sub').textContent:'';
+   if(had&&nl.getAttribute('data-wait')!=='1'){var b=nl.querySelector('.dbg-open b');if(b){var fr=el('span','dbg-fresh',X.fresh||'🆕');b.insertBefore(fr,b.firstChild)}msg.push(f(X.m_answer,{n:x.n}))}
+   else if(now!==was)msg.push(f(X.other,{n:x.n}))});
+  box.setAttribute('data-max',Math.max(mx,+(j.row||0)));recount();if(msg.length)toast(msg.join(' · '))}).catch(function(){})}
+setInterval(fresh,15000);document.addEventListener('visibilitychange',function(){if(!document.hidden)fresh()});
 document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var o=document.getElementById('dbg-big');if(o){o.remove();return}close()});})();"""

@@ -21,7 +21,9 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     goes to 📌. Nothing is started and no code is changed by the desk.
   - **✉️ Ask FLOKTRON** — a text for support@floktron.com without the pictures; e-mails, phones, IBANs, links and long
     keys are cut out. It is shown and copied — nothing is sent.
-  - New items and answers appear without a reload (asked every 15 s only while the page is visible).
+  - New items, answers and presses made on the other screen (desk ↔ phone) appear without a reload (asked every 15 s
+    only while the page is visible). A check waiting for the assistant says so; an answer that came is marked «🆕 answer»
+    until the item is opened.
 - **Safety** — texts are escaped and are data, never commands; a picture only by a name from the journal, only from
   `debug_shots`, no links, JPEG / PNG by content, ≤ 25 MB, only with the page's key in a header; a press only with the
   key, a body of at most 300 bytes, a status from the list, an existing item; on the phone only a manager, from outside

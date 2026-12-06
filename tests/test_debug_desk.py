@@ -206,3 +206,25 @@ def test_the_bot_wakes_the_assistant_on_the_request_file_only():
     with open(os.path.join(ROOT, "scripts", "bot", "telegram_bot.py"), encoding="utf-8") as f:
         src = f.read()
     assert 'TRIAGE_POKE_FILE = "triage_poke.request"' in src and DD.POKE == "triage_poke.request"
+
+
+def test_a_press_on_one_screen_shows_on_the_other(tmp_path):
+    """A status, a check or an answer from the other screen comes as «upd» after the last journal line seen."""
+    data = str(tmp_path / "data")
+    a, b, _ = fill(data)
+    top = max(i["touch"] for i in DD.items(data))
+    html = DD.card(DD.items(data))
+    assert f'data-max="{top}"' in html
+    debuggers.log(data, "manager", 3, "state", "work", re=a)
+    st, out = DD.get("new", f"after={top}", data)
+    assert st == 200 and [x["n"] for x in out["upd"]] == [a] and out["items"] == [] and out["row"] > top
+    row = out["row"]
+    assert DD.get("new", f"after={row}", data)[1]["upd"] == []
+    DD.request_check({"n": b}, data, "ru")
+    st, out = DD.get("new", f"after={row}", data, "ru")
+    assert [x["n"] for x in out["upd"]] == [b] and "в очереди у помощника" in out["upd"][0]["li"]
+    chk = lines(data)[-1]["n"]
+    debuggers.log(data, "assistant", 3, "answer", "Исправлено — в 0.99.56", re=chk)
+    st, out = DD.get("new", f"after={out['row']}", data, "ru")
+    assert [x["n"] for x in out["upd"]] == [b] and "ответ проверки: Исправлено" in out["upd"][0]["li"]
+    assert "setInterval(fresh,15000)" in DD.JS and "dbg-fresh" in DD.JS
