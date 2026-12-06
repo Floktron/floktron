@@ -1540,12 +1540,35 @@ def page_site(cfg, u, s, q="", tag="", new="", want="", copy=""):
     return (f'<div class="nav np"><a class="lk" href="/m/site">{t["sites"]}</a><a class="lk" href="/m/site/p?id={s["id"]}">{t["print"]}</a>'
             + (f'<a class="lk" href="/m/site/cmp?id={s["id"]}">{t["cmp"]}</a>' if veh else "") + '</div>'
             f'<h2>{ico(s)} {escape(title_of(s))} <span class="st {s["stage"]}">{stage_name(cfg, s)}</span></h2><div class="muted">{escape(stage_info(cfg, s))}</div>' + sa + stage + due
+            + ping_block(cfg, u, s, P)
             + f'<h2>{t["v_passport" if veh else "passport"]}</h2>' + form
             + f'<form method="get" action="/m/site/o" class="fm np"><input type="hidden" name="id" value="{s["id"]}"><input name="q" maxlength="80" value="{escape(q, True)}" placeholder="{escape(t["search_p"], True)}"></form>'
             + chips + saved_html(cfg, s, new, want)
             + ((_grouped(cfg, E, pid, s, P, new) if not tag else "".join(entry_html(cfg, e, pid, s, P, hl=str(e["id"]) == str(new), compact=True) for e in E))
                or f'<div class="card muted">{t["nothing"] if (q or tag) else t["v_empty" if veh else "empty"]}</div>')
             + _arch_block(cfg, pid, s, P) + arch + _journal_block(cfg, pid, s, P))
+
+
+def site_people(cfg, s, P=None):
+    """0.99.57: the people of a site — who sees its conversation: [(channels id, first name, role)]; not a guest."""
+    P = P if P is not None else TC.people(cfg)
+    cv = TC.conv(cfg, cid_of(s["team"])) or {"kind": "team", "team": s["team"], "a": "", "b": ""}
+    out = [(i, TC.first_name(x, i), TC.role_label(cfg, x)) for i, x in P.items() if not TC.is_guest(x) and TC.can_see(cfg, i, cv, P)]
+    rk = {r: n for n, r in enumerate(TC.ROLES)}
+    return sorted(out, key=lambda z: (rk.get((P.get(z[0]) or {}).get("role"), 9), z[1].lower()))
+
+
+def ping_block(cfg, u, s, P=None, card=True, search=None):
+    """0.99.57: «📍 People of the site» for the person who may ask for a place (place_page) — "" otherwise; never breaks the page."""
+    try:
+        import place_page as PP
+        P = P if P is not None else TC.people(cfg)
+        if TC.is_guest(P.get(u["id"])) or not PP.can_request(cfg, u):
+            return ""
+        return PP.ping_html(cfg, u, s, site_people(cfg, s, P), card=card, search=search)
+    except Exception as e:  # noqa: BLE001
+        print(f"sites: people of a site — {str(e)[:80]}", file=sys.stderr)
+        return ""
 
 
 def due_block(cfg, pid, s, P=None, printing=False):
@@ -1651,6 +1674,10 @@ def _send_page(h, cfg, u, shell, inner):
     nonce = secrets.token_urlsafe(12)
     keys = ("ok", "fail", "offline", "saving", "saved", "no_geo", "taking", "got", "geo_no", "point")
     js = JS % (TC._js(u["key"]), TC._js({k: t[k] for k in keys}))
+    if 'class="pgo' in inner:                       # 0.99.57: «📍 People of the site»
+        import place_page as PP
+        js += PP.PING_JS + "fkPing(document,'/m/place/ask',{'X-Floktron-Key':" + TC._js(u["key"]) + "},function(){setTimeout(function(){location.reload()},2500)});"
+        inner = PP.PING_CSS + inner
     csp = f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'self'"
     return h._send(200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}</style>"), extra={"Content-Security-Policy": csp})
 
