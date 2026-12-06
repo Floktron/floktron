@@ -100,6 +100,14 @@ TEXT = {
 }
 
 
+def when(t, now):
+    """0.99.59: «HH:MM» for today, «DD.MM HH:MM» for another day — an old line is not taken for today's."""
+    t = str(t or "")
+    if len(t) < 16:
+        return t[11:16]
+    return t[11:16] if t[:10] == now.strftime("%Y-%m-%d") else t[8:10] + "." + t[5:7] + " " + t[11:16]
+
+
 def lang(cfg):
     x = C.lang_of(cfg)
     return x if x in TEXT else "en"
@@ -506,7 +514,7 @@ def _status(r, c, now, L, T, boss=False):
     if st == "sent":
         a = f' ±{r["acc"]} m' if r.get("acc") else ""
         site = (" · ✅ " + escape(r["site"])) if r.get("site") and r.get("inside") else (" · ⚠ " + T["off_site"] if r.get("site") else "")
-        return (f'✅ {escape(str(r.get("answered") or "")[11:16])}{a}{site} · '
+        return (f'✅ {escape(when(r.get("answered"), now))}{a}{site} · '
                 f'<a href="{escape(PC.map_link(r["lat"], r["lon"]), True)}" target="_blank" rel="noopener noreferrer">{T["map"]}</a>')
     return {"open": "⏳ " + L["r_open"], "declined": "✖ " + L["r_declined"], "timeout": "⌛ " + L["r_timeout"]}[st]
 
@@ -570,7 +578,7 @@ def boss_card(cfg, u, now=None):
     btns += "".join(f'<button class="pcn" data-pw="{escape(w, True)}">🌙 {escape(x["name"].split()[0] if x["name"].split() else w)}</button>'
                     for w, x in sorted(off.items(), key=lambda i: i[1]["name"]))
     last = sorted(PC.requests(log_path(cfg)).values(), key=lambda r: r["t"])[-5:][::-1]
-    rows = "".join(f'<div class="pcr"><span>{escape(r["t"][11:16])} · {escape((r.get("name") or "").split()[0] if (r.get("name") or "").split() else "")}'
+    rows = "".join(f'<div class="pcr"><span>{escape(when(r["t"], now))} · {escape((r.get("name") or "").split()[0] if (r.get("name") or "").split() else "")}'
                    f'{" 🔴" if r.get("urgent") else ""}{" 🌙" if r.get("off") else ""}</span><span>{_status(r, c, now, L, T, True)}</span></div>' for r in last)
     return (CSS + f'<h2 id="place">{T["head"]}</h2><div class="card">'
             + (f'<div class="muted">{T["only"]}{(" " + T["off_note"]) if off else ""}</div><div class="pcb">{btns}</div>'
