@@ -28,6 +28,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import durable  # noqa: E402
 from debuggers import _turn  # noqa: E402 — one writer at a time, threads and processes alike
 
 DIR = "departments"
@@ -305,7 +306,7 @@ def digest_mark(data_dir, now=None):
     tmp = _digest_path(data_dir) + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump({"last": now.strftime(FMT)}, f)
-    os.replace(tmp, _digest_path(data_dir))
+    durable.replace(tmp, _digest_path(data_dir))
 
 
 def digest_rows(data_dir, depts, since, now=None):

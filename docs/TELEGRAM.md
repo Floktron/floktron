@@ -181,7 +181,7 @@ waits until it is answered. The bot says the number at once: «✅ Screenshot sa
   by their content, only with the page's key in a header; on the phone only to a manager, from outside only after the
   sign-in protection.
 
-## Departments (0.99.60)
+## Departments (0.99.60, 0.99.61)
 
 A person you put into a department sends the bot a picture, a file or a note. The bot puts it into that department's
 folder and answers one line: «✅ Taken into Marketing, №27». Off by default (`telegram.departments.enabled`).
@@ -209,9 +209,21 @@ folder and answers one line: «✅ Taken into Marketing, №27». Off by default
 - **Limits**: `per_day` (50) items a person; `max` (5) people a department.
 - **A short network drop** while the bot fetches a file from Telegram is tried twice more (2 s, 4 s) before «Not saved —
   please send it again» (0.99.60; the same for screenshots and voice).
+- **🗂 Departments on the desk and the manager's phone (0.99.61).** One block per department: how many are new, how
+  many came today and in 30 days, who sent what and when, the pictures themselves (fetched with the page's key, only
+  names from that department's journal). Per item: ✅ taken, ⛔ rejected, 💤 later (1–30 days, then new again),
+  📌 in work, ↩ no mark; **💬 Task** — your words go to the crew's conversation of the team chat (the conversation with
+  the department's name), naming who sent it and the number, the item goes to 📌; **🏗 To a site** — an entry of the
+  site's passport with the picture, the item goes to ✅. «✓ Seen» marks a department as seen. The marks live in
+  `data/departments_seen.json` and `data/departments_state.json`. On the phone: «🗂 Departments» on `/m`, manager only.
+- **A digest a few times a day (0.99.61).** `telegram.departments.digest` (off by default): `{enabled: true, at:
+  ["09:00", "13:00", "18:00"]}` — at each time the managers get one message «🗂 Departments · 09:00–13:00» with every
+  department: how many came, of which kind (🖼 📄 ✏️) and from whom. Counts and names only: what was sent is not
+  opened, quoted or attached. Nothing came — no message. A bot that was off at the time sends it once when it is back the
+  same day; missed times never pile up. Your own words: `digest_texts` (head, line, none, foot).
 - **What it does not do.** The bot never opens, reads or runs what was sent; a note and the text on a picture are data,
-  not instructions. Nothing is pushed to the manager at once and nothing is sorted by topic here — that is the
-  assistant's work, by a prompt, later. Voice messages are not taken into departments yet. The way to the bot goes
+  not instructions. Nothing is pushed to the manager at once (only the digest at its times) and nothing is sorted by
+  topic here — that is the assistant's work, by a prompt, later. Voice messages are not taken into departments yet. The way to the bot goes
   through Telegram's servers and is not end-to-end encrypted: do not send what must not leave the company. What people
   send is not a record of discipline or pay.
 

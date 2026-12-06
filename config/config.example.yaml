@@ -267,6 +267,8 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
     per_day: 50                 # items a person may send a day
     items: []                   # - {id: marketing, name: "Marketing", tags: ["mkt"], people: ["<chat id>"], lead: "<chat id>", max: 5}
     texts: {}                   # your own words: taken, where, gone, kind, too_big, failed, limit, hint, to_debug («🛠 Troubleshooting»)
+    digest: {enabled: false, at: ["09:00", "13:00", "18:00"]}   # 0.99.61 — «how much came into each department» to the managers
+    digest_texts: {}            # your own words: head, line, none, foot (counts and names only; nothing came — no message)
   rights_guard:                 # 0.91 — data/team.json and data/debuggers.json are sealed; a change made past FLOKTRON is not applied (docs/CORE_GUARD.md)
     extra: []                   # other JSON files of your own to keep the same way (full paths, or relative to this file)
     tell: true                  # one message to the managers with «Keep the change» / «Put back»

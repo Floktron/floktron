@@ -54,6 +54,7 @@ import desk_view  # noqa: E402  (0.99.57: theme, collapsing, live lists, people 
 import header  # noqa: E402  (0.69: the header in groups — pinned, «☰ Sections», «⚙»)
 import meeting_notes  # noqa: E402  (0.73: «🎙 Meetings» — notes after online meetings)
 import debug_desk  # noqa: E402  (0.99.56: «🐞 Debuggers» — what the debuggers sent the bot)
+import dept_desk  # noqa: E402  (0.99.61: «🗂 Departments» — what the people of departments sent the bot)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -350,6 +351,7 @@ def page(P, tok, cfg=None):
     h = re.sub(r'<link rel="icon"[^>]*>', '<link rel="icon" type="image/svg+xml" href="/icon/favicon.svg"><link rel="apple-touch-icon" href="/icon/apple-touch-icon.png">'
                '<link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="FLOKTRON"><meta name="theme-color" content="#8B5CF6">', h, count=1)
     h = debug_desk.desk_block(h, dbg_data(P, cfg), lang_of(h))           # 0.99.56: «🐞 Debuggers» — fresh on every showing
+    h = dept_desk.desk_block(h, cfg, dbg_data(P, cfg), lang_of(h))       # 0.99.61: «🗂 Departments» — fresh on every showing
     bot = ' data-bot="1"' if os.path.exists(P.get("pid", "")) else ""      # 0.68.3: the bot runs on this computer
     h = h.replace("<body>", f'<body data-desk="{tok}"{bot}>', 1)
     h = h.replace("</head>", f"<style>{sections.CSS}header .top .desk-bot+.tm-btn{{margin-left:0}}</style></head>", 1)
@@ -362,8 +364,9 @@ def page(P, tok, cfg=None):
                   f'{meeting_notes.page_bits(lang_of(h))}<script src="/meetings.js"></script>'
                   f'{restore_point.page_bits(lang_of(h))}<script src="/restore.js"></script>'
                   f'{header.page_bits(lang_of(h), P["header"], {"version": VERSION, "bot": bool(bot)})}<script src="/header.js"></script>'
-                  f'{debug_desk.page_bits(lang_of(h))}<script src="/debug.js"></script>', 1)
-    h = h.replace("</head>", f"<style>{notes.CSS}{team.CSS}{meeting_notes.CSS}{debug_desk.CSS}</style></head>", 1)
+                  f'{debug_desk.page_bits(lang_of(h))}<script src="/debug.js"></script>'
+                  f'{dept_desk.page_bits(lang_of(h))}<script src="/dept.js"></script>', 1)
+    h = h.replace("</head>", f"<style>{notes.CSS}{team.CSS}{meeting_notes.CSS}{debug_desk.CSS}{dept_desk.CSS}</style></head>", 1)
     return desk_view.page_bits(h, cfg, lang_of(h))
 
 
@@ -488,6 +491,16 @@ def make_handler(P, tok, tr=None, cfg=None):
                 return self._send(200, header.JS, "text/javascript; charset=utf-8")
             if path == "/debug.js":
                 return self._send(200, debug_desk.JS, "text/javascript; charset=utf-8")
+            if path == "/dept.js":
+                return self._send(200, dept_desk.JS, "text/javascript; charset=utf-8")
+            dp = re.match(r"^/dept/(?:f/([a-z0-9][a-z0-9_-]{0,30})/([\w\-.]{1,40})|(sites))$", path)   # 0.99.61: «🗂 Departments» — only with the token
+            if dp:
+                if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
+                    return self._send(403, "bad token", "text/plain")
+                if dp.group(3):
+                    return self._send(200, json.dumps({"items": dept_desk.site_list(cfg)}, ensure_ascii=False), "application/json; charset=utf-8")
+                f = dept_desk.file_bytes(cfg, dbg_data(P, cfg), dp.group(1), dp.group(2))
+                return self._send(200, f[0], f[1]) if f else self._send(404, "not found", "text/plain")
             m = re.match(r"^/dbg/(img/[\w\-.]{1,40}|item|new)$", path)   # 0.99.56: «🐞 Debuggers» — only with the token
             if m:
                 if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
@@ -542,12 +555,20 @@ def make_handler(P, tok, tr=None, cfg=None):
             if not self._ok():
                 return self._send(403, "forbidden", "text/plain")
             dbg = re.match(r"^/dbg/(state|check|task|ask)$", self.path)   # 0.99.56: «🐞 Debuggers» presses
-            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk", "/header", "/meetings", "/restore", "/sites/ask") and not dbg:
+            dpt = re.match(r"^/dept/(seen|state|task|site)$", self.path)   # 0.99.61: «🗂 Departments» presses
+            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk", "/header", "/meetings", "/restore", "/sites/ask") and not dbg and not dpt:
                 return self._send(404, "not found", "text/plain")
             if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                 return self._send(403, "bad token", "text/plain")
             if self.path == "/sites/ask":           # 0.99.57: a place request from the desk, in the manager's name
                 st, out = desk_view.post_ask(cfg if cfg is not None else config(), raw)
+                return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
+            if dpt:
+                d = dept_desk.body(raw)
+                if d is None:
+                    return self._send(400, "bad request", "text/plain")
+                with LOCK:
+                    st, out = dept_desk.post(dpt.group(1), d, cfg if cfg is not None else config(), dbg_data(P, cfg), desk_lang())
                 return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
             if dbg:
                 d = debug_desk.body(raw)
