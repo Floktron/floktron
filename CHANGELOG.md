@@ -4,6 +4,32 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.60 — 06.12.2026 · departments in the bot; into a crew from the team; a debugger in a department; a dropped download retried
+- **Why** — a marketer, a designer, a lawyer have things to hand over during the day: a photo of a stand, a draft, a
+  note. Until now only a manager and the debuggers could send the bot anything; the rest went to private chats and
+  got lost. And on the desk, putting someone who is already in the team into a crew meant opening their card — the
+  crew's own «➕» made a new person with a new invite.
+- **What** —
+  - **new `scripts/departments.py`** and `telegram.departments` (off by default): the manager lists the departments
+    and the chat ids of their people. A person of a department sends a picture, a file or a note — the bot answers
+    «✅ Taken into Marketing, №27» and files it under `data/departments/<id>/`;
+  - **which department**: one — no mark; several — `#marketing …` or `marketing: …`; no mark — one question with
+    buttons, also for an album;
+  - **a department's person who is also a debugger**: a picture without a mark asks «Where does this go?» with the
+    department(s) and «🛠 Troubleshooting»; `#debug` goes to troubleshooting at once;
+  - **what is taken**: pictures, PDF, text, tables and documents without macros, up to 20 MB; the kind is read from
+    the first bytes, never from the name; EXIF and location are cut from pictures;
+  - **limits**: 50 items a person a day, 5 people a department, files kept 30 days (`--purge`);
+  - **«👥 Team» (`scripts/team.py`)**: «➕ member» on a crew lists the team — pick a person, no new invite, the page
+    link stays; who is already there shows «✓ already in the crew»; «✖ Out of «crew»» on a person (they stay in the
+    team). The search reads Cyrillic and Latin alike: «Igors» finds Игорь, «дмитрий» finds Dmitriy;
+  - **the bot**: a short network drop while it fetches a file from Telegram is tried twice more before «Not saved».
+- **What it does not do** — the bot never opens, reads or runs what was sent; nothing is sorted by topic and nothing is
+  pushed to the manager at once. A team member's plain words stay the work chat unless they name a department. Voice
+  messages are not taken into departments yet.
+- Tests: `tests/test_departments.py` (10), `tests/test_departments_debugger.py` (5), `tests/test_team.py` (+2);
+  fictional people and files.
+
 ## 0.99.59 — 06.12.2026 · Place requests: a line from another day shows its date
 - **Why** — the manager's list of the last place requests showed only the time, so a request from yesterday read like
   one from today.
@@ -452,6 +478,7 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **Honest texts** — `docs/REQUIREMENTS.md`: the workplace is one computer plus a UPS, a router with a backup SIM and
   a copy kept outside the office; the database line no longer says «more than 20 people» (load-tested up to 250).
 - Tests: `test_invite_link.py`, `test_iphone_notes.py`, `test_update_channel.py`, `test_bridge_watch.py`.
+
 ## 0.99.10 — 03.12.2026 · an old iPhone is told plainly why there are no notifications
 - **Why** — a test on an iPhone SE with iOS 15: opened in Safari and from the home-screen icon, the page still said
   «notifications are not available here» and repeated the home-screen instruction that had already been followed.

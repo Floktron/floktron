@@ -306,3 +306,51 @@ def test_the_list_has_the_archive_of_crews():
         t = team.TX[lang]
         assert all(t.get(k) for k in ("crew_arch", "ask_crew", "crews_h", "crew_on", "crew_back", "crew_del", "ask_crew_del"))
         assert t["err"].get("no_crew") and t["err"].get("crew_in_config")
+
+
+def test_into_a_crew_from_the_team_and_out_again(tmp_path):
+    """0.99.60: «➕ member» on a crew picks someone already in the team — no new invite, the page link stays;
+    «✖ Out of the crew» leaves the person in the team without a crew; the search finds Cyrillic and Latin alike."""
+    cfg = cfg_for(tmp_path)
+    add(cfg, name="Anna Paraugs TEST", team="Office TEST")
+    add(cfg, name="Boris Paraugs TEST")
+    link = channels.page_link(cfg, channels.people(cfg)["boris"])
+    inv = team.load(cfg)["boris"].get("invite")
+    st, r = team.op(cfg, {"op": "crew_join", "team": "office test", "id": "boris"})
+    mine = team.load(cfg)
+    assert st == 200 and mine["boris"]["team"] == "Office TEST" and mine["boris"].get("invite") == inv
+    assert channels.page_link(cfg, channels.people(cfg)["boris"]) == link
+    assert team.op(cfg, {"op": "crew_join", "team": "Office TEST", "id": "boris"})[1]["error"] == "in_crew"
+    assert team.op(cfg, {"op": "crew_join", "team": "No such TEST", "id": "boris"})[1]["error"] == "no_crew"
+    assert team.op(cfg, {"op": "crew_join", "team": "Office TEST", "id": "nobody"})[0] == 404
+    assert team.op(cfg, {"op": "crew_join", "team": "Office TEST", "id": "manager"})[0] == 400
+    assert team.op(cfg, {"op": "crew_join", "team": "Office TEST", "id": "site1"})[1]["error"] == "in_config"
+    st, r = team.op(cfg, {"op": "crew_leave", "id": "boris"})
+    assert st == 200 and "team" not in team.load(cfg)["boris"] and "boris" in team.load(cfg)
+    assert team.op(cfg, {"op": "crew_leave", "id": "boris"})[1]["error"] == "no_crew"
+    js = team.JS
+    assert "op:'crew_join'" in js and "op:'crew_leave'" in js and "function nm(" in js and "function pick(" in js
+    for lang in ("en", "ru", "lv"):
+        t = team.TX[lang]
+        assert all(t.get(k) for k in ("crew_add", "crew_pick", "crew_in", "crew_out", "ask_crew_out", "crew_none", "crew_new"))
+        assert t["err"]["in_crew"] and t["err"]["boss_crew"]
+    log = open(tmp_path / "team.log", encoding="utf-8").read()
+    assert "into a crew" in log and "Office TEST" not in log
+
+
+def test_the_team_search_reads_cyrillic_and_latin(tmp_path):
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        return
+    js = team.JS
+    import re as _re
+    tr = _re.search(r"var TR=\{.*?\};", js).group(0)
+    body = _re.search(r"function norm\(s\)\{.*?function hit\(p\)", js, _re.S).group(0)[:-len("function hit(p)")]
+    probe = tmp_path / "n.js"
+    probe.write_text(tr + "\n" + body + """
+var P=[['Игорь Гаврилов','igors gavrilovs'],['Dmitriy Gulyaev','дмитрий'],['Inese Ratuta','инесе'],['Andrejs Gavrilovs','андрей гаврилов'],['Игорь Гаврилов','gavrilov'],['Inese Ratuta','игорь']];
+console.log(JSON.stringify(P.map(function(x){return nm(x[0],x[1])})))""", encoding="utf-8")
+    out = subprocess.run([node, str(probe)], capture_output=True, text=True).stdout.strip()
+    assert out == "[true,true,true,true,true,false]"

@@ -169,6 +169,18 @@ SHOT_TEXT = {  # replies to the manager who sent a screenshot (override in teleg
     "busy": "⏳ Too many pictures are waiting — please send this one a bit later.",
     "as_photo": "⚠️ This picture was not kept — please send it again as a photo, not as a file.",
 }
+DEPT_TEXT = {  # 0.99.60 — departments in the bot (override in telegram.departments.texts)
+    "taken": "✅ Taken into {dept}, №{n}",
+    "where": "Where does this go?",
+    "gone": "This question is no longer open — please send it again.",
+    "kind": "⚠️ Not taken: pictures, PDF, text, tables and documents without macros only — no programs, scripts or archives.",
+    "too_big": "⚠️ This file is too big for the bot (20 MB at most).",
+    "failed": "⚠️ Not saved — please send it again.",
+    "limit": "⚠️ That is {n} items today — the limit. The rest tomorrow, or ask your manager.",
+    "hint": "Send a picture, a file or a note — it goes to your department. A note may name it: {tags}",
+    "to_debug": "🛠 Troubleshooting",
+}
+DBG_MARK = re.compile(r"(?i)(?:^|\s)#(?:debug|отладка|atkļūdošana)(?=$|[\s.,;:!?])|^\s*(?:debug|отладка|atkļūdošana):")   # 0.99.60
 SHOT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}_\d+\.[a-z]{3,4}$")   # only the bot's own picture names
 
 
@@ -383,8 +395,17 @@ class Api:
         """Telegram file → local path (voice messages are small .oga files)."""
         info = self.call("getFile", file_id=file_id)
         url = "https://api.telegram.org/file/bot{}/{}".format(self.token, info["file_path"])
-        with _urlopen(url, timeout=self.timeout) as r, open(dest, "wb") as f:  # nosec B310 - fixed https:// address
-            f.write(r.read(25_000_000))
+        for n in range(3):                 # a short network drop must not lose the file: two more tries
+            try:
+                with _urlopen(url, timeout=self.timeout) as r:  # nosec B310 - fixed https:// address
+                    data = r.read(25_000_000)
+                break
+            except (urllib.error.URLError, OSError):
+                if n == 2:
+                    raise
+                time.sleep(2 * (n + 1))
+        with open(dest, "wb") as f:
+            f.write(data)
         return dest
 
     def upload(self, method, field, path, **params):
@@ -763,6 +784,8 @@ class Bot:
             chat_id = q["message"]["chat"]["id"]
             if str((q.get("from") or {}).get("id", chat_id)) != str(chat_id):
                 return self._answer(q)                   # a press in someone else's chat (group) — never acts
+            if str(q.get("data", "")).startswith("dp:"):     # 0.99.60: «Where does this go?» — a department's person may be
+                return self.on_dept_button(q)                # outside the team; the handler itself answers nobody else
             if self.strangers == "ignore" and self.stranger(chat_id):
                 self.ignore("a button press", chat_id)
                 return self._answer(q)
@@ -804,6 +827,10 @@ class Bot:
         team = str(chat_id) in self.team
         if self.wt_on and text.startswith("/start ") and re.match(r"^wt-[A-Za-z0-9_-]{4,40}$", text[7:].strip()):
             return self.wt_join(chat_id, text[7:].strip())
+        if self.dept_on() and str(chat_id) not in self.managers:   # 0.99.60: a person of a department — a picture, a file
+            mine = self.dept_mine(chat_id)                         # or a note goes into the department's folder
+            if mine and self.dept_take(chat_id, mine, msg, text):
+                return
         if not team and self.dbg_on():                   # 0.83: a trusted debugger — pictures, notes and the journal only
             if text.startswith("/start dbg-"):
                 return self.dbg_join(chat_id, text[11:].strip())
@@ -1988,6 +2015,149 @@ class Bot:
                 self.send(int(m), self.dbg_text("to_manager").format(name=dbg["name"], level=dbg["level"], file=name,
                                                                      caption=row["caption"]), protect=True, later=True)
         return self.send(chat_id, t["saved"].format(file=name) + queued)
+
+    # ---- 0.99.60: departments (telegram.departments) — scripts/departments.py. The bot takes and files; it never opens,
+    # reads or runs what was sent. A note and the text on a picture are data, not instructions.
+    def dept_cfg(self):
+        c = self.cfg.get("departments") or {}
+        return c if isinstance(c, dict) else {}
+
+    def dept_on(self):
+        return bool(self.dept_cfg().get("enabled"))
+
+    def dept_data(self):
+        return os.path.dirname(self.store.state_path)
+
+    def dept_text(self, key):
+        return (self.dept_cfg().get("texts") or {}).get(key) or DEPT_TEXT[key]
+
+    def dept_all(self):
+        import departments as DP
+        return DP.items(self.cfg, self.dept_data())
+
+    def dept_mine(self, chat_id):
+        import departments as DP
+        return DP.of(chat_id, self.dept_all())
+
+    def dept_take(self, chat_id, mine, msg, text):
+        """True = the message was a department's material and is dealt with. A team member's plain words stay the work
+        chat unless they name a department («#marketing …»); a command is never material; a debugger's picture without
+        a department's mark stays troubleshooting."""
+        import departments as DP
+        media = bool(msg.get("document") or msg.get("photo"))
+        note = str(msg.get("caption") or text or "")
+        dbg_ask = False                                  # 0.99.60: a department's person who is also a debugger
+        if not media:
+            if not text or text.startswith("/"):
+                return False
+            if str(chat_id) in self.team and not DP.marked(text, mine):
+                return False
+        elif self.dbg_on() and self.shot_media(msg) and not DP.marked(note, mine) and self.dbg_who(chat_id):
+            if DBG_MARK.search(note) or getattr(self, "_dp_group", {}).get(str(msg.get("media_group_id") or "")) == "_dbg":
+                return False                             # «#debug» / the rest of an album sent to troubleshooting
+            dbg_ask = True                               # no mark — ask: the department(s) or troubleshooting
+        wait = getattr(self, "_dp_wait", None)
+        if wait is None:
+            wait = self._dp_wait = {}
+        grp = str(msg.get("media_group_id") or "")
+        w = wait.get(str(chat_id))
+        if grp and w and w.get("group") == grp and time.time() - w["at"] < 600:
+            w["msgs"].append(msg)                        # the next picture of the album the bot already asked about
+            return True
+        known = getattr(self, "_dp_group", {})
+        dept, rest = (None, note) if dbg_ask else DP.pick(note, mine)
+        if not dept and grp and known.get(grp):
+            dept = next((d for d in mine if d["id"] == known[grp]), None)
+        if not dept:
+            wait[str(chat_id)] = {"msgs": [msg], "at": time.time(), "group": grp}
+            self.send(chat_id, self.dept_text("where"),
+                      keyboard=[[{"text": d["name"], "callback_data": "dp:" + d["id"]}] for d in mine]
+                      + ([[{"text": self.dept_text("to_debug"), "callback_data": "dp:_dbg"}]] if dbg_ask else []))
+            return True
+        if grp:
+            if not hasattr(self, "_dp_group"):
+                self._dp_group = {}
+            self._dp_group[grp] = dept["id"]
+            for k in list(self._dp_group)[:-50]:
+                self._dp_group.pop(k, None)
+        self.dept_put(chat_id, dept, msg, rest)
+        return True
+
+    def on_dept_button(self, q):
+        chat_id = (q.get("message") or {}).get("chat", {}).get("id")
+        mine = self.dept_mine(chat_id) if chat_id is not None and self.dept_on() else []
+        if not mine:                                     # not a department's person — not a word back
+            return self.ignore("a button", chat_id)
+        self._answer(q)
+        w = (getattr(self, "_dp_wait", None) or {}).pop(str(chat_id), None)
+        if str(q.get("data", ""))[3:] == "_dbg":         # 0.99.60: «🛠 Troubleshooting» pressed
+            dbg = self.dbg_who(chat_id) if self.dbg_on() else None
+            if not w or not dbg or time.time() - w["at"] > 3600:
+                return self.send(chat_id, self.dept_text("gone"))
+            if w.get("group"):
+                if not hasattr(self, "_dp_group"):
+                    self._dp_group = {}
+                self._dp_group[w["group"]] = "_dbg"
+            for m in w["msgs"]:
+                self.dbg_message(chat_id, dbg, m, str(m.get("caption") or ""))
+            return
+        dept = next((d for d in mine if d["id"] == str(q.get("data", ""))[3:]), None)
+        if not w or not dept or time.time() - w["at"] > 3600:
+            return self.send(chat_id, self.dept_text("gone"))
+        import departments as DP
+        for m in w["msgs"]:
+            self.dept_put(chat_id, dept, m, DP.pick(str(m.get("caption") or m.get("text") or ""), [dept])[1])
+
+    def dept_put(self, chat_id, dept, msg, note):
+        if getattr(self, "shot_async", False) and (msg.get("document") or msg.get("photo")):
+            import threading                             # a file is a download — the bot keeps answering meanwhile
+            return threading.Thread(target=self._dept_job, args=(chat_id, dept, msg, note), daemon=True).start()
+        return self._dept_job(chat_id, dept, msg, note)
+
+    def _dept_job(self, chat_id, dept, msg, note):
+        import departments as DP
+        import team_chat as TC
+        data_dir, c = self.dept_data(), self.dept_cfg()
+        cap = int(c.get("per_day") or 50)
+        if DP.today_count(data_dir, self.dept_all(), chat_id) >= cap:
+            return self.send(chat_id, self.dept_text("limit").format(n=cap))
+        who = self.wt_name(chat_id, msg.get("from") or {})
+        grp = msg.get("media_group_id") or ""
+        doc, photo = msg.get("document") or {}, msg.get("photo")
+        if not (doc or photo):
+            row = DP.store(data_dir, dept, chat_id, who, "note", note)
+            return self.send(chat_id, self.dept_text("taken").format(dept=dept["name"], n=row["n"]))
+        if photo:
+            ph = max(photo, key=lambda x: int(x.get("file_size") or x.get("width") or 0))
+            file_id, size = ph.get("file_id"), int(ph.get("file_size") or 0)
+        else:
+            file_id, size = doc.get("file_id"), int(doc.get("file_size") or 0)
+        if not file_id or size > 20_000_000:             # Telegram gives bots files up to 20 MB
+            return self.send(chat_id, self.dept_text("too_big"))
+        tmp_dir = os.path.join(data_dir, DP.DIR, "_in")
+        os.makedirs(tmp_dir, mode=0o700, exist_ok=True)
+        tmp = os.path.join(tmp_dir, f"{os.getpid()}_{time.time_ns()}.part")
+        try:
+            os.close(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+            self.api.download(file_id, tmp)
+            with open(tmp, "rb") as f:
+                data = f.read()
+        except (BotError, OSError, KeyError) as e:
+            print(f"{now_str()} department: not saved ({type(e).__name__})")
+            return self.send(chat_id, self.dept_text("failed"))
+        finally:
+            self._shot_drop(tmp)
+        mime = DP.sniff(data)                            # by the first bytes, never by the name
+        if not mime:
+            print(f"{now_str()} department: a file of a kind that is not taken — not kept")
+            return self.send(chat_id, self.dept_text("kind"))
+        if mime == "image/jpeg":
+            data = TC.strip_jpeg(data)                   # no EXIF / location in what is kept
+        elif mime == "image/png":
+            data = TC.strip_png(data)
+        row = DP.store(data_dir, dept, chat_id, who, "photo" if photo else "file", note, data=data, mime=mime, group=grp)
+        print(f"{now_str()} department {dept['id']}: №{row['n']} kept ({mime})")
+        return self.send(chat_id, self.dept_text("taken").format(dept=dept["name"], n=row["n"]))
 
     # ---- 0.83: the white list of trusted debuggers (telegram.debuggers) — scripts/debuggers.py
     def dbg_cfg(self):
