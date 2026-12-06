@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import threading
+from html.parser import HTMLParser
 
 import pytest
 
@@ -52,6 +53,32 @@ def srv(tmp_path):
     yield start
     for s in made:
         s.shutdown()
+
+
+class _Scripts(HTMLParser):
+    """The text of every <script> of the page — by the HTML parser, not by a regular expression."""
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.on, self.out = False, []
+
+    def handle_starttag(self, tag, attrs):
+        self.on = tag == "script"
+        if self.on:
+            self.out.append("")
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self.on = False
+
+    def handle_data(self, data):
+        if self.on:
+            self.out[-1] += data
+
+
+def scripts(body):
+    p = _Scripts()
+    p.feed(body)
+    return p.out
 
 
 def rz(body):
@@ -99,7 +126,7 @@ def test_page_js_parses(srv, tmp_path):
         pytest.skip("no node")
     _, get, P = srv()
     body = get("/m?k=" + P["boss"]["key"])[1]
-    js = "\n".join(re.findall(r"<script[^>]*>(.*?)</script>", body, re.S))
+    js = "\n".join(scripts(body))
     f = tmp_path / "p.js"
     f.write_text(js, encoding="utf-8")
     r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
