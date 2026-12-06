@@ -299,11 +299,17 @@ def image(name, data_dir, shots):
         return None
     if name not in {_img(r.get("file")) for r in rows(data_dir) if r.get("kind") == "shot"}:
         return None
-    p = os.path.join(shots, name)
-    try:
+    try:     # the name used for the path is the folder's own, never the asked one
+        own = next((f for f in os.listdir(shots) if f == name and IMG_RX.match(f)), None)
+        if own is None:
+            return None
+        base = os.path.realpath(shots)
+        p = os.path.normpath(os.path.join(base, own))
+        if not p.startswith(base + os.sep):
+            return None
         if os.path.islink(p) or not os.path.isfile(p) or os.path.getsize(p) > IMG_MAX:
             return None
-        if os.path.dirname(os.path.realpath(p)) != os.path.realpath(shots):
+        if os.path.dirname(os.path.realpath(p)) != base:
             return None
         with open(p, "rb") as f:
             b = f.read()
@@ -407,9 +413,11 @@ def make_task(d, data_dir, lang="en", version="?", shots_rel="debug_shots", now=
     it = next((i for i in items(data_dir, today=now.date()) if i["n"] == n), None)
     if it is None:
         return 404, {"error": x["e_none"]}
-    folder = os.path.join(data_dir, TASKS)
+    folder = os.path.realpath(os.path.join(data_dir, TASKS))
     os.makedirs(folder, mode=0o700, exist_ok=True)
-    path = os.path.join(folder, f"dbg-{n}.md")
+    path = os.path.normpath(os.path.join(folder, "dbg-%d.md" % int(it["n"])))    # the journal's own number, not the asked one
+    if not path.startswith(folder + os.sep):
+        return 400, {"error": x["e_bad"]}
     if os.path.islink(path) or os.path.islink(path + ".tmp"):
         return 409, {"error": x["e_link"]}
     with open(path + ".tmp", "w", encoding="utf-8") as f:
