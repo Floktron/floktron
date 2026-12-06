@@ -3141,6 +3141,12 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   narrow phone the links scroll sideways. Only links: each section still checks who may open it. The sign-in screens
   keep the plain header.
 - At the bottom: the channel switch (Telegram / This page / E-mail) and Push on / off.
+- The page stays still (0.99.54). While someone looks at it, it does not reload by itself; after a ✅ / ⛔ / «later»
+  the card goes away and the «waiting» number changes in place. Once a minute the page asks `/m/sig` — a short
+  fingerprint of what it shows, behind the same key and sign-in; a closed sign-in sends it to the sign-in screen.
+  Every `web.refresh.check_hours` (1 by default; 2, 4, 8 or 24) and on coming back to the app, something new shows a
+  button at the bottom — «🔄 Something new — show». `web.refresh.mode: reload` — the page reloads every 90 s while it
+  is open, as before 0.99.54.
 - Messages are shown as blocks: title, sections, news cards with the source and a short link button instead of a long
   address. No pictures are loaded from other sites.
 - In the same Wi-Fi only: set `web.lan: true` and open `http://<computer address>:8765/m?k=…`. This is plain HTTP:

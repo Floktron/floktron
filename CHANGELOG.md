@@ -19,6 +19,23 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **Docs** — `docs/WORKTIME.md`, `config/config.example.yaml`.
 - Tests: `tests/test_worktime.py` (fictional data only).
 
+## 0.99.54 — 06.12.2026 · The page on a phone stays still
+- **Why** — on a phone the page /m reloaded itself every 90 seconds while it was open, and once more 6 seconds after
+  each ✅ / ⛔ / «later». The screen jumped every few minutes; on a computer nobody noticed. People are used to apps
+  that do not move under their finger.
+- **What** —
+  - `scripts/channels_web.py`: **calm by default.** While someone looks at the page, it does not reload by itself.
+    After one's own ✅ / ⛔ / «later» the card goes away and the «waiting» number changes in place — no reload.
+    Once a minute the page asks `GET /m/sig` — a short fingerprint of its tasks, messages and answers (behind the same
+    key and sign-in as the page itself). A closed sign-in sends the page to the sign-in screen, as before. Every
+    `check_hours` and on coming back to the app after 2 minutes or more, a changed fingerprint shows one button at
+    the bottom: «🔄 Something new — show». Nothing moves until it is tapped.
+  - `channels.web.refresh`: `{mode: calm, check_hours: 1}` by default; `check_hours`: 1, 2, 4, 8 or 24;
+    `mode: reload` — the page reloads every 90 s while it is open, as before 0.99.54.
+  - Sign-in by Face ID / fingerprint / code is not changed (`passkey.idle_min`).
+  - `tests/test_calm_page.py`: calm by default, the option, bad values, the fingerprint, no key — nothing, the page
+    script parses.
+
 ## 0.99.51 — 05.12.2026 · One link — one device; a schedule that stays silent is noticed
 - **Why** — anyone holding a person's link could ask «Allow?» for one more device again and again: a link forwarded
   to a hundred people meant a hundred questions in Telegram, and one wrong tap. After a tap Telegram showed only a

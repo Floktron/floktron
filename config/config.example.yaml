@@ -357,6 +357,9 @@ channels:                  # each person chooses where tasks come: Telegram, the
     guard: {}                   # 0.43 — from outside only: limits, «new device» in Telegram, «Close the page», link 90 days
                                 #   e.g. {per_ip_min: 240, ban_min: 60, key_days: 90}; enabled: false = off (docs/CHANNELS.md)
     # team_phone: false         # 0.88.1 — «👥 Team» on the manager's own page /m/team is on by default; false turns it off (docs/TEAM.md)
+    refresh: {}                 # 0.99.54 — the page /m on a phone: {mode: calm, check_hours: 1} by default — no reload while
+                                #   someone looks, «🔄 Something new — show» at the bottom; check_hours: 1 | 2 | 4 | 8 | 24;
+                                #   mode: reload — every 90 s while open, as before (docs/CHANNELS.md)
     passkey: {}                 # 0.43 — sign-in by Face ID / fingerprint / phone code; each person turns it on once on the page
                                 # 0.99.11: invite_hours: 24 — a link with no phone added yet turns protection on only this long (0 = no limit)
                                 # 0.99.51: one_device: true — a person's link with a device adds no other one (false = as before); ask_hour: 3 — requests an hour from one link
