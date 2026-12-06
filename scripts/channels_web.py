@@ -22,6 +22,7 @@ random characters each). A press needs the key in the X-Floktron-Key header, whi
 From the phone outside this computer: channels.web.public_url (your own Cloudflare Tunnel, docs/CHANNELS.md) or
 channels.web.lan: true (same Wi-Fi). Task text is data, never instructions."""
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -252,8 +253,45 @@ for _k, _v in W3.items():
     W[_k].update(_v)
 
 
+W4 = {   # 0.99.54: a calm page
+    "en": dict(new_b="🔄 Something new — show"),
+    "lv": dict(new_b="🔄 Ir jaunumi — parādīt"),
+    "ru": dict(new_b="🔄 Есть новое — показать"),
+}
+for _k, _v in W4.items():
+    W[_k].update(_v)
+
+
 def L(cfg):
     return W.get(C.lang_of(cfg)) or W["en"]
+
+
+REFRESH_HOURS = (1, 2, 4, 8, 24)
+
+
+def refresh_mode(cfg):
+    """0.99.54, channels.web.refresh: {mode: calm | reload, check_hours: 1}. calm (default) — the page /m never
+    reloads by itself while someone looks at it; reload — every 90 s while it is open, as before 0.99.54."""
+    r = C.ccfg(cfg)["web"].get("refresh") or {}
+    r = r if isinstance(r, dict) else {}
+    h = r.get("check_hours", 1)
+    ok = isinstance(h, int) and not isinstance(h, bool) and h in REFRESH_HOURS
+    return {"mode": "reload" if r.get("mode") == "reload" else "calm", "hours": h if ok else 1}
+
+
+def page_sig(cfg, u):
+    """0.99.54: a short fingerprint of what the page of tasks shows (tasks, messages, answers, questions that wait for a
+    manager). Read only. Equal fingerprints — nothing new to show."""
+    try:
+        q = []
+        if u.get("manager"):
+            import action_gate
+            q = [x[0] for x in action_gate.waiting(cfg)] + [x[0] for x in PK.Passkeys(cfg).dev_waiting()]
+        raw = json.dumps([C.feed(cfg, u["id"]), q], sort_keys=True, default=str, ensure_ascii=False)
+    except Exception as e:  # noqa: BLE001 — never breaks the page
+        print(f"channels_web: page fingerprint — {str(e)[:80]}", file=sys.stderr)
+        raw = ""
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
 
 # ---------------------------------------------------------------- the manager's block (people.<id>.manager: true)
@@ -743,8 +781,8 @@ def page(cfg, u, protect=""):
         tm = (f'<h2>{t["time"]}</h2><div class="card"><div class="row" style="margin-top:0"><button class="b y" data-t="start">{t["start"]}</button>'
               f'<button class="b p" data-t="pause">{t["pause"]}</button><button class="b w" data-t="end">{t["end"]}</button></div>'
               f'<div class="muted" id="tmsg" style="margin-top:8px">{t["geo"]}</div></div>')
-    wait = (f'<div class="card" id="fkw" style="border-left:4px solid #8B5CF6"><b>🔔 {t["w_top"]}: {len(open_)}</b>' + (f'<span class="muted"> · {t["z_list"]}: {len(later_)}</span>' if later_ else "") + '</div>'
-            + f'<details id="zhd" data-keep="1"{" open" if len(open_) <= 3 else ""}><summary style="font-size:17px;font-weight:700;color:var(--ink)">{t["waiting"]} · {len(open_)}</summary>'
+    wait = (f'<div class="card" id="fkw" data-d="{len(open_)}" style="border-left:4px solid #8B5CF6"><b>🔔 {t["w_top"]}: <span id="fkwn">{len(open_)}</span></b>' + (f'<span class="muted"> · {t["z_list"]}: {len(later_)}</span>' if later_ else "") + '</div>'
+            + f'<details id="zhd" data-keep="1"{" open" if len(open_) <= 3 else ""}><summary style="font-size:17px;font-weight:700;color:var(--ink)">{t["waiting"]} · <span id="fkwz">{len(open_)}</span></summary>'
             + (f'<div class="muted" style="margin:-2px 0 8px">{t["swipe"]}</div>' if open_ else "")
             + ("".join(card(cfg, i, chat, zz) for i in open_) or f'<div class="card muted">{t["none"]}</div>') + "</details>"
             + (f'<details><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details>" if later_ else ""))
@@ -756,14 +794,18 @@ def page(cfg, u, protect=""):
              f'<label><input type="checkbox" id="push" {"checked" if u["push"] else ""}> {t["push"]}</label>'
              f'<div class="muted" style="margin-top:8px">{t["push_how"].format(u="<code>" + escape(ntfy) + "</code>")}</div>'
              f'<div class="muted" style="margin-top:8px">{t["home"]}</div></div></details>')
-    js = ("<script>(function(){var K=%s,T=%s;var mt=0;function msg(s,undo,ms){var m=document.getElementById('msg');m.textContent=s;if(undo){var b=document.createElement('button');b.textContent=T.undo_b;b.onclick=undo;m.appendChild(b)}"
+    js = ("<script>(function(){var K=%s,T=%s,RZ=%s;var mt=0;function msg(s,undo,ms){var m=document.getElementById('msg');m.textContent=s;if(undo){var b=document.createElement('button');b.textContent=T.undo_b;b.onclick=undo;m.appendChild(b)}"
           "m.style.display='flex';clearTimeout(mt);mt=setTimeout(function(){m.style.display='none'},ms||2500)}"
           "function post(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){return r.json()})}"
-          "var rt=0;function later(ms){clearTimeout(rt);rt=setTimeout(function(){location.reload()},ms)}"
+          "var rt=0;function later(ms){clearTimeout(rt);if(RZ.mode!=='reload'&&ms>=6000){rs();return}rt=setTimeout(function(){location.reload()},ms)}"
+          # 0.99.54: calm — after one's own ✅ / ⛔ / later the card is already gone: no reload, the number changes in place
+          "function rs(){fetch('/m/sig',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(r&&r.ok)RZ.sig=r.s}).catch(function(){})}"
+          "function dn(){var w=document.getElementById('fkw');if(!w)return;var d=Math.max(0,(+w.getAttribute('data-d')||0)-1);w.setAttribute('data-d',d);"
+          "['fkwn','fkwz'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=String(d)})}"
           "function back(c){c.style.transform='';c.classList.remove('sy','sn','go','gone')}"
           "function act(c,a,b){var k=c.getAttribute('data-k');if(b)b.disabled=true;"
           "return post('/m/act',{k:k,ans:a}).then(function(){if(a==='u'){msg(T.ok_u);later(700);return}"
-          "c.classList.add('gone');c.style.transform='';c.classList.remove('sy','sn','go');"
+          "c.classList.add('gone');if(!c.classList.contains('closed'))dn();c.style.transform='';c.classList.remove('sy','sn','go');"
           "msg(a==='y'?T.ok_y:T.ok_n,function(){clearTimeout(rt);post('/m/act',{k:k,ans:'u'}).then(function(){msg(T.back);later(700)})},6000);later(6000)})"
           ".catch(function(){if(b)b.disabled=false;back(c);msg(T.offline)})}"
           "document.querySelectorAll('.card[data-k] button[data-a]').forEach(function(b){b.onclick=function(){act(b.closest('.card'),b.getAttribute('data-a'),b)}});"
@@ -772,7 +814,7 @@ def page(cfg, u, protect=""):
           "d.addEventListener('toggle',function(){try{localStorage.setItem(k,d.open?'1':'0')}catch(e){}})});"
           "document.querySelectorAll('.card[data-k] button[data-z]').forEach(function(b){b.onclick=function(){var r=b.closest('.card').querySelector('.zr');r.style.display=r.style.display==='none'?'flex':'none'}});"
           "document.querySelectorAll('.card[data-k] button[data-zd]').forEach(function(b){b.onclick=function(){var c=b.closest('.card'),k=sk(c);b.disabled=true;post('/m/act',{k:k,ans:'y',days:+b.getAttribute('data-zd')}).then(function(r){"
-          "if(r&&r.err){b.disabled=false;msg(r.err,null,5000);return}if(!r||!r.ok)throw 0;c.classList.add('gone');"
+          "if(r&&r.err){b.disabled=false;msg(r.err,null,5000);return}if(!r||!r.ok)throw 0;c.classList.add('gone');dn();"
           "msg(T.z_ok+' '+r.until.slice(8)+'.'+r.until.slice(5,7),function(){clearTimeout(rt);post('/m/act',{k:k,ans:'u'}).then(function(){msg(T.back);later(700)})},6000);later(6000)})"
           ".catch(function(){b.disabled=false;msg(T.offline)})}});"
           "document.querySelectorAll('.card[data-k] button[data-zu]').forEach(function(b){b.onclick=function(){b.disabled=true;post('/m/act',{k:sk(b.closest('.card')),ans:'u'}).then(function(){msg(T.back);later(700)}).catch(function(){b.disabled=false;msg(T.offline)})}});"
@@ -802,8 +844,21 @@ def page(cfg, u, protect=""):
           "if(a==='start'&&navigator.geolocation){navigator.geolocation.getCurrentPosition(function(q){go({lat:q.coords.latitude,lon:q.coords.longitude,acc:q.coords.accuracy})},function(){go(null)},{timeout:8000,maximumAge:60000})}else go(null)}});"
           "if('serviceWorker' in navigator){navigator.serviceWorker.register('/m/sw.js?v=2',{scope:'/m'}).catch(function(){})}"
           "var au=document.getElementById('au');"
-          "setInterval(function(){if(!document.hidden&&document.getElementById('msg').style.display!=='flex'&&!(au&&!au.paused)&&!(window.fkCall&&fkCall.busy()))location.reload()},90000)})();") % (
-        json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent", "z_ok")}, ensure_ascii=False).replace("<", "\\u003c"))
+          "function idle(){return document.getElementById('msg').style.display!=='flex'&&!(au&&!au.paused)&&!(window.fkCall&&fkCall.busy())}"
+          "if(RZ.mode==='reload')setInterval(function(){if(!document.hidden&&idle())location.reload()},90000);"
+          # 0.99.54: calm — no reload while someone looks; a light check once a minute (a closed sign-in → the sign-in
+          # screen), something new → a button at the bottom, every check_hours and on coming back to the app
+          "else{var t0=Date.now(),H=RZ.hours*3600000,hid=0;"
+          "function pill(){if(document.getElementById('fkupd'))return;var b=document.createElement('button');b.id='fkupd';b.textContent=T.new_b;"
+          "b.style.cssText='position:fixed;left:50%%;transform:translateX(-50%%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;background:#8B5CF6;color:#fff;border:0;border-radius:24px;padding:13px 22px;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)';"
+          "b.onclick=function(){b.disabled=true;location.reload()};document.body.appendChild(b)}"
+          "function chk(cmp){fetch('/m/sig',{cache:'no-store',credentials:'same-origin'}).then(function(r){if(r.status===403){location.reload();return null}return r.ok?r.json():null})"
+          ".then(function(r){if(!r||!r.ok||!cmp)return;t0=Date.now();if(r.s!==RZ.sig)pill()}).catch(function(){})}"
+          "setInterval(function(){if(!document.hidden)chk(Date.now()-t0>=H)},60000);"
+          "document.addEventListener('visibilitychange',function(){if(document.hidden){hid=Date.now();return}if(hid&&Date.now()-hid>=120000)chk(true)})}"
+          "})();") % (
+        json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent", "z_ok", "new_b")}, ensure_ascii=False).replace("<", "\\u003c"),
+        json.dumps(dict(refresh_mode(cfg), sig=page_sig(cfg, u))))
     if chat:                                         # 0.48: the number of the team chat on the app icon and in the page title
         js += TC.PUSH_HINT_JS                        # 0.77.1: «notifications are off on this device» — only where they are
         js += ("(function(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(!r||!r.ok)return;"
@@ -1049,6 +1104,8 @@ def make_handler(cfg):
                 return self._audio(u, path[len("/m/audio/"):])
             if method == "GET" and path == "/m/manifest.webmanifest":
                 return self._send(200, json.dumps(manifest(u)), "application/manifest+json")
+            if method == "GET" and path == "/m/sig":    # 0.99.54: «anything new?» — behind the same lock as the page
+                return self._send(200, json.dumps({"ok": True, "s": page_sig(cfg, u)}), "application/json", {"Cache-Control": "no-store"})
             if method == "GET" and path == "/m":
                 if u["id"] in TC.people(cfg):
                     TC.box_clear(cfg, u["id"])            # 0.77.1: the page of tasks is open — invoices and tasks are seen
