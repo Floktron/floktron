@@ -221,7 +221,7 @@ folder and answers one line: «✅ Taken into Marketing, №27». Off by default
   department: how many came, of which kind (🖼 📄 ✏️) and from whom. Counts and names only: what was sent is not
   opened, quoted or attached. Nothing came — no message. A bot that was off at the time sends it once when it is back the
   same day; missed times never pile up. Your own words: `digest_texts` (head, line, none, foot).
-- **Into the crew's conversation (0.99.63).** `telegram.departments.to_chat: true` (off by default; needs the team chat
+- **Into the crew's conversation (0.99.65).** `telegram.departments.to_chat: true` (off by default; needs the team chat
   on): every 20 seconds what came into a department goes to the crew's conversation of the same name in the team chat —
   a picture or a PDF as a file, a note or another file as a line «📥 To the department №N». It is written in the name of
   who sent it when they are in that conversation, otherwise in the manager's with the sender's name, and the crew gets

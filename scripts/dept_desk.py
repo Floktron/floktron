@@ -310,7 +310,7 @@ def task(cfg, data_dir, d, lang="en"):
     return 200, {"d": dep["id"], "n": r["n"], "st": "work"}
 
 
-# ---------- 0.99.63: what a department got → the crew's conversation of the team chat ----------
+# ---------- 0.99.65: what a department got → the crew's conversation of the team chat ----------
 def _sender(TC, cfg, chat):
     """The Telegram chat of who sent an item → the person of the team chat (people.<id>.tg_chat or worktime_who)."""
     c = str(chat or "")

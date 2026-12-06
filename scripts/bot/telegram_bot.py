@@ -2056,7 +2056,7 @@ class Bot:
             print(f"{now_str()} departments digest: {e}")
 
     def dept_relay_due(self):
-        """0.99.63: telegram.departments.to_chat: true → every 20 s what came into a department goes to the crew's
+        """0.99.65: telegram.departments.to_chat: true → every 20 s what came into a department goes to the crew's
         conversation of the team chat (scripts/dept_desk.py relay). Off by default."""
         if not self.dept_on() or self.dept_cfg().get("to_chat") is not True or not self.config_path:
             return

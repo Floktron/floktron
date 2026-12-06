@@ -142,7 +142,7 @@ def file_problem(path, name):
         s = head[:e.start].decode("utf-8", "ignore")
     s = s.lstrip("﻿")
     if s:
-        bad = sum(1 for c in s if (ord(c) < 32 and c not in "\t\r\n") or 0xFFF0 <= ord(c))
+        bad = sum(1 for c in s if (ord(c) < 32 and c not in "\t\r\n") or 0xFFF0 <= ord(c) <= 0xFFFF)   # 0.99.64: emoji (above U+FFFF) are text
         if bad > max(2, len(s) // 100):
             return "not text"
     if ext == ".json" and len(head) < READ:

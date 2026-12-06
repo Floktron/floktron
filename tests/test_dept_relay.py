@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.99.63: what a department got goes to the crew's conversation of the team chat (telegram.departments.to_chat) —
+"""0.99.65: what a department got goes to the crew's conversation of the team chat (telegram.departments.to_chat) —
 off by default; in the sender's name when they are in that conversation, else the manager's with the sender's name;
 a picture as a file; once; at most 5 a pass; what did not go goes in the next pass. TEST · FICTIONAL — no network."""
 import datetime

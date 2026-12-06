@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.99.63 — 06.12.2026 · what a department got is seen in the crew's conversation
+## 0.99.65 — 06.12.2026 · what a department got is seen in the crew's conversation
 - **Why** — what the people of a department sent the bot was seen by the manager only; the crew did not know what had
   already been found and sent the same again.
 - **What** — `telegram.departments.to_chat: true` (off by default, needs the team chat on): every 20 seconds the bot
@@ -15,6 +15,14 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **What it does not do** — the bot does not open or read what was sent; a note is data, shown as text. A voice
   message and an Office file go as a line with the file's name — the file stays in «🗂 Departments».
 - Tests: `tests/test_dept_relay.py` (4).
+## 0.99.64 — 06.12.2026 · emoji in a text file no longer look like a scrambled file to the backup check
+- **Why** — the weekly backup check (0.54) counted every character above U+FFF0 as garbage. That is every emoji: a
+  plain report or note with a dozen ✅🧾📌 in it was taken for a file a ransomware had scrambled. One such file is
+  below the alarm threshold, but a folder of daily reports with emoji could keep old archives and raise a false alarm.
+- **What** — `scripts/backup_guard.py`: only the specials block U+FFF0–U+FFFF (the replacement character � and its
+  neighbours) still counts as garbage, together with control characters, as before. Random bytes, control characters,
+  replacement characters and a second extension (`report.xlsx.k3x9`) are found exactly as before.
+- Tests: `tests/test_backup_guard.py` (+2).
 
 ## 0.99.61 — 06.12.2026 · departments on the desk and the phone; a digest a few times a day
 - **Why** — since 0.99.60 the people of a department hand things over to the bot, but the manager saw nothing of it
