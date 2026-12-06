@@ -2,7 +2,9 @@
 """Ransomware-aware backups (scripts/backup_guard.py, 0.54): offline checks on FICTIONAL data only
 (TEST · FICTIONAL — Demo SIA). The «ransomware» here is the test itself overwriting fictional files with random bytes."""
 import datetime as dt
+import json
 import os
+import random
 import sys
 
 import pytest
@@ -64,6 +66,26 @@ def test_file_types_are_recognised(tmp_path):
     assert BG.file_problem(str(tmp_path / "README.md.orig"), "README.md.orig") == ""
     (tmp_path / "song.m4a").write_bytes(os.urandom(300))   # media: no format promise, never a false alarm
     assert BG.file_problem(str(tmp_path / "song.m4a"), "song.m4a") == ""
+
+
+def test_emoji_in_text_are_text(tmp_path):
+    """0.99.64: a report or a note full of emoji is a text file, not a scrambled one."""
+    files = {"report.txt": "TEST · FICTIONAL run of the checks 🧾🗓💶 " * 30 + "\n",
+             "note.md": "# 🧾 TEST\n" + "🧾✅⛔💤📌\n" * 200,
+             "data.json": json.dumps({"t": "🧾" * 50}, ensure_ascii=False)}
+    for n, t in files.items():
+        (tmp_path / n).write_text(t, encoding="utf-8")
+        assert BG.file_problem(str(tmp_path / n), n) == "", n
+
+
+def test_garbage_in_text_is_still_found(tmp_path):
+    """0.99.64: the emoji fix does not let random bytes, control characters or replacement characters through."""
+    rnd = random.Random(212)
+    (tmp_path / "a.txt").write_bytes(bytes(rnd.getrandbits(8) for _ in range(4000)))
+    (tmp_path / "b.txt").write_text("TEST " + "\ufffd" * 200, encoding="utf-8")
+    (tmp_path / "c.txt").write_text("TEST" + "\x01\x02\x03\x04" * 50, encoding="utf-8")
+    for n in ("a.txt", "b.txt", "c.txt"):
+        assert BG.file_problem(str(tmp_path / n), n) == "not text", n
 
 
 def test_a_few_always_broken_files_never_raise_the_alarm(old):
