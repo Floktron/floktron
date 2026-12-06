@@ -4,6 +4,21 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.55 — 06.12.2026 · the working day ends by the contract when the end mark is forgotten
+- **Why** — a phone left at work, a dead battery, a site locked for the night: the shift stayed open, the next morning
+  started with yesterday unfinished, and the day counted 0 hours until the manager fixed it by hand.
+- **Automatic end** (`scripts/worktime.py`, `worktime.auto_end`, off by default) — for a person with a contract end of
+  the working day (`day_end` in «👥 Team», `worktime.day_ends`, `worktime.day_file` or `worktime.day_end`), the bot asks
+  «Still at work?» `ask_after_min` after that time; `close_after_min` after it (if set) or at `close_at` (or when the open day is found later) the log gets a
+  plain end mark at the contract end, `"by": "auto"`. The person is told the time and the hours and that a crew lead
+  or the manager corrects it with a reason if it was different. «▶ Still working» keeps the shift open. Nothing starts
+  automatically; a shift that began after the contract end and a person without a contract time are never closed. A
+  `day_end` in «👥 Team» counts only while the person's work time is on.
+- **Shown** — the day carries «closed automatically at 17:30 — the contract end» (not an alarm) on the dashboard and
+  in the month table; the 20:00 question is not sent to people handled this way.
+- **Docs** — `docs/WORKTIME.md`, `config/config.example.yaml`.
+- Tests: `tests/test_worktime.py` (fictional data only).
+
 ## 0.99.54 — 06.12.2026 · The page on a phone stays still
 - **Why** — on a phone the page /m reloaded itself every 90 seconds while it was open, and once more 6 seconds after
   each ✅ / ⛔ / «later». The screen jumped every few minutes; on a computer nobody noticed. People are used to apps

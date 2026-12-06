@@ -1302,9 +1302,17 @@ class Bot:
         self.pc_due()
         import worktime
         lang = self.wt["company"].get("language", "en")
+        full = None
+        auto = worktime.auto_cfg(self.wt)["enabled"]
+        both = self.wt
+        if auto:                             # 0.99.55: «👥 Team» (contract end of each person) lives in the whole config
+            try:
+                full = worktime.load_cfg(self.config_path) if self.config_path else {}
+                both = {**full, "worktime": self.wt["worktime"], "company": self.wt["company"]}
+            except Exception as e:  # noqa: BLE001
+                print(f"{now_str()} worktime config: {e}")
         try:
-            full = None
-            for chat, text in worktime.due_reminders(self.wt, self.wt_path()):
+            for chat, text in worktime.due_reminders(both, self.wt_path()):
                 if full is None:             # 0.47: who marks time on their own page gets the reminder there
                     full = worktime.load_cfg(self.config_path) if self.config_path else {}
                 if not self.wt_for(chat):
@@ -1317,6 +1325,20 @@ class Bot:
                     print(f"{now_str()} worktime reminder {chat}: {e}")
         except Exception as e:  # noqa: BLE001 — never stop the bot
             print(f"{now_str()} worktime: {e}")
+        try:                                 # 0.99.55: the end of the working day by the contract (worktime.auto_end)
+            for chat, text, kind in (worktime.auto_end_due(both, self.wt_path()) if auto else []):
+                if full is None:
+                    full = worktime.load_cfg(self.config_path) if self.config_path else {}
+                if not self.wt_for(chat):
+                    continue
+                if full and worktime.remind_page(full, chat, text):
+                    continue
+                try:
+                    self.send(int(chat) if str(chat).lstrip("-").isdigit() else chat, text, keyboard=worktime.auto_buttons(lang, kind))
+                except BotError as e:
+                    print(f"{now_str()} worktime auto end {chat}: {e}")
+        except Exception as e:  # noqa: BLE001
+            print(f"{now_str()} worktime auto end: {e}")
 
     # ---- «📍 Confirm place» (scripts/place_check.py): ONE point, only on the worker's tap, only on shift
     def pc_cfg(self):
@@ -1508,7 +1530,11 @@ class Bot:
                                          data[6:], lang=lang, at=at)
             elif data == "wt:no":
                 reply = worktime.texts(lang)["no_done"]
+            elif data == "wt:auto:ok":      # 0.99.55: the person agrees with the automatic end of the day
+                reply = worktime.texts(lang)["auto_ok"]
             else:
+                if data == "wt:keep":         # 0.99.55: «▶ Still working» — no automatic end for this shift
+                    worktime.auto_keep(self.wt_path(), chat_id)
                 reply = worktime.texts(lang)["keep"]
             if q["message"].get("message_id") is not None:   # the reminder turns into the answer, its buttons go away
                 self.later("editMessageText", chat_id=chat_id, message_id=q["message"]["message_id"],
