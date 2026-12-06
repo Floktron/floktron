@@ -2837,12 +2837,21 @@ def _dash_row(x):
             "when": datetime.datetime.fromtimestamp(x["ts"]).strftime("%d.%m %H:%M")}
 
 
-def card_link(cfg, u):
-    """The card «💬 Team chat · N new» at the top of the tasks page."""
+def banners(cfg, pid):
+    """0.99.57: the red «urgent» and the amber «waits for your answer» lines, each opening its conversation — the first thing
+    on the page of tasks."""
+    try:
+        return _banner(cfg, pid) if pid in people(cfg) else ""
+    except Exception:  # noqa: BLE001 — never breaks the page
+        return ""
+
+
+def card_link(cfg, u, banner=True):
+    """The card «💬 Team chat · N new» at the top of the tasks page (0.99.57: banner=False — the banners are shown above)."""
     if u["id"] not in people(cfg):
         return ""
     t, n = tx(cfg), unread_total(cfg, u["id"])
-    return _banner(cfg, u["id"]) + (f'<a class="card" href="/m/chat" style="display:block;text-decoration:none;color:var(--ink);font-weight:600">{t["card"]}'
+    return (_banner(cfg, u["id"]) if banner else "") + (f'<a class="card" href="/m/chat" style="display:block;text-decoration:none;color:var(--ink);font-weight:600">{t["card"]}'
             + (f' · <span style="color:var(--acc)">{n} {t["new"]}</span>' if n else f' <span class="muted">{t["card_sub"]}</span>') + ' →</a>')
 
 

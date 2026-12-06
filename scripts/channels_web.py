@@ -359,7 +359,34 @@ def boss_att(cfg):
         return None
 
 
-ATT_GO = {"chat": "/m/chat", "sites": "/m/site", "bills": "/m/invoices", "worktime": "/m/team"}   # 0.99.57
+ATT_GO = {"chat": "/m/chat", "sites": "/m/site", "bills": "/m/invoices", "worktime": "/m/work"}   # 0.99.57
+
+
+def work_on(cfg, u):
+    """0.99.57: the tab «🛠 Work» — for the manager when work time is on, and for whoever may ask for a place."""
+    try:
+        return bool((u.get("manager") and (cfg.get("worktime") or {}).get("enabled")) or (PP.pcfg(cfg) and PP.can_request(cfg, u)))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def work_page(cfg, u, now=None):
+    """0.99.57: «🛠 Work» — who is at work now (the manager) and «📍 Confirm place»; the page of tasks keeps the tasks."""
+    t = L(cfg)
+    h = ""
+    if u.get("manager"):
+        wt = boss_time(cfg, now or datetime.datetime.now())
+        if wt:
+            h += f'<h2>{t["boss"]}</h2><div class="card boss">{_work_rows(t, wt)}</div>'
+    return h + PP.cards(cfg, u, True)
+
+
+def _work_rows(t, wt):
+    dot = {"work": "ok", "pause": "wait"}
+    rows = "".join(f'<div class="br"><span class="dot {dot.get(x["state"], "")}"></span><b>{escape(x["name"])}</b>'
+                   f'<span class="muted">{escape(str(x["when"]))}</span><span class="bh2">{escape(str(x["h"]))}</span></div>' for x in wt["on"])
+    return (f'<div class="bt">{t["b_work"]} · {int(wt["now"])}' + (f' {t["b_of"]} {int(wt["team"])}' if wt["team"] else "")
+            + f' <span class="muted">· {t["b_today"]} {escape(str(wt["today"]))}</span></div>' + (rows or f'<div class="muted">{t["b_nomarks"]}</div>'))
 
 
 def att_go(cfg, u, cat):
@@ -374,14 +401,11 @@ def att_go(cfg, u, cat):
 
 def boss_block(cfg, now=None, u=None):
     t = L(cfg)
-    wt, mt, at = boss_time(cfg, now or datetime.datetime.now()), boss_meet(cfg, now), boss_att(cfg)
+    wt = None if (u and work_on(cfg, u)) else boss_time(cfg, now or datetime.datetime.now())    # 0.99.57: in «🛠 Work» when it is there
+    mt, at = boss_meet(cfg, now), boss_att(cfg)
     h = ""
     if wt:
-        dot = {"work": "ok", "pause": "wait"}
-        rows = "".join(f'<div class="br"><span class="dot {dot.get(x["state"], "")}"></span><b>{escape(x["name"])}</b>'
-                       f'<span class="muted">{escape(str(x["when"]))}</span><span class="bh2">{escape(str(x["h"]))}</span></div>' for x in wt["on"])
-        h += (f'<div class="bt">{t["b_work"]} · {int(wt["now"])}' + (f' {t["b_of"]} {int(wt["team"])}' if wt["team"] else "")
-              + f' <span class="muted">· {t["b_today"]} {escape(str(wt["today"]))}</span></div>' + (rows or f'<div class="muted">{t["b_nomarks"]}</div>'))
+        h += _work_rows(t, wt)
     h += f'<div class="bt">{t["b_meet"]}</div>'
     h += "".join(f'<div class="bm"><div><b class="{"live" if m["live"] else ""}">{escape(m["when"])}</b> · {escape(m["title"])}</div>'
                  f'<a class="lnk" href="{escape(m["url"], True)}" target="_blank" rel="noopener noreferrer">{escape(m["svc"])} ↗</a></div>'
@@ -532,9 +556,9 @@ def shell(cfg, title, inner, head=""):
 # Only links: what a person may open is still decided by each section itself.
 HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
 NAV_T = {
-    'en': dict(tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
-    'lv': dict(tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
-    'ru': dict(tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
+    'en': dict(work='🛠 Work', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
+    'lv': dict(work='🛠 Darbs', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
+    'ru': dict(work='🛠 Работа', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
 }
 NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;'
            'margin:0 -16px 10px;padding:8px 0 8px 12px;background:#1A365D;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}'
@@ -576,7 +600,8 @@ def nav_links(cfg, u, path):
         out.append(("/m", t["tasks"], ""))
     if chat:
         out.append(("/m/chat", t["chat"], ""))
-    for ok, href, key in ((lambda: chat and bool(ST.card(cfg, u)), "/m/site", "sites"),   # only with a site to see or to manage — as the card
+    for ok, href, key in ((lambda: not guest and work_on(cfg, u), "/m/work", "work"),   # 0.99.57: who is at work and «Confirm place» — a tab of its own
+                          (lambda: chat and bool(ST.card(cfg, u)), "/m/site", "sites"),   # only with a site to see or to manage — as the card
                           (lambda: not guest and bool(u.get("manager")) and TM.phone_on(cfg), "/m/team", "team"),   # 0.88.1
                           (lambda: not guest and PT.enabled(cfg) and bool(u.get("manager")), "/m/partners", "partners"),
                           (lambda: not guest and bool(u.get("accountant")), "/m/invoices", "invoices")):
@@ -856,8 +881,8 @@ def page(cfg, u, protect=""):
             + (f'<div class="muted" style="margin:-2px 0 8px">{t["swipe"]}</div>' if open_ else "")
             + ("".join(card(cfg, i, chat, zz) for i in open_) or f'<div class="card muted">{t["none"]}</div>') + "</details>"
             + (f'<details><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details>" if later_ else ""))
-    inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + wait + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
-             + act_card(cfg, u) + (boss_block(cfg, u=u) if u.get("manager") else "") + PP.cards(cfg, u, True) + (TC.card_link(cfg, u) if chat else "") + extra_cards(cfg, u)
+    inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + (TC.banners(cfg, u["id"]) if chat else "") + wait + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
+             + act_card(cfg, u) + (boss_block(cfg, u=u) if u.get("manager") else "") + ("" if work_on(cfg, u) else PP.cards(cfg, u, True)) + (TC.card_link(cfg, u, banner=False) if chat else "") + extra_cards(cfg, u)
              + (f'<h2>{t["msgs"]}</h2>' + "".join(card(cfg, i) for i in info[:10]) if info else "")
              + (f'<details><summary>{t["closed"]} · {len(done)}</summary>' + "".join(card(cfg, i) for i in done) + "</details>" if done else "")
              + protect + f'<details id="dkd" data-keep="1"><summary>{t["where"]}</summary><div class="card"><div class="seg" id="seg">{seg}</div>'
@@ -1073,7 +1098,7 @@ def make_handler(cfg):
                 if method != "GET" or not boss or not TC.local(self):
                     return self._send(404, "not found", "text/plain")
                 to = "/m/chat" if boss["id"] in TC.people(cfg) else "/m"
-                to = {"tasks": "/m", "sites": "/m/site", "sitenew": "/m/site?add=1", "partners": "/m/partners", "place": "/m#place"}.get(self._q().get("p") or "", to)   # 0.49
+                to = {"tasks": "/m", "sites": "/m/site", "sitenew": "/m/site?add=1", "partners": "/m/partners", "place": "/m/work#place"}.get(self._q().get("p") or "", to)   # 0.49
                 return self._send(200, f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={to}"><a href="{to}">FLOKTRON</a>',
                                   extra={"Set-Cookie": f"fk_k={boss['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict"})
             if path == "/m/ok":                           # 0.89: «confirm your e-mail address» — the token of the letter, not a page key
@@ -1144,6 +1169,10 @@ def make_handler(cfg):
                 if not ST.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
                 return ST.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
+            if path == "/m/work":                         # 0.99.57: «🛠 Work» — who is at work, «📍 Confirm place»
+                if method != "GET" or not work_on(cfg, u):
+                    return self._send(404, "not found", "text/plain")
+                return self._send(200, pshell(cfg, (NAV_T.get(C.lang_of(cfg)) or NAV_T["en"])["work"], work_page(cfg, u)))
             if path in ("/m/team", "/m/team/api"):        # 0.88.1: «👥 Team» on the manager's own page — the same operations as on the desk
                 if not u.get("manager") or not TM.phone_on(cfg):
                     return self._send(404, "not found", "text/plain")
