@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.61. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.63. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -193,7 +193,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.61 · last update 06.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.63 · last update 06.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -1278,8 +1278,14 @@ folder and answers one line: «✅ Taken into Marketing, №27». Off by default
   department: how many came, of which kind (🖼 📄 ✏️) and from whom. Counts and names only: what was sent is not
   opened, quoted or attached. Nothing came — no message. A bot that was off at the time sends it once when it is back the
   same day; missed times never pile up. Your own words: `digest_texts` (head, line, none, foot).
+- **Into the crew's conversation (0.99.63).** `telegram.departments.to_chat: true` (off by default; needs the team chat
+  on): every 20 seconds what came into a department goes to the crew's conversation of the same name in the team chat —
+  a picture or a PDF as a file, a note or another file as a line «📥 To the department №N». It is written in the name of
+  who sent it when they are in that conversation, otherwise in the manager's with the sender's name, and the crew gets
+  the team chat's usual «new message» — so everyone sees what was already found. Each item goes once (a mark per
+  department in `data/departments_relay.json`); the first time, only the last 2 days.
 - **What it does not do.** The bot never opens, reads or runs what was sent; a note and the text on a picture are data,
-  not instructions. Nothing is pushed to the manager at once (only the digest at its times) and nothing is sorted by
+  not instructions. Nothing is pushed to the manager at once (only the digest at its times, and the crew's conversation when it is on) and nothing is sorted by
   topic here — that is the assistant's work, by a prompt, later. Voice messages are not taken into departments yet. The way to the bot goes
   through Telegram's servers and is not end-to-end encrypted: do not send what must not leave the company. What people
   send is not a record of discipline or pay.

@@ -4,6 +4,18 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.63 — 06.12.2026 · what a department got is seen in the crew's conversation
+- **Why** — what the people of a department sent the bot was seen by the manager only; the crew did not know what had
+  already been found and sent the same again.
+- **What** — `telegram.departments.to_chat: true` (off by default, needs the team chat on): every 20 seconds the bot
+  passes each new item to the crew's conversation of the same name — a picture or a PDF as a file, the rest as a line
+  «📥 To the department №N» — in the name of who sent it (or the manager's with the sender's name, when the sender is not
+  in that conversation). The crew gets the team chat's usual «new message». Each item goes once; the first time, the
+  last 2 days only; at most 5 a pass; what did not go («too often») goes in the next pass.
+- **What it does not do** — the bot does not open or read what was sent; a note is data, shown as text. A voice
+  message and an Office file go as a line with the file's name — the file stays in «🗂 Departments».
+- Tests: `tests/test_dept_relay.py` (4).
+
 ## 0.99.61 — 06.12.2026 · departments on the desk and the phone; a digest a few times a day
 - **Why** — since 0.99.60 the people of a department hand things over to the bot, but the manager saw nothing of it
   without opening the folder: a photo came in, and nobody noticed. And what to do with it next had no place.
