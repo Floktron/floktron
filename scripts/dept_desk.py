@@ -28,6 +28,9 @@ import durable
 from debuggers import _turn
 
 SEEN = "departments_seen.json"
+RELAY = "departments_relay.json"
+RELAY_BACK_DAYS = 2
+RELAY_PER_PASS = 5
 STATE = "departments_state.json"
 FILE_RX = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{5}\.(jpg|png|pdf|txt|docx|xlsx|pptx)$")
 MIME = {"jpg": "image/jpeg", "png": "image/png", "pdf": "application/pdf", "txt": "text/plain; charset=utf-8",
@@ -61,7 +64,8 @@ TX = {
         k_photo="picture", k_file="file", k_note="note", k_other="item",
         e_none="No such item.", e_dept="No such department.", e_bad="Bad request.", e_text="Write what to do.",
         e_site="Choose a site.", e_nosite="No such site.", e_mgr="No manager in the team.", e_conv="The crew's conversation: {e}",
-        e_off="The team chat is off.", e_file="the file is gone"),
+        e_off="The team chat is off.", e_file="the file is gone",
+        relay_in="📥 To the department №{n}", relay_by="📥 {who} → department №{n}", relay_file=" · 📄 {f} — open it in «🗂 Departments»"),
     "ru": dict(
         title="Отделы", sub="что участники прислали боту", new="новых", today="сегодня", d30="за 30 дн.", people="людей",
         empty="Отделов пока нет. Отдел включается в telegram.departments (или в «👥 Команде»).",
@@ -79,7 +83,8 @@ TX = {
         k_photo="фото", k_file="файл", k_note="заметка", k_other="запись",
         e_none="Нет такой записи.", e_dept="Нет такого отдела.", e_bad="Неверный запрос.", e_text="Напиши, что сделать.",
         e_site="Выбери объект.", e_nosite="Нет такого объекта.", e_mgr="В команде нет управляющего.", e_conv="Разговор группы: {e}",
-        e_off="«Связь» выключена.", e_file="файла уже нет"),
+        e_off="«Связь» выключена.", e_file="файла уже нет",
+        relay_in="📥 В отдел №{n}", relay_by="📥 {who} → отдел №{n}", relay_file=" · 📄 {f} — открыть в «🗂 Отделы»"),
     "lv": dict(
         title="Nodaļas", sub="ko dalībnieki nosūtīja botam", new="jauni", today="šodien", d30="30 dienās", people="cilvēki",
         empty="Nodaļu vēl nav. Nodaļu ieslēdz telegram.departments (vai «👥 Komandā»).",
@@ -97,7 +102,8 @@ TX = {
         k_photo="foto", k_file="fails", k_note="piezīme", k_other="ieraksts",
         e_none="Tāda ieraksta nav.", e_dept="Tādas nodaļas nav.", e_bad="Nepareizs pieprasījums.", e_text="Uzraksti, ko darīt.",
         e_site="Izvēlies objektu.", e_nosite="Tāda objekta nav.", e_mgr="Komandā nav vadītāja.", e_conv="Grupas saruna: {e}",
-        e_off="Komandas saziņa izslēgta.", e_file="faila vairs nav"),
+        e_off="Komandas saziņa izslēgta.", e_file="faila vairs nav",
+        relay_in="📥 Uz nodaļu №{n}", relay_by="📥 {who} → nodaļa №{n}", relay_file=" · 📄 {f} — atvērt «🗂 Nodaļās»"),
 }
 esc = lambda s: html.escape(str(s if s is not None else ""), quote=True)  # noqa: E731
 
@@ -302,6 +308,73 @@ def task(cfg, data_dir, d, lang="en"):
         return 409, {"error": x["e_conv"].format(e=err)}
     _mark(data_dir, dep["id"], r["n"], {"st": "work", "msg": mid})
     return 200, {"d": dep["id"], "n": r["n"], "st": "work"}
+
+
+# ---------- 0.99.65: what a department got → the crew's conversation of the team chat ----------
+def _sender(TC, cfg, chat):
+    """The Telegram chat of who sent an item → the person of the team chat (people.<id>.tg_chat or worktime_who)."""
+    c = str(chat or "")
+    return next((pid for pid, u in TC.people(cfg).items() if c and c in (str(u.get("tg_chat") or ""), str(u.get("worktime_who") or ""))), None) if c else None
+
+
+def _relay_one(TC, cfg, x, cv, dep, r, m, data_dir):
+    w = _sender(TC, cfg, r.get("by"))
+    me = bool(w and TC.can_see(cfg, w, cv))
+    head = x["relay_in"].format(n=r["n"]) if me else x["relay_by"].format(who=str(r.get("who") or "?")[:40], n=r["n"])
+    txt = re.sub(r"\s+", " ", str(r.get("text") or "")).strip()[:300]
+    cap = head + (": " + txt if txt else "")
+    fb = file_bytes(cfg, data_dir, dep["id"], r["file"]) if r.get("file") else None
+    mime = TC.sniff(fb[0]) if fb else None
+    if fb and mime and not mime.startswith("audio/"):
+        return TC.upload(cfg, w if me else m, cv["id"], fb[0], r["file"], cap)
+    return TC.post(cfg, w if me else m, cv["id"], cap + (x["relay_file"].format(f=r["file"]) if r.get("file") else ""))
+
+
+def relay(cfg, data_dir, now=None, log=None):
+    """telegram.departments.to_chat: true → each new item of a department goes to the crew's conversation of the same
+    name in the team chat — a picture or a PDF as a file, the rest as a line — in the name of who sent it (when they are
+    in that conversation; otherwise the manager's, with the sender's name). The crew gets the team chat's usual «new
+    message». A mark per department in data/departments_relay.json; the first pass takes the last 2 days; at most 5 a
+    pass; what did not go («too often») goes in the next pass. Returns how many went."""
+    tg = (cfg or {}).get("telegram") or {}
+    if DP.conf(tg).get("to_chat") is not True:
+        return 0
+    import team_chat as TC
+    if not TC.enabled(cfg):
+        return 0
+    m = _manager(cfg)
+    ds = depts(cfg, data_dir)
+    if not m or not ds:
+        return 0
+    now = now or datetime.datetime.now()
+    x = T(TC.C.lang_of(cfg))
+    TC.sync(cfg)
+    sent = 0
+    with _turn(data_dir):
+        R = _rjson(data_dir, RELAY)
+        changed = False
+        for dep in ds:
+            if not DP.ID_RX.match(dep["id"]):
+                continue
+            rs = sorted(rows(data_dir, dep, now.date()), key=lambda r: r["n"])
+            if not str(R.get(dep["id"], "")).isdigit():
+                edge = (now - datetime.timedelta(days=RELAY_BACK_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
+                R[dep["id"]] = max([r["n"] for r in rs if str(r.get("at", "")) < edge] or [0])
+                changed = True
+            todo = [r for r in rs if r["n"] > int(R[dep["id"]])][:RELAY_PER_PASS]
+            cv = TC.conv(cfg, "t-" + TC._h("team|" + dep["name"])) if todo else None
+            for r in todo if cv else ():
+                mid, err = _relay_one(TC, cfg, x, cv, dep, r, m, data_dir)
+                if not mid:
+                    if log:
+                        log(f"departments → team chat: {dep['id']} №{r['n']} not sent ({str(err)[:60]})")
+                    break
+                R[dep["id"]] = r["n"]
+                sent += 1
+                changed = True
+        if changed:
+            _wjson(data_dir, RELAY, R)
+    return sent
 
 
 def site_list(cfg):

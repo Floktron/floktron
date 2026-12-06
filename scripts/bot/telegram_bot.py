@@ -2055,6 +2055,25 @@ class Bot:
         except Exception as e:  # noqa: BLE001 — never stop the bot
             print(f"{now_str()} departments digest: {e}")
 
+    def dept_relay_due(self):
+        """0.99.65: telegram.departments.to_chat: true → every 20 s what came into a department goes to the crew's
+        conversation of the team chat (scripts/dept_desk.py relay). Off by default."""
+        if not self.dept_on() or self.dept_cfg().get("to_chat") is not True or not self.config_path:
+            return
+        now = time.time()
+        if now - getattr(self, "_dept_relay_at", 0) < 20:
+            return
+        self._dept_relay_at = now
+        try:
+            import dept_desk
+            import worktime
+            n = dept_desk.relay(worktime.load_cfg(self.config_path), self.dept_data(),
+                                log=lambda s: print(f"{now_str()} {s}"))
+            if n:
+                print(f"{now_str()} departments → team chat: {n}")
+        except Exception as e:  # noqa: BLE001 — never stop the bot
+            print(f"{now_str()} departments → team chat: {e}")
+
     def dept_all(self):
         import departments as DP
         return DP.items(self.cfg, self.dept_data())
@@ -2656,6 +2675,7 @@ class Bot:
             self.triage_due()
             self.wt_due()
             self.dept_digest_due()
+            self.dept_relay_due()
             try:
                 ups = self.api.call("getUpdates", offset=self.store.state["offset"], timeout=timeout,
                                     allowed_updates=["message", "callback_query"])
