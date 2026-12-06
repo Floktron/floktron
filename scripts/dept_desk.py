@@ -197,12 +197,24 @@ def file_bytes(cfg, data_dir, dep_id, name):
     dep = _dep(cfg, data_dir, dep_id)
     if not dep or not any(r.get("file") == name for r in rows(data_dir, dep)):
         return None
-    p = os.path.join(data_dir, DP.DIR, dep_id, "files", name)
-    try:
-        if os.path.islink(p) or os.path.getsize(p) > FILE_MAX:
+    try:     # the names used for the path are the folders' own, never the asked ones
+        root = os.path.realpath(os.path.join(data_dir, DP.DIR))
+        own_d = next((x for x in os.listdir(root) if x == dep["id"] and DP.ID_RX.match(x)), None)
+        if own_d is None:
+            return None
+        base = os.path.realpath(os.path.join(root, own_d, "files"))
+        if not base.startswith(root + os.sep):
+            return None
+        own = next((x for x in os.listdir(base) if x == name and FILE_RX.match(x)), None)
+        if own is None:
+            return None
+        p = os.path.normpath(os.path.join(base, own))
+        if not p.startswith(base + os.sep) or os.path.islink(p) or not os.path.isfile(p) or os.path.getsize(p) > FILE_MAX:
+            return None
+        if os.path.dirname(os.path.realpath(p)) != base:
             return None
         with open(p, "rb") as f:
-            return f.read(), MIME[name.rsplit(".", 1)[1]]
+            return f.read(), MIME[own.rsplit(".", 1)[1]]
     except OSError:
         return None
 
