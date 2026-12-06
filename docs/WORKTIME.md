@@ -68,6 +68,9 @@ On the dashboard ([DASHBOARD](DASHBOARD.md)), the block **⏱ Work time**:
 - the month: days, hours, overtime (over `day_hours` a day), night hours, weekend and holiday hours;
 - **to check**: no end mark, started far from the site, a very long day, a mark that arrived late, every manager correction with its reason.
   The first ones also go to "Needs your attention".
+- **A person no longer in the team (0.99.57)** — marks of a person who has left the team (not in `worktime.people`,
+  not joined by a link, not on the page) are still shown, with «🗄 no longer in the team — does not need attention»,
+  and do not go to «Needs your attention». Bring the person back in «👥 Team» and the marks count as before.
 
 In the bot, `/who` (managers only) lists who is at work now.
 
@@ -220,6 +223,17 @@ Why so: outside working hours the company has no work purpose of its own, so the
 EDPB guidelines on consent (05/2020, points 21–22) say that an employee's consent is valid only where saying no has
 no consequence at all — the switch is off by default, the person turns it off with one tap, and a «no» cannot be
 told from silence. Your company decides its own rules and tells the team; FLOKTRON gives this small default.
+
+**A point right after an answer (0.99.57).** A person outside the shift answers a place request and, within 2 minutes,
+sends a location again — often a tap on the button that was there a moment ago. The bot no longer takes it as «Start»:
+it asks «Start the shift at HH:MM with this point? ✅ / ✖». ✅ starts the shift with that point, ✖ starts nothing.
+
+**People of a site (0.99.57).** On a site's card (phone) and in the desk block «📍 People on sites» the manager or a
+requester sees the people of that site's crew: who is on shift and since when, the last request and its answer,
+outside the shift only who allowed it (and only for the manager). Check boxes, «Mark everyone who can be asked»,
+«🔴 Urgent», «📍 Ask the marked»; with more than 5 people a search that finds a name in any alphabet. A request asked
+from a site carries the site (`"sid"` in `place_checks.jsonl`), writes one line in the site journal, and the answers
+show under «🧾 Place requests on this site». The same rules and limits as above.
 
 ## Personal data — keep it small
 

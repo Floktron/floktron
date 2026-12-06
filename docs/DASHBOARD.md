@@ -36,6 +36,20 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   line for the chat with your own assistant; «✉️ Ask FLOKTRON» shows a text for support@floktron.com without the
   pictures, with e-mails, phones, IBANs, links and long keys cut out — nothing is sent by itself. New items, answers and
   presses made on the other screen (desk ↔ phone) appear without a reload; an answer that came is marked «🆕 answer». The same block is on the manager's own phone page (`/m/dbg`, a card on /m), bigger buttons.
+- **Theme, collapsing, fresh by itself (0.99.57)** — at the bottom left «🌓 As the computer → ☀️ Light → 🌙 Dark»: the
+  page's own dark rules are switched on or off, the choice stays in this browser. «▸ Collapse all / ▾ Expand all» next
+  to «↺ as it was», and ▾ / ▸ on the title of every block: a collapsed block is only its title, easy to drag. A list of
+  more than 6 lines shows 5 and «▸ Show all · N» (the choice is kept per block). In dark mode every text meets WCAG AA.
+  Once a minute, when nobody has touched the page for 15 s and no field or window is open, the desk asks for the page
+  again; only if a list changed is it shown again at the same place, the new lines lit up. The page's own full refresh
+  is once an hour instead of every 15 minutes.
+- **📌 A pin leads to its place (0.99.57)** — every pinned line says «↗ <block>»; a click opens the block's section,
+  unfolds it and lights the line up, where ✅ / ⛔ / 💤 are at hand.
+- **📍 People on sites (0.99.57)** — with place requests on ([WORKTIME](WORKTIME.md#confirm-place--one-point-on-request)) and
+  sites, the section «Sites and people» has one block: a folded line per open site with who is on shift, check boxes,
+  «🔴 Urgent», «📍 Ask the marked» and the site's report; one search for every site when there are more than 5 people.
+  The requests go in the manager's name, only from this computer with the desk token; the block refreshes itself once
+  a minute while nobody uses it.
 - **Numbers on the tabs (0.99.36)** — a tab counts the lines with a yellow or red dot; Home also counts every line of
   «Needs your attention». «🔔 Waiting for you: N» under the tabs shows what the total is made of and, on a tab, the
   counted lines themselves. The app icon and the window title show the same number.

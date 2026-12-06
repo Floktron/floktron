@@ -22,7 +22,7 @@ MAP = {
     # home: what needs you now
     "att": "home", "cal": "home", "next": "home", "kpis": "home",
     # sites and people: production, the crews, their time and talk
-    "svyaz": "obj", "chat": "obj", "nedelya": "obj", "sites": "obj", "cameras": "obj", "worktime": "obj", "work": "obj",
+    "svyaz": "obj", "chat": "obj", "nedelya": "obj", "sites": "obj", "ping": "obj", "cameras": "obj", "worktime": "obj", "work": "obj",
     "rays": "obj", "tasks": "obj", "answers": "obj", "voice": "obj",
     # money and clients
     "bills": "fin", "offers": "fin", "prosp": "fin", "connections": "fin", "partners": "fin",
@@ -170,8 +170,9 @@ h3 .n~.wbtn{margin-left:4px}
 .sectabs::-webkit-scrollbar{display:none}
 .sectab{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:12px;padding:8px 12px;font:600 14px/1.1 inherit;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px rgba(16,32,64,.12)}
 .sectab:hover{border-color:#8B5CF6}.sectab.on{background:#8B5CF6;border-color:#8B5CF6;color:#fff}
-.sectab .bd{font-style:normal;font-size:11.5px;font-weight:700;min-width:18px;padding:2px 6px;border-radius:9px;background:#d69e2e;color:#fff;text-align:center}
-.sectab.on .bd{background:#fff;color:#8B5CF6}
+.sectab .bd{font-style:normal;font-size:11.5px;font-weight:700;min-width:18px;padding:2px 6px;border-radius:9px;background:#d69e2e;color:#14213a;text-align:center}
+.sectab.on .bd{background:#fff;color:#6d28d9}
+@media (prefers-color-scheme:dark){.sectab.on{background:#6d28d9;border-color:#6d28d9}}
 .sechid{font-size:12.5px;color:var(--mut);margin:12px 2px 0}.sechid a{color:#8B5CF6;cursor:pointer;text-decoration:underline}
 .secempty{color:var(--mut);font-size:14px;margin:8px 2px}
 .secwait{margin:0 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:14px}.secwait.zero{opacity:.75}

@@ -96,6 +96,18 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   Every `web.refresh.check_hours` (1 by default; 2, 4, 8 or 24) and on coming back to the app, something new shows a
   button at the bottom — «🔄 Something new — show». `web.refresh.mode: reload` — the page reloads every 90 s while it
   is open, as before 0.99.54.
+- **New things appear by themselves (0.99.57).** In the calm mode, when the fingerprint changed and nobody is using
+  the page (8 s without a touch, no field open, no card half swiped), the page fetches itself and puts the new cards
+  on top with a short light, lets a card decided elsewhere fade away and changes the numbers in place — the scroll
+  does not move. While someone is busy, the old «🔄 Something new — show» button is shown instead.
+- **Urgent first (0.99.57).** «🔴 Urgent» and «waiting for your answer» lines of the team chat are the first thing on
+  the page, before the tasks.
+- **Theme (0.99.57).** 🌓 in the header switches the page: as the phone → ☀️ light → 🌙 dark. The choice is a cookie of
+  this phone only (`fk_th`, for /m) and comes back to the same page. In dark mode every page meets WCAG AA contrast.
+- **🛠 Work (0.99.57).** For the manager and the people who may ask for a place, a tab of its own: «At work now» and
+  «📍 Confirm place». The tasks page keeps only the tasks.
+- **«Needs your attention» leads to its page (0.99.57).** Each kind in the manager's three lines is a link where the
+  phone has that page (sites, work time, invoices, team chat); the rest says «decided on the desk».
 - Messages are shown as blocks: title, sections, news cards with the source and a short link button instead of a long
   address. No pictures are loaded from other sites.
 - In the same Wi-Fi only: set `web.lan: true` and open `http://<computer address>:8765/m?k=…`. This is plain HTTP:

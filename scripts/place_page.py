@@ -34,7 +34,17 @@ ID_RX = re.compile(r"^pc-[0-9a-f]{8}$")
 TG_SEND = None   # tests put a function here: (cfg, chat, text, markup, silent) → "" | error
 
 TEXT = {
-    "en": dict(off_note="🌙 — outside the shift: the person allowed it; in their quiet time nothing goes.", head="📍 Confirm place", only="Only people on shift. A request goes — the person decides whether to send one point.",
+    "en": dict(
+               sp_head="📍 People on site", sp_on="on shift {n} of {m}", sp_q="🔍 Name — in any alphabet", sp_all="Mark everyone who can be asked",
+               sp_urg="🔴 Urgent — a signal in quiet hours too", sp_go="📍 Ask the marked for their place", sp_hist="🧾 Place requests on this site",
+               sp_note="The person decides whether to send one point. Outside the shift — only those who allowed it, and not in their quiet time. The answer goes into the site report.",
+               l_on="🟢 on shift since {t}", l_on0="🟢 on shift", l_pause="⏸ pause · shift since {t}", l_off="🌙 outside the shift — allowed requests themselves",
+               l_done="✔ shift over today", l_none="— no mark today", l_noff=" · did not allow requests outside the shift", l_only=" · outside the shift only the manager asks",
+               l_asked="📍 asked {t}", s_log="📍 place: asked {n}", s_off=" 🌙 outside the shift",
+               j_sent=" · ⏳ asked, waiting for the answer", j_fail="not sent", j_sum="Asked: {ok}", j_bad=" · not sent: {n} (the reason is in the line)", j_wait="Sending…",
+               d_head="📍 Ask people on sites", d_sub="Who is on site, who marked the start, a place request — and the answers right here.", d_none="No open sites with people.",
+               d_noright="Place requests are off.",
+               off_note="🌙 — outside the shift: the person allowed it; in their quiet time nothing goes.", head="📍 Confirm place", only="Only people on shift. A request goes — the person decides whether to send one point.",
                urgent="🔴 Urgent — signals in quiet hours too", rules="Answer — {a} min, at most once per {r} min per person, kept {k} days.",
                urg="🔴 URGENT", left="You can answer for {m} more min.", mine="📍 Place requests about you", mine_n="Kept {k} days. The place goes only when you tap.",
                map="map ↗", off_site="off site", gone="The request is gone — the time to answer passed or it was answered.",
@@ -45,7 +55,17 @@ TEXT = {
                p_r="📍 An answer to your place request",
                desk_ask="📍 Ask for a place · on shift {n}", desk_none="No requests yet.",
                desk_note="Only people on shift; the person decides whether to send one point. The map is on the page behind the button — no coordinates here."),
-    "ru": dict(off_note="🌙 — вне смены: человек сам разрешил; в его тихое время запрос не уходит.", head="📍 Подтвердить место", only="Только кто на смене. Уйдёт просьба — человек сам решает, отправить ли одну точку.",
+    "ru": dict(
+               sp_head="📍 Люди объекта", sp_on="на смене {n} из {m}", sp_q="🔍 Имя — кириллицей или латиницей", sp_all="Отметить всех, кого можно спросить",
+               sp_urg="🔴 Срочно — сигнал и в тихие часы", sp_go="📍 Спросить место у отмеченных", sp_hist="🧾 Запросы места по объекту",
+               sp_note="Человек сам решает, отправить ли одну точку. Вне смены — только тем, кто сам разрешил, и не в их тихое время. Ответ попадает в отчёт объекта.",
+               l_on="🟢 на смене с {t}", l_on0="🟢 на смене", l_pause="⏸ пауза · смена с {t}", l_off="🌙 вне смены — сам(а) разрешил(а) запросы",
+               l_done="✔ смена сегодня закончена", l_none="— сегодня не отмечался(ась)", l_noff=" · вне смены не разрешил(а) запросы", l_only=" · вне смены спрашивает только управляющий",
+               l_asked="📍 спрашивали {t}", s_log="📍 место: спросили {n}", s_off=" 🌙 вне смены",
+               j_sent=" · ⏳ спросили, ждём ответа", j_fail="не ушло", j_sum="Спросили: {ok}", j_bad=" · не ушло: {n} (причина в строке)", j_wait="Отправляю…",
+               d_head="📍 Пинг рабочих по объектам", d_sub="Кто на объекте, кто отметился, запрос места — и ответы здесь же.", d_none="Нет открытых объектов с людьми.",
+               d_noright="Запрос места выключен.",
+               off_note="🌙 — вне смены: человек сам разрешил; в его тихое время запрос не уходит.", head="📍 Подтвердить место", only="Только кто на смене. Уйдёт просьба — человек сам решает, отправить ли одну точку.",
                urgent="🔴 Срочно — сигнал и в тихие часы", rules="Ответ — {a} мин, не чаще раза в {r} мин на человека, хранится {k} дней.",
                urg="🔴 СРОЧНО", left="Ответить можно ещё {m} мин.", mine="📍 Запросы места о вас", mine_n="Хранится {k} дней. Место уходит только по вашему нажатию.",
                map="карта ↗", off_site="вне объекта", gone="Запроса уже нет — время ответа прошло или он отвечен.",
@@ -56,7 +76,17 @@ TEXT = {
                p_r="📍 Пришёл ответ на запрос места",
                desk_ask="📍 Запросить место · на смене {n}", desk_none="Запросов пока не было.",
                desk_note="Только кто на смене; человек сам решает, отправить ли одну точку. Карта — на странице по кнопке, здесь координат нет."),
-    "lv": dict(off_note="🌙 — ārpus maiņas: cilvēks pats atļāva; viņa klusajā laikā pieprasījums neaiziet.", head="📍 Apstiprināt vietu", only="Tikai maiņā esošie. Aiziet lūgums — cilvēks pats izlemj, vai sūtīt vienu punktu.",
+    "lv": dict(
+               sp_head="📍 Objekta cilvēki", sp_on="maiņā {n} no {m}", sp_q="🔍 Vārds — jebkurā alfabētā", sp_all="Atzīmēt visus, kam var jautāt",
+               sp_urg="🔴 Steidzami — signāls arī klusajās stundās", sp_go="📍 Pajautāt vietu atzīmētajiem", sp_hist="🧾 Vietas pieprasījumi par objektu",
+               sp_note="Cilvēks pats izlemj, vai sūtīt vienu punktu. Ārpus maiņas — tikai tiem, kas paši atļāva, un ne viņu klusajā laikā. Atbilde nonāk objekta atskaitē.",
+               l_on="🟢 maiņā no {t}", l_on0="🟢 maiņā", l_pause="⏸ pauze · maiņa no {t}", l_off="🌙 ārpus maiņas — pats atļāva pieprasījumus",
+               l_done="✔ maiņa šodien beigusies", l_none="— šodien nav atzīmējies", l_noff=" · ārpus maiņas pieprasījumus neatļāva", l_only=" · ārpus maiņas jautā tikai vadītājs",
+               l_asked="📍 jautāja {t}", s_log="📍 vieta: pajautāja {n}", s_off=" 🌙 ārpus maiņas",
+               j_sent=" · ⏳ pajautāja, gaidām atbildi", j_fail="neaizgāja", j_sum="Pajautāts: {ok}", j_bad=" · neaizgāja: {n} (iemesls rindā)", j_wait="Sūtu…",
+               d_head="📍 Pajautāt vietu objektos", d_sub="Kas ir objektā, kas atzīmējās, vietas pieprasījums — un atbildes turpat.", d_none="Nav atvērtu objektu ar cilvēkiem.",
+               d_noright="Vietas pieprasījums izslēgts.",
+               off_note="🌙 — ārpus maiņas: cilvēks pats atļāva; viņa klusajā laikā pieprasījums neaiziet.", head="📍 Apstiprināt vietu", only="Tikai maiņā esošie. Aiziet lūgums — cilvēks pats izlemj, vai sūtīt vienu punktu.",
                urgent="🔴 Steidzami — signāls arī klusajās stundās", rules="Atbilde — {a} min, ne biežāk kā reizi {r} min vienam cilvēkam, glabā {k} dienas.",
                urg="🔴 STEIDZAMI", left="Atbildēt var vēl {m} min.", mine="📍 Vietas pieprasījumi par jums", mine_n="Glabā {k} dienas. Vieta aiziet tikai pēc jūsu pieskāriena.",
                map="karte ↗", off_site="ārpus objekta", gone="Pieprasījuma vairs nav — atbildes laiks pagāja vai tas ir atbildēts.",
@@ -257,7 +287,16 @@ def handle(cfg, u, path, d, now=None):
                "name": PC._clean(name), "via": "web", "urgent": bool(d.get("urgent"))}
         if not shift:
             rec["off"] = True
+        st = _site_of(cfg, u, d.get("sid"))             # 0.99.57: asked from the card of a site — the answer goes into its report
+        if st:
+            rec["sid"] = st["id"]
         rec = PC._append(fp, rec)
+        if st:
+            try:
+                import sites as ST
+                ST._log(cfg, st["id"], u["id"], T["s_log"].format(n=rec["name"]) + (" 🔴" if rec["urgent"] else "") + (T["s_off"] if rec.get("off") else ""))
+            except Exception as e:  # noqa: BLE001 — the request itself is already made
+                print(f"place_page: site log — {str(e)[:80]}", file=sys.stderr)
         notify_worker(cfg, rec, x.get("pid"))
         return 200, {"ok": True, "msg": L["asked"].format(n=name, m=c["answer_min"])}
     if path == "/m/place/consent":                  # 0.99.39: only the person's own switch, with their own key
@@ -290,6 +329,149 @@ def handle(cfg, u, path, d, now=None):
         notify_requester(cfg, rec)
         return 200, {"ok": True, "msg": L["sent_me"].format(t=str(rec.get("answered") or "")[11:16])}
     return 404, {"ok": False, "err": "not found"}
+
+
+# ---------------------------------------------------------------- 0.99.57: people of a site
+def _site_of(cfg, u, sid):
+    """The site of a request — only when the requester sees it; anything else → None (the request goes as usual)."""
+    try:
+        sid = int(sid)
+        if isinstance(sid, bool) or sid <= 0:
+            return None
+        import sites as ST
+        s = ST.site(cfg, sid)
+        return s if s and ST.can_view(cfg, u["id"], s) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def site_people(cfg, u, P, now=None):
+    """P = [(channels id, name, role)] of the people of a site → ([{who, name, role, s: on|off|no, line, last}], c) or None.
+    s: on — on shift; off — outside the shift, allowed it themselves (only the manager sees it); no — cannot be asked (the
+    reason is in line). The same choice as handle(): on_shift() and off_ok()."""
+    c = pcfg(cfg)
+    if not c or not can_request(cfg, u):
+        return None
+    lg = lang(cfg)
+    L, T = PC.texts(lg), TEXT[lg]
+    now = now or datetime.datetime.now()
+    me = str(u.get("worktime_who") or u["id"])
+    try:
+        on = on_shift(cfg, me, now)
+    except Exception:  # noqa: BLE001
+        on = {}
+    try:
+        off = off_ok(cfg, me, now, on=on) if u.get("manager") else {}
+    except Exception:  # noqa: BLE001
+        off = {}
+    try:
+        evs = W.read(W.events_path(cfg))
+    except Exception:  # noqa: BLE001
+        evs = []
+    last = {}
+    for r in PC.requests(log_path(cfg)).values():
+        k = str(r.get("who") or "")
+        if k and (k not in last or r["t"] > last[k]["t"]):
+            last[k] = r
+    people = C.people(cfg)
+    out = []
+    for pid, name, role in P:
+        x = people.get(pid) or {}
+        if pid == u["id"] or x.get("manager"):
+            continue
+        wh = str(x.get("worktime_who") or pid)
+        try:
+            st, start = W.state_of(evs, wh, now)
+        except Exception:  # noqa: BLE001
+            st, start = "none", ""
+        t = re.search(r"\d\d:\d\d", str(start or ""))
+        t = t.group(0) if t else ""
+        if wh in on:
+            s, line = "on", (T["l_pause"] if st == "pause" else T["l_on"]).format(t=t) if t else T["l_on0"]
+        elif wh in off:
+            s, line = "off", (T["l_done"] + " · " if st == "done" else "") + T["l_off"]
+        else:
+            s = "no"
+            line = (T["l_done"] if st == "done" else T["l_none"]) + (T["l_noff"] if u.get("manager") else T["l_only"])
+        lr, lh = last.get(wh), ""
+        if lr:
+            dd = lr["t"][11:16] if lr["t"][:10] == now.strftime("%Y-%m-%d") else lr["t"][8:10] + "." + lr["t"][5:7] + " " + lr["t"][11:16]
+            lh = escape(T["l_asked"].format(t=dd)) + (" 🔴" if lr.get("urgent") else "") + " · " + _status(lr, c, now, L, T, True)
+        out.append(dict(who=wh, name=name, role=role, s=s, line=line, last=lh))
+    rk = {"on": 0, "off": 1, "no": 2}
+    return sorted(out, key=lambda d: (rk[d["s"]], d["name"].lower())), c
+
+
+def site_requests(cfg, sid, now=None, k=10):
+    """The last place requests made from the card of this site: [(when, name, 🔴/🌙, result html)] — its report."""
+    c = pcfg(cfg)
+    if not c:
+        return []
+    lg = lang(cfg)
+    L, T = PC.texts(lg), TEXT[lg]
+    now = now or datetime.datetime.now()
+    rs = sorted((r for r in PC.requests(log_path(cfg)).values() if r.get("sid") == sid), key=lambda r: r["t"])[-k:][::-1]
+    return [(r["t"][8:10] + "." + r["t"][5:7] + " " + r["t"][11:16], r.get("name") or r.get("who") or "",
+             ("🔴" if r.get("urgent") else "") + ("🌙" if r.get("off") else ""), _status(r, c, now, L, T, True)) for r in rs]
+
+
+PING_CSS = ('<style>.pgo .pgm{color:var(--mut,#717171);font-size:13px}.pgo>summary{cursor:pointer}.pgno{opacity:.55}'
+            '.pgr{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line,#e3e3e3);cursor:pointer}'
+            '.pgr input,.pga input,.pgf input{width:20px;height:20px;flex:none;margin-top:2px}.pga{display:block;margin:8px 0}'
+            '.pgf{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0}.pgb{border:0;border-radius:10px;padding:10px 14px;background:#8B5CF6;color:#fff;font-weight:600;font-size:15px}'
+            '.pgb:disabled{opacity:.5}.pgq{width:100%;box-sizing:border-box;margin:6px 0}.pgh{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line,#e3e3e3);font-size:14px}'
+            '@media (prefers-color-scheme:dark){.pgb{background:#6d28d9}}</style>')
+
+
+def ping_html(cfg, u, s, P, now=None, search=None, card=True):
+    """0.99.57: «📍 People of the site» — who is on shift and since when, the last request, check boxes, «🔴 Urgent»,
+    «📍 Ask the marked» and the report of this site. P = [(channels id, name, role)]. "" — nothing to show."""
+    if s["stage"] == "final" or s.get("arch"):
+        return ""
+    R = site_people(cfg, u, P, now)
+    if not R or not R[0]:
+        return ""
+    L, c = R
+    T = TEXT[lang(cfg)]
+    n_on = sum(1 for d in L if d["s"] == "on")
+    rows = "".join(
+        f'<label class="pgr{" pgno" if d["s"] == "no" else ""}" data-q="{escape(d["name"] + " " + d["role"], True)}">'
+        f'<input type="checkbox" class="pgc" value="{escape(d["who"], True)}"{" disabled" if d["s"] == "no" else ""}>'
+        f'<span><b>{escape(d["name"])}</b> <span class="pgm">· {escape(d["role"])}</span><br><span class="pgm">{escape(d["line"])}</span>'
+        + (f'<br><span class="pgm">{d["last"]}</span>' if d["last"] else "") + '<b class="pgs"></b></span></label>' for d in L)
+    H = site_requests(cfg, s["id"], now)
+    hist = (f'<div style="margin-top:12px;font-weight:600">{T["sp_hist"]}</div>' + "".join(
+        f'<div class="pgh"><span>{escape(t)} · {escape(n)} {escape(f)}</span><span>{x}</span></div>' for t, n, f, x in H)) if H else ""
+    js = {k: T[k] for k in ("sp_go", "j_sent", "j_fail", "j_sum", "j_bad", "j_wait")}
+    q = search if search is not None else len(L) > 5
+    return (f'<details class="pgo{" card" if card else ""}" data-sid="{int(s["id"])}" data-t="{escape(json.dumps(js, ensure_ascii=False), True)}">'
+            f'<summary><b>{escape(T["sp_head"] if card else s["name"])}</b> <span class="pgm">· {T["sp_on"].format(n=n_on, m=len(L))}</span></summary>'
+            + (f'<input class="pgq" type="search" placeholder="{escape(T["sp_q"], True)}" autocomplete="off">' if q else "")
+            + f'<label class="pga"><input type="checkbox" class="pgall"> {T["sp_all"]}</label>{rows}'
+            f'<div class="pgf"><label><input type="checkbox" class="pgu"> {T["sp_urg"]}</label><button type="button" class="pgb" disabled>{T["sp_go"]}</button></div>'
+            + hist + (f'<div class="pgm">{T["sp_note"]}</div>' if card else "") + '</details>')
+
+
+# The same script on the phone (the site page) and on the desk. No «%» inside: the pages put it next to %-formatted code.
+# Names are compared in any alphabet: Cyrillic → Latin, no diacritics, sh/ch/zh/kh/ts folded, j/y → i, the Latvian -s ending
+# dropped, and with 3+ letters also by the consonants alone (Gulyaev = Guļajevs).
+PING_JS = r"""(function(){var OT={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'z','з':'z','и':'i','й':'j','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'c','ч':'c','ш':'s','щ':'s','ъ':'','ы':'y','ь':'','э':'e','ю':'ju','я':'ja'};
+function onz(t){t=String(t||'').toLowerCase();var r='';for(var i=0;i<t.length;i++){var ch=t.charAt(i);r+=(ch in OT)?OT[ch]:ch}if(r.normalize)r=r.normalize('NFD').replace(/[̀-ͯ]/g,'');
+ return r.replace(/x/g,'ks').replace(/shch/g,'s').replace(/sch/g,'s').replace(/sh/g,'s').replace(/ch/g,'c').replace(/zh/g,'z').replace(/kh/g,'h').replace(/ts/g,'c').replace(/[jy]/g,'i').replace(/([a-z]{3,})s(?![a-z])/g,'$1')}
+function osk(t){return t.replace(/[aeiou]/g,'')}function A(s,e){return Array.prototype.slice.call((e||document).querySelectorAll(s))}
+window.fkPing=function(root,url,hdr,after){if(!root)return;A('.pgo',root).forEach(function(o){if(o.__pg)return;o.__pg=1;var T={};try{T=JSON.parse(o.getAttribute('data-t'))}catch(e){}
+ var C=A('.pgc',o),b=o.querySelector('.pgb'),al=o.querySelector('.pgall'),busy=0;
+ function n(){var k=C.filter(function(x){return x.checked&&!x.disabled}).length;b.disabled=!k||busy;b.textContent=T.sp_go+(k?' · '+k:'')}
+ C.forEach(function(x){x.onchange=n});if(al)al.onchange=function(){C.forEach(function(x){if(!x.disabled&&x.closest('.pgr').style.display!=='none')x.checked=al.checked});n()};
+ b.onclick=function(){var L=C.filter(function(x){return x.checked&&!x.disabled});if(!L.length)return;busy=1;b.disabled=true;var u=o.querySelector('.pgu'),ok=0,bad=0,ch=Promise.resolve(),m=o.querySelector('.pgr0');
+  if(!m){m=document.createElement('div');m.className='pgm pgr0';b.parentNode.appendChild(m)}m.textContent=T.j_wait;
+  L.forEach(function(x){ch=ch.then(function(){var h={'Content-Type':'application/json'};for(var k in hdr)h[k]=hdr[k];
+   return fetch(url,{method:'POST',headers:h,cache:'no-store',body:JSON.stringify({who:x.value,urgent:!!(u&&u.checked),sid:+o.getAttribute('data-sid')})}).then(function(r){return r.json()})})
+   .then(function(r){var s=x.closest('.pgr').querySelector('.pgs');if(r&&r.ok){ok++;x.checked=false;x.disabled=true;if(s)s.textContent=T.j_sent}else{bad++;if(s)s.textContent=' · ✖ '+((r&&r.err)||T.j_fail)}}).catch(function(){bad++})});
+  ch.then(function(){busy=0;if(al)al.checked=false;n();m.textContent=T.j_sum.replace('{ok}',ok)+(bad?T.j_bad.replace('{n}',bad):'');if(after)after()})};n()});
+ A('.pgq',root).forEach(function(q){if(q.__pg)return;q.__pg=1;q.oninput=function(){var v=onz(q.value.trim()),k=osk(v);A('.pgo',root).forEach(function(o){var hit=0;
+  A('.pgr',o).forEach(function(l){var z=onz(l.getAttribute('data-q')),y=!v||z.indexOf(v)>=0||(k.length>=3&&osk(z).indexOf(k)>=0);l.style.display=y?'flex':'none';if(y)hit++});
+  if(!o.classList.contains('card'))o.style.display=(!v||hit)?'':'none';if(v&&hit)o.open=true})}})}})();"""
 
 
 # ---------------------------------------------------------------- cards on the page
