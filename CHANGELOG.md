@@ -4,6 +4,38 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.57 — 06.12.2026 · Live phone and desk: new things appear by themselves, dark mode, people on sites, pins lead to their place
+- **Why** — the phone and the desk showed new tasks only after a reload or a button; urgent team chat lines were lost
+  among the tasks; in dark mode parts of both pages were hard to read; asking a crew for their place meant opening every
+  person; a pinned line could only be unpinned; a second location sent right after a place answer started a shift.
+- **Phone** (`scripts/channels_web.py`, `scripts/team_chat.py`)
+  - New cards appear on top by themselves in the calm mode when nobody is using the page; a card decided elsewhere
+    fades; numbers change in place; the scroll stays. While someone is busy — the old «Something new» button.
+  - «🔴 Urgent» and «waiting for your answer» lines of the team chat come first on the page.
+  - 🌓 / ☀️ / 🌙 in the header: as the phone, light or dark (a cookie of this phone); dark mode meets WCAG AA on every page.
+  - «🛠 Work» — «At work now» and «📍 Confirm place» on a tab of their own for the manager and the requesters.
+  - «Needs your attention»: each kind leads to its page on the phone where there is one.
+- **Desk** (`scripts/desk_view.py`, new; `scripts/desk.py`, `scripts/sections.py`, `scripts/dashboard.py`)
+  - 🌓 / ☀️ / 🌙 at the bottom left; dark mode meets WCAG AA (15 places fixed, also the stand-alone dashboard file).
+  - «▸ Collapse all / ▾ Expand all» and ▾ / ▸ on every block; long lists show 5 lines and «▸ Show all · N».
+  - Lists refresh by themselves once a minute when the page is quiet — shown again at the same place, new lines lit up;
+    the full page refresh is hourly.
+  - 📌 a pinned line says «↗ <block>» and a click leads to the line in its block.
+  - «📍 People on sites» in «Sites and people»: per open site who is on shift, check boxes, 🔴, «📍 Ask the marked» and
+    the site's report (`GET /sites/ping`, `POST /sites/ask` — this computer and the desk token only, the manager's name).
+- **People of a site** (`scripts/place_page.py`, `scripts/sites.py`) — the same block on the site's card on the phone;
+  a request asked from a site carries it (`"sid"`), writes a line in the site journal and shows in the site's report.
+  Names are found in any alphabet (Cyrillic or Latin, with or without diacritics).
+- **A point right after a place answer** (`scripts/bot/telegram_bot.py`) — a location within 2 minutes of answering a
+  request outside the shift asks «Start the shift at HH:MM with this point? ✅ / ✖» instead of starting it.
+- **Work time** (`scripts/worktime.py`) — marks of a person who left the team are shown with «🗄 no longer in the team»
+  and do not go to «Needs your attention».
+- **Safety** — every new route behind the existing key or desk token; bodies ≤ 300 bytes, ids by pattern; the theme
+  cookie only returns to a page of /m; texts escaped. No new data is collected.
+- **Docs** — `docs/CHANNELS.md`, `docs/DASHBOARD.md`, `docs/SITES.md`, `docs/WORKTIME.md`.
+- Tests: `tests/test_phone_theme.py`, `tests/test_site_ping.py`, `tests/test_place_then_start.py`,
+  `tests/test_desk_view.py`, `tests/test_worktime.py` (fictional data only).
+
 ## 0.99.56 — 06.12.2026 · What the debuggers send — on the desk and on the phone, with a status for each
 - **Why** — screenshots and notes of the debuggers lived only in Telegram and in a journal file. The manager could not
   see at a glance what is new, what is being fixed, what was fixed or rejected, or ask «is it fixed already?» without

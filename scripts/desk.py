@@ -50,6 +50,7 @@ import notes  # noqa: E402  (0.62: the «Notes» block)
 import team  # noqa: E402  (0.65: «👥 Team»)
 import update_check  # noqa: E402  (only local_version — the desk asks nothing from the network)
 import restore_point  # noqa: E402  (0.76: «⚙ → ↩ As it was» — saved points of the settings)
+import desk_view  # noqa: E402  (0.99.57: theme, collapsing, live lists, people on sites)
 import header  # noqa: E402  (0.69: the header in groups — pinned, «☰ Sections», «⚙»)
 import meeting_notes  # noqa: E402  (0.73: «🎙 Meetings» — notes after online meetings)
 import debug_desk  # noqa: E402  (0.99.56: «🐞 Debuggers» — what the debuggers sent the bot)
@@ -110,7 +111,7 @@ var pc=el('div','card w12');pc.setAttribute('data-c','pins');var h=el('h3',null,
 var pu=el('ul','list');pc.appendChild(h);pc.appendChild(pu);grid.insertBefore(pc,grid.firstChild);
 function savePins(){post('/layout',L).catch(function(){alert(X.err)})}
 function drawPins(){pu.textContent='';var n=0;L.pins.forEach(function(k){var src=null;document.querySelectorAll('.grid [data-c]:not([data-c="pins"]) .list > li').forEach(function(li){if(keyOf(li)===k&&!src)src=li});
- if(src&&!src.classList.contains('gone')){var c=src.cloneNode(true);c.querySelectorAll('.desk-btns').forEach(function(x){x.remove()});pu.appendChild(c);n++}});pc.style.display=n?'':'none'}
+ if(src&&!src.classList.contains('gone')){var c=src.cloneNode(true);c.removeAttribute('id');c.setAttribute('data-src',k);c.querySelectorAll('.desk-btns').forEach(function(x){x.remove()});pu.appendChild(c);n++}});pc.style.display=n?'':'none'}
 /* buttons on every item: ✅ ⛔ only where the item has a key the sheets understand, 📌 everywhere */
 document.querySelectorAll('.grid [data-c] .list > li').forEach(function(li){if(li.classList.contains('empty'))return;var k=keyOf(li);if(!k)return;
  var s=el('span','desk-btns');var kind=(li.getAttribute('data-k')||'').split(':')[0];
@@ -363,7 +364,7 @@ def page(P, tok, cfg=None):
                   f'{header.page_bits(lang_of(h), P["header"], {"version": VERSION, "bot": bool(bot)})}<script src="/header.js"></script>'
                   f'{debug_desk.page_bits(lang_of(h))}<script src="/debug.js"></script>', 1)
     h = h.replace("</head>", f"<style>{notes.CSS}{team.CSS}{meeting_notes.CSS}{debug_desk.CSS}</style></head>", 1)
-    return h
+    return desk_view.page_bits(h, cfg, lang_of(h))
 
 
 def record(P, kind, key, ans, title="", until=""):
@@ -496,6 +497,16 @@ def make_handler(P, tok, tr=None, cfg=None):
                     return self._send(200, pic[0], pic[1]) if pic else self._send(404, "not found", "text/plain")
                 st, out = debug_desk.get(m.group(1), self.path.split("?", 1)[1] if "?" in self.path else "", dbg_data(P, cfg), desk_lang())
                 return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
+            if path == "/view.js":
+                return self._send(200, desk_view.JS, "text/javascript; charset=utf-8")
+            if path == "/ping.js":
+                import place_page
+                return self._send(200, place_page.PING_JS, "text/javascript; charset=utf-8")
+            if path == "/sites/ping":               # 0.99.57: «📍 People on sites» fresh — only with the token
+                if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
+                    return self._send(403, "bad token", "text/plain")
+                st, out = desk_view.get_ping(cfg if cfg is not None else config())
+                return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
             if path == "/sections.js":
                 return self._send(200, sections.JS, "text/javascript; charset=utf-8")
             if path == "/journal":                  # 0.99.36: the day journal — only with the token, read only
@@ -531,10 +542,13 @@ def make_handler(P, tok, tr=None, cfg=None):
             if not self._ok():
                 return self._send(403, "forbidden", "text/plain")
             dbg = re.match(r"^/dbg/(state|check|task|ask)$", self.path)   # 0.99.56: «🐞 Debuggers» presses
-            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk", "/header", "/meetings", "/restore") and not dbg:
+            if self.path not in ("/act", "/layout", "/notes", "/team", "/bot", "/desk", "/header", "/meetings", "/restore", "/sites/ask") and not dbg:
                 return self._send(404, "not found", "text/plain")
             if not hmac.compare_digest(self.headers.get("X-Floktron-Desk", ""), tok):
                 return self._send(403, "bad token", "text/plain")
+            if self.path == "/sites/ask":           # 0.99.57: a place request from the desk, in the manager's name
+                st, out = desk_view.post_ask(cfg if cfg is not None else config(), raw)
+                return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
             if dbg:
                 d = debug_desk.body(raw)
                 if d is None:

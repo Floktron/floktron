@@ -28,6 +28,9 @@ Off by default. It needs the team chat ([TEAM_CHAT.md](TEAM_CHAT.md)); everythin
 - **The archive** by month, and a search over the conversation of the site and over the passport.
 - **Printing.** «🖨 Passport for printing» is one page grouped by the kind of work — print it or save it as a PDF from
   the browser and hand it to the customer with the acts.
+- **📍 People of the site (0.99.57)** — on the card of an open site, for the manager and the people who may ask for a
+  place: who of the crew is on shift, check boxes and «📍 Ask the marked»; the answers go into the site's report.
+  Details in [WORKTIME](WORKTIME.md#confirm-place--one-point-on-request).
 
 ## Who does what
 

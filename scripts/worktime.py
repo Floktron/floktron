@@ -56,7 +56,7 @@ TEXT = {
                invite_used_mgr="⚠️ Someone else opened the invite link of {n} (chat id {c}) — refused. The link is used up; if {n} needs it again, make a new one: worktime.py invite --name …",
                removed_mgr="✅ chat id {c} ({n}) removed from the team and work time.", not_found="ℹ️ No such person in the team: {c}",
                who_head="👷 At work now", nobody="Nobody is at work now.", forwarded="⚠️ A forwarded location is not accepted — tap «▶ Start».",
-               title="Work time", k_now="at work now", k_today="hours today", k_month="hours this month", k_flags="to check",
+               title="Work time", k_now="at work now", k_today="hours today", k_month="hours this month", k_flags="to check", gone_t="🗄 no longer in the team — does not need attention",
                since="since {t}", paused_s="on pause since {t}", done_s="{a}–{b}", absent="no mark today", none="No work-time marks yet. "
                "The team taps «▶ Start» in the bot (docs/WORKTIME.md).", month_head="This month", days="days", hours="hours",
                over="overtime", night="night", weekend="weekend/holiday", flag_noend="no end mark {d}", flag_twin="a second start of the same person at {t} ({via}) — not counted, the shift from {t0} counts ({d})", twin_on="ℹ️ Your shift is already on since {t} ({via}) — this mark goes to it.", flag_far="started {dist} m from {site} ({d})",
@@ -77,7 +77,7 @@ TEXT = {
                invite_used_mgr="⚠️ Ссылку-приглашение «{n}» открыл кто-то другой (chat id {c}) — отказано. Ссылка уже использована; если {n} нужна новая: worktime.py invite --name …",
                removed_mgr="✅ chat id {c} ({n}) убран из команды и учёта времени.", not_found="ℹ️ В команде такого нет: {c}",
                who_head="👷 Сейчас на работе", nobody="Сейчас на работе никого.", forwarded="⚠️ Пересланное место не принимается — нажми «▶ Начал работу».",
-               title="Учёт рабочего времени", k_now="сейчас на работе", k_today="часов сегодня", k_month="часов за месяц", k_flags="проверить",
+               title="Учёт рабочего времени", k_now="сейчас на работе", k_today="часов сегодня", k_month="часов за месяц", k_flags="проверить", gone_t="🗄 уже не в команде — не ждёт внимания",
                since="с {t}", paused_s="пауза с {t}", done_s="{a}–{b}", absent="сегодня не отмечался", none="Отметок пока нет. "
                "Сотрудники нажимают «▶ Начал работу» в боте (docs/WORKTIME.md).", month_head="За месяц", days="дней", hours="часов",
                over="сверхурочно", night="ночью", weekend="выходные/праздники", flag_noend="нет отметки ухода {d}", flag_twin="второй старт того же человека в {t} ({via}) — не считается, считается смена с {t0} ({d})", twin_on="ℹ️ Твоя смена уже идёт с {t} ({via}) — отметка пошла в неё.", flag_far="начал в {dist} м от «{site}» ({d})",
@@ -98,7 +98,7 @@ TEXT = {
                invite_used_mgr="⚠️ Uzaicinājuma saiti «{n}» atvēra kāds cits (chat id {c}) — atteikts. Saite jau izmantota; ja {n} vajag jaunu: worktime.py invite --name …",
                removed_mgr="✅ chat id {c} ({n}) izņemts no komandas un darba laika uzskaites.", not_found="ℹ️ Komandā tāda nav: {c}",
                who_head="👷 Tagad darbā", nobody="Tagad darbā neviena nav.", forwarded="⚠️ Pārsūtīta vieta netiek pieņemta — spied «▶ Sāku darbu».",
-               title="Darba laika uzskaite", k_now="tagad darbā", k_today="stundas šodien", k_month="stundas mēnesī", k_flags="pārbaudīt",
+               title="Darba laika uzskaite", k_now="tagad darbā", k_today="stundas šodien", k_month="stundas mēnesī", k_flags="pārbaudīt", gone_t="🗄 vairs nav komandā — uzmanību negaida",
                since="kopš {t}", paused_s="pauze kopš {t}", done_s="{a}–{b}", absent="šodien nav atzīmējies", none="Atzīmju vēl nav. "
                "Darbinieki spiež «▶ Sāku darbu» botā (docs/WORKTIME.md).", month_head="Mēnesī", days="dienas", hours="stundas",
                over="virsstundas", night="naktī", weekend="brīvdienas/svētki", flag_noend="nav beigu atzīmes {d}", flag_twin="tā paša cilvēka otrs sākums {t} ({via}) — netiek skaitīts, skaitās maiņa no {t0} ({d})", twin_on="ℹ️ Tava maiņa jau notiek kopš {t} ({via}) — atzīme aiziet uz to.", flag_far="sāka {dist} m no «{site}» ({d})",
@@ -377,6 +377,14 @@ def person_key(name):
     return " ".join(str(name or "").split()).casefold()
 
 
+def _page_ids(cfg):
+    try:
+        import channels as C
+        return set(C.people(cfg)) if C.enabled(cfg) else set()
+    except Exception:  # noqa: BLE001 — without channels only the bot's list counts
+        return set()
+
+
 def links(cfg):
     """Page id → the id its marks go to (channels.people.<id>.worktime_who, set when the person pressed Start in the bot).
     A mark made on the page BEFORE that link is the same person — this map says so."""
@@ -589,15 +597,21 @@ def collect(cfg, data=None, now=None):
         m["night"] += r["night"]
         m["wk"] += r["worked"] if r["weekend"] else 0
     flags = []
+    pages = _page_ids(cfg)                       # 0.99.57: people of the page (channels) are in the team too
+    tkeys = {person_key(n) for n in team.values()}
     week_ago = (now.date() - datetime.timedelta(days=7)).isoformat()
     for r in rows:
         if r["date"] < week_ago:
             continue
+        gone = bool(team) and r["who"] not in team and alias.get(r["who"], r["who"]) not in team and r["who"] not in pages \
+            and r.get("twin_of") not in team and person_key(r["name"]) not in tkeys
         for f in r["flags"]:
             lvl = "warn" if f[0] in ("noend", "far", "long", "twin") else "idle"
             if f[0] == "twin" and any(x[0] == "fix" for x in r["flags"]):
                 lvl = "idle"                     # 0.99.28: the manager has already looked at this twin shift
-            flags.append(dict(lvl=lvl, name=names.get(r["who"], r["name"]), text=flag_text(f, r, L), d=r["date"]))
+            if gone:
+                lvl = "idle"                     # 0.99.57: a person who left the team — shown, but nothing to do about it here
+            flags.append(dict(lvl=lvl, name=names.get(r["who"], r["name"]), text=flag_text(f, r, L) + (" · " + L["gone_t"] if gone else ""), d=r["date"]))
             if lvl == "warn":
                 att.append(dict(lvl="warn", text=f'{L["title"]}: {names.get(r["who"], r["name"])} — {flag_text(f, r, L)}', act=""))
     flags.sort(key=lambda x: x["d"], reverse=True)
