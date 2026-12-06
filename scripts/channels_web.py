@@ -219,26 +219,31 @@ html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}.card[data-k]{positio
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}.dot.ok{background:var(--ok)}.dot.wait{background:#e0b422}
 .bm{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0}.bm .live{color:var(--ok)}.bm .lnk{flex:none}
 .ml{display:block;font-size:12px;color:var(--mut);word-break:break-all;margin:0 0 4px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-left:4px solid #e0b422;border-radius:8px;padding:4px 9px;font-size:14px}.chip.bad{border-left-color:#d64545}""" + RICH_CSS
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-left:4px solid #e0b422;border-radius:8px;padding:4px 9px;font-size:14px}.chip.bad{border-left-color:#d64545}
+a.chip.go{color:var(--ink);text-decoration:none;font-weight:600}
+/* 0.99.57: dark — every text at least WCAG AA (4.5:1); the brand violet and green get a deeper shade under white text */
+:root{color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--acc:#b4a0fb}.fkn a.on,.b.v,span.u,.it .n,button.s{background:#6d28d9!important}.b.y{background:#3b7d20}
+.chips a.on{background:#2d4a7a!important;color:#fff!important}#at{color:var(--ink)}}""" + RICH_CSS
 
 
 W2 = {   # 0.41: swipe and the manager's block
     'en': dict(swipe='Swipe a task right — done ✅, left — not needed ⛔. The buttons work too.', undo_b='Undo', back='Undone — the task is back',
                s_y='✅ done', s_n='⛔ not needed', boss='For the manager', b_work='⏱ At work', b_of='of', b_today='today', b_nomarks='No marks today.',
                b_meet='🎥 Next meeting', b_nomeet='No online meetings with a link in the next 7 days.', b_att='⚠ Needs attention',
-               b_calm='Nothing urgent 👍', b_at='as of', b_more='details — on the dashboard on the office computer', b_live='Now',
+               b_calm='Nothing urgent 👍', b_at='as of', b_more='a kind with › opens where it is solved; the details — on the dashboard on the office computer', b_desk='solved on the dashboard on the office computer', b_live='Now',
                b_today_at='Today {t}', b_tom_at='Tomorrow {t}',
                cats={'systems': 'Systems', 'tasks': 'Rays and tasks', 'bills': 'Invoices', 'mail': 'Mail', 'due': 'Deadlines', 'worktime': 'Work time', 'cameras': 'Cameras', 'meetings': 'Meetings', 'chat': 'Team chat', 'sites': 'Sites', 'content': 'Posts', 'other': 'Other'}),
     'lv': dict(swipe='Pavelciet uzdevumu pa labi — izdarīts ✅, pa kreisi — nav vajadzīgs ⛔. Pogas arī darbojas.', undo_b='Atcelt',
                back='Atcelts — uzdevums ir atpakaļ', s_y='✅ izdarīts', s_n='⛔ nav vajadzīgs', boss='Vadītājam', b_work='⏱ Darbā', b_of='no',
                b_today='šodien', b_nomarks='Šodien atzīmju nav.', b_meet='🎥 Tuvākā tikšanās',
                b_nomeet='Tuvākajās 7 dienās tiešsaistes tikšanos ar saiti nav.', b_att='⚠ Jāpievērš uzmanība', b_calm='Nekā steidzama 👍', b_at='uz',
-               b_more='sīkāk — panelī biroja datorā', b_live='Tagad', b_today_at='Šodien {t}', b_tom_at='Rīt {t}',
+               b_more='veids ar › atver vietu, kur to risina; sīkāk — panelī biroja datorā', b_desk='risina panelī biroja datorā', b_live='Tagad', b_today_at='Šodien {t}', b_tom_at='Rīt {t}',
                cats={'systems': 'Sistēmas', 'tasks': 'Stari un uzdevumi', 'bills': 'Rēķini', 'mail': 'Pasts', 'due': 'Termiņi', 'worktime': 'Darba laiks', 'cameras': 'Kameras', 'meetings': 'Tikšanās', 'chat': 'Komandas čats', 'sites': 'Objekti', 'content': 'Ieraksti', 'other': 'Cits'}),
     'ru': dict(swipe='Смахните дело вправо — решено ✅, влево — не нужно ⛔. Кнопки тоже работают.', undo_b='Отменить',
                back='Отменено — дело вернулось', s_y='✅ решено', s_n='⛔ не нужно', boss='Для управляющего', b_work='⏱ На работе', b_of='из',
                b_today='сегодня', b_nomarks='Сегодня отметок нет.', b_meet='🎥 Ближайшая встреча', b_nomeet='Онлайн-встреч со ссылкой на 7 дней нет.',
-               b_att='⚠ Требует внимания', b_calm='Ничего срочного 👍', b_at='на', b_more='подробно — на дашборде на компьютере офиса',
+               b_att='⚠ Требует внимания', b_calm='Ничего срочного 👍', b_at='на', b_more='вид со › открывает место, где это решается; подробно — на дашборде на компьютере офиса', b_desk='решается на дашборде на компьютере офиса',
                b_live='Идёт сейчас', b_today_at='Сегодня в {t}', b_tom_at='Завтра в {t}',
                cats={'systems': 'Системы', 'tasks': 'Лучи и задачи', 'bills': 'Счета', 'mail': 'Письма', 'due': 'Сроки', 'worktime': 'Учёт времени', 'cameras': 'Камеры', 'meetings': 'Встречи', 'chat': 'Командный чат', 'sites': 'Объекты', 'content': 'Соцсети', 'other': 'Прочее'}),
 }
@@ -354,7 +359,20 @@ def boss_att(cfg):
         return None
 
 
-def boss_block(cfg, now=None):
+ATT_GO = {"chat": "/m/chat", "sites": "/m/site", "bills": "/m/invoices", "worktime": "/m/team"}   # 0.99.57
+
+
+def att_go(cfg, u, cat):
+    """0.99.57: «Needs attention» on the phone — a kind leads to the page where it is solved, when this person has that
+    page (the same rule as the pinned bar); else None — it is solved on the desk. The brief still carries no text."""
+    href = ATT_GO.get(cat)
+    try:
+        return href if href and any(h == href for h, _, _ in nav_links(cfg, u, "/m")) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def boss_block(cfg, now=None, u=None):
     t = L(cfg)
     wt, mt, at = boss_time(cfg, now or datetime.datetime.now()), boss_meet(cfg, now), boss_att(cfg)
     h = ""
@@ -370,7 +388,12 @@ def boss_block(cfg, now=None):
                  f'<a class="ml" href="{escape(m["url"], True)}" target="_blank" rel="noopener noreferrer">{escape(m["url"])}</a>' for m in mt) \
         or f'<div class="muted">{t["b_nomeet"]}</div>'
     if at:
-        chips = "".join(f'<span class="chip {x["lvl"]}">{escape(t["cats"].get(x["cat"], t["cats"]["other"]))} <b>{x["n"]}</b></span>' for x in at["cats"])
+        def chip(x):
+            go = att_go(cfg, u, x["cat"]) if u else None
+            inner = f'{escape(t["cats"].get(x["cat"], t["cats"]["other"]))} <b>{x["n"]}</b>'
+            return (f'<a class="chip {x["lvl"]} go" href="{go}">{inner} ›</a>' if go
+                    else f'<span class="chip {x["lvl"]}" title="{escape(t["b_desk"], True)}">{inner}</span>')
+        chips = "".join(chip(x) for x in at["cats"])
         h += (f'<div class="bt">{t["b_att"]} · {at["total"]}</div>' + (f'<div class="chips">{chips}</div>' if chips else f'<div class="muted">{t["b_calm"]}</div>')
               + f'<div class="muted" style="margin-top:6px">{t["b_at"]} {escape(at["updated"][11:16] or at["updated"])} · {t["b_more"]}</div>')
     return f'<h2>{t["boss"]}</h2><div class="card boss">{h}</div>'
@@ -523,6 +546,7 @@ NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;displa
            '.fkn a{flex:none;background:#fff;color:#1A365D;border-radius:8px;padding:7px 11px;font-size:14px;font-weight:600;line-height:1.2;'
            'text-decoration:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}'
            '.fkn a.on{background:#8B5CF6;color:#fff}.fkn a.u{background:#dc2626;color:#fff}'
+           '.fkt{flex:none;color:#fff;text-decoration:none;font-size:19px;line-height:1;padding:6px 12px 6px 2px}'
            '@media (max-width:519px){.fkh h1{display:none}}'
            'html{scroll-padding-top:64px}'
            # iOS 15 Safari has no overflow-x:clip; «hidden» on both html and body makes body a scroll box and the bar scrolls away
@@ -573,6 +597,43 @@ def nav_bar(cfg, u, path):
                 + (' aria-current="page"' if h == cur and not k else "") + f'>{escape(x)}</a>' for h, x, k in links)
     return (f'<style>{NAV_CSS}</style><header class="fkh"><a class="fkl" href="/m" aria-label="FLOKTRON"><img src="/m/icon.png" alt="">'
             f'<h1>FLOKTRON</h1></a><nav class="fkn" aria-label="{escape(t["nav"], True)}">{a}</nav></header>')
+
+# 0.99.57: the theme of the page, chosen on the phone — 🌓 as the phone (default) → ☀️ light → 🌙 dark. The choice is a cookie
+# (fk_th, only the look, no data); the server turns the dark rules on or off while it sends the page, so it works the same
+# on the pages with a strict script policy, before any script runs and without a flash.
+THEMES = ("auto", "light", "dark")
+THEME_T = {"en": {"auto": "Theme: as the phone. Tap — light", "light": "Theme: light. Tap — dark", "dark": "Theme: dark. Tap — as the phone"},
+           "ru": {"auto": "Тема: как на телефоне. Нажмите — светлая", "light": "Тема: светлая. Нажмите — тёмная", "dark": "Тема: тёмная. Нажмите — как на телефоне"},
+           "lv": {"auto": "Tēma: kā tālrunī. Pieskarieties — gaiša", "light": "Tēma: gaiša. Pieskarieties — tumša", "dark": "Tēma: tumša. Pieskarieties — kā tālrunī"}}
+THEME_ICO = {"auto": "🌓", "light": "☀️", "dark": "🌙"}
+_DARK_Q = ("@media (prefers-color-scheme:dark)", "@media (prefers-color-scheme: dark)", "@media(prefers-color-scheme:dark)")
+
+
+def theme_of(cookie):
+    m = re.search(r"(?:^|;\s*)fk_th=(auto|light|dark)(?:;|$)", str(cookie or ""))
+    return m.group(1) if m else "auto"
+
+
+def theme_back(referer):
+    """Back to the same page — only a path of /m on this server; anything else → /m."""
+    r = urllib.parse.urlsplit(str(referer or ""))
+    back = r.path + ("?" + r.query if r.query else "")
+    if not (r.path == "/m" or r.path.startswith("/m/")) or r.path.startswith("/m/theme") or "//" in back or re.search(r"[\x00-\x20\\]", back):
+        return "/m"
+    return back[:400]
+
+
+def theme_apply(cfg, body, m):
+    """The dark rules always on (dark) or never (light); the 🌓 / ☀️ / 🌙 link in the pinned bar."""
+    if m != "auto":
+        for q in _DARK_Q:
+            body = body.replace(q, "@media all" if m == "dark" else "@media not all")
+        body = body.replace("color-scheme:light dark", "color-scheme:" + m)
+    if '<nav class="fkn"' in body and 'class="fkt"' not in body:
+        tt = escape((THEME_T.get(C.lang_of(cfg)) or THEME_T["en"])[m], True)
+        body = body.replace("</nav></header>", f'</nav><a class="fkt" href="/m/theme" title="{tt}" aria-label="{tt}">{THEME_ICO[m]}</a></header>', 1)
+    return body
+
 
 # 0.68.1: Android — the manifest with the person's key on every page, and a note inside another app's built-in browser
 INAPP_RX = re.compile(r"; wv\)|Telegram|FBAN|FBAV|Instagram", re.I)
@@ -796,7 +857,7 @@ def page(cfg, u, protect=""):
             + ("".join(card(cfg, i, chat, zz) for i in open_) or f'<div class="card muted">{t["none"]}</div>') + "</details>"
             + (f'<details><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details>" if later_ else ""))
     inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + wait + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
-             + act_card(cfg, u) + (boss_block(cfg) if u.get("manager") else "") + PP.cards(cfg, u, True) + (TC.card_link(cfg, u) if chat else "") + extra_cards(cfg, u)
+             + act_card(cfg, u) + (boss_block(cfg, u=u) if u.get("manager") else "") + PP.cards(cfg, u, True) + (TC.card_link(cfg, u) if chat else "") + extra_cards(cfg, u)
              + (f'<h2>{t["msgs"]}</h2>' + "".join(card(cfg, i) for i in info[:10]) if info else "")
              + (f'<details><summary>{t["closed"]} · {len(done)}</summary>' + "".join(card(cfg, i) for i in done) + "</details>" if done else "")
              + protect + f'<details id="dkd" data-keep="1"><summary>{t["where"]}</summary><div class="card"><div class="seg" id="seg">{seg}</div>'
@@ -933,6 +994,8 @@ def make_handler(cfg):
         def _send(self, code, body, ctype="text/html; charset=utf-8", extra=None):
             if self._nav and isinstance(body, str) and ctype.startswith("text/html") and HDR in body:
                 body = body.replace(HDR, self._nav, 1)     # 0.88.6: the pinned bar with the quick links
+            if isinstance(body, str) and ctype.startswith("text/html"):
+                body = theme_apply(cfg, body, theme_of(self.headers.get("Cookie")))   # 0.99.57: the theme chosen on this phone
             b = body if isinstance(body, bytes) else body.encode("utf-8")
             if ctype.startswith("text/html") and not any(k.lower() == "content-security-policy" for k in (extra or {})):
                 b, csp = page_csp(b)                      # 0.67: the task page and the sign-in page too, not only the chat
@@ -1000,6 +1063,11 @@ def make_handler(cfg):
                 return PT.public(self, cfg, method, path, shell)
             if not (path == "/m" or path.startswith("/m/")):
                 return self._send(404, "not found", "text/plain")
+            if path == "/m/theme" and method == "GET":   # 0.99.57: 🌓 → ☀️ → 🌙 — only the look, kept on this phone; back to the same page
+                m = THEMES[(THEMES.index(theme_of(self.headers.get("Cookie"))) + 1) % len(THEMES)]
+                sec = "; Secure" if str(C.ccfg(cfg)["web"].get("public_url") or "").startswith("https") else ""
+                return self._send(303, "", "text/plain", {"Location": theme_back(self.headers.get("Referer")), "Cache-Control": "no-store",
+                                                          "Set-Cookie": f"fk_th={m}; Path=/m; Max-Age=31536000; SameSite=Strict{sec}"})
             if path == "/m/local":                        # 0.44: the manager's own page from this very computer, no link needed
                 boss = next((x for x in C.people(cfg).values() if x["manager"]), None)
                 if method != "GET" or not boss or not TC.local(self):
