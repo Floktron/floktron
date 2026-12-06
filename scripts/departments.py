@@ -255,6 +255,102 @@ def visible(data_dir, dept, chat_id, managers=(), last=10, now=None):
     return r[-last:]
 
 
+# ---- 0.99.61: the digest — «how much came into each department» to the managers, a few times a day.
+# Only counts and the senders' names: what was sent is not opened, not quoted and not attached.
+DIGEST_AT = ("09:00", "13:00", "18:00")
+DIGEST_FILE = "_digest.json"
+HM_RX = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+DIGEST_IC = {"photo": "🖼", "file": "📄", "note": "✏️"}
+
+
+def digest_cfg(c):
+    """telegram.departments.digest: {enabled: false, at: ["09:00", "13:00", "18:00"]}. Off unless switched on."""
+    d = (c or {}).get("digest") or {}
+    if not isinstance(d, dict):
+        d = {}
+    at = sorted({str(x) for x in (d.get("at") or DIGEST_AT) if HM_RX.match(str(x))}) or list(DIGEST_AT)
+    return {"enabled": bool(d.get("enabled")), "at": at}
+
+
+def _digest_path(data_dir):
+    return os.path.join(data_dir, DIR, DIGEST_FILE)
+
+
+def digest_due(data_dir, times, now=None):
+    """(since, slot) when a digest is due now — the latest time of today that has passed and was not sent yet — else
+    None. `since` is the time of the last digest (first time: the start of today). A bot that was off at the time
+    sends it once when it is back the same day; missed slots never pile up."""
+    now = now or datetime.datetime.now()
+    slots = [datetime.datetime.combine(now.date(), datetime.datetime.strptime(t, "%H:%M").time()) for t in times]
+    past = [s for s in slots if s <= now]
+    if not past:
+        return None
+    slot = past[-1]
+    try:
+        with open(_digest_path(data_dir), encoding="utf-8") as f:
+            last = datetime.datetime.strptime(str(json.load(f).get("last") or ""), FMT)
+    except (OSError, ValueError, AttributeError):
+        last = None
+    if last and last >= slot:
+        return None
+    return (last if last and last.date() >= now.date() - datetime.timedelta(days=1) else
+            datetime.datetime.combine(now.date(), datetime.time())), slot
+
+
+def digest_mark(data_dir, now=None):
+    """Remember that the digest of this moment is done (sent, or nothing to send)."""
+    now = now or datetime.datetime.now()
+    d = os.path.join(data_dir, DIR)
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    tmp = _digest_path(data_dir) + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"last": now.strftime(FMT)}, f)
+    os.replace(tmp, _digest_path(data_dir))
+
+
+def digest_rows(data_dir, depts, since, now=None):
+    """[(department, [rows after since and not after now])] — every department, also the empty ones."""
+    now = now or datetime.datetime.now()
+    a, b = since.strftime(FMT), now.strftime(FMT)
+    return [(d, [r for r in rows(data_dir, d, 2, now) if a < str(r.get("at") or "") <= b]) for d in depts]
+
+
+def digest_text(data_dir, depts, since, now=None, texts=None):
+    """The digest message, or "" when nothing came in at all (then nothing is sent)."""
+    now = now or datetime.datetime.now()
+    t = {**DIGEST_TEXT, **(texts or {})}
+    got = digest_rows(data_dir, depts, since, now)
+    if not any(r for _, r in got):
+        return ""
+    when = since.strftime("%H:%M") if since.date() == now.date() else since.strftime("%d.%m %H:%M")
+    lines = [t["head"].format(since=when, now=now.strftime("%H:%M"))]
+    for d, rs in got:
+        if not rs:
+            lines.append(t["none"].format(dept=d["name"]))
+            continue
+        kinds = {}
+        for r in rs:
+            k = DIGEST_IC.get(str(r.get("kind")), "📎")
+            kinds[k] = kinds.get(k, 0) + 1
+        names = []
+        for r in rs:
+            w = str(r.get("who") or "").strip()[:40]
+            if w and w not in names:
+                names.append(w)
+        lines.append(t["line"].format(dept=d["name"], n=len(rs), kinds=" ".join(f"{k} {v}" for k, v in kinds.items()),
+                                      who=", ".join(names[:5]) + (" …" if len(names) > 5 else "")))
+    lines.append(t["foot"])
+    return "\n".join(lines)
+
+
+DIGEST_TEXT = {  # override in telegram.departments.digest_texts
+    "head": "🗂 Departments · {since}–{now}",
+    "line": "{dept} — {n} ({kinds}) · from {who}",
+    "none": "{dept} — nothing",
+    "foot": "Open: the desk → «🗂 Departments».",
+}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="FLOKTRON · departments in the bot: what was sent, and the clean-up")
     ap.add_argument("--config", default=os.path.join("config", "config.yaml"))
