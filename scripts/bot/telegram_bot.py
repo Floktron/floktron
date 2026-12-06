@@ -2031,6 +2031,30 @@ class Bot:
     def dept_text(self, key):
         return (self.dept_cfg().get("texts") or {}).get(key) or DEPT_TEXT[key]
 
+    def dept_digest_due(self):
+        """0.99.61: «how much came into each department» to the managers at telegram.departments.digest.at (off by
+        default). Counts and names only — what was sent is never opened, quoted or attached."""
+        if not self.dept_on() or not self.managers:
+            return
+        import departments as DP
+        dc = DP.digest_cfg(self.dept_cfg())
+        if not dc["enabled"]:
+            return
+        try:
+            due = DP.digest_due(self.dept_data(), dc["at"])
+            if not due:
+                return
+            now = datetime.datetime.now()
+            text = DP.digest_text(self.dept_data(), self.dept_all(), due[0], now, self.dept_cfg().get("digest_texts"))
+            DP.digest_mark(self.dept_data(), now)        # marked first: a failed send is not repeated every second
+            for m in sorted(self.managers) if text else []:
+                try:
+                    self.send(int(m) if str(m).lstrip("-").isdigit() else m, text)
+                except BotError as e:
+                    print(f"{now_str()} departments digest {m}: {e}")
+        except Exception as e:  # noqa: BLE001 — never stop the bot
+            print(f"{now_str()} departments digest: {e}")
+
     def dept_all(self):
         import departments as DP
         return DP.items(self.cfg, self.dept_data())
@@ -2631,6 +2655,7 @@ class Bot:
             self.triage_req()
             self.triage_due()
             self.wt_due()
+            self.dept_digest_due()
             try:
                 ups = self.api.call("getUpdates", offset=self.store.state["offset"], timeout=timeout,
                                     allowed_updates=["message", "callback_query"])

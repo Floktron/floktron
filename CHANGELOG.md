@@ -4,6 +4,24 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.61 — 06.12.2026 · departments on the desk and the phone; a digest a few times a day
+- **Why** — since 0.99.60 the people of a department hand things over to the bot, but the manager saw nothing of it
+  without opening the folder: a photo came in, and nobody noticed. And what to do with it next had no place.
+- **What** —
+  - **new `scripts/dept_desk.py`: «🗂 Departments» on the desk** — one block per department: new, today, 30 days, who
+    sent what and when, the pictures. Per item ✅ taken, ⛔ rejected, 💤 later (1–30 days, then new again), 📌 in work,
+    ↩ no mark; «✓ Seen» per department;
+  - **💬 Task** — the manager's words go to the crew's conversation of the team chat, naming who sent the item and its
+    number; the item goes to 📌. **🏗 To a site** — an entry of the site's passport with the picture; the item goes to ✅;
+  - **the manager's phone**: «🗂 Departments» on `/m` (`/m/dept`), the same block and buttons — manager only, after the
+    key and, from outside, after the sign-in protection;
+  - **the digest** (`telegram.departments.digest`, off by default): at 09:00, 13:00 and 18:00 one message to the
+    managers — how many came into each department, of which kind and from whom. Nothing came — no message.
+- **What it does not do** — the digest has counts and names only; what was sent is not opened, quoted or attached.
+  A file is given only by a name in that department's journal, only with the page's key. Sorting by topic and a review
+  by the assistant are not here yet.
+- Tests: `tests/test_dept_desk.py` (6), `tests/test_departments_digest.py` (4).
+
 ## 0.99.60 — 06.12.2026 · departments in the bot; into a crew from the team; a debugger in a department; a dropped download retried
 - **Why** — a marketer, a designer, a lawyer have things to hand over during the day: a photo of a stand, a draft, a
   note. Until now only a manager and the debuggers could send the bot anything; the rest went to private chats and

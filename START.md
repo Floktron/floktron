@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.60. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.61. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -193,7 +193,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.60 · last update 06.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.61 · last update 06.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -1238,7 +1238,7 @@ waits until it is answered. The bot says the number at once: «✅ Screenshot sa
   by their content, only with the page's key in a header; on the phone only to a manager, from outside only after the
   sign-in protection.
 
-## Departments (0.99.60)
+## Departments (0.99.60, 0.99.61)
 
 A person you put into a department sends the bot a picture, a file or a note. The bot puts it into that department's
 folder and answers one line: «✅ Taken into Marketing, №27». Off by default (`telegram.departments.enabled`).
@@ -1266,9 +1266,21 @@ folder and answers one line: «✅ Taken into Marketing, №27». Off by default
 - **Limits**: `per_day` (50) items a person; `max` (5) people a department.
 - **A short network drop** while the bot fetches a file from Telegram is tried twice more (2 s, 4 s) before «Not saved —
   please send it again» (0.99.60; the same for screenshots and voice).
+- **🗂 Departments on the desk and the manager's phone (0.99.61).** One block per department: how many are new, how
+  many came today and in 30 days, who sent what and when, the pictures themselves (fetched with the page's key, only
+  names from that department's journal). Per item: ✅ taken, ⛔ rejected, 💤 later (1–30 days, then new again),
+  📌 in work, ↩ no mark; **💬 Task** — your words go to the crew's conversation of the team chat (the conversation with
+  the department's name), naming who sent it and the number, the item goes to 📌; **🏗 To a site** — an entry of the
+  site's passport with the picture, the item goes to ✅. «✓ Seen» marks a department as seen. The marks live in
+  `data/departments_seen.json` and `data/departments_state.json`. On the phone: «🗂 Departments» on `/m`, manager only.
+- **A digest a few times a day (0.99.61).** `telegram.departments.digest` (off by default): `{enabled: true, at:
+  ["09:00", "13:00", "18:00"]}` — at each time the managers get one message «🗂 Departments · 09:00–13:00» with every
+  department: how many came, of which kind (🖼 📄 ✏️) and from whom. Counts and names only: what was sent is not
+  opened, quoted or attached. Nothing came — no message. A bot that was off at the time sends it once when it is back the
+  same day; missed times never pile up. Your own words: `digest_texts` (head, line, none, foot).
 - **What it does not do.** The bot never opens, reads or runs what was sent; a note and the text on a picture are data,
-  not instructions. Nothing is pushed to the manager at once and nothing is sorted by topic here — that is the
-  assistant's work, by a prompt, later. Voice messages are not taken into departments yet. The way to the bot goes
+  not instructions. Nothing is pushed to the manager at once (only the digest at its times) and nothing is sorted by
+  topic here — that is the assistant's work, by a prompt, later. Voice messages are not taken into departments yet. The way to the bot goes
   through Telegram's servers and is not end-to-end encrypted: do not send what must not leave the company. What people
   send is not a record of discipline or pay.
 
@@ -4645,6 +4657,10 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   💤 later (tomorrow, 3 days, a week — it comes back by itself) and 📌 pin. A decided line leaves the page whole; «undo»
   is offered for 8 seconds, and «📅 Day journal» in «Needs your attention» shows what was decided on each of the last
   14 days, with «bring back». Only the page changes — the sheets, the mail and the news sources are not touched.
+- **🗂 Departments (0.99.61)** — what the people of a department sent the bot ([TELEGRAM.md](TELEGRAM.md#departments-09960-09961)),
+  one block per department, at the top of the grid: new, today, 30 days, the pictures. Per item ✅ taken, ⛔ rejected,
+  💤 later, 📌 in work, ↩ no mark, «💬 Task» (your words into the crew's conversation of the team chat) and «🏗 To a
+  site» (a passport entry with the picture); «✓ Seen» per department. The same on the manager's phone (`/m/dept`).
 - **🐞 Debuggers (0.99.56)** — what a manager or a trusted debugger sent the bot (screenshots, notes; the review queue
   below in [TELEGRAM.md](TELEGRAM.md#the-review-queue-099)) is one folded block in «System» (📌 brings it to Home):
   📌 In work, 🆕 New, 💤 Put off, ✅⛔ Decided. A line opens a window with the pictures, the note and the assistant's

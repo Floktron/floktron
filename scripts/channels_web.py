@@ -48,6 +48,7 @@ import team_calls as TCL  # noqa: E402
 import team as TM  # noqa: E402  (0.88.1: «Team» on the manager's own page)
 import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
 import debug_desk as DD  # noqa: E402  (0.99.56: «🐞 Debuggers» on the manager's own page)
+import dept_desk as DPD  # noqa: E402  (0.99.61: «🗂 Departments» on the manager's own page)
 import triage  # noqa: E402  (0.99.56: where the screenshots of the debuggers are)
 import update_check  # noqa: E402  (0.99.56: the version for «✉️ Ask FLOKTRON» — local only)
 import lookalike  # noqa: E402  (0.68: look-alike letters, invisible characters, hidden links)
@@ -849,6 +850,11 @@ def extra_cards(cfg, u):
             out += DD.phone_card(C.lang_of(cfg), C.data_dir(cfg))   # 0.99.56: «🐞 Debuggers» for the manager
     except Exception as e:  # noqa: BLE001
         print(f"channels_web: debuggers card — {str(e)[:80]}", file=sys.stderr)
+    try:
+        if u.get("manager") and DPD.visible(cfg, C.data_dir(cfg)):
+            out += DPD.phone_card(cfg, C.lang_of(cfg), C.data_dir(cfg))   # 0.99.61: «🗂 Departments» for the manager
+    except Exception as e:  # noqa: BLE001
+        print(f"channels_web: departments card — {str(e)[:80]}", file=sys.stderr)
     return out
 
 
@@ -1248,6 +1254,41 @@ def make_handler(cfg):
                                       os.path.relpath(shots, os.path.dirname(data)))
                     if st == 200:
                         print(f"channels_web: debuggers from the manager's page: №{d.get('n')} {w} {str(d.get('st') or '')[:6]}", file=sys.stderr)
+                else:
+                    return self._send(404, "not found", "text/plain")
+                return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
+            if path == "/m/dept" or path.startswith("/m/dept/"):   # 0.99.61: «🗂 Departments» — only a manager, the same as on the desk
+                if not u.get("manager"):
+                    return self._send(404, "not found", "text/plain")
+                if PG.tunnel(self) and not pk.enabled(u["id"]):       # from outside — only with sign-in protection
+                    return TC.locked(self, method)
+                lang, data = C.lang_of(cfg), C.data_dir(cfg)
+                if path == "/m/dept":
+                    if method != "GET":
+                        return self._send(404, "not found", "text/plain")
+                    return self._send(200, pshell(cfg, DPD.T(lang)["title"], DPD.phone_inner(u["key"], cfg, lang, data)))
+                hv = self.headers.get("X-Floktron-Key") or ""
+                if not hv or not hmac.compare_digest(hv.encode("utf-8", "replace"), str(u["key"]).encode("utf-8")) or not TC._origin_ok(self):
+                    return self._send(403, "forbidden", "text/plain")
+                m = re.match(r"^/m/dept/(?:f/([a-z0-9][a-z0-9_-]{0,30})/([\w\-.]{1,40})|(sites|seen|state|task|site))$", path)
+                if not m:
+                    return self._send(404, "not found", "text/plain")
+                if method == "GET" and m.group(1):
+                    f = DPD.file_bytes(cfg, data, m.group(1), m.group(2))
+                    return self._send(200, f[0], f[1]) if f else self._send(404, "not found", "text/plain")
+                if method == "GET" and m.group(3) == "sites":
+                    st, out = 200, {"items": DPD.site_list(cfg)}
+                elif method == "POST" and m.group(3) in DPD.WORDS:
+                    try:
+                        n = int(self.headers.get("Content-Length") or 0)
+                    except ValueError:
+                        n = -1
+                    d = DPD.body(self.rfile.read(n) if 0 <= n <= DPD.BODY_MAX else b"x" * (DPD.BODY_MAX + 1))
+                    if d is None:
+                        return self._send(400, "bad request", "text/plain")
+                    st, out = DPD.post(m.group(3), d, cfg, data, lang)
+                    if st == 200:
+                        print(f"channels_web: departments from the manager's page: {out.get('d')} {m.group(3)} {str(out.get('st') or '')[:6]}", file=sys.stderr)
                 else:
                     return self._send(404, "not found", "text/plain")
                 return self._send(st, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8")
