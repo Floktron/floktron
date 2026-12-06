@@ -91,7 +91,7 @@ TEXT = {
         peer_not_ready="this person has never opened the team chat on their device — a private encrypted message cannot be sent to them yet. Write to the crew conversation or «Whole team»", ttl_bad="1, 7 or 30 days", no_msg="no such message", no_react="no such reaction", emoji="Emoji",
         task_from="📌 Task from {n}", due=" · due {w} {d}", due_s=" · due {d}", today="today", tomorrow="tomorrow", see_file="see the file",
         files="📎 files: {n} — in the team chat", discuss="💬 Discuss — «Write about this task»", yes="✅ Done", no="⛔ Not needed",
-        assigned="📌 Given to: {n}", st_y="✅ done", st_n="⛔ not needed", st_w="⏳ in progress", st_new="⏳ not opened", st_open="👁 opened {t}", seen_all="👁 seen by all", seen_who="👁 seen: {n}",
+        assigned="📌 Given to: {n}", st_y="✅ done", st_n="⛔ not needed", st_w="⏳ in progress", st_new="⏳ not opened", st_open="👁 opened {t}", st_seen="👁 seen {t}", tk_none="this task is not yours or is already marked", seen_all="👁 seen by all", seen_who="👁 seen: {n}",
         tg_h="Call in Telegram", tg_lbl="send «new in the team chat» to my Telegram", tg_need="So that the bot can call you in Telegram, open the invite from your manager and press Start.",
         tg_note="One line from the bot — no text, no names, no links: only a reminder to open FLOKTRON. Ordinary ones at most once in 90 seconds; quiet and quiet hours apply.",
         tg_no="the bot does not know you yet: open the invite in Telegram and press Start", tg_m="💬 New in the team chat", tg_v="❓ Your answer is awaited in the team chat",
@@ -110,7 +110,7 @@ TEXT = {
         urg_off="urgent messages are turned off", urg_old="only a new message can be made urgent", urg_who="an urgent message cannot be sent to this person", urg_dup="already urgent", urg_limit="no more than {n} urgent messages a day", urg_none="no such urgent message", urg_wait="waiting", urg_seen="✓ seen {t}", urg_pinged="not seen · reminded", urg_up="not seen · passed to: {n}", urg_push="🔴 Urgent — open the team chat",
         urg_ping="🔴 Urgent: {n} has been waiting for you in the team chat since {t}. Open the conversation and press «Seen».", urg_raise="🔴 {w} has not seen an urgent message from {n} ({t}).", urg_raise_conv=" Conversation «{c}» in the team chat.", urg_raise_dm=" Contact them yourself.",
         urg_banner="🔴 Urgent from {n} · {t} — open", urgent="Urgent", you="You —",
-        js=dict(st_on="🛡 Strict mode — turn on (blur and signature)", st_off="🛡 Strict mode — turn off", urg="🔴 Urgent → ", urg_btn="Seen", urg_arm=". Write and send.", urg_whom="Urgent — to whom", urg_ok="Urgent message sent 🔴", urg_fail="The message went out, but the «urgent» mark was not set", react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
+        js=dict(st_on="🛡 Strict mode — turn on (blur and signature)", st_off="🛡 Strict mode — turn off", urg="🔴 Urgent → ", urg_btn="Seen", tk_btn="👁 Seen", tk_ok="Marked: seen", urg_arm=". Write and send.", urg_whom="Urgent — to whom", urg_ok="Urgent message sent 🔴", urg_fail="The message went out, but the «urgent» mark was not set", react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
                 priv_enc="Privately (will be encrypted)", fwd_ok="Forwarded ✅", encing="Encrypting…", fail="It did not work", fwd_to="Forward to…",
                 assign_to="Give the task to", due_for="Due date for ", today="Today", tomorrow="Tomorrow", no_due="No due date", task_ok="Task sent ✅",
                 make_task="Make it a task", fwd="↪ forwarded: ", hidden=" (an unknown file is hidden)",
@@ -134,7 +134,7 @@ TEXT = {
         peer_not_ready="šis cilvēks vēl ne reizi nav atvēris saraksti savā ierīcē — privātu šifrētu ziņu viņam pagaidām nosūtīt nevar. Rakstiet brigādes sarunā vai «Visa komanda»", ttl_bad="1, 7 vai 30 dienas", no_msg="tādas ziņas nav", no_react="tādas reakcijas nav", emoji="Emocijzīmes",
         task_from="📌 Uzdevums no {n}", due=" · termiņš {w} {d}", due_s=" · termiņš {d}", today="šodien", tomorrow="rīt", see_file="sk. failu",
         files="📎 faili: {n} — komandas sarakstē", discuss="💬 Apspriest — «Rakstīt par šo uzdevumu»", yes="✅ Izdarīts", no="⛔ Nav vajadzīgs",
-        assigned="📌 Uzdots: {n}", st_y="✅ izdarīts", st_n="⛔ nav vajadzīgs", st_w="⏳ darbā", st_new="⏳ nav atvērts", st_open="👁 atvēra {t}", seen_all="👁 redzēja visi", seen_who="👁 redzēja: {n}",
+        assigned="📌 Uzdots: {n}", st_y="✅ izdarīts", st_n="⛔ nav vajadzīgs", st_w="⏳ darbā", st_new="⏳ nav atvērts", st_open="👁 atvēra {t}", st_seen="👁 redzēja {t}", tk_none="šis uzdevums nav jūsu vai jau atzīmēts", seen_all="👁 redzēja visi", seen_who="👁 redzēja: {n}",
         tg_h="Saukt Telegram", tg_lbl="sūtīt «jauns sarunās» uz manu Telegram", tg_need="Lai bots varētu jūs saukt Telegram, atveriet vadītāja ielūgumu un nospiediet Start.",
         tg_note="Viena rinda no bota — bez teksta, vārdiem un saitēm: tikai atgādinājums atvērt FLOKTRON. Parastās — ne biežāk kā reizi 90 sekundēs; klusums un klusās stundas darbojas.",
         tg_no="bots jūs vēl nepazīst: atveriet ielūgumu Telegram un nospiediet Start", tg_m="💬 Jauns sarunās", tg_v="❓ Sarunās gaida jūsu atbildi",
@@ -153,7 +153,7 @@ TEXT = {
         urg_off="steidzamās ziņas ir izslēgtas", urg_old="par steidzamu var padarīt tikai jaunu ziņu", urg_who="šim cilvēkam steidzamu ziņu nosūtīt nevar", urg_dup="jau steidzama", urg_limit="ne vairāk kā {n} steidzamas ziņas diennaktī", urg_none="tādas steidzamas ziņas nav", urg_wait="gaida", urg_seen="✓ redzēja {t}", urg_pinged="nav redzējis · atgādināts", urg_up="nav redzējis · nodots: {n}", urg_push="🔴 Steidzami — atveriet saraksti",
         urg_ping="🔴 Steidzami: {n} jūs gaida sarakstē kopš {t}. Atveriet sarunu un nospiediet «Redzēju».", urg_raise="🔴 {w} nav redzējis steidzamu ziņu no {n} ({t}).", urg_raise_conv=" Saruna «{c}» sarakstē.", urg_raise_dm=" Sazinieties ar viņu paši.",
         urg_banner="🔴 Steidzami no {n} · {t} — atvērt", urgent="Steidzami", you="Jūs —",
-        js=dict(st_on="🛡 Stingrais režīms — ieslēgt (izpludinājums un paraksts)", st_off="🛡 Stingrais režīms — izslēgt", urg="🔴 Steidzami → ", urg_btn="Redzēju", urg_arm=". Uzrakstiet un nosūtiet.", urg_whom="Steidzami — kam", urg_ok="Steidzamā ziņa nosūtīta 🔴", urg_fail="Ziņa aizgāja, bet atzīme «steidzami» netika uzlikta", react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
+        js=dict(st_on="🛡 Stingrais režīms — ieslēgt (izpludinājums un paraksts)", st_off="🛡 Stingrais režīms — izslēgt", urg="🔴 Steidzami → ", urg_btn="Redzēju", tk_btn="👁 Redzēju", tk_ok="Atzīmēts: redzēju", urg_arm=". Uzrakstiet un nosūtiet.", urg_whom="Steidzami — kam", urg_ok="Steidzamā ziņa nosūtīta 🔴", urg_fail="Ziņa aizgāja, bet atzīme «steidzami» netika uzlikta", react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
                 priv_enc="Privāti (tiks šifrēts)", fwd_ok="Pārsūtīts ✅", encing="Šifrēju…", fail="Neizdevās", fwd_to="Pārsūtīt uz…",
                 assign_to="Kam uzdot", due_for="Termiņš: ", today="Šodien", tomorrow="Rīt", no_due="Bez termiņa", task_ok="Uzdevums nosūtīts ✅",
                 make_task="Izveidot uzdevumu", fwd="↪ pārsūtīts: ", hidden=" (nezināms fails paslēpts)",
@@ -177,7 +177,7 @@ TEXT = {
         peer_not_ready="этот человек ещё ни разу не открывал переписку на своём устройстве — личное зашифрованное ему пока не отправить. Напишите в разговор бригады или «Вся команда»", ttl_bad="1, 7 или 30 дней", no_msg="нет такого сообщения", no_react="такой реакции нет", emoji="Смайлики",
         task_from="📌 Дело от {n}", due=" · срок {w} {d}", due_s=" · срок {d}", today="сегодня", tomorrow="завтра", see_file="см. файл",
         files="📎 файлов: {n} — в переписке", discuss="💬 Обсудить — «Написать по делу»", yes="✅ Сделано", no="⛔ Не нужно",
-        assigned="📌 Поручено: {n}", st_y="✅ сделано", st_n="⛔ не нужно", st_w="⏳ в работе", st_new="⏳ не открыто", st_open="👁 открыл {t}", seen_all="👁 видели все", seen_who="👁 видели: {n}",
+        assigned="📌 Поручено: {n}", st_y="✅ сделано", st_n="⛔ не нужно", st_w="⏳ в работе", st_new="⏳ не открыто", st_open="👁 открыл {t}", st_seen="👁 увидел {t}", tk_none="это дело поручено не вам или уже отмечено", seen_all="👁 видели все", seen_who="👁 видели: {n}",
         tg_h="Зов в Telegram", tg_lbl="присылать в Telegram «новое во «Связи»»", tg_need="Чтобы бот мог звать вас в Telegram, откройте приглашение от руководителя и нажмите Start.",
         tg_note="Одна строка от бота — без текста, имён и ссылок: просто напоминание открыть FLOKTRON. Обычное — не чаще раза в 90 секунд; тишина и тихие часы действуют.",
         tg_no="бот вас ещё не знает: откройте приглашение в Telegram и нажмите Start", tg_m="💬 Новое во «Связи»", tg_v="❓ Ждут вашего ответа во «Связи»",
@@ -196,7 +196,7 @@ TEXT = {
         urg_off="срочные сообщения выключены", urg_old="срочным можно сделать только новое сообщение", urg_who="этому человеку срочно написать нельзя", urg_dup="уже срочное", urg_limit="не больше {n} срочных в сутки", urg_none="нет такого срочного", urg_wait="ждёт", urg_seen="✓ видел {t}", urg_pinged="не увидел · напомнили", urg_up="не увидел · передано: {n}", urg_push="🔴 Срочно — откройте переписку",
         urg_ping="🔴 Срочно: {n} ждёт вас в переписке с {t}. Откройте разговор и нажмите «Видел».", urg_raise="🔴 {w} не увидел срочное сообщение от {n} ({t}).", urg_raise_conv=" Разговор «{c}» в переписке.", urg_raise_dm=" Свяжитесь с ним сами.",
         urg_banner="🔴 Срочно от {n} · {t} — открыть", urgent="Срочно", you="Вы —",
-        js=dict(st_on="🛡 Строгий режим — включить (размытие и подпись)", st_off="🛡 Строгий режим — выключить", urg="🔴 Срочно → ", urg_btn="Видел", urg_arm=". Напишите и отправьте.", urg_whom="Срочно — кому", urg_ok="Срочное отправлено 🔴", urg_fail="Сообщение ушло, но пометка «срочно» не поставилась", react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
+        js=dict(st_on="🛡 Строгий режим — включить (размытие и подпись)", st_off="🛡 Строгий режим — выключить", urg="🔴 Срочно → ", urg_btn="Видел", tk_btn="👁 Увидел", tk_ok="Отмечено: увидел", urg_arm=". Напишите и отправьте.", urg_whom="Срочно — кому", urg_ok="Срочное отправлено 🔴", urg_fail="Сообщение ушло, но пометка «срочно» не поставилась", react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
                 priv_enc="Лично (зашифруется)", fwd_ok="Переслано ✅", encing="Шифрую…", fail="Не получилось", fwd_to="Переслать в…",
                 assign_to="Кому поручить", due_for="Срок для ", today="Сегодня", tomorrow="Завтра", no_due="Без срока", task_ok="Дело отправлено ✅",
                 make_task="Сделать делом", fwd="↪ переслано: ", hidden=" (неизвестный файл скрыт)",
@@ -474,6 +474,7 @@ CREATE TABLE IF NOT EXISTS msg(id INTEGER PRIMARY KEY AUTOINCREMENT, conv TEXT R
 CREATE INDEX IF NOT EXISTS msg_conv ON msg(conv, id);
 CREATE TABLE IF NOT EXISTS seen(uid TEXT, conv TEXT, last INTEGER, PRIMARY KEY(uid, conv));
 CREATE TABLE IF NOT EXISTS opened(k TEXT, uid TEXT, ts REAL, PRIMARY KEY(k, uid));
+CREATE TABLE IF NOT EXISTS taskseen(key TEXT PRIMARY KEY, uid TEXT, ts REAL);
 CREATE TABLE IF NOT EXISTS dellog(ts REAL, by TEXT, conv TEXT, n INTEGER, why TEXT);
 CREATE TABLE IF NOT EXISTS att(fid TEXT PRIMARY KEY, msg INTEGER, name TEXT, mime TEXT, size INTEGER);
 CREATE INDEX IF NOT EXISTS att_msg ON att(msg);
@@ -1201,6 +1202,9 @@ def task_status(cfg, con, cid):
     for k in rows:
         a = ans.get(("chat", k["key"])) or {}
         st = {"y": t["st_y"], "n": t["st_n"]}.get(a.get("ans"))
+        if not st:   # 0.99.66: the person pressed «👁 Seen» on the task given to them
+            s = con.execute("SELECT ts FROM taskseen WHERE key=?", (k["key"],)).fetchone()
+            st = t["st_seen"].format(t=_hm(s[0])) if s else None
         if not st:   # 0.57: did the person open the task on their page?
             o = con.execute("SELECT ts FROM opened WHERE k=? AND uid=?", ("chat:" + k["key"], k["who"])).fetchone()
             st = t["st_open"].format(t=_hm(o[0])) if o else t["st_new"]
@@ -1225,6 +1229,7 @@ def mark_opened(cfg, pid, items):
         try:
             now = time.time()
             con.execute("DELETE FROM opened WHERE ts<?", (now - 90 * 86400,))
+            con.execute("DELETE FROM taskseen WHERE ts<?", (now - 90 * 86400,))   # 0.99.66
             return sum(con.execute("INSERT OR IGNORE INTO opened(k,uid,ts) VALUES(?,?,?)", (k, pid, now)).rowcount for k in ks)
         finally:
             con.close()
@@ -1639,6 +1644,29 @@ def urgent_seen(cfg, pid, mid):
         finally:
             con.close()
     return "" if n else tx(cfg)["urg_none"]
+
+
+def task_mine(cfg, con, cid, pid):
+    """0.99.66: ids of the messages of this conversation with a task given to ME that I have not marked «👁 Seen» and not closed."""
+    ans = C.answered(cfg)
+    rows = con.execute("SELECT t.key, t.msg FROM task t LEFT JOIN taskseen s ON s.key=t.key WHERE t.conv=? AND t.who=? AND s.key IS NULL", (cid, pid)).fetchall()
+    return sorted({r["msg"] for r in rows if (ans.get(("chat", r["key"])) or {}).get("ans") not in ("y", "n")})
+
+
+def task_seen(cfg, pid, mid):
+    """0.99.66: «👁 Seen» — pressed only by the person the task is given to. Who gave it sees «👁 seen HH:MM»;
+    the task no longer counts as «not opened»."""
+    with _L:
+        con = _db(cfg)
+        try:
+            rows = con.execute("SELECT t.key FROM task t LEFT JOIN taskseen s ON s.key=t.key WHERE t.msg=? AND t.who=? AND s.key IS NULL", (int(mid), pid)).fetchall()
+            now = time.time()
+            for r in rows:
+                con.execute("INSERT OR IGNORE INTO taskseen(key,uid,ts) VALUES(?,?,?)", (r["key"], pid, now))
+                con.execute("INSERT OR IGNORE INTO opened(k,uid,ts) VALUES(?,?,?)", ("chat:" + r["key"], pid, now))
+        finally:
+            con.close()
+    return "" if rows else tx(cfg)["tk_none"]
 
 
 def _hm(ts):
@@ -2895,7 +2923,7 @@ CSS = """.cv{display:block;text-decoration:none;color:var(--ink)}.cv .u{float:ri
 #bar .r{display:flex;gap:8px}#tx{flex:1;min-height:44px;max-height:140px;border:1px solid var(--line);border-radius:12px;padding:10px;font-family:inherit;font-size:16px;line-height:1.35;background:var(--card);color:var(--ink);resize:none}
 #sd{border:0;border-radius:12px;background:var(--ok);color:#fff;font-size:16px;font-weight:700;padding:0 16px}
 .m img.im{display:block;max-width:100%;max-height:340px;border-radius:10px;margin:4px 0}.m a.fa{color:inherit;display:block;font-weight:600;margin:4px 0}
-.sn{font-size:11px;opacity:.65;margin-top:3px}.tk{font-size:13px;font-weight:600;margin-top:5px;white-space:pre-line;color:var(--ok)}.m.me .tk{color:#bfe6a8}
+.sn{font-size:11px;opacity:.65;margin-top:3px}.tk{font-size:13px;font-weight:600;margin-top:5px;white-space:pre-line;color:var(--ok)}.tk button{margin-left:8px;border:0;border-radius:999px;background:var(--ok);color:#fff;font-size:14px;font-weight:700;padding:5px 14px}.m.me .tk{color:#bfe6a8}
 #at{border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:20px;padding:0 10px}
 #md{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:9}#md .mb{background:var(--bg);width:100%;max-height:75vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
 .mh{font-weight:700;margin-bottom:8px}.mi{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:11px 12px;margin:6px 0;font-size:15px}
@@ -3075,6 +3103,7 @@ if(!m.e2e){var fw=el('button','',T.forward);fw.onclick=function(){fwd(m)};f.appe
 if(m.del){var xb=el('button','',T.delete);xb.onclick=function(){if(!confirm(T.del_q+((m.att||[]).length?T.del_q_file:'')))return;post('/m/chat/del',{mid:m.id}).then(function(r){if(r.ok){d.remove();msg(T.del_ok)}else msg(r.err)})};f.appendChild(xb)}
 d.appendChild(f);box.appendChild(d);last=Math.max(last,m.id)}
 var MY={},RXC={};
+function tkSeen(t,id){var k=el('button','',T.tk_btn);k.onclick=function(){k.disabled=true;post('/m/chat/task_seen',{mid:+id}).then(function(r){if(r.ok){msg(T.tk_ok);load(false)}else{k.disabled=false;msg(r.err)}}).catch(function(){k.disabled=false;msg(T.offline)})};t.appendChild(k)}
 function urAll(ur){Object.keys(ur).forEach(function(id){var b=document.getElementById('ur'+id),v=ur[id];if(!b)return;var sig=JSON.stringify(v);if(b.getAttribute('data-s')===sig)return;b.setAttribute('data-s',sig);
 b.textContent=T.urg+v.to+' · '+v.st;b.style.display='block';b.parentNode.classList.add('urg');
 if(v.me){var k=el('button','',T.urg_btn);k.onclick=function(){k.disabled=true;post('/m/chat/seen',{mid:+id}).then(function(r){if(r.ok)load(false);else{k.disabled=false;msg(r.err)}}).catch(function(){k.disabled=false;msg(T.offline)})};b.appendChild(k)}})}
@@ -3105,7 +3134,7 @@ function load(first){var ids=[].map.call(box.children,function(e){return e.getAt
 fetch('/m/chat/poll?id='+C+'&after='+last+'&have='+ids.join('.'),KH).then(function(r){return r.json()}).then(function(r){if(!r.ok)return;
 if(r.alive){var a={},w={};r.alive.forEach(function(i){a[i]=1});ids.forEach(function(i){w[i]=1});[].slice.call(box.children).forEach(function(e){var i=e.getAttribute('data-id');if(w[i]&&!a[i])e.remove()})}
 var nb=window.innerHeight+window.scrollY>=document.body.scrollHeight-80;r.m.forEach(add);
-if(r.rx)rxAll(r.rx);if(r.ur)urAll(r.ur);if(r.sn)Object.keys(r.sn).forEach(function(k){var t=document.getElementById('sn'+k);if(t){t.textContent=r.sn[k];t.style.display='block'}});if(r.vp)vpAll(r.vp);if(window.fkBadge&&r.n!=null)fkBadge(r.n);if(r.st)Object.keys(r.st).forEach(function(k){var t=document.getElementById('tk'+k);if(t){t.textContent=r.st[k];t.style.display='block'}});
+if(r.rx)rxAll(r.rx);if(r.ur)urAll(r.ur);if(r.sn)Object.keys(r.sn).forEach(function(k){var t=document.getElementById('sn'+k);if(t){t.textContent=r.sn[k];t.style.display='block'}});if(r.vp)vpAll(r.vp);if(window.fkBadge&&r.n!=null)fkBadge(r.n);if(r.st)Object.keys(r.st).forEach(function(k){var t=document.getElementById('tk'+k);if(t){var me=(r.tm||[]).indexOf(+k)>=0,sg=r.st[k]+(me?'|1':'');if(t.getAttribute('data-s')===sg)return;t.setAttribute('data-s',sg);t.textContent=r.st[k];t.style.display='block';if(me)tkSeen(t,k)}});
 if((first||nb)&&r.m.length)setTimeout(function(){window.scrollTo(0,document.body.scrollHeight)},80)}).catch(function(){})}
 document.getElementById('rpx').onclick=function(){rep=null;document.getElementById('rp').style.display='none'};
 function sent(r){var b=document.getElementById('sd');b.disabled=false;if(r.ok){tx.value='';tx.style.height='';rep=null;document.getElementById('rp').style.display='none';
@@ -3388,9 +3417,10 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
                 con = _db(cfg)
                 try:
                     st = task_status(cfg, con, cid)
+                    tm = task_mine(cfg, con, cid, pid)                          # 0.99.66
                 finally:
                     con.close()
-            return J(200, {"ok": True, "m": m, "alive": alive_ids(cfg, pid, cid, (q.get("have") or "").split(".")) + [x["id"] for x in m], "st": st, "rx": reactions(cfg, pid, cid), "ur": urgent_state(cfg, pid, cid),
+            return J(200, {"ok": True, "m": m, "alive": alive_ids(cfg, pid, cid, (q.get("have") or "").split(".")) + [x["id"] for x in m], "st": st, "tm": tm, "rx": reactions(cfg, pid, cid), "ur": urgent_state(cfg, pid, cid),
                            "vp": question_state(cfg, pid, cid), "sn": seen_state(cfg, pid, cid), "n": counts(cfg, pid)["n"]})
         return h._send(404, "not found", "text/plain")
     if method != "POST" or not hk or not _origin_ok(h):
@@ -3438,6 +3468,9 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
     if path == "/m/chat/urgent":
         who = str(d.get("who") or "")
         err = urgent(cfg, pid, num(d.get("mid")), who) if (num(d.get("mid")) and PID_RX.match(who)) else t["no_msg"]
+        return J(200 if not err else 400, {"ok": not err, "err": err})
+    if path == "/m/chat/task_seen":                                      # 0.99.66: «👁 Seen» on a task given to me
+        err = task_seen(cfg, pid, num(d.get("mid"))) if num(d.get("mid")) else t["tk_none"]
         return J(200 if not err else 400, {"ok": not err, "err": err})
     if path == "/m/chat/seen":
         err = urgent_seen(cfg, pid, num(d.get("mid"))) if num(d.get("mid")) else t["urg_none"]

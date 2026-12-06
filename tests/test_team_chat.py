@@ -417,7 +417,7 @@ def test_statement_tables(cfg):
     names = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
     cols = {r[1] for r in con.execute("PRAGMA table_info(dellog)")}
     con.close()
-    assert names == {"conv", "msg", "seen", "dellog", "att", "task", "dkey", "react", "urgent", "prefs", "question", "push", "opened", "box", "review", "rvmeta"}   # 0.99.16: the review of the work
+    assert names == {"conv", "msg", "seen", "dellog", "att", "task", "dkey", "react", "urgent", "prefs", "question", "push", "opened", "box", "review", "rvmeta", "taskseen"}   # 0.99.16: the review of the work; 0.99.66: «👁 Seen» on a task
     assert cols == {"ts", "by", "conv", "n", "why"}                     # the deletion journal has no column for text
     assert sorted(os.listdir(TC.home(cfg))) in (["chat.db"], ["chat.db", "files"])
 
@@ -440,7 +440,7 @@ def test_statement_doc_matches_code(cfg):
     s = TC.scfg({"channels": {"enabled": True, "chat": {"enabled": True}}})
     assert (s["keep_days"], s["file_days"], s["dm_days"], s["log_days"]) == (30, 90, 7, 365)
     for word in ("30 days", "90 days", "7 days", "365 days", "`conv`", "`msg`", "`seen`", "`dellog`", "`att`", "`task`", "`dkey`", "`react`", "`urgent`", "`prefs`", "`question`", "`push`", "New message",
-                 "Your answer is awaited", "New in the team chat", "fourteen tables", "`opened`", "`box`", "A new invoice is waiting to be read"):
+                 "Your answer is awaited", "New in the team chat", "seventeen tables", "`opened`", "`taskseen`", "`box`", "A new invoice is waiting to be read"):
         assert word in doc, word
     low = doc.lower()
     for name in ("telegram", "whatsapp", "signal", "proton", "slack", "viber"):       # no comparisons with other services
