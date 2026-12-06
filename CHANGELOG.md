@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.99.58 — 06.12.2026 · departments in the bot; into a crew from the team; a debugger in a department; a dropped download retried
+## 0.99.60 — 06.12.2026 · departments in the bot; into a crew from the team; a debugger in a department; a dropped download retried
 - **Why** — a marketer, a designer, a lawyer have things to hand over during the day: a photo of a stand, a draft, a
   note. Until now only a manager and the debuggers could send the bot anything; the rest went to private chats and
   got lost. And on the desk, putting someone who is already in the team into a crew meant opening their card — the
@@ -29,6 +29,13 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   messages are not taken into departments yet.
 - Tests: `tests/test_departments.py` (10), `tests/test_departments_debugger.py` (5), `tests/test_team.py` (+2);
   fictional people and files.
+
+## 0.99.59 — 06.12.2026 · Place requests: a line from another day shows its date
+- **Why** — the manager's list of the last place requests showed only the time, so a request from yesterday read like
+  one from today.
+- **What** (`scripts/place_page.py`, `when`) — today's lines keep the time («15:02 · Anna»), older lines show the date
+  («05.12 15:02 · Anna»); the same for the time of an answer («✅ 05.12 15:02»). Only the view changes.
+- Tests: `tests/test_place_page.py` (fictional data only).
 
 ## 0.99.57 — 06.12.2026 · Live phone and desk: new things appear by themselves, dark mode, people on sites, pins lead to their place
 - **Why** — the phone and the desk showed new tasks only after a reload or a button; urgent team chat lines were lost

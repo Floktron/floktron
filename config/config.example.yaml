@@ -261,7 +261,7 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
     delay_s: 30                 # wait this long after the last message (an album arrives as several)
     max_per_hour: 12            # more items simply wait for the next run
     timeout_s: 600              # a run longer than this is stopped
-  departments:                  # 0.99.58 — a person of a department sends the bot a picture, a file or a note; the bot puts it
+  departments:                  # 0.99.60 — a person of a department sends the bot a picture, a file or a note; the bot puts it
     enabled: false              # into that department's folder (data/departments/<id>/) and answers «✅ Taken into …, №N».
     keep_days: 30               # The bot never opens, reads or runs what was sent. docs/TELEGRAM.md → «Departments»
     per_day: 50                 # items a person may send a day

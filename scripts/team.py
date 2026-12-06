@@ -666,7 +666,7 @@ def op(cfg, d, lang="lv"):
                 st, r = send_confirm(cfg, mine, pid, "new person")
                 note = {"mail": r.get("sent_to") and "sent" or r.get("error"), "sent_to": r.get("sent_to", "")}
                 save(cfg, mine)
-        elif o in ("crew_join", "crew_leave"):              # 0.99.58: into a crew from the team — no new invite; out of a crew
+        elif o in ("crew_join", "crew_leave"):              # 0.99.60: into a crew from the team — no new invite; out of a crew
             pid = str(d.get("id") or "")
             if pid not in raw:
                 return 404, {"ok": False, "error": "no_person"}
@@ -958,7 +958,7 @@ var HDR=W.hdr||window.__teamHdr||'X-Floktron-Desk',URL_=W.url||'/team',LANG=(doc
 try{COL=JSON.parse(localStorage.getItem('floktron-team-col')||'{}')||{}}catch(e){}
 var TR={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'j','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'c','ч':'ch','ш':'sh','щ':'sch','ъ':'','ы':'y','ь':'','э':'e','ю':'ju','я':'ja'};
 function norm(s){s=String(s||'').toLowerCase();var o='';for(var i=0;i<s.length;i++){var ch=s.charAt(i);o+=(TR[ch]!=null?TR[ch]:ch)}try{o=o.normalize('NFD').replace(/[\u0300-\u036f]/g,'')}catch(e){}return o.replace(/[^a-z0-9]+/g,' ').replace(/^ +| +$/g,'')}
-function nk(s){return norm(s).replace(/[jyw]/g,function(c){return c==='w'?'v':'i'}).replace(/([a-z])\1+/g,'$1')}/* 0.99.58: Игорь = Igors, Дмитрий = Dmitriy */
+function nk(s){return norm(s).replace(/[jyw]/g,function(c){return c==='w'?'v':'i'}).replace(/([a-z])\1+/g,'$1')}/* 0.99.60: Игорь = Igors, Дмитрий = Dmitriy */
 function nw(s){return nk(s).split(' ').filter(Boolean).map(function(w){return w.length>3?w.replace(/s$/,''):w})}
 function nm(name,q){var A=nw(name),B=nw(q);return !B.length||B.every(function(b){return A.some(function(a){return a.indexOf(b)===0})})}
 function hit(p){return!Q||nm(p.name,QV)}
@@ -1024,7 +1024,7 @@ function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'})
    rb.onclick=function(){rb.disabled=true;api('POST',{op:'crew_restore',team:a.name}).then(function(){load()}).catch(function(e){rb.disabled=false;alert(e.message)})};
    pb.onclick=function(){if(!confirm(X.ask_crew_del.replace('{n}',a.name)))return;api('POST',{op:'crew_purge',team:a.name}).then(function(){load()}).catch(function(e){alert(e.message)})};c2.appendChild(rb);c2.appendChild(pb);r.appendChild(c2);tb.appendChild(r)})}}
  Q=norm(QV);draw();bx.appendChild(tb)}
-function pick(T){var old=bx.querySelector('.tm-f');if(old)old.remove();var f=el('div',{'class':'tm-f'});/* 0.99.58 */
+function pick(T){var old=bx.querySelector('.tm-f');if(old)old.remove();var f=el('div',{'class':'tm-f'});/* 0.99.60 */
  f.appendChild(el('div',{'class':'tm-b'},X.crew_pick.replace('{n}',T)));f.appendChild(el('div',{'class':'tm-s'},X.crew_pick_s));
  var q=el('input',{type:'search','class':'tm-q',placeholder:X.search,autocomplete:'off'});f.appendChild(q);var ls=el('div');f.appendChild(ls);
  var L=(D0.people||[]).filter(function(p){return p.role!=='boss'});function isIn(p){return String(p.team||'').toLowerCase()===T.toLowerCase()}

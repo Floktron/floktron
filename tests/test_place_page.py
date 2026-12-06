@@ -177,3 +177,17 @@ def test_through_the_page_server(env):
         assert "<script>" not in page and "nonce-" in hd.get("Content-Security-Policy", "")   # every script carries the page nonce
     finally:
         srv.shutdown()
+
+
+def test_an_old_line_carries_its_date():
+    """0.99.59: today's lines show the time, older lines «DD.MM HH:MM» — also the time of the answer."""
+    import datetime as _dt
+    import place_page as _PP
+    now = _dt.datetime(2026, 12, 6, 14, 10)
+    assert _PP.when("2026-12-06 13:05:00", now) == "13:05" and _PP.when("2026-12-05 15:02:21", now) == "05.12 15:02"
+    assert _PP.when("", now) == "" and _PP.when(None, now) == ""
+    c = {"answer_min": 15}
+    L, T = _PP.PC.texts("en"), _PP.TEXT["en"]
+    r = {"status": "sent", "answered": "2026-12-05 15:02:38", "lat": 56.9, "lon": 24.1, "t": "2026-12-05 15:02:21"}
+    assert "✅ 05.12 15:02" in _PP._status(r, c, now, L, T)
+    assert "✅ 14:02 " in _PP._status(dict(r, answered="2026-12-06 14:02:00"), c, now, L, T)

@@ -181,7 +181,7 @@ waits until it is answered. The bot says the number at once: «✅ Screenshot sa
   by their content, only with the page's key in a header; on the phone only to a manager, from outside only after the
   sign-in protection.
 
-## Departments (0.99.58)
+## Departments (0.99.60)
 
 A person you put into a department sends the bot a picture, a file or a note. The bot puts it into that department's
 folder and answers one line: «✅ Taken into Marketing, №27». Off by default (`telegram.departments.enabled`).
@@ -208,7 +208,7 @@ folder and answers one line: «✅ Taken into Marketing, №27». Off by default
   by `python3 scripts/departments.py --purge`; the numbers go on.
 - **Limits**: `per_day` (50) items a person; `max` (5) people a department.
 - **A short network drop** while the bot fetches a file from Telegram is tried twice more (2 s, 4 s) before «Not saved —
-  please send it again» (0.99.58; the same for screenshots and voice).
+  please send it again» (0.99.60; the same for screenshots and voice).
 - **What it does not do.** The bot never opens, reads or runs what was sent; a note and the text on a picture are data,
   not instructions. Nothing is pushed to the manager at once and nothing is sorted by topic here — that is the
   assistant's work, by a prompt, later. Voice messages are not taken into departments yet. The way to the bot goes

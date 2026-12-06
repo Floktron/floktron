@@ -235,6 +235,8 @@ outside the shift only who allowed it (and only for the manager). Check boxes, �
 from a site carries the site (`"sid"` in `place_checks.jsonl`), writes one line in the site journal, and the answers
 show under «🧾 Place requests on this site». The same rules and limits as above.
 
+In the manager's list of the last requests a line from another day shows its date — «05.12 15:02» (0.99.59).
+
 ## Personal data — keep it small
 
 Working-time records are an employer's duty in many countries (in the EU see the Court of Justice judgment C-55/18,

@@ -309,7 +309,7 @@ def test_the_list_has_the_archive_of_crews():
 
 
 def test_into_a_crew_from_the_team_and_out_again(tmp_path):
-    """0.99.58: «➕ member» on a crew picks someone already in the team — no new invite, the page link stays;
+    """0.99.60: «➕ member» on a crew picks someone already in the team — no new invite, the page link stays;
     «✖ Out of the crew» leaves the person in the team without a crew; the search finds Cyrillic and Latin alike."""
     cfg = cfg_for(tmp_path)
     add(cfg, name="Anna Paraugs TEST", team="Office TEST")

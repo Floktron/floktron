@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.99.58 — a person of a department who is also a debugger: a picture without a mark asks «Where does this go?» with
+"""0.99.60 — a person of a department who is also a debugger: a picture without a mark asks «Where does this go?» with
 the department(s) and «🛠 Troubleshooting»; «#debug» goes to troubleshooting at once; a department's mark goes to the
 department. Also: a short network drop while the bot downloads a file is retried. Fictional people only (TEST · FICTIONAL)."""
 import os
