@@ -208,7 +208,7 @@ opened from its icon on the home screen. What is worth knowing:
   needed». «Opened» is the first time the person's page showed them the task among the open ones. Kept: the task key,
   the person and that time — no text — for 90 days (table `opened`).
 - **«👁 Seen» on a task (0.99.66).** The person a task is given to sees a «👁 Seen» button in the task's line «📌 …» under
-  the message, until they press it or close the task. Only they can press it. Whoever gave the task then sees «👁 seen
+  the message and on the task's card in «Tasks» (0.99.78), until they press it or close the task. Only they can press it. Whoever gave the task then sees «👁 seen
   10:20» instead of «opened», and the task no longer counts as «not opened». «Forward» stays a plain message («this is
   what the boss said»); «as a task» stays an instruction down the chain with ✅/⛔ and now «👁 Seen». Kept: the task key,
   the person and that time — no text — for 90 days (table `taskseen`).

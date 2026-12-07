@@ -1669,6 +1669,28 @@ def task_seen(cfg, pid, mid):
     return "" if rows else tx(cfg)["tk_none"]
 
 
+def task_seen_at(cfg, key):
+    """0.99.78: «HH:MM» when the person pressed «👁 Seen» on this task, else None."""
+    with _L:
+        con = _db(cfg)
+        try:
+            r = con.execute("SELECT ts FROM taskseen WHERE key=?", (str(key),)).fetchone()
+        finally:
+            con.close()
+    return _hm(r[0]) if r else None
+
+
+def task_seen_key(cfg, pid, key):
+    """0.99.78: task_seen() by the task key (the card in «Tasks»). Pressed only by the person the task is given to."""
+    with _L:
+        con = _db(cfg)
+        try:
+            r = con.execute("SELECT msg FROM task WHERE key=? AND who=?", (str(key), pid)).fetchone()
+        finally:
+            con.close()
+    return task_seen(cfg, pid, r[0]) if r else tx(cfg)["tk_none"]
+
+
 def _hm(ts):
     return datetime.datetime.fromtimestamp(ts).strftime("%H:%M")
 
@@ -3478,7 +3500,9 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         err = urgent(cfg, pid, num(d.get("mid")), who) if (num(d.get("mid")) and PID_RX.match(who)) else t["no_msg"]
         return J(200 if not err else 400, {"ok": not err, "err": err})
     if path == "/m/chat/task_seen":                                      # 0.99.66: «👁 Seen» on a task given to me
-        err = task_seen(cfg, pid, num(d.get("mid"))) if num(d.get("mid")) else t["tk_none"]
+        k = str(d.get("k") or "")                                         # 0.99.78: from the card in «Tasks» — by the task key
+        err = (task_seen_key(cfg, pid, k[5:]) if k.startswith("chat:") else
+               task_seen(cfg, pid, num(d.get("mid"))) if num(d.get("mid")) else t["tk_none"])
         return J(200 if not err else 400, {"ok": not err, "err": err})
     if path == "/m/chat/seen":
         err = urgent_seen(cfg, pid, num(d.get("mid"))) if num(d.get("mid")) else t["urg_none"]
