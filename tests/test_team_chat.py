@@ -746,7 +746,7 @@ def test_notifications_on_the_page(tmp_path, monkeypatch):
         assert _wp(c)[-1]["payload"]["k"] == "t"
         assert req("POST", "/m/chat/push/unsub", body={"ep": sub["ep"]})[0] == 200 and TC.push_count(c, "w1") == 0
         st, body, h = req("GET", "/m/sw.js?v=2", who=None)
-        assert st == 200 and b"showNotification('FLOKTRON'" in body and h["Service-Worker-Allowed"] == "/m" and b"http" not in body
+        assert st == 200 and b"showNotification(nt.title||d.ti||'FLOKTRON'" in body and h["Service-Worker-Allowed"] == "/m" and b"http" not in body
         st, body, _ = req("POST", f"/m/chat/up?id={tid}", raw=M4A, headers={"Content-Type": "application/octet-stream", "X-Name": "voice_0-03.m4a"})
         fid = TC.messages(c, "w1", tid)[-1]["att"][0]["f"]
         st, body, h = req("GET", "/m/chat/f/" + fid)

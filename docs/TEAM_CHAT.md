@@ -194,6 +194,14 @@ opened from its icon on the home screen. What is worth knowing:
   When a FLOKTRON page on the device opens, comes back into view or is closed, the FLOKTRON notifications still shown
   on that device are cleared — what still waits is on the page and on the app icon. Clearing at the moment the app is
   quit is an attempt: the system may end the page first; the next opening clears them.
+- Which installation is it (0.99.76): `channels.chat.push_title` (up to 40 characters, default «FLOKTRON») is the first
+  line of every notification. A phone that hears from two installations — say, the office computer and a rented server —
+  tells them apart when each signs its own («FLOKTRON · office», «FLOKTRON · server»).
+- A device turns notifications on for ONE installation, at that installation's address: a phone turned on at the office
+  computer's page hears nothing from a server at another address until 🔔 is turned on in the app of that address too.
+  `python scripts/push_check.py` on the sending computer shows the devices each person turned on there (delivery service
+  only, no address); `python scripts/push_check.py <person>` sends a test now and prints the answer of the delivery
+  service (201 — accepted, 403 — the sender's key or clock refused, 404/410 — the device has left).
 
 ## Opened and seen (0.57)
 - **A task from the chat** shows its way to whoever gave it: «⏳ not opened» → «👁 opened 10:20» → «✅ done» / «⛔ not

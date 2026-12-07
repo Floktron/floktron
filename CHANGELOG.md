@@ -4,6 +4,20 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.76 — 07.12.2026 · which installation a notification is from, and why a device stays silent
+- **Why** — a manager ran a second installation on a rented server next to the office computer. Both reach the same
+  phones, and every notification said only «FLOKTRON», so it was not clear which one spoke. On the server the phones
+  stayed silent, and nothing showed why: a signal that does not go is, on purpose, not logged.
+- **What** — `channels.chat.push_title` (up to 40 characters, default «FLOKTRON») is the first line of the notification,
+  in both forms of the signal (`scripts/team_chat.py`; the service worker in `scripts/channels_web.py` reads it too).
+  `scripts/push_check.py` shows, on the sending computer, whether the signal is on, the public https address, the title,
+  the sender's key and how many devices each person turned on there (delivery service name only); with a person it
+  sends a test signal now and prints the answer of the delivery service.
+- **Good to know** — a device turns notifications on for one installation, at its address. A phone turned on at the
+  office computer's page hears nothing from a server at another address until 🔔 is turned on in that app too.
+- **Data** — nothing new is stored; the check prints no device address, no key and no message text.
+- **Tests** — `tests/test_push_title.py` (6, fictional company); `tests/test_team_chat.py` updated for the title.
+
 ## 0.99.75 — 07.12.2026 · notifications on a device do not pile up
 - **Why** — a manager saw six FLOKTRON notifications on the computer, some about things already decided, and they stayed
   in the system's notification list after the app was quit, as if it were still running. A notification sent in the
