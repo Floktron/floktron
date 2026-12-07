@@ -4,6 +4,18 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.81 — 07.12.2026 · a short video for troubleshooting
+- **Why** — some faults cannot be shown on a still picture: a call that drops, a page that jumps. Until now the bot
+  kept pictures only, and a video sent to it was silently left out.
+- **What** — `telegram.debug_shots.video: true` (off by default): a video or a GIF-like animation from a manager or a
+  trusted debugger is saved next to the screenshots — 20 MB at most, the same `keep_days` (30) and `max_mb` (300),
+  one line in `shots.jsonl` and in the debuggers' journal. The bot checks by the first bytes that the file is a video
+  (MP4 / MOV / WebM) and wipes the notes a phone writes into an MP4 / MOV — the place, the device, the date («udta» /
+  «meta» inside «moov» become empty boxes; the picture and the sound are untouched). It never opens, plays or
+  re-encodes the video. A video sent «as a file» is not fetched: the sender is asked to send it «as a video».
+- **Limits** — the review assistant sees the caption, not the video. Videos travel through Telegram's servers without
+  end-to-end encryption, like photos: no screens with passwords, keys, bank data or other people's personal data.
+- **Tests** — `tests/test_debug_video.py` (6).
 ## 0.99.80 — 07.12.2026 · the search of the team chat finds a name in any alphabet
 - **Why** — a manager typed «Sergej» in Latin letters and the search did not find «Сергей». In a team people write names
   in Cyrillic, Latin and Latvian letters, and each way of writing should find the same person.
