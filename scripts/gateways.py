@@ -316,18 +316,21 @@ def read_card_pdf(path, our_iban):
             cur.append(ln)
     out = []
     for b in blocks:
-        c = re.search(r"(\d{16})\s+CTX PIRKUMS \S+ (\d\d\.\d\d\.\d{4}) ([\d.]+) ([A-Z]{3})(.*?)\((\d+)\)\s*(.*)", "\n".join(b), re.S)
+        c = re.search(r"(\d{16})\s+CTX PIRKUMS \S+ (\d\d\.\d\d\.\d{4}) (\d[\d \u00a0\u202f]*[.,]\d\d) ([A-Z]{3})(.*?)\((\d+)\)\s*(.*)",
+                      "\n".join(b), re.S)
         if not c:
             continue
         arch, buy, orig, ccy, mid, ref, rest = c.groups()
+        orig = re.sub(r"[ \u00a0\u202f]", "", orig).replace(",", ".")  # 0.99.73: «1 015.00» -> 1015.00
         mid1 = mid.replace("\n", " ")
         rate = re.search(r"KURSS\s*([\d.]+)", mid1)
         fee = re.search(r"MAKSA\s*([\d.]+)\s*EUR", mid1)
         lines = [x.strip() for x in rest.split("\n") if x.strip()]
-        nums = [x for x in lines if re.fullmatch(r"\d+\.\d\d", x)]
-        desc = " ".join(x for x in lines if not re.fullmatch(r"\d+\.\d\d", x))[:80]
+        money = r"\d{1,3}(?:[ \u00a0\u202f]\d{3})+[.,]\d\d|\d+[.,]\d\d"  # 0.99.73: «2 000.00» is one amount, not text
+        nums = [x for x in lines if re.fullmatch(money, x)]
+        desc = " ".join(x for x in lines if not re.fullmatch(money, x))[:80]
         if nums:
-            eur = float(nums[-1])
+            eur = float(re.sub(r"[ \u00a0\u202f]", "", nums[-1]).replace(",", "."))
         elif ccy == "EUR":
             eur = float(orig)
         else:

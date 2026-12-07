@@ -46,7 +46,8 @@ def test_old_tasks_are_not_reviewed(tmp_path):
     TC.sync(c)
     _, old = give(c)
     C.record(c, "chat", old, "y", "web", "w1")
-    c["channels"]["chat"]["review"] = {"enabled": True}
+    # week: False — on a Monday after 08:00 the week of the crews is also a step; this test is about old tasks only
+    c["channels"]["chat"]["review"] = {"enabled": True, "week": False}
     assert TC.rtick(c, time.time() + 5) == 0 and not asks(c, "lead1")
 
 
