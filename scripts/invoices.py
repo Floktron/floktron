@@ -223,6 +223,21 @@ def read_csv(path):
     return out
 
 
+# 0.99.73: banks write an amount from 1 000 with a space («1 123.00», «2 000.00»). The old pattern took «123.00» —
+# a paid invoice of 1 123 € was then «not found in the statement». An amount is digits with optional thousand groups
+# (space, no-break space, thin space), point or comma, and must start after a blank: «HABALV22 123.00» stays 123.00.
+AMOUNT = r"(?<!\S)(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)[.,](\d\d)"
+PAGE_JUNK = re.compile(r"^(IBAN: .*(Izraksts|Statement)|Op\.datums|Arhivārais nr\.|Dok\. nr\.|Kods|Pretējās puses nosaukums|"
+                       r"Reģistrācijas numurs|Informācija saņēmējam|Konta nr\.|Banka \(SWIFT\)|Debets Kredīts|"
+                       r"EUR\s+\d\d\.\d\d\.\d{4}\s|(Debeta|Kredīta) apgrozījums|Komisiju kopsumma|Lpp\.nr\.)")
+
+
+def pdf_amount(text):
+    """The amount at the end of a statement line: «1 123.00» / «1 123,00» / «2000.00» -> float; None if there is none."""
+    m = re.search(AMOUNT + r"[ \t]*$", str(text or "").rstrip())
+    return float(re.sub(r"\D", "", m.group(1)) + "." + m.group(2)) if m else None
+
+
 def read_pdf(path, our_iban):
     try:
         from pypdf import PdfReader
@@ -240,8 +255,8 @@ def read_pdf(path, our_iban):
         if re.match(r"^\d\d\.\d\d\.\d{4}\s", ln) and not re.search(r"balance|atlikums", ln, re.I):
             cur = [ln]
             blocks.append(cur)
-        elif cur is not None:
-            cur.append(ln)
+        elif cur is not None and not PAGE_JUNK.match(ln.strip()):
+            cur.append(ln)  # the page header of the next page is not part of a payment
     out = []
     for b in blocks:
         body = "\n".join(b)
@@ -250,21 +265,23 @@ def read_pdf(path, our_iban):
             continue  # no transaction / bank fee
         arch, code = m.group(1), m.group(2)
         date = dt.datetime.strptime(b[0][:10], "%d.%m.%Y").date()
-        cp = b[0][10:].strip()
+        ai = next(i for i, ln in enumerate(b) if arch in ln)
+        # the counterparty's name may run over 2-3 lines before the line with the archive number
+        cp = " ".join(x.strip() for x in [b[0][10:]] + b[1:ai] if x.strip())
         if code == "CTX":
-            c = re.search(r"CTX PIRKUMS \S+ (\d\d\.\d\d\.\d{4}) ([\d.]+) (\w{3}) \(\d+\)\s*(.*)", body, re.S)
-            if not c or c.group(3) != "EUR":
+            c = re.search(r"CTX PIRKUMS \S+ (\d\d\.\d\d\.\d{4}) " + AMOUNT + r" (\w{3}) \(\d+\)\s*(.*)", body, re.S)
+            if not c or c.group(4) != "EUR":
                 continue
-            amount, date = float(c.group(2)), dt.datetime.strptime(c.group(1), "%d.%m.%Y").date()
-            cp = " ".join(x for x in c.group(4).split("\n")[:2] if not re.fullmatch(r"[\d.]+", x.strip()))
+            amount = float(re.sub(r"\D", "", c.group(2)) + "." + c.group(3))
+            date = dt.datetime.strptime(c.group(1), "%d.%m.%Y").date()
+            cp = " ".join(x for x in c.group(5).split("\n")[:2] if not re.fullmatch(AMOUNT, x.strip()))
             details = "card"
         else:
-            a = re.search(arch + r".*?(\d+\.\d\d)\s*$", body, re.M)
-            if not a:
+            amount = pdf_amount(b[ai])
+            if amount is None:
                 continue
-            amount = float(a.group(1))
-            after = body.split(a.group(0), 1)[1].strip().split("\n")
-            details = after[0] if after else ""
+            # the payment details often run over 2-3 lines, and the invoice number is often on the last one
+            details = " ".join(x.strip() for x in b[ai + 1:] if x.strip())[:300]
         out.append(dict(date=date, cp=cp, amount=amount, cur="EUR", details=details, code=code, arch=arch))
     return out
 
