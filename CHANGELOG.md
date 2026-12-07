@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 0.99.76 — 07.12.2026 · which installation a notification is from, and why a device stays silent
+## 0.99.77 — 07.12.2026 · which installation a notification is from, and why a device stays silent
 - **Why** — a manager ran a second installation on a rented server next to the office computer. Both reach the same
   phones, and every notification said only «FLOKTRON», so it was not clear which one spoke. On the server the phones
   stayed silent, and nothing showed why: a signal that does not go is, on purpose, not logged.

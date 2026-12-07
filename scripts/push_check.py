@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""FLOKTRON · push_check.py — why a device stays silent (0.99.76). Run on the computer or server that sends the signals:
+"""FLOKTRON · push_check.py — why a device stays silent (0.99.77). Run on the computer or server that sends the signals:
 
     python scripts/push_check.py [--config config/config.yaml]            → the signal on/off, the public https address, the
                                                                              title, the sender's key, the devices of each person

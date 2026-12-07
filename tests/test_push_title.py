@@ -1,4 +1,4 @@
-"""0.99.76: the first line of a device notification can name the installation (channels.chat.push_title), so a phone that
+"""0.99.77: the first line of a device notification can name the installation (channels.chat.push_title), so a phone that
 hears from two installations (an office computer and a rented server) tells them apart; `team_chat.py push-check` shows
 why a device stays silent. TEST · FICTIONAL: every person and company here is invented."""
 import json
