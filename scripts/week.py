@@ -659,6 +659,41 @@ def counts(cfg, u, today=None):
             n["reimb"] += can_pay(u) and e["state"] == "ok"
     return n
 
+# ---------------------------------------------------------------- the dashboard on the office computer
+DT = {
+    "en": dict(title="Hour weeks", sub="weeks to check", exp="receipts to check", pay="waiting for pay", reimb="to reimburse", open="Open the weeks of the team →",
+               note="names, hours and statuses only — no amounts", this="this week", last="last week"),
+    "ru": dict(title="Часовые недели", sub="недель на проверку", exp="чеков на проверку", pay="ждут оплаты", reimb="к возмещению", open="Открыть недели команды →",
+               note="только имена, часы и статусы — без сумм", this="эта неделя", last="прошлая неделя"),
+    "lv": dict(title="Stundu nedēļas", sub="nedēļas pārbaudei", exp="čeki pārbaudei", pay="gaida apmaksu", reimb="jāatlīdzina", open="Atvērt komandas nedēļas →",
+               note="tikai vārdi, stundas un statusi — bez summām", this="šī nedēļa", last="pagājusī nedēļa"),
+}
+
+
+def dash(cfg, today=None):
+    """For the dashboard on the office computer (the manager's view): who has which week, and what waits. Hours and statuses, never amounts."""
+    if not enabled(cfg):
+        return None
+    P = people(cfg)
+    if not P:
+        return None
+    today = today or datetime.date.today()
+    mgr = {"id": "", "manager": True}
+    t, L, D = tx(cfg), read(cfg), all_days(cfg)
+    d = DT.get(C.lang_of(cfg)) or DT["en"]
+    rows = []
+    for pid in sorted(P, key=lambda k: str(P[k].get("name") or k).lower()):
+        for k, lab in ((0, d["this"]), (1, d["last"])):
+            r = week(cfg, pid, monday(today) - datetime.timedelta(days=7 * k), L=L, D=D)
+            if k and r["status"] == "draft" and not r["total"]:
+                continue
+            bits = [t["st"][r["status"]]] + ([t["pay"][r["pay"]].format(d=".".join(reversed(r["paid_at"][5:10].split("-"))))] if r["pay"] != "none" else [])
+            rows.append({"name": r["name"], "wk": lab, "h": _hm(r["total"], cfg), "st": " · ".join(b for b in bits if b),
+                         "lvl": "wait" if r["status"] in ("sub", "chg") or r["pay"] == "wait" else "ok" if r["status"] == "ok" else "idle"})
+    n = counts(cfg, mgr, today)
+    return {"n": n, "rows": rows, "port": int(C.ccfg(cfg)["web"]["port"]), "L": d, "wait": n["sub"] + n["exp"]}
+
+
 
 def card(cfg, u):
     """A line on the main /m page: my week and, for a lead / the manager / the accountant, what waits."""

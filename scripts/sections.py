@@ -22,7 +22,7 @@ MAP = {
     # home: what needs you now
     "att": "home", "cal": "home", "next": "home", "kpis": "home",
     # sites and people: production, the crews, their time and talk
-    "svyaz": "obj", "chat": "obj", "nedelya": "obj", "sites": "obj", "ping": "obj", "cameras": "obj", "worktime": "obj", "work": "obj",
+    "svyaz": "obj", "chat": "obj", "nedelya": "obj", "sites": "obj", "ping": "obj", "cameras": "obj", "worktime": "obj", "work": "obj", "week": "obj",
     "rays": "obj", "tasks": "obj", "answers": "obj", "voice": "obj",
     # money and clients
     "bills": "fin", "offers": "fin", "prosp": "fin", "connections": "fin", "partners": "fin",

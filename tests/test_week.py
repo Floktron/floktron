@@ -4,6 +4,7 @@ a lead's correction with the reason, extra hours as a line of their own, submit 
 pay status without amounts, receipts new → accepted → reimbursed / not accepted, nobody acts on themselves,
 the accountant only ticks pay, the Telegram line. No network."""
 import datetime
+import json
 import os
 import sys
 
@@ -195,3 +196,22 @@ def test_through_the_page_server(env):
         assert st == 200 and "/m/week" in page
     finally:
         srv.shutdown()
+
+
+def test_dashboard_block_hours_and_statuses_no_amounts(env, monkeypatch):
+    import dashboard
+    cfg = env["cfg"]
+    assert WK.dash(dict(cfg, worktime=dict(cfg["worktime"], week=False))) is None       # off → no block
+    env["act"]("wrk", {"op": "submit"})
+    WK.add_receipt(cfg, env["P"]["wrk"], {"date": "2026-12-01", "cat": "fuel", "sum": "41,50", "note": "SECRET-NOTE (TEST)"}, JPEG)
+    d = WK.dash(cfg, datetime.date(2026, 12, 7))
+    assert d["n"]["sub"] == 1 and d["n"]["exp"] == 1 and d["wait"] == 2
+    row = next(r for r in d["rows"] if r["name"] == "Anna (TEST)" and r["wk"] == "last week")
+    assert row["lvl"] == "wait" and "submitted" in row["st"]
+    assert "41,50" not in json.dumps(d) and "SECRET-NOTE" not in json.dumps(d)
+    monkeypatch.setattr(WK, "dash", lambda c, today=None, _f=WK.dash: _f(c, datetime.date(2026, 12, 7)))
+    D = dashboard.collect(cfg, C.data_dir(cfg))
+    assert any(a["cat"] == "week" for a in D["attention"])
+    html = dashboard.render(D)
+    assert 'data-c="week"' in html and "Anna (TEST)" in html and "/m/local?p=week" in html and "41,50" not in html and "SECRET-NOTE" not in html
+    assert dashboard.route({"cat": "week", "text": "x"}, set()) == ("week", "")

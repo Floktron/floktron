@@ -3148,6 +3148,11 @@ lead and the manager see it next to the day. «📚 My year» (/m/week/year) —
 is approved, what is paid, which receipts still wait. The marks, the week log and the receipts are not cleaned by a
 timer.
 
+On the dashboard of the office computer the manager has the block «🗓 Hour weeks»: every member's week with hours and
+status, the counters (weeks to check, receipts to check, waiting for pay, to reimburse) and a link to the team's
+weeks. Weeks and receipts that wait for a check also appear in «Needs your attention». Names, hours and statuses
+only — no amounts.
+
 
 ===== FILE: docs/CHANNELS.md =====
 
