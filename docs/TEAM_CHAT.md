@@ -190,6 +190,10 @@ opened from its icon on the home screen. What is worth knowing:
 - An ordinary signal — at most one a minute per person; urgent — at once. A person with device notifications gets
   them instead of the ntfy push of their channel, not both.
 - Up to 5 devices per person. `device_push: false` turns it off for the whole company.
+- One notification per kind (0.99.75): a new one replaces the older one of the same kind, so they do not pile up.
+  When a FLOKTRON page on the device opens, comes back into view or is closed, the FLOKTRON notifications still shown
+  on that device are cleared — what still waits is on the page and on the app icon. Clearing at the moment the app is
+  quit is an attempt: the system may end the page first; the next opening clears them.
 
 ## Opened and seen (0.57)
 - **A task from the chat** shows its way to whoever gave it: «⏳ not opened» → «👁 opened 10:20» → «✅ done» / «⛔ not

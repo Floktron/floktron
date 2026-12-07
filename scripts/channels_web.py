@@ -544,11 +544,28 @@ def page_csp(b):
     return b.replace(b"<script>", f'<script nonce="{n}">'.encode("ascii")), PAGE_CSP.format(n=n)
 
 
+# 0.99.75: system notifications do not pile up. When a page of this device opens, comes back into view or is closed,
+# every FLOKTRON notification still shown on the device is closed — what still waits is on the page and on the app icon.
+# Closing on quit is an attempt: the system may end the page first; the next opening clears them for sure.
+CLEAR_JS = ("(function(){if(!('serviceWorker' in navigator))return;function clr(){try{navigator.serviceWorker.getRegistrations()"
+            ".then(function(rs){rs.forEach(function(r){if(r.getNotifications)r.getNotifications().then(function(ns){ns.forEach(function(n){"
+            "try{n.close()}catch(e){}})}).catch(function(){})})}).catch(function(){})}catch(e){}}clr();"
+            "document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')clr()});"
+            "window.addEventListener('focus',clr);window.addEventListener('pagehide',clr);window.addEventListener('beforeunload',clr)})();")
+
+
+def with_clear(inner):
+    """0.99.75: a page with its own nonce script (team chat) gets the clearing inside it; any other page gets its own
+    <script>, which page_csp() gives a nonce."""
+    m = re.search(r'<script nonce="[\w\-]+">', inner)
+    return inner[:m.end()] + CLEAR_JS + inner[m.end():] if m else inner + "<script>" + CLEAR_JS + "</script>"
+
+
 def shell(cfg, title, inner, head=""):
     return (f'<!DOCTYPE html><html lang="{escape(C.lang_of(cfg))}"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
             f'<title>FLOKTRON · {escape(title)}</title><link rel="icon" href="/m/icon.svg"><link rel="apple-touch-icon" href="/m/icon.png">'
-            f'{head}<style>{CSS}</style></head><body><header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>{inner}'
+            f'{head}<style>{CSS}</style></head><body><header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>{with_clear(inner)}'
             '<div id="msg"></div></body></html>')
 
 
