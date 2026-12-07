@@ -296,3 +296,26 @@ def test_overdue_for_the_desk(env):
     o = WK.overdue(cfg, today)
     assert o == [{"id": e2["id"], "pid": "wrk", "kind": "claim", "days": 0}]
     assert "no money" not in json.dumps(WK.overdue(cfg, today))
+
+
+# ---------------------------------------------------------------- «changed after approval» says what changed
+def test_changed_after_approval_names_the_day(env):
+    import worktime as W
+    cfg, P, a = env["cfg"], env["P"], env["act"]
+    from test_week import shift
+    shift(cfg, "wrk", "2026-12-01", "08:00", "12:00")
+    assert a("lead", {"op": "approve", "pid": "wrk"})[0] == ""
+    assert WK.week(cfg, "wrk", MON, NOW)["status"] == "ok"
+    W.add(W.events_path(cfg), "wrk", "wrk", "start", "2026-12-03 08:00")                # a shift still on — not a change yet
+    on = datetime.datetime(2026, 12, 3, 9, 0)
+    assert WK.week(cfg, "wrk", MON, on, D=WK.all_days(cfg, on))["status"] == "ok"
+    W.add(W.events_path(cfg), "wrk", "wrk", "end", "2026-12-03 10:00")
+    assert a("boss", {"op": "fix", "pid": "wrk", "date": "2026-12-01", "end": "13:00", "why": "forgot"})[0] == ""
+    r = WK.week(cfg, "wrk", MON, NOW)
+    assert r["status"] == "chg"
+    after = {x["date"]: x.get("after") for x in r["rows"]}
+    assert after == {"2026-11-30": "", "2026-12-01": "edit", "2026-12-03": "new"}
+    st = WK.status_html(cfg, r)
+    assert "after the approval: Tu 01.12, Th 03.12" in st
+    html = WK.week_html(cfg, r, P["wrk"])
+    assert "new after the approval" in html and "changed after the approval" in html

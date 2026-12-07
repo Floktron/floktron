@@ -123,7 +123,7 @@ TX2 = {   # «Receipt lost», part of the amount, «the money came», notificati
                dup="⚠ the same payment was handed in before", comp="⚠ the company card paid this", find="🔎 Look again",
                part="✂️ Part", part_sum="to reimburse, €", part_why="what is not reimbursed (water, sweets…)", part_btn="💶 Reimburse a part",
                part_l="reimbursed {s} € — {why}", got="✅ The money came", claim="❓ It did not come", claim_ask="What is wrong? (the accountant and your lead see it)",
-               got_l="✅ money came {d}", claim_l="❓ the member: {why}", money_h="Reimbursement — did the money come?", mine_h="🧾 My receipts — in progress", wait_h="🧾 Receipts waiting for you", purged="the bank PDF is deleted (30 days)",
+               got_l="✅ money came {d}", claim_l="❓ the member: {why}", money_h="Reimbursement — did the money come?", mine_h="🧾 My receipts — in progress", d_new="✏️ new after the approval — not checked yet", d_edit="✏️ changed after the approval — not checked yet", chg_l="✏️ after the approval: {d} — waiting for a check", chg_more="extra hours changed", wait_h="🧾 Receipts waiting for you", purged="the bank PDF is deleted (30 days)",
                e_stmt="This looks like a whole statement ({n} payment lines). Open one payment in the bank and save its PDF.",
                e_diff="The PDF says {a} €, you wrote {b} € — please check.", e_nosum="The amount was not read — write it.", e_nodate="The date was not read — choose it.",
                e_nofound="No receipt found — without a receipt there is no reimbursement yet.", e_big2="Not more than the receipt.", e_partwhy="Write what is not reimbursed.",
@@ -134,7 +134,7 @@ TX2 = {   # «Receipt lost», part of the amount, «the money came», notificati
                dup="⚠ этот платёж уже подавали", comp="⚠ оплачено картой фирмы", find="🔎 Искать ещё",
                part="✂️ Часть", part_sum="к возмещению, €", part_why="что не возмещается (вода, шоколад…)", part_btn="💶 Возместить часть",
                part_l="возмещено {s} € — {why}", got="✅ Деньги пришли", claim="❓ Не пришли", claim_ask="Что не так? (увидят бухгалтер и бригадир)",
-               got_l="✅ деньги пришли {d}", claim_l="❓ участник: {why}", money_h="Возмещение — деньги пришли?", mine_h="🧾 Мои чеки — в работе", wait_h="🧾 Чеки ждут тебя", purged="PDF банка удалён (30 дней)",
+               got_l="✅ деньги пришли {d}", claim_l="❓ участник: {why}", money_h="Возмещение — деньги пришли?", mine_h="🧾 Мои чеки — в работе", d_new="✏️ новый день после принятия — ещё не проверен", d_edit="✏️ изменён после принятия — ещё не проверен", chg_l="✏️ после принятия: {d} — ждёт проверки", chg_more="изменены доп. часы", wait_h="🧾 Чеки ждут тебя", purged="PDF банка удалён (30 дней)",
                e_stmt="Это похоже на выписку целиком (строк с платежами: {n}). Открой в банке один платёж и сохрани его PDF.",
                e_diff="В PDF {a} €, а вписано {b} € — проверь.", e_nosum="Сумма не прочиталась — впиши её.", e_nodate="Дата не прочиталась — выбери её.",
                e_nofound="Чек не найден — без чека пока не возмещаем.", e_big2="Не больше суммы чека.", e_partwhy="Напиши, что не возмещается.",
@@ -145,7 +145,7 @@ TX2 = {   # «Receipt lost», part of the amount, «the money came», notificati
                dup="⚠ šis maksājums jau iesniegts", comp="⚠ samaksāts ar uzņēmuma karti", find="🔎 Meklēt vēlreiz",
                part="✂️ Daļa", part_sum="atlīdzināt, €", part_why="kas netiek atlīdzināts (ūdens, saldumi…)", part_btn="💶 Atlīdzināt daļu",
                part_l="atlīdzināti {s} € — {why}", got="✅ Nauda saņemta", claim="❓ Nav saņemta", claim_ask="Kas nav kārtībā? (redzēs grāmatvedis un brigadieris)",
-               got_l="✅ nauda saņemta {d}", claim_l="❓ dalībnieks: {why}", money_h="Atlīdzība — vai nauda saņemta?", mine_h="🧾 Mani čeki — procesā", wait_h="🧾 Čeki gaida tevi", purged="bankas PDF dzēsts (30 dienas)",
+               got_l="✅ nauda saņemta {d}", claim_l="❓ dalībnieks: {why}", money_h="Atlīdzība — vai nauda saņemta?", mine_h="🧾 Mani čeki — procesā", d_new="✏️ jauna diena pēc apstiprināšanas — vēl nav pārbaudīta", d_edit="✏️ mainīta pēc apstiprināšanas — vēl nav pārbaudīta", chg_l="✏️ pēc apstiprināšanas: {d} — gaida pārbaudi", chg_more="mainītas papildu stundas", wait_h="🧾 Čeki gaida tevi", purged="bankas PDF dzēsts (30 dienas)",
                e_stmt="Tas izskatās pēc visa izraksta ({n} maksājumu rindas). Atver bankā vienu maksājumu un saglabā tā PDF.",
                e_diff="PDF ir {a} €, ierakstīts {b} € — pārbaudi.", e_nosum="Summa netika nolasīta — ieraksti to.", e_nodate="Datums netika nolasīts — izvēlies to.",
                e_nofound="Čeks nav atrasts — bez čeka pagaidām neatlīdzina.", e_big2="Ne vairāk par čeka summu.", e_partwhy="Uzraksti, kas netiek atlīdzināts.",
@@ -337,8 +337,16 @@ def lunch_cfg(cfg, pid):
     return max(0, min(120, int(m or 0))), float(w.get("lunch_after_h", 6))
 
 
+def _done(rows):
+    return [r for r in rows if r.get("state") not in ("work", "pause")]      # a shift still on is checked once it ends
+
+
+def _snap(rows, bonus):
+    return {"d": {r["date"]: [r["start"], r["end"], r["worked"]] for r in _done(rows)}, "b": sorted(b["id"] + ":" + str(b["min"]) for b in bonus)}
+
+
 def _sig(rows, bonus):
-    s = json.dumps([[r["date"], r["start"], r["end"], r["worked"]] for r in rows] + [[b["id"], b["min"]] for b in bonus], sort_keys=True)
+    s = json.dumps([[r["date"], r["start"], r["end"], r["worked"]] for r in _done(rows)] + [[b["id"], b["min"]] for b in bonus], sort_keys=True)
     return hashlib.sha256(s.encode()).hexdigest()[:16]
 
 
@@ -367,13 +375,21 @@ def week(cfg, pid, wk, now=None, L=None, D=None):
     st = [x for x in L if x.get("pid") == pid and x.get("wk") == a and x["op"] in ("submit", "approve", "return")]
     pay = [x for x in L if x.get("pid") == pid and x.get("wk") == a and x["op"] in ("paid", "unpaid")]
     sig = _sig(rows, bonus)
-    status, why = "draft", ""
+    status, why, chg_more = "draft", "", False
     if st:
         last = st[-1]
         status = {"submit": "sub", "approve": "ok", "return": "ret"}[last["op"]]
         why = last.get("why", "")
         if status == "ok" and last.get("sig") != sig:
             status = "chg"
+            sn = last.get("snap")
+            for r in _done(rows):                         # which day changed: compared with what was approved
+                if sn:
+                    old = sn["d"].get(r["date"])
+                    r["after"] = "" if old == [r["start"], r["end"], r["worked"]] else ("edit" if old else "new")
+                else:                                     # approved before this mark was kept: the days from the approval on
+                    r["after"] = "new" if r["date"] >= last.get("ts", "")[:10] else ""
+            chg_more = bool(sn) and sn.get("b") != _snap(rows, bonus)["b"]
     paid = pay[-1] if pay and pay[-1]["op"] == "paid" else None
     payst = "paid" if paid else ("wait" if status == "ok" else "none")
     worked = sum(r["net"] for r in rows)
@@ -381,7 +397,7 @@ def week(cfg, pid, wk, now=None, L=None, D=None):
     norm = int(w.get("week_hours", 40) * 60)
     return dict(pid=pid, name=u.get("name") or pid, wk=a, end=b, rows=rows, bonus=bonus, exps=receipts(cfg, pid, a, b, L),
                 worked=worked, extra=extra, total=worked + extra, over=max(0, worked + extra - norm), norm=norm,
-                status=status, why=why, sig=sig, pay=payst, paid_at=(paid or {}).get("ts", "")[:10])
+                status=status, why=why, sig=sig, chg_more=chg_more, pay=payst, paid_at=(paid or {}).get("ts", "")[:10])
 
 
 def all_days(cfg, now=None):
@@ -531,7 +547,8 @@ def act(cfg, viewer, d, now=None):
         if not can_lead(cfg, viewer, pid):
             return t["e_right"], ""
     if op == "approve":
-        append(cfg, {"op": "approve", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"], "sig": week(cfg, pid, wk, now)["sig"]})
+        r = week(cfg, pid, wk, now)
+        append(cfg, {"op": "approve", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"], "sig": r["sig"], "snap": _snap(r["rows"], r["bonus"])})
         tell(cfg, pid, "appr")
         return "", "✅"
     if op == "return":
@@ -799,8 +816,10 @@ def week_html(cfg, r, viewer, lead=False):
             tag.append(t["lunch"].format(m=_hm(x["lunch"], cfg)))
         if x["fix"] is not None:
             tag.append(t["fixed"].format(why=x["fix"] or "—"))
+        if x.get("after"):
+            tag.append(t["d_new"] if x["after"] == "new" else t["d_edit"])
         tm = f'{x["start"]}–{x["end"] or "…"}'
-        out.append(f'<div class="wr"><b>{t["day"][d.weekday()]} {d:%d.%m}</b> <span>{tm}</span> <b>{_hm(x["net"], cfg)}</b>'
+        out.append(f'<div class="wr{" hit" if x.get("after") else ""}"><b>{t["day"][d.weekday()]} {d:%d.%m}</b> <span>{tm}</span> <b>{_hm(x["net"], cfg)}</b>'
                    + (f'<div class="muted">{esc(" · ".join(tag))}</div>' if tag else "")
                    + (f'<div class="nt">{esc(t["note_l"].format(x=x["note"]))}</div>' if x.get("note") else "") + "</div>")
     if not out:
@@ -816,6 +835,12 @@ def week_html(cfg, r, viewer, lead=False):
 def status_html(cfg, r):
     t = tx(cfg)
     s = t["st"][r["status"]] + ((": " + r["why"]) if r["status"] == "ret" and r["why"] else "")
+    if r["status"] == "chg":
+        ds = [f'{t["day"][datetime.date.fromisoformat(x["date"]).weekday()]} {x["date"][8:10]}.{x["date"][5:7]}' for x in r["rows"] if x.get("after")]
+        if r.get("chg_more"):
+            ds.append(t["chg_more"])
+        if ds:
+            s = t["chg_l"].format(d=", ".join(ds))
     p = t["pay"][r["pay"]].format(d=r["paid_at"][8:10] + "." + r["paid_at"][5:7] if r["paid_at"] else "")
     return f'<span class="st {r["status"]}">{esc(s)}</span>' + (f' <span class="st pay">{esc(p)}</span>' if p else "")
 
