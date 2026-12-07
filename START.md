@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.77. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.80. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -193,7 +193,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.77 · last update 07.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.80 · last update 07.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3518,7 +3518,7 @@ how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND
 | On the phone | the same page as tasks; a push is one fixed line such as «New message» — never a name or a text |
 | On the office computer | a «💬 Team chat» block on the dashboard: conversation titles and counters, never the text; one click opens the chat |
 | Crews in one line (0.99.18) | on the dashboard the crews' conversations are folded into one line «🏢 Crews and offices (N)» with the count of new messages; a press opens the list. The whole team and private conversations stay as lines. A crew put into the archive on the desk is not listed while nobody belongs to it |
-| The list on a phone (0.81.3) | a search on top (a name, a position, a crew, a conversation); conversations a line each — the whole team, those with new messages and the freshest, the rest under «All conversations · N more»; «Write privately» folded below them. From the dashboard each page opens in a tab of its own name: a second click goes back to that tab |
+| The list on a phone (0.81.3) | a search on top (a name, a position, a crew, a conversation; 0.99.80 — in any alphabet: «Sergej», «Sergey» or «Sergejs» finds «Сергей», «sharov» finds «Šarovs» and «Шаров»); conversations a line each — the whole team, those with new messages and the freshest, the rest under «All conversations · N more»; «Write privately» folded below them. From the dashboard each page opens in a tab of its own name: a second click goes back to that tab |
 
 ## Who sees what
 
