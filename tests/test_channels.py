@@ -273,7 +273,8 @@ def test_audio_summary_on_the_page(web, tmp_path):
         with open(os.path.join(d, name), "wb") as f:
             f.write(data)
     body = req("GET", "/m?k=" + k)[1]
-    assert "Morning summary" in body and f'data-f="pulse_{today}.m4a"' in body and body.count("data-src=") == 3      # 7 days only
+    n = sum(1 for back in (0, 1, 3) if back <= today.weekday())                              # a week starts on Monday
+    assert "Morning summary" in body and f'data-f="pulse_{today}.m4a"' in body and body.count("data-src=") == (n if n > 1 else 0)      # this week only (0.99.82)
     assert f"pulse_{today - datetime.timedelta(days=1)}.mp3" not in body and "TEST summary text" not in body
     assert "!(au&&!au.paused)" in body                                                    # no reload while it plays
     assert 'id="au"' not in req("GET", "/m?k=" + k2)[1]

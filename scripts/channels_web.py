@@ -5,7 +5,7 @@
     GET  /m?k=<private key>          the person's tasks with ✅ / ⛔, channel switch, push, work-time buttons
     GET  /m/manifest.webmanifest?k=  name and icon for «Add to Home Screen» (start_url carries the key: an iPhone
                                      home-screen app keeps its own cookies, so the key lives in the shortcut address)
-    GET  /m/audio/pulse_<date>.m4a   the morning audio summary — only for a person with audio: true, last 7 days,
+    GET  /m/audio/pulse_<date>.m4a   the morning audio summary — only for a person with audio: true, this week only,
                                      with Range (an iPhone plays sound only that way)
     GET  /m/sw.js                    the service worker: «Install app», and (0.48) the system notification of the team chat
     GET  /m/icon.png  /m/icon.svg    the FLOKTRON mark
@@ -253,11 +253,11 @@ for _k, _v in W2.items():
 
 W3 = {   # 0.42: the morning audio summary on the page
     'en': dict(au='Morning summary', au_none='🎧 It appears here after the first morning summary.', au_wait="Today's summary is not here yet.",
-               au_arch='Last 7 days', au_today='Today', au_yest='Yesterday', wd=('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')),
+               au_arch='This week', au_today='Today', au_yest='Yesterday', wd=('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')),
     'lv': dict(au='Rīta kopsavilkums', au_none='🎧 Parādīsies šeit pēc pirmā rīta kopsavilkuma.', au_wait='Šodienas kopsavilkuma vēl nav.',
-               au_arch='Pēdējās 7 dienas', au_today='Šodien', au_yest='Vakar', wd=('P', 'O', 'T', 'C', 'Pk', 'S', 'Sv')),
+               au_arch='Šī nedēļa', au_today='Šodien', au_yest='Vakar', wd=('P', 'O', 'T', 'C', 'Pk', 'S', 'Sv')),
     'ru': dict(au='Утренняя сводка', au_none='🎧 Появится здесь после первой утренней сводки.', au_wait='Сегодняшней сводки ещё нет.',
-               au_arch='Архив за 7 дней', au_today='Сегодня', au_yest='Вчера', wd=('Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс')),
+               au_arch='Архив недели', au_today='Сегодня', au_yest='Вчера', wd=('Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс')),
 }
 for _k, _v in W3.items():
     W[_k].update(_v)
@@ -426,7 +426,7 @@ def boss_block(cfg, now=None, u=None):
 
 # ---------------------------------------------------------------- the morning audio summary (people.<id>.audio: true)
 # The bot writes pulse_<date>.m4a (docs/VOICE.md); the page only reads. The sound is the whole summary, so it is served
-# only to a person with audio: true, only with their private key, only for the last 7 days. The text is never shown.
+# only to a person with audio: true, only with their private key, only for this week (from Monday; 0.99.82). The text is never shown.
 AUDIO_RX = re.compile(r"^pulse_(\d{4}-\d{2}-\d{2})\.(m4a|mp3)$")
 AUDIO_DAYS = 7
 AUDIO_MAX = 60 * 1024 * 1024
@@ -440,8 +440,10 @@ def audio_dir(cfg):
 
 
 def audio_list(cfg, today=None):
-    """[{day, file}] newest first; one file a day (m4a before mp3)."""
+    """[{day, file}] newest first; one file a day (m4a before mp3).
+    0.99.82: only this week — a week starts on Monday, earlier weeks are not shown (the bot erases their audio)."""
     today = today or datetime.date.today()
+    days = min(AUDIO_DAYS, today.weekday() + 1)
     d = audio_dir(cfg)
     try:
         names = os.listdir(d)
@@ -458,7 +460,7 @@ def audio_list(cfg, today=None):
             continue
         f = os.path.join(d, n)
         try:
-            if not (0 <= (today - day).days < AUDIO_DAYS) or os.path.islink(f) or not os.path.isfile(f) or not (0 < os.path.getsize(f) <= AUDIO_MAX):
+            if not (0 <= (today - day).days < days) or os.path.islink(f) or not os.path.isfile(f) or not (0 < os.path.getsize(f) <= AUDIO_MAX):
                 continue
         except OSError:
             continue
