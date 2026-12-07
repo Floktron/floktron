@@ -280,3 +280,8 @@ into the worked hours), and receipts they paid themselves.
 A week changed after approval goes back to «waiting for a check». FLOKTRON keeps no amounts of pay, rates or taxes:
 «paid» is a tick a person sets, the pay itself is the accountant's work. The bot's /hours adds one line about the
 week. Every step is a line in data/week.jsonl (append-only); receipts are in data/receipts/ (0600, EXIF removed).
+
+«💬 Explain a day» — the member adds their own note to a day (the road between sites, why the day was longer); the
+lead and the manager see it next to the day. «📚 My year» (/m/week/year) — every week of the year stays: hours, what
+is approved, what is paid, which receipts still wait. The marks, the week log and the receipts are not cleaned by a
+timer.

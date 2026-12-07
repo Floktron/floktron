@@ -140,6 +140,20 @@ def test_nav_and_telegram_line(env, monkeypatch):
     assert line.startswith("🗓 Week") and "https://test.example/m/week" in line
 
 
+def test_note_and_year_archive(env):
+    cfg, P, a = env["cfg"], env["P"], env["act"]
+    assert a("lead", {"op": "note", "pid": "wrk", "date": "2026-11-30", "text": "x"})[0]          # only the member's own note
+    assert a("wrk", {"op": "note", "date": "2026-11-30", "text": "drove between three sites, 2 h on the road"})[0] == ""
+    assert WK.week(cfg, "wrk", MON, NOW)["rows"][0]["note"].startswith("drove between")
+    assert "drove between three sites" in WK.page_team(cfg, P["lead"], MON)
+    shift(cfg, "wrk", "2026-03-10", "08:00", "16:00")
+    Y = WK.year(cfg, "wrk", 2026, NOW)
+    assert [r["wk"] for r in Y] == ["2026-11-30", "2026-03-09"]
+    page = WK.page_year(cfg, P["wrk"], "wrk", 2026)
+    assert "/m/week?w=2026-03-09" in page and "Year 2026" in page
+    assert WK.year(cfg, "wrk", 2025, NOW) == []
+
+
 def test_through_the_page_server(env):
     import http.client
     import json
@@ -166,6 +180,9 @@ def test_through_the_page_server(env):
         st, page, _ = req("GET", f"/m/week/team?k={kl}&w={MON.isoformat()}")
         assert st == 200 and "Anna (TEST)" in page and "submitted" in page
         assert req("POST", "/m/week/api", {"op": "submit"})[0] == 403          # no key — no
+        assert req("GET", f"/m/week/year?k={kw}&y=2026")[0] == 200
+        assert req("GET", f"/m/week/year?k={kw}&y=2026&pid=lead")[0] == 404     # not someone else's year
+        assert req("GET", f"/m/week/year?k={kl}&y=2026&pid=wrk")[0] == 200
         st, page, _ = req("GET", f"/m?k={kw}")
         assert st == 200 and "/m/week" in page
     finally:

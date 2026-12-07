@@ -12,6 +12,8 @@ What a member sees on /m/week (their own page, the same data the manager sees):
     changed after approval → back to «waiting for a check»;
   • pay: an approved week «⏳ waiting for pay» → «💶 paid DD.MM» (the accountant or the manager ticks it).
     No amounts, rates or taxes are kept here: FLOKTRON is a time record, not a payroll;
+  • «💬 explain a day»: the member's own note to a day (the road between sites, why 10 h instead of 8) — the lead sees it;
+  • «📚 My year»: every week of the year stays — hours, what is approved, what is paid, which receipts still wait;
   • receipts the member paid themselves: photo / pdf → «waiting for a check» → «✅ accepted — waiting for
     reimbursement» → «💶 reimbursed DD.MM» or «⛔ not accepted» with the reason.
 
@@ -41,7 +43,9 @@ MAX_MB = 8
 _L = threading.Lock()
 
 TX = {
-    "en": dict(title="My week", team="Team week", back="← Tasks", prev="← prev.", next="next →", me="🗓 My week", tm="👷 Team week",
+    "en": dict(title="My week", note_b="💬 Explain a day", note_ph="e.g. drove between three sites, 2 h on the road", note_send="Save the note", note_ok="Note saved ✓", note_l="💬 {x}", yr="📚 My year", yr_h="📚 Year {y}",
+               yr_tot="Hours {t} · weeks waiting for a check {a} · waiting for pay {p} · receipts not closed {e}", yr_none="No weeks with marks this year.", yr_keep="Your weeks and receipts stay here — you can come back to any week of the year.",
+               team="Team week", back="← Tasks", prev="← prev.", next="next →", me="🗓 My week", tm="👷 Team week",
                sub="📤 Submit the week", sub_ok="Week submitted ✓", appr="✅ Approve", ret="↩ Return", ret_ask="What is wrong? (the member sees it)",
                paid="💶 Paid", unpaid="↺ Not paid", paid_ok="Marked: paid", fix="✏️ Correct a day", fix_why="Reason (the member sees it)",
                bonus="➕ Extra hours", bonus_why="For what (the member sees it)", rm="✖ remove", rm_ask="Why remove?",
@@ -59,7 +63,9 @@ TX = {
                e_big="The file is bigger than {n} MB.", e_min="From 15 minutes to 8 hours, in steps of 15 minutes.", e_why="Write the reason.", e_time="Time as HH:MM.", e_done="Done already.",
                people="People", w_sub="waiting for a check", w_exp="receipts to check", w_pay="waiting for pay", w_reimb="to reimburse",
                start="start", end="end", tg="🗓 Week {a}–{b}: {w} worked{bo} · {st}{pay}{ex}", tg_bo=" + {b} extra", tg_ex=" · receipts waiting: {n}", tg_more="More: {u}"),
-    "ru": dict(title="Моя неделя", team="Неделя бригады", back="← Дела", prev="← пред.", next="след. →", me="🗓 Моя неделя", tm="👷 Неделя бригады",
+    "ru": dict(title="Моя неделя", note_b="💬 Пояснить день", note_ph="напр.: ездил между тремя объектами, 2 ч в дороге", note_send="Сохранить пояснение", note_ok="Пояснение сохранено ✓", note_l="💬 {x}", yr="📚 Мой год", yr_h="📚 Год {y}",
+               yr_tot="Часов {t} · недель ждут проверки {a} · ждут оплаты {p} · чеков не закрыто {e}", yr_none="В этом году недель с отметками нет.", yr_keep="Твои недели и чеки остаются здесь — к любой неделе года можно вернуться.",
+               team="Неделя бригады", back="← Дела", prev="← пред.", next="след. →", me="🗓 Моя неделя", tm="👷 Неделя бригады",
                sub="📤 Подать неделю", sub_ok="Неделя подана ✓", appr="✅ Принять", ret="↩ Вернуть", ret_ask="Что не так? (участник увидит)",
                paid="💶 Выплачено", unpaid="↺ Не выплачено", paid_ok="Отмечено: выплачено", fix="✏️ Исправить день", fix_why="Причина (участник увидит)",
                bonus="➕ Доп. часы", bonus_why="За что (участник увидит)", rm="✖ убрать", rm_ask="Почему убрать?",
@@ -77,7 +83,9 @@ TX = {
                e_big="Файл больше {n} МБ.", e_min="От 15 минут до 8 часов, шаг 15 минут.", e_why="Напиши причину.", e_time="Время в виде ЧЧ:ММ.", e_done="Уже сделано.",
                people="Люди", w_sub="ждут проверки", w_exp="чеков проверить", w_pay="ждут оплаты", w_reimb="к возмещению",
                start="начало", end="конец", tg="🗓 Неделя {a}–{b}: отработано {w}{bo} · {st}{pay}{ex}", tg_bo=" + доп. {b}", tg_ex=" · чеков ждёт: {n}", tg_more="Подробно: {u}"),
-    "lv": dict(title="Mana nedēļa", team="Brigādes nedēļa", back="← Uzdevumi", prev="← iepr.", next="nāk. →", me="🗓 Mana nedēļa", tm="👷 Brigādes nedēļa",
+    "lv": dict(title="Mana nedēļa", note_b="💬 Paskaidrot dienu", note_ph="piem.: braucu starp trim objektiem, 2 st. ceļā", note_send="Saglabāt paskaidrojumu", note_ok="Paskaidrojums saglabāts ✓", note_l="💬 {x}", yr="📚 Mans gads", yr_h="📚 Gads {y}",
+               yr_tot="Stundas {t} · nedēļas gaida pārbaudi {a} · gaida izmaksu {p} · čeki nav slēgti {e}", yr_none="Šajā gadā nedēļu ar atzīmēm nav.", yr_keep="Tavas nedēļas un čeki paliek šeit — pie jebkuras gada nedēļas var atgriezties.",
+               team="Brigādes nedēļa", back="← Uzdevumi", prev="← iepr.", next="nāk. →", me="🗓 Mana nedēļa", tm="👷 Brigādes nedēļa",
                sub="📤 Iesniegt nedēļu", sub_ok="Nedēļa iesniegta ✓", appr="✅ Apstiprināt", ret="↩ Atgriezt", ret_ask="Kas nav pareizi? (dalībnieks redzēs)",
                paid="💶 Izmaksāts", unpaid="↺ Nav izmaksāts", paid_ok="Atzīmēts: izmaksāts", fix="✏️ Labot dienu", fix_why="Iemesls (dalībnieks redzēs)",
                bonus="➕ Papildu stundas", bonus_why="Par ko (dalībnieks redzēs)", rm="✖ noņemt", rm_ask="Kāpēc noņemt?",
@@ -219,14 +227,15 @@ def _sig(rows, bonus):
     return hashlib.sha256(s.encode()).hexdigest()[:16]
 
 
-def week(cfg, pid, wk, now=None, L=None):
+def week(cfg, pid, wk, now=None, L=None, D=None):
     """Everything about one person's week: rows, extra hours, receipts, totals, status."""
     now = now or datetime.datetime.now()
     u = people(cfg).get(pid) or C.people(cfg).get(pid) or {"worktime_who": pid, "name": pid}
     who = str(u.get("worktime_who") or pid)
     w = W.wcfg(cfg)
     a, b = wk.isoformat(), (wk + datetime.timedelta(days=6)).isoformat()
-    rows = [dict(r) for r in W.days(W.read(W.events_path(cfg)), now, w) if r["who"] == who and a <= r["date"] <= b]
+    D = D if D is not None else all_days(cfg, now)
+    rows = [dict(r) for r in D if r["who"] == who and a <= r["date"] <= b]
     lm, after = lunch_cfg(cfg, pid)
     for r in rows:
         r["lunch"] = 0
@@ -235,6 +244,9 @@ def week(cfg, pid, wk, now=None, L=None):
         r["net"] = max(0, r["worked"] - r["lunch"])
         r["fix"] = next((f[1]["why"] for f in r["flags"] if f[0] == "fix"), None)
     L = L if L is not None else read(cfg)
+    notes = {x["date"]: x.get("text", "") for x in L if x["op"] == "note" and x.get("pid") == pid and a <= x.get("date", "") <= b}
+    for r in rows:
+        r["note"] = notes.get(r["date"], "")
     gone = {x["ref"] for x in L if x["op"] == "bonus_rm"}
     bonus = [x for x in L if x["op"] == "bonus" and x.get("pid") == pid and a <= x.get("date", "") <= b and x["id"] not in gone]
     st = [x for x in L if x.get("pid") == pid and x.get("wk") == a and x["op"] in ("submit", "approve", "return")]
@@ -255,6 +267,25 @@ def week(cfg, pid, wk, now=None, L=None):
     return dict(pid=pid, name=u.get("name") or pid, wk=a, end=b, rows=rows, bonus=bonus, exps=receipts(cfg, pid, a, b, L),
                 worked=worked, extra=extra, total=worked + extra, over=max(0, worked + extra - norm), norm=norm,
                 status=status, why=why, sig=sig, pay=payst, paid_at=(paid or {}).get("ts", "")[:10])
+
+
+def all_days(cfg, now=None):
+    """Every shift of everyone — computed once for a page that shows many weeks."""
+    return W.days(W.read(W.events_path(cfg)), now or datetime.datetime.now(), W.wcfg(cfg))
+
+
+def year(cfg, pid, y, now=None):
+    """The member's archive: every week of the year that has marks, extra hours or receipts, oldest last."""
+    now = now or datetime.datetime.now()
+    L, D = read(cfg), all_days(cfg, now)
+    wk, out = monday(datetime.date(y, 12, 31)), []
+    while wk + datetime.timedelta(days=6) >= datetime.date(y, 1, 1):
+        if wk <= now.date():
+            r = week(cfg, pid, wk, now, L, D)
+            if r["rows"] or r["bonus"] or r["exps"]:
+                out.append(r)
+        wk -= datetime.timedelta(days=7)
+    return out
 
 
 def receipts(cfg, pid, a=None, b=None, L=None):
@@ -304,6 +335,14 @@ def act(cfg, viewer, d, now=None):
             return t["e_right"], ""
         append(cfg, {"op": "submit", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"]})
         return "", t["sub_ok"]
+    if op == "note":                                   # the member explains their own day (the road between sites, why 10 h)
+        date = str(d.get("date") or "")
+        if pid != viewer["id"]:
+            return t["e_right"], ""
+        if not RX_WK.match(date):
+            return t["e_bad"], ""
+        append(cfg, {"op": "note", "pid": pid, "date": date, "text": _txt(d.get("text"), 300), "by": pid})
+        return "", t["note_ok"]
     if op in ("approve", "return", "fix", "bonus", "bonus_rm", "exp_ok", "exp_no"):
         if pid == viewer["id"]:
             return t["e_self"], ""
@@ -454,7 +493,8 @@ def week_html(cfg, r, viewer, lead=False):
             tag.append(t["fixed"].format(why=x["fix"] or "—"))
         tm = f'{x["start"]}–{x["end"] or "…"}'
         out.append(f'<div class="wr"><b>{t["day"][d.weekday()]} {d:%d.%m}</b> <span>{tm}</span> <b>{_hm(x["net"], cfg)}</b>'
-                   + (f'<div class="muted">{esc(" · ".join(tag))}</div>' if tag else "") + "</div>")
+                   + (f'<div class="muted">{esc(" · ".join(tag))}</div>' if tag else "")
+                   + (f'<div class="nt">{esc(t["note_l"].format(x=x["note"]))}</div>' if x.get("note") else "") + "</div>")
     if not out:
         out.append(f'<div class="muted">{t["nothing"]}</div>')
     for b in r["bonus"]:
@@ -490,7 +530,7 @@ def exps_html(cfg, exps, viewer, lead=False, pay=False):
 
 
 CSS = (".wr{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)}.wr span{margin:0 6px}.bo{color:#4A9928}"
-       ".tot{margin-top:10px;font-weight:700}.st{display:inline-block;border-radius:8px;padding:2px 8px;background:#f3f3f3;color:#1A365D;font-size:14px;margin:2px 0}"
+       ".nt{color:#1A365D;font-style:italic;margin-top:2px}.yr{display:block;text-decoration:none;color:var(--ink)}.tot{margin-top:10px;font-weight:700}.st{display:inline-block;border-radius:8px;padding:2px 8px;background:#f3f3f3;color:#1A365D;font-size:14px;margin:2px 0}"
        ".st.ok{background:#e7f5e1;color:#2f6b14}.st.ret,.st.chg{background:#fdecec;color:#991b1b}.st.sub{background:#fff7e0;color:#7a5a00}.st.pay{background:#ede9fe;color:#5b21b6}"
        "button.sm{margin:6px 6px 0 0;padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:14px}"
        ".fm input,.fm select{display:block;width:100%;margin:6px 0;padding:8px;font-size:16px;box-sizing:border-box}"
@@ -516,7 +556,7 @@ def page_me(cfg, u, wk):
     r = week(cfg, u["id"], wk)
     pv, nx = (wk - datetime.timedelta(days=7)).isoformat(), (wk + datetime.timedelta(days=7)).isoformat()
     lead = bool(my_people(cfg, u))
-    head = (f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week/team?w={wk.isoformat()}">{t["tm"]}</a>' if lead else "") + "</div>"
+    head = (f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week/team?w={wk.isoformat()}">{t["tm"]}</a>' if lead else "") + f'<a href="/m/week/year?y={wk.year}">{t["yr"]}</a></div>'
             f'<h2>{t["me"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
             f'<div class="nav2"><a href="/m/week?w={pv}">{t["prev"]}</a><a href="/m/week?w={nx}">{t["next"]}</a></div>')
     btn = _op({"op": "submit", "wk": r["wk"]}, t["sub"], "b y") if r["status"] in ("draft", "ret") and r["rows"] else ""
@@ -527,9 +567,40 @@ def page_me(cfg, u, wk):
             f'<div class="two"><input name="obj" placeholder="{esc(t["exp_obj"])}"><input name="sum" inputmode="decimal" placeholder="{esc(t["exp_sum"])}"></div>'
             f'<input name="note" placeholder="{esc(t["exp_note"])}"><button class="b v" type="submit">{t["exp_send"]}</button>'
             f'<div class="muted">{t["exp_hint"]}</div></form></details>')
+    dates = sorted({x["date"] for x in r["rows"]})
+    nform = ""
+    if dates:
+        opts = "".join(f'<option value="{d}">{t["day"][datetime.date.fromisoformat(d).weekday()]} {d[8:10]}.{d[5:7]}</option>' for d in dates)
+        nform = (f'<details class="card"><summary><b>{t["note_b"]}</b></summary><div class="fm" id="ntf"><select name="date">{opts}</select>'
+                 f'<input name="text" maxlength="300" placeholder="{esc(t["note_ph"])}">' + _op({"op": "note", "wk": r["wk"]}, t["note_send"], "b v", form="ntf") + "</div></details>")
+    form = nform + form
     ex = exps_html(cfg, r["exps"], u)
     return (head + f'<div class="card">{status_html(cfg, r)}' + week_html(cfg, r, u) + (f'<div class="row">{btn}</div>' if btn else "") + "</div>"
             + (f'<h2>{t["exp_h"]}</h2><div class="card">{ex}</div>' if ex else "") + form + f'<div class="muted" style="margin-top:10px">{t["note"]}</div>')
+
+
+def page_year(cfg, u, pid, y):
+    t = tx(cfg)
+    W_ = year(cfg, pid, y)
+    name = (C.people(cfg).get(pid) or {}).get("name") or pid
+    own = pid == u["id"]
+    q = "" if own else "&pid=" + urllib.parse.quote(pid)
+    out = [f'<div class="nav2"><a href="/m/week">{t["me"]}</a></div><h2>{t["yr_h"].format(y=y)}{"" if own else " · " + esc(name)}</h2>'
+           f'<div class="nav2"><a href="/m/week/year?y={y - 1}{q}">← {y - 1}</a>' + (f'<a href="/m/week/year?y={y + 1}{q}">{y + 1} →</a>' if y < datetime.date.today().year else "") + "</div>"]
+    if not W_:
+        out.append(f'<div class="card muted">{t["yr_none"]}</div>')
+    else:
+        open_ex = sum(1 for r in W_ for e in r["exps"] if e["state"] in ("new", "ok"))
+        out.append('<div class="card"><b>' + esc(t["yr_tot"].format(t=_hm(sum(r["total"] for r in W_), cfg), a=sum(r["status"] != "ok" for r in W_),
+                                                                p=sum(r["pay"] == "wait" for r in W_), e=open_ex)) + "</b></div>")
+        for r in W_:
+            ex = sum(1 for e in r["exps"] if e["state"] in ("new", "ok"))
+            href = f'/m/week?w={r["wk"]}' if own else f'/m/week/team?w={r["wk"]}'
+            out.append(f'<a class="card yr" href="{href}"><b>{r["wk"][8:10]}.{r["wk"][5:7]}–{r["end"][8:10]}.{r["end"][5:7]}</b> · {_hm(r["total"], cfg)}'
+                       + (f' <span class="muted">(+{_hm(r["extra"], cfg)})</span>' if r["extra"] else "") + f' {status_html(cfg, r)}'
+                       + (f' <span class="st sub">🧾 {ex}</span>' if ex else "") + "</a>")
+    out.append(f'<div class="muted" style="margin-top:10px">{t["yr_keep"]}</div>')
+    return "".join(out)
 
 
 def page_team(cfg, u, wk):
@@ -537,12 +608,12 @@ def page_team(cfg, u, wk):
     P = my_people(cfg, u)
     pay = can_pay(u)
     pv, nx = (wk - datetime.timedelta(days=7)).isoformat(), (wk + datetime.timedelta(days=7)).isoformat()
-    L = read(cfg)
+    L, D = read(cfg), all_days(cfg)
     out = [f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week?w={wk.isoformat()}">{t["me"]}</a>' if u.get("time") else "") + "</div>"
            f'<h2>{t["tm"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
            f'<div class="nav2"><a href="/m/week/team?w={pv}">{t["prev"]}</a><a href="/m/week/team?w={nx}">{t["next"]}</a></div>']
     for pid, p in sorted(P.items(), key=lambda kv: str(kv[1].get("name") or kv[0])):
-        r = week(cfg, pid, wk, L=L)
+        r = week(cfg, pid, wk, L=L, D=D)
         lead = can_lead(cfg, u, pid)
         b = ""
         if lead and r["status"] in ("sub", "chg", "draft", "ret") and r["rows"]:
@@ -560,7 +631,7 @@ def page_team(cfg, u, wk):
                      f'<input name="why" placeholder="{esc(t["bonus_why"])}">' + _op({"op": "bonus", "pid": pid, "wk": r["wk"]}, t["bonus"], form=bid) + "</div></details>")
         ex = exps_html(cfg, r["exps"], u, lead=lead, pay=pay)
         out.append(f'<details class="card"{" open" if r["status"] in ("sub", "chg") else ""}><summary><b>{esc(p.get("name") or pid)}</b> · {_hm(r["total"], cfg)} {status_html(cfg, r)}</summary>'
-                   + week_html(cfg, r, u, lead) + (f'<div class="row">{b}</div>' if b else "") + tools + (f'<div style="margin-top:8px">{ex}</div>' if ex else "") + "</details>")
+                   + week_html(cfg, r, u, lead) + (f'<div class="row">{b}</div>' if b else "") + f'<div><a href="/m/week/year?y={wk.year}&pid={urllib.parse.quote(pid)}">{t["yr"].split(" ")[0]} {wk.year}</a></div>' + tools + (f'<div style="margin-top:8px">{ex}</div>' if ex else "") + "</details>")
     if not P:
         out.append(f'<div class="card muted">—</div>')
     return "".join(out)
@@ -569,12 +640,12 @@ def page_team(cfg, u, wk):
 def counts(cfg, u, today=None):
     """What waits for this viewer: weeks to check, receipts to check, weeks to pay, receipts to reimburse."""
     today = today or datetime.date.today()
-    P, L = my_people(cfg, u), read(cfg)
+    P, L, D = my_people(cfg, u), read(cfg), all_days(cfg)
     n = dict(sub=0, exp=0, pay=0, reimb=0)
     for pid in P:
         lead = can_lead(cfg, u, pid)
         for k in range(0, 5):
-            r = week(cfg, pid, monday(today) - datetime.timedelta(days=7 * k), L=L)
+            r = week(cfg, pid, monday(today) - datetime.timedelta(days=7 * k), L=L, D=D)
             n["sub"] += lead and r["status"] in ("sub", "chg")
             n["pay"] += can_pay(u) and r["pay"] == "wait"
         for e in receipts(cfg, pid, L=L):
@@ -636,14 +707,21 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         return h._send(404, "not found", "text/plain")
     if tunnel and not pk.enabled(u["id"]):                     # from outside — only with sign-in protection
         import team_chat as TC
-        if method == "GET" and path in ("/m/week", "/m/week/team"):
+        if method == "GET" and path in ("/m/week", "/m/week/team", "/m/week/year"):
             return h._send(200, TC.lock_page(cfg, shell))
         return TC.locked(h, method)
     q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query).items()}
     if method == "GET":
-        if path in ("/m/week", "/m/week/team"):
+        if path in ("/m/week", "/m/week/team", "/m/week/year"):
             wk = wk_of(q.get("w"))
-            inner = page_me(cfg, u, wk) if path == "/m/week" and u["id"] in people(cfg) else page_team(cfg, u, wk)
+            if path == "/m/week/year":
+                pid = q.get("pid") or u["id"]
+                if pid not in people(cfg) or not (pid == u["id"] or can_lead(cfg, u, pid) or can_pay(u)):
+                    return h._send(404, "not found", "text/plain")
+                y = int(q["y"]) if re.match(r"^20\d\d$", q.get("y") or "") else datetime.date.today().year
+                inner = page_year(cfg, u, pid, y)
+            else:
+                inner = page_me(cfg, u, wk) if path == "/m/week" and u["id"] in people(cfg) else page_team(cfg, u, wk)
             import team_chat as TC
             import secrets as S
             nonce = S.token_urlsafe(12)
