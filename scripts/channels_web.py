@@ -207,6 +207,7 @@ h2{font-size:15px;margin:22px 0 8px;color:var(--mut);text-transform:uppercase;le
 .b{flex:1;min-width:120px;border:0;border-radius:10px;padding:12px 10px;font-size:16px;font-weight:600;color:#fff;cursor:pointer}
 .b.y{background:var(--ok)}.b.n{background:var(--no)}.b.w{background:#1A365D}.b.p{background:#2563c9}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{flex:1;border:0;background:var(--card);color:var(--ink);padding:11px 4px;font-size:15px}
+.b.on{box-shadow:0 0 0 3px var(--card),0 0 0 6px #8B5CF6;transform:scale(1.03)}#tst[data-s=work]{color:#4A9928}#tst[data-s=pause]{color:#b7791f}#tst[data-s=noend]{color:#c53030}
 .seg button.on{background:#1A365D;color:#fff;font-weight:600}.closed{opacity:.6}.undo{background:none;border:0;color:var(--acc);font-size:14px;padding:0;margin-top:6px}
 details summary{cursor:pointer;color:var(--mut);margin:18px 0 8px}code{font-size:13px;word-break:break-all}label{display:flex;gap:10px;align-items:center;margin-top:12px}
 #msg{position:fixed;left:16px;right:16px;bottom:16px;background:#1A365D;color:#fff;border-radius:10px;padding:12px 14px;display:none;z-index:5;align-items:center;justify-content:space-between;gap:12px}
@@ -276,6 +277,40 @@ for _k, _v in W4.items():
 
 def L(cfg):
     return W.get(C.lang_of(cfg)) or W["en"]
+
+
+TS = {    # the person's own state under the three buttons — so a tap is never a guess
+    "en": dict(work="▶ At work since {s} · {h}", pause="⏸ Pause since {p} · at work since {s} · {h} worked", done="⏹ Ended at {e} · today {h}",
+               noend="⚠️ The shift of {d} since {s} has no end — tap «End» or tell your lead", none="No marks today — tap «Start»"),
+    "ru": dict(work="▶ Работа идёт с {s} · {h}", pause="⏸ Пауза с {p} · работа с {s} · отработано {h}", done="⏹ Закончил в {e} · сегодня {h}",
+               noend="⚠️ Смена {d} с {s} без конца — нажми «Закончил» или скажи бригадиру", none="Сегодня отметок нет — нажми «Начал»"),
+    "lv": dict(work="▶ Darbā kopš {s} · {h}", pause="⏸ Pauze kopš {p} · darbā kopš {s} · nostrādāts {h}", done="⏹ Beidzu {e} · šodien {h}",
+               noend="⚠️ Maiņai {d} no {s} nav beigu — spied «Beidzu» vai pasaki brigadierim", none="Šodien atzīmju nav — spied «Sāku»"),
+}
+
+
+def time_now(cfg, u, now=None):
+    """The person's own shift right now: {state: work|pause|done|noend|none, text, m (minutes worked), since}."""
+    import worktime
+    now = now or datetime.datetime.now()
+    t = TS.get(C.lang_of(cfg)) or TS["en"]
+    try:
+        rows = [r for r in worktime.days(worktime.read(worktime.events_path(cfg)), now, worktime.wcfg(cfg))
+                if r["who"] == str(u.get("worktime_who") or u["id"])]
+    except Exception:  # noqa: BLE001 — a broken log never breaks the page
+        rows = []
+    r = rows[-1] if rows else None
+    if not r or (r["state"] == "done" and now.date().isoformat() not in (r["date"], r.get("end_day"))) or \
+            (r["state"] == "noend" and r["date"] < (now.date() - datetime.timedelta(days=3)).isoformat()):
+        return dict(state="none", text=t["none"], m=0, tpl="", u="")
+    lg = C.lang_of(cfg) if C.lang_of(cfg) in worktime.UNITS else "en"
+    h = worktime.hm(r["worked"], lg)
+    st = r["state"]
+    kw = dict(s=r["start"], p=r.get("since", ""), e=r["end"], d=f'{r["date"][8:10]}.{r["date"][5:7]}')
+    txt = t[st].format(h=h, **kw)
+    # while work goes on, the phone counts the minutes itself: the text with {h} left open + the units
+    tpl = t[st].format(h="{h}", **kw) if st == "work" else ""
+    return dict(state=st, text=txt, m=r["worked"], tpl=tpl, u="|".join(worktime.UNITS[lg]))
 
 
 REFRESH_HOURS = (1, 2, 4, 8, 24)
@@ -902,8 +937,11 @@ def page(cfg, u, protect=""):
     ntfy = C.ccfg(cfg)["ntfy"]["server"].rstrip("/") + "/" + u["topic"]
     tm = ""
     if u["time"] and (cfg.get("worktime") or {}).get("enabled"):
-        tm = (f'<h2>{t["time"]}</h2><div class="card"><div class="row" style="margin-top:0"><button class="b y" data-t="start">{t["start"]}</button>'
-              f'<button class="b p" data-t="pause">{t["pause"]}</button><button class="b w" data-t="end">{t["end"]}</button></div>'
+        ts = time_now(cfg, u)
+        on = lambda k: " on" if ts["state"] == k else ""
+        tm = (f'<h2>{t["time"]}</h2><div class="card"><div id="tst" data-s="{ts["state"]}" data-m="{ts["m"]}" data-tpl="{escape(ts["tpl"])}" data-u="{escape(ts["u"])}" style="font-weight:700;margin-bottom:8px">{escape(ts["text"])}</div>'
+              f'<div class="row" style="margin-top:0"><button class="b y{on("work")}" data-t="start">{t["start"]}</button>'
+              f'<button class="b p{on("pause")}" data-t="pause">{t["pause"]}</button><button class="b w{on("done")}" data-t="end">{t["end"]}</button></div>'
               f'<div class="muted" id="tmsg" style="margin-top:8px">{t["geo"]}</div></div>')
     try:
         tm += WK.card(cfg, u)                        # «🗓 My week» and, for a lead / the manager / the accountant, what waits
@@ -960,15 +998,19 @@ def page(cfg, u, protect=""):
           "var Q='fq:'+K,qb=false;function ql(){try{var q=JSON.parse(localStorage.getItem(Q)||'[]');return Array.isArray(q)?q:[]}catch(e){return[]}}"
           "function qs(q){try{localStorage.setItem(Q,JSON.stringify(q.slice(-20)))}catch(e){}}"
           "function tshow(s){var e=document.getElementById('tmsg');if(e)e.textContent=s;msg(s,null,4000)}"
+          "function tst(r){var e=document.getElementById('tst');if(!e||!r||!r.st)return;e.textContent=r.st;e.setAttribute('data-s',r.s);e.setAttribute('data-m',r.m||0);e.setAttribute('data-tpl',r.tpl||'');e.setAttribute('data-u',r.u||'');"
+          "var m={start:'work',pause:'pause',end:'done'};document.querySelectorAll('button[data-t]').forEach(function(b){b.classList.toggle('on',m[b.getAttribute('data-t')]===r.s)})}"
+          "setInterval(function(){var e=document.getElementById('tst');if(!e||e.getAttribute('data-s')!=='work')return;var tp=e.getAttribute('data-tpl'),u=(e.getAttribute('data-u')||'h|min').split('|');if(!tp)return;"
+          "var m=(+e.getAttribute('data-m')||0)+1;e.setAttribute('data-m',m);e.textContent=tp.replace('{h}',m>=60?Math.floor(m/60)+' '+u[0]+' '+('0'+m%%60).slice(-2)+' '+u[1]:m+' '+u[1])},60000);"
           "function send(it){return fetch('/m/time',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify({action:it.a,loc:it.l,at:it.t})})"
           ".then(function(r){if(r.status===400)return false;if(!r.ok)return null;return r.json()}).catch(function(){return null})}"
           "function qadd(it){var q=ql();q.push(it);qs(q);tshow(T.queued)}"
           "function qflush(){var q=ql();if(qb||!q.length)return;qb=true;send(q[0]).then(function(r){qb=false;if(r===null)return;var z=ql();z.shift();qs(z);"
-          "if(r&&r.msg)tshow(r.msg+(z.length?'':' · '+T.qsent));qflush()})}"
+          "if(r&&r.msg)tshow(r.msg+(z.length?'':' · '+T.qsent));tst(r);qflush()})}"
           "window.addEventListener('online',qflush);setInterval(qflush,30000);qflush();"
           "document.querySelectorAll('button[data-t]').forEach(function(b){b.onclick=function(){var a=b.getAttribute('data-t'),t0=Date.now();b.disabled=true;"
           "function go(l){var it={a:a,l:l,t:t0};b.disabled=false;if(ql().length){qadd(it);return}"
-          "send(it).then(function(r){if(r===null)qadd(it);else if(r)tshow(r.msg)})}"
+          "send(it).then(function(r){if(r===null)qadd(it);else if(r){tshow(r.msg);tst(r)}})}"
           "if(a==='start'&&navigator.geolocation){navigator.geolocation.getCurrentPosition(function(q){go({lat:q.coords.latitude,lon:q.coords.longitude,acc:q.coords.accuracy})},function(){go(null)},{timeout:8000,maximumAge:60000})}else go(null)}});"
           "if('serviceWorker' in navigator){navigator.serviceWorker.register('/m/sw.js?v=2',{scope:'/m'}).catch(function(){})}"
           "var au=document.getElementById('au');"
@@ -1380,7 +1422,9 @@ def make_handler(cfg):
                 act = d.get("action")
                 if act not in ("start", "pause", "end") or not u["time"] or not (cfg.get("worktime") or {}).get("enabled"):
                     return self._send(400, "bad request", "text/plain")
-                return self._send(200, json.dumps({"ok": True, "msg": time_mark(cfg, u, act, d.get("loc"), d.get("at"))}, ensure_ascii=False), "application/json")
+                m = time_mark(cfg, u, act, d.get("loc"), d.get("at"))
+                ts = time_now(cfg, u)
+                return self._send(200, json.dumps({"ok": True, "msg": m, "st": ts["text"], "s": ts["state"], "m": ts["m"], "tpl": ts["tpl"], "u": ts["u"]}, ensure_ascii=False), "application/json")
             return self._send(404, "not found", "text/plain")
 
         def _audio(self, u, name):
