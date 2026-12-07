@@ -527,7 +527,7 @@ SW_JS = ("self.addEventListener('fetch',function(){});self.addEventListener('ins
          "self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});"
          "self.addEventListener('push',function(e){var d={};try{d=e.data?e.data.json():{}}catch(x){}var nt=d.notification||{},b=nt.body||d.b||'',n=+d.n||0;"
          "try{if(navigator.setAppBadge){(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(function(){})}}catch(x){}"
-         "e.waitUntil(self.registration.showNotification('FLOKTRON',{body:b,tag:'fk-'+(d.k||'m'),data:d.to||'/m/chat'}))});"
+         "e.waitUntil(self.registration.showNotification(nt.title||d.ti||'FLOKTRON',{body:b,tag:'fk-'+(d.k||'m'),data:d.to||'/m/chat'}))});"
          "self.addEventListener('notificationclick',function(e){e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
          ".then(function(cs){for(var i=0;i<cs.length;i++){if('focus' in cs[i])return cs[i].focus()}return self.clients.openWindow(e.notification.data||'/m/chat')}))});")
 
