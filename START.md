@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.66. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.70. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -193,7 +193,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.66 · last update 06.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.70 · last update 07.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -4669,6 +4669,9 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   💤 later (tomorrow, 3 days, a week — it comes back by itself) and 📌 pin. A decided line leaves the page whole; «undo»
   is offered for 8 seconds, and «📅 Day journal» in «Needs your attention» shows what was decided on each of the last
   14 days, with «bring back». Only the page changes — the sheets, the mail and the news sources are not touched.
+- **System lines (0.99.70)** — a yellow or red line of «🩺 Systems» has the same ✅ / ⛔ / 💤. A marked line stays in
+  the list, grey, with «✅ noted — waiting for the next check», and leaves «Needs your attention» and the counters. It
+  turns green by itself when the check passes again; a new state shows as a new warning.
 - **🗂 Departments (0.99.61)** — what the people of a department sent the bot ([TELEGRAM.md](TELEGRAM.md#departments-09960-09961)),
   one block per department, at the top of the grid: new, today, 30 days, the pictures. Per item ✅ taken, ⛔ rejected,
   💤 later, 📌 in work, ↩ no mark, «💬 Task» (your words into the crew's conversation of the team chat) and «🏗 To a

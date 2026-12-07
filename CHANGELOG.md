@@ -4,6 +4,19 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.70 — 07.12.2026 · a system warning can be marked, and «Telegram» is no longer yellow every night
+- **Why** — a manager did what a yellow line in «🩺 Systems» asked for, and the line stayed: there was no ✅ on system
+  lines, and nothing showed whether it was dealt with. The line «Telegram» (the channel watch) also turned yellow every
+  night from midnight until the first pass of the day, although nothing was wrong.
+- **What** — on the desk a yellow or red line of «🩺 Systems» has ✅ / ⛔ / 💤 like every other line, and so has its
+  twin in «Needs your attention». A marked line stays in «Systems», grey, with «✅ noted — waiting for the next check»,
+  and leaves «Needs your attention», the counters and the count on the phone page. It turns green by itself when the
+  check passes; a new state is a new warning. A job that fails on every run keeps its mark until the next day.
+  «Telegram» is green while the last channel watch is not older than 26 hours and every channel answered; a channel
+  that did not answer gets its own hint.
+- **Data** — nothing new is stored: a mark is one line in `data/task_actions.jsonl` (kind `row`), as for any line.
+- **Tests** — `tests/test_dashboard.py`, `tests/test_desk.py`.
+
 ## 0.99.66 — 06.12.2026 · «👁 Seen» on a task given in the team chat
 - **Why** — when a message was made a task for someone, whoever gave it only saw «opened» (the person's page had shown
   it). The person could not say «I have seen it» themselves, as they can on an urgent message.

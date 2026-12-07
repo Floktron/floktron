@@ -99,7 +99,10 @@ document.querySelectorAll('.grid [data-c] .list > li').forEach(function(li){if(l
  var b=li.querySelector('.t b'),a=b&&b.querySelector('a[href]:not(.atgo)'),sm=li.querySelector('summary'),id=a?a.getAttribute('href'):((c==='next'||c==='cal'?(li.querySelector('.t')||li).textContent:(b?b.textContent:''))+'|'+(sm?sm.textContent:''));
  id=id.replace(/\s+/g,' ').trim();if(!id||id==='|')return;li.setAttribute('data-k','row:'+c+'-'+fnv(id,2166136261)+fnv(id,84696351))});
 var DN={};JSON.parse((document.getElementById('desk-done')||{}).textContent||'[]').forEach(function(k){DN[k]=1});
-document.querySelectorAll('li[data-k]').forEach(function(li){if(DN[li.getAttribute('data-k')])li.remove()});
+/* 0.99.70: a system line that was marked stays in its list, grey and without buttons — the system is still there */
+function sysli(li){return !!(li.closest&&li.closest('[data-c="sys"]'))}
+function ack(li){var d=li.querySelector('.dot');if(d)d.className='dot idle';li.removeAttribute('data-k');li.querySelectorAll('.act,.desk-btns button:not(.desk-pin)').forEach(function(x){x.remove()})}
+document.querySelectorAll('li[data-k]').forEach(function(li){if(DN[li.getAttribute('data-k')]){if(sysli(li))ack(li);else li.remove()}});
 function tidy(){document.querySelectorAll('.grid [data-c] .list').forEach(function(u){var f=u.querySelector(':scope > .desk-empty');if(u.querySelector(':scope > li:not(.desk-empty)')){if(f)f.remove()}else if(!f&&u.getAttribute('data-had')){u.appendChild(el('li','desk-empty empty',X.all_done||'✅')) }})}
 document.querySelectorAll('.grid [data-c] .list').forEach(function(u){if(u.querySelector(':scope > li[data-k]')||u.closest('[data-c]').getAttribute('data-c')==='pins')u.setAttribute('data-had','1')});
 window.__dashL=L;window.__dashSave=function(){savePins()};   /* 0.61: the sections script (/sections.js) keeps its choice in the same layout */
@@ -125,7 +128,9 @@ document.querySelectorAll('.grid [data-c] .list > li').forEach(function(li){if(l
    The decision itself stays in the journal of presses. «💤» puts a line off: it comes back by itself on that day. */
 var tn=null,tt=0;function note(msg,undo){if(tn)tn.remove();clearTimeout(tt);tn=el('div','desk-toast',msg);var u=el('a',null,X.undo);u.onclick=function(){if(tn)tn.remove();tn=null;undo()};tn.appendChild(u);
  document.body.appendChild(tn);tt=setTimeout(function(){if(tn)tn.remove();tn=null},8000)}
-function gone(li,k,body,msg){post('/act',body).then(function(){var par=li.parentNode,nx=li.nextSibling;li.remove();tidy();drawPins();
+function gone(li,k,body,msg){if(k.indexOf('row:sys-')===0){post('/act',body).then(function(){document.querySelectorAll('li[data-k]').forEach(function(x){if(x.getAttribute('data-k')===k){if(sysli(x))ack(x);else x.remove()}});tidy();drawPins();
+ note(msg,function(){post('/act',{k:body.k,ans:'u'}).then(function(){location.reload()}).catch(function(){alert(X.err)})})}).catch(function(){alert(X.err)});return}
+ post('/act',body).then(function(){var par=li.parentNode,nx=li.nextSibling;li.remove();tidy();drawPins();
  note(msg,function(){post('/act',{k:body.k,ans:'u'}).then(function(){par.insertBefore(li,nx&&nx.parentNode===par?nx:null);tidy();drawPins()}).catch(function(){alert(X.err)})})}).catch(function(){alert(X.err)})}
 function act(li,ans){var k=li.getAttribute('data-k');gone(li,k,{k:k,ans:ans,title:ttl(li)},ans==='y'?X.t_done:X.t_no)}
 function later(li,s){var old=document.querySelector('.desk-zmenu');if(old){var same=old.parentNode===s;old.remove();if(same)return}var m=el('span','desk-zmenu');
