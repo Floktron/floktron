@@ -3523,7 +3523,7 @@ how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND
 | On the phone | the same page as tasks; a push is one fixed line such as «New message» — never a name or a text |
 | On the office computer | a «💬 Team chat» block on the dashboard: conversation titles and counters, never the text; one click opens the chat |
 | Crews in one line (0.99.18) | on the dashboard the crews' conversations are folded into one line «🏢 Crews and offices (N)» with the count of new messages; a press opens the list. The whole team and private conversations stay as lines. A crew put into the archive on the desk is not listed while nobody belongs to it |
-| The list on a phone (0.81.3) | a search on top (a name, a position, a crew, a conversation); conversations a line each — the whole team, those with new messages and the freshest, the rest under «All conversations · N more»; «Write privately» folded below them. From the dashboard each page opens in a tab of its own name: a second click goes back to that tab |
+| The list on a phone (0.81.3) | a search on top (a name, a position, a crew, a conversation; 0.99.80 — in any alphabet: «Sergej», «Sergey» or «Sergejs» finds «Сергей», «sharov» finds «Šarovs» and «Шаров»); conversations a line each — the whole team, those with new messages and the freshest, the rest under «All conversations · N more»; «Write privately» folded below them. From the dashboard each page opens in a tab of its own name: a second click goes back to that tab |
 
 ## Who sees what
 

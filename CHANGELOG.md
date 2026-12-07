@@ -28,6 +28,16 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **Limits** — the review assistant sees the caption, not the video. Videos travel through Telegram's servers without
   end-to-end encryption, like photos: no screens with passwords, keys, bank data or other people's personal data.
 - **Tests** — `tests/test_debug_video.py` (6).
+## 0.99.80 — 07.12.2026 · the search of the team chat finds a name in any alphabet
+- **Why** — a manager typed «Sergej» in Latin letters and the search did not find «Сергей». In a team people write names
+  in Cyrillic, Latin and Latvian letters, and each way of writing should find the same person.
+- **What** — every line the search looks in (a conversation, a person, an archived conversation) also carries a search
+  key: Cyrillic turned into Latin letters, Latvian and other marks dropped, sh/ch/zh/kh/ts and j/y folded
+  (`scripts/team_chat.py`, `fz()`); the page makes the same key from what is typed (`FZ_JS`). «Sergej», «Sergey» and
+  «Sergejs» find «Сергей»; «sharov» finds «Šarovs» and «Шаров»; «Julija» finds «Юлия».
+- **Data** — nothing new is stored; the key is made when the page is drawn.
+- **Tests** — `tests/test_search_alphabets.py` (16, fictional names; the page and the computer give the same key).
+
 ## 0.99.78 — 07.12.2026 · «👁 Seen» also on the task's card in «Tasks»
 - **Why** — the person a task is given to mostly sees it as a card on their «Tasks» page, not in the conversation; the
   «👁 Seen» of 0.99.66 was only in the conversation.

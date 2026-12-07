@@ -48,6 +48,7 @@ import sqlite3
 import sys
 import threading
 import time
+import unicodedata
 import urllib.parse
 from html import escape
 
@@ -3070,10 +3071,43 @@ if(bs){bon.onclick=function(){bs.textContent=T.dev_wait;fkPush(true).then(functi
 bts.onclick=function(){post('/m/chat/push/test',{}).then(function(r){msg(r.ok?T.test_sent:r.err)}).catch(function(){msg(T.offline)})};
 bst();if(window.Notification&&Notification.permission==='granted')fkPush(false).then(bst)}"""
 
+# ---------------------------------------------------------------- search in any alphabet (0.99.80)
+# One key for a name written in Cyrillic, Latin or Latvian letters («Сергей» ↔ «Sergej», «Sergey», «Sergejs»).
+FZ_CY = {"а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "e", "ж": "z", "з": "z", "и": "i", "й": "i", "к": "k",
+         "л": "l", "м": "m", "н": "n", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f", "х": "h", "ц": "c",
+         "ч": "c", "ш": "s", "щ": "s", "ъ": "", "ы": "i", "ь": "", "э": "e", "ю": "iu", "я": "ia", "і": "i", "ї": "i", "є": "e", "ґ": "g"}
+_FZ_RE = ((re.compile("shch|sch|sh"), "s"), (re.compile("ch"), "c"), (re.compile("zh"), "z"), (re.compile("kh"), "h"),
+          (re.compile("ts"), "c"), (re.compile("[jy]"), "i"), (re.compile("i+"), "i"))
+
+
+def fz(s):
+    """The search key: Cyrillic → Latin, Latvian/other marks dropped, sh/ch/zh/kh/ts and j/y folded. Same as fkFz() in the page."""
+    s = "".join(FZ_CY.get(ch, ch) for ch in str(s or "").lower())
+    s = "".join(ch for ch in unicodedata.normalize("NFKD", s) if not 0x300 <= ord(ch) <= 0x36f)
+    for rx, to in _FZ_RE:
+        s = rx.sub(to, s)
+    return s
+
+
+def fz_q(s):
+    """What goes into data-q: the text as written (lower case) and its search key."""
+    s = str(s or "")
+    return s.lower() + " " + fz(s)
+
+
+FZ_JS = ("var FZM=" + json.dumps(FZ_CY, ensure_ascii=False) + ";"
+         "function fkFz(s){s=(s||'').toLowerCase();var o='';for(var i=0;i<s.length;i++){var c=s[i];o+=(c in FZM)?FZM[c]:c}"
+         "o=o.normalize('NFKD');var p='';for(var j=0;j<o.length;j++){var k=o.charCodeAt(j);if(k<768||k>879)p+=o[j]}"
+         "return p.replace(/shch|sch|sh/g,'s').replace(/ch/g,'c').replace(/zh/g,'z').replace(/kh/g,'h').replace(/ts/g,'c').replace(/[jy]/g,'i').replace(/i+/g,'i')}"
+         "function fkHit(d,q){if(!q)return true;d=d||'';if(d.indexOf(q)>=0)return true;var f=fkFz(q);if(f&&d.indexOf(f)>=0)return true;"
+         "var g=f.replace(/([a-z]{4,})s(?=$| )/g,'$1');return g!==f&&d.indexOf(g)>=0}")
+
+
 LIST_JS = """if(E2E.ok)E2E.ensure().catch(function(){});
+""" + FZ_JS + """
 var pq=document.getElementById('pq');if(pq)pq.oninput=function(){var q=pq.value.toLowerCase().trim(),np=0,nm=0,m=document.getElementById('cvm'),pp=document.getElementById('ppl');
-document.querySelectorAll('a.cvr').forEach(function(a){var ok=!q||a.getAttribute('data-q').indexOf(q)>=0;a.style.display=ok?'':'none';if(ok&&m&&m.contains(a))nm++});
-document.querySelectorAll('#ppl button[data-to]').forEach(function(b){var ok=!q||b.getAttribute('data-q').indexOf(q)>=0;b.style.display=ok?'':'none';if(ok)np++});
+document.querySelectorAll('a.cvr').forEach(function(a){var ok=!q||fkHit(a.getAttribute('data-q'),q);a.style.display=ok?'':'none';if(ok&&m&&m.contains(a))nm++});
+document.querySelectorAll('#ppl button[data-to]').forEach(function(b){var ok=!q||fkHit(b.getAttribute('data-q'),q);b.style.display=ok?'':'none';if(ok)np++});
 if(m){m.style.display=(q&&!nm)?'none':'';if(q)m.open=nm>0}if(pp){pp.style.display=(q&&!np)?'none':'';if(q)pp.open=np>0}};
 document.querySelectorAll('button[data-to]').forEach(function(b){b.onclick=function(){post('/m/chat/open',{to:b.getAttribute('data-to')}).then(function(r){if(r.id)location.href='/m/chat/c?id='+r.id;else msg(r.err||T.no_access)})}});
 document.querySelectorAll('button[data-arb]').forEach(function(b){b.onclick=function(){post('/m/chat/arch',{id:b.getAttribute('data-arb'),on:false}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}});
@@ -3241,7 +3275,7 @@ def conv_rows(t, L, top=5):
         return ""
 
     def row(x):
-        q = escape((x["title"] + " " + (x["last"] or "")).lower(), True)
+        q = escape(fz_q(x["title"] + " " + (x["last"] or "")), True)
         return (f'<a class="cvr" data-q="{q}" href="/m/chat/c?id={escape(x["id"], True)}">' + (f'<span class="u">{x["unread"]}</span>' if x["unread"] else "")
                 + (f'<span class="mu" title="{escape(t["muted"], True)}">🔕</span>' if x["mute"] else "")
                 + f'<b>{escape(x["title"])}</b><span class="l">{escape(x["last"]) or t["empty"]}</span></a>')
@@ -3267,7 +3301,7 @@ def page_list(cfg, u, shell):
     P = people(cfg)
     rows = conv_rows(t, list_for(cfg, pid))
     cs = contacts(cfg, pid)
-    ppl = "".join(f'<button data-to="{escape(i, True)}" data-q="{escape((n + " " + r + " " + tm).lower(), True)}">{escape(n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span></button>'
+    ppl = "".join(f'<button data-to="{escape(i, True)}" data-q="{escape(fz_q(n + " " + r + " " + tm), True)}">{escape(n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span></button>'
                   for i, n, r, tm in cs)
     tdm, arx = team_dms(cfg, pid), arch_list(cfg, pid)
     inner = (f'<div class="top"><a href="/m">{t["back_tasks"]}</a><span class="muted">· {escape(first_name(u, pid))} · {role_label(cfg, P[pid])}</span></div>'
@@ -3281,7 +3315,7 @@ def page_list(cfg, u, shell):
                  f'<div class="l2">{escape(x["a"])} ↔ {escape(x["b"])} <span class="muted">· {t["last"]} {escape(x["last"])} · {t["n7"]}: {x["n7"]}</span></div>' for x in tdm)
                  + f'<div class="muted" style="margin-top:6px">{t["team_dms_note"]}</div></div>') if tdm else "")
              + ((f'<details class="card" id="arx"><summary><b>{t["arch_h"]}</b> <span class="muted">({len(arx)})</span></summary>' + "".join(
-                 f'<div class="l2" data-q="{escape(x["title"].lower(), True)}">{escape(x["title"])} <span class="muted">· {escape(x["why"])} · {t["arch_n"].format(n=x["n"])} · {t["arch_last"]} {escape(x["last"])}</span> '
+                 f'<div class="l2" data-q="{escape(fz_q(x["title"]), True)}">{escape(x["title"])} <span class="muted">· {escape(x["why"])} · {t["arch_n"].format(n=x["n"])} · {t["arch_last"]} {escape(x["last"])}</span> '
                  + (f'<button class="lb" data-arb="{escape(x["id"], True)}">{t["arch_back"]}</button> ' if x["arch"] and not x["gone"] else "")
                  + f'<button class="lb" data-arx="{escape(x["id"], True)}">{t["arch_del"]}</button></div>' for x in arx)
                  + f'<div class="muted" style="margin-top:6px">{t["arch_note"]}</div></details>') if arx else "")
