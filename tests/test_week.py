@@ -110,7 +110,8 @@ def test_receipts_flow(env):
     assert WK.add_receipt(cfg, P["wrk"], {"cat": "fuel", "sum": "12,40", "date": "2026-12-02"}, JPEG) == ""
     e = WK.week(cfg, "wrk", MON, NOW)["exps"][0]
     assert e["state"] == "new" and e["sum"] == 12.4
-    assert oct(os.stat(os.path.join(WK.files_dir(cfg), e["fid"])).st_mode & 0o777) == "0o600"
+    if os.name != "nt":                      # Windows has no POSIX file modes
+        assert oct(os.stat(os.path.join(WK.files_dir(cfg), e["fid"])).st_mode & 0o777) == "0o600"
     assert WK.receipt_file(cfg, P["wrk"], e["id"]) and WK.receipt_file(cfg, P["acc"], e["id"]) and not WK.receipt_file(cfg, P["tg"], e["id"])
     assert env["act"]("acc", {"op": "exp_paid", "pid": "wrk", "id": e["id"]})[0]   # not accepted yet
     assert env["act"]("lead", {"op": "exp_ok", "pid": "wrk", "id": e["id"]})[0] == ""
