@@ -663,7 +663,7 @@ def test_device_notification_has_no_name_and_no_text(cfg):
     assert len(rows) == 4 and all(r["urgency"] == "high" for r in rows)     # 0.68.1: Android holds «normal» back while the phone sleeps
     p = rows[0]["payload"]
     assert p["k"] == "m" and p["n"] == 1 and p["b"] == "💬 New in the team chat" and p["web_push"] == 8030
-    assert p["notification"] == {"title": "FLOKTRON", "body": "💬 New in the team chat", "navigate": f"https://{HOST}/m/chat", "app_badge": "1"}
+    assert p["notification"] == {"title": "FLOKTRON", "body": "💬 New in the team chat", "navigate": f"https://{HOST}/m/chat", "app_badge": "1", "tag": "fk-m", "mutable": True}
     with open(os.path.join(cfg["_outbox"], "channels_push.jsonl"), encoding="utf-8") as f:
         assert not any(json.loads(x)["url"].endswith(C.people(cfg)["w1"]["topic"]) for x in f)     # the device took it — the other push stays silent
     TC.set_prefs(cfg, "w1", {"sil": "on"})

@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.70. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.75. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -193,7 +193,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.70 · last update 07.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.75 · last update 07.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -1912,7 +1912,8 @@ data/invoices/extraction.json                 ← what the assistant read (step 
 CSV from any bank works (columns *date, counterparty, details, amount*, optional *currency*, in EN / LV / LT / ET / DE
 names; incoming money is skipped — by the D/K column, or by the sign when outgoing payments are negative). The same
 payment in two overlapping statements (October and October–November) counts once. PDF statements in the Swedbank layout work too if `pip install pypdf` is done; otherwise the script says so
-and asks for CSV. Only statements of **your** account are read (`invoices.our_iban` in `config.yaml`); a private account
+and asks for CSV. In a PDF an amount from 1 000 may be written with a space («1 123.00») — it is read whole (0.99.73);
+the payment details are taken over all their lines, so an invoice number on the second or third line is found. Only statements of **your** account are read (`invoices.our_iban` in `config.yaml`); a private account
 statement in the same folder is skipped.
 
 ## config.yaml
@@ -3707,6 +3708,10 @@ opened from its icon on the home screen. What is worth knowing:
 - An ordinary signal — at most one a minute per person; urgent — at once. A person with device notifications gets
   them instead of the ntfy push of their channel, not both.
 - Up to 5 devices per person. `device_push: false` turns it off for the whole company.
+- One notification per kind (0.99.75): a new one replaces the older one of the same kind, so they do not pile up.
+  When a FLOKTRON page on the device opens, comes back into view or is closed, the FLOKTRON notifications still shown
+  on that device are cleared — what still waits is on the page and on the app icon. Clearing at the moment the app is
+  quit is an attempt: the system may end the page first; the next opening clears them.
 
 ## Opened and seen (0.57)
 - **A task from the chat** shows its way to whoever gave it: «⏳ not opened» → «👁 opened 10:20» → «✅ done» / «⛔ not

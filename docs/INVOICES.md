@@ -105,7 +105,8 @@ data/invoices/extraction.json                 ← what the assistant read (step 
 CSV from any bank works (columns *date, counterparty, details, amount*, optional *currency*, in EN / LV / LT / ET / DE
 names; incoming money is skipped — by the D/K column, or by the sign when outgoing payments are negative). The same
 payment in two overlapping statements (October and October–November) counts once. PDF statements in the Swedbank layout work too if `pip install pypdf` is done; otherwise the script says so
-and asks for CSV. Only statements of **your** account are read (`invoices.our_iban` in `config.yaml`); a private account
+and asks for CSV. In a PDF an amount from 1 000 may be written with a space («1 123.00») — it is read whole (0.99.73);
+the payment details are taken over all their lines, so an invoice number on the second or third line is found. Only statements of **your** account are read (`invoices.our_iban` in `config.yaml`); a private account
 statement in the same folder is skipped.
 
 ## config.yaml

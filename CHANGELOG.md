@@ -4,6 +4,38 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.75 — 07.12.2026 · notifications on a device do not pile up
+- **Why** — a manager saw six FLOKTRON notifications on the computer, some about things already decided, and they stayed
+  in the system's notification list after the app was quit, as if it were still running. A notification sent in the
+  declarative form was shown by the system itself, with no tag: every signal became one more line, and no page could
+  close it.
+- **What** — the device signal (`scripts/team_chat.py`) carries a tag per kind (`fk-m`, `fk-u`, `fk-v`, …) and
+  `mutable`, so the app's own service worker shows it with that tag: a new notification replaces the older one of the
+  same kind. Every page of the phone page and the team chat (`scripts/channels_web.py`, `CLEAR_JS` in `shell()`) closes
+  the FLOKTRON notifications still shown on its device when it opens, comes back into view or is closed; what still
+  waits is on the page and on the app icon. On a page with its own nonce script the clearing runs inside it, so the
+  strict script policy is unchanged.
+- **Limit** — at the moment the app is quit the clearing is an attempt: the system may end the page first. The next
+  opening of the app clears them. The desk on the computer has no service worker, so it has nothing to close.
+- **Who should look** — nobody has to do anything: the next opening of the app uses the new page.
+- **Data** — nothing new is stored; the signal still carries no name and no message text.
+- **Tests** — `tests/test_notifications_clear.py` (6, fictional company); `tests/test_team_chat.py` updated for the tag.
+
+## 0.99.73 — 07.12.2026 · amounts from 1 000 in a PDF bank statement are read whole
+- **Why** — in a PDF statement the bank writes an amount from 1 000 with a space: «1 123.00». The statement reader took
+  only «123.00», so an invoice of 1 123 € paid from the company account showed as «not found in the statement», and a
+  payment of 2 000.00 became 0.00. Only the first line of the payment details was kept, while the invoice number is
+  often on the second or third line.
+- **What** — `scripts/invoices.py` reads an amount with thousand groups (space, no-break space, thin space; point or
+  comma) as one number, and only where it starts after a blank, so a bank code like «HABALV22 123.00» stays 123.00.
+  The payment details and the counterparty's name are taken over all their lines; the header of the next page is no
+  longer glued to a payment. `scripts/gateways.py` (card payments in a PDF statement) reads «1 015.00» and the EUR line
+  «1 045.86» of a foreign-currency purchase the same way. CSV statements were not affected.
+- **Who should look** — anyone who checked invoices against PDF statements with payments from 1 000 €: run the
+  invoice check again; an invoice that showed as «not found» may now show as paid.
+- **Data** — nothing new is stored.
+- **Tests** — `tests/test_statement_amounts.py` (11, fictional companies).
+
 ## 0.99.70 — 07.12.2026 · a system warning can be marked, and «Telegram» is no longer yellow every night
 - **Why** — a manager did what a yellow line in «🩺 Systems» asked for, and the line stayed: there was no ✅ on system
   lines, and nothing showed whether it was dealt with. The line «Telegram» (the channel watch) also turned yellow every
