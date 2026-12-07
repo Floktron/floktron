@@ -181,6 +181,14 @@ def test_through_the_page_server(env):
         assert st == 200 and "Anna (TEST)" in page and "submitted" in page
         assert req("POST", "/m/week/api", {"op": "submit"})[0] == 403          # no key — no
         assert req("GET", f"/m/week/year?k={kw}&y=2026")[0] == 200
+        cn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)      # the page's own refresh: content + its mark
+        cn.request("GET", f"/m/week?w={MON.isoformat()}", headers={"Host": "127.0.0.1", "X-Floktron-Key": kw, "X-Floktron-Part": "1"})
+        part = json.loads(cn.getresponse().read().decode())
+        assert len(part["v"]) == 16 and "My week" in part["html"] and "<script" not in part["html"]
+        WK.act(cfg, env["P"]["lead"], {"op": "approve", "pid": "wrk", "wk": MON.isoformat()}, NOW)
+        cn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+        cn.request("GET", f"/m/week?w={MON.isoformat()}", headers={"Host": "127.0.0.1", "X-Floktron-Key": kw, "X-Floktron-Part": "1"})
+        assert json.loads(cn.getresponse().read().decode())["v"] != part["v"]
         assert req("GET", f"/m/week/year?k={kw}&y=2026&pid=lead")[0] == 404     # not someone else's year
         assert req("GET", f"/m/week/year?k={kl}&y=2026&pid=wrk")[0] == 200
         st, page, _ = req("GET", f"/m?k={kw}")

@@ -14,6 +14,7 @@ What a member sees on /m/week (their own page, the same data the manager sees):
     No amounts, rates or taxes are kept here: FLOKTRON is a time record, not a payroll;
   • «💬 explain a day»: the member's own note to a day (the road between sites, why 10 h instead of 8) — the lead sees it;
   • «📚 My year»: every week of the year stays — hours, what is approved, what is paid, which receipts still wait;
+  • the open page refreshes its content by itself (every 20 s while it is visible and nothing is being typed) — no reload;
   • receipts the member paid themselves: photo / pdf → «waiting for a check» → «✅ accepted — waiting for
     reimbursement» → «💶 reimbursed DD.MM» or «⛔ not accepted» with the reason.
 
@@ -530,21 +531,26 @@ def exps_html(cfg, exps, viewer, lead=False, pay=False):
 
 
 CSS = (".wr{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)}.wr span{margin:0 6px}.bo{color:#4A9928}"
-       ".nt{color:#1A365D;font-style:italic;margin-top:2px}.yr{display:block;text-decoration:none;color:var(--ink)}.tot{margin-top:10px;font-weight:700}.st{display:inline-block;border-radius:8px;padding:2px 8px;background:#f3f3f3;color:#1A365D;font-size:14px;margin:2px 0}"
+       ".nt{color:var(--ink);opacity:.85;font-style:italic;margin-top:2px}.nav2 a,.wr a,#wkp details>div>a{color:var(--acc,#8B5CF6)}.yr{display:block;text-decoration:none;color:var(--ink)}.tot{margin-top:10px;font-weight:700}.st{display:inline-block;border-radius:8px;padding:2px 8px;background:#f3f3f3;color:#1A365D;font-size:14px;margin:2px 0}"
        ".st.ok{background:#e7f5e1;color:#2f6b14}.st.ret,.st.chg{background:#fdecec;color:#991b1b}.st.sub{background:#fff7e0;color:#7a5a00}.st.pay{background:#ede9fe;color:#5b21b6}"
        "button.sm{margin:6px 6px 0 0;padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:14px}"
        ".fm input,.fm select{display:block;width:100%;margin:6px 0;padding:8px;font-size:16px;box-sizing:border-box}"
        ".two{display:flex;gap:6px}.two input{flex:1}.nav2{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}")
 
-JS = """(function(){var K=%s,T=%s;function post(d){return fetch('/m/week/api',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){return r.json()})}
+JS = """(function(){var K=%s,T=%s,V=%s;function post(d){return fetch('/m/week/api',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){return r.json()})}
 var mt=0;function msg(s){var m=document.getElementById('msg');if(!m){alert(s);return}m.textContent=s;m.style.display='flex';clearTimeout(mt);mt=setTimeout(function(){m.style.display='none'},3000)}
 function form(f){var d={};f.querySelectorAll('[name]').forEach(function(i){if(i.type!=='file')d[i.name]=i.value});return d}
-document.querySelectorAll('[data-op]').forEach(function(b){b.onclick=function(){var d=JSON.parse(b.getAttribute('data-op'));if(b.hasAttribute('data-ask')){var v=prompt(b.getAttribute('data-ask'),'');if(v===null)return;d.why=v}
-if(b.hasAttribute('data-form'))Object.assign(d,form(document.getElementById(b.getAttribute('data-form'))));
-post(d).then(function(r){if(r.ok){msg(r.msg||T.ok);setTimeout(function(){location.reload()},700)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})}});
 function shrink(fi){return new Promise(function(ok){if(!/^image\\//.test(fi.type)){ok(fi);return}var img=new Image();img.onerror=function(){ok(fi)};img.onload=function(){var k=Math.min(1,2000/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=img.width*k;cv.height=img.height*k;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);cv.toBlob(function(b){ok(b||fi)},'image/jpeg',.85)};img.src=URL.createObjectURL(fi)})}
+function bind(){document.querySelectorAll('#wkp [data-op]').forEach(function(b){b.onclick=function(){var d=JSON.parse(b.getAttribute('data-op'));if(b.hasAttribute('data-ask')){var v=prompt(b.getAttribute('data-ask'),'');if(v===null)return;d.why=v}
+if(b.hasAttribute('data-form'))Object.assign(d,form(document.getElementById(b.getAttribute('data-form'))));
+post(d).then(function(r){if(r.ok){msg(r.msg||T.ok);fresh(true)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})}});
 var ef=document.getElementById('expf');if(ef)ef.onsubmit=function(e){e.preventDefault();var fi=ef.querySelector('input[type=file]').files[0];if(!fi){msg(T.nofile);return}var q=new URLSearchParams(form(ef));msg(T.saving);
-shrink(fi).then(function(b){return fetch('/m/week/exp?'+q.toString(),{method:'POST',headers:{'X-Floktron-Key':K,'Content-Type':'application/octet-stream'},body:b})}).then(function(r){return r.json()}).then(function(r){if(r.ok){msg(T.sent);setTimeout(function(){location.reload()},800)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})};
+shrink(fi).then(function(b){return fetch('/m/week/exp?'+q.toString(),{method:'POST',headers:{'X-Floktron-Key':K,'Content-Type':'application/octet-stream'},body:b})}).then(function(r){return r.json()}).then(function(r){if(r.ok){msg(T.sent);fresh(true)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})}}
+function dirty(){var a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return true;var d=false;document.querySelectorAll('#wkp input').forEach(function(i){if(i.type==='file'?i.files.length:(i.type!=='date'&&i.value))d=true});return d}
+var busy=false;function fresh(force){if(busy||(!force&&(document.visibilityState!=='visible'||dirty())))return;busy=true;
+fetch(location.pathname+location.search,{headers:{'X-Floktron-Key':K,'X-Floktron-Part':'1'}}).then(function(r){if(r.status===403){location.reload();return null}return r.ok?r.json():null}).then(function(r){busy=false;if(!r||(!force&&r.v===V)||(!force&&dirty()))return;
+var w=document.getElementById('wkp'),op=[];w.querySelectorAll('details').forEach(function(x){op.push(x.open)});V=r.v;w.innerHTML=r.html;w.querySelectorAll('details').forEach(function(x,i){if(i<op.length&&!force)x.open=op[i]});bind()}).catch(function(){busy=false})}
+bind();setInterval(function(){fresh(false)},20000);document.addEventListener('visibilitychange',function(){fresh(false)});
 })();"""
 JS_T = {"en": dict(ok="Done ✓", fail="Did not work", offline="No connection", saving="Sending…", sent="Receipt sent ✓", nofile="Choose a photo or a PDF"),
         "ru": dict(ok="Готово ✓", fail="Не получилось", offline="Нет связи", saving="Отправляю…", sent="Чек отправлен ✓", nofile="Выбери фото или PDF"),
@@ -723,9 +729,12 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
             else:
                 inner = page_me(cfg, u, wk) if path == "/m/week" and u["id"] in people(cfg) else page_team(cfg, u, wk)
             import team_chat as TC
-            import secrets as S
-            nonce = S.token_urlsafe(12)
-            js = JS % (TC._js(u["key"]), TC._js(JS_T.get(C.lang_of(cfg)) or JS_T["en"]))
+            ver = hashlib.sha256(inner.encode()).hexdigest()[:16]
+            if h.headers.get("X-Floktron-Part"):                # the page asks for its own content: fresh without a reload
+                return J(200, {"v": ver, "html": inner})
+            nonce = secrets.token_urlsafe(12)
+            inner = f'<div id="wkp">{inner}</div>'
+            js = JS % (TC._js(u["key"]), TC._js(JS_T.get(C.lang_of(cfg)) or JS_T["en"]), TC._js(ver))
             csp = f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'self'"
             return h._send(200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}</style>"), extra={"Content-Security-Policy": csp})
         m = re.match(r"^/m/week/f/([0-9a-f]{16})$", path)
