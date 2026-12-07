@@ -16,7 +16,15 @@ What a member sees on /m/week (their own page, the same data the manager sees):
   • «📚 My year»: every week of the year stays — hours, what is approved, what is paid, which receipts still wait;
   • the open page refreshes its content by itself (every 20 s while it is visible and nothing is being typed) — no reload;
   • receipts the member paid themselves: photo / pdf → «waiting for a check» → «✅ accepted — waiting for
-    reimbursement» → «💶 reimbursed DD.MM» or «⛔ not accepted» with the reason.
+    reimbursement» → «💶 reimbursed DD.MM» or «⛔ not accepted» with the reason;
+  • «🏦 Receipt lost»: the bank's PDF of ONE payment instead of the receipt (scripts/lost_receipt.py). FLOKTRON looks for
+    the receipt itself among the company's documents and marks a payment handed in twice or paid by the company card.
+    Without a found receipt it does not go on to the accountant;
+  • the accountant / the manager may reimburse a part, with the reason (personal things bought at the till are not);
+  • after «reimbursed» the member ticks «✅ The money came» or «❓ It did not» — a question can be opened at any time and
+    the receipt waits for the accountant again. The bank's confirmation is deleted 30 days after «the money came»;
+    the line (date, amount, status) stays. Ordinary receipts are company records and are never deleted here;
+  • a short notification at every step — to the person who has to act next (one fixed line, no names, hours or amounts).
 
 Who does what: nobody approves, corrects or adds hours to themselves. A lead — the people who report to them
 (reports_to, up the chain), the manager — everyone. «Paid» and «reimbursed» — the accountant or the manager.
@@ -35,6 +43,7 @@ import time
 import urllib.parse
 
 import channels as C
+import lost_receipt as LR
 import worktime as W
 
 RX_WK = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -107,8 +116,108 @@ TX = {
 }
 
 
+TX2 = {   # «Receipt lost», part of the amount, «the money came», notifications
+    "en": dict(lost_new="🏦 Receipt lost — the payment is in my bank", lost_send="Send and look for the receipt",
+               lost_hint="Open this one payment in your internet bank (card or transfer) and save its PDF — not the whole statement. FLOKTRON looks for the receipt among the company's documents. Found — it goes on like a receipt. Not found — it waits: without a receipt there is no reimbursement yet. The bank's PDF is seen by you, your lead (and above) and the accountant; it is deleted 30 days after you tick «The money came».",
+               lost_sum="amount, € (read from the PDF)", bank="🏦 bank confirmation", found="🔎 receipt found", notfound="no receipt found",
+               dup="⚠ the same payment was handed in before", comp="⚠ the company card paid this", find="🔎 Look again",
+               part="✂️ Part", part_sum="to reimburse, €", part_why="what is not reimbursed (water, sweets…)", part_btn="💶 Reimburse a part",
+               part_l="reimbursed {s} € — {why}", got="✅ The money came", claim="❓ It did not come", claim_ask="What is wrong? (the accountant and your lead see it)",
+               got_l="✅ money came {d}", claim_l="❓ the member: {why}", money_h="Reimbursement — did the money come?", purged="the bank PDF is deleted (30 days)",
+               e_stmt="This looks like a whole statement ({n} payment lines). Open one payment in the bank and save its PDF.",
+               e_diff="The PDF says {a} €, you wrote {b} € — please check.", e_nosum="The amount was not read — write it.", e_nodate="The date was not read — choose it.",
+               e_nofound="No receipt found — without a receipt there is no reimbursement yet.", e_big2="Not more than the receipt.", e_partwhy="Write what is not reimbursed.",
+               lost_ok="Sent ✓ — the receipt was found.", lost_wait="Sent ✓ — the receipt was not found yet; FLOKTRON looks again every day."),
+    "ru": dict(lost_new="🏦 Чек потерян — платёж есть в банке", lost_send="Отправить и поискать чек",
+               lost_hint="Открой в интернет-банке этот один платёж (карта или перевод) и сохрани его PDF — не всю выписку. FLOKTRON поищет чек в документах фирмы. Нашёл — дальше как обычный чек. Не нашёл — заявка ждёт: без чека пока не возмещаем. PDF банка видят ты, твой бригадир (и выше) и бухгалтер; он удаляется через 30 дней после «Деньги пришли».",
+               lost_sum="сумма, € (прочитается из PDF)", bank="🏦 подтверждение банка", found="🔎 чек найден", notfound="чек не найден",
+               dup="⚠ этот платёж уже подавали", comp="⚠ оплачено картой фирмы", find="🔎 Искать ещё",
+               part="✂️ Часть", part_sum="к возмещению, €", part_why="что не возмещается (вода, шоколад…)", part_btn="💶 Возместить часть",
+               part_l="возмещено {s} € — {why}", got="✅ Деньги пришли", claim="❓ Не пришли", claim_ask="Что не так? (увидят бухгалтер и бригадир)",
+               got_l="✅ деньги пришли {d}", claim_l="❓ участник: {why}", money_h="Возмещение — деньги пришли?", purged="PDF банка удалён (30 дней)",
+               e_stmt="Это похоже на выписку целиком (строк с платежами: {n}). Открой в банке один платёж и сохрани его PDF.",
+               e_diff="В PDF {a} €, а вписано {b} € — проверь.", e_nosum="Сумма не прочиталась — впиши её.", e_nodate="Дата не прочиталась — выбери её.",
+               e_nofound="Чек не найден — без чека пока не возмещаем.", e_big2="Не больше суммы чека.", e_partwhy="Напиши, что не возмещается.",
+               lost_ok="Отправлено ✓ — чек нашёлся.", lost_wait="Отправлено ✓ — чек пока не нашёлся; FLOKTRON поищет ещё раз завтра."),
+    "lv": dict(lost_new="🏦 Čeks pazaudēts — maksājums ir bankā", lost_send="Nosūtīt un meklēt čeku",
+               lost_hint="Atver internetbankā šo vienu maksājumu (karte vai pārskaitījums) un saglabā tā PDF — ne visu izrakstu. FLOKTRON meklēs čeku uzņēmuma dokumentos. Atrasts — tālāk kā parasts čeks. Nav atrasts — pieteikums gaida: bez čeka pagaidām neatlīdzina. Bankas PDF redz tu, tavs brigadieris (un augstāk) un grāmatvedis; to dzēš 30 dienas pēc «Nauda saņemta».",
+               lost_sum="summa, € (nolasīs no PDF)", bank="🏦 bankas apstiprinājums", found="🔎 čeks atrasts", notfound="čeks nav atrasts",
+               dup="⚠ šis maksājums jau iesniegts", comp="⚠ samaksāts ar uzņēmuma karti", find="🔎 Meklēt vēlreiz",
+               part="✂️ Daļa", part_sum="atlīdzināt, €", part_why="kas netiek atlīdzināts (ūdens, saldumi…)", part_btn="💶 Atlīdzināt daļu",
+               part_l="atlīdzināti {s} € — {why}", got="✅ Nauda saņemta", claim="❓ Nav saņemta", claim_ask="Kas nav kārtībā? (redzēs grāmatvedis un brigadieris)",
+               got_l="✅ nauda saņemta {d}", claim_l="❓ dalībnieks: {why}", money_h="Atlīdzība — vai nauda saņemta?", purged="bankas PDF dzēsts (30 dienas)",
+               e_stmt="Tas izskatās pēc visa izraksta ({n} maksājumu rindas). Atver bankā vienu maksājumu un saglabā tā PDF.",
+               e_diff="PDF ir {a} €, ierakstīts {b} € — pārbaudi.", e_nosum="Summa netika nolasīta — ieraksti to.", e_nodate="Datums netika nolasīts — izvēlies to.",
+               e_nofound="Čeks nav atrasts — bez čeka pagaidām neatlīdzina.", e_big2="Ne vairāk par čeka summu.", e_partwhy="Uzraksti, kas netiek atlīdzināts.",
+               lost_ok="Nosūtīts ✓ — čeks atrasts.", lost_wait="Nosūtīts ✓ — čeks vēl nav atrasts; FLOKTRON meklēs vēlreiz rīt."),
+}
+NT = {    # one fixed line to the person who acts next — no names, hours or amounts
+    "en": dict(sub="🗓 A week waits for your check — «Team week».", appr="🗓 Your week is approved.", ret="🗓 Your week was returned — see why in «My week».",
+               paid="💶 Your week is marked paid.", exp="🧾 A receipt waits for your check — «Team week».", exp_ok="🧾 Your receipt is accepted and goes to the accountant.",
+               reimb="🧾 A receipt waits for reimbursement — «Team week».", exp_no="🧾 Your receipt was not accepted — see why in «My week».",
+               exp_paid="💶 Your receipt is marked reimbursed. Did the money come? Tick it in «My week».", claim="🧾 A member asks about an unpaid receipt — «Team week».",
+               found="🔎 The receipt for your bank payment was found — «My week».", remind="💶 Did the money for your receipt come? Tick it in «My week»."),
+    "ru": dict(sub="🗓 Неделя ждёт твоей проверки — «Неделя бригады».", appr="🗓 Твоя неделя принята.", ret="🗓 Твою неделю вернули — причина в «Моей неделе».",
+               paid="💶 Твоя неделя отмечена как выплаченная.", exp="🧾 Чек ждёт твоей проверки — «Неделя бригады».", exp_ok="🧾 Твой чек принят и передан бухгалтеру.",
+               reimb="🧾 Чек ждёт возмещения — «Неделя бригады».", exp_no="🧾 Твой чек не принят — причина в «Моей неделе».",
+               exp_paid="💶 Чек отмечен как возмещённый. Деньги пришли? Отметь в «Моей неделе».", claim="🧾 Участник спрашивает о неоплаченном чеке — «Неделя бригады».",
+               found="🔎 Нашёлся чек к твоему платежу из банка — «Моя неделя».", remind="💶 Деньги по чеку пришли? Отметь в «Моей неделе»."),
+    "lv": dict(sub="🗓 Nedēļa gaida tavu pārbaudi — «Brigādes nedēļa».", appr="🗓 Tava nedēļa apstiprināta.", ret="🗓 Tava nedēļa atgriezta — iemesls «Manā nedēļā».",
+               paid="💶 Tava nedēļa atzīmēta kā izmaksāta.", exp="🧾 Čeks gaida tavu pārbaudi — «Brigādes nedēļa».", exp_ok="🧾 Tavs čeks pieņemts un nodots grāmatvedim.",
+               reimb="🧾 Čeks gaida atlīdzību — «Brigādes nedēļa».", exp_no="🧾 Tavs čeks nav pieņemts — iemesls «Manā nedēļā».",
+               exp_paid="💶 Čeks atzīmēts kā atlīdzināts. Vai nauda saņemta? Atzīmē «Manā nedēļā».", claim="🧾 Dalībnieks jautā par neapmaksātu čeku — «Brigādes nedēļa».",
+               found="🔎 Atrasts čeks tavam bankas maksājumam — «Mana nedēļa».", remind="💶 Vai nauda par čeku saņemta? Atzīmē «Manā nedēļā»."),
+}
+KEEP_DAYS = 30
+_MT = {}      # data folder → time of the last upkeep (receipts: look again, ask «did the money come?», delete bank PDFs)
+
+
 def tx(cfg):
-    return TX.get(C.lang_of(cfg)) or TX["en"]
+    lg = C.lang_of(cfg)
+    return dict(TX.get(lg) or TX["en"], **(TX2.get(lg) or TX2["en"]))
+
+
+# ---------------------------------------------------------------- notifications (one fixed line, never a name, hours or an amount)
+def tell(cfg, pid, key):
+    """A line to the person's feed (their page and channel) and a signal to their own devices (scripts/team_chat.py);
+    their «quiet» is respected — the line waits on the page. → devices reached."""
+    if not pid or pid not in C.people(cfg):
+        return 0
+    text = (NT.get(C.lang_of(cfg)) or NT["en"])[key]
+    try:
+        C._append(C.paths(cfg)["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                                         "person": pid, "text": text, "buttons": []})
+    except OSError:
+        pass
+    try:
+        import team_chat as TC
+        if pid not in TC.people(cfg) or TC.quiet(cfg, pid):
+            return 0
+        return TC._wpush(cfg, pid, "d", body=text, to="/m/week")
+    except Exception:  # noqa: BLE001 — without the team chat there is no device signal; the line is on the page anyway
+        return 0
+
+
+def leads_of(cfg, pid):
+    """Who checks this person's week and receipts: the first one up the chain, otherwise the managers."""
+    P = C.people(cfg)
+    up = [x for x in chain(cfg, pid) if x in P]
+    return up[:1] or [k for k, v in P.items() if is_mgr(v) and k != pid]
+
+
+def payers(cfg, but=""):
+    """The accountant(s); without one — the managers."""
+    P = C.people(cfg)
+    a = [k for k, v in P.items() if v.get("accountant") and k != but]
+    return a or [k for k, v in P.items() if is_mgr(v) and k != but]
+
+
+def docs_folder(cfg):
+    return os.path.abspath((cfg.get("invoices") or {}).get("folder") or os.path.join(data_dir(cfg), "invoices", "inbox"))
+
+
+def statements_folder(cfg):
+    return (cfg.get("invoices") or {}).get("statements") or os.path.join(data_dir(cfg), "invoices", "statements")
 
 
 def enabled(cfg):
@@ -294,13 +403,26 @@ def receipts(cfg, pid, a=None, b=None, L=None):
     out = {}
     for x in L:
         if x["op"] == "exp" and x.get("pid") == pid and (a is None or a <= x.get("date", "") <= b):
-            out[x["id"]] = dict(x, state="new", why="", paid_at="")
-        elif x["op"] in ("exp_ok", "exp_no", "exp_paid") and x.get("ref") in out:
+            out[x["id"]] = dict(x, state="new", why="", paid_at="", got_at="", claim="", sum_ok=None, sum_why="", purged=False, reminded=False)
+        elif x.get("ref") not in out:
+            continue
+        elif x["op"] in ("exp_ok", "exp_no", "exp_paid"):
             e = out[x["ref"]]
             e["state"] = {"exp_ok": "ok", "exp_no": "no", "exp_paid": "paid"}[x["op"]]
-            e["why"] = x.get("why", "")
             if x["op"] == "exp_paid":
-                e["paid_at"] = x["ts"][:10]
+                e.update(paid_at=x["ts"][:10], got_at="", claim="", reminded=False, sum_ok=x.get("sum_ok"), sum_why=x.get("why", "") if x.get("sum_ok") is not None else "")
+            else:
+                e["why"] = x.get("why", "")
+        elif x["op"] == "exp_found":
+            out[x["ref"]].update(found=x.get("found", ""), dup=x.get("dup", []), comp=x.get("comp", []))
+        elif x["op"] == "exp_got":
+            out[x["ref"]]["got_at"] = x["ts"][:10]
+        elif x["op"] == "exp_claim":
+            out[x["ref"]].update(state="ok", got_at="", claim=x.get("why", ""))
+        elif x["op"] == "exp_remind":
+            out[x["ref"]]["reminded"] = True
+        elif x["op"] == "exp_purged":
+            out[x["ref"]]["purged"] = True
     return list(out.values())
 
 
@@ -335,6 +457,8 @@ def act(cfg, viewer, d, now=None):
         if pid != viewer["id"]:
             return t["e_right"], ""
         append(cfg, {"op": "submit", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"]})
+        for x in leads_of(cfg, pid):
+            tell(cfg, x, "sub")
         return "", t["sub_ok"]
     if op == "note":                                   # the member explains their own day (the road between sites, why 10 h)
         date = str(d.get("date") or "")
@@ -344,6 +468,28 @@ def act(cfg, viewer, d, now=None):
             return t["e_bad"], ""
         append(cfg, {"op": "note", "pid": pid, "date": date, "text": _txt(d.get("text"), 300), "by": pid})
         return "", t["note_ok"]
+    if op in ("exp_got", "exp_claim", "exp_find"):
+        e = next((x for x in receipts(cfg, pid) if x["id"] == str(d.get("id") or "")), None)
+        if not e:
+            return t["e_bad"], ""
+        if op == "exp_find":
+            if not (pid == viewer["id"] or can_lead(cfg, viewer, pid) or can_pay(viewer)) or e.get("kind") != "bank":
+                return t["e_right"], ""
+            find(cfg, e)
+            return "", "🔎"
+        if pid != viewer["id"]:
+            return t["e_right"], ""
+        if op == "exp_got":
+            if e["state"] != "paid" or e["got_at"]:
+                return t["e_done"], ""
+            append(cfg, {"op": "exp_got", "ref": e["id"], "pid": pid, "by": pid})
+            return "", "✅"
+        if e["state"] not in ("paid", "ok") or (e["state"] == "ok" and e["claim"]):
+            return t["e_done"], ""
+        append(cfg, {"op": "exp_claim", "ref": e["id"], "pid": pid, "why": _txt(d.get("why")) or "—", "by": pid})
+        for x in set(payers(cfg, pid) + leads_of(cfg, pid)):
+            tell(cfg, x, "claim")
+        return "", "❓"
     if op in ("approve", "return", "fix", "bonus", "bonus_rm", "exp_ok", "exp_no"):
         if pid == viewer["id"]:
             return t["e_self"], ""
@@ -351,12 +497,14 @@ def act(cfg, viewer, d, now=None):
             return t["e_right"], ""
     if op == "approve":
         append(cfg, {"op": "approve", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"], "sig": week(cfg, pid, wk, now)["sig"]})
+        tell(cfg, pid, "appr")
         return "", "✅"
     if op == "return":
         why = _txt(d.get("why"))
         if not why:
             return t["e_why"], ""
         append(cfg, {"op": "return", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"], "why": why})
+        tell(cfg, pid, "ret")
         return "", "↩"
     if op == "fix":
         why, date = _txt(d.get("why")), str(d.get("date") or "")
@@ -391,6 +539,8 @@ def act(cfg, viewer, d, now=None):
         if not can_pay(viewer) or pid == viewer["id"]:
             return t["e_right"], ""
         append(cfg, {"op": op, "pid": pid, "wk": wk.isoformat(), "by": viewer["id"]})
+        if op == "paid":
+            tell(cfg, pid, "paid")
         return "", t["paid_ok"] if op == "paid" else "↺"
     if op in ("exp_ok", "exp_no", "exp_paid"):
         ref = str(d.get("id") or "")
@@ -402,10 +552,32 @@ def act(cfg, viewer, d, now=None):
                 return t["e_right"], ""
             if e["state"] != "ok":
                 return t["e_done"], ""
+        elif e["state"] != "new":
+            return t["e_done"], ""
         why = _txt(d.get("why"))
         if op == "exp_no" and not why:
             return t["e_why"], ""
-        append(cfg, {"op": op, "ref": ref, "pid": pid, "why": why, "by": viewer["id"]})
+        if op == "exp_ok" and e.get("kind") == "bank" and not e.get("found"):
+            return t["e_nofound"], ""
+        rec = {"op": op, "ref": ref, "pid": pid, "why": why, "by": viewer["id"]}
+        if op == "exp_paid" and str(d.get("sum_ok") or "").strip():      # a part of the amount, with the reason
+            try:
+                so = round(float(str(d["sum_ok"]).replace(",", ".").replace("€", "").strip()), 2)
+            except ValueError:
+                return t["e_bad"], ""
+            if so < 0 or (e.get("sum") and so > e["sum"] + 0.001):
+                return t["e_big2"], ""
+            if not (e.get("sum") and abs(so - e["sum"]) < 0.005):
+                if len(why) < 3:
+                    return t["e_partwhy"], ""
+                rec["sum_ok"] = so
+        append(cfg, rec)
+        if op == "exp_ok":
+            tell(cfg, pid, "exp_ok")
+            for x in payers(cfg, viewer["id"]):
+                tell(cfg, x, "reimb")
+        else:
+            tell(cfg, pid, op)
         return "", "✓"
     return t["e_bad"], ""
 
@@ -454,13 +626,112 @@ def add_receipt(cfg, viewer, q, data):
     date = q.get("date") if RX_WK.match(q.get("date") or "") else datetime.date.today().isoformat()
     append(cfg, {"op": "exp", "id": secrets.token_hex(8), "pid": pid, "date": date, "cat": q.get("cat") if q.get("cat") in CATS else "other",
                  "obj": _txt(q.get("obj"), 60), "note": _txt(q.get("note"), 120), "sum": s, "fid": fid, "mime": mime, "by": pid})
+    for x in leads_of(cfg, pid):
+        tell(cfg, x, "exp")
     return ""
 
 
-def receipt_file(cfg, viewer, ref):
-    """(path, mime) of a receipt the viewer may open: own, their people's, or the accountant / manager."""
+def add_lost(cfg, viewer, q, data):
+    """«🏦 Receipt lost»: the bank's PDF of one payment → the fields, then a search for the receipt. → (error, message)."""
+    t = tx(cfg)
+    pid = viewer["id"]
+    if pid not in people(cfg):
+        return t["e_right"], ""
+    if not data or len(data) > MAX_MB * 1048576:
+        return t["e_big"].format(n=MAX_MB), ""
+    mime = sniff(data)
+    if not mime:
+        return t["e_type"], ""
+    P = LR.parse(data, mime)
+    if P["statement"]:
+        return t["e_stmt"].format(n=P["n_lines"]), ""
+    s = None
+    if str(q.get("sum") or "").strip():
+        try:
+            s = round(float(str(q["sum"]).replace(",", ".").replace("€", "").strip()), 2)
+        except ValueError:
+            return t["e_nosum"], ""
+    if s is not None and P["amount"] and abs(s - P["amount"]) > 0.01:
+        return t["e_diff"].format(a=f'{P["amount"]:.2f}'.replace(".", ","), b=f"{s:.2f}".replace(".", ",")), ""
+    s = s if s is not None else P["amount"]
+    if not s or not 0 < s < 100000:
+        return t["e_nosum"], ""
+    date = q.get("date") if RX_WK.match(q.get("date") or "") and not P["date"] else (P["date"] or "")
+    if not RX_WK.match(date):
+        return t["e_nodate"], ""
+    try:
+        import team_chat as TC
+        data = TC.strip_jpeg(data) if mime == "image/jpeg" else TC.strip_png(data) if mime == "image/png" else data
+    except Exception:  # noqa: BLE001
+        pass
+    fid = secrets.token_hex(16)
+    os.makedirs(files_dir(cfg), mode=0o700, exist_ok=True)
+    fd = os.open(os.path.join(files_dir(cfg), fid), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+    rid = secrets.token_hex(8)
+    append(cfg, {"op": "exp", "id": rid, "pid": pid, "date": date, "cat": q.get("cat") if q.get("cat") in CATS else "other", "kind": "bank",
+                 "obj": _txt(q.get("obj"), 60), "note": _txt(q.get("note"), 120), "sum": s, "payee": P["payee"], "fid": fid, "mime": mime, "by": pid})
+    e = next(x for x in receipts(cfg, pid) if x["id"] == rid)
+    found = find(cfg, e, quiet=True)
+    for x in leads_of(cfg, pid):
+        tell(cfg, x, "exp")
+    return "", t["lost_ok"] if found else t["lost_wait"]
+
+
+def find(cfg, e, quiet=False):
+    """Look for the receipt of a «Receipt lost» line and check it against paying twice. → the found document (relative path) or ''."""
+    others = [x for x in all_receipts(cfg) if x["id"] != e["id"] and x.get("sum")]
+    S = LR.search(e["sum"], e["date"], e.get("payee") or "", others, LR.docs_in(docs_folder(cfg)),
+                  LR.card_payments(statements_folder(cfg), str((cfg.get("invoices") or {}).get("our_iban") or "")))
+    found = os.path.relpath(S["found"][0]["path"], docs_folder(cfg)) if S["found"] else ""
+    comp = [f'{x["date"][8:10]}.{x["date"][5:7]} · {x["name"][:40]}' for x in S["company"][:3]]
+    if (found, S["dup"], comp) != (e.get("found", ""), e.get("dup", []), e.get("comp", [])):
+        append(cfg, {"op": "exp_found", "ref": e["id"], "pid": e["pid"], "found": found, "dup": S["dup"], "comp": comp})
+        if found and not e.get("found") and not quiet:
+            tell(cfg, e["pid"], "found")
+    return found
+
+
+def upkeep(cfg, now=None):
+    """At most once an hour: look again for receipts of «Receipt lost» (once a day each); 7 days after «reimbursed» ask
+    «did the money come?» once; delete the bank's PDF 30 days after «the money came» (the line stays)."""
+    now = now or time.time()
+    if now - _MT.get(data_dir(cfg), 0) < 3600:
+        return
+    _MT[data_dir(cfg)] = now
+    L = read(cfg)
+    last = {}
+    for x in L:
+        if x["op"] in ("exp", "exp_found"):
+            last[x.get("id") if x["op"] == "exp" else x.get("ref")] = x["ts"]
+    for e in all_receipts(cfg, L):
+        try:
+            age = lambda s: (datetime.datetime.fromtimestamp(now) - datetime.datetime.strptime(s[:16], "%Y-%m-%d %H:%M")).total_seconds()
+            if e.get("kind") == "bank" and e["state"] == "new" and not e.get("found") and age(last.get(e["id"], e["ts"])) > 20 * 3600:
+                find(cfg, e)
+            if e["state"] == "paid" and not e["got_at"] and not e["reminded"] and e["paid_at"] and age(e["paid_at"] + " 00:00") > 7 * 86400:
+                append(cfg, {"op": "exp_remind", "ref": e["id"], "pid": e["pid"]})
+                tell(cfg, e["pid"], "remind")
+            if e.get("kind") == "bank" and e["state"] == "paid" and e["got_at"] and not e["purged"] and age(e["got_at"] + " 00:00") > KEEP_DAYS * 86400:
+                fp = os.path.join(files_dir(cfg), e["fid"])
+                if re.match(r"^[0-9a-f]{32}$", e["fid"]) and os.path.isfile(fp):
+                    os.remove(fp)
+                append(cfg, {"op": "exp_purged", "ref": e["id"], "pid": e["pid"]})
+        except (OSError, ValueError, KeyError):
+            continue
+
+
+def receipt_file(cfg, viewer, ref, which=""):
+    """(path, mime) of a receipt the viewer may open: own, their people's, or the accountant / manager.
+    which="found" — the receipt FLOKTRON found for a «Receipt lost» line (only inside the company's documents folder)."""
     for e in all_receipts(cfg):
         if e["id"] == ref and (e["pid"] == viewer["id"] or can_lead(cfg, viewer, e["pid"]) or can_pay(viewer)):
+            if which == "found":
+                fp = os.path.join(docs_folder(cfg), e.get("found") or "")
+                return (fp, "application/pdf") if e.get("found") and LR.inside(fp, docs_folder(cfg)) else None
+            if e.get("purged"):
+                return None
             fp = os.path.join(files_dir(cfg), e["fid"])
             return (fp, e["mime"]) if re.match(r"^[0-9a-f]{32}$", e["fid"]) and os.path.isfile(fp) else None
     return None
@@ -520,13 +791,43 @@ def exps_html(cfg, exps, viewer, lead=False, pay=False):
         st = t["ex"][e["state"]].format(d=(e["paid_at"][8:10] + "." + e["paid_at"][5:7]) if e["paid_at"] else "", why=e["why"])
         money = (" · " + format(e["sum"], ".2f").replace(".", ",") + " €") if e.get("sum") else ""
         b = ""
+        bank = e.get("kind") == "bank"
         if lead and e["state"] == "new":
-            b += _op({"op": "exp_ok", "pid": e["pid"], "id": e["id"]}, t["ex_ok"]) + _op({"op": "exp_no", "pid": e["pid"], "id": e["id"]}, t["ex_no"], ask=t["e_why"])
+            if bank and not e.get("found"):
+                b += _op({"op": "exp_find", "pid": e["pid"], "id": e["id"]}, t["find"])
+            else:
+                b += _op({"op": "exp_ok", "pid": e["pid"], "id": e["id"]}, t["ex_ok"])
+            b += _op({"op": "exp_no", "pid": e["pid"], "id": e["id"]}, t["ex_no"], ask=t["e_why"])
         if pay and e["state"] == "ok" and e["pid"] != viewer["id"]:
-            b += _op({"op": "exp_paid", "pid": e["pid"], "id": e["id"]}, t["ex_paid"])
-        rows.append(f'<div class="wr">🧾 {e["date"][8:10]}.{e["date"][5:7]} · {esc(t["cats"].get(e["cat"], ""))}'
-                    f'{(" · " + esc(e["obj"])) if e.get("obj") else ""}{esc(money)}{(" · " + esc(e["note"])) if e.get("note") else ""}'
-                    f' <a href="/m/week/f/{e["id"]}" target="_blank">{t["file"]}</a><div class="muted">{esc(st)}</div>{b}</div>')
+            fm = "pp" + e["id"]
+            b += (_op({"op": "exp_paid", "pid": e["pid"], "id": e["id"]}, t["ex_paid"])
+                  + f'<details style="display:inline-block"><summary class="sm">{esc(t["part"])}</summary><div class="fm" id="{fm}">'
+                  f'<input name="sum_ok" inputmode="decimal" placeholder="{esc(t["part_sum"])}"><input name="why" placeholder="{esc(t["part_why"])}">'
+                  + _op({"op": "exp_paid", "pid": e["pid"], "id": e["id"]}, t["part_btn"], form=fm) + "</div></details>")
+        tags = []
+        if bank:
+            tags.append(t["bank"])
+            tags.append(t["found"] if e.get("found") else (t["purged"] if e.get("purged") else t["notfound"]))
+            if e.get("dup"):
+                tags.append(t["dup"])
+            if e.get("comp"):
+                tags.append(t["comp"])
+        if e.get("sum_ok") is not None:
+            tags.append(t["part_l"].format(s=format(e["sum_ok"], ".2f").replace(".", ","), why=e.get("sum_why") or ""))
+        if e.get("got_at"):
+            tags.append(t["got_l"].format(d=e["got_at"][8:10] + "." + e["got_at"][5:7]))
+        if e.get("claim") and e["state"] == "ok":
+            tags.append(t["claim_l"].format(why=e["claim"]))
+        links = ("" if e.get("purged") else f' <a href="/m/week/f/{e["id"]}" target="_blank">{t["bank"] if bank else t["file"]}</a>')
+        if bank and e.get("found"):
+            links += f' <a href="/m/week/f/{e["id"]}?w=found" target="_blank">{t["found"]}</a>'
+        if e["pid"] == viewer["id"] and e["state"] == "paid" and not e.get("got_at"):
+            b += _op({"op": "exp_got", "id": e["id"]}, t["got"]) + _op({"op": "exp_claim", "id": e["id"]}, t["claim"], ask=t["claim_ask"])
+        elif e["pid"] == viewer["id"] and e["state"] == "paid":
+            b += _op({"op": "exp_claim", "id": e["id"]}, t["claim"], ask=t["claim_ask"])
+        rows.append(f'<div class="wr">{"🏦" if bank else "🧾"} {e["date"][8:10]}.{e["date"][5:7]} · {esc(t["cats"].get(e["cat"], ""))}'
+                    f'{(" · " + esc(e["obj"])) if e.get("obj") else ""}{esc(money)}{(" · " + esc(e["note"])) if e.get("note") else ""}{links}'
+                    f'<div class="muted">{esc(st)}{(" · " + esc(" · ".join(x for x in tags if x))) if tags else ""}</div>{b}</div>')
     return "".join(rows)
 
 
@@ -544,6 +845,8 @@ function shrink(fi){return new Promise(function(ok){if(!/^image\\//.test(fi.type
 function bind(){document.querySelectorAll('#wkp [data-op]').forEach(function(b){b.onclick=function(){var d=JSON.parse(b.getAttribute('data-op'));if(b.hasAttribute('data-ask')){var v=prompt(b.getAttribute('data-ask'),'');if(v===null)return;d.why=v}
 if(b.hasAttribute('data-form'))Object.assign(d,form(document.getElementById(b.getAttribute('data-form'))));
 post(d).then(function(r){if(r.ok){msg(r.msg||T.ok);fresh(true)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})}});
+var lf=document.getElementById('lostf');if(lf)lf.onsubmit=function(e){e.preventDefault();var fi=lf.querySelector('input[type=file]').files[0];if(!fi){msg(T.nofile);return}var q=new URLSearchParams(form(lf));q.set('kind','bank');msg(T.saving);
+shrink(fi).then(function(b){return fetch('/m/week/exp?'+q.toString(),{method:'POST',headers:{'X-Floktron-Key':K,'Content-Type':'application/octet-stream'},body:b})}).then(function(r){return r.json()}).then(function(r){if(r.ok){msg(r.msg||T.sent);fresh(true)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})};
 var ef=document.getElementById('expf');if(ef)ef.onsubmit=function(e){e.preventDefault();var fi=ef.querySelector('input[type=file]').files[0];if(!fi){msg(T.nofile);return}var q=new URLSearchParams(form(ef));msg(T.saving);
 shrink(fi).then(function(b){return fetch('/m/week/exp?'+q.toString(),{method:'POST',headers:{'X-Floktron-Key':K,'Content-Type':'application/octet-stream'},body:b})}).then(function(r){return r.json()}).then(function(r){if(r.ok){msg(T.sent);fresh(true)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})}}
 function dirty(){var a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return true;var d=false;document.querySelectorAll('#wkp input').forEach(function(i){if(i.type==='file'?i.files.length:(i.type!=='date'&&i.value))d=true});return d}
@@ -579,8 +882,18 @@ def page_me(cfg, u, wk):
         opts = "".join(f'<option value="{d}">{t["day"][datetime.date.fromisoformat(d).weekday()]} {d[8:10]}.{d[5:7]}</option>' for d in dates)
         nform = (f'<details class="card"><summary><b>{t["note_b"]}</b></summary><div class="fm" id="ntf"><select name="date">{opts}</select>'
                  f'<input name="text" maxlength="300" placeholder="{esc(t["note_ph"])}">' + _op({"op": "note", "wk": r["wk"]}, t["note_send"], "b v", form="ntf") + "</div></details>")
+    form += (f'<details class="card"><summary><b>{t["lost_new"]}</b></summary><form id="lostf" class="fm">'
+             '<input type="file" accept="application/pdf,image/*">'
+             f'<select name="cat">{cats}</select><input type="date" name="date">'
+             f'<div class="two"><input name="obj" placeholder="{esc(t["exp_obj"])}"><input name="sum" inputmode="decimal" placeholder="{esc(t["lost_sum"])}"></div>'
+             f'<input name="note" placeholder="{esc(t["exp_note"])}"><button class="b v" type="submit">{t["lost_send"]}</button>'
+             f'<div class="muted">{t["lost_hint"]}</div></form></details>')
     form = nform + form
     ex = exps_html(cfg, r["exps"], u)
+    shown = {e["id"] for e in r["exps"]}
+    money = exps_html(cfg, [e for e in receipts(cfg, u["id"]) if e["state"] == "paid" and not e["got_at"] and e["id"] not in shown], u)
+    if money:
+        form = f'<h2>{t["money_h"]}</h2><div class="card">{money}</div>' + form
     return (head + f'<div class="card">{status_html(cfg, r)}' + week_html(cfg, r, u) + (f'<div class="row">{btn}</div>' if btn else "") + "</div>"
             + (f'<h2>{t["exp_h"]}</h2><div class="card">{ex}</div>' if ex else "") + form + f'<div class="muted" style="margin-top:10px">{t["note"]}</div>')
 
@@ -752,6 +1065,10 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
             return h._send(200, TC.lock_page(cfg, shell))
         return TC.locked(h, method)
     q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query).items()}
+    try:
+        upkeep(cfg)
+    except Exception:  # noqa: BLE001 — upkeep never stops the page
+        pass
     if method == "GET":
         if path in ("/m/week", "/m/week/team", "/m/week/year"):
             wk = wk_of(q.get("w"))
@@ -774,7 +1091,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
             return h._send(200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}</style>"), extra={"Content-Security-Policy": csp})
         m = re.match(r"^/m/week/f/([0-9a-f]{16})$", path)
         if m:
-            r = receipt_file(cfg, u, m.group(1))
+            r = receipt_file(cfg, u, m.group(1), q.get("w") or "")
             if not r:
                 return h._send(404, "not found", "text/plain")
             with open(r[0], "rb") as f:
@@ -790,6 +1107,9 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
             n = -1
         if n <= 0 or n > MAX_MB * 1048576:
             return J(413, {"ok": False, "err": t["e_big"].format(n=MAX_MB)})
+        if q.get("kind") == "bank":
+            err, msg = add_lost(cfg, u, q, h.rfile.read(n))
+            return J(200 if not err else 400, {"ok": not err, "err": err, "msg": msg})
         err = add_receipt(cfg, u, q, h.rfile.read(n))
         return J(200 if not err else 400, {"ok": not err, "err": err})
     if path != "/m/week/api":
