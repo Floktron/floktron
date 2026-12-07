@@ -49,6 +49,7 @@ import team as TM  # noqa: E402  (0.88.1: «Team» on the manager's own page)
 import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
 import debug_desk as DD  # noqa: E402  (0.99.56: «🐞 Debuggers» on the manager's own page)
 import dept_desk as DPD  # noqa: E402  (0.99.61: «🗂 Departments» on the manager's own page)
+import branch_summary as BS  # noqa: E402  (numbers for the head office's desk, behind its own key)
 import week as WK  # noqa: E402  («🗓 My week»: hours, approval, extra hours, pay status, receipts)
 import triage  # noqa: E402  (0.99.56: where the screenshots of the debuggers are)
 import update_check  # noqa: E402  (0.99.56: the version for «✉️ Ask FLOKTRON» — local only)
@@ -530,7 +531,9 @@ SW_JS = ("self.addEventListener('fetch',function(){});self.addEventListener('ins
          "try{if(navigator.setAppBadge){(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(function(){})}}catch(x){}"
          "e.waitUntil(self.registration.showNotification(nt.title||d.ti||'FLOKTRON',{body:b,tag:'fk-'+(d.k||'m'),data:d.to||'/m/chat'}))});"
          "self.addEventListener('notificationclick',function(e){e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
-         ".then(function(cs){for(var i=0;i<cs.length;i++){if('focus' in cs[i])return cs[i].focus()}return self.clients.openWindow(e.notification.data||'/m/chat')}))});")
+         ".then(function(cs){var u=e.notification.data||'/m/chat';if(!/^\\/m(\\/|\\?|#|$)/.test(u))u='/m/chat';for(var i=0;i<cs.length;i++){var c=cs[i];if('focus' in c){"
+         "return c.focus().then(function(w){w=w||c;if(w.navigate)return w.navigate(u).catch(function(){w.postMessage({go:u})});w.postMessage({go:u})})}}"
+         "return self.clients.openWindow(u)}))});")
 
 
 PAGE_CSP = ("default-src 'none'; script-src 'nonce-{n}'; style-src 'unsafe-inline'; img-src 'self' data: blob:; "
@@ -552,7 +555,8 @@ CLEAR_JS = ("(function(){if(!('serviceWorker' in navigator))return;function clr(
             ".then(function(rs){rs.forEach(function(r){if(r.getNotifications)r.getNotifications().then(function(ns){ns.forEach(function(n){"
             "try{n.close()}catch(e){}})}).catch(function(){})})}).catch(function(){})}catch(e){}}clr();"
             "document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')clr()});"
-            "window.addEventListener('focus',clr);window.addEventListener('pagehide',clr);window.addEventListener('beforeunload',clr)})();")
+            "window.addEventListener('focus',clr);window.addEventListener('pagehide',clr);window.addEventListener('beforeunload',clr);"
+            "navigator.serviceWorker.addEventListener('message',function(e){var g=e.data&&e.data.go;if(typeof g==='string'&&/^\\/m(\\/|\\?|#|$)/.test(g)&&g!==location.pathname+location.search+location.hash)location.href=g})})();")
 
 
 def with_clear(inner):
@@ -1147,6 +1151,8 @@ def make_handler(cfg):
                                   extra={"Set-Cookie": f"fk_k={boss['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict"})
             if path == "/m/ok":                           # 0.89: «confirm your e-mail address» — the token of the letter, not a page key
                 return self._ok(method)
+            if path == BS.PATH:                           # the head office's desk asks for the numbers of this installation (scripts/branch_summary.py)
+                return BS.handle(self, cfg, method, bad=lambda: guard.bad_key(self))
             u = self._who()
             if not u:
                 guard.bad_key(self)

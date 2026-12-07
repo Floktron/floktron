@@ -297,6 +297,10 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
     tts_lang: en
     say_as: {}                  # your own names said right, per language: {ru: {"Demo-Mix": "Демо-Микс"}}
 
+branch_summary:             # another FLOKTRON (e.g. the crew's server) gives your desk its numbers — docs/BRANCH_SUMMARY.md
+  old_days: 7                # a receipt with no decision this long shows as an exception
+  max_alerts: 30             # the key is FLOKTRON_SUMMARY_KEY in the environment or the system store — never here
+
 worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the bot, hours on the dashboard (docs/WORKTIME.md)
   enabled: false
   geo: false                    # true = one location point at «Start» (the phone asks); never during the day
