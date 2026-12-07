@@ -537,7 +537,7 @@ CSS = (".wr{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)}.wr span{m
        ".fm input,.fm select{display:block;width:100%;margin:6px 0;padding:8px;font-size:16px;box-sizing:border-box}"
        ".two{display:flex;gap:6px}.two input{flex:1}.nav2{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}")
 
-JS = """(function(){var K=%s,T=%s,V=%s;function post(d){return fetch('/m/week/api',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){return r.json()})}
+JS = """(function(){var K=%s,T=%s,V=%s;function post(d){return fetch('/m/week/api',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){if(r.status===403){location.reload();return {ok:false,err:T.signin}}return r.json()})}
 var mt=0;function msg(s){var m=document.getElementById('msg');if(!m){alert(s);return}m.textContent=s;m.style.display='flex';clearTimeout(mt);mt=setTimeout(function(){m.style.display='none'},3000)}
 function form(f){var d={};f.querySelectorAll('[name]').forEach(function(i){if(i.type!=='file')d[i.name]=i.value});return d}
 function shrink(fi){return new Promise(function(ok){if(!/^image\\//.test(fi.type)){ok(fi);return}var img=new Image();img.onerror=function(){ok(fi)};img.onload=function(){var k=Math.min(1,2000/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=img.width*k;cv.height=img.height*k;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);cv.toBlob(function(b){ok(b||fi)},'image/jpeg',.85)};img.src=URL.createObjectURL(fi)})}
@@ -552,9 +552,9 @@ fetch(location.pathname+location.search,{headers:{'X-Floktron-Key':K,'X-Floktron
 var w=document.getElementById('wkp'),op=[];w.querySelectorAll('details').forEach(function(x){op.push(x.open)});V=r.v;w.innerHTML=r.html;w.querySelectorAll('details').forEach(function(x,i){if(i<op.length&&!force)x.open=op[i]});bind()}).catch(function(){busy=false})}
 bind();setInterval(function(){fresh(false)},20000);document.addEventListener('visibilitychange',function(){fresh(false)});
 })();"""
-JS_T = {"en": dict(ok="Done ✓", fail="Did not work", offline="No connection", saving="Sending…", sent="Receipt sent ✓", nofile="Choose a photo or a PDF"),
-        "ru": dict(ok="Готово ✓", fail="Не получилось", offline="Нет связи", saving="Отправляю…", sent="Чек отправлен ✓", nofile="Выбери фото или PDF"),
-        "lv": dict(ok="Gatavs ✓", fail="Neizdevās", offline="Nav savienojuma", saving="Sūtu…", sent="Čeks nosūtīts ✓", nofile="Izvēlies foto vai PDF")}
+JS_T = {"en": dict(ok="Done ✓", fail="Did not work", offline="No connection", saving="Sending…", sent="Receipt sent ✓", nofile="Choose a photo or a PDF", signin="Sign in again…"),
+        "ru": dict(ok="Готово ✓", fail="Не получилось", offline="Нет связи", saving="Отправляю…", sent="Чек отправлен ✓", nofile="Выбери фото или PDF", signin="Нужно войти заново…"),
+        "lv": dict(ok="Gatavs ✓", fail="Neizdevās", offline="Nav savienojuma", saving="Sūtu…", sent="Čeks nosūtīts ✓", nofile="Izvēlies foto vai PDF", signin="Jāpiesakās vēlreiz…")}
 
 
 def page_me(cfg, u, wk):
