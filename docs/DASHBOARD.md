@@ -27,6 +27,9 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   💤 later (tomorrow, 3 days, a week — it comes back by itself) and 📌 pin. A decided line leaves the page whole; «undo»
   is offered for 8 seconds, and «📅 Day journal» in «Needs your attention» shows what was decided on each of the last
   14 days, with «bring back». Only the page changes — the sheets, the mail and the news sources are not touched.
+- **System lines (0.99.70)** — a yellow or red line of «🩺 Systems» has the same ✅ / ⛔ / 💤. A marked line stays in
+  the list, grey, with «✅ noted — waiting for the next check», and leaves «Needs your attention» and the counters. It
+  turns green by itself when the check passes again; a new state shows as a new warning.
 - **🗂 Departments (0.99.61)** — what the people of a department sent the bot ([TELEGRAM.md](TELEGRAM.md#departments-09960-09961)),
   one block per department, at the top of the grid: new, today, 30 days, the pictures. Per item ✅ taken, ⛔ rejected,
   💤 later, 📌 in work, ↩ no mark, «💬 Task» (your words into the crew's conversation of the team chat) and «🏗 To a

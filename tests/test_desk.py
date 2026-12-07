@@ -336,7 +336,7 @@ def test_a_decided_line_leaves_whole_and_every_list_block_has_the_buttons():
     js = desk.JS
     assert "desk-toast" in js and "li.remove();tidy();drawPins()" in js and "class','desk-done'" not in js
     assert "'row:'+c+'-'+fnv(" in js and "kind==='row'" in js and "'son:'+k.replace(':','.')" in js
-    assert js.index("setAttribute('data-k','row:'") < js.index("if(DN[li.getAttribute('data-k')])li.remove()")   # keys first
+    assert js.index("setAttribute('data-k','row:'") < js.index("if(DN[li.getAttribute('data-k')]){if(sysli(li))ack(li);else li.remove()}")   # keys first
     assert "innerHTML" not in js
     for lang in ("en", "ru", "lv"):
         assert all(desk.TX[lang].get(k) for k in ("later", "l1", "l3", "l7", "t_done", "t_no", "t_later", "all_done"))
@@ -384,3 +384,10 @@ def test_day_journal_is_read_only_and_needs_the_token(tmp_path):
     finally:
         srv.shutdown()
     assert acts.read_bytes() == before
+
+
+def test_a_marked_system_line_stays_grey_in_its_list():
+    """0.99.70: ✅ / ⛔ / 💤 on a system line — it stays in «Systems» without buttons, its twin in «Needs attention» leaves."""
+    js = desk.JS
+    assert "function sysli(li)" in js and "function ack(li)" in js and "d.className='dot idle'" in js
+    assert "k.indexOf('row:sys-')===0" in js and "if(sysli(x))ack(x);else x.remove()" in js
