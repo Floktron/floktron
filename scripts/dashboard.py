@@ -178,7 +178,7 @@ def sys_key(p):
     """0.99.70: the key of a system line that is not fine — its name, state and note. The time of day is left out of
     the note: a job that fails on every run keeps its mark until the next day and does not come back every half hour."""
     note = re.sub(r"\b\d\d:\d\d\b", "", str(p["note"]))
-    return "sys-" + hashlib.sha1(f'sys|{p["name"]}|{p["st"]}|{note}'.encode("utf-8")).hexdigest()[:10]
+    return "sys-" + hashlib.sha256(f'sys|{p["name"]}|{p["st"]}|{note}'.encode("utf-8")).hexdigest()[:10]
 
 
 def update_info(cfg, data, today, L, pulse, cur=None):
