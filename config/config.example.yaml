@@ -394,6 +394,8 @@ channels:                  # each person chooses where tasks come: Telegram, the
     device_push: true           # 0.48 — a system notification on a person's own device (each person turns it on themselves):
                                 #   a sealed signal with no text and no names through the delivery service of the device's
                                 #   browser; false — never (docs/TEAM_CHAT.md, docs/DATA_AND_LOGS.md)
+    push_title: ""              # 0.99.77 — the first line of a device notification; empty = «FLOKTRON». Two installations
+                                #   reaching one phone sign their own, e.g. "FLOKTRON · server" (docs/TEAM_CHAT.md)
     review: {enabled: false, week: true, week_day: 0, week_hour: 8}   # 0.99.16 — after «✅ done» the one who gave the task:
                                 #   ✅ Accepted / ↩ Redo (the task opens again); the redo count in the status; Monday 08:00 the
                                 #   managers get given · done · accepted · redone · open per crew (docs/TEAM_CHAT.md)

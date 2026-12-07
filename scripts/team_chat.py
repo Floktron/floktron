@@ -2456,6 +2456,13 @@ def push_on(cfg):
     return (C.ccfg(cfg).get("chat") or {}).get("device_push") is not False
 
 
+def push_title(cfg):
+    """channels.chat.push_title — the first line of every notification on a device (default «FLOKTRON»). Two installations
+    that reach the same phone (an office computer and a rented server) can each sign their own, e.g. «FLOKTRON · server»."""
+    v = " ".join(str((C.ccfg(cfg).get("chat") or {}).get("push_title") or "").split())[:40]
+    return v or "FLOKTRON"
+
+
 def _wkey(cfg):
     """The sender's key — one per installation, next to the base (mode 0600). → (private hex, public base64url)."""
     p = os.path.join(home(cfg), "push_key.json")
@@ -2544,12 +2551,12 @@ def _wpush(cfg, pid, kind, wait=False, body=None, to=None):
         n = 0
     body = body or {"m": t["wp_m"], "v": t["q_push"], "u": t["urg_push"], "t": t["wp_t"], "s": t["wp_s"], "d": t["wp_d"], "p": t["wp_p"]}.get(kind, t["wp_m"])
     to = to or ("/m" if kind in BOX_KINDS else "/m/chat")     # 0.81: a place request brings its own line and opens the page of tasks             # 0.77.1: an invoice or a task opens the page of tasks
-    pl = {"k": kind, "n": n, "b": body, "to": to}
+    pl = {"k": kind, "n": n, "b": body, "to": to, "ti": push_title(cfg)}
     urg = "high"   # 0.68.1: Android holds «normal» back for minutes while the phone sleeps; the signal is rare (ordinary — once a minute) and always shown
     pub = (C.ccfg(cfg)["web"].get("public_url") or "").rstrip("/")
     pub = pub if pub.startswith("https:") else ""
     if pub:                                                   # a phone that shows the line by itself reads it from here
-        pl.update({"web_push": 8030, "notification": {"title": "FLOKTRON", "body": body, "navigate": pub + to, "app_badge": str(n),
+        pl.update({"web_push": 8030, "notification": {"title": pl["ti"], "body": body, "navigate": pub + to, "app_badge": str(n),
                                                  "tag": "fk-" + kind, "mutable": True}})   # 0.99.75: one per kind; the service worker shows it, so a page can close it
     out = cfg.get("_outbox")
     if out:
