@@ -1196,6 +1196,13 @@ def make_handler(cfg):
             if path == BS.PATH:                           # the head office's desk asks for the numbers of this installation (scripts/branch_summary.py)
                 return BS.handle(self, cfg, method, bad=lambda: guard.bad_key(self))
             u = self._who()
+            if (not u and method == "GET" and (self.headers.get("Sec-Fetch-Site") or "") == "cross-site"
+                    and not self._q().get("k") and not self.headers.get("X-Floktron-Key")):   # a key typed in the link is checked and counted as always
+                # A link from another site (the office desk, a mail) does not carry the page's own SameSite=Strict
+                # cookie. Load the same address once more from this page itself: that request is same-site, so the
+                # cookie comes with it. Nothing is shown; a link that carries a key is never given this hop, so a guessed key is still counted.
+                return self._send(200, '<!DOCTYPE html><meta charset="utf-8"><meta name="referrer" content="no-referrer">'
+                                       '<meta http-equiv="refresh" content="0"><title>FLOKTRON</title>', extra={"Cache-Control": "no-store"})
             if not u:
                 guard.bad_key(self)
                 return self._send(403, shell(cfg, "—", f"<p>{t['no']}</p>"))

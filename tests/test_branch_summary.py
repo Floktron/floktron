@@ -135,3 +135,18 @@ def test_tap_on_a_notification_opens_its_place_even_when_the_app_is_open():
     assert "navigate(u)" in sw and "postMessage({go:u})" in sw and "openWindow(u)" in sw
     assert "/^\\/m(\\/|\\?|#|$)/" in sw                                     # only a place of this app, never another site
     assert "addEventListener('message'" in CW.CLEAR_JS and "location.href=g" in CW.CLEAR_JS
+
+
+def test_a_link_from_another_site_gets_one_same_site_hop(web):
+    """The desk's «Open →» is a cross-site link: the page's SameSite=Strict cookie does not come with it. The page loads
+    itself once more (same-site), and only that request decides; nothing is counted as a wrong key on the hop."""
+    cfg, req = web
+    st, body, _ = req("GET", "/m/week/team?e=0123456789abcdef", {"Sec-Fetch-Site": "cross-site"})
+    assert st == 200 and 'http-equiv="refresh" content="0"' in body and "0123456789abcdef" not in body
+    assert req("GET", "/m/week/team", {"Sec-Fetch-Site": "same-origin"})[0] == 403          # the second hop: the usual answer
+    assert req("GET", "/m/week/team", {})[0] == 403                                          # an old browser without the header — as before
+    assert req("POST", "/m/week/api", {"Sec-Fetch-Site": "cross-site"})[0] == 403            # only a plain page load gets the hop
+    assert req("GET", "/m?k=guessed-TEST-key", {"Sec-Fetch-Site": "cross-site"})[0] == 403   # a guessed key in the link: no hop, counted
+    k = C.people(cfg)["boss"]["key"]
+    st, body, _ = req("GET", "/m", {"Sec-Fetch-Site": "cross-site", "Cookie": f"fk_k={k}"})  # with the cookie (Lax world) — the page itself
+    assert st == 200 and 'http-equiv="refresh" content="0"' not in body
