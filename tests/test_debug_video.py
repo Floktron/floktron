@@ -48,7 +48,8 @@ def test_manager_video_is_kept_without_the_phone_notes(tmp_path):
     assert data[data.index(b"mdat"):] == MP4[MP4.index(b"mdat"):]          # the frames are untouched
     row = json.loads(open(os.path.join(d, "shots.jsonl"), encoding="utf-8").read().splitlines()[-1])
     assert row["file"] == name and row["caption"] == "the call drops"
-    assert oct(os.stat(os.path.join(d, name)).st_mode & 0o777) == "0o600"
+    if os.name != "nt":                                                    # Windows keeps no such rights
+        assert oct(os.stat(os.path.join(d, name)).st_mode & 0o777) == "0o600"
 
 
 def test_video_as_a_file_is_not_fetched(tmp_path):
