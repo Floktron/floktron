@@ -268,7 +268,8 @@ def test_open_receipts_on_top_whatever_the_week(env):
     lead = WK.page_team(cfg, P["lead"], MON)
     assert 'id="chw"' in lead and "Anna (TEST) · 14.10" in lead and "Accept" in lead
     assert 'id="chw"' not in WK.page_team(cfg, P["acc"], MON)                      # not accepted yet — not the accountant's
-    assert [pl["to"] for _, pl in pushed(cfg)] == ["/m/week/team#chw"]
+    assert [pl["to"] for _, pl in pushed(cfg)] == [f'/m/week/team?e={e["id"]}#e{e["id"]}']
+    assert f'id="e{e["id"]}"' in lead and "e=([0-9a-f]{16})" in WK.JS
     assert a("lead", {"op": "exp_ok", "pid": "wrk", "id": e["id"]})[0] == ""
     acc = WK.page_team(cfg, P["acc"], MON)
     assert 'id="chw"' in acc and "Reimburse" in acc
@@ -277,3 +278,21 @@ def test_open_receipts_on_top_whatever_the_week(env):
     assert "The money came" in WK.page_me(cfg, P["wrk"], MON)
     assert a("wrk", {"op": "exp_got", "id": e["id"]})[0] == ""
     assert 'id="myx"' not in WK.page_me(cfg, P["wrk"], MON)                        # settled — leaves the block
+
+    assert pushed(cfg)[-1][1]["to"] == f'/m/week?e={e["id"]}#e{e["id"]}'          # the owner — to their own page
+
+
+def test_overdue_for_the_desk(env):
+    cfg, P, a = env["cfg"], env["P"], env["act"]
+    assert WK.add_receipt(cfg, P["wrk"], {"sum": "5,00", "date": "2026-12-01"}, JPEG) == ""
+    assert WK.add_receipt(cfg, P["wrk"], {"sum": "6,00", "date": "2026-12-02"}, JPEG) == ""
+    e1, e2 = sorted(WK.receipts(cfg, "wrk"), key=lambda x: x["sum"])
+    today = datetime.date.today()
+    assert WK.overdue(cfg, today) == []
+    assert [x["kind"] for x in WK.overdue(cfg, today + datetime.timedelta(days=8))] == ["old", "old"]
+    a("lead", {"op": "exp_ok", "pid": "wrk", "id": e2["id"]})
+    a("acc", {"op": "exp_paid", "pid": "wrk", "id": e2["id"]})
+    a("wrk", {"op": "exp_claim", "id": e2["id"], "why": "no money"})
+    o = WK.overdue(cfg, today)
+    assert o == [{"id": e2["id"], "pid": "wrk", "kind": "claim", "days": 0}]
+    assert "no money" not in json.dumps(WK.overdue(cfg, today))

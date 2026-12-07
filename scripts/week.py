@@ -180,7 +180,7 @@ def tx(cfg):
 
 
 # ---------------------------------------------------------------- notifications (one fixed line, never a name, hours or an amount)
-def tell(cfg, pid, key):
+def tell(cfg, pid, key, e=None):
     """A line to the person's feed (their page and channel) and a signal to their own devices (scripts/team_chat.py);
     their «quiet» is respected — the line waits on the page. → devices reached."""
     if not pid or pid not in C.people(cfg):
@@ -195,7 +195,10 @@ def tell(cfg, pid, key):
         import team_chat as TC
         if pid not in TC.people(cfg) or TC.quiet(cfg, pid):
             return 0
-        return TC._wpush(cfg, pid, "d", body=text, to=TELL_TO.get(key, "/m/week#myx"))
+        to = TELL_TO.get(key, "/m/week#myx")
+        if e and RX_ID.match(str(e.get("id", ""))):          # straight to that receipt: the owner on /m/week, others on /m/week/team
+            to = (f'/m/week?e={e["id"]}#e{e["id"]}' if e.get("pid") == pid else f'/m/week/team?e={e["id"]}#e{e["id"]}')
+        return TC._wpush(cfg, pid, "d", body=text, to=to)
     except Exception:  # noqa: BLE001 — without the team chat there is no device signal; the line is on the page anyway
         return 0
 
@@ -441,6 +444,23 @@ def open_receipt(e, today=None):
     return False
 
 
+def overdue(cfg, today=None, days=7):
+    """For the manager's desk: receipts stuck — «new» without a decision for more than `days`, or a member's
+    «it did not come» (claim) still open. → [{id, pid, kind: old|claim, days}] — no amounts, no names."""
+    today = today or datetime.date.today()
+    out = []
+    for e in all_receipts(cfg):
+        try:
+            age = (today - datetime.date.fromisoformat(str(e.get("ts", ""))[:10])).days
+        except ValueError:
+            continue
+        if e["state"] == "new" and age > days:
+            out.append({"id": e["id"], "pid": e["pid"], "kind": "old", "days": age})
+        elif e["state"] == "ok" and e.get("claim"):
+            out.append({"id": e["id"], "pid": e["pid"], "kind": "claim", "days": age})
+    return out
+
+
 def all_receipts(cfg, L=None):
     L = L if L is not None else read(cfg)
     return [e for pid in {x.get("pid") for x in L if x["op"] == "exp"} for e in receipts(cfg, pid, L=L)]
@@ -503,7 +523,7 @@ def act(cfg, viewer, d, now=None):
             return t["e_done"], ""
         append(cfg, {"op": "exp_claim", "ref": e["id"], "pid": pid, "why": _txt(d.get("why")) or "—", "by": pid})
         for x in set(payers(cfg, pid) + leads_of(cfg, pid)):
-            tell(cfg, x, "claim")
+            tell(cfg, x, "claim", e)
         return "", "❓"
     if op in ("approve", "return", "fix", "bonus", "bonus_rm", "exp_ok", "exp_no"):
         if pid == viewer["id"]:
@@ -588,11 +608,11 @@ def act(cfg, viewer, d, now=None):
                 rec["sum_ok"] = so
         append(cfg, rec)
         if op == "exp_ok":
-            tell(cfg, pid, "exp_ok")
+            tell(cfg, pid, "exp_ok", e)
             for x in payers(cfg, viewer["id"]):
-                tell(cfg, x, "reimb")
+                tell(cfg, x, "reimb", e)
         else:
-            tell(cfg, pid, op)
+            tell(cfg, pid, op, e)
         return "", "✓"
     return t["e_bad"], ""
 
@@ -639,10 +659,11 @@ def add_receipt(cfg, viewer, q, data):
         except ValueError:
             s = None
     date = q.get("date") if RX_WK.match(q.get("date") or "") else datetime.date.today().isoformat()
-    append(cfg, {"op": "exp", "id": secrets.token_hex(8), "pid": pid, "date": date, "cat": q.get("cat") if q.get("cat") in CATS else "other",
+    rid = secrets.token_hex(8)
+    append(cfg, {"op": "exp", "id": rid, "pid": pid, "date": date, "cat": q.get("cat") if q.get("cat") in CATS else "other",
                  "obj": _txt(q.get("obj"), 60), "note": _txt(q.get("note"), 120), "sum": s, "fid": fid, "mime": mime, "by": pid})
     for x in leads_of(cfg, pid):
-        tell(cfg, x, "exp")
+        tell(cfg, x, "exp", {"id": rid, "pid": pid})
     return ""
 
 
@@ -690,7 +711,7 @@ def add_lost(cfg, viewer, q, data):
     e = next(x for x in receipts(cfg, pid) if x["id"] == rid)
     found = find(cfg, e, quiet=True)
     for x in leads_of(cfg, pid):
-        tell(cfg, x, "exp")
+        tell(cfg, x, "exp", e)
     return "", t["lost_ok"] if found else t["lost_wait"]
 
 
@@ -704,7 +725,7 @@ def find(cfg, e, quiet=False):
     if (found, S["dup"], comp) != (e.get("found", ""), e.get("dup", []), e.get("comp", [])):
         append(cfg, {"op": "exp_found", "ref": e["id"], "pid": e["pid"], "found": found, "dup": S["dup"], "comp": comp})
         if found and not e.get("found") and not quiet:
-            tell(cfg, e["pid"], "found")
+            tell(cfg, e["pid"], "found", e)
     return found
 
 
@@ -727,7 +748,7 @@ def upkeep(cfg, now=None):
                 find(cfg, e)
             if e["state"] == "paid" and not e["got_at"] and not e["reminded"] and e["paid_at"] and age(e["paid_at"] + " 00:00") > 7 * 86400:
                 append(cfg, {"op": "exp_remind", "ref": e["id"], "pid": e["pid"]})
-                tell(cfg, e["pid"], "remind")
+                tell(cfg, e["pid"], "remind", e)
             if e.get("kind") == "bank" and e["state"] == "paid" and e["got_at"] and not e["purged"] and age(e["got_at"] + " 00:00") > KEEP_DAYS * 86400:
                 fp = os.path.join(files_dir(cfg), e["fid"])
                 if re.match(r"^[0-9a-f]{32}$", e["fid"]) and os.path.isfile(fp):
@@ -842,7 +863,7 @@ def exps_html(cfg, exps, viewer, lead=False, pay=False, names=None):
             b += _op({"op": "exp_got", "id": e["id"]}, t["got"]) + _op({"op": "exp_claim", "id": e["id"]}, t["claim"], ask=t["claim_ask"])
         elif e["pid"] == viewer["id"] and e["state"] == "paid":
             b += _op({"op": "exp_claim", "id": e["id"]}, t["claim"], ask=t["claim_ask"])
-        rows.append(f'<div class="wr">{"🏦" if bank else "🧾"} {who}{e["date"][8:10]}.{e["date"][5:7]} · {esc(t["cats"].get(e["cat"], ""))}'
+        rows.append(f'<div class="wr" id="e{e["id"]}">{"🏦" if bank else "🧾"} {who}{e["date"][8:10]}.{e["date"][5:7]} · {esc(t["cats"].get(e["cat"], ""))}'
                     f'{(" · " + esc(e["obj"])) if e.get("obj") else ""}{esc(money)}{(" · " + esc(e["note"])) if e.get("note") else ""}{links}'
                     f'<div class="muted">{esc(st)}{(" · " + esc(" · ".join(x for x in tags if x))) if tags else ""}</div>{b}</div>')
     return "".join(rows)
@@ -850,7 +871,7 @@ def exps_html(cfg, exps, viewer, lead=False, pay=False, names=None):
 
 CSS = (".wr{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)}.wr span{margin:0 6px}.bo{color:#4A9928}"
        ".nt{color:var(--ink);opacity:.85;font-style:italic;margin-top:2px}.nav2 a,.wr a,#wkp details>div>a{color:var(--acc,#8B5CF6)}.yr{display:block;text-decoration:none;color:var(--ink)}.tot{margin-top:10px;font-weight:700}.st{display:inline-block;border-radius:8px;padding:2px 8px;background:#f3f3f3;color:#1A365D;font-size:14px;margin:2px 0}"
-       ".st.ok{background:#e7f5e1;color:#2f6b14}.st.ret,.st.chg{background:#fdecec;color:#991b1b}.st.sub{background:#fff7e0;color:#7a5a00}.st.pay{background:#ede9fe;color:#5b21b6}"
+       ".wr.hit{background:rgba(139,92,246,.14);border-radius:8px;padding-left:6px}.st.ok{background:#e7f5e1;color:#2f6b14}.st.ret,.st.chg{background:#fdecec;color:#991b1b}.st.sub{background:#fff7e0;color:#7a5a00}.st.pay{background:#ede9fe;color:#5b21b6}"
        "button.sm{margin:6px 6px 0 0;padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:14px}"
        ".fm input,.fm select{display:block;width:100%;margin:6px 0;padding:8px;font-size:16px;box-sizing:border-box}"
        ".two{display:flex;gap:6px}.two input{flex:1}.nav2{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}")
@@ -870,7 +891,8 @@ function dirty(){var a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.
 var busy=false;function fresh(force){if(busy||(!force&&(document.visibilityState!=='visible'||dirty())))return;busy=true;
 fetch(location.pathname+location.search,{headers:{'X-Floktron-Key':K,'X-Floktron-Part':'1'}}).then(function(r){if(r.status===403){location.reload();return null}return r.ok?r.json():null}).then(function(r){busy=false;if(!r||(!force&&r.v===V)||(!force&&dirty()))return;
 var w=document.getElementById('wkp'),op=[];w.querySelectorAll('details').forEach(function(x){op.push(x.open)});V=r.v;w.innerHTML=r.html;w.querySelectorAll('details').forEach(function(x,i){if(i<op.length&&!force)x.open=op[i]});bind()}).catch(function(){busy=false})}
-bind();setInterval(function(){fresh(false)},20000);document.addEventListener('visibilitychange',function(){fresh(false)});
+function go(){var m=location.search.match(/[?&]e=([0-9a-f]{16})/);if(!m)return;var x=document.getElementById('e'+m[1]);if(!x)return;x.classList.add('hit');for(var p=x.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;x.scrollIntoView({block:'center'})}
+bind();go();setInterval(function(){fresh(false)},20000);document.addEventListener('visibilitychange',function(){fresh(false)});
 })();"""
 JS_T = {"en": dict(ok="Done ✓", fail="Did not work", offline="No connection", saving="Sending…", sent="Receipt sent ✓", nofile="Choose a photo or a PDF", signin="Sign in again…"),
         "ru": dict(ok="Готово ✓", fail="Не получилось", offline="Нет связи", saving="Отправляю…", sent="Чек отправлен ✓", nofile="Выбери фото или PDF", signin="Нужно войти заново…"),
