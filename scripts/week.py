@@ -123,7 +123,7 @@ TX2 = {   # «Receipt lost», part of the amount, «the money came», notificati
                dup="⚠ the same payment was handed in before", comp="⚠ the company card paid this", find="🔎 Look again",
                part="✂️ Part", part_sum="to reimburse, €", part_why="what is not reimbursed (water, sweets…)", part_btn="💶 Reimburse a part",
                part_l="reimbursed {s} € — {why}", got="✅ The money came", claim="❓ It did not come", claim_ask="What is wrong? (the accountant and your lead see it)",
-               got_l="✅ money came {d}", claim_l="❓ the member: {why}", money_h="Reimbursement — did the money come?", purged="the bank PDF is deleted (30 days)",
+               got_l="✅ money came {d}", claim_l="❓ the member: {why}", money_h="Reimbursement — did the money come?", mine_h="🧾 My receipts — in progress", wait_h="🧾 Receipts waiting for you", purged="the bank PDF is deleted (30 days)",
                e_stmt="This looks like a whole statement ({n} payment lines). Open one payment in the bank and save its PDF.",
                e_diff="The PDF says {a} €, you wrote {b} € — please check.", e_nosum="The amount was not read — write it.", e_nodate="The date was not read — choose it.",
                e_nofound="No receipt found — without a receipt there is no reimbursement yet.", e_big2="Not more than the receipt.", e_partwhy="Write what is not reimbursed.",
@@ -134,7 +134,7 @@ TX2 = {   # «Receipt lost», part of the amount, «the money came», notificati
                dup="⚠ этот платёж уже подавали", comp="⚠ оплачено картой фирмы", find="🔎 Искать ещё",
                part="✂️ Часть", part_sum="к возмещению, €", part_why="что не возмещается (вода, шоколад…)", part_btn="💶 Возместить часть",
                part_l="возмещено {s} € — {why}", got="✅ Деньги пришли", claim="❓ Не пришли", claim_ask="Что не так? (увидят бухгалтер и бригадир)",
-               got_l="✅ деньги пришли {d}", claim_l="❓ участник: {why}", money_h="Возмещение — деньги пришли?", purged="PDF банка удалён (30 дней)",
+               got_l="✅ деньги пришли {d}", claim_l="❓ участник: {why}", money_h="Возмещение — деньги пришли?", mine_h="🧾 Мои чеки — в работе", wait_h="🧾 Чеки ждут тебя", purged="PDF банка удалён (30 дней)",
                e_stmt="Это похоже на выписку целиком (строк с платежами: {n}). Открой в банке один платёж и сохрани его PDF.",
                e_diff="В PDF {a} €, а вписано {b} € — проверь.", e_nosum="Сумма не прочиталась — впиши её.", e_nodate="Дата не прочиталась — выбери её.",
                e_nofound="Чек не найден — без чека пока не возмещаем.", e_big2="Не больше суммы чека.", e_partwhy="Напиши, что не возмещается.",
@@ -145,7 +145,7 @@ TX2 = {   # «Receipt lost», part of the amount, «the money came», notificati
                dup="⚠ šis maksājums jau iesniegts", comp="⚠ samaksāts ar uzņēmuma karti", find="🔎 Meklēt vēlreiz",
                part="✂️ Daļa", part_sum="atlīdzināt, €", part_why="kas netiek atlīdzināts (ūdens, saldumi…)", part_btn="💶 Atlīdzināt daļu",
                part_l="atlīdzināti {s} € — {why}", got="✅ Nauda saņemta", claim="❓ Nav saņemta", claim_ask="Kas nav kārtībā? (redzēs grāmatvedis un brigadieris)",
-               got_l="✅ nauda saņemta {d}", claim_l="❓ dalībnieks: {why}", money_h="Atlīdzība — vai nauda saņemta?", purged="bankas PDF dzēsts (30 dienas)",
+               got_l="✅ nauda saņemta {d}", claim_l="❓ dalībnieks: {why}", money_h="Atlīdzība — vai nauda saņemta?", mine_h="🧾 Mani čeki — procesā", wait_h="🧾 Čeki gaida tevi", purged="bankas PDF dzēsts (30 dienas)",
                e_stmt="Tas izskatās pēc visa izraksta ({n} maksājumu rindas). Atver bankā vienu maksājumu un saglabā tā PDF.",
                e_diff="PDF ir {a} €, ierakstīts {b} € — pārbaudi.", e_nosum="Summa netika nolasīta — ieraksti to.", e_nodate="Datums netika nolasīts — izvēlies to.",
                e_nofound="Čeks nav atrasts — bez čeka pagaidām neatlīdzina.", e_big2="Ne vairāk par čeka summu.", e_partwhy="Uzraksti, kas netiek atlīdzināts.",
@@ -169,6 +169,8 @@ NT = {    # one fixed line to the person who acts next — no names, hours or am
                found="🔎 Atrasts čeks tavam bankas maksājumam — «Mana nedēļa».", remind="💶 Vai nauda par čeku saņemta? Atzīmē «Manā nedēļā»."),
 }
 KEEP_DAYS = 30
+TELL_TO = {"sub": "/m/week/team", "exp": "/m/week/team#chw", "reimb": "/m/week/team#chw", "claim": "/m/week/team#chw",
+           "appr": "/m/week", "ret": "/m/week", "paid": "/m/week"}   # the signal opens the place where the thing waits
 _MT = {}      # data folder → time of the last upkeep (receipts: look again, ask «did the money come?», delete bank PDFs)
 
 
@@ -193,7 +195,7 @@ def tell(cfg, pid, key):
         import team_chat as TC
         if pid not in TC.people(cfg) or TC.quiet(cfg, pid):
             return 0
-        return TC._wpush(cfg, pid, "d", body=text, to="/m/week")
+        return TC._wpush(cfg, pid, "d", body=text, to=TELL_TO.get(key, "/m/week#myx"))
     except Exception:  # noqa: BLE001 — without the team chat there is no device signal; the line is on the page anyway
         return 0
 
@@ -424,6 +426,19 @@ def receipts(cfg, pid, a=None, b=None, L=None):
         elif x["op"] == "exp_purged":
             out[x["ref"]]["purged"] = True
     return list(out.values())
+
+
+def open_receipt(e, today=None):
+    """Still in progress for the member: waits for the lead or the accountant, reimbursed but «the money came» not ticked,
+    or not accepted in the last 14 days (so the reason is seen)."""
+    if e["state"] in ("new", "ok") or (e["state"] == "paid" and not e.get("got_at")):
+        return True
+    if e["state"] == "no":
+        try:
+            return (today or datetime.date.today()) - datetime.date.fromisoformat(str(e.get("ts", ""))[:10]) <= datetime.timedelta(days=14)
+        except ValueError:
+            return False
+    return False
 
 
 def all_receipts(cfg, L=None):
@@ -784,15 +799,17 @@ def status_html(cfg, r):
     return f'<span class="st {r["status"]}">{esc(s)}</span>' + (f' <span class="st pay">{esc(p)}</span>' if p else "")
 
 
-def exps_html(cfg, exps, viewer, lead=False, pay=False):
+def exps_html(cfg, exps, viewer, lead=False, pay=False, names=None):
     t = tx(cfg)
     rows = []
     for e in exps:
+        who = (esc(names.get(e["pid"]) or e["pid"]) + " · ") if names else ""
         st = t["ex"][e["state"]].format(d=(e["paid_at"][8:10] + "." + e["paid_at"][5:7]) if e["paid_at"] else "", why=e["why"])
         money = (" · " + format(e["sum"], ".2f").replace(".", ",") + " €") if e.get("sum") else ""
         b = ""
         bank = e.get("kind") == "bank"
-        if lead and e["state"] == "new":
+        lead_e = lead if not callable(lead) else lead(e["pid"])
+        if lead_e and e["state"] == "new":
             if bank and not e.get("found"):
                 b += _op({"op": "exp_find", "pid": e["pid"], "id": e["id"]}, t["find"])
             else:
@@ -825,7 +842,7 @@ def exps_html(cfg, exps, viewer, lead=False, pay=False):
             b += _op({"op": "exp_got", "id": e["id"]}, t["got"]) + _op({"op": "exp_claim", "id": e["id"]}, t["claim"], ask=t["claim_ask"])
         elif e["pid"] == viewer["id"] and e["state"] == "paid":
             b += _op({"op": "exp_claim", "id": e["id"]}, t["claim"], ask=t["claim_ask"])
-        rows.append(f'<div class="wr">{"🏦" if bank else "🧾"} {e["date"][8:10]}.{e["date"][5:7]} · {esc(t["cats"].get(e["cat"], ""))}'
+        rows.append(f'<div class="wr">{"🏦" if bank else "🧾"} {who}{e["date"][8:10]}.{e["date"][5:7]} · {esc(t["cats"].get(e["cat"], ""))}'
                     f'{(" · " + esc(e["obj"])) if e.get("obj") else ""}{esc(money)}{(" · " + esc(e["note"])) if e.get("note") else ""}{links}'
                     f'<div class="muted">{esc(st)}{(" · " + esc(" · ".join(x for x in tags if x))) if tags else ""}</div>{b}</div>')
     return "".join(rows)
@@ -889,11 +906,12 @@ def page_me(cfg, u, wk):
              f'<input name="note" placeholder="{esc(t["exp_note"])}"><button class="b v" type="submit">{t["lost_send"]}</button>'
              f'<div class="muted">{t["lost_hint"]}</div></form></details>')
     form = nform + form
-    ex = exps_html(cfg, r["exps"], u)
-    shown = {e["id"] for e in r["exps"]}
-    money = exps_html(cfg, [e for e in receipts(cfg, u["id"]) if e["state"] == "paid" and not e["got_at"] and e["id"] not in shown], u)
-    if money:
-        form = f'<h2>{t["money_h"]}</h2><div class="card">{money}</div>' + form
+    mine = [e for e in receipts(cfg, u["id"]) if open_receipt(e)]
+    shown = {e["id"] for e in mine}
+    ex = exps_html(cfg, [e for e in r["exps"] if e["id"] not in shown], u)
+    pend = exps_html(cfg, sorted(mine, key=lambda e: e["date"], reverse=True), u)
+    if pend:              # every receipt still in progress, whatever week it belongs to — the member sees where it is
+        head += f'<h2 id="myx">{t["mine_h"]}</h2><div class="card">{pend}</div>'
     return (head + f'<div class="card">{status_html(cfg, r)}' + week_html(cfg, r, u) + (f'<div class="row">{btn}</div>' if btn else "") + "</div>"
             + (f'<h2>{t["exp_h"]}</h2><div class="card">{ex}</div>' if ex else "") + form + f'<div class="muted" style="margin-top:10px">{t["note"]}</div>')
 
@@ -928,8 +946,13 @@ def page_team(cfg, u, wk):
     pay = can_pay(u)
     pv, nx = (wk - datetime.timedelta(days=7)).isoformat(), (wk + datetime.timedelta(days=7)).isoformat()
     L, D = read(cfg), all_days(cfg)
+    wait = [e for pid in P for e in receipts(cfg, pid, L=L)
+            if (e["state"] == "new" and can_lead(cfg, u, pid)) or (pay and e["state"] == "ok" and pid != u["id"])]
+    wait_html = exps_html(cfg, sorted(wait, key=lambda e: e["ts"]), u, lead=lambda pid: can_lead(cfg, u, pid), pay=pay,
+                          names={k: v.get("name") or k for k, v in P.items()})
     out = [f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week?w={wk.isoformat()}">{t["me"]}</a>' if u.get("time") else "") + "</div>"
-           f'<h2>{t["tm"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
+           + (f'<h2 id="chw">{t["wait_h"]} · {len(wait)}</h2><div class="card">{wait_html}</div>' if wait else "")
+           + f'<h2>{t["tm"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
            f'<div class="nav2"><a href="/m/week/team?w={pv}">{t["prev"]}</a><a href="/m/week/team?w={nx}">{t["next"]}</a></div>']
     for pid, p in sorted(P.items(), key=lambda kv: str(kv[1].get("name") or kv[0])):
         r = week(cfg, pid, wk, L=L, D=D)

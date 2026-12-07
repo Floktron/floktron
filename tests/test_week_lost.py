@@ -90,7 +90,8 @@ def test_week_notifications_go_to_whoever_acts_next(env):
     got = pushed(cfg)
     assert [w for w, _ in got] == ["lead", "wrk", "wrk"]
     for _, pl in got:
-        assert pl["k"] == "d" and pl["to"] == "/m/week" and "Anna" not in pl["b"] and "€" not in pl["b"]
+        assert pl["k"] == "d" and pl["to"].startswith("/m/week") and "Anna" not in pl["b"] and "€" not in pl["b"]
+    assert [pl["to"] for _, pl in got] == ["/m/week/team", "/m/week", "/m/week"]
     assert got[0][1]["b"] == WK.NT["en"]["sub"] and got[2][1]["b"] == WK.NT["en"]["paid"]
     feed = [json.loads(x) for x in open(C.paths(cfg)["feed"], encoding="utf-8")]
     assert [f["person"] for f in feed] == ["lead", "wrk", "wrk"]
@@ -254,3 +255,25 @@ def test_lost_through_the_page_server(env):
     finally:
         LR.text_of = monkey
         srv.shutdown()
+
+
+# ---------------------------------------------------------------- a receipt is seen whatever week it belongs to
+def test_open_receipts_on_top_whatever_the_week(env):
+    cfg, P, a = env["cfg"], env["P"], env["act"]
+    old = "2026-10-14"                                    # not the week that is open
+    assert WK.add_receipt(cfg, P["wrk"], {"cat": "tools", "sum": "108,90", "date": old, "obj": "PavilOsta TEST"}, JPEG) == ""
+    e = WK.receipts(cfg, "wrk")[0]
+    me = WK.page_me(cfg, P["wrk"], MON)
+    assert 'id="myx"' in me and "PavilOsta TEST" in me and "My receipts" in me
+    lead = WK.page_team(cfg, P["lead"], MON)
+    assert 'id="chw"' in lead and "Anna (TEST) · 14.10" in lead and "Accept" in lead
+    assert 'id="chw"' not in WK.page_team(cfg, P["acc"], MON)                      # not accepted yet — not the accountant's
+    assert [pl["to"] for _, pl in pushed(cfg)] == ["/m/week/team#chw"]
+    assert a("lead", {"op": "exp_ok", "pid": "wrk", "id": e["id"]})[0] == ""
+    acc = WK.page_team(cfg, P["acc"], MON)
+    assert 'id="chw"' in acc and "Reimburse" in acc
+    assert 'id="chw"' not in WK.page_team(cfg, P["lead"], MON)
+    assert a("acc", {"op": "exp_paid", "pid": "wrk", "id": e["id"]})[0] == ""
+    assert "The money came" in WK.page_me(cfg, P["wrk"], MON)
+    assert a("wrk", {"op": "exp_got", "id": e["id"]})[0] == ""
+    assert 'id="myx"' not in WK.page_me(cfg, P["wrk"], MON)                        # settled — leaves the block
