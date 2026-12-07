@@ -4,6 +4,13 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.78 — 07.12.2026 · «👁 Seen» also on the task's card in «Tasks»
+- **Why** — the person a task is given to mostly sees it as a card on their «Tasks» page, not in the conversation; the
+  «👁 Seen» of 0.99.66 was only in the conversation.
+- **What** — the card of a task from the team chat has the same «👁 Seen» button next to «Write about this task», until it
+  is pressed; then «👁 seen 10:20». Only the person it is given to can press it (`POST /m/chat/task_seen` with the task key;
+  the same check as in the conversation). Whoever gave the task sees «👁 seen HH:MM» in the conversation, as before.
+- Tests: `tests/test_chat_task_seen.py` (+1).
 ## 0.99.75 — 07.12.2026 · notifications on a device do not pile up
 - **Why** — a manager saw six FLOKTRON notifications on the computer, some about things already decided, and they stayed
   in the system's notification list after the app was quit, as if it were still running. A notification sent in the

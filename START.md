@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.75. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.78. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -193,7 +193,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.75 · last update 07.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.78 · last update 07.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3690,7 +3690,7 @@ opened from its icon on the home screen. What is worth knowing:
   needed». «Opened» is the first time the person's page showed them the task among the open ones. Kept: the task key,
   the person and that time — no text — for 90 days (table `opened`).
 - **«👁 Seen» on a task (0.99.66).** The person a task is given to sees a «👁 Seen» button in the task's line «📌 …» under
-  the message, until they press it or close the task. Only they can press it. Whoever gave the task then sees «👁 seen
+  the message and on the task's card in «Tasks» (0.99.78), until they press it or close the task. Only they can press it. Whoever gave the task then sees «👁 seen
   10:20» instead of «opened», and the task no longer counts as «not opened». «Forward» stays a plain message («this is
   what the boss said»); «as a task» stays an instruction down the chain with ✅/⛔ and now «👁 Seen». Kept: the task key,
   the person and that time — no text — for 90 days (table `taskseen`).
