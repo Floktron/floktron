@@ -779,6 +779,16 @@ def card(cfg, it, chat=False, later=None):
                  else f'</div><div class="muted" style="margin-top:6px">{t["z_no"]}')
     talk = (f'<a href="/m/chat/k?t={urllib.parse.quote(f"{p0[0]}:{p0[1]}")}" style="display:block;margin-top:10px;color:var(--acc);text-decoration:none;'
             f'font-weight:600">{TC.tx(cfg)["write_task"]}</a>') if chat else ""        # 0.44: a conversation about this very task
+    if chat and p0[0] == "chat":                                                     # 0.99.78: «👁 Seen» on the card of a task from the chat
+        ct = TC.tx(cfg)
+        try:
+            at = TC.task_seen_at(cfg, p0[1])
+        except Exception:  # noqa: BLE001 — the card shows without it
+            at = None
+        seen = (f'<div class="muted" style="margin-top:10px">{escape(ct["st_seen"].format(t=at))}</div>' if at else
+                f'<button class="b" data-uv="1" data-ok="{escape(ct["js"]["tk_ok"], True)}" style="flex:0 0 auto;min-width:0;margin-top:10px;background:var(--ok);padding:6px 14px">'
+                f'{escape(ct["js"]["tk_btn"])}</button>')
+        talk = seen + talk
     return f'<div class="card" data-k="{k}" data-y="{escape(t["s_y"], True)}" data-n="{escape(t["s_n"], True)}">{txt}<div class="row">{btns}</div>{talk}</div>'
 
 
@@ -934,6 +944,10 @@ def page(cfg, u, protect=""):
           "R.querySelectorAll('.card[data-k] button[data-zd]').forEach(function(b){b.onclick=function(){var c=b.closest('.card'),k=sk(c);b.disabled=true;post('/m/act',{k:k,ans:'y',days:+b.getAttribute('data-zd')}).then(function(r){"
           "if(r&&r.err){b.disabled=false;msg(r.err,null,5000);return}if(!r||!r.ok)throw 0;c.classList.add('gone');dn();"
           "msg(T.z_ok+' '+r.until.slice(8)+'.'+r.until.slice(5,7),function(){clearTimeout(rt);post('/m/act',{k:k,ans:'u'}).then(function(){msg(T.back);later(700)})},6000);later(6000)})"
+          ".catch(function(){b.disabled=false;msg(T.offline)})}});"
+          # 0.99.78: «👁 Seen» on a task from the chat — only the person it is given to; the card stays
+          "R.querySelectorAll('.card[data-k] button[data-uv]').forEach(function(b){b.onclick=function(){var c=b.closest('.card');b.disabled=true;post('/m/chat/task_seen',{k:c.getAttribute('data-k')}).then(function(r){"
+          "if(r&&r.ok){var s=document.createElement('div');s.className='muted';s.style.marginTop='10px';s.textContent=b.textContent;b.parentNode.replaceChild(s,b);msg(b.getAttribute('data-ok'))}else{b.disabled=false;msg((r&&r.err)||T.offline)}})"
           ".catch(function(){b.disabled=false;msg(T.offline)})}});"
           "R.querySelectorAll('.card[data-k] button[data-zu]').forEach(function(b){b.onclick=function(){b.disabled=true;post('/m/act',{k:sk(b.closest('.card')),ans:'u'}).then(function(){msg(T.back);later(700)}).catch(function(){b.disabled=false;msg(T.offline)})}});"
           "R.querySelectorAll('.card[data-k]:not(.closed)').forEach(function(c){var x0=null,y0=0,dx=0,mv=false,by=c.querySelector('button[data-a=y]'),bn=c.querySelector('button[data-a=n]');"

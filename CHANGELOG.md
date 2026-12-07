@@ -14,6 +14,13 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **Data** — nothing new is stored; the key is made when the page is drawn.
 - **Tests** — `tests/test_search_alphabets.py` (16, fictional names; the page and the computer give the same key).
 
+## 0.99.78 — 07.12.2026 · «👁 Seen» also on the task's card in «Tasks»
+- **Why** — the person a task is given to mostly sees it as a card on their «Tasks» page, not in the conversation; the
+  «👁 Seen» of 0.99.66 was only in the conversation.
+- **What** — the card of a task from the team chat has the same «👁 Seen» button next to «Write about this task», until it
+  is pressed; then «👁 seen 10:20». Only the person it is given to can press it (`POST /m/chat/task_seen` with the task key;
+  the same check as in the conversation). Whoever gave the task sees «👁 seen HH:MM» in the conversation, as before.
+- Tests: `tests/test_chat_task_seen.py` (+1).
 ## 0.99.77 — 07.12.2026 · which installation a notification is from, and why a device stays silent
 - **Why** — a manager ran a second installation on a rented server next to the office computer. Both reach the same
   phones, and every notification said only «FLOKTRON», so it was not clear which one spoke. On the server the phones

@@ -72,3 +72,24 @@ def test_page_has_the_button_and_the_path():
     assert "tkSeen(t,k)" in src and '"/m/chat/task_seen"' in src and '"tm": tm' in src
     for lang in ("en", "lv", "ru"):
         assert TC.TEXT[lang]["js"]["tk_btn"].startswith("👁") and TC.TEXT[lang]["st_seen"]
+
+
+# ---------------------------------------------------------------- 0.99.78: the button on the card in «Tasks»
+def test_seen_on_the_task_card(cfg, monkeypatch):
+    from test_team_chat import serve
+    tid = team_id(cfg)
+    mid, _ = TC.post(cfg, "lead1", tid, "Seal the joints TEST")
+    key, _ = TC.make_task(cfg, "lead1", mid, "w1", "today")
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        html = req("GET", "/m")[1].decode()
+        assert 'data-uv="1"' in html and "👁 Seen" in html
+        assert req("POST", "/m/chat/task_seen", who="w2", body={"k": "chat:" + key})[0] == 400       # not theirs
+        assert req("POST", "/m/chat/task_seen", body={"k": "chat:" + key}, headers={"Origin": "https://evil.example"})[0] == 403
+        assert req("POST", "/m/chat/task_seen", body={"k": "chat:" + key})[0] == 200
+        assert req("POST", "/m/chat/task_seen", body={"k": "chat:" + key})[0] == 400                 # once
+        html = req("GET", "/m")[1].decode()
+        assert 'data-uv="1"' not in html and "👁 seen " in html
+        assert "👁 seen " in TC.messages(cfg, "lead1", tid)[0]["task"]
+    finally:
+        srv.shutdown()
