@@ -16,6 +16,7 @@ Colours: colors.main / colors.ok in config; the accent of FLOKTRON itself is vio
 import argparse
 import datetime
 import glob
+import hashlib
 import html
 import json
 import os
@@ -63,7 +64,7 @@ T = {
                none_posts="No posts planned today", none_sig="No new signals", none_chain="No notable changes", z_more="details", z_less="hide", z_open="open the news", z_search="more news on this, 7 days", z_src="Sources", z_before="Before ({id}, 14 days)", z_none="No signals on this in the 14 days before.", z_all="All measures ({n})", z_obj="Object", z_val="Value", z_dd="Δ day", z_d5="Δ 5 days", z_note="Prices are a reference (public market data), not a purchase price.",
                test="test", foot="the page refreshes itself · your data stays on your computer", days="in {d} d.",
                today="today", tomorrow="tomorrow", late="overdue", due="due", waiting="waiting", nolet="no message yet",
-               hidden="+ test tasks hidden: {n}", jobs=("Replies", "Morning message", "News slice", "Supply chain", "Content plan", "Backup"), fixbackup="backup password set? see docs/MOVE.md", open="open", fixlog="see data/run.log", fixbot="is the bot running?", fixmail="is the mail server reachable? see data/run.log", tasks_act="Tasks", inbox="Mail waits for you", i_need="wait for you", i_star="starred, no answer", i_week="messages in 7 days", i_all="in the register", none_inbox="Everything answered 👍", no_inbox="No mail register yet — scripts/mail_watch.py keeps it (docs/MAIL_WATCH.md)", i_rem="reminded", i_att="Mail waits", prosp="New customers: why now", none_prosp="No new prospects", no_prosp="Not switched on: scripts/prospects.py (docs/PROSPECTS.md)", p_new="new", p_top="priority 1"),
+               hidden="+ test tasks hidden: {n}", jobs=("Replies", "Morning message", "News slice", "Supply chain", "Content plan", "Backup"), fixbackup="backup password set? see docs/MOVE.md", open="open", fixlog="see data/run.log", fixbot="is the bot running?", fixchan="a channel did not answer — closed or renamed? see the channel list", s_ack="✅ noted — waiting for the next check", fixmail="is the mail server reachable? see data/run.log", tasks_act="Tasks", inbox="Mail waits for you", i_need="wait for you", i_star="starred, no answer", i_week="messages in 7 days", i_all="in the register", none_inbox="Everything answered 👍", no_inbox="No mail register yet — scripts/mail_watch.py keeps it (docs/MAIL_WATCH.md)", i_rem="reminded", i_att="Mail waits", prosp="New customers: why now", none_prosp="No new prospects", no_prosp="Not switched on: scripts/prospects.py (docs/PROSPECTS.md)", p_new="new", p_top="priority 1"),
     "ru": dict(b_unread="ждёт чтения — попросите ИИ-помощника: «прочитай счета из почты» (prompts/50_invoices.md)", b_unread_n="ждут чтения", b_hold="новый поставщик — ждали этот счёт? ✅ ждали · ⛔ не заказывали", b_hold_att="Новый поставщик — счёт ждали?", bills="Счета → бухгалтерия", b_docs="документов", b_sum="EUR по счетам", b_paid="оплата найдена в выписке", b_topay="EUR к оплате / проверить", none_bills="Все счета оплачены и сверены", no_bills="Счетов пока нет — их добавляет scripts/invoices.py", title="пульт управления", u_new="Вышла FLOKTRON {new} — у вас {cur}", u_what="что нового", u_sec="Обновление безопасности ({lvl}) в версии {fix}. Ваша версия {cur} затронута: {text}", u_how="Чтобы обновить, скажите ИИ-помощнику: «обнови FLOKTRON».", u_lvl_important="важное", u_lvl_critical="критическое", u_done="Обновлено до FLOKTRON {cur}", u_name="Проверка обновлений", u_stale="не работает {d} дн.", u_off="выключена", u_fix="смотрите релизы: github.com/floktron/floktron/releases", upd="обновлено", all_ok="Всё работает", notes="Работает, есть заметки",
                check="Есть что проверить", sub="{ok} из {n} систем в порядке · {a} пункт(ов) требуют внимания",
                calm="Ничего не требует вашего внимания", att="Требует внимания", next="Ближайшее",
@@ -77,7 +78,7 @@ T = {
                none_posts="Сегодня по плану постов нет", none_sig="Новых сигналов нет", none_chain="Без заметных изменений", z_more="подробнее", z_less="свернуть", z_open="открыть новость", z_search="ещё новости по теме за 7 дн.", z_src="Источники", z_before="Раньше ({id}, 14 дн.)", z_none="За 14 дней до этого сигналов по объекту не было.", z_all="Все показатели ({n})", z_obj="Объект", z_val="Значение", z_dd="Δ день", z_d5="Δ 5 дн.", z_note="Цены — ориентир (публичные биржевые данные), не цена закупки.",
                test="тест", foot="страница обновляется сама · данные только на вашем компьютере", days="через {d} дн.",
                today="сегодня", tomorrow="завтра", late="просрочено", due="срок", waiting="ждём ответ", nolet="писем нет",
-               hidden="+ тестовых задач скрыто: {n}", jobs=("Сбор ответов", "Утренние письма", "Срез новостей", "Цепочка поставок", "Контент-план", "Резервная копия"), fixbackup="пароль бэкапа задан? см. docs/MOVE.md", open="открыто", fixlog="см. data/run.log", fixbot="бот запущен?", fixmail="почтовый сервер доступен? см. data/run.log", tasks_act="Задачи", inbox="Почта ждёт ответа", i_need="ждут вас", i_star="со ⭐ без ответа", i_week="писем за 7 дней", i_all="всего в реестре", none_inbox="Всё отвечено 👍", no_inbox="Реестра почты пока нет — его ведёт scripts/mail_watch.py (docs/MAIL_WATCH.md)", i_rem="напомнено", i_att="Письмо ждёт", prosp="Новые клиенты: почему сейчас", none_prosp="Новых кандидатов нет", no_prosp="Не включено: scripts/prospects.py (docs/PROSPECTS.md)", p_new="новых", p_top="приоритет 1"),
+               hidden="+ тестовых задач скрыто: {n}", jobs=("Сбор ответов", "Утренние письма", "Срез новостей", "Цепочка поставок", "Контент-план", "Резервная копия"), fixbackup="пароль бэкапа задан? см. docs/MOVE.md", open="открыто", fixlog="см. data/run.log", fixbot="бот запущен?", fixchan="канал не ответил — закрыт или переименован? проверьте список каналов", s_ack="✅ отмечено — ждём следующей проверки", fixmail="почтовый сервер доступен? см. data/run.log", tasks_act="Задачи", inbox="Почта ждёт ответа", i_need="ждут вас", i_star="со ⭐ без ответа", i_week="писем за 7 дней", i_all="всего в реестре", none_inbox="Всё отвечено 👍", no_inbox="Реестра почты пока нет — его ведёт scripts/mail_watch.py (docs/MAIL_WATCH.md)", i_rem="напомнено", i_att="Письмо ждёт", prosp="Новые клиенты: почему сейчас", none_prosp="Новых кандидатов нет", no_prosp="Не включено: scripts/prospects.py (docs/PROSPECTS.md)", p_new="новых", p_top="приоритет 1"),
     "lv": dict(b_unread="gaida nolasīšanu — palūdziet AI palīgam: «nolasi rēķinus no pasta» (prompts/50_invoices.md)", b_unread_n="gaida nolasīšanu", b_hold="jauns piegādātājs — vai šo rēķinu gaidījāt? ✅ gaidījām · ⛔ nepasūtījām", b_hold_att="Jauns piegādātājs — rēķinu gaidījāt?", bills="Rēķini → grāmatvedība", b_docs="dokumenti", b_sum="EUR rēķinos", b_paid="maksājums atrasts izrakstā", b_topay="EUR jāmaksā / jāpārbauda", none_bills="Visi rēķini apmaksāti un pārbaudīti", no_bills="Rēķinu vēl nav — tos pievieno scripts/invoices.py", title="vadības panelis", u_new="Iznākusi FLOKTRON {new} — jums ir {cur}", u_what="kas jauns", u_sec="Drošības atjauninājums ({lvl}) versijā {fix}. Jūsu versija {cur} ir skarta: {text}", u_how="Lai atjauninātu, sakiet MI palīgam: «atjaunini FLOKTRON».", u_lvl_important="svarīgs", u_lvl_critical="kritisks", u_done="Atjaunināts uz FLOKTRON {cur}", u_name="Atjauninājumu pārbaude", u_stale="nestrādā {d} dienas", u_off="izslēgta", u_fix="skatiet laidienus: github.com/floktron/floktron/releases", upd="atjaunots", all_ok="Viss strādā", notes="Strādā, ir piezīmes",
                check="Ir ko pārbaudīt", sub="{ok} no {n} sistēmām kārtībā · {a} punkti prasa uzmanību",
                calm="Nekas neprasa jūsu uzmanību", att="Prasa uzmanību", next="Tuvākais", rays="Virzieni — kas apstiprināja",
@@ -89,7 +90,7 @@ T = {
                none_voice="Vēl nav. Darbinieks sūta balss ziņu botam — šeit parādīsies teksts.", none_posts="Šodien ierakstu nav",
                none_sig="Jaunu signālu nav", none_chain="Būtisku izmaiņu nav", z_more="sīkāk", z_less="paslēpt", z_open="atvērt ziņu", z_search="vairāk ziņu par šo, 7 dienas", z_src="Avoti", z_before="Iepriekš ({id}, 14 dienas)", z_none="14 dienās pirms tam signālu par šo nebija.", z_all="Visi rādītāji ({n})", z_obj="Objekts", z_val="Vērtība", z_dd="Δ diena", z_d5="Δ 5 dienas", z_note="Cenas — orientieris (publiski biržas dati), nevis iepirkuma cena.", test="tests",
                foot="lapa atjaunojas pati · dati paliek jūsu datorā", days="pēc {d} d.", today="šodien", tomorrow="rīt",
-               late="nokavēts", due="termiņš", waiting="gaidām", nolet="vēstuļu nav", hidden="+ testa uzdevumi paslēpti: {n}", jobs=("Atbilžu vākšana", "Rīta vēstules", "Ziņu apskats", "Piegādes ķēde", "Satura plāns", "Rezerves kopija"), fixbackup="vai rezerves kopijas parole iestatīta? skat. docs/MOVE.md", open="atvērti", fixlog="skat. data/run.log", fixbot="vai bots strādā?", fixmail="vai pasta serveris pieejams? skat. data/run.log", tasks_act="Uzdevumi", inbox="Pasts gaida atbildi", i_need="gaida jūs", i_star="ar ⭐ bez atbildes", i_week="vēstules 7 dienās", i_all="reģistrā kopā", none_inbox="Uz visu atbildēts 👍", no_inbox="Pasta reģistra vēl nav — to ved scripts/mail_watch.py (docs/MAIL_WATCH.md)", i_rem="atgādināts", i_att="Vēstule gaida", prosp="Jauni klienti: kāpēc tieši tagad", none_prosp="Jaunu kandidātu nav", no_prosp="Nav ieslēgts: scripts/prospects.py (docs/PROSPECTS.md)", p_new="jauni", p_top="1. prioritāte"),
+               late="nokavēts", due="termiņš", waiting="gaidām", nolet="vēstuļu nav", hidden="+ testa uzdevumi paslēpti: {n}", jobs=("Atbilžu vākšana", "Rīta vēstules", "Ziņu apskats", "Piegādes ķēde", "Satura plāns", "Rezerves kopija"), fixbackup="vai rezerves kopijas parole iestatīta? skat. docs/MOVE.md", open="atvērti", fixlog="skat. data/run.log", fixbot="vai bots strādā?", fixchan="kanāls neatbildēja — slēgts vai pārdēvēts? pārbaudiet kanālu sarakstu", s_ack="✅ atzīmēts — gaidām nākamo pārbaudi", fixmail="vai pasta serveris pieejams? skat. data/run.log", tasks_act="Uzdevumi", inbox="Pasts gaida atbildi", i_need="gaida jūs", i_star="ar ⭐ bez atbildes", i_week="vēstules 7 dienās", i_all="reģistrā kopā", none_inbox="Uz visu atbildēts 👍", no_inbox="Pasta reģistra vēl nav — to ved scripts/mail_watch.py (docs/MAIL_WATCH.md)", i_rem="atgādināts", i_att="Vēstule gaida", prosp="Jauni klienti: kāpēc tieši tagad", none_prosp="Jaunu kandidātu nav", no_prosp="Nav ieslēgts: scripts/prospects.py (docs/PROSPECTS.md)", p_new="jauni", p_top="1. prioritāte"),
 }
 
 
@@ -148,14 +149,14 @@ def g(row, *names):
     return ""
 
 
-DESK_KINDS = ("task", "mail", "inv")   # 0.56: what the desk (scripts/desk.py) and the buttons hide at once; 0.58: inv — invoices on hold
+DESK_KINDS = ("task", "mail", "inv", "row")   # 0.56: what the desk (scripts/desk.py) and the buttons hide at once; 0.58: inv — invoices on hold
 
 
 def pressed(cfg, data):
     """0.56: the last press per (kind, key) from the presses journal (Telegram, the person page, the desk).
     «u» undoes. A task or a letter pressed ✅ / ⛔ leaves the dashboard right away — the sheet follows on the next run."""
     name = (cfg.get("telegram") or {}).get("actions_file") or "task_actions.jsonl"
-    last = {}
+    last, son = {}, {}
     try:
         with open(os.path.join(data, name), encoding="utf-8") as f:
             for line in f:
@@ -165,9 +166,19 @@ def pressed(cfg, data):
                     continue
                 if isinstance(a, dict) and a.get("kind") in DESK_KINDS and a.get("ans") in ("y", "n", "u"):
                     last[(a["kind"], str(a.get("key")))] = a["ans"]
+                elif isinstance(a, dict) and a.get("kind") == "son" and a.get("ans") in ("y", "u") and "." in str(a.get("key")):
+                    son[tuple(str(a["key"]).split(".", 1))] = str(a.get("until") or "") if a["ans"] == "y" else ""
     except OSError:
         pass
-    return {k for k, v in last.items() if v in ("y", "n")}
+    td = datetime.date.today().isoformat()      # 0.99.70: «💤 later» counts here too while its date is still ahead
+    return {k for k, v in last.items() if v in ("y", "n")} | {k for k, v in son.items() if k[0] in DESK_KINDS and v > td}
+
+
+def sys_key(p):
+    """0.99.70: the key of a system line that is not fine — its name, state and note. The time of day is left out of
+    the note: a job that fails on every run keeps its mark until the next day and does not come back every half hour."""
+    note = re.sub(r"\b\d\d:\d\d\b", "", str(p["note"]))
+    return "sys-" + hashlib.sha256(f'sys|{p["name"]}|{p["st"]}|{note}'.encode("utf-8")).hexdigest()[:10]
 
 
 def update_info(cfg, data, today, L, pulse, cur=None):
@@ -394,9 +405,16 @@ def collect(cfg, data=DATA, now=None):
     tg = sheet(os.path.join(data, "tg_signals.xlsx"), "Runs")
     if tg:
         r = tg[-1]
-        ok = d_of(g(r, "Run")) == today and not g(r, "Failed")
+        # 0.99.70: the channels are watched at telegram.watch_times, not at midnight — a pass of yesterday evening is still
+        # fresh in the morning (it used to turn yellow every night until the first pass of the day)
+        try:
+            fresh = age_h(str(g(r, "Run"))[:16]) <= 26
+        except ValueError:
+            fresh = False
+        failed = g(r, "Failed")
+        ok = fresh and not failed
         D["pulse"].append(dict(name="Telegram", st="ok" if ok else "warn", note=str(g(r, "Run"))[5:16],
-                               fix="" if ok else L["fixbot"]))
+                               fix="" if ok else L["fixchan"] if fresh and failed else L["fixbot"]))
     D["update"] = update_info(cfg, data, today, L, D["pulse"])
     try:        # 0.75: the daily check of the program itself (scripts/health.py) — read from data/health.json, nothing is checked here
         import health
@@ -407,9 +425,16 @@ def collect(cfg, data=DATA, now=None):
     if D["update"] and D["update"]["kind"] in ("important", "critical"):
         D["attention"].insert(0, dict(cat="systems", lvl="bad" if D["update"]["kind"] == "critical" else "warn",
                                       text=D["update"]["text"], act=L["u_how"]))
+    done = pressed(cfg, data)
     for p in D["pulse"]:
         if p["st"] not in ("ok", "idle"):       # idle: switched off by the person (0.63: the update check) — not a fault
-            D["attention"].append(dict(cat="systems", lvl=p["st"], text=f"{p['name']}: {p['note']}", act=p["fix"]))
+            # 0.99.70: a yellow or red system line can be marked ✅ / ⛔ / 💤 like any other line. The key holds the state
+            # and the note, so the mark covers this warning only: a new state is a new line. A marked line stays in the
+            # list (grey) and leaves «Needs attention»; it turns green by itself when the check passes again.
+            p["k"] = "row:" + sys_key(p)
+            p["ack"] = ("row", sys_key(p)) in done
+            if not p["ack"]:
+                D["attention"].append(dict(cat="systems", lvl=p["st"], text=f"{p['name']}: {p['note']}", act=p["fix"], k=p["k"]))
 
     # rays and tasks
     rays, tasks, rec = sheet(base, "Rays"), sheet(base, "Tasks"), sheet(base, "Receipts")
@@ -1120,7 +1145,7 @@ def render(D, colors=None):
 <link rel="icon" href="{FAVICON}"><title>FLOKTRON · {esc(D['org'])}</title><style>{css}</style></head><body>
 <header><div class="top"><div class="logo">{MARK}</div><div><h1>FLOKTRON · {L['title']}</h1><small>{esc(D['org'])}</small></div><div class="upd">{L['upd']}<br><b>{esc(D['updated'])}</b></div></div></header>
 <main>{update_bar(D, L)}{core_bar(D)}<section class="hero">{ring}<div><h2>{head}</h2><p>{sub}</p><div class="chips">{chips}</div>{audio}</div></section><div class="grid">
-<div data-c="att" class="card w8"><h3>⚡ {L['att']}</h3>{lst([li(a['lvl'], golink(a, esc(a['text'])), meet_link(a['link']) if a.get('link') else '', f'<span class=act>{esc(a["act"])}</span>' if a['act'] else '') for a in att[:8]], L['none_att'])}</div>
+<div data-c="att" class="card w8"><h3>⚡ {L['att']}</h3>{lst([li(a['lvl'], golink(a, esc(a['text'])), meet_link(a['link']) if a.get('link') else '', f'<span class=act>{esc(a["act"])}</span>' if a['act'] else '', a.get('k', '')) for a in att[:8]], L['none_att'])}</div>
 <div data-c="next" class="card w4"><h3>📅 {L['next']}</h3>{nxt}</div>
 {f'<div data-c="meetings" class="card w12" id="meetings"><h3>🎥 {meeting_links.texts(D["lang"])["title"]}</h3>{meets_html}</div>' if meets_html else ''}
 <div data-c="kpis" class="card w12"><div class="kpis">{kp}</div></div>
@@ -1143,7 +1168,7 @@ def render(D, colors=None):
 <div data-c="chain" class="card"><h3>🚚 {L['chain']}</h3>{chain}</div>
 {notes.card_html(D["lang"])}
 {addons_html(D, li, lst)}
-<div data-c="sys" class="card w12"><h3>🩺 {L['sys']}</h3>{lst([li(p['st'], esc(p['name']), esc(p['note']), f'<span class=act>{esc(p["fix"])}</span>' if p['fix'] else '') for p in D['pulse']], '—')}</div>
+<div data-c="sys" class="card w12"><h3>🩺 {L['sys']}</h3>{lst([li('idle' if p.get('ack') else p['st'], esc(p['name']), esc(p['note']) + (' · ' + esc(L['s_ack']) if p.get('ack') else ''), f'<span class=act>{esc(p["fix"])}</span>' if p['fix'] and not p.get('ack') else '', '' if p.get('ack') else p.get('k', '')) for p in D['pulse']], '—')}</div>
 </div><footer>FLOKTRON · {L['foot']}</footer></main></body></html>""")
 
 
