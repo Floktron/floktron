@@ -49,6 +49,7 @@ import team as TM  # noqa: E402  (0.88.1: «Team» on the manager's own page)
 import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
 import debug_desk as DD  # noqa: E402  (0.99.56: «🐞 Debuggers» on the manager's own page)
 import dept_desk as DPD  # noqa: E402  (0.99.61: «🗂 Departments» on the manager's own page)
+import week as WK  # noqa: E402  («🗓 My week»: hours, approval, extra hours, pay status, receipts)
 import triage  # noqa: E402  (0.99.56: where the screenshots of the debuggers are)
 import update_check  # noqa: E402  (0.99.56: the version for «✉️ Ask FLOKTRON» — local only)
 import lookalike  # noqa: E402  (0.68: look-alike letters, invisible characters, hidden links)
@@ -557,9 +558,9 @@ def shell(cfg, title, inner, head=""):
 # Only links: what a person may open is still decided by each section itself.
 HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
 NAV_T = {
-    'en': dict(work='🛠 Work', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
-    'lv': dict(work='🛠 Darbs', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
-    'ru': dict(work='🛠 Работа', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
+    'en': dict(work='🛠 Work', week='🗓 Week', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
+    'lv': dict(work='🛠 Darbs', week='🗓 Nedēļa', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
+    'ru': dict(work='🛠 Работа', week='🗓 Неделя', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
 }
 NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;'
            'margin:0 -16px 10px;padding:8px 0 8px 12px;background:#1A365D;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}'
@@ -602,6 +603,7 @@ def nav_links(cfg, u, path):
     if chat:
         out.append(("/m/chat", t["chat"], ""))
     for ok, href, key in ((lambda: not guest and work_on(cfg, u), "/m/work", "work"),   # 0.99.57: who is at work and «Confirm place» — a tab of its own
+                          (lambda: WK.enabled(cfg) and (u["id"] in WK.people(cfg) or bool(WK.my_people(cfg, u))), "/m/week" if u.get("time") else "/m/week/team", "week"),
                           (lambda: chat and bool(ST.card(cfg, u)), "/m/site", "sites"),   # only with a site to see or to manage — as the card
                           (lambda: not guest and bool(u.get("manager")) and TM.phone_on(cfg), "/m/team", "team"),   # 0.88.1
                           (lambda: not guest and PT.enabled(cfg) and bool(u.get("manager")), "/m/partners", "partners"),
@@ -882,6 +884,10 @@ def page(cfg, u, protect=""):
         tm = (f'<h2>{t["time"]}</h2><div class="card"><div class="row" style="margin-top:0"><button class="b y" data-t="start">{t["start"]}</button>'
               f'<button class="b p" data-t="pause">{t["pause"]}</button><button class="b w" data-t="end">{t["end"]}</button></div>'
               f'<div class="muted" id="tmsg" style="margin-top:8px">{t["geo"]}</div></div>')
+    try:
+        tm += WK.card(cfg, u)                        # «🗓 My week» and, for a lead / the manager / the accountant, what waits
+    except Exception:  # noqa: BLE001 — never breaks the page
+        pass
     wait = (f'<div class="card" id="fkw" data-d="{len(open_)}" style="border-left:4px solid #8B5CF6"><b>🔔 {t["w_top"]}: <span id="fkwn">{len(open_)}</span></b>' + (f'<span class="muted"> · {t["z_list"]}: {len(later_)}</span>' if later_ else "") + '</div>'
             + f'<details id="zhd" data-keep="1"{" open" if len(open_) <= 3 else ""}><summary style="font-size:17px;font-weight:700;color:var(--ink)">{t["waiting"]} · <span id="fkwz">{len(open_)}</span></summary>'
             + (f'<div class="muted" style="margin:-2px 0 8px">{t["swipe"]}</div>' if open_ else "")
@@ -1190,6 +1196,8 @@ def make_handler(cfg):
                 if not ST.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
                 return ST.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
+            if path == "/m/week" or path.startswith("/m/week/"):     # «🗓 My week» (scripts/week.py)
+                return WK.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
             if path == "/m/work":                         # 0.99.57: «🛠 Work» — who is at work, «📍 Confirm place»
                 if method != "GET" or not work_on(cfg, u):
                     return self._send(404, "not found", "text/plain")

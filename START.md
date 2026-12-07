@@ -3126,6 +3126,24 @@ system and use FLOKTRON for the daily picture.
 Camera monitoring of workplaces is **not** part of FLOKTRON.
 
 
+## «🗓 My week» on the page (worktime.week: true)
+
+Each member sees their own week on /m/week the way the manager sees it: the shifts, a correction with its reason,
+the lunch taken off by the contract (`lunch_min` after `lunch_after_h` hours without an own pause; a person may have
+their own `lunch_min` in channels.people), «➕ extra hours» a lead added for extra work (a line of its own, never mixed
+into the worked hours), and receipts they paid themselves.
+
+| Step | Who |
+|---|---|
+| 📤 Submit the week | the member |
+| ✅ Approve / ↩ Return (with a reason), ✏️ correct a day, ➕ extra hours, accept a receipt | the lead above (reports_to) or the manager — never for themselves |
+| 💶 Paid (a week) / 💶 Reimbursed (a receipt) | the accountant or the manager |
+
+A week changed after approval goes back to «waiting for a check». FLOKTRON keeps no amounts of pay, rates or taxes:
+«paid» is a tick a person sets, the pay itself is the accountant's work. The bot's /hours adds one line about the
+week. Every step is a line in data/week.jsonl (append-only); receipts are in data/receipts/ (0600, EXIF removed).
+
+
 ===== FILE: docs/CHANNELS.md =====
 
 # Channels — each person chooses: Telegram, their own page, or e-mail (+ push)

@@ -1331,7 +1331,19 @@ class Bot:
         now = datetime.datetime.now()
         if cmd == "/hours":
             t, w, m = worktime.person_totals(worktime.read(self.wt_path()), chat_id, now, worktime.wcfg(self.wt))
-            return self.send(chat_id, L["mine"].format(h=worktime.hm(t, lang), w=worktime.hm(w, lang), m=worktime.hm(m, lang)))
+            text = L["mine"].format(h=worktime.hm(t, lang), w=worktime.hm(w, lang), m=worktime.hm(m, lang))
+            try:                                 # «🗓 My week» (scripts/week.py): status, extra hours, pay, receipts + the page link
+                import week
+                full = worktime.load_cfg(self.config_path) if self.config_path else {}
+                full = {**full, "worktime": self.wt["worktime"], "company": self.wt["company"]}
+                if week.enabled(full):
+                    import channels
+                    pid = week.pid_of_chat(full, chat_id)
+                    line = week.tg_line(full, pid, channels.ccfg(full)["web"].get("public_url") or "") if pid else ""
+                    text += ("\n" + line) if line else ""
+            except Exception as e:  # noqa: BLE001 — the hours still go out
+                print(f"{now_str()} week: {e}")
+            return self.send(chat_id, text)
         if str(chat_id) not in self.managers:
             return self.team_help(chat_id)
         D = worktime.collect(self.wt, os.path.dirname(self.wt_path()), now)

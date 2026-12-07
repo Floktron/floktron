@@ -1,0 +1,171 @@
+# -*- coding: utf-8 -*-
+"""«🗓 My week» (scripts/week.py) — TEST · FICTIONAL: the member sees their week, the lunch taken off by the contract,
+a lead's correction with the reason, extra hours as a line of their own, submit → approve → changed after approval,
+pay status without amounts, receipts new → accepted → reimbursed / not accepted, nobody acts on themselves,
+the accountant only ticks pay, the Telegram line. No network."""
+import datetime
+import os
+import sys
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import channels as C  # noqa: E402
+import channels_web as CW  # noqa: E402
+import week as WK  # noqa: E402
+import worktime as W  # noqa: E402
+
+MON = datetime.date(2026, 11, 30)          # a past week: every shift is finished
+NOW = datetime.datetime(2026, 12, 7, 9, 0)
+JPEG = b"\xff\xd8\xff\xe0" + b"0" * 200 + b"\xff\xd9"
+
+
+def make_cfg(tmp_path, week=True):
+    return {"_path": str(tmp_path / "config.yaml"), "company": {"language": "en"},
+            "telegram": {"data_dir": str(tmp_path / "data")},
+            "worktime": {"enabled": True, "week": week, "lunch_min": 30, "file": str(tmp_path / "data" / "worktime.jsonl")},
+            "channels": {"enabled": True, "web": {"port": 0, "public_url": "https://test.example"},
+                         "people": {"boss": {"name": "Boss (TEST)", "channel": "web", "manager": True},
+                                    "lead": {"name": "Lead (TEST)", "channel": "web", "time": True, "reports_to": "boss"},
+                                    "wrk": {"name": "Anna (TEST)", "channel": "web", "time": True, "reports_to": "lead"},
+                                    "tg": {"name": "Ivo (TEST)", "channel": "telegram", "time": True, "worktime_who": "5001", "reports_to": "boss"},
+                                    "acc": {"name": "Acc (TEST)", "channel": "web", "accountant": True}}}}
+
+
+def shift(cfg, who, day, a, b, pause=None):
+    p = W.events_path(cfg)
+    W.add(p, who, who, "start", f"{day} {a}")
+    if pause:
+        W.add(p, who, who, "pause", f"{day} {pause[0]}")
+        W.add(p, who, who, "back", f"{day} {pause[1]}")
+    W.add(p, who, who, "end", f"{day} {b}")
+
+
+@pytest.fixture
+def env(tmp_path):
+    cfg = make_cfg(tmp_path)
+    shift(cfg, "wrk", "2026-11-30", "08:00", "17:00")                       # 9 h, no own pause → lunch −30
+    shift(cfg, "wrk", "2026-12-01", "08:00", "17:00", ("12:00", "12:45"))   # own pause 45 → no lunch taken off
+    shift(cfg, "wrk", "2026-12-02", "08:00", "12:00")                       # 4 h → no lunch
+    P = C.people(cfg)
+    return dict(cfg=cfg, P=P, act=lambda by, d: WK.act(cfg, P[by], dict(d, wk=MON.isoformat()), NOW))
+
+
+def test_off_by_default(tmp_path):
+    cfg = make_cfg(tmp_path, week=False)
+    assert not WK.enabled(cfg) and WK.card(cfg, C.people(cfg)["wrk"]) == ""
+    assert all(h != "/m/week" for h, _, _ in CW.nav_links(cfg, C.people(cfg)["wrk"], "/m"))
+
+
+def test_member_sees_hours_and_lunch(env):
+    r = WK.week(env["cfg"], "wrk", MON, NOW)
+    assert [x["lunch"] for x in r["rows"]] == [30, 0, 0]
+    assert r["worked"] == 8 * 60 + 30 + 8 * 60 + 15 + 4 * 60 and r["status"] == "draft" and r["pay"] == "none"
+    html = WK.page_me(env["cfg"], env["P"]["wrk"], MON)
+    assert "lunch −30" in html and "Submit the week" in html and "add a receipt" in html
+
+
+def test_submit_approve_change_and_pay(env):
+    a = env["act"]
+    assert a("wrk", {"op": "submit"})[0] == ""
+    assert WK.week(env["cfg"], "wrk", MON, NOW)["status"] == "sub"
+    assert a("wrk", {"op": "approve", "pid": "wrk"})[0]                   # not to oneself
+    assert a("tg", {"op": "approve", "pid": "wrk"})[0]                    # not their lead
+    assert a("lead", {"op": "approve", "pid": "wrk"})[0] == ""
+    r = WK.week(env["cfg"], "wrk", MON, NOW)
+    assert r["status"] == "ok" and r["pay"] == "wait"
+    assert a("lead", {"op": "paid", "pid": "wrk"})[0]                     # a lead does not tick pay
+    assert a("acc", {"op": "paid", "pid": "wrk"})[0] == ""
+    r = WK.week(env["cfg"], "wrk", MON, NOW)
+    assert r["pay"] == "paid" and r["paid_at"]
+    assert a("boss", {"op": "fix", "pid": "wrk", "date": "2026-12-02", "end": "13:00", "why": "forgot to tap"})[0] == ""
+    r = WK.week(env["cfg"], "wrk", MON, NOW)
+    assert r["status"] == "chg" and r["rows"][2]["fix"] == "forgot to tap" and r["rows"][2]["net"] == 5 * 60
+
+
+def test_return_needs_reason(env):
+    assert env["act"]("lead", {"op": "return", "pid": "wrk"})[0]
+    assert env["act"]("lead", {"op": "return", "pid": "wrk", "why": "Tuesday was 7 h"})[0] == ""
+    r = WK.week(env["cfg"], "wrk", MON, NOW)
+    assert r["status"] == "ret" and r["why"] == "Tuesday was 7 h"
+
+
+def test_extra_hours_own_line(env):
+    a = env["act"]
+    assert a("wrk", {"op": "bonus", "pid": "wrk", "min": 120, "why": "x"})[0]      # not to oneself
+    assert a("lead", {"op": "bonus", "pid": "wrk", "min": 7, "why": "x"})[0]       # 15-minute steps
+    assert a("lead", {"op": "bonus", "pid": "wrk", "min": 120, "why": "unloaded tiles", "date": "2026-12-01"})[0] == ""
+    r = WK.week(env["cfg"], "wrk", MON, NOW)
+    assert r["extra"] == 120 and r["total"] == r["worked"] + 120
+    bid = r["bonus"][0]["id"]
+    assert "unloaded tiles" in WK.page_me(env["cfg"], env["P"]["wrk"], MON)
+    assert a("lead", {"op": "bonus_rm", "pid": "wrk", "id": bid, "why": "double"})[0] == ""
+    assert WK.week(env["cfg"], "wrk", MON, NOW)["extra"] == 0
+
+
+def test_receipts_flow(env):
+    cfg, P = env["cfg"], env["P"]
+    assert WK.add_receipt(cfg, P["wrk"], {"cat": "fuel", "sum": "12,40", "date": "2026-12-02"}, b"not a file")
+    assert WK.add_receipt(cfg, P["wrk"], {"cat": "fuel", "sum": "12,40", "date": "2026-12-02"}, JPEG) == ""
+    e = WK.week(cfg, "wrk", MON, NOW)["exps"][0]
+    assert e["state"] == "new" and e["sum"] == 12.4
+    assert oct(os.stat(os.path.join(WK.files_dir(cfg), e["fid"])).st_mode & 0o777) == "0o600"
+    assert WK.receipt_file(cfg, P["wrk"], e["id"]) and WK.receipt_file(cfg, P["acc"], e["id"]) and not WK.receipt_file(cfg, P["tg"], e["id"])
+    assert env["act"]("acc", {"op": "exp_paid", "pid": "wrk", "id": e["id"]})[0]   # not accepted yet
+    assert env["act"]("lead", {"op": "exp_ok", "pid": "wrk", "id": e["id"]})[0] == ""
+    assert env["act"]("acc", {"op": "exp_paid", "pid": "wrk", "id": e["id"]})[0] == ""
+    e = WK.week(cfg, "wrk", MON, NOW)["exps"][0]
+    assert e["state"] == "paid" and e["paid_at"]
+    assert "reimbursed" in WK.page_me(cfg, P["wrk"], MON)
+
+
+def test_team_page_and_counts(env):
+    env["act"]("wrk", {"op": "submit"})
+    lead = WK.page_team(env["cfg"], env["P"]["lead"], MON)
+    assert "Anna (TEST)" in lead and "Ivo (TEST)" not in lead and "Approve" in lead
+    boss = WK.page_team(env["cfg"], env["P"]["boss"], MON)
+    assert "Anna (TEST)" in boss and "Ivo (TEST)" in boss and "Lead (TEST)" in boss
+    acc = WK.page_team(env["cfg"], env["P"]["acc"], MON)
+    assert "Anna (TEST)" in acc and "Approve" not in acc
+
+
+def test_nav_and_telegram_line(env, monkeypatch):
+    cfg, P = env["cfg"], env["P"]
+    assert ("/m/week", "🗓 Week", "") in CW.nav_links(cfg, P["wrk"], "/m")
+    assert any(h == "/m/week/team" for h, _, _ in CW.nav_links(cfg, P["acc"], "/m"))
+    assert WK.pid_of_chat(cfg, 5001) == "tg"
+    line = WK.tg_line(cfg, "tg", "https://test.example")
+    assert line.startswith("🗓 Week") and "https://test.example/m/week" in line
+
+
+def test_through_the_page_server(env):
+    import http.client
+    import json
+    import threading
+    cfg = env["cfg"]
+    srv = CW.server(cfg, port=0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        def req(method, path, body=None, key=None, raw=None, ctype="application/json"):
+            cn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+            h = {"Host": "127.0.0.1", "Content-Type": ctype}
+            if key:
+                h["X-Floktron-Key"] = key
+            cn.request(method, path, body=raw if raw is not None else (json.dumps(body) if body is not None else None), headers=h)
+            r = cn.getresponse()
+            return r.status, r.read().decode("utf-8", "replace"), dict(r.getheaders())
+        kw, kl = env["P"]["wrk"]["key"], env["P"]["lead"]["key"]
+        st, page, hd = req("GET", f"/m/week?k={kw}&w={MON.isoformat()}")
+        assert st == 200 and "My week" in page and "nonce-" in hd.get("Content-Security-Policy", "") and "<script>" not in page
+        st, body, _ = req("POST", "/m/week/api", {"op": "submit", "wk": MON.isoformat()}, kw)
+        assert st == 200 and json.loads(body)["ok"]
+        st, body, _ = req("POST", f"/m/week/exp?cat=tools&date={MON.isoformat()}", key=kw, raw=JPEG, ctype="application/octet-stream")
+        assert st == 200 and json.loads(body)["ok"]
+        st, page, _ = req("GET", f"/m/week/team?k={kl}&w={MON.isoformat()}")
+        assert st == 200 and "Anna (TEST)" in page and "submitted" in page
+        assert req("POST", "/m/week/api", {"op": "submit"})[0] == 403          # no key — no
+        st, page, _ = req("GET", f"/m?k={kw}")
+        assert st == 200 and "/m/week" in page
+    finally:
+        srv.shutdown()
