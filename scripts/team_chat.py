@@ -2527,7 +2527,8 @@ def _wpush(cfg, pid, kind, wait=False, body=None, to=None):
     pub = (C.ccfg(cfg)["web"].get("public_url") or "").rstrip("/")
     pub = pub if pub.startswith("https:") else ""
     if pub:                                                   # a phone that shows the line by itself reads it from here
-        pl.update({"web_push": 8030, "notification": {"title": "FLOKTRON", "body": body, "navigate": pub + to, "app_badge": str(n)}})
+        pl.update({"web_push": 8030, "notification": {"title": "FLOKTRON", "body": body, "navigate": pub + to, "app_badge": str(n),
+                                                 "tag": "fk-" + kind, "mutable": True}})   # 0.99.75: one per kind; the service worker shows it, so a page can close it
     out = cfg.get("_outbox")
     if out:
         for x in subs:
