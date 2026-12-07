@@ -2697,14 +2697,53 @@ class Bot:
                 voice.tts(f.read(), audio, lang=vc.get("tts_lang", "en"), engine=vc.get("tts_engine", "auto"),
                           voice=vc.get("tts_voice"), say_as=vc.get("say_as"))
         cap = "🎧 " + (vc.get("pulse_caption") or "Morning summary") + " · " + datetime.date.today().strftime("%d.%m")
+        sent = self.store.state.setdefault("pulse_msgs", {})   # 0.99.82: chat → ids of earlier summaries
         for m in ([str(only)] if only else self.managers):
             try:
-                self.api.upload("sendAudio", "audio", audio, chat_id=int(m), caption=cap, title=cap[2:])
+                res = self.api.upload("sendAudio", "audio", audio, chat_id=int(m), caption=cap, title=cap[2:])
             except (BotError, OSError) as e:
                 print(f"{now_str()} audio summary → {m}: {e}")
+                continue
+            # Telegram plays every audio file of a chat one after another: keep only the newest summary there
+            for mid in sent.get(str(m)) or []:
+                try:
+                    self.api.call("deleteMessage", chat_id=int(m), message_id=int(mid))
+                except (BotError, OSError, ValueError) as e:   # older than 48 h or already gone — nothing to do
+                    print(f"{now_str()} audio summary: old message {mid} in {m} stays: {e}")
+            mid = res.get("message_id") if isinstance(res, dict) else None
+            sent[str(m)] = [mid] if mid else []
         if not only:
             self.store.state["pulse_sent"] = datetime.date.today().isoformat()
-            self.store.save_state()
+            try:
+                self.pulse_tidy()
+            except OSError as e:
+                print(f"{now_str()} audio summary: tidy: {e}")
+        self.store.save_state()
+
+    def pulse_tidy(self, today=None):
+        """0.99.82: a week starts on Monday — audio summaries of earlier weeks are erased (the .txt stays)."""
+        txt, _ = self.pulse_paths()
+        if not txt:
+            return []
+        folder = os.path.dirname(txt)
+        today = today or datetime.date.today()
+        monday = today - datetime.timedelta(days=today.weekday())
+        gone = []
+        for name in sorted(os.listdir(folder)):
+            m = re.match(r"^pulse_(\d{4}-\d{2}-\d{2})\.(m4a|mp3)$", name)
+            if not m:
+                continue
+            try:
+                day = datetime.date.fromisoformat(m.group(1))
+            except ValueError:
+                continue
+            fp = os.path.join(folder, name)
+            if day < monday and os.path.isfile(fp) and not os.path.islink(fp):
+                os.remove(fp)
+                gone.append(name)
+        if gone:
+            print(f"{now_str()} audio summary: new week, erased {len(gone)} old file(s)")
+        return gone
 
     def pulse_due(self):
         if not self.vcfg().get("pulse_dir") or self.store.state.get("pulse_sent") == datetime.date.today().isoformat():

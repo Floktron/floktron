@@ -4,6 +4,18 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.82 — 07.12.2026 · only today's audio summary plays on its own
+- **Why** — Telegram plays the audio files of a chat one after another. A manager listening to the morning summary
+  in the car heard, after it ended, the summaries of earlier days start by themselves.
+- **What** — after sending a new summary the bot deletes its earlier summaries from that chat, so only the newest one
+  stays (the message ids are kept in the bot state as `pulse_msgs`). Telegram lets a bot delete its own message for
+  48 hours: an older one, or one the bot never recorded, stays and can be deleted by hand once. A week starts on
+  Monday: the scheduled run erases the audio of earlier weeks (`pulse_<date>.m4a/.mp3` in `telegram.voice.pulse_dir`;
+  the `.txt` stays). `/pulse` deletes the earlier message too, but never erases files.
+- **The page** — the player keeps «This week» (from Monday to today) instead of the last 7 days. An older summary plays
+  only when you choose it; nothing starts by itself after the current one.
+- **Tests** — `tests/test_pulse_week.py` (7); `tests/test_channels.py` now counts the week from Monday.
+
 ## 0.99.81 — 07.12.2026 · a short video for troubleshooting
 - **Why** — some faults cannot be shown on a still picture: a call that drops, a page that jumps. Until now the bot
   kept pictures only, and a video sent to it was silently left out.

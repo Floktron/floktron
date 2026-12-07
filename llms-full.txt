@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.81. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.82. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -186,7 +186,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.81 · last update 07.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.82 · last update 07.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -203,7 +203,7 @@ Your calendar (Proton, Google, Outlook, iCloud — any that gives an .ics link) 
 A supply chain watch keeps a hand on the pulse of what you buy: suppliers, big producers, listed companies, freight routes, reference prices and currencies — it speaks up only when something moves ([SUPPLY_CHAIN](docs/SUPPLY_CHAIN.md)).
 A Telegram bot asks your customers a few questions and hands you ready leads; a channel watch tells you when public Telegram channels write about your topics ([TELEGRAM](docs/TELEGRAM.md)).
 **Work time — start, pause, end with one tap**: your team marks the working day with three buttons in the work chat with your bot; with one location point at the start (if you switch it on) the manager sees who is on which site. The dashboard shows who is at work now, today's and the month's hours, overtime, night and weekend hours and what needs a look; once a month a table for the accountant. Hours are never made up: a day without an end mark waits for the manager's correction, and every correction keeps its reason ([WORKTIME](docs/WORKTIME.md)).
-**Each person chooses the channel — Telegram, their own page, or e-mail (+ push)**: each person in the team chooses where to get tasks and switches by themselves: Telegram as before, their own private page that opens like an app from the phone home screen (tasks with ✅ / ⛔ — or swipe a task right / left — and the work-time buttons; the manager's page also shows who is at work, the next online meeting and what needs attention, as counts only; and the morning audio summary can be played right on the page — with speed, the last 7 days, and the screen locked; from outside the page is guarded: limits, «opened from a new device» in Telegram with «Not me — close», and sign-in by Face ID, a fingerprint or the phone code — required from outside for everyone by default — asked again after 10 minutes put away, like a banking app), or one summary letter with buttons; push to the phone only says «New task» — no names or amounts. The same buttons work everywhere and land in the same place; if Telegram is silent, the task goes to the backup channel. Off by default; the page runs on your computer, from outside only through your own tunnel ([CHANNELS](docs/CHANNELS.md)).
+**Each person chooses the channel — Telegram, their own page, or e-mail (+ push)**: each person in the team chooses where to get tasks and switches by themselves: Telegram as before, their own private page that opens like an app from the phone home screen (tasks with ✅ / ⛔ — or swipe a task right / left — and the work-time buttons; the manager's page also shows who is at work, the next online meeting and what needs attention, as counts only; and the morning audio summary can be played right on the page — with speed, this week's summaries, and the screen locked; from outside the page is guarded: limits, «opened from a new device» in Telegram with «Not me — close», and sign-in by Face ID, a fingerprint or the phone code — required from outside for everyone by default — asked again after 10 minutes put away, like a banking app), or one summary letter with buttons; push to the phone only says «New task» — no names or amounts. The same buttons work everywhere and land in the same place; if Telegram is silent, the task goes to the backup channel. Off by default; the page runs on your computer, from outside only through your own tunnel ([CHANNELS](docs/CHANNELS.md)).
 
 **Team chat on the same page**: the work talk around the tasks — the whole team, a crew or department, a private word, a conversation about one task; photos and pdf from a site, forwarding, reactions under a message and an emoji panel (system emoji only), an urgent message for one person with «Seen», a reminder and the way up the chain, and «make it a task» (the person gets ✅ / ⛔, the message shows the status). Each person sees only their own conversations by role and chain; the manager does not see other people's private conversations, which are end-to-end encrypted on the two phones. A private conversation hides in the background, and the two people can turn on a strict mode: the text is blurred until a finger is held on it, and the viewer's own name lies over the conversation — a screenshot stays possible, and the conversation says so. Everything stays on the company's own computer: no message log, no analytics, time limits for everything (30 / 90 / 7 days), from outside only with sign-in protection; on the way through the company's own tunnel its operator can technically see work messages; private ones are sealed on the phones. Optional (beta): HTTPS that ends on the company's own computer, so the tunnel operator sees only encrypted traffic ([CHANNELS](docs/CHANNELS.md)). Optional: a voice or video call between the two people of a private conversation, one to one — sound and picture go between the two phones, nothing is recorded (off by default); the review of the work — after «done» the one who gave the task presses «✅ Accepted» or «↩ Redo», the task shows how many times it was redone, and on Monday the manager gets the numbers per crew (off by default). FLOKTRON is software a company runs for its own internal work — the authors provide no communication service and nothing passes through them. Off by default ([TEAM_CHAT](docs/TEAM_CHAT.md); what is kept and logged, checkable line by line — [DATA_AND_LOGS](docs/DATA_AND_LOGS.md)).
 
@@ -2783,6 +2783,10 @@ Two optional features of the Telegram bot (`scripts/bot/telegram_bot.py` + `scri
    answers the person with what it understood, and sends the text to the manager.
 2. **Audio summary.** Your morning AI run writes a short text `pulse_<YYYY-MM-DD>.txt`; the bot reads it aloud and
    sends the audio to the manager in Telegram — listen while driving. `/pulse` sends it again.
+   Telegram plays the audio files of a chat one after another, so after sending a new summary the bot deletes its
+   earlier summaries from that chat (Telegram lets a bot delete its own message for 48 hours): only the newest one
+   stays and nothing older starts by itself. A week starts on Monday: the scheduled run erases the audio of earlier
+   weeks (`pulse_<date>.m4a/.mp3`; the `.txt` stays). This week's summaries are on the page (see CHANNELS.md).
 
 ## Your voice stays with you
 | Step | Default (local, free) | Optional (cloud, your key) |
@@ -3256,13 +3260,14 @@ Only on the page of a person with `audio: true`, at the top:
 
 - a player with the latest summary — the same file the bot sends to Telegram (`pulse_<date>.m4a` in
   `telegram.voice.pulse_dir`, see [VOICE](VOICE.md));
-- speed 1× / 1.25× / 1.5×; it goes on from where you stopped; the last 7 days are one tap away;
+- speed 1× / 1.25× / 1.5×; it goes on from where you stopped; this week's summaries (from Monday) are one tap away —
+  an older one plays only when you choose it, never on its own after the current one;
 - on a phone it plays with the screen locked, with the controls on the lock screen. The page does not reload while
   the sound plays.
 
 The sound is the **whole** summary, names and amounts included — unlike «For the manager», which carries counts only.
 So it is off for everyone until you write `audio: true` for a person, the file is served only with that person's
-private key, only for the last 7 days, and the text of the summary is never shown on the page. If the phone is lost:
+private key, only for this week, and the text of the summary is never shown on the page. If the phone is lost:
 `python3 scripts/channels.py newkey <id>` gives a new link, and the old one stops at once.
 
 ### From anywhere: your own Cloudflare Tunnel (free)
