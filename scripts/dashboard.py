@@ -39,15 +39,15 @@ LEAD_ROLES = ("boss", "head", "lead")      # 0.99.36: «Cannot» / «Question» 
 RD = {   # 0.99.36: «Needs your attention» leads to its place; a ray opens what its last answer means
     "en": dict(go="open where it is", who="answered", letter="letter", why="explanation", nowhy="No explanation — only the button was pressed.",
                esc="escalation", team="team", nosite="no sites of this team", noone="Team and sites: the sender is not in the team (an address that is not in «Team»).",
-               notasks="The tasks of this letter are not in the Tasks sheet.", nolet="No letters to this ray yet.", due="due", close="close",
+               notasks="The tasks of this letter are not in the Tasks sheet.", nolet="No letters to this ray yet.", due="due", close="close", ago="last letter {n} days ago",
                roles=dict(boss="manager", head="head", lead="team lead", worker="worker", raylead="ray lead", resp="responsible")),
     "ru": dict(go="открыть, где это", who="ответил", letter="письмо", why="пояснение", nowhy="Пояснения нет — человек только нажал кнопку.",
                esc="эскалация", team="группа", nosite="у группы нет объектов", noone="Группа и объекты: отправитель не найден в «Команде» (адрес, которого там нет).",
-               notasks="Задачи этого письма в листе «Tasks» не найдены.", nolet="Писем этому лучу пока не было.", due="срок", close="закрыть",
+               notasks="Задачи этого письма в листе «Tasks» не найдены.", nolet="Писем этому лучу пока не было.", ago="последнее письмо {n} дн. назад", due="срок", close="закрыть",
                roles=dict(boss="управляющий", head="руководитель", lead="бригадир", worker="рабочий", raylead="руководитель луча", resp="ответственный")),
     "lv": dict(go="atvērt, kur tas ir", who="atbildēja", letter="vēstule", why="paskaidrojums", nowhy="Paskaidrojuma nav — tikai nospiesta poga.",
                esc="eskalācija", team="grupa", nosite="grupai nav objektu", noone="Grupa un objekti: sūtītājs nav «Komandā» (adrese, kuras tur nav).",
-               notasks="Šīs vēstules uzdevumi lapā «Tasks» nav atrasti.", nolet="Šim virzienam vēl nav vēstuļu.", due="termiņš", close="aizvērt",
+               notasks="Šīs vēstules uzdevumi lapā «Tasks» nav atrasti.", nolet="Šim virzienam vēl nav vēstuļu.", ago="pēdējā vēstule pirms {n} dienām", due="termiņš", close="aizvērt",
                roles=dict(boss="vadītājs", head="vadītājs", lead="brigadieris", worker="strādnieks", raylead="virziena vadītājs", resp="atbildīgais")),
 }
 
@@ -457,6 +457,10 @@ def collect(cfg, data=DATA, now=None):
         D["rays"].append(dict(id=rid, name=str(g(r, "Ray")), who=str(g(r, "Responsible")), st=st, test=test,
                               answer=tr(lang, a[0]) if a else (L["waiting"] if last else L["nolet"]), when=(a[1][5:16] if a else ""),
                               open=len(open_), over=len(over)))
+        m = re.match(r"(\d{4})(\d{2})(\d{2})", last)          # 0.99.85: an old letter with nothing open is shown faded, with its age
+        try: age = (today - datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))).days if m else None
+        except ValueError: age = None
+        D["rays"][-1]["old"] = age if age is not None and age > 7 and not open_ and st != "warn" else None
         det = ray_detail(r, last, rec_row.get(last), [t for t in tasks if last and str(g(t, "Letter")) == last], ppl)   # 0.99.36
         D["rays"][-1]["det"] = det
         lead = det["lead"] and a and a[0] in ("Cannot", "Question")
@@ -757,7 +761,7 @@ main{max-width:1180px;margin:-40px auto 40px;padding:0 14px}
 .t{flex:1;min-width:0}.t b{font-weight:600}.sub{display:block;font-size:12.5px;color:var(--mut)}.act{font-size:12px;color:var(--mut)}
 .tag{font-size:11.5px;padding:2px 8px;border-radius:6px;font-weight:600}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kpi{background:var(--bg);border-radius:12px;padding:10px 12px}.kpi b{display:block;font-size:24px;font-weight:800}.kpi span{font-size:12px;color:var(--mut)}
-a.ray{display:block;color:inherit;text-decoration:none;cursor:pointer}a.ray:hover{border-color:var(--acc)}.ray.lead{border:2px solid var(--bad);background:var(--badbg)}
+.ray.old{opacity:.55}a.ray{display:block;color:inherit;text-decoration:none;cursor:pointer}a.ray:hover{border-color:var(--acc)}.ray.lead{border:2px solid var(--bad);background:var(--badbg)}
 .raydet{display:none;margin-top:12px;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:10px 14px}.raydet:target,.raydet.on{display:block}
 .raydet h4{margin:0 0 6px;display:flex;gap:8px}.raydet p{margin:4px 0}.raydet .why{background:var(--bg);border-radius:8px;padding:6px 10px}.rdx{margin-left:auto;text-decoration:none;color:var(--mut)}
 .rl-lead{color:var(--bad)}a.atgo{text-decoration:none;border-bottom:1px dashed var(--mut)}a.atgo:hover{border-bottom-color:var(--acc)}
@@ -935,9 +939,10 @@ def render(D, colors=None):
         d = r.get("det") or {}
         lead = d.get("lead") and r["st"] == "warn"
         role = R["roles"].get(d.get("role") or "", "")
-        rays += (f'<a class="ray{" lead" if lead else ""}" href="#raydet-{esc(r["id"])}" data-ray="{esc(r["id"])}" data-gi="ray-{esc(r["id"])}">{tst}<div class="id">{esc(r["id"])}</div>'
+        old = "" if r.get("old") is None else " · " + R["ago"].format(n=r["old"])
+        rays += (f'<a class="ray{" lead" if lead else ""}{" old" if old else ""}" href="#raydet-{esc(r["id"])}" data-ray="{esc(r["id"])}" data-gi="ray-{esc(r["id"])}">{tst}<div class="id">{esc(r["id"])}</div>'
                  f'<div class="nm">{esc(r["name"])}</div><span class="tag {"bad" if lead else r["st"]}">{esc(r["answer"])}{" · " + esc(role) if lead else ""}</span> '
-                 f'<span class="sub">{esc(d.get("who") or r["who"] if lead else r["who"])}{" · " + esc(r["when"]) if r["when"] else ""}{esc(extra)}</span></a>')
+                 f'<span class="sub">{esc(d.get("who") or r["who"] if lead else r["who"])}{" · " + esc(r["when"]) if r["when"] else ""}{esc(extra)}{esc(old)}</span></a>')
         if not d.get("letter"):
             body = f'<p class="sub">{esc(R["nolet"])}</p>'
         else:
