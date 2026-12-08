@@ -436,8 +436,9 @@ def receipts(cfg, pid, a=None, b=None, L=None):
                 e["why"] = x.get("why", "")
         elif x["op"] == "exp_found":
             out[x["ref"]].update(found=x.get("found", ""), dup=x.get("dup", []), comp=x.get("comp", []))
-        elif x["op"] == "exp_got":
-            out[x["ref"]]["got_at"] = x["ts"][:10]
+        elif x["op"] == "exp_got":                     # the money came — also ends the member's own «it did not come»
+            e = out[x["ref"]]
+            e.update(got_at=x["ts"][:10], claim="", state="paid" if e["state"] == "ok" and e.get("paid_at") else e["state"])
         elif x["op"] == "exp_claim":
             out[x["ref"]].update(state="ok", got_at="", claim=x.get("why", ""))
         elif x["op"] == "exp_remind":
@@ -531,7 +532,7 @@ def act(cfg, viewer, d, now=None):
         if pid != viewer["id"]:
             return t["e_right"], ""
         if op == "exp_got":
-            if e["state"] != "paid" or e["got_at"]:
+            if not (e["state"] == "paid" or (e["state"] == "ok" and e.get("claim") and e.get("paid_at"))) or e["got_at"]:
                 return t["e_done"], ""
             append(cfg, {"op": "exp_got", "ref": e["id"], "pid": pid, "by": pid})
             return "", "✅"
@@ -888,6 +889,8 @@ def exps_html(cfg, exps, viewer, lead=False, pay=False, names=None):
             b += _op({"op": "exp_got", "id": e["id"]}, t["got"]) + _op({"op": "exp_claim", "id": e["id"]}, t["claim"], ask=t["claim_ask"])
         elif e["pid"] == viewer["id"] and e["state"] == "paid":
             b += _op({"op": "exp_claim", "id": e["id"]}, t["claim"], ask=t["claim_ask"])
+        elif e["pid"] == viewer["id"] and e["state"] == "ok" and e.get("claim") and e.get("paid_at"):
+            b += _op({"op": "exp_got", "id": e["id"]}, t["got"])        # the money came after all — the member ends their own question
         rows.append(f'<div class="wr" id="e{e["id"]}">{"🏦" if bank else "🧾"} {who}{e["date"][8:10]}.{e["date"][5:7]} · {esc(t["cats"].get(e["cat"], ""))}'
                     f'{(" · " + esc(e["obj"])) if e.get("obj") else ""}{esc(money)}{(" · " + esc(e["note"])) if e.get("note") else ""}{links}'
                     f'<div class="muted">{esc(st)}{(" · " + esc(" · ".join(x for x in tags if x))) if tags else ""}</div>{b}</div>')

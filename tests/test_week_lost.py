@@ -333,3 +333,18 @@ def test_a_link_to_one_receipt_shows_it_or_says_why_not(env):
     other = WK.page_team(cfg, P["wrk"], MON, eid=e["id"])
     assert "not in your list" in other and f'id="e{e["id"]}"' not in other
     assert "The receipt from the link" not in WK.page_team(cfg, P["lead"], MON)
+
+
+def test_member_ends_their_own_claim_when_the_money_came_after_all(env):
+    """«It did not come» stays on the desk until paid again — or until the member says it came after all (TEST · FICTIONAL)."""
+    cfg, P, a = env["cfg"], env["P"], env["act"]
+    assert WK.add_receipt(cfg, P["wrk"], {"sum": "9,00", "date": "2026-12-02"}, JPEG) == ""
+    e = WK.receipts(cfg, "wrk")[0]
+    a("lead", {"op": "exp_ok", "pid": "wrk", "id": e["id"]})
+    a("acc", {"op": "exp_paid", "pid": "wrk", "id": e["id"]})
+    assert a("wrk", {"op": "exp_claim", "id": e["id"], "why": "not yet"})[0] == ""
+    assert [x["kind"] for x in WK.overdue(cfg)] == ["claim"]
+    assert "The money came" in WK.page_me(cfg, P["wrk"], MON)
+    assert a("wrk", {"op": "exp_got", "id": e["id"]})[0] == ""
+    e = WK.receipts(cfg, "wrk")[0]
+    assert e["state"] == "paid" and e["got_at"] and not e["claim"] and WK.overdue(cfg) == []
