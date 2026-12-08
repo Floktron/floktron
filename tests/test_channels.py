@@ -401,3 +401,52 @@ def test_later_on_the_phone_page_has_a_limit(tmp_path):
         assert "9999" not in body and 'data-z="1"' in body                                          # a spoiled date hides nothing
     finally:
         srv.shutdown()
+
+
+def test_messages_can_be_removed_put_off_and_brought_back(tmp_path):
+    """0.99.83: a plain message under «Messages · 3 days» — «🗄 Remove» (and a swipe right), «💤 later» for the manager,
+    «undo» in «Closed recently»; only one's own message, by its id; the «needs you» number does not count messages."""
+    cfg = make_cfg(tmp_path)
+    cfg["channels"]["people"]["site1"]["tasks"] = True
+    srv = CW.server(cfg, port=0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    port = srv.server_address[1]
+
+    def req(method, path, body=None, key=""):
+        cn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        h = {"Host": "127.0.0.1", "Content-Type": "application/json"}
+        if key:
+            h["X-Floktron-Key"] = key
+        cn.request(method, path, body=json.dumps(body) if body is not None else None, headers=h)
+        r = cn.getresponse()
+        return r.status, r.read().decode("utf-8", "replace")
+    try:
+        C.deliver(cfg, "ℹ️ TEST notice (fictional)", None, lambda t, m: "")       # one line of the feed per person, each with its id
+        P = C.people(cfg)
+        km, kw = P["manager"]["key"], P["site1"]["key"]
+        mid = next(i["id"] for i in C.feed(cfg, "manager") if not i.get("buttons"))
+        wid = next(i["id"] for i in C.feed(cfg, "site1") if not i.get("buttons"))
+        act = lambda key, b: req("POST", "/m/act", b, key)
+        inf = lambda b: b.split('id="fkinf"')[1].split("<details")[0]
+        body = req("GET", "/m?k=" + km)[1]
+        assert f'data-k="inf:{mid}"' in inf(body) and 'data-i="1"' in inf(body) and 'data-a="y"' in inf(body) and 'data-z="1"' in inf(body)
+        assert 'data-a="n"' not in inf(body) and 'id="fkw" data-d="0"' in body                      # a message is not a task
+        bw = req("GET", "/m?k=" + kw)[1]
+        assert f'data-k="inf:{wid}"' in inf(bw) and 'data-z' not in inf(bw)                          # «later» — the manager only
+        assert act("", {"k": "inf:" + mid, "ans": "y"})[0] == 403
+        assert act(kw, {"k": "inf:" + mid, "ans": "y"})[0] == 403                                    # someone else's message
+        assert act(km, {"k": "inf:nope", "ans": "y"})[0] == 403 and act(km, {"k": "inf:../x", "ans": "y"})[0] == 400
+        assert not os.path.exists(C.paths(cfg)["actions"]) or lines(C.paths(cfg)["actions"]) == []
+        assert act(km, {"k": "inf:" + mid, "ans": "y"})[0] == 200
+        body = req("GET", "/m?k=" + km)[1]
+        assert f"inf:{mid}" not in inf(body) and f'data-k="inf:{mid}"' in body and 'data-a="u"' in body   # in «Closed recently»
+        assert f"inf:{wid}" in inf(req("GET", "/m?k=" + kw)[1])                                      # the other person's stays
+        assert act(km, {"k": "inf:" + mid, "ans": "u"})[0] == 200 and f"inf:{mid}" in inf(req("GET", "/m?k=" + km)[1])
+        st, r = act(km, {"k": f"son:inf.{mid}", "ans": "y", "days": 3})
+        assert st == 200 and json.loads(r)["until"] == (datetime.date.today() + datetime.timedelta(days=3)).isoformat()
+        body = req("GET", "/m?k=" + km)[1]
+        assert f"inf:{mid}" not in inf(body) and 'data-zu="1"' in body
+        assert act(kw, {"k": f"son:inf.{mid}", "ans": "y", "days": 1})[0] == 403
+        assert act(km, {"k": f"son:inf.{mid}", "ans": "u"})[0] == 200 and f"inf:{mid}" in inf(req("GET", "/m?k=" + km)[1])
+    finally:
+        srv.shutdown()

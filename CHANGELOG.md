@@ -4,6 +4,17 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.83 — 08.12.2026 · a read message can be removed from the phone page
+- **Why** — the lines under «Messages · 3 days» on the page `/m` were plain text: nothing could be done with them.
+  A manager who had read a notice could not clear it, and the block only grew until each line turned three days old.
+- **What** — each message has «🗄 Remove»; a swipe to the right does the same. The manager also has «💤» — tomorrow,
+  in 3 days or in a week — and the message comes back on that day. A removed message goes to «Closed recently» with
+  «undo»; a put-off one — to «💤 Put off» with «bring back now». The press is one line in the answers journal (kind
+  `inf`, the id of the feed line) and counts only for a message in this person's own feed. The number «Needs you»
+  counts tasks only, as before. A feed line without an id stays a plain card.
+- **What it does not do** — the message itself is not erased from the feed file; the page shows 10 messages at most.
+- **Tests** — `tests/test_channels.py` (+1): remove, put off, bring back, someone else's message is refused.
+
 ## 0.99.82 — 07.12.2026 · only today's audio summary plays on its own
 - **Why** — Telegram plays the audio files of a chat one after another. A manager listening to the morning summary
   in the car heard, after it ended, the summaries of earlier days start by themselves.
