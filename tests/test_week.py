@@ -134,11 +134,11 @@ def test_team_page_and_counts(env):
 
 def test_nav_and_telegram_line(env, monkeypatch):
     cfg, P = env["cfg"], env["P"]
-    assert ("/m/week", "🗓 Week", "") in CW.nav_links(cfg, P["wrk"], "/m")
+    assert ("/m/week", "⏱ Hours and receipts", "") in CW.nav_links(cfg, P["wrk"], "/m")
     assert any(h == "/m/week/team" for h, _, _ in CW.nav_links(cfg, P["acc"], "/m"))
     assert WK.pid_of_chat(cfg, 5001) == "tg"
     line = WK.tg_line(cfg, "tg", "https://test.example")
-    assert line.startswith("🗓 Week") and "https://test.example/m/week" in line
+    assert line.startswith("⏱ Hours and receipts") and "https://test.example/m/week" in line
 
 
 def test_note_and_year_archive(env):

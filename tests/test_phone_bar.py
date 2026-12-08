@@ -23,7 +23,7 @@ def test_worker_gets_tasks_and_chat_on_every_page(cfg, monkeypatch):  # noqa: F8
             st, body, _ = req("GET", path)
             assert st == 200, path
             links = bar(body.decode())
-            assert [x for _, _, x in links] == ["📋 Tasks", "💬 Chat"], path
+            assert [x for _, _, x in links] == ["🏠 Today", "💬 Chat"], path
             assert [h for h, c, _ in links if c == "on"] == [on], path
             assert "/m/partners" not in body.decode().split("</header>")[0] and "/m/invoices" not in body.decode().split("</header>")[0]
     finally:
@@ -37,7 +37,7 @@ def test_urgent_goes_first_and_red(cfg, monkeypatch):  # noqa: F811
     try:
         links = bar(req("GET", "/m")[1].decode())
         assert links[0] == ("/m/chat/c", "u", "🔴 Urgent · 1")
-        assert bar(req("GET", "/m", who="w2")[1].decode())[0][2] == "📋 Tasks"     # not for someone else
+        assert bar(req("GET", "/m", who="w2")[1].decode())[0][2] == "🏠 Today"     # not for someone else
     finally:
         srv.shutdown()
 
@@ -45,7 +45,7 @@ def test_urgent_goes_first_and_red(cfg, monkeypatch):  # noqa: F811
 def test_without_chat_only_tasks(cfg, monkeypatch):  # noqa: F811
     srv, req = serve(cfg, monkeypatch)
     try:
-        assert [x for _, _, x in bar(req("GET", "/m", who="guest")[1].decode())] == ["📋 Tasks"]
+        assert [x for _, _, x in bar(req("GET", "/m", who="guest")[1].decode())] == ["🏠 Today"]
     finally:
         srv.shutdown()
 
@@ -79,7 +79,7 @@ def test_guest_of_a_vehicle_gets_no_tasks_link(tmp_path, monkeypatch):
         st, body, _ = req("GET", "/m/chat", who="shop")
         assert st == 200
         labels = [x for _, _, x in bar(body.decode())]
-        assert "📋 Tasks" not in labels and "🤝 Partners" not in labels and "🧾 Invoices" not in labels
+        assert "🏠 Today" not in labels and "🤝 Partners" not in labels and "🧾 Invoices" not in labels
     finally:
         srv.shutdown()
 

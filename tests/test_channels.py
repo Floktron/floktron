@@ -242,7 +242,7 @@ def test_manager_block_minimum_data(web, tmp_path):
     assert "At work · 1 of 1" in wk and "<b>Jānis</b>" in wk and "TESTS" not in wk and "56.95" not in wk and "📍" not in blk
     assert "TEST demo call" in blk and 'href="https://zoom.us/j/1234567890?pwd=TESTtest"' in blk and "Zoom ↗" in blk
     assert "trick" not in blk and "evil.example" not in blk
-    assert "Needs attention · 4" in blk and "Mail <b>2</b>" in blk and "Invoices <b>1</b>" in blk and "Supplier" not in blk and "1 234" not in blk
+    assert "To decide · 4" in blk and "Mail <b>2</b>" in blk and "Invoices <b>1</b>" in blk and "Supplier" not in blk and "1 234" not in blk
     cfg2 = make_cfg(tmp_path / "off")
     cfg2["channels"]["enabled"] = False
     assert dashboard.brief(cfg2, D) is None and not os.path.exists(C.paths(cfg2)["brief"])

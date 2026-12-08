@@ -68,7 +68,7 @@ _L = threading.RLock()
 
 TEXT = {
     "en": dict(
-        title="Partners and profile", card="🤝 Partners and profile", card_sub="· linked companies and investor links", back="← Tasks",
+        title="Partners and profile", card="🤝 Partners and profile", card_sub="· linked companies and investor links", back="← Today",
         f={"name": "Name", "reg_no": "Reg. no.", "country": "Country", "industry": "Industry", "region": "Region", "offers": "What we offer",
            "since": "Working since", "site": "Website", "open": "Open-data facts"},
         mine="Our profile", mine_sub="Set in config.yaml → partners.profile. Ticks: what linked companies see.", save_ticks="Save ticks",
@@ -89,7 +89,7 @@ TEXT = {
         v_title="Company profile", v_until="This link closes by itself on {d}.", v_closed="This link is closed.", v_foot="Shown by the company's own FLOKTRON. Nothing here is a rating or an offer.",
         d={"title": "Partners and profile", "linked": "linked companies", "links": "open investor links", "codes": "codes waiting for a partner", "open": "open"}),
     "ru": dict(
-        title="Партнёры и профиль", card="🤝 Партнёры и профиль", card_sub="· связанные фирмы и ссылки для инвестора", back="← Задачи",
+        title="Партнёры и профиль", card="🤝 Партнёры и профиль", card_sub="· связанные фирмы и ссылки для инвестора", back="← Сегодня",
         f={"name": "Название", "reg_no": "Рег. №", "country": "Страна", "industry": "Отрасль", "region": "Регион", "offers": "Что предлагаем",
            "since": "Работаем с", "site": "Сайт", "open": "Факты из открытых данных"},
         mine="Наш профиль", mine_sub="Задаётся в config.yaml → partners.profile. Галочки — что видят связанные фирмы.", save_ticks="Сохранить галочки",
@@ -110,7 +110,7 @@ TEXT = {
         v_title="Профиль компании", v_until="Ссылка закроется сама {d}.", v_closed="Ссылка закрыта.", v_foot="Показано собственным FLOKTRON компании. Это не рейтинг и не оферта.",
         d={"title": "Партнёры и профиль", "linked": "связанные фирмы", "links": "открытые ссылки для инвестора", "codes": "коды ждут партнёра", "open": "открыть"}),
     "lv": dict(
-        title="Partneri un profils", card="🤝 Partneri un profils", card_sub="· saistītie uzņēmumi un saites investoram", back="← Uzdevumi",
+        title="Partneri un profils", card="🤝 Partneri un profils", card_sub="· saistītie uzņēmumi un saites investoram", back="← Šodien",
         f={"name": "Nosaukums", "reg_no": "Reģ. nr.", "country": "Valsts", "industry": "Nozare", "region": "Reģions", "offers": "Ko piedāvājam",
            "since": "Strādājam kopš", "site": "Mājaslapa", "open": "Fakti no atvērtajiem datiem"},
         mine="Mūsu profils", mine_sub="Iestata config.yaml → partners.profile. Ķeksīši — ko redz saistītie uzņēmumi.", save_ticks="Saglabāt ķeksīšus",

@@ -53,9 +53,9 @@ MAX_MB = 8
 _L = threading.Lock()
 
 TX = {
-    "en": dict(title="My week", note_b="💬 Explain a day", note_ph="e.g. drove between three sites, 2 h on the road", note_send="Save the note", note_ok="Note saved ✓", note_l="💬 {x}", yr="📚 My year", yr_h="📚 Year {y}",
+    "en": dict(title="⏱ Hours and receipts", note_b="💬 Explain a day", note_ph="e.g. drove between three sites, 2 h on the road", note_send="Save the note", note_ok="Note saved ✓", note_l="💬 {x}", yr="📚 My year", yr_h="📚 Year {y}",
                yr_tot="Hours {t} · weeks waiting for a check {a} · waiting for pay {p} · receipts not closed {e}", yr_none="No weeks with marks this year.", yr_keep="Your weeks and receipts stay here — you can come back to any week of the year.",
-               team="Team week", back="← Tasks", prev="← prev.", next="next →", me="🗓 My week", tm="👷 Team week",
+               team="Team week", back="← Today", prev="← prev.", next="next →", me="🗓 My week", tm="👷 Team week",
                sub="📤 Submit the week", sub_ok="Week submitted ✓", appr="✅ Approve", ret="↩ Return", ret_ask="What is wrong? (the member sees it)",
                paid="💶 Paid", unpaid="↺ Not paid", paid_ok="Marked: paid", fix="✏️ Correct a day", fix_why="Reason (the member sees it)",
                bonus="➕ Extra hours", bonus_why="For what (the member sees it)", rm="✖ remove", rm_ask="Why remove?",
@@ -72,10 +72,10 @@ TX = {
                e_self="Your own hours are corrected and approved by your lead or the manager.", e_right="Not yours to change.", e_bad="Not understood.", e_type="Only a photo (JPEG/PNG) or a PDF.",
                e_big="The file is bigger than {n} MB.", e_min="From 15 minutes to 8 hours, in steps of 15 minutes.", e_why="Write the reason.", e_time="Time as HH:MM.", e_done="Done already.",
                people="People", w_sub="waiting for a check", w_exp="receipts to check", w_pay="waiting for pay", w_reimb="to reimburse",
-               start="start", end="end", tg="🗓 Week {a}–{b}: {w} worked{bo} · {st}{pay}{ex}", tg_bo=" + {b} extra", tg_ex=" · receipts waiting: {n}", tg_more="More: {u}"),
-    "ru": dict(title="Моя неделя", note_b="💬 Пояснить день", note_ph="напр.: ездил между тремя объектами, 2 ч в дороге", note_send="Сохранить пояснение", note_ok="Пояснение сохранено ✓", note_l="💬 {x}", yr="📚 Мой год", yr_h="📚 Год {y}",
+               start="start", end="end", tg="⏱ Hours and receipts {a}–{b}: {w} worked{bo} · {st}{pay}{ex}", tg_bo=" + {b} extra", tg_ex=" · receipts waiting: {n}", tg_more="More: {u}"),
+    "ru": dict(title="⏱ Часы и чеки", note_b="💬 Пояснить день", note_ph="напр.: ездил между тремя объектами, 2 ч в дороге", note_send="Сохранить пояснение", note_ok="Пояснение сохранено ✓", note_l="💬 {x}", yr="📚 Мой год", yr_h="📚 Год {y}",
                yr_tot="Часов {t} · недель ждут проверки {a} · ждут оплаты {p} · чеков не закрыто {e}", yr_none="В этом году недель с отметками нет.", yr_keep="Твои недели и чеки остаются здесь — к любой неделе года можно вернуться.",
-               team="Неделя бригады", back="← Дела", prev="← пред.", next="след. →", me="🗓 Моя неделя", tm="👷 Неделя бригады",
+               team="Неделя бригады", back="← Сегодня", prev="← пред.", next="след. →", me="🗓 Моя неделя", tm="👷 Неделя бригады",
                sub="📤 Подать неделю", sub_ok="Неделя подана ✓", appr="✅ Принять", ret="↩ Вернуть", ret_ask="Что не так? (участник увидит)",
                paid="💶 Выплачено", unpaid="↺ Не выплачено", paid_ok="Отмечено: выплачено", fix="✏️ Исправить день", fix_why="Причина (участник увидит)",
                bonus="➕ Доп. часы", bonus_why="За что (участник увидит)", rm="✖ убрать", rm_ask="Почему убрать?",
@@ -92,10 +92,10 @@ TX = {
                e_self="Свои часы исправляет и принимает бригадир или управляющий.", e_right="Это не в твоих правах.", e_bad="Не понял запрос.", e_type="Только фото (JPEG/PNG) или PDF.",
                e_big="Файл больше {n} МБ.", e_min="От 15 минут до 8 часов, шаг 15 минут.", e_why="Напиши причину.", e_time="Время в виде ЧЧ:ММ.", e_done="Уже сделано.",
                people="Люди", w_sub="ждут проверки", w_exp="чеков проверить", w_pay="ждут оплаты", w_reimb="к возмещению",
-               start="начало", end="конец", tg="🗓 Неделя {a}–{b}: отработано {w}{bo} · {st}{pay}{ex}", tg_bo=" + доп. {b}", tg_ex=" · чеков ждёт: {n}", tg_more="Подробно: {u}"),
-    "lv": dict(title="Mana nedēļa", note_b="💬 Paskaidrot dienu", note_ph="piem.: braucu starp trim objektiem, 2 st. ceļā", note_send="Saglabāt paskaidrojumu", note_ok="Paskaidrojums saglabāts ✓", note_l="💬 {x}", yr="📚 Mans gads", yr_h="📚 Gads {y}",
+               start="начало", end="конец", tg="⏱ Часы и чеки {a}–{b}: отработано {w}{bo} · {st}{pay}{ex}", tg_bo=" + доп. {b}", tg_ex=" · чеков ждёт: {n}", tg_more="Подробно: {u}"),
+    "lv": dict(title="⏱ Stundas un čeki", note_b="💬 Paskaidrot dienu", note_ph="piem.: braucu starp trim objektiem, 2 st. ceļā", note_send="Saglabāt paskaidrojumu", note_ok="Paskaidrojums saglabāts ✓", note_l="💬 {x}", yr="📚 Mans gads", yr_h="📚 Gads {y}",
                yr_tot="Stundas {t} · nedēļas gaida pārbaudi {a} · gaida izmaksu {p} · čeki nav slēgti {e}", yr_none="Šajā gadā nedēļu ar atzīmēm nav.", yr_keep="Tavas nedēļas un čeki paliek šeit — pie jebkuras gada nedēļas var atgriezties.",
-               team="Brigādes nedēļa", back="← Uzdevumi", prev="← iepr.", next="nāk. →", me="🗓 Mana nedēļa", tm="👷 Brigādes nedēļa",
+               team="Brigādes nedēļa", back="← Šodien", prev="← iepr.", next="nāk. →", me="🗓 Mana nedēļa", tm="👷 Brigādes nedēļa",
                sub="📤 Iesniegt nedēļu", sub_ok="Nedēļa iesniegta ✓", appr="✅ Apstiprināt", ret="↩ Atgriezt", ret_ask="Kas nav pareizi? (dalībnieks redzēs)",
                paid="💶 Izmaksāts", unpaid="↺ Nav izmaksāts", paid_ok="Atzīmēts: izmaksāts", fix="✏️ Labot dienu", fix_why="Iemesls (dalībnieks redzēs)",
                bonus="➕ Papildu stundas", bonus_why="Par ko (dalībnieks redzēs)", rm="✖ noņemt", rm_ask="Kāpēc noņemt?",
@@ -112,7 +112,7 @@ TX = {
                e_self="Savas stundas labo un apstiprina brigadieris vai vadītājs.", e_right="Tas nav tavās tiesībās.", e_bad="Pieprasījums nav saprasts.", e_type="Tikai foto (JPEG/PNG) vai PDF.",
                e_big="Fails ir lielāks par {n} MB.", e_min="No 15 minūtēm līdz 8 stundām, solis 15 minūtes.", e_why="Uzraksti iemeslu.", e_time="Laiks formā HH:MM.", e_done="Jau izdarīts.",
                people="Cilvēki", w_sub="gaida pārbaudi", w_exp="čeki pārbaudei", w_pay="gaida izmaksu", w_reimb="jāatmaksā",
-               start="sākums", end="beigas", tg="🗓 Nedēļa {a}–{b}: nostrādāts {w}{bo} · {st}{pay}{ex}", tg_bo=" + papildu {b}", tg_ex=" · čeki gaida: {n}", tg_more="Sīkāk: {u}"),
+               start="sākums", end="beigas", tg="⏱ Stundas un čeki {a}–{b}: nostrādāts {w}{bo} · {st}{pay}{ex}", tg_bo=" + papildu {b}", tg_ex=" · čeki gaida: {n}", tg_more="Sīkāk: {u}"),
 }
 
 
@@ -1053,11 +1053,11 @@ def counts(cfg, u, today=None):
 
 # ---------------------------------------------------------------- the dashboard on the office computer
 DT = {
-    "en": dict(title="Hour weeks", sub="weeks to check", exp="receipts to check", pay="waiting for pay", reimb="to reimburse", open="Open the weeks of the team →",
+    "en": dict(title="⏱ Hours and receipts", sub="weeks to check", exp="receipts to check", pay="waiting for pay", reimb="to reimburse", open="Open «Hours and receipts» →",
                note="names, hours and statuses only — no amounts", this="this week", last="last week"),
-    "ru": dict(title="Часовые недели", sub="недель на проверку", exp="чеков на проверку", pay="ждут оплаты", reimb="к возмещению", open="Открыть недели команды →",
+    "ru": dict(title="⏱ Часы и чеки", sub="недель на проверку", exp="чеков на проверку", pay="ждут оплаты", reimb="к возмещению", open="Открыть «Часы и чеки» →",
                note="только имена, часы и статусы — без сумм", this="эта неделя", last="прошлая неделя"),
-    "lv": dict(title="Stundu nedēļas", sub="nedēļas pārbaudei", exp="čeki pārbaudei", pay="gaida apmaksu", reimb="jāatlīdzina", open="Atvērt komandas nedēļas →",
+    "lv": dict(title="⏱ Stundas un čeki", sub="nedēļas pārbaudei", exp="čeki pārbaudei", pay="gaida apmaksu", reimb="jāatlīdzina", open="Atvērt «Stundas un čeki» →",
                note="tikai vārdi, stundas un statusi — bez summām", this="šī nedēļa", last="pagājusī nedēļa"),
 }
 
@@ -1089,6 +1089,13 @@ def dash(cfg, today=None):
 
 def card(cfg, u):
     """A line on the main /m page: my week and, for a lead / the manager / the accountant, what waits."""
+    if not enabled(cfg):
+        return ""
+    c = _card(cfg, u)
+    return f'<h2>{tx(cfg)["title"]}</h2>' + c if c else ""
+
+
+def _card(cfg, u):
     if not enabled(cfg):
         return ""
     t = tx(cfg)
