@@ -319,3 +319,17 @@ def test_changed_after_approval_names_the_day(env):
     assert "after the approval: Tu 01.12, Th 03.12" in st
     html = WK.week_html(cfg, r, P["wrk"])
     assert "new after the approval" in html and "changed after the approval" in html
+
+
+def test_a_link_to_one_receipt_shows_it_or_says_why_not(env):
+    """?e=<id>: the receipt itself on top whatever its state and week; someone who does not handle it reads why (TEST · FICTIONAL)."""
+    cfg, P, a = env["cfg"], env["P"], env["act"]
+    assert WK.add_receipt(cfg, P["wrk"], {"cat": "tools", "sum": "18,00", "date": "2026-10-14"}, JPEG) == ""
+    e = WK.receipts(cfg, "wrk")[0]
+    assert a("lead", {"op": "exp_ok", "pid": "wrk", "id": e["id"]})[0] == ""
+    assert a("acc", {"op": "exp_paid", "pid": "wrk", "id": e["id"]})[0] == ""          # settled: in no «waiting» block
+    lead = WK.page_team(cfg, P["lead"], MON, eid=e["id"])
+    assert "The receipt from the link" in lead and f'id="e{e["id"]}"' in lead and "not in your list" not in lead
+    other = WK.page_team(cfg, P["wrk"], MON, eid=e["id"])
+    assert "not in your list" in other and f'id="e{e["id"]}"' not in other
+    assert "The receipt from the link" not in WK.page_team(cfg, P["lead"], MON)

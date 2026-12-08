@@ -123,7 +123,7 @@ TX2 = {   # «Receipt lost», part of the amount, «the money came», notificati
                dup="⚠ the same payment was handed in before", comp="⚠ the company card paid this", find="🔎 Look again",
                part="✂️ Part", part_sum="to reimburse, €", part_why="what is not reimbursed (water, sweets…)", part_btn="💶 Reimburse a part",
                part_l="reimbursed {s} € — {why}", got="✅ The money came", claim="❓ It did not come", claim_ask="What is wrong? (the accountant and your lead see it)",
-               got_l="✅ money came {d}", claim_l="❓ the member: {why}", money_h="Reimbursement — did the money come?", mine_h="🧾 My receipts — in progress", d_new="✏️ new after the approval — not checked yet", d_edit="✏️ changed after the approval — not checked yet", chg_l="✏️ after the approval: {d} — waiting for a check", chg_more="extra hours changed", wait_h="🧾 Receipts waiting for you", purged="the bank PDF is deleted (30 days)",
+               got_l="✅ money came {d}", claim_l="❓ the member: {why}", money_h="Reimbursement — did the money come?", mine_h="🧾 My receipts — in progress", d_new="✏️ new after the approval — not checked yet", d_edit="✏️ changed after the approval — not checked yet", chg_l="✏️ after the approval: {d} — waiting for a check", chg_more="extra hours changed", wait_h="🧾 Receipts waiting for you", one_h="🧾 The receipt from the link", one_no="This receipt is not in your list: it opens for the crew leader or the accountant of that member. You are signed in as {n}.", purged="the bank PDF is deleted (30 days)",
                e_stmt="This looks like a whole statement ({n} payment lines). Open one payment in the bank and save its PDF.",
                e_diff="The PDF says {a} €, you wrote {b} € — please check.", e_nosum="The amount was not read — write it.", e_nodate="The date was not read — choose it.",
                e_nofound="No receipt found — without a receipt there is no reimbursement yet.", e_big2="Not more than the receipt.", e_partwhy="Write what is not reimbursed.",
@@ -134,7 +134,7 @@ TX2 = {   # «Receipt lost», part of the amount, «the money came», notificati
                dup="⚠ этот платёж уже подавали", comp="⚠ оплачено картой фирмы", find="🔎 Искать ещё",
                part="✂️ Часть", part_sum="к возмещению, €", part_why="что не возмещается (вода, шоколад…)", part_btn="💶 Возместить часть",
                part_l="возмещено {s} € — {why}", got="✅ Деньги пришли", claim="❓ Не пришли", claim_ask="Что не так? (увидят бухгалтер и бригадир)",
-               got_l="✅ деньги пришли {d}", claim_l="❓ участник: {why}", money_h="Возмещение — деньги пришли?", mine_h="🧾 Мои чеки — в работе", d_new="✏️ новый день после принятия — ещё не проверен", d_edit="✏️ изменён после принятия — ещё не проверен", chg_l="✏️ после принятия: {d} — ждёт проверки", chg_more="изменены доп. часы", wait_h="🧾 Чеки ждут тебя", purged="PDF банка удалён (30 дней)",
+               got_l="✅ деньги пришли {d}", claim_l="❓ участник: {why}", money_h="Возмещение — деньги пришли?", mine_h="🧾 Мои чеки — в работе", d_new="✏️ новый день после принятия — ещё не проверен", d_edit="✏️ изменён после принятия — ещё не проверен", chg_l="✏️ после принятия: {d} — ждёт проверки", chg_more="изменены доп. часы", wait_h="🧾 Чеки ждут тебя", one_h="🧾 Чек по ссылке", one_no="Этого чека нет в твоём списке: он открывается у бригадира или бухгалтера этого участника. Ты вошёл как {n}.", purged="PDF банка удалён (30 дней)",
                e_stmt="Это похоже на выписку целиком (строк с платежами: {n}). Открой в банке один платёж и сохрани его PDF.",
                e_diff="В PDF {a} €, а вписано {b} € — проверь.", e_nosum="Сумма не прочиталась — впиши её.", e_nodate="Дата не прочиталась — выбери её.",
                e_nofound="Чек не найден — без чека пока не возмещаем.", e_big2="Не больше суммы чека.", e_partwhy="Напиши, что не возмещается.",
@@ -145,7 +145,7 @@ TX2 = {   # «Receipt lost», part of the amount, «the money came», notificati
                dup="⚠ šis maksājums jau iesniegts", comp="⚠ samaksāts ar uzņēmuma karti", find="🔎 Meklēt vēlreiz",
                part="✂️ Daļa", part_sum="atlīdzināt, €", part_why="kas netiek atlīdzināts (ūdens, saldumi…)", part_btn="💶 Atlīdzināt daļu",
                part_l="atlīdzināti {s} € — {why}", got="✅ Nauda saņemta", claim="❓ Nav saņemta", claim_ask="Kas nav kārtībā? (redzēs grāmatvedis un brigadieris)",
-               got_l="✅ nauda saņemta {d}", claim_l="❓ dalībnieks: {why}", money_h="Atlīdzība — vai nauda saņemta?", mine_h="🧾 Mani čeki — procesā", d_new="✏️ jauna diena pēc apstiprināšanas — vēl nav pārbaudīta", d_edit="✏️ mainīta pēc apstiprināšanas — vēl nav pārbaudīta", chg_l="✏️ pēc apstiprināšanas: {d} — gaida pārbaudi", chg_more="mainītas papildu stundas", wait_h="🧾 Čeki gaida tevi", purged="bankas PDF dzēsts (30 dienas)",
+               got_l="✅ nauda saņemta {d}", claim_l="❓ dalībnieks: {why}", money_h="Atlīdzība — vai nauda saņemta?", mine_h="🧾 Mani čeki — procesā", d_new="✏️ jauna diena pēc apstiprināšanas — vēl nav pārbaudīta", d_edit="✏️ mainīta pēc apstiprināšanas — vēl nav pārbaudīta", chg_l="✏️ pēc apstiprināšanas: {d} — gaida pārbaudi", chg_more="mainītas papildu stundas", wait_h="🧾 Čeki gaida tevi", one_h="🧾 Čeks no saites", one_no="Šī čeka nav tavā sarakstā: tas atveras dalībnieka brigadierim vai grāmatvedim. Tu esi ienācis kā {n}.", purged="bankas PDF dzēsts (30 dienas)",
                e_stmt="Tas izskatās pēc visa izraksta ({n} maksājumu rindas). Atver bankā vienu maksājumu un saglabā tā PDF.",
                e_diff="PDF ir {a} €, ierakstīts {b} € — pārbaudi.", e_nosum="Summa netika nolasīta — ieraksti to.", e_nodate="Datums netika nolasīts — izvēlies to.",
                e_nofound="Čeks nav atrasts — bez čeka pagaidām neatlīdzina.", e_big2="Ne vairāk par čeka summu.", e_partwhy="Uzraksti, kas netiek atlīdzināts.",
@@ -987,10 +987,19 @@ def page_year(cfg, u, pid, y):
     return "".join(out)
 
 
-def page_team(cfg, u, wk):
+def page_team(cfg, u, wk, eid=""):
     t = tx(cfg)
     P = my_people(cfg, u)
     pay = can_pay(u)
+    one = ""
+    if eid:                                     # a link to one receipt (a notification, the office desk): that receipt on top, whatever its week
+        hit = [(pid, e) for pid in P for e in receipts(cfg, pid) if e["id"] == eid]
+        if hit:
+            pid, e = hit[0]
+            one = (f'<h2>{t["one_h"]}</h2><div class="card">'
+                   + exps_html(cfg, [e], u, lead=can_lead(cfg, u, pid), pay=pay, names={k: v.get("name") or k for k, v in P.items()}) + "</div>")
+        else:
+            one = f'<div class="card" style="border-left:4px solid #8B5CF6">{esc(t["one_no"].format(n=u.get("name") or u["id"]))}</div>'
     pv, nx = (wk - datetime.timedelta(days=7)).isoformat(), (wk + datetime.timedelta(days=7)).isoformat()
     L, D = read(cfg), all_days(cfg)
     wait = [e for pid in P for e in receipts(cfg, pid, L=L)
@@ -998,7 +1007,7 @@ def page_team(cfg, u, wk):
     wait_html = exps_html(cfg, sorted(wait, key=lambda e: e["ts"]), u, lead=lambda pid: can_lead(cfg, u, pid), pay=pay,
                           names={k: v.get("name") or k for k, v in P.items()})
     out = [f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week?w={wk.isoformat()}">{t["me"]}</a>' if u.get("time") else "") + "</div>"
-           + (f'<h2 id="chw">{t["wait_h"]} · {len(wait)}</h2><div class="card">{wait_html}</div>' if wait else "")
+           + one + (f'<h2 id="chw">{t["wait_h"]} · {len(wait)}</h2><div class="card">{wait_html}</div>' if wait else "")
            + f'<h2>{t["tm"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
            f'<div class="nav2"><a href="/m/week/team?w={pv}">{t["prev"]}</a><a href="/m/week/team?w={nx}">{t["next"]}</a></div>']
     for pid, p in sorted(P.items(), key=lambda kv: str(kv[1].get("name") or kv[0])):
@@ -1149,7 +1158,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
                 y = int(q["y"]) if re.match(r"^20\d\d$", q.get("y") or "") else datetime.date.today().year
                 inner = page_year(cfg, u, pid, y)
             else:
-                inner = page_me(cfg, u, wk) if path == "/m/week" and u["id"] in people(cfg) else page_team(cfg, u, wk)
+                inner = page_me(cfg, u, wk) if path == "/m/week" and u["id"] in people(cfg) else page_team(cfg, u, wk, eid=q.get("e") if re.match(r"^[0-9a-f]{16}$", q.get("e") or "") else "")
             import team_chat as TC
             ver = hashlib.sha256(inner.encode()).hexdigest()[:16]
             if h.headers.get("X-Floktron-Part"):                # the page asks for its own content: fresh without a reload
