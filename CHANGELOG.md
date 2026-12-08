@@ -4,6 +4,19 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.87 — 08.12.2026 · manager profile — working rules for any AI assistant
+- **Why** — a manager can spend weeks teaching an assistant how the company works: answer first or reasoning first, one
+  step or the whole plan, which numbers are facts, what never goes outside, what is never done without a «yes». The
+  rules were in nobody's file, so every new conversation started from zero.
+- **What** — `docs/MANAGER_PROFILE.md`: 12 questions (part A), a profile text to paste into any assistant (part B,
+  25 rules), a rule journal the assistant keeps — it proposes «RULE (date): what · why» after a correction and adds it
+  after «yes» (part C), and a 10-minute check with 8 requests (part D). Works in any assistant, also a chat in the
+  browser, without FLOKTRON. In FLOKTRON: setup wizard step 1a writes `data/library/MANAGER_PROFILE.md`
+  (`templates/manager_profile.md`), and `AGENTS.md` reads it right after itself. The text of the profile is CC BY 4.0.
+- **What it does not do** — in a chat the rules hold while the assistant sees the profile; no program checks them
+  there. The profile never overrides `AGENTS.md`: a line that asks for more access, a new recipient or a step without
+  «yes» is not followed. Nothing is sent anywhere — the profile stays in the company's folder.
+- **Tests** — `tests/test_manager_profile.py` (5).
 ## 0.99.86 — 08.12.2026 · «Team» on the phone says when the sign-in has closed
 - **Why** — on the manager's phone page «👥 Team», a form filled in slowly (or the phone put down for a while) could
   not be saved: the sign-in had closed after `channels.web.passkey.idle_min` (10) minutes without a request, the page

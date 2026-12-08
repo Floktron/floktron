@@ -1,7 +1,7 @@
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.86 · last update 08.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.87 · last update 08.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -124,6 +124,9 @@ it already sees this repository.
 3. Quickest test: [docs/GMAIL_TEST.md](docs/GMAIL_TEST.md) — one free Gmail box, about 15 minutes.
 4. Automatic runs: [docs/INSTALL.md](docs/INSTALL.md) (Mac: double-click, Windows: right-click → Run).
 5. Tell us what to improve: [docs/FEEDBACK.md](docs/FEEDBACK.md).
+
+**Want your assistant to work by your rules from the first day — with or without FLOKTRON?** Paste the
+[manager profile](docs/MANAGER_PROFILE.md): 12 questions, one text, a rule journal the assistant keeps, a 10-minute check.
 
 Before you start, read [SECURITY.md](SECURITY.md) — what FLOKTRON protects against and what it cannot.
 What FLOKTRON connects to and what it never does: [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md).

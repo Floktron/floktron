@@ -23,6 +23,7 @@ AI assistants: start with AGENTS.md (setup steps and safety rules), then prompts
 - [docs/GMAIL_TEST.md](docs/GMAIL_TEST.md): 15-minute test with a free Gmail box
 - [docs/INSTALL.md](docs/INSTALL.md): automatic runs on Mac / Windows / Linux
 - [docs/BREATH.md](docs/BREATH.md): capacity check; the computer does the routine, the AI reads summaries
+- [docs/MANAGER_PROFILE.md](docs/MANAGER_PROFILE.md): manager profile — working rules any AI assistant can follow from day one (12 questions, a text to paste, a rule journal, a 10-minute check); works also without FLOKTRON; text CC BY 4.0
 - [docs/LIBRARY.md](docs/LIBRARY.md): company profile and document templates kept on the computer
 - [docs/MOVE.md](docs/MOVE.md): the whole setup in one password-protected archive — move to another computer or AI assistant, weekly backup
 - [docs/TASKS_TIDY.md](docs/TASKS_TIDY.md): the manager's tasks without old resolved things; yes / no in Telegram; friendly letter about posts
