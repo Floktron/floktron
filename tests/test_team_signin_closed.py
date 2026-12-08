@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""0.99.86: «👥 Team» on the phone page — a save after the sign-in has closed (the phone idle past
+"""0.99.88: «👥 Team» on the phone page — a save after the sign-in has closed (the phone idle past
 channels.web.passkey.idle_min) said only «Not saved». Now the page says why and opens the sign-in again; the unsaved
 form stays as a draft. TEST · FICTIONAL — no network."""
 import json
