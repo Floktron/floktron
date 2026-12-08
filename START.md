@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.85. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.86. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -193,7 +193,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.85 · last update 08.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.86 · last update 08.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3948,7 +3948,7 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | After «Save» | the person gets their own page (`/m`) and a place in the team chat; a one-time invite to the Telegram bot is made; a **ready message** with both links appears with a «📋 Copy» button — in the person's own language, or the one chosen at the top of the window if the person has none (since 0.68.2). The window scrolls to the message and selects it; if the app window does not allow copying, the text stays selected for ⌘C / Ctrl+C |
 | ✏️ Change | the same form, filled in; an emptied phone or @username is removed |
 | Work time yes / no | «no» — the bot shows this person no Start / Pause / End buttons and sends no «Still at work?»; the page has no work-time block either (0.92.1) |
-| A form left unsaved | «● not saved» appears; «Cancel», «✕ Close» and leaving the page ask first. What was typed is kept as a draft in this browser only (24 hours) — after a power cut the list offers «📝 Unsaved changes: … · Continue / Discard» (0.92.1) |
+| A form left unsaved | «● not saved» appears; «Cancel», «✕ Close» and leaving the page ask first. What was typed is kept as a draft in this browser only (24 hours) — after a power cut the list offers «📝 Unsaved changes: … · Continue / Discard» (0.92.1). On the phone page a save after the sign-in has closed (the phone idle longer than `channels.web.passkey.idle_min`) says so, nothing is saved and the page opens the sign-in again; the draft stays for «Continue» (0.99.86) |
 | ⏳ New invite | the old one expired and the person has not joined yet |
 | 🔗 New link | a lost phone or a link sent to the wrong place: a new page link; the old link and the notifications stop at once |
 | ⏸ Switch off (to the archive) (0.98) | the page, the team chat, work time and the bot close at once; an unused invite is removed; the record (name, contacts, team) moves to «🗄 Archive» at the bottom of the list; messages and hours already in the log stay. It is not a dismissal — papers go through the accountant |
