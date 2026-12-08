@@ -47,5 +47,5 @@ def test_the_server_says_locked_in_json():
 @pytest.mark.skipif(not shutil.which("node"), reason="node not installed")
 def test_the_script_still_parses():
     r = subprocess.run(["node", "-e", "new Function(require('fs').readFileSync(0,'utf8'))"], input=team.JS,
-                       capture_output=True, text=True, timeout=30)
+                       capture_output=True, text=True, encoding="utf-8", timeout=30)
     assert r.returncode == 0, r.stderr
