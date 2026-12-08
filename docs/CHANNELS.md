@@ -17,6 +17,9 @@ tomorrow, 3 days or a week, as often as needed; a worker — once, a lead or a h
 After that the button is gone and the task has to be decided with ✅ or ⛔. The node counts the date and the tries from
 the journal of presses, so a phone cannot change them; a put-off task is listed under «💤 Put off» with «bring back now».
 
+**Messages (0.99.83)**: a plain message under «Messages · 3 days» has «🗄 Remove» — a swipe to the right does the same —
+and, for the manager, «💤». A removed message is under «Closed recently» with «undo».
+
 **No connection (0.47).** A work-time button tapped on the page without a connection (a basement, the road) is not
 lost: the page keeps the mark on the phone with the time of the tap and sends it by itself when the connection is
 back — «No connection — the mark is kept on this phone…», then «Sent ✓». The day shows the time of the tap; the

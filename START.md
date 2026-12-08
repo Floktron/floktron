@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.82. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.83. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -193,7 +193,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.82 · last update 07.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.83 · last update 08.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3151,6 +3151,9 @@ the bottom; a short or slanting move closes nothing. The buttons work as before.
 tomorrow, 3 days or a week, as often as needed; a worker — once, a lead or a head — twice, and only until tomorrow.
 After that the button is gone and the task has to be decided with ✅ or ⛔. The node counts the date and the tries from
 the journal of presses, so a phone cannot change them; a put-off task is listed under «💤 Put off» with «bring back now».
+
+**Messages (0.99.83)**: a plain message under «Messages · 3 days» has «🗄 Remove» — a swipe to the right does the same —
+and, for the manager, «💤». A removed message is under «Closed recently» with «undo».
 
 **No connection (0.47).** A work-time button tapped on the page without a connection (a basement, the road) is not
 lost: the page keeps the mark on the phone with the time of the tap and sends it by itself when the connection is

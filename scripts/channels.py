@@ -509,6 +509,10 @@ def feed(cfg, pid, days=14):
         it["closed"] = ans.get((b[0][0], b[0][1])) if b else None
         if b and not it["closed"]:
             it["later"] = later_until(b[0], ans)          # 0.99.36: put off — not shown until that day
+        elif not b and INF_ID_RX.match(str(it.get("id") or "")):   # 0.99.83: a plain message — «🗄 Remove» and «💤 later» too
+            it["closed"] = ans.get(("inf", it["id"]))
+            if not it["closed"]:
+                it["later"] = later_until(("inf", it["id"]), ans)
         items.append(it)
     seen, out = set(), []
     for it in reversed(items):               # the same task sent twice → once
@@ -519,9 +523,15 @@ def feed(cfg, pid, days=14):
     return out
 
 
+INF_ID_RX = re.compile(r"^[0-9a-f]{6,32}$")   # 0.99.83: the id of a feed line (secrets.token_hex)
+
+
 def own_press(cfg, pid, kind, key):
     """0.55.2: a press from the page counts only for a task that is in this person's own feed. Before, any person with a
-    page link could «press» any key — a worker could close the manager's decision on a lead (keys P-0001… go in order)."""
+    page link could «press» any key — a worker could close the manager's decision on a lead (keys P-0001… go in order).
+    0.99.83: kind «inf» = a plain message (no buttons) of this person's own feed, by its id."""
+    if kind == "inf":
+        return bool(INF_ID_RX.match(key)) and any(not it.get("buttons") and it.get("id") == key for it in feed(cfg, pid, days=FEED_DAYS))
     return any((parse(d) or ())[:2] == (kind, key) for it in feed(cfg, pid, days=FEED_DAYS) for _, d in (it.get("buttons") or []))
 
 
