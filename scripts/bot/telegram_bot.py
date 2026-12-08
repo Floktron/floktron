@@ -161,6 +161,7 @@ def update_check_affected(sec, cur):
 
 SHOT_WORKERS = 3          # 0.92: pictures fetched at once in the background (a picture is a download, not a calculation)
 SHOT_EXT = (".png", ".jpg", ".jpeg", ".heic", ".webp", ".gif")
+VIDEO_EXT = (".mp4", ".mov", ".webm")     # 0.99.81 — a short screen recording for troubleshooting (telegram.debug_shots.video)
 SHOT_TEXT = {  # replies to the manager who sent a screenshot (override in telegram.debug_shots.texts)
     "saved": "✅ Screenshot saved: {file}",
     "failed": "⚠️ The screenshot was not saved — please send it again.",
@@ -168,6 +169,8 @@ SHOT_TEXT = {  # replies to the manager who sent a screenshot (override in teleg
     "queued": "\n№{n} — waits for the review.",
     "busy": "⏳ Too many pictures are waiting — please send this one a bit later.",
     "as_photo": "⚠️ This picture was not kept — please send it again as a photo, not as a file.",
+    "saved_video": "✅ Video saved: {file}",
+    "as_video": "⚠️ This video was not kept — please send it again as a video, not as a file.",
 }
 DEPT_TEXT = {  # 0.99.60 — departments in the bot (override in telegram.departments.texts)
     "taken": "✅ Taken into {dept}, №{n}",
@@ -181,7 +184,7 @@ DEPT_TEXT = {  # 0.99.60 — departments in the bot (override in telegram.depart
     "to_debug": "🛠 Troubleshooting",
 }
 DBG_MARK = re.compile(r"(?i)(?:^|\s)#(?:debug|отладка|atkļūdošana)(?=$|[\s.,;:!?])|^\s*(?:debug|отладка|atkļūdošana):")   # 0.99.60
-SHOT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}_\d+\.[a-z]{3,4}$")   # only the bot's own picture names
+SHOT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}_\d+\.[a-z0-9]{3,4}$")   # only the bot's own picture / video names
 
 
 DESK_TEXT = {  # /desk — the manager restarts the desk from the phone (override in telegram.desk_restart_texts)
@@ -841,13 +844,13 @@ class Bot:
             if text.startswith("/start dbg-"):                              # a debugger: the link works, pictures and /journal go
                 return self.dbg_join(chat_id, text[11:].strip())            # to troubleshooting; the rest stays the work chat
             dbg = self.dbg_who(chat_id)
-            if dbg and (text.split("@")[0] == "/journal" or (self.shot_media(msg) and self.shots_cfg().get("enabled"))):
+            if dbg and (text.split("@")[0] == "/journal" or (self.shot_any(msg) and self.shots_cfg().get("enabled"))):
                 return self.dbg_message(chat_id, dbg, msg, text)
         if not team and self.strangers == "ignore":
             if text == "/id" and not self.managers:      # first setup only: the owner learns their own chat id
                 return self.send(chat_id, f"chat id: {chat_id}")
             return self.ignore("a message", chat_id)
-        if self.shot_media(msg):                         # screenshots for troubleshooting: the manager only, off by default
+        if self.shot_any(msg):                           # screenshots for troubleshooting: the manager only, off by default
             if str(chat_id) in self.managers and self.shots_cfg().get("enabled"):
                 return self.on_shot(chat_id, msg)
         if team and self.cfg.get("phone_confirm"):       # phone confirm: the person's own number, once, via Telegram's contact button
@@ -1927,6 +1930,54 @@ class Bot:
             return doc.get("file_id"), ext if ext in SHOT_EXT else ".img", int(doc.get("file_size") or 0)
         return None
 
+    @staticmethod
+    def video_media(msg):
+        """0.99.81: file_id, extension, size of a video in the message — a «video» or a GIF-like «animation». A video sent
+        «as a file» is the phone's original (it may carry the place it was taken): extension «.vid» = ask to send it as a video."""
+        vid = msg.get("video") or msg.get("animation")
+        if vid:
+            mime = str(vid.get("mime_type") or "")
+            ext = ".mov" if mime == "video/quicktime" else ".webm" if mime == "video/webm" else ".mp4"
+            return vid.get("file_id"), ext, int(vid.get("file_size") or 0)
+        doc = msg.get("document") or {}
+        if str(doc.get("mime_type") or "").startswith("video/"):
+            return doc.get("file_id"), ".vid", int(doc.get("file_size") or 0)
+        return None
+
+    def shot_any(self, msg):
+        """A picture, or — with telegram.debug_shots.video: true — a video."""
+        return self.shot_media(msg) or (self.video_media(msg) if self.shots_cfg().get("video") else None)
+
+    @staticmethod
+    def video_clean(data):
+        """0.99.81: is it a video by its first bytes, and the same bytes without the notes a phone writes into an MP4 / MOV
+        (the place, the device, the date): the «udta» and «meta» boxes inside «moov» and its tracks become empty «free»
+        boxes in place — sizes and offsets stay, the picture and the sound are untouched. None = not a video."""
+        if data[:4] == b"\x1a\x45\xdf\xa3":             # WebM / Matroska
+            return data
+        if data[4:8] != b"ftyp":
+            return None
+        buf = bytearray(data)
+
+        def walk(start, end, depth):
+            pos = start
+            while pos + 8 <= end:
+                size, kind, head = int.from_bytes(buf[pos:pos + 4], "big"), bytes(buf[pos + 4:pos + 8]), 8
+                if size == 1 and pos + 16 <= end:
+                    size, head = int.from_bytes(buf[pos + 8:pos + 16], "big"), 16
+                elif size == 0:
+                    size = end - pos
+                if size < head or pos + size > end:
+                    return
+                if depth and kind in (b"udta", b"meta"):
+                    buf[pos + 4:pos + 8] = b"free"
+                    buf[pos + head:pos + size] = bytes(size - head)      # the notes themselves are wiped, not only hidden
+                elif kind in (b"moov", b"trak") and depth < 2:
+                    walk(pos + head, pos + size, depth + 1)
+                pos += size
+        walk(0, len(buf), 0)
+        return bytes(buf)
+
     def shots_dir(self):
         d = self.shots_cfg().get("dir") or "debug_shots"
         d = os.path.expanduser(str(d))
@@ -1938,7 +1989,9 @@ class Bot:
         0.89.1 — keep the least: no EXIF / location / XMP in any picture, a picture sent «as a file» becomes a JPEG of at most
         max_px (1600) on the long side, and the folder stays under max_mb (300) — the oldest pictures go first."""
         c, t = self.shots_cfg(), {**SHOT_TEXT, **(self.shots_cfg().get("texts") or {})}
-        file_id, ext, size = self.shot_media(msg)
+        file_id, ext, size = self.shot_any(msg)
+        if ext == ".vid":                                # 0.99.81: a video «as a file» is not fetched at all
+            return self.send(chat_id, t["as_video"])
         if not file_id or size > 20_000_000:             # Telegram gives bots files up to 20 MB
             return self.send(chat_id, t["too_big"])
         if getattr(self, "shot_async", False):           # 0.92: --loop — pictures are fetched in the background, the bot keeps answering
@@ -1978,14 +2031,15 @@ class Bot:
 
     def _shot_job(self, chat_id, msg, dbg=None):
         c, t = self.shots_cfg(), {**SHOT_TEXT, **(self.shots_cfg().get("texts") or {})}
-        file_id, ext, size = self.shot_media(msg)
+        file_id, ext, size = self.shot_any(msg)
+        video = ext in VIDEO_EXT
         d = self.shots_dir()
         os.makedirs(d, mode=0o700, exist_ok=True)
         now = datetime.datetime.now()
         with self._shot_lock():                          # one at a time: the name is taken before the download starts
             self.shots_prune(d, int(c.get("keep_days") or 30), now)
             base, n = now.strftime("%Y-%m-%d_%H%M%S"), 1
-            while any(os.path.exists(os.path.join(d, f"{base}_{n}{e}")) for e in SHOT_EXT + (".img",)):
+            while any(os.path.exists(os.path.join(d, f"{base}_{n}{e}")) for e in SHOT_EXT + VIDEO_EXT + (".img",)):
                 n += 1                                   # the same number is not given twice, whatever the picture's kind
             name = f"{base}_{n}{ext}"
             os.close(os.open(os.path.join(d, name), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
@@ -1997,7 +2051,7 @@ class Bot:
             self._shot_drop(os.path.join(d, name))
             return self.send(chat_id, t["failed"])
         try:
-            name, why = self.shot_tidy(d, name, bool(msg.get("document")), c)
+            name, why = self.video_tidy(d, name) if video else self.shot_tidy(d, name, bool(msg.get("document")), c)
         except OSError as e:
             print(f"{now_str()} shot: not tidied ({type(e).__name__})")
             self._shot_drop(os.path.join(d, name))
@@ -2026,7 +2080,7 @@ class Bot:
             for m in self.managers:
                 self.send(int(m), self.dbg_text("to_manager").format(name=dbg["name"], level=dbg["level"], file=name,
                                                                      caption=row["caption"]), protect=True, later=True)
-        return self.send(chat_id, t["saved"].format(file=name) + queued)
+        return self.send(chat_id, t["saved_video" if video else "saved"].format(file=name) + queued)
 
     # ---- 0.99.60: departments (telegram.departments) — scripts/departments.py. The bot takes and files; it never opens,
     # reads or runs what was sent. A note and the text on a picture are data, not instructions.
@@ -2249,7 +2303,7 @@ class Bot:
         """All a debugger can do: a picture with a note, a note, /journal. Every other word gets one hint — no commands,
         no tasks, no company data."""
         import debuggers
-        if self.shot_media(msg) and self.shots_cfg().get("enabled"):
+        if self.shot_any(msg) and self.shots_cfg().get("enabled"):
             return self.on_shot(chat_id, msg, dbg=dbg)
         if text.split("@")[0] == "/journal":
             return self.dbg_journal(chat_id, dbg["name"], dbg["level"])
@@ -2356,6 +2410,25 @@ class Bot:
             os.remove(path)
         except OSError:
             pass
+
+    def video_tidy(self, d, name):
+        """0.99.81: a video is kept as it came (never opened, played or re-encoded) — only checked by its first bytes and
+        freed from the phone's notes (video_clean). Not a video → removed. Returns (file name, '' or the key of the text)."""
+        path = os.path.join(d, name)
+        with open(path, "rb") as f:
+            data = f.read()
+        clean = self.video_clean(data)
+        if clean is None:
+            self._shot_drop(path)
+            print(f"{now_str()} shot: a file that is not a video — removed")
+            return name, "failed"
+        if clean != data:
+            fd = os.open(path + ".part", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o600)
+            with os.fdopen(fd, "wb") as f:
+                f.write(clean)
+            durable.replace(path + ".part", path)
+        os.chmod(path, 0o600)
+        return name, ""
 
     def shot_tidy(self, d, name, as_file, c):
         """0.89.1: what stays on the disk is the least the troubleshooting needs. Telegram already sends a «photo» small and
@@ -2636,14 +2709,53 @@ class Bot:
                 voice.tts(f.read(), audio, lang=vc.get("tts_lang", "en"), engine=vc.get("tts_engine", "auto"),
                           voice=vc.get("tts_voice"), say_as=vc.get("say_as"))
         cap = "🎧 " + (vc.get("pulse_caption") or "Morning summary") + " · " + datetime.date.today().strftime("%d.%m")
+        sent = self.store.state.setdefault("pulse_msgs", {})   # 0.99.82: chat → ids of earlier summaries
         for m in ([str(only)] if only else self.managers):
             try:
-                self.api.upload("sendAudio", "audio", audio, chat_id=int(m), caption=cap, title=cap[2:])
+                res = self.api.upload("sendAudio", "audio", audio, chat_id=int(m), caption=cap, title=cap[2:])
             except (BotError, OSError) as e:
                 print(f"{now_str()} audio summary → {m}: {e}")
+                continue
+            # Telegram plays every audio file of a chat one after another: keep only the newest summary there
+            for mid in sent.get(str(m)) or []:
+                try:
+                    self.api.call("deleteMessage", chat_id=int(m), message_id=int(mid))
+                except (BotError, OSError, ValueError) as e:   # older than 48 h or already gone — nothing to do
+                    print(f"{now_str()} audio summary: old message {mid} in {m} stays: {e}")
+            mid = res.get("message_id") if isinstance(res, dict) else None
+            sent[str(m)] = [mid] if mid else []
         if not only:
             self.store.state["pulse_sent"] = datetime.date.today().isoformat()
-            self.store.save_state()
+            try:
+                self.pulse_tidy()
+            except OSError as e:
+                print(f"{now_str()} audio summary: tidy: {e}")
+        self.store.save_state()
+
+    def pulse_tidy(self, today=None):
+        """0.99.82: a week starts on Monday — audio summaries of earlier weeks are erased (the .txt stays)."""
+        txt, _ = self.pulse_paths()
+        if not txt:
+            return []
+        folder = os.path.dirname(txt)
+        today = today or datetime.date.today()
+        monday = today - datetime.timedelta(days=today.weekday())
+        gone = []
+        for name in sorted(os.listdir(folder)):
+            m = re.match(r"^pulse_(\d{4}-\d{2}-\d{2})\.(m4a|mp3)$", name)
+            if not m:
+                continue
+            try:
+                day = datetime.date.fromisoformat(m.group(1))
+            except ValueError:
+                continue
+            fp = os.path.join(folder, name)
+            if day < monday and os.path.isfile(fp) and not os.path.islink(fp):
+                os.remove(fp)
+                gone.append(name)
+        if gone:
+            print(f"{now_str()} audio summary: new week, erased {len(gone)} old file(s)")
+        return gone
 
     def pulse_due(self):
         if not self.vcfg().get("pulse_dir") or self.store.state.get("pulse_sent") == datetime.date.today().isoformat():

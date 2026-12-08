@@ -7,6 +7,10 @@ Two optional features of the Telegram bot (`scripts/bot/telegram_bot.py` + `scri
    answers the person with what it understood, and sends the text to the manager.
 2. **Audio summary.** Your morning AI run writes a short text `pulse_<YYYY-MM-DD>.txt`; the bot reads it aloud and
    sends the audio to the manager in Telegram — listen while driving. `/pulse` sends it again.
+   Telegram plays the audio files of a chat one after another, so after sending a new summary the bot deletes its
+   earlier summaries from that chat (Telegram lets a bot delete its own message for 48 hours): only the newest one
+   stays and nothing older starts by itself. A week starts on Monday: the scheduled run erases the audio of earlier
+   weeks (`pulse_<date>.m4a/.mp3`; the `.txt` stays). This week's summaries are on the page (see CHANNELS.md).
 
 ## Your voice stays with you
 | Step | Default (local, free) | Optional (cloud, your key) |

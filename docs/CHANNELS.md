@@ -17,6 +17,9 @@ tomorrow, 3 days or a week, as often as needed; a worker — once, a lead or a h
 After that the button is gone and the task has to be decided with ✅ or ⛔. The node counts the date and the tries from
 the journal of presses, so a phone cannot change them; a put-off task is listed under «💤 Put off» with «bring back now».
 
+**Messages (0.99.83)**: a plain message under «Messages · 3 days» has «🗄 Remove» — a swipe to the right does the same —
+and, for the manager, «💤». A removed message is under «Closed recently» with «undo».
+
 **No connection (0.47).** A work-time button tapped on the page without a connection (a basement, the road) is not
 lost: the page keeps the mark on the phone with the time of the tap and sends it by itself when the connection is
 back — «No connection — the mark is kept on this phone…», then «Sent ✓». The day shows the time of the tap; the
@@ -132,13 +135,14 @@ Only on the page of a person with `audio: true`, at the top:
 
 - a player with the latest summary — the same file the bot sends to Telegram (`pulse_<date>.m4a` in
   `telegram.voice.pulse_dir`, see [VOICE](VOICE.md));
-- speed 1× / 1.25× / 1.5×; it goes on from where you stopped; the last 7 days are one tap away;
+- speed 1× / 1.25× / 1.5×; it goes on from where you stopped; this week's summaries (from Monday) are one tap away —
+  an older one plays only when you choose it, never on its own after the current one;
 - on a phone it plays with the screen locked, with the controls on the lock screen. The page does not reload while
   the sound plays.
 
 The sound is the **whole** summary, names and amounts included — unlike «For the manager», which carries counts only.
 So it is off for everyone until you write `audio: true` for a person, the file is served only with that person's
-private key, only for the last 7 days, and the text of the summary is never shown on the page. If the phone is lost:
+private key, only for this week, and the text of the summary is never shown on the page. If the phone is lost:
 `python3 scripts/channels.py newkey <id>` gives a new link, and the old one stops at once.
 
 ### From anywhere: your own Cloudflare Tunnel (free)

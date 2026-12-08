@@ -4,6 +4,58 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.83 — 08.12.2026 · a read message can be removed from the phone page
+- **Why** — the lines under «Messages · 3 days» on the page `/m` were plain text: nothing could be done with them.
+  A manager who had read a notice could not clear it, and the block only grew until each line turned three days old.
+- **What** — each message has «🗄 Remove»; a swipe to the right does the same. The manager also has «💤» — tomorrow,
+  in 3 days or in a week — and the message comes back on that day. A removed message goes to «Closed recently» with
+  «undo»; a put-off one — to «💤 Put off» with «bring back now». The press is one line in the answers journal (kind
+  `inf`, the id of the feed line) and counts only for a message in this person's own feed. The number «Needs you»
+  counts tasks only, as before. A feed line without an id stays a plain card.
+- **What it does not do** — the message itself is not erased from the feed file; the page shows 10 messages at most.
+- **Tests** — `tests/test_channels.py` (+1): remove, put off, bring back, someone else's message is refused.
+
+## 0.99.82 — 07.12.2026 · only today's audio summary plays on its own
+- **Why** — Telegram plays the audio files of a chat one after another. A manager listening to the morning summary
+  in the car heard, after it ended, the summaries of earlier days start by themselves.
+- **What** — after sending a new summary the bot deletes its earlier summaries from that chat, so only the newest one
+  stays (the message ids are kept in the bot state as `pulse_msgs`). Telegram lets a bot delete its own message for
+  48 hours: an older one, or one the bot never recorded, stays and can be deleted by hand once. A week starts on
+  Monday: the scheduled run erases the audio of earlier weeks (`pulse_<date>.m4a/.mp3` in `telegram.voice.pulse_dir`;
+  the `.txt` stays). `/pulse` deletes the earlier message too, but never erases files.
+- **The page** — the player keeps «This week» (from Monday to today) instead of the last 7 days. An older summary plays
+  only when you choose it; nothing starts by itself after the current one.
+- **Tests** — `tests/test_pulse_week.py` (7); `tests/test_channels.py` now counts the week from Monday.
+
+## 0.99.81 — 07.12.2026 · a short video for troubleshooting
+- **Why** — some faults cannot be shown on a still picture: a call that drops, a page that jumps. Until now the bot
+  kept pictures only, and a video sent to it was silently left out.
+- **What** — `telegram.debug_shots.video: true` (off by default): a video or a GIF-like animation from a manager or a
+  trusted debugger is saved next to the screenshots — 20 MB at most, the same `keep_days` (30) and `max_mb` (300),
+  one line in `shots.jsonl` and in the debuggers' journal. The bot checks by the first bytes that the file is a video
+  (MP4 / MOV / WebM) and wipes the notes a phone writes into an MP4 / MOV — the place, the device, the date («udta» /
+  «meta» inside «moov» become empty boxes; the picture and the sound are untouched). It never opens, plays or
+  re-encodes the video. A video sent «as a file» is not fetched: the sender is asked to send it «as a video».
+- **Limits** — the review assistant sees the caption, not the video. Videos travel through Telegram's servers without
+  end-to-end encryption, like photos: no screens with passwords, keys, bank data or other people's personal data.
+- **Tests** — `tests/test_debug_video.py` (6).
+## 0.99.80 — 07.12.2026 · the search of the team chat finds a name in any alphabet
+- **Why** — a manager typed «Sergej» in Latin letters and the search did not find «Сергей». In a team people write names
+  in Cyrillic, Latin and Latvian letters, and each way of writing should find the same person.
+- **What** — every line the search looks in (a conversation, a person, an archived conversation) also carries a search
+  key: Cyrillic turned into Latin letters, Latvian and other marks dropped, sh/ch/zh/kh/ts and j/y folded
+  (`scripts/team_chat.py`, `fz()`); the page makes the same key from what is typed (`FZ_JS`). «Sergej», «Sergey» and
+  «Sergejs» find «Сергей»; «sharov» finds «Šarovs» and «Шаров»; «Julija» finds «Юлия».
+- **Data** — nothing new is stored; the key is made when the page is drawn.
+- **Tests** — `tests/test_search_alphabets.py` (16, fictional names; the page and the computer give the same key).
+
+## 0.99.78 — 07.12.2026 · «👁 Seen» also on the task's card in «Tasks»
+- **Why** — the person a task is given to mostly sees it as a card on their «Tasks» page, not in the conversation; the
+  «👁 Seen» of 0.99.66 was only in the conversation.
+- **What** — the card of a task from the team chat has the same «👁 Seen» button next to «Write about this task», until it
+  is pressed; then «👁 seen 10:20». Only the person it is given to can press it (`POST /m/chat/task_seen` with the task key;
+  the same check as in the conversation). Whoever gave the task sees «👁 seen HH:MM» in the conversation, as before.
+- Tests: `tests/test_chat_task_seen.py` (+1).
 ## 0.99.77 — 07.12.2026 · which installation a notification is from, and why a device stays silent
 - **Why** — a manager ran a second installation on a rented server next to the office computer. Both reach the same
   phones, and every notification said only «FLOKTRON», so it was not clear which one spoke. On the server the phones

@@ -273,7 +273,8 @@ def test_audio_summary_on_the_page(web, tmp_path):
         with open(os.path.join(d, name), "wb") as f:
             f.write(data)
     body = req("GET", "/m?k=" + k)[1]
-    assert "Morning summary" in body and f'data-f="pulse_{today}.m4a"' in body and body.count("data-src=") == 3      # 7 days only
+    n = sum(1 for back in (0, 1, 3) if back <= today.weekday())                              # a week starts on Monday
+    assert "Morning summary" in body and f'data-f="pulse_{today}.m4a"' in body and body.count("data-src=") == (n if n > 1 else 0)      # this week only (0.99.82)
     assert f"pulse_{today - datetime.timedelta(days=1)}.mp3" not in body and "TEST summary text" not in body
     assert "!(au&&!au.paused)" in body                                                    # no reload while it plays
     assert 'id="au"' not in req("GET", "/m?k=" + k2)[1]
@@ -420,3 +421,51 @@ def test_page_shows_the_shift_state_under_the_buttons(web):
     r = json.loads(req("POST", "/m/time", {"action": "end"}, {"X-Floktron-Key": k})[1])
     assert r["s"] == "done" and r["st"].startswith("⏹ Ended at")
     assert 'class="b w on" data-t="end"' in req("GET", f"/m?k={k}")[1]
+
+def test_messages_can_be_removed_put_off_and_brought_back(tmp_path):
+    """0.99.83: a plain message under «Messages · 3 days» — «🗄 Remove» (and a swipe right), «💤 later» for the manager,
+    «undo» in «Closed recently»; only one's own message, by its id; the «needs you» number does not count messages."""
+    cfg = make_cfg(tmp_path)
+    cfg["channels"]["people"]["site1"]["tasks"] = True
+    srv = CW.server(cfg, port=0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    port = srv.server_address[1]
+
+    def req(method, path, body=None, key=""):
+        cn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        h = {"Host": "127.0.0.1", "Content-Type": "application/json"}
+        if key:
+            h["X-Floktron-Key"] = key
+        cn.request(method, path, body=json.dumps(body) if body is not None else None, headers=h)
+        r = cn.getresponse()
+        return r.status, r.read().decode("utf-8", "replace")
+    try:
+        C.deliver(cfg, "ℹ️ TEST notice (fictional)", None, lambda t, m: "")       # one line of the feed per person, each with its id
+        P = C.people(cfg)
+        km, kw = P["manager"]["key"], P["site1"]["key"]
+        mid = next(i["id"] for i in C.feed(cfg, "manager") if not i.get("buttons"))
+        wid = next(i["id"] for i in C.feed(cfg, "site1") if not i.get("buttons"))
+        act = lambda key, b: req("POST", "/m/act", b, key)
+        inf = lambda b: b.split('id="fkinf"')[1].split("<details")[0]
+        body = req("GET", "/m?k=" + km)[1]
+        assert f'data-k="inf:{mid}"' in inf(body) and 'data-i="1"' in inf(body) and 'data-a="y"' in inf(body) and 'data-z="1"' in inf(body)
+        assert 'data-a="n"' not in inf(body) and 'id="fkw" data-d="0"' in body                      # a message is not a task
+        bw = req("GET", "/m?k=" + kw)[1]
+        assert f'data-k="inf:{wid}"' in inf(bw) and 'data-z' not in inf(bw)                          # «later» — the manager only
+        assert act("", {"k": "inf:" + mid, "ans": "y"})[0] == 403
+        assert act(kw, {"k": "inf:" + mid, "ans": "y"})[0] == 403                                    # someone else's message
+        assert act(km, {"k": "inf:nope", "ans": "y"})[0] == 403 and act(km, {"k": "inf:../x", "ans": "y"})[0] == 400
+        assert not os.path.exists(C.paths(cfg)["actions"]) or lines(C.paths(cfg)["actions"]) == []
+        assert act(km, {"k": "inf:" + mid, "ans": "y"})[0] == 200
+        body = req("GET", "/m?k=" + km)[1]
+        assert f"inf:{mid}" not in inf(body) and f'data-k="inf:{mid}"' in body and 'data-a="u"' in body   # in «Closed recently»
+        assert f"inf:{wid}" in inf(req("GET", "/m?k=" + kw)[1])                                      # the other person's stays
+        assert act(km, {"k": "inf:" + mid, "ans": "u"})[0] == 200 and f"inf:{mid}" in inf(req("GET", "/m?k=" + km)[1])
+        st, r = act(km, {"k": f"son:inf.{mid}", "ans": "y", "days": 3})
+        assert st == 200 and json.loads(r)["until"] == (datetime.date.today() + datetime.timedelta(days=3)).isoformat()
+        body = req("GET", "/m?k=" + km)[1]
+        assert f"inf:{mid}" not in inf(body) and 'data-zu="1"' in body
+        assert act(kw, {"k": f"son:inf.{mid}", "ans": "y", "days": 1})[0] == 403
+        assert act(km, {"k": f"son:inf.{mid}", "ans": "u"})[0] == 200 and f"inf:{mid}" in inf(req("GET", "/m?k=" + km)[1])
+    finally:
+        srv.shutdown()
