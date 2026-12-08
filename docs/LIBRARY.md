@@ -21,6 +21,7 @@ python3 scripts/documents.py --doc data/documents/in/<file>.json --seller data/l
 | `templates/act.json` | acceptance act |
 | `templates/offer.json` | offer |
 | `README.md` | the index: what is filled, what is missing, which templates exist |
+| `MANAGER_PROFILE.md` | (0.99.87, if made) the manager's working rules for the AI assistant and their rule journal — `docs/MANAGER_PROFILE.md`; written by the person, read by the assistant after `AGENTS.md` |
 
 Required for documents: name, registration number, address, bank, IBAN. `check` lists what is still empty.
 

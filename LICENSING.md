@@ -44,6 +44,11 @@ Write to **support@floktron.com** with the subject "FLOKTRON licence" — terms 
 Each released version becomes available under the **Apache License 2.0** on the second anniversary of its release.
 Newer versions stay under FSL until their own two years pass.
 
+## The manager profile text
+
+The text of `docs/MANAGER_PROFILE.md` and `templates/manager_profile.md` is under CC BY 4.0: copy, translate and adapt
+it freely, with a link to the source. The rest of the repository keeps the licence above.
+
 ## Third-party components
 
 FLOKTRON uses third-party libraries under their own licences — see [NOTICE](NOTICE).
