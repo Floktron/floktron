@@ -4,6 +4,17 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.85 — 08.12.2026 · old ray letters fade, the icon number follows the panel
+- **Why** — a ray tile showed its last letter with the same weight whether it came today or a month ago, so a ray
+  that had not had a letter for weeks looked as current as today's. And the app icon could keep «1» after everything
+  was decided: a device signal writes the number it had at the moment it was sent, and the panel corrected the icon
+  only when something on the page changed.
+- **What** — a ray whose last letter is more than 7 days old, with no open task and no «Cannot» / «Question», is
+  faded and says «last letter N days ago». The open panel puts the current «needs your attention» number on the app
+  icon every 30 seconds.
+- **What it does not do** — nothing is hidden or deleted: the faded ray still opens its breakdown.
+- **Tests** — `tests/test_ray_old_and_badge.py` (4).
+
 ## 0.99.83 — 08.12.2026 · a read message can be removed from the phone page
 - **Why** — the lines under «Messages · 3 days» on the page `/m` were plain text: nothing could be done with them.
   A manager who had read a notice could not clear it, and the block only grew until each line turned three days old.

@@ -156,6 +156,8 @@ if(live)cards().forEach(function(c){var h=c.querySelector('h3');var w=el('span',
  if(h)h.appendChild(w);else{w.classList.add('float');c.insertBefore(w,c.firstChild)}});
 /* ✅ / ⛔ change the counts */
 var bt=0;new MutationObserver(function(){if(!bt)bt=setTimeout(function(){bt=0;badges()},120)}).observe(grid,{childList:true,subtree:true});
+/* 0.99.85: a device signal sets the app icon number at the moment it is sent — the open panel puts the current number back every 30 s */
+setInterval(badges,30000);
 window.addEventListener('hashchange',function(){var id=location.hash.slice(1);if(/^s=/.test(id))go(id.slice(2),false);else follow(id)});
 document.body.classList.add('has-sections');apply();
 var h0=location.hash.slice(1);if(h0&&!/^s=/.test(h0))follow(h0);
