@@ -95,3 +95,15 @@ def test_manager_gets_the_team_link(cfg, monkeypatch):  # noqa: F811
             assert bar(req("GET", "/m/team", who="boss")[1].decode())[[x for _, _, x in bar(req("GET", "/m/team", who="boss")[1].decode())].index("👥 Team")][1] == "on"
     finally:
         srv.shutdown()
+
+
+def test_pull_to_refresh_on_every_page(cfg, monkeypatch):  # noqa: F811
+    """An app opened from the home screen has no reload of its own: every /m page carries the pull-down (standalone only)."""
+    import channels_web as W
+    assert "standalone" in W.PTR_JS and "location.reload()" in W.PTR_JS and "typing()" in W.PTR_JS
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        for path in ("/m", "/m/chat"):
+            assert "__fkptr" in req("GET", path)[1].decode(), path
+    finally:
+        srv.shutdown()

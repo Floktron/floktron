@@ -597,11 +597,32 @@ CLEAR_JS = ("(function(){if(!('serviceWorker' in navigator))return;function clr(
             "navigator.serviceWorker.addEventListener('message',function(e){var g=e.data&&e.data.go;if(typeof g==='string'&&/^\\/m(\\/|\\?|#|$)/.test(g)&&g!==location.pathname+location.search+location.hash)location.href=g})})();")
 
 
+# Pull down to refresh: an app opened from the home screen (iOS «standalone») has no reload of its own — the page pulls
+# down and nothing happens. Only in that mode, only from the very top of whatever scrolls under the finger, never while
+# something is being typed (the text would be lost) and never inside an open side panel.
+PTR_JS = ("(function(){var sa=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);"
+          "if(!sa||window.__fkptr)return;window.__fkptr=1;var L=(document.documentElement.lang||'en').slice(0,2),"
+          "T={ru:['↓ Потяните, чтобы обновить','↻ Отпустите — обновить'],lv:['↓ Velciet, lai atjaunotu','↻ Atlaidiet — atjaunot'],"
+          "en:['↓ Pull to refresh','↻ Release to refresh']}[L]||['↓','↻'],y0=null,dy=0,K=70,b=document.createElement('div');"
+          "b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:100000;text-align:center;font:600 14px -apple-system,sans-serif;"
+          "color:#fff;background:#1A365D;padding:8px 0;transform:translateY(-100%);transition:transform .15s;pointer-events:none';"
+          "document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(b)});"
+          "function top0(el){for(;el&&el!==document.documentElement;el=el.parentElement){if(el.scrollTop>0)return false;"
+          "if(el.closest&&el.closest('.nd-pn,textarea,select,input,[contenteditable]'))return false}return (window.scrollY||document.documentElement.scrollTop||0)<=0}"
+          "function typing(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}"
+          "document.addEventListener('touchstart',function(e){y0=(e.touches.length===1&&!typing()&&top0(e.target))?e.touches[0].clientY:null;dy=0},{passive:true});"
+          "document.addEventListener('touchmove',function(e){if(y0===null)return;dy=e.touches[0].clientY-y0;if(dy<=8){b.style.transform='translateY(-100%)';return}"
+          "b.textContent=dy>K?T[1]:T[0];b.style.transform='translateY('+(Math.min(dy,K)-K)*0.4+'px)'},{passive:true});"
+          "function end(){if(y0!==null&&dy>K){b.textContent=T[1];b.style.transform='translateY(0)';setTimeout(function(){location.reload()},60)}"
+          "else b.style.transform='translateY(-100%)';y0=null;dy=0}"
+          "document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',function(){y0=null;dy=0;b.style.transform='translateY(-100%)'},{passive:true})})();")
+
+
 def with_clear(inner):
     """0.99.75: a page with its own nonce script (team chat) gets the clearing inside it; any other page gets its own
     <script>, which page_csp() gives a nonce."""
     m = re.search(r'<script nonce="[\w\-]+">', inner)
-    return inner[:m.end()] + CLEAR_JS + inner[m.end():] if m else inner + "<script>" + CLEAR_JS + "</script>"
+    return inner[:m.end()] + CLEAR_JS + PTR_JS + inner[m.end():] if m else inner + "<script>" + CLEAR_JS + PTR_JS + "</script>"
 
 
 def shell(cfg, title, inner, head=""):
