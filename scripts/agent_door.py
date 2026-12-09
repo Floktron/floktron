@@ -1,0 +1,208 @@
+# -*- coding: utf-8 -*-
+"""FLOKTRON · agent_door.py — the one door for outside agents: MCP over HTTP (TEST, not released).
+
+A separate small process, not part of the page /m: it listens on 127.0.0.1 only; a tunnel in front lets through the
+path /agents/mcp and nothing else. If it stops or is flooded, the bot, the page and work time go on.
+
+Protocol: Model Context Protocol, Streamable HTTP, answered as plain JSON (no stream, no session): `initialize`,
+`ping`, `tools/list`, `tools/call`; notifications get 202. Every request carries its key: `Authorization: Bearer fka_…`.
+The key is checked on every call (scripts/agents.py), so `off` or a new key stops an agent at the next call.
+
+Limits: body ≤ 64 KB; per agent `agents.limits.per_min` / `per_day`; 10 wrong keys from one address → that address
+waits 15 minutes. No AI, no outgoing network.
+
+    python3 scripts/agent_door.py serve [--port 8766]
+"""
+import collections
+import json
+import os
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+import agents as A  # noqa: E402
+
+PATH = "/agents/mcp"
+BODY_MAX = 64 * 1024
+VERSIONS = ("2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26")
+BAD_MAX, BAD_WAIT = 10, 15 * 60
+SCHEMAS = {
+    "whoami": {"type": "object", "properties": {}, "additionalProperties": False},
+    "hours_propose": {"type": "object", "additionalProperties": False, "required": ["person", "date", "start", "end"],
+                      "properties": {"person": {"type": "string", "description": "the person's name as the manager gave it"},
+                                     "date": {"type": "string", "description": "YYYY-MM-DD"},
+                                     "start": {"type": "string", "description": "HH:MM"},
+                                     "end": {"type": "string", "description": "HH:MM, after start"},
+                                     "note": {"type": "string", "description": "optional, up to 200 characters"}}},
+    "task_propose": {"type": "object", "additionalProperties": False, "required": ["person", "text"],
+                     "properties": {"person": {"type": "string"}, "text": {"type": "string", "description": "3–400 characters"},
+                                    "due": {"type": "string", "description": "YYYY-MM-DD, optional"}}},
+}
+
+
+class Door:
+    def __init__(self, cfg, data=None, clock=time.time):
+        self.cfg, self.data, self.clock = cfg, data, clock
+        self.calls = collections.defaultdict(collections.deque)      # agent → times of calls in the last day
+        self.bad = {}                                                 # address → [wrong keys, wait until]
+        self.lock = threading.Lock()
+
+    # -- limits
+    def blocked(self, ip):
+        with self.lock:
+            n, until = self.bad.get(ip, (0, 0))
+            return until > self.clock()
+
+    def wrong_key(self, ip):
+        with self.lock:
+            n, until = self.bad.get(ip, (0, 0))
+            n += 1
+            self.bad[ip] = (0, self.clock() + BAD_WAIT) if n >= BAD_MAX else (n, until)
+
+    def over_limit(self, aid):
+        lim, t = A.limits(self.cfg), self.clock()
+        with self.lock:
+            q = self.calls[aid]
+            while q and q[0] < t - 86400:
+                q.popleft()
+            if len(q) >= lim["per_day"] or sum(1 for x in q if x > t - 60) >= lim["per_min"]:
+                return True
+            q.append(t)
+            return False
+
+    # -- one request
+    def handle(self, headers, body, ip):
+        """→ (status, dict or None). `headers` — a dict with lower-case names."""
+        if self.blocked(ip):
+            return 429, {"error": "too many wrong keys from this address — wait"}
+        auth = headers.get("authorization", "")
+        key = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+        aid, agent = A.who_is(self.cfg, key, self.data)
+        if not aid:
+            self.wrong_key(ip)
+            A.journal(self.cfg, self.data, agent="?", dir="in", what="call", result="refused: " + agent)
+            return 401, {"error": "unauthorized"}
+        if self.over_limit(aid):
+            A.journal(self.cfg, self.data, agent=aid, dir="in", what="call", result="refused: limit")
+            return 429, {"error": "too many calls — slow down"}
+        try:
+            msg = json.loads(body.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return 400, rpc_err(None, -32700, "parse error")
+        if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
+            return 400, rpc_err(msg.get("id") if isinstance(msg, dict) else None, -32600, "invalid request (one message per request)")
+        mid, method, params = msg.get("id"), msg["method"], msg.get("params") or {}
+        if "id" not in msg:                                          # a notification: nothing to answer
+            return 202, None
+        if method == "initialize":
+            v = params.get("protocolVersion")
+            return 200, rpc_ok(mid, {"protocolVersion": v if v in VERSIONS else VERSIONS[0],
+                                     "capabilities": {"tools": {"listChanged": False}},
+                                     "serverInfo": {"name": "floktron-agent-door", "version": "test"},
+                                     "instructions": "Proposals only. Nothing you send is written until a person of the "
+                                                     "company accepts it."})
+        if method == "ping":
+            return 200, rpc_ok(mid, {})
+        if method == "tools/list":
+            mine = ["whoami"] + sorted(agent["rights"])
+            return 200, rpc_ok(mid, {"tools": [{"name": t, "description": A.TOOLS[t], "inputSchema": SCHEMAS[t]} for t in mine]})
+        if method == "tools/call":
+            name, args = params.get("name"), params.get("arguments") or {}
+            if name not in A.TOOLS or not isinstance(args, dict):
+                return 200, rpc_err(mid, -32602, "unknown tool")
+            if name == "whoami":
+                txt = (f"{aid} «{agent['name']}» of {agent['org']}; key valid until {agent['until']}; rights: "
+                       + ("; ".join(f"{t} for {', '.join(p)}" for t, p in sorted(agent["rights"].items())) or "nothing"))
+                return 200, rpc_ok(mid, tool_text(txt))
+            ok, txt = A.propose(self.cfg, aid, name, args, self.data)
+            return 200, rpc_ok(mid, tool_text(txt, error=not ok))
+        return 200, rpc_err(mid, -32601, "method not found")
+
+
+def rpc_ok(mid, result):
+    return {"jsonrpc": "2.0", "id": mid, "result": result}
+
+
+def rpc_err(mid, code, message):
+    return {"jsonrpc": "2.0", "id": mid, "error": {"code": code, "message": message}}
+
+
+def tool_text(text, error=False):
+    return {"content": [{"type": "text", "text": text}], "isError": bool(error)}
+
+
+def make_handler(door):
+    class H(BaseHTTPRequestHandler):
+        server_version = "floktron"
+        sys_version = ""
+
+        def log_message(self, *a):          # no access log with addresses on disk; the journal keeps what matters
+            pass
+
+        def _send(self, status, obj):
+            raw = b"" if obj is None else json.dumps(obj, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            if obj is not None:
+                self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            if raw:
+                self.wfile.write(raw)
+
+        def _ip(self):
+            return self.headers.get("CF-Connecting-IP") or self.client_address[0]
+
+        def do_POST(self):
+            if self.path.split("?")[0] != PATH:
+                return self._send(404, {"error": "not found"})
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                n = -1
+            if n < 0 or n > BODY_MAX:
+                return self._send(413, {"error": "too large"})
+            body = self.rfile.read(n)
+            status, obj = door.handle({k.lower(): v for k, v in self.headers.items()}, body, self._ip())
+            self._send(status, obj)
+
+        def do_GET(self):                     # no server-to-client stream in this door
+            self._send(405 if self.path.split("?")[0] == PATH else 404, {"error": "use POST"})
+
+        do_DELETE = do_GET
+
+    return H
+
+
+def serve(cfg, port=None, data=None):
+    port = int(port or (cfg.get("agents") or {}).get("port") or 8766)
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(Door(cfg, data)))
+    print(f"agent door: http://127.0.0.1:{port}{PATH} (only this path; put a tunnel in front of it)")
+    httpd.serve_forever()
+
+
+if __name__ == "__main__":
+    import argparse
+    import utf8_console  # noqa: F401
+    ap = argparse.ArgumentParser(description="FLOKTRON · the door for outside agents (MCP over HTTP, TEST)")
+    ap.add_argument("cmd", choices=["serve"])
+    ap.add_argument("--port", type=int)
+    ap.add_argument("--config", default=os.path.join(ROOT, "config", "config.yaml"))
+    ap.add_argument("--data", default="")
+    a = ap.parse_args()
+    conf = {}
+    if os.path.exists(a.config):
+        import yaml
+        with open(a.config, encoding="utf-8") as fh:
+            conf = yaml.safe_load(fh) or {}
+        conf["_path"] = a.config
+    if a.data:
+        conf.setdefault("telegram", {})["data_dir"] = a.data
+    if not (conf.get("agents") or {}).get("enabled"):
+        sys.exit("agents: off (config.yaml → agents.enabled: true to open the door)")
+    serve(conf, a.port, a.data or None)
