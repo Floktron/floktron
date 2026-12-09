@@ -2731,6 +2731,12 @@ def forget(cfg, uid, wipe=False):
     at once — the old devices can no longer read new private messages. wipe — «Delete for good»: their private and task
     conversations are deleted too. Someone still in the company is never touched."""
     uid = str(uid or "")
+    if wipe and PID_RX.match(uid) and uid not in C.people(cfg):
+        try:
+            import about_me                                # «👤 About me» goes with the record
+            about_me.forget(cfg, uid)
+        except Exception:  # noqa: BLE001
+            pass
     if not PID_RX.match(uid) or uid in C.people(cfg) or not os.path.exists(os.path.join(home(cfg), "chat.db")):
         return 0
     with _L:
@@ -3322,7 +3328,18 @@ def page_list(cfg, u, shell):
     P = people(cfg)
     rows = conv_rows(t, list_for(cfg, pid))
     cs = contacts(cfg, pid)
-    ppl = "".join(f'<button data-to="{escape(i, True)}" data-q="{escape(fz_q(n + " " + r + " " + tm), True)}">{escape(n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span></button>'
+    try:
+        import about_me
+        AB = about_me.all_(cfg)                           # «👤 About me»: their own lines under the name
+    except Exception:  # noqa: BLE001
+        AB = {}
+
+    def _ab(i):
+        a = AB.get(i) or {}
+        x = " · ".join(v for v in (a.get("title"), a.get("phone"), a.get("email")) if v)
+        return (f'<br><span class="muted">{escape(x)}</span>' if x else "") + (f'<br><span class="muted">{escape(a["about"][:160])}</span>' if a.get("about") else "")
+    ppl = "".join(f'<button data-to="{escape(i, True)}" data-q="{escape(fz_q(n + " " + r + " " + tm + " " + (AB.get(i) or {}).get("call", "") + " " + (AB.get(i) or {}).get("title", "")), True)}">'
+                  f'{escape((AB.get(i) or {}).get("call") or n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span>{_ab(i)}</button>'
                   for i, n, r, tm in cs)
     tdm, arx = team_dms(cfg, pid), arch_list(cfg, pid)
     inner = (f'<div class="top"><a href="/m">{t["back_tasks"]}</a><span class="muted">· {escape(first_name(u, pid))} · {role_label(cfg, P[pid])}</span></div>'

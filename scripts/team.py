@@ -342,7 +342,13 @@ def view(cfg, today=None):
                     "phone_st": pst, "phone_on": _ddmm(((m or {}).get("phone_ask") or {}).get("sent") if pst in ("asked", "perr")
                                                        else ((_phones(cfg).get(str((m or {}).get("worktime_who") or "")) or {}).get("ts")))})
     ci = _chat_info(cfg)                                   # 0.98: the card shows where the person is and whom they may write to
+    try:
+        import about_me
+        AB = about_me.all_(cfg)                            # «👤 About me»: what the person wrote about themselves
+    except Exception:  # noqa: BLE001
+        AB = {}
     for x in out:
+        x["about"] = AB.get(x["id"]) or {}
         i = (ci or {}).get(x["id"])
         x["chat"], x["convs"], x["dm"] = bool(i), (i or {}).get("convs", []), (i or {}).get("dm", [])
     arch = [{"id": k, "name": a.get("name") or k, "date": _ddmm(a.get("archived")), "note": a.get("note") or ""}
@@ -1466,6 +1472,9 @@ ND["lv"].update(done="Gatavs", done_s="Nokopējiet ziņu un nosūtiet cilvēkam 
 ND["ru"].update(lead_title="🧩 Мои группы", lead_sub="Здесь вы сами создаёте группы и объекты со своими людьми (кто у вас в подчинении) и меняете их состав. Без новых приглашений; общий чат группы появляется сам. Остальное — у управляющего.")
 ND["en"].update(lead_title="🧩 My groups", lead_sub="Here you make groups and sites with your own people (those who report to you) and change who is in them. No new invites; the group's shared chat appears by itself. Everything else is with the manager.")
 ND["lv"].update(lead_title="🧩 Manas grupas", lead_sub="Šeit jūs paši veidojat grupas un objektus ar saviem cilvēkiem (kas jums pakļauti) un maināt to sastāvu. Bez jauniem ielūgumiem; grupas kopējais čats parādās pats. Pārējais — pie vadītāja.")
+ND["ru"].update(me_link="👤 О себе", me_s="ваша карточка: как к вам обращаться, должность, контакты — это видят другие")
+ND["en"].update(me_link="👤 About me", me_s="your own card: how to address you, position, contacts — the others see it")
+ND["lv"].update(me_link="👤 Par mani", me_s="jūsu kartīte: kā jūs uzrunāt, amats, kontakti — to redz citi")
 ND_ERR["ru"]["rights"] = "Это может только управляющий или тот, кто ведёт эту группу"
 ND_ERR["en"]["rights"] = "Only the manager or the one who leads this group can do this"
 ND_ERR["lv"]["rights"] = "To var tikai vadītājs vai tas, kurš vada šo grupu"
@@ -1506,7 +1515,7 @@ function stw(p){var s=(X.st||{})[p.status]||'';return s.replace('{d}',(p.until||
 function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'});h.appendChild(el('h2',null,W.lead?N.lead_title:X.title));
  var lg=el('select',{title:X.lang});[['lv','LV'],['ru','RU'],['en','EN']].forEach(function(x){var o=el('option',{value:x[0]},x[1]);if(x[0]===LANG)o.selected=true;lg.appendChild(o)});lg.onchange=function(){LANG=lg.value;LANGT=true};
  h.appendChild(el('span',{'class':'tm-s'},X.lang));h.appendChild(lg);var x=el('button',{type:'button','class':'tm-k'},W.page?X.back:X.close);x.onclick=shut;h.appendChild(x);bx.appendChild(h);
- bx.appendChild(el('p',{'class':'tm-s'},W.lead?N.lead_sub:(W.page?X.sub_phone:X.sub)));if(!d.pages)bx.appendChild(el('p',{'class':'tm-s tm-w'},X.pages_off));if(extra){bx.appendChild(extra);setTimeout(function(){try{extra.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){extra.scrollIntoView()}var ta=extra.querySelector('textarea');if(ta){ta.focus();ta.select()}},60)}
+ bx.appendChild(el('p',{'class':'tm-s'},W.lead?N.lead_sub:(W.page?X.sub_phone:X.sub)));if(W.page){var me=el('p',{'class':'tm-s'}),ma=el('a',{href:'/m/me'},N.me_link);me.appendChild(ma);me.appendChild(document.createTextNode(' — '+N.me_s));bx.appendChild(me)}if(!d.pages)bx.appendChild(el('p',{'class':'tm-s tm-w'},X.pages_off));if(extra){bx.appendChild(extra);setTimeout(function(){try{extra.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){extra.scrollIntoView()}var ta=extra.querySelector('textarea');if(ta){ta.focus();ta.select()}},60)}
  if(!W.lead)bx.appendChild(seg(d));if(TAB==='nodes'){var sq2=el('input',{type:'search','class':'tm-q',placeholder:N.search,autocomplete:'off'});sq2.value=QV;bx.appendChild(sq2);var hold=el('div');bx.appendChild(hold);var dn=function(){hold.textContent='';hold.appendChild(nodesView(d))};sq2.oninput=function(){QV=sq2.value;Q=norm(QV);dn()};Q=norm(QV);dn();return}
  var dj=dget(),dp=dj&&dj.id?d.people.filter(function(p){return p.id===dj.id&&p.desk})[0]:null;if(dj&&dj.id&&!dp){dset(null);dj=null}
  if(dj){var db=el('p',{'class':'tm-w tm-dr'},X.draft.replace('{n}',dj.v.name||X.draft_new).replace('{t}',new Date(dj.t).toTimeString().slice(0,5))+' '),d1=el('button',{type:'button','class':'tm-k p'},X.draft_go),d2=el('button',{type:'button','class':'tm-k'},X.draft_no);
@@ -1606,7 +1615,7 @@ function pickList(skip){var st={},q=el('input',{type:'search','class':'tm-q',pla
   var r=el('div',{'class':'nd-pick'});r.appendChild(lb);r.appendChild(s);box.appendChild(r)});
   if(!box.firstChild)box.appendChild(el('div',{'class':'tm-s'},N.nobody))}
  q.oninput=rd;rd();return {els:[q,box],val:function(){return Object.keys(st).map(function(k){return {id:k,pos:st[k]}})}}}
-function contacts(p){var a=[];if(p.phone){var t=el('a',{'class':'nd-ic',href:'tel:'+p.phone,title:p.phone},'📞');a.push(t)}if(p.email){var m=el('a',{'class':'nd-ic',href:'mailto:'+p.email,title:p.email},'✉️');a.push(m)}if(p.tg){var g=el('a',{'class':'nd-ic',href:'https://t.me/'+String(p.tg).replace(/^@/,''),target:'_blank',rel:'noopener'},'✈️');a.push(g)}return a}
+function contacts(p){var a=[],ab=p.about||{};p={phone:p.phone||ab.phone,email:p.email||ab.email,tg:p.tg};if(p.phone){var t=el('a',{'class':'nd-ic',href:'tel:'+p.phone,title:p.phone},'📞');a.push(t)}if(p.email){var m=el('a',{'class':'nd-ic',href:'mailto:'+p.email,title:p.email},'✉️');a.push(m)}if(p.tg){var g=el('a',{'class':'nd-ic',href:'https://t.me/'+String(p.tg).replace(/^@/,''),target:'_blank',rel:'noopener'},'✈️');a.push(g)}return a}
 function reload(msg,open){return api('GET').then(function(d){D0=d;render(d,msg?el('p',{'class':'tm-ok'},msg):null);if(open){var n=(d.nodes||[]).filter(function(x){return x.name.toLowerCase()===open.toLowerCase()})[0];if(n)nodeView(n)}}).catch(function(e){alert(e.message)})}
 function nodesView(d){var w=el('div'),PP=PPm(),L=(d.nodes||[]).filter(function(n){return !Q||nm(n.name,QV)||n.members.some(function(m){return PP[m.id]&&nm(PP[m.id].name,QV)})}),g=el('div',{'class':'nd-grid'});
  L.forEach(function(n){var ti=el('div',{'class':'nd-ti'});ti.appendChild(el('div',{'class':'nd-k'},(KI[n.kind]||'🛠')+' '+kw(n.kind)+' · '+N.ppl.replace('{n}',n.members.length)));ti.appendChild(el('div',{'class':'nd-n'},n.name));ti.appendChild(el('div',{'class':'tm-s'},n.head&&PP[n.head]?N.head_is+': '+PP[n.head].name:N.no_head));
@@ -1618,7 +1627,7 @@ function nodesView(d){var w=el('div'),PP=PPm(),L=(d.nodes||[]).filter(function(n
   r.appendChild(KB(X.crew_back,function(){api('POST',{op:'crew_restore',team:a.name}).then(function(){reload('↩ '+a.name)}).catch(function(e){alert(e.message)})}));cw.appendChild(r)});w.appendChild(cw)}
  return w}
 function nodeView(n){var PP=PPm(),rows=[];n.members.forEach(function(m){var p=PP[m.id];if(!p)return;var r=el('div',{'class':'nd-row'});r.appendChild(el('div',{'class':'nd-ini'+(n.head===p.id?' l':'')},ini(p.name)));
-  var w=el('div',{'class':'nd-w'});w.appendChild(el('div',{'class':'tm-b'},p.name));w.appendChild(el('div',{'class':'tm-s'},(n.head===p.id?'★ '+N.head_w+(m.pos&&m.pos!==N.head_w?' · ':''):'')+(n.head===p.id&&m.pos===N.head_w?'':(m.pos||((X.roles||{})[p.role])||''))));r.appendChild(w);contacts(p).forEach(function(c){r.appendChild(c)});rows.push(r)});
+  var w=el('div',{'class':'nd-w'});w.appendChild(el('div',{'class':'tm-b'},p.name+((p.about||{}).call?' ('+p.about.call+')':'')));if((p.about||{}).title)w.appendChild(el('div',{'class':'tm-s'},p.about.title));w.appendChild(el('div',{'class':'tm-s'},(n.head===p.id?'★ '+N.head_w+(m.pos&&m.pos!==N.head_w?' · ':''):'')+(n.head===p.id&&m.pos===N.head_w?'':(m.pos||((X.roles||{})[p.role])||''))));r.appendChild(w);contacts(p).forEach(function(c){r.appendChild(c)});rows.push(r)});
  if(!n.members.length)rows.push(el('p',{'class':'tm-s'},N.empty));
  rows.push(el('p',{'class':'tm-s'},N.chat_note));
  panel([el('div',{'class':'nd-k'},(KI[n.kind]||'🛠')+' '+kw(n.kind)+' · '+N.ppl.replace('{n}',n.members.length)),el('h2',null,n.name)],rows,

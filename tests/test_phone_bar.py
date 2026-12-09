@@ -23,7 +23,7 @@ def test_worker_gets_tasks_and_chat_on_every_page(cfg, monkeypatch):  # noqa: F8
             st, body, _ = req("GET", path)
             assert st == 200, path
             links = bar(body.decode())
-            assert [x for _, _, x in links] == ["🏠 Today", "💬 Chat"], path
+            assert [x for _, _, x in links] == ["🏠 Today", "💬 Chat", "👤 About me"], path
             assert [h for h, c, _ in links if c == "on"] == [on], path
             assert "/m/partners" not in body.decode().split("</header>")[0] and "/m/invoices" not in body.decode().split("</header>")[0]
     finally:
