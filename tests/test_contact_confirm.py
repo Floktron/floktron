@@ -98,7 +98,9 @@ def test_a_changed_address_is_not_confirmed_again(cfg):
 def test_without_mail_settings_the_desk_says_so(cfg, monkeypatch):
     monkeypatch.setattr(team, "OUTBOX", None)
     st, r = team.op(cfg, {"op": "add", "name": "Pasts TEST", "email": "p@fictional.example"})
-    assert st == 200 and r["mail"] == "mail_fail" and person(cfg, "pasts")["mail_st"] == "err"
+    # server test build: no mail on the installation is not a failed letter — nothing is tried, the desk says «not set up»
+    assert st == 200 and "mail" not in r and person(cfg, "pasts")["mail_st"] == "off"
+    assert team.op(cfg, {"op": "confirm_mail", "id": "pasts"})[1]["error"] == "no_mail"
 
 
 def test_phone_states_from_the_bot_fingerprint(cfg):
@@ -157,7 +159,7 @@ def test_the_desk_asks_the_bot_to_ask_for_the_number(cfg):
 def test_desk_script_and_texts():
     for lg in ("en", "ru", "lv"):
         X = team.TX[lg]
-        assert set(X["mst"]) == {"ok", "sent", "expired", "err", "no"} and set(X["pst"]) == {"ok", "diff", "no", "wait", "asked", "perr"}
+        assert set(X["mst"]) == {"ok", "sent", "expired", "err", "no", "off"} and set(X["pst"]) == {"ok", "diff", "no", "wait", "asked", "perr"}
         assert all(k in X["err"] for k in ("no_email", "already", "no_public", "limit", "mail_fail", "no_phone", "not_joined", "phone_off", "phone_ok", "limit_tg", "tg_fail"))
         assert X["cp"] and X["cp2"] and X["cp_sent"]
     assert "confirm_mail" in team.JS and "q.confirm" in team.JS and "X.pst" in team.JS and "confirm_phone" in team.JS

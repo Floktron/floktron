@@ -149,6 +149,7 @@ def _team_view(raw):
         if isinstance(u, dict):
             out[str(pid)] = {"role": u.get("role") or "worker", "time": "on" if u.get("time") else "off",
                              "team": u.get("team") or "", "reports_to": u.get("reports_to") or "",
+                             "also": ",".join(str(t) for t in (u.get("also") or [])),
                              "guest": ",".join(str(x) for x in u["guest"]) if isinstance(u.get("guest"), list) else "",
                              "bot": "linked" if u.get("worktime_who") else ""}
     return out

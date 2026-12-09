@@ -1,0 +1,141 @@
+# -*- coding: utf-8 -*-
+"""TEST · FICTIONAL — server test build «🧩 Nodes» in «👥 Team» (scripts/team.py): a node made in 3 steps from people already
+accepted, one person on several nodes, no new invite, the manager takes a person off, the person leaves themselves,
+the node's conversation in the team chat appears at once, no mail on the installation is not a failed letter."""
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+
+import channels  # noqa: E402
+import team  # noqa: E402
+import team_chat  # noqa: E402
+
+
+def cfg_for(tmp):
+    return {"_path": str(tmp / "config.yaml"), "telegram": {"data_dir": str(tmp), "bot_username": "FictionalTestBot"},
+            "channels": {"enabled": True, "web": {"public_url": "https://tasks.fictional.example"}, "chat": {"enabled": True},
+                         "people": {"manager": {"name": "Vadītājs TEST", "manager": True, "chat": True, "role": "boss"},
+                                    "site1": {"name": "Jānis TEST", "chat": True, "role": "lead", "reports_to": "manager", "team": "Crew TEST"}}}}
+
+
+def two(cfg):
+    for n in ("Anna Paraugs TEST", "Boris Paraugs TEST"):
+        assert team.op(cfg, {"op": "add", "lang": "ru", "name": n, "role": "worker", "email": "x@fictional.example"})[0] == 200
+    return team.load(cfg)
+
+
+def test_node_add_three_steps_no_invite(tmp_path):
+    cfg = cfg_for(tmp_path)
+    two(cfg)
+    inv = {k: v.get("invite") for k, v in team.load(cfg).items()}
+    st, r = team.op(cfg, {"op": "node_add", "name": "Brīvības 12 TEST", "kind": "site", "head": "anna",
+                          "people": [{"id": "anna", "pos": "старший"}, {"id": "boris"}, {"id": "manager"}]})
+    assert st == 200 and r["n"] == 2
+    m = team.load(cfg)
+    assert m["anna"]["team"] == "Brīvības 12 TEST" and m["boris"]["team"] == "Brīvības 12 TEST"
+    assert {k: v.get("invite") for k, v in m.items()} == inv               # no new invite
+    n = [x for x in team.view(cfg)["nodes"] if x["name"] == "Brīvības 12 TEST"][0]
+    assert n["kind"] == "site" and n["head"] == "anna" and {x["id"] for x in n["members"]} == {"anna", "boris"}
+    assert [x["pos"] for x in n["members"] if x["id"] == "anna"] == ["старший"]
+    assert team.op(cfg, {"op": "node_add", "name": "brīvības 12 test", "kind": "site"})[1]["error"] == "node_same"
+    assert team.op(cfg, {"op": "node_add", "name": "x", "kind": "site"})[1]["error"] == "node_name"
+
+
+def test_empty_node_has_its_conversation_at_once(tmp_path):
+    cfg = cfg_for(tmp_path)
+    assert team.op(cfg, {"op": "node_add", "name": "Office TEST", "kind": "office", "people": []})[0] == 200
+    team_chat.sync(cfg)
+    titles = [x["title"] for x in team_chat.list_for(cfg, "manager")]
+    assert any("Office TEST" in t for t in titles)
+
+
+def test_one_person_several_nodes_sees_both_conversations(tmp_path):
+    cfg = cfg_for(tmp_path)
+    two(cfg)
+    team.op(cfg, {"op": "node_add", "name": "Site A TEST", "kind": "site", "people": [{"id": "anna"}]})
+    team.op(cfg, {"op": "node_add", "name": "Site B TEST", "kind": "site", "people": [{"id": "boris"}]})
+    st, r = team.op(cfg, {"op": "node_join", "name": "Site B TEST", "people": [{"id": "anna", "pos": "мастер"}]})
+    assert st == 200 and r["n"] == 1
+    m = team.load(cfg)
+    assert m["anna"]["team"] == "Site A TEST" and m["anna"]["also"] == ["Site B TEST"]
+    assert team_chat.people(cfg)["anna"]["also"] == ["Site B TEST"]
+    channels._REQ.memo = None
+    titles = " ".join(x["title"] for x in team_chat.list_for(cfg, "anna"))
+    assert "Site A TEST" in titles and "Site B TEST" in titles
+    titles_b = " ".join(x["title"] for x in team_chat.list_for(cfg, "boris"))
+    assert "Site B TEST" in titles_b and "Site A TEST" not in titles_b
+    assert team_chat.near(cfg, "anna", "boris")                       # the same node — a task may be given
+    # the config person is not changed by the desk
+    assert team.op(cfg, {"op": "node_join", "name": "Site B TEST", "people": [{"id": "site1"}]})[1]["skip"] == ["site1"]
+
+
+def test_manager_takes_off_and_the_next_node_becomes_own(tmp_path):
+    cfg = cfg_for(tmp_path)
+    two(cfg)
+    team.op(cfg, {"op": "node_add", "name": "Site A TEST", "kind": "site", "head": "anna", "people": [{"id": "anna"}]})
+    team.op(cfg, {"op": "node_add", "name": "Site B TEST", "kind": "crew", "people": [{"id": "anna"}]})
+    assert team.op(cfg, {"op": "node_leave", "name": "Site A TEST", "id": "anna"})[0] == 200
+    m = team.load(cfg)["anna"]
+    assert m["team"] == "Site B TEST" and "also" not in m
+    assert [x for x in team.view(cfg)["nodes"] if x["name"] == "Site A TEST"][0]["head"] == ""
+    assert team.op(cfg, {"op": "node_leave", "name": "Site A TEST", "id": "anna"})[1]["error"] == "no_crew"
+
+
+def test_person_leaves_themselves_and_can_be_added_back(tmp_path):
+    cfg = cfg_for(tmp_path)
+    two(cfg)
+    team.op(cfg, {"op": "node_add", "name": "Site A TEST", "kind": "site", "people": [{"id": "anna"}, {"id": "boris"}]})
+    channels._REQ.memo = None
+    cv = team_chat.conv(cfg, "t-" + team_chat._h("team|Site A TEST"))
+    assert team_chat.can_leave(cfg, "anna", cv) and not team_chat.can_leave(cfg, "manager", cv)
+    assert team_chat.can_leave(cfg, "site1", team_chat.conv(cfg, "t-" + team_chat._h("team|Crew TEST"))) is False   # config.yaml person
+    assert team.leave_self(cfg, "anna", "Site A TEST")[0] == 200
+    assert "team" not in team.load(cfg)["anna"]
+    channels._REQ.memo = None
+    assert not team_chat.can_see(cfg, "anna", cv)
+    assert team.leave_self(cfg, "anna", "Site A TEST")[0] == 404
+    assert team.op(cfg, {"op": "node_join", "name": "Site A TEST", "people": [{"id": "anna"}]})[1]["n"] == 1   # back, no invite
+
+
+def test_close_node_keeps_other_nodes_and_comes_back(tmp_path):
+    cfg = cfg_for(tmp_path)
+    two(cfg)
+    team.op(cfg, {"op": "node_add", "name": "Site A TEST", "kind": "site", "head": "anna", "people": [{"id": "anna"}]})
+    team.op(cfg, {"op": "node_add", "name": "Site B TEST", "kind": "dept", "people": [{"id": "anna"}, {"id": "boris"}]})
+    assert team.op(cfg, {"op": "crew_archive", "team": "Site B TEST"})[0] == 200
+    m = team.load(cfg)
+    assert m["anna"]["team"] == "Site A TEST" and "also" not in m["anna"] and "team" not in m["boris"]
+    assert "Site B TEST" not in {x["name"] for x in team.view(cfg)["nodes"]}
+    assert team.op(cfg, {"op": "crew_restore", "team": "Site B TEST"})[1]["back"] == 2
+    m = team.load(cfg)
+    assert m["anna"]["also"] == ["Site B TEST"] and m["boris"]["team"] == "Site B TEST"
+    n = [x for x in team.view(cfg)["nodes"] if x["name"] == "Site B TEST"][0]
+    assert n["kind"] == "dept"                                          # the node record came back too
+    # an empty node is closed straight away
+    team.op(cfg, {"op": "node_add", "name": "Empty TEST", "kind": "office", "people": []})
+    assert team.op(cfg, {"op": "crew_archive", "team": "Empty TEST"})[0] == 200
+
+
+def test_no_mail_is_not_a_failed_letter(tmp_path):
+    cfg = cfg_for(tmp_path)
+    team.OUTBOX = None
+    try:
+        st, r = team.op(cfg, {"op": "add", "lang": "ru", "name": "Clara Paraugs TEST", "role": "worker", "email": "c@fictional.example"})
+        assert st == 200 and "mail" not in r                               # no letter tried
+        assert not (team.load(cfg)["clara"].get("email_chk") or {})
+        p = [x for x in team.view(cfg)["people"] if x["id"] == "clara"][0]
+        assert p["mail_st"] == "off"
+        assert team.op(cfg, {"op": "confirm_mail", "id": "clara"})[1]["error"] == "no_mail"
+    finally:
+        team.OUTBOX = None
+
+
+def test_page_has_the_nodes_tab_and_texts():
+    js = team.JS
+    for k in ("op:'node_add'", "op:'node_join'", "op:'node_leave'", "op:'node_pos'", "function wizard(", "function nodesView("):
+        assert k in js
+    for lang in ("ru", "lv", "en"):
+        t = team.TX[lang]
+        assert t["nd"]["new_node"] and t["err"]["node_same"] and t["err"]["no_mail"] and t["mst"]["off"]
