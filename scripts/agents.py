@@ -115,7 +115,7 @@ def key_hash(key):
 
 def clean(s, n=200):
     """Plain text: no control characters, no line breaks, short; never a spreadsheet formula."""
-    s = re.sub(r"[\x00-\x1f\x7f  ‪-‮⁦-⁩]", " ", str(s or "")).strip()[:n]
+    s = re.sub("[\\x00-\\x1f\\x7f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]", " ", str(s or "")).strip()[:n]
     return "'" + s if s[:1] in ("=", "+", "-", "@") else s
 
 
