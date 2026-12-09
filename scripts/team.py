@@ -334,7 +334,7 @@ def view(cfg, today=None):
             st = "config"
         role = "boss" if boss else ("accountant" if b.get("accountant") is True else (b.get("role") if b.get("role") in ROLES else "worker"))
         ms, pst = (mail_state(m, today), phone_state(cfg, m)) if m else ("", "")
-        out.append({"id": pid, "name": b.get("name") or pid, "role": role, "team": b.get("team") or "", "also": memberships(b)[1:],
+        out.append({"id": pid, "name": b.get("name") or pid, "book": b.get("name_book") or "", "role": role, "team": b.get("team") or "", "also": memberships(b)[1:],
                     "reports_to": b.get("reports_to") or "", "email": (m or b).get("email") or "",
                     "phone": (m or {}).get("phone") or "", "tg": (m or {}).get("tg") or "", "note": (m or {}).get("note") or "",
                     "lang": (m or {}).get("lang") or "", "time": bool((m or b).get("time")), "desk": bool(m), "status": st, "until": (m or {}).get("until") or "",
@@ -1472,9 +1472,9 @@ ND["lv"].update(done="Gatavs", done_s="Nokopējiet ziņu un nosūtiet cilvēkam 
 ND["ru"].update(lead_title="🧩 Мои группы", lead_sub="Здесь вы сами создаёте группы и объекты со своими людьми (кто у вас в подчинении) и меняете их состав. Без новых приглашений; общий чат группы появляется сам. Остальное — у управляющего.")
 ND["en"].update(lead_title="🧩 My groups", lead_sub="Here you make groups and sites with your own people (those who report to you) and change who is in them. No new invites; the group's shared chat appears by itself. Everything else is with the manager.")
 ND["lv"].update(lead_title="🧩 Manas grupas", lead_sub="Šeit jūs paši veidojat grupas un objektus ar saviem cilvēkiem (kas jums pakļauti) un maināt to sastāvu. Bez jauniem ielūgumiem; grupas kopējais čats parādās pats. Pārējais — pie vadītāja.")
-ND["ru"].update(me_link="👤 О себе", me_s="ваша карточка: как к вам обращаться, должность, контакты — это видят другие")
-ND["en"].update(me_link="👤 About me", me_s="your own card: how to address you, position, contacts — the others see it")
-ND["lv"].update(me_link="👤 Par mani", me_s="jūsu kartīte: kā jūs uzrunāt, amats, kontakti — to redz citi")
+ND["ru"].update(book="в команде записан как", me_link="👤 О себе", me_s="ваша карточка: как к вам обращаться, должность, контакты — это видят другие")
+ND["en"].update(book="added to the team as", me_link="👤 About me", me_s="your own card: how to address you, position, contacts — the others see it")
+ND["lv"].update(book="komandā ierakstīts kā", me_link="👤 Par mani", me_s="jūsu kartīte: kā jūs uzrunāt, amats, kontakti — to redz citi")
 ND_ERR["ru"]["rights"] = "Это может только управляющий или тот, кто ведёт эту группу"
 ND_ERR["en"]["rights"] = "Only the manager or the one who leads this group can do this"
 ND_ERR["lv"]["rights"] = "To var tikai vadītājs vai tas, kurš vada šo grupu"
@@ -1627,7 +1627,7 @@ function nodesView(d){var w=el('div'),PP=PPm(),L=(d.nodes||[]).filter(function(n
   r.appendChild(KB(X.crew_back,function(){api('POST',{op:'crew_restore',team:a.name}).then(function(){reload('↩ '+a.name)}).catch(function(e){alert(e.message)})}));cw.appendChild(r)});w.appendChild(cw)}
  return w}
 function nodeView(n){var PP=PPm(),rows=[];n.members.forEach(function(m){var p=PP[m.id];if(!p)return;var r=el('div',{'class':'nd-row'});r.appendChild(el('div',{'class':'nd-ini'+(n.head===p.id?' l':'')},ini(p.name)));
-  var w=el('div',{'class':'nd-w'});w.appendChild(el('div',{'class':'tm-b'},p.name+((p.about||{}).call?' ('+p.about.call+')':'')));if((p.about||{}).title)w.appendChild(el('div',{'class':'tm-s'},p.about.title));w.appendChild(el('div',{'class':'tm-s'},(n.head===p.id?'★ '+N.head_w+(m.pos&&m.pos!==N.head_w?' · ':''):'')+(n.head===p.id&&m.pos===N.head_w?'':(m.pos||((X.roles||{})[p.role])||''))));r.appendChild(w);contacts(p).forEach(function(c){r.appendChild(c)});rows.push(r)});
+  var w=el('div',{'class':'nd-w'});w.appendChild(el('div',{'class':'tm-b'},p.name+((p.about||{}).call?' ('+p.about.call+')':'')));if(p.book&&p.book!==p.name)w.appendChild(el('div',{'class':'tm-s'},N.book+': '+p.book));if((p.about||{}).title)w.appendChild(el('div',{'class':'tm-s'},p.about.title));w.appendChild(el('div',{'class':'tm-s'},(n.head===p.id?'★ '+N.head_w+(m.pos&&m.pos!==N.head_w?' · ':''):'')+(n.head===p.id&&m.pos===N.head_w?'':(m.pos||((X.roles||{})[p.role])||''))));r.appendChild(w);contacts(p).forEach(function(c){r.appendChild(c)});rows.push(r)});
  if(!n.members.length)rows.push(el('p',{'class':'tm-s'},N.empty));
  rows.push(el('p',{'class':'tm-s'},N.chat_note));
  panel([el('div',{'class':'nd-k'},(KI[n.kind]||'🛠')+' '+kw(n.kind)+' · '+N.ppl.replace('{n}',n.members.length)),el('h2',null,n.name)],rows,

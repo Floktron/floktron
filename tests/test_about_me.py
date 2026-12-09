@@ -51,3 +51,16 @@ def test_every_person_has_the_page_and_only_writes_about_themselves(cfg, monkeyp
         assert boss["about"]["title"] == "Vadītājs TEST"
     finally:
         srv.shutdown()
+
+
+def test_own_name_is_the_name_everyone_sees(cfg, monkeypatch):
+    import channels as C
+    book = C.people(cfg)["boss"]["name"]
+    assert about_me.save(cfg, "boss", {"name": "Sergejs  Paraugs"})[0] == 200
+    assert C.people(cfg)["boss"]["name"] == "Sergejs Paraugs"
+    assert C.ccfg(cfg)["people"]["boss"]["name_book"] == book                         # the manager still sees the first one
+    assert TC.first_name(TC.people(cfg)["boss"], "boss") == "Sergejs"
+    other = C.people(cfg)["w1"]["name"]
+    assert about_me.save(cfg, "boss", {"name": other.upper()})[1]["error"] == "name"   # another person's name — no
+    assert about_me.save(cfg, "boss", {"name": "S"})[1]["error"] == "name"
+    assert about_me.save(cfg, "boss", {"title": "x"})[0] == 200 and C.people(cfg)["boss"]["name"] == book   # cleared → back
