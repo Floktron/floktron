@@ -616,9 +616,9 @@ def shell(cfg, title, inner, head=""):
 # Only links: what a person may open is still decided by each section itself.
 HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
 NAV_T = {
-    'en': dict(work='👷 Who is working', week='⏱ Hours and receipts', tasks='🏠 Today', chat='💬 Chat', team='👥 Team', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
-    'lv': dict(work='👷 Kas strādā', week='⏱ Stundas un čeki', tasks='🏠 Šodien', chat='💬 Čats', team='👥 Komanda', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
-    'ru': dict(work='👷 Кто на работе', week='⏱ Часы и чеки', tasks='🏠 Сегодня', chat='💬 Связь', team='👥 Команда', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
+    'en': dict(work='👷 Who is working', week='⏱ Hours and receipts', tasks='🏠 Today', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
+    'lv': dict(work='👷 Kas strādā', week='⏱ Stundas un čeki', tasks='🏠 Šodien', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
+    'ru': dict(work='👷 Кто на работе', week='⏱ Часы и чеки', tasks='🏠 Сегодня', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
 }
 NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;'
            'margin:0 -16px 10px;padding:8px 0 8px 12px;background:#1A365D;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}'
@@ -664,6 +664,7 @@ def nav_links(cfg, u, path):
                           (lambda: WK.enabled(cfg) and (u["id"] in WK.people(cfg) or bool(WK.my_people(cfg, u))), "/m/week" if u.get("time") else "/m/week/team", "week"),
                           (lambda: chat and bool(ST.card(cfg, u)), "/m/site", "sites"),   # only with a site to see or to manage — as the card
                           (lambda: not guest and bool(u.get("manager")) and TM.phone_on(cfg), "/m/team", "team"),   # 0.88.1
+                          (lambda: not guest and TM.is_lead(u) and TM.phone_on(cfg), "/m/nodes", "nodes"),   # a head / crew leader: their own groups
                           (lambda: not guest and PT.enabled(cfg) and bool(u.get("manager")), "/m/partners", "partners"),
                           (lambda: not guest and bool(u.get("accountant")), "/m/invoices", "invoices")):
         try:
@@ -1339,6 +1340,27 @@ def make_handler(cfg):
                     C._REQ.memo = memo
                 if method == "POST" and isinstance(d, dict):
                     TM.log(cfg, f"from the manager's page: {str(d.get('op') or '')[:12]}")
+                return self._send(code, json.dumps(res, ensure_ascii=False), "application/json")
+            if path in ("/m/nodes", "/m/nodes/api"):      # a head / crew leader makes groups with their own people (scripts/team.py lead_*)
+                if not TM.is_lead(u) or not TM.phone_on(cfg):
+                    return self._send(404, "not found", "text/plain")
+                if PG.tunnel(self) and not pk.enabled(u["id"]):       # from outside — only with sign-in protection
+                    return TC.locked(self, method)
+                if path == "/m/nodes":
+                    if method != "GET":
+                        return self._send(404, "not found", "text/plain")
+                    inner, head = TM.lead_page(cfg, u)
+                    return self._send(200, pshell(cfg, (TM.ND.get(C.lang_of(cfg)) or TM.ND["en"])["lead_title"], inner, head))
+                hv = self.headers.get("X-Floktron-Key") or ""
+                if not hv or not hmac.compare_digest(hv.encode("utf-8", "replace"), str(u["key"]).encode("utf-8")) or not TC._origin_ok(self):
+                    return self._send(403, "forbidden", "text/plain")
+                d = None
+                if method == "POST":
+                    try:
+                        d = json.loads(self._body(20000) or "{}")
+                    except ValueError:
+                        return self._send(400, "bad request", "text/plain")
+                code, res = TM.lead_http(cfg, u["id"], method, d)
                 return self._send(code, json.dumps(res, ensure_ascii=False), "application/json")
             if path == "/m/dbg" or path.startswith("/m/dbg/"):     # 0.99.56: «🐞 Debuggers» — only a manager, the same as on the desk
                 if not u.get("manager"):

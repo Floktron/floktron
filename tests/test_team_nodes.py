@@ -139,3 +139,45 @@ def test_page_has_the_nodes_tab_and_texts():
     for lang in ("ru", "lv", "en"):
         t = team.TX[lang]
         assert t["nd"]["new_node"] and t["err"]["node_same"] and t["err"]["no_mail"] and t["mst"]["off"]
+
+
+def lead_setup(cfg):
+    assert team.op(cfg, {"op": "add", "lang": "ru", "name": "Lauris Brigadieris TEST", "role": "lead", "reports_to": "manager"})[0] == 200
+    lid = [k for k, v in team.load(cfg).items() if v["name"].startswith("Lauris")][0]
+    for n, boss in (("Anna Paraugs TEST", lid), ("Boris Paraugs TEST", "manager")):
+        assert team.op(cfg, {"op": "add", "lang": "ru", "name": n, "role": "worker", "reports_to": boss})[0] == 200
+    return lid
+
+
+def test_lead_makes_a_node_only_with_own_people(tmp_path):
+    cfg = cfg_for(tmp_path)
+    lid = lead_setup(cfg)
+    assert team.is_lead(team._all_people(cfg)[lid]) and not team.is_lead({"manager": True, "role": "head"})
+    v = team.lead_view(cfg, lid)
+    assert {p["id"] for p in v["people"]} == {lid, "anna"} and v["nodes"] == []          # Boris is not theirs
+    st, r = team.lead_op(cfg, lid, {"op": "node_add", "name": "Lauris site TEST", "kind": "site",
+                                     "people": [{"id": "anna"}, {"id": "boris"}, {"id": "manager"}]})
+    assert st == 200 and r["n"] == 2                                                     # the lead + Anna, Boris left out
+    m = team.load(cfg)
+    assert m["anna"]["team"] == "Lauris site TEST" and m["boris"].get("team") != "Lauris site TEST"
+    n = team.lead_view(cfg, lid)["nodes"][0]
+    assert n["head"] == lid and n["by"] == lid and {x["id"] for x in n["members"]} == {lid, "anna"}
+    # their own node: take Anna out and back; Boris — no
+    assert team.lead_op(cfg, lid, {"op": "node_leave", "name": "Lauris site TEST", "id": "anna"})[0] == 200
+    assert team.lead_op(cfg, lid, {"op": "node_join", "name": "Lauris site TEST", "people": [{"id": "anna"}]})[1]["n"] == 1
+    assert team.lead_op(cfg, lid, {"op": "node_pos", "name": "Lauris site TEST", "id": "boris", "pos": "x"})[1]["error"] == "rights"
+    assert team.lead_op(cfg, lid, {"op": "node_set", "name": "Lauris site TEST", "head": "boris"})[1]["error"] == "rights"
+
+
+def test_lead_cannot_touch_other_nodes_or_people_ops(tmp_path):
+    cfg = cfg_for(tmp_path)
+    lid = lead_setup(cfg)
+    team.op(cfg, {"op": "node_add", "name": "Manager node TEST", "kind": "office", "people": [{"id": "anna"}]})
+    for d in ({"op": "node_leave", "name": "Manager node TEST", "id": "anna"},
+              {"op": "node_join", "name": "Manager node TEST", "people": [{"id": lid}]},
+              {"op": "crew_archive", "team": "Manager node TEST"}, {"op": "add", "name": "X TEST"}, {"op": "archive", "id": "anna"}):
+        st, r = team.lead_op(cfg, lid, d)
+        assert st == 403 and r["error"] == "rights", d
+    assert team.load(cfg)["anna"]["team"] == "Manager node TEST"
+    assert team.lead_op(cfg, "anna", {"op": "node_add", "name": "Worker node TEST", "kind": "crew"})[1]["error"] == "rights"
+    assert team.lead_http(cfg, "anna", "GET")[0] == 403

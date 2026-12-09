@@ -381,7 +381,8 @@ def node_list(cfg, raw=None):
         if low in gone and not mem:
             continue
         out.append({"name": name, "kind": n.get("kind") if n.get("kind") in KINDS else "crew", "head": str(n.get("head") or ""),
-                    "members": mem, "made": bool(n), "created": _ddmm(n.get("created"))})
+                    "members": mem, "made": bool(n), "created": _ddmm(n.get("created")),
+                    "by": str(n.get("by") or "")})
     return sorted(out, key=lambda x: x["name"].lower())
 
 
@@ -961,7 +962,7 @@ def op(cfg, d, lang="lv"):
     return 200, out
 
 
-def _node_op(cfg, o, d, raw, mine):
+def _node_op(cfg, o, d, raw, mine, by=""):
     """nodes (the caller holds LOCK): node_add {name, kind, head, people:[{id, pos}]} · node_join {name, people} ·
     node_leave {name, id} · node_pos {name, id, pos} · node_set {name, kind, head}. Only people already accepted — no new
     invite; the manager is never put on a node (sees all). The node's conversation in the team chat appears by itself."""
@@ -976,6 +977,8 @@ def _node_op(cfg, o, d, raw, mine):
             return 400, {"ok": False, "error": "node_same"}
         kind = d.get("kind") if d.get("kind") in KINDS else "crew"
         nodes[name] = {"kind": kind, "head": "", "created": datetime.date.today().isoformat(), "pos": {}}
+        if by:
+            nodes[name]["by"] = by                       # made by a head / crew leader on their own page (/m/nodes)
         nk = name
     elif not nk:
         if name.lower() not in live:
@@ -999,7 +1002,7 @@ def _node_op(cfg, o, d, raw, mine):
             pos = _txt((x or {}).get("pos"), 30)
             if pos:
                 n["pos"][pid] = pos
-        head = str(d.get("head") or "")
+        head = str(d.get("head") or "") or (by if o == "node_add" else "")
         if o == "node_add" and head and _node_in(mine.get(head) or raw.get(head) or {}, nk):
             n["head"] = head
         save(cfg, mine, "node: people in", nodes=nodes)
@@ -1059,6 +1062,95 @@ def guest_set(cfg, pid, sid, on):
         save(cfg, mine)
         log(cfg, f"{pid}: {'guest of vehicle' if on else 'taken off vehicle'} {sid}")
     return ""
+
+
+LEAD_OPS = ("node_add", "node_join", "node_leave", "node_pos", "node_set")
+
+
+def is_lead(u):
+    """A head or a crew leader (not the manager): may make nodes with their own people (/m/nodes)."""
+    u = u or {}
+    return u.get("manager") is not True and u.get("role") in ("head", "lead")
+
+
+def below(raw, pid):
+    """Everyone whose reports_to chain reaches pid — «their own people» (without pid)."""
+    pid, out = str(pid), set()
+    for k in raw:
+        cur, seen = str(k), set()
+        for _ in range(12):
+            nxt = str((raw.get(cur) or {}).get("reports_to") or "")
+            if not nxt or nxt in seen:
+                break
+            if nxt == pid:
+                out.add(str(k))
+                break
+            seen.add(nxt)
+            cur = nxt
+    out.discard(pid)
+    return out
+
+
+def _owns(n, pid):
+    return bool(pid) and (str((n or {}).get("head") or "") == pid or str((n or {}).get("by") or "") == pid)
+
+
+def lead_view(cfg, pid):
+    """/m/nodes: the person themselves and their own people; only the nodes they lead or made. No archive, no other contacts."""
+    v = view(cfg)
+    raw = _all_people(cfg)
+    if not is_lead(raw.get(pid)):
+        return {"ok": False, "error": "rights"}
+    ok = below(raw, pid) | {pid}
+    reg = nodes_load(cfg)
+    own = {k.lower() for k, n in reg.items() if _owns(n, pid)}
+    return {"ok": True, "lead": True, "me": pid, "people": [x for x in v["people"] if x["id"] in ok],
+            "nodes": [n for n in v["nodes"] if n["name"].lower() in own], "archive": [], "crews_archive": [],
+            "mail": v["mail"], "chat_on": v["chat_on"], "bot": v["bot"], "pages": v["pages"], "public": v["public"], "phone_ask": False}
+
+
+def lead_op(cfg, pid, d):
+    """One press on /m/nodes by a head / crew leader: only node operations, only their own people, only nodes they lead or
+    made. A node they make gets them in it and as its lead. → (status, dict)."""
+    if not isinstance(d, dict):
+        return 400, {"ok": False, "error": "bad"}
+    o = str(d.get("op") or "")
+    if o not in LEAD_OPS:
+        return 403, {"ok": False, "error": "rights"}
+    with LOCK:
+        raw, mine = _all_people(cfg), load(cfg)
+        if not is_lead(raw.get(pid)):
+            return 403, {"ok": False, "error": "rights"}
+        ok = below(raw, pid) | {pid}
+        name = _txt(d.get("name"), 40)
+        if o != "node_add":
+            n = next((v for k, v in nodes_load(cfg).items() if k.lower() == name.lower()), None)
+            if not _owns(n, pid):
+                return 403, {"ok": False, "error": "rights"}
+        d = dict(d)
+        if o in ("node_add", "node_join"):
+            ppl = [x for x in (d.get("people") if isinstance(d.get("people"), list) else [])[:250]
+                   if str((x or {}).get("id") or "") in ok]
+            if o == "node_add" and not any(str((x or {}).get("id")) == pid for x in ppl):
+                ppl.insert(0, {"id": pid, "pos": ""})
+            d["people"] = ppl
+            if str(d.get("head") or "") not in ok:
+                d["head"] = ""
+        elif o == "node_set":
+            if "head" in d and str(d.get("head") or "") not in ok | {""}:
+                return 403, {"ok": False, "error": "rights"}
+        elif str(d.get("id") or "") not in ok:
+            return 403, {"ok": False, "error": "rights"}
+        st, r = _node_op(cfg, o, d, raw, mine, by=pid if o == "node_add" else "")
+    log(cfg, f"{pid}: {o} from their own page")
+    return st, r
+
+
+def lead_http(cfg, pid, method, body=None):
+    if method == "GET":
+        r = lead_view(cfg, pid)
+        return (200 if r.get("ok") else 403), r
+    return lead_op(cfg, pid, body)
 
 
 def http(cfg, method, body=None, lang="lv"):
@@ -1371,6 +1463,12 @@ ND_MST = {"ru": "почта на этой установке не подключ
 ND["ru"].update(done="Готово", done_s="Скопируйте сообщение и отправьте человеку лично. Окно закрывается кнопкой «Готово» — потом можно работать дальше.")
 ND["en"].update(done="Done", done_s="Copy the message and send it to the person personally. «Done» closes the window — then you can go on.")
 ND["lv"].update(done="Gatavs", done_s="Nokopējiet ziņu un nosūtiet cilvēkam personīgi. Logs aizveras ar «Gatavs» — pēc tam var strādāt tālāk.")
+ND["ru"].update(lead_title="🧩 Мои группы", lead_sub="Здесь вы сами создаёте группы и объекты со своими людьми (кто у вас в подчинении) и меняете их состав. Без новых приглашений; общий чат группы появляется сам. Остальное — у управляющего.")
+ND["en"].update(lead_title="🧩 My groups", lead_sub="Here you make groups and sites with your own people (those who report to you) and change who is in them. No new invites; the group's shared chat appears by itself. Everything else is with the manager.")
+ND["lv"].update(lead_title="🧩 Manas grupas", lead_sub="Šeit jūs paši veidojat grupas un objektus ar saviem cilvēkiem (kas jums pakļauti) un maināt to sastāvu. Bez jauniem ielūgumiem; grupas kopējais čats parādās pats. Pārējais — pie vadītāja.")
+ND_ERR["ru"]["rights"] = "Это может только управляющий или тот, кто ведёт эту группу"
+ND_ERR["en"]["rights"] = "Only the manager or the one who leads this group can do this"
+ND_ERR["lv"]["rights"] = "To var tikai vadītājs vai tas, kurš vada šo grupu"
 for _l, _t in TX.items():
     _t["nd"] = ND.get(_l) or ND["en"]
     _t["err"].update(ND_ERR.get(_l) or ND_ERR["en"])
@@ -1405,11 +1503,11 @@ function msgBox(text,title){var w=el('div',{'class':'tm-msg'});w.appendChild(el(
  var c=el('button',{type:'button','class':'tm-k p'},X.copy);c.onclick=function(){ta.focus();ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok){c.textContent=X.copied;return}(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){c.textContent=X.copied},function(){ta.focus();ta.select();c.textContent=X.copy_keys})};
  w.appendChild(c);w.appendChild(el('div',{'class':'tm-s'},X.sent));return w}
 function stw(p){var s=(X.st||{})[p.status]||'';return s.replace('{d}',(p.until||'').split('-').reverse().slice(0,2).join('.'))}
-function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'});h.appendChild(el('h2',null,X.title));
+function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'});h.appendChild(el('h2',null,W.lead?N.lead_title:X.title));
  var lg=el('select',{title:X.lang});[['lv','LV'],['ru','RU'],['en','EN']].forEach(function(x){var o=el('option',{value:x[0]},x[1]);if(x[0]===LANG)o.selected=true;lg.appendChild(o)});lg.onchange=function(){LANG=lg.value;LANGT=true};
  h.appendChild(el('span',{'class':'tm-s'},X.lang));h.appendChild(lg);var x=el('button',{type:'button','class':'tm-k'},W.page?X.back:X.close);x.onclick=shut;h.appendChild(x);bx.appendChild(h);
- bx.appendChild(el('p',{'class':'tm-s'},W.page?X.sub_phone:X.sub));if(!d.pages)bx.appendChild(el('p',{'class':'tm-s tm-w'},X.pages_off));if(extra){bx.appendChild(extra);setTimeout(function(){try{extra.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){extra.scrollIntoView()}var ta=extra.querySelector('textarea');if(ta){ta.focus();ta.select()}},60)}
- bx.appendChild(seg(d));if(TAB==='nodes'){var sq2=el('input',{type:'search','class':'tm-q',placeholder:N.search,autocomplete:'off'});sq2.value=QV;bx.appendChild(sq2);var hold=el('div');bx.appendChild(hold);var dn=function(){hold.textContent='';hold.appendChild(nodesView(d))};sq2.oninput=function(){QV=sq2.value;Q=norm(QV);dn()};Q=norm(QV);dn();return}
+ bx.appendChild(el('p',{'class':'tm-s'},W.lead?N.lead_sub:(W.page?X.sub_phone:X.sub)));if(!d.pages)bx.appendChild(el('p',{'class':'tm-s tm-w'},X.pages_off));if(extra){bx.appendChild(extra);setTimeout(function(){try{extra.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){extra.scrollIntoView()}var ta=extra.querySelector('textarea');if(ta){ta.focus();ta.select()}},60)}
+ if(!W.lead)bx.appendChild(seg(d));if(TAB==='nodes'){var sq2=el('input',{type:'search','class':'tm-q',placeholder:N.search,autocomplete:'off'});sq2.value=QV;bx.appendChild(sq2);var hold=el('div');bx.appendChild(hold);var dn=function(){hold.textContent='';hold.appendChild(nodesView(d))};sq2.oninput=function(){QV=sq2.value;Q=norm(QV);dn()};Q=norm(QV);dn();return}
  var dj=dget(),dp=dj&&dj.id?d.people.filter(function(p){return p.id===dj.id&&p.desk})[0]:null;if(dj&&dj.id&&!dp){dset(null);dj=null}
  if(dj){var db=el('p',{'class':'tm-w tm-dr'},X.draft.replace('{n}',dj.v.name||X.draft_new).replace('{t}',new Date(dj.t).toTimeString().slice(0,5))+' '),d1=el('button',{type:'button','class':'tm-k p'},X.draft_go),d2=el('button',{type:'button','class':'tm-k'},X.draft_no);
   d1.onclick=function(){db.remove();form(dp,null,dj.v)};d2.onclick=function(){dset(null);db.remove()};db.appendChild(d1);db.appendChild(d2);bx.appendChild(db)}
@@ -1486,7 +1584,7 @@ function form(P,host,DV){var old=bx.querySelector('.tm-f');if(old)old.remove();v
  go.onclick=function(){var q={op:P?'edit':'add',lang:LANG};if(P)q.id=P.id;for(var k in F)q[k]=F[k].value;q.time=q.time==='1';q.confirm=q.confirm!=='0';q.days=+q.days||7;go.disabled=true;
   api('POST',q).then(function(j){DIRTY=null;dset(null);var mn=j.mail==='sent'?X.cm_sent.replace('{m}',j.sent_to||''):(j.mail?'⚠ '+((X.err||{})[j.mail]||j.mail):'');if(P)return load(el('p',{'class':'tm-ok'},X.saved+q.name+(mn?' · '+mn:'')));load().then(function(){doneP(j.message,(mn?mn+'. ':'')+X.m_new,q.name)})}).catch(function(e){go.disabled=false;alert(e.message)})};
  f.appendChild(go);f.appendChild(no);f.appendChild(mk);(host||bx).appendChild(f);if(DV)chg();F.name.focus()}
-var TAB='nodes',PN=null,PDIM=null,N=X.nd||{};try{TAB=localStorage.getItem('floktron-team-tab')||'nodes'}catch(e){}
+var TAB='nodes',PN=null,PDIM=null,N=X.nd||{};try{TAB=localStorage.getItem('floktron-team-tab')||'nodes'}catch(e){}if(W.lead)TAB='nodes';
 var KI={office:'🗂',site:'🏗',crew:'🛠',dept:'📂'};
 function ini(n){return String(n||'?').replace(/\(.*\)/,'').trim().split(/\s+/).map(function(w){return w.charAt(0)}).join('').slice(0,2).toUpperCase()}
 function PPm(){var m={};(D0.people||[]).forEach(function(p){m[p.id]=p});return m}
@@ -1515,8 +1613,8 @@ function nodesView(d){var w=el('div'),PP=PPm(),L=(d.nodes||[]).filter(function(n
   var av=el('div',{'class':'nd-av'});n.members.slice(0,5).forEach(function(m){av.appendChild(el('i',{title:PP[m.id]?PP[m.id].name:''},ini(PP[m.id]?PP[m.id].name:'?')))});if(n.members.length>5)av.appendChild(el('i',{'class':'m'},'+'+(n.members.length-5)));
   var t=el('div',{'class':'nd-tile'});t.appendChild(ti);t.appendChild(av);t.onclick=function(){nodeView(n)};g.appendChild(t)});
  var nn=el('div',{'class':'nd-tile nd-new'},'＋ '+N.new_node);nn.onclick=function(){wizard()};g.appendChild(nn);w.appendChild(g);
- var fr=(d.people||[]).filter(function(p){return p.role!=='boss'&&!p.team&&!(p.also||[]).length});if(fr.length&&!Q){var f=el('p',{'class':'tm-s'});f.appendChild(document.createTextNode(N.free+': '));fr.forEach(function(p,i){var a=el('a',{href:'#'},p.name);a.onclick=function(e){e.preventDefault();personNodes(p)};f.appendChild(a);if(i<fr.length-1)f.appendChild(document.createTextNode(', '))});f.appendChild(document.createTextNode(' — '+N.free_ok));w.appendChild(f)}
- var CA=d.crews_archive||[];if(CA.length&&!Q){var cw=el('details',{'class':'nd-low'});cw.appendChild(el('summary',null,'🗄 '+N.closed+' · '+CA.length));CA.forEach(function(a){var r=el('div',{'class':'nd-row'}),x=el('div',{'class':'nd-w'});x.appendChild(el('b',null,a.name));x.appendChild(el('div',{'class':'tm-s'},X.crew_on.replace('{d}',a.date).replace('{n}',a.n)));r.appendChild(x);
+ var fr=(d.people||[]).filter(function(p){return p.role!=='boss'&&!p.team&&!(p.also||[]).length});if(fr.length&&!Q&&!W.lead){var f=el('p',{'class':'tm-s'});f.appendChild(document.createTextNode(N.free+': '));fr.forEach(function(p,i){var a=el('a',{href:'#'},p.name);a.onclick=function(e){e.preventDefault();personNodes(p)};f.appendChild(a);if(i<fr.length-1)f.appendChild(document.createTextNode(', '))});f.appendChild(document.createTextNode(' — '+N.free_ok));w.appendChild(f)}
+ var CA=d.crews_archive||[];if(CA.length&&!Q&&!W.lead){var cw=el('details',{'class':'nd-low'});cw.appendChild(el('summary',null,'🗄 '+N.closed+' · '+CA.length));CA.forEach(function(a){var r=el('div',{'class':'nd-row'}),x=el('div',{'class':'nd-w'});x.appendChild(el('b',null,a.name));x.appendChild(el('div',{'class':'tm-s'},X.crew_on.replace('{d}',a.date).replace('{n}',a.n)));r.appendChild(x);
   r.appendChild(KB(X.crew_back,function(){api('POST',{op:'crew_restore',team:a.name}).then(function(){reload('↩ '+a.name)}).catch(function(e){alert(e.message)})}));cw.appendChild(r)});w.appendChild(cw)}
  return w}
 function nodeView(n){var PP=PPm(),rows=[];n.members.forEach(function(m){var p=PP[m.id];if(!p)return;var r=el('div',{'class':'nd-row'});r.appendChild(el('div',{'class':'nd-ini'+(n.head===p.id?' l':'')},ini(p.name)));
@@ -1524,7 +1622,7 @@ function nodeView(n){var PP=PPm(),rows=[];n.members.forEach(function(m){var p=PP
  if(!n.members.length)rows.push(el('p',{'class':'tm-s'},N.empty));
  rows.push(el('p',{'class':'tm-s'},N.chat_note));
  panel([el('div',{'class':'nd-k'},(KI[n.kind]||'🛠')+' '+kw(n.kind)+' · '+N.ppl.replace('{n}',n.members.length)),el('h2',null,n.name)],rows,
-  [KB('＋ '+N.connect,function(){picker(n)},1),KB('✏️ '+N.edit,function(){editNode(n)}),KB('🗄 '+N.close_node,function(){if(!confirm(N.ask_close.replace('{n}',n.name)))return;api('POST',{op:'crew_archive',team:n.name}).then(function(){closeP();reload('🗄 '+n.name)}).catch(function(e){alert(e.message)})})])}
+  [KB('＋ '+N.connect,function(){picker(n)},1),KB('✏️ '+N.edit,function(){editNode(n)}),W.lead?null:KB('🗄 '+N.close_node,function(){if(!confirm(N.ask_close.replace('{n}',n.name)))return;api('POST',{op:'crew_archive',team:n.name}).then(function(){closeP();reload('🗄 '+n.name)}).catch(function(e){alert(e.message)})})])}
 function picker(n){var sk={};n.members.forEach(function(m){sk[m.id]=1});var pk=pickList(sk);
  panel([el('div',{'class':'nd-k'},(KI[n.kind]||'🛠')+' '+n.name),el('h2',null,N.connect)],[el('p',{'class':'tm-s'},N.connect_s)].concat(pk.els),
   [KB(N.connect_go,function(){var v=pk.val();if(!v.length)return alert(N.mark);api('POST',{op:'node_join',name:n.name,people:v}).then(function(j){reload('✓ '+n.name+': +'+j.n,n.name)}).catch(function(e){alert(e.message)})},1),KB(X.cancel,function(){nodeView(n)})])}
@@ -1547,7 +1645,7 @@ function wizard(){var Wz={kind:'',name:'',people:[]},step=1,pk=null;
    ['office','site','crew','dept'].forEach(function(kk){var b=el('button',{type:'button','class':Wz.kind===kk?'on':''});b.appendChild(el('b',null,KI[kk]+' '+kw(kk)));b.appendChild(el('small',null,(N.kd||{})[kk]||''));b.onclick=function(){Wz.kind=kk;Wz.name=nmI.value;go()};k.appendChild(b)});
    panel([el('div',{'class':'nd-k'},N.new_node+' · '+N.step.replace('{n}','1')),el('h2',null,N.what)],[stp(),k,el('div',{'class':'nd-sec'},N.name),nmI],[KB(N.next+' →',function(){Wz.name=nmI.value.trim();if(!Wz.kind)return alert(N.pick_kind);if(Wz.name.length<2)return alert(N.need_name);step=2;go()},1)]);setTimeout(function(){nmI.focus()},50)}
   else if(step===2){pk=pk||pickList({});panel([el('div',{'class':'nd-k'},N.new_node+' · '+N.step.replace('{n}','2')),el('h2',null,Wz.name)],[stp(),el('div',{'class':'nd-sec'},N.who),el('p',{'class':'tm-s'},N.who_s)].concat(pk.els),[KB('← '+N.back,function(){step=1;go()}),KB(N.next+' →',function(){Wz.people=pk.val();step=3;go()},1)])}
-  else{var PP=PPm(),hd=el('select',{'class':'nd-sel'});hd.appendChild(el('option',{value:''},N.no_head));Wz.people.forEach(function(x){hd.appendChild(el('option',{value:x.id},PP[x.id].name))});if(Wz.people[0])hd.value=Wz.people[0].id;
+  else{var PP=PPm(),hd=el('select',{'class':'nd-sel'});hd.appendChild(el('option',{value:''},N.no_head));Wz.people.forEach(function(x){hd.appendChild(el('option',{value:x.id},PP[x.id].name))});if(W.lead&&PP[W.me]&&!Wz.people.some(function(x){return x.id===W.me})){hd.insertBefore(el('option',{value:W.me},PP[W.me].name),hd.children[1]||null)}if(W.lead)hd.value=W.me;else if(Wz.people[0])hd.value=Wz.people[0].id;
    var cr=KB('✓ '+N.create,function(){cr.disabled=true;api('POST',{op:'node_add',name:Wz.name,kind:Wz.kind,head:hd.value,people:Wz.people}).then(function(j){reload('✓ '+N.made.replace('{n}',Wz.name),j.name)}).catch(function(e){cr.disabled=false;alert(e.message)})},1);
    panel([el('div',{'class':'nd-k'},N.new_node+' · '+N.step.replace('{n}','3')),el('h2',null,N.check)],[stp(),el('div',{'class':'nd-row'},N.kind+': '+KI[Wz.kind]+' '+kw(Wz.kind)),el('div',{'class':'nd-row'},N.name+': '+Wz.name),el('div',{'class':'nd-row'},N.ppl.replace('{n}',Wz.people.length)),el('div',{'class':'nd-sec'},N.head_q),hd,el('p',{'class':'tm-s'},N.chat_note)],[KB('← '+N.back,function(){step=2;go()}),cr])}}
  go()}
@@ -1619,6 +1717,14 @@ def phone_page(cfg, u):
     """→ (inner html, head html) of /m/team. The key travels in the header of every request, as on the other pages."""
     import channels as C
     conf = json.dumps({"page": True, "tok": u["key"], "hdr": "X-Floktron-Key", "url": "/m/team/api", "back": "/m"}).replace("<", "\\u003c")
+    return (f'{page_bits(C.lang_of(cfg))}<script>window.__team={conf};</script><script>{JS}</script>', f"<style>{CSS}{PHONE_CSS}</style>")
+
+
+def lead_page(cfg, u):
+    """→ (inner html, head html) of /m/nodes — the same script in «lead» mode: only nodes, only their own people."""
+    import channels as C
+    conf = json.dumps({"page": True, "lead": True, "me": u["id"], "tok": u["key"], "hdr": "X-Floktron-Key", "url": "/m/nodes/api",
+                       "back": "/m"}).replace("<", "\\u003c")
     return (f'{page_bits(C.lang_of(cfg))}<script>window.__team={conf};</script><script>{JS}</script>', f"<style>{CSS}{PHONE_CSS}</style>")
 
 
