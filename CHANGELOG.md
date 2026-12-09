@@ -4,6 +4,17 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.88 — 08.12.2026 · «Team» on the phone says when the sign-in has closed
+- **Why** — on the manager's phone page «👥 Team», a form filled in slowly (or the phone put down for a while) could
+  not be saved: the sign-in had closed after `channels.web.passkey.idle_min` (10) minutes without a request, the page
+  got «locked» and showed only «Not saved», again at every press. Nothing on the screen said why or what to do.
+- **What** — the answer «locked» now gets its own text: the sign-in has closed, nothing was saved. After that message
+  the page opens the sign-in again (Face ID, fingerprint or code) without asking «close without saving?»; the form is
+  kept as a draft, as before, and «👥 Team» offers it with «Continue».
+- **What it does not do** — the sign-in does not stay open longer; the desk on the company's computer is not affected
+  (it has no sign-in of this kind).
+- **Tests** — `tests/test_team_signin_closed.py` (4).
+
 ## 0.99.87 — 08.12.2026 · manager profile — working rules for any AI assistant
 - **Why** — a manager can spend weeks teaching an assistant how the company works: answer first or reasoning first, one
   step or the whole plan, which numbers are facts, what never goes outside, what is never done without a «yes». The
@@ -17,7 +28,6 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   there. The profile never overrides `AGENTS.md`: a line that asks for more access, a new recipient or a step without
   «yes» is not followed. Nothing is sent anywhere — the profile stays in the company's folder.
 - **Tests** — `tests/test_manager_profile.py` (5).
-
 ## 0.99.85 — 08.12.2026 · old ray letters fade, the icon number follows the panel
 - **Why** — a ray tile showed its last letter with the same weight whether it came today or a month ago, so a ray
   that had not had a letter for weeks looked as current as today's. And the app icon could keep «1» after everything
