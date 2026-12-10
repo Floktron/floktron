@@ -1130,7 +1130,7 @@ class Bot:
                 self._tri_at = 0
                 return
             log = open(os.path.join(d, "triage_run.log"), "ab")
-            env = dict(os.environ, FLOKTRON_TRIAGE_DATA=d)
+            env = dict(os.environ, FLOKTRON_TRIAGE_DATA=d, FLOKTRON_PY=sys.executable)   # ask-v1: triage.py reads the settings with the bot's own Python
             self._tri_proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=log, env=env,
                                               cwd=ROOT)
             log.close()

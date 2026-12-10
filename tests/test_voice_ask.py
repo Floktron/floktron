@@ -115,3 +115,34 @@ def test_answer_without_notes_folder_still_sent(tmp_path, monkeypatch):
     it = triage.items(b.dbg_dir())[0]
     err, row = triage.answer({}, b.dbg_dir(), it["n"], "Not checked (TEST).", outbox=str(tmp_path / "o"))
     assert err == "" and row["re"] == it["n"] and "Not checked" not in notes_of(nd)[0]["x"]
+
+
+def test_own_python(tmp_path, monkeypatch):
+    import builtins
+    real = builtins.__import__
+
+    def no_yaml(name, *a, **k):
+        if name == "yaml":
+            raise ImportError("no yaml (TEST)")
+        return real(name, *a, **k)
+    py = tmp_path / "python3.14"
+    py.write_text("#!/bin/sh\n")
+    monkeypatch.delenv("FLOKTRON_PY_AGAIN", raising=False)
+    monkeypatch.setenv("FLOKTRON_PY", str(py))
+    assert triage.own_python() == ""                     # YAML is there: stay
+    monkeypatch.setattr(builtins, "__import__", no_yaml)
+    assert triage.own_python() == str(py)                # no YAML here: start again with the bot's Python
+    monkeypatch.setenv("FLOKTRON_PY_AGAIN", "1")
+    assert triage.own_python() == ""                     # only once
+    monkeypatch.delenv("FLOKTRON_PY_AGAIN")
+    monkeypatch.setenv("FLOKTRON_PY", sys.executable)
+    assert triage.own_python() == ""                     # the same Python: nothing to gain
+    monkeypatch.delenv("FLOKTRON_PY")
+    assert triage.own_python() == ""
+
+
+def test_unread_settings_are_said(tmp_path, capsys):
+    cfgf = tmp_path / "bot.yaml"
+    cfgf.write_text("telegram: [unclosed\n")
+    triage.main(["--config", str(cfgf), "--data", str(tmp_path / "d")])
+    assert "were not read" in capsys.readouterr().err

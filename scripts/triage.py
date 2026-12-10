@@ -176,6 +176,24 @@ def shots_dir(cfg, data_dir):
     return d if os.path.isabs(d) else os.path.join(data_dir, d)
 
 
+def own_python():
+    """The assistant may find another «python3» on its PATH than the one the bot runs on — one without the YAML reader:
+    the settings then read as empty, the answer is not sent and not written into the note (seen 10.12.2026 after a
+    company moved its bot to a newer Python). The bot gives its own interpreter in FLOKTRON_PY: start again with it, once.
+    → the interpreter to start with, or '' (stay)."""
+    try:
+        import yaml  # noqa: F401
+        return ""
+    except ImportError:
+        pass
+    py = os.environ.get("FLOKTRON_PY", "")
+    if not py or os.environ.get("FLOKTRON_PY_AGAIN") or not os.path.isfile(py):
+        return ""
+    if os.path.realpath(py) == os.path.realpath(sys.executable):
+        return ""
+    return py
+
+
 def main(argv=None):
     import argparse
     import utf8_console  # noqa: F401
@@ -189,6 +207,9 @@ def main(argv=None):
     ap.add_argument("--start", action="store_true", help="leave what was sent so far; the queue starts with the next line")
     a = ap.parse_args(argv)
     cfg = rights_guard._cfg(a.config)
+    if not cfg and os.path.exists(a.config):             # the settings are there but were not read: say it, never guess
+        print(f"⚠️ the settings {a.config} were not read (Python {sys.version.split()[0]} without a YAML reader?) — "
+              "an answer is kept in the journal but cannot be sent", file=sys.stderr)
     import task_notice
     d = a.data or task_notice.data_dir(cfg)
     if a.start:
@@ -215,4 +236,8 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    _py = own_python()
+    if _py:
+        os.environ["FLOKTRON_PY_AGAIN"] = "1"
+        os.execv(_py, [_py, os.path.abspath(__file__)] + sys.argv[1:])
     sys.exit(main())
