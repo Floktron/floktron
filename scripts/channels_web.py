@@ -46,6 +46,7 @@ import invoices_page as IP  # noqa: E402  (0.58: supplier invoices for the accou
 import team_chat as TC  # noqa: E402
 import team_calls as TCL  # noqa: E402
 import team as TM  # noqa: E402  (0.88.1: «Team» on the manager's own page)
+import about_me as AM  # noqa: E402  («👤 About me»: every person about themselves)
 import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
 import debug_desk as DD  # noqa: E402  (0.99.56: «🐞 Debuggers» on the manager's own page)
 import dept_desk as DPD  # noqa: E402  (0.99.61: «🗂 Departments» on the manager's own page)
@@ -556,11 +557,32 @@ CLEAR_JS = ("(function(){if(!('serviceWorker' in navigator))return;function clr(
             "window.addEventListener('focus',clr);window.addEventListener('pagehide',clr);window.addEventListener('beforeunload',clr)})();")
 
 
+# Pull down to refresh: an app opened from the home screen (iOS «standalone») has no reload of its own — the page pulls
+# down and nothing happens. Only in that mode, only from the very top of whatever scrolls under the finger, never while
+# something is being typed (the text would be lost) and never inside an open side panel.
+PTR_JS = ("(function(){var sa=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);"
+          "if(!sa||window.__fkptr)return;window.__fkptr=1;var L=(document.documentElement.lang||'en').slice(0,2),"
+          "T={ru:['↓ Потяните, чтобы обновить','↻ Отпустите — обновить'],lv:['↓ Velciet, lai atjaunotu','↻ Atlaidiet — atjaunot'],"
+          "en:['↓ Pull to refresh','↻ Release to refresh']}[L]||['↓','↻'],y0=null,dy=0,K=70,b=document.createElement('div');"
+          "b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:100000;text-align:center;font:600 14px -apple-system,sans-serif;"
+          "color:#fff;background:#1A365D;padding:8px 0;transform:translateY(-100%);transition:transform .15s;pointer-events:none';"
+          "document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(b)});"
+          "function top0(el){for(;el&&el!==document.documentElement;el=el.parentElement){if(el.scrollTop>0)return false;"
+          "if(el.closest&&el.closest('.nd-pn,textarea,select,input,[contenteditable]'))return false}return (window.scrollY||document.documentElement.scrollTop||0)<=0}"
+          "function typing(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}"
+          "document.addEventListener('touchstart',function(e){y0=(e.touches.length===1&&!typing()&&top0(e.target))?e.touches[0].clientY:null;dy=0},{passive:true});"
+          "document.addEventListener('touchmove',function(e){if(y0===null)return;dy=e.touches[0].clientY-y0;if(dy<=8){b.style.transform='translateY(-100%)';return}"
+          "b.textContent=dy>K?T[1]:T[0];b.style.transform='translateY('+(Math.min(dy,K)-K)*0.4+'px)'},{passive:true});"
+          "function end(){if(y0!==null&&dy>K){b.textContent=T[1];b.style.transform='translateY(0)';setTimeout(function(){location.reload()},60)}"
+          "else b.style.transform='translateY(-100%)';y0=null;dy=0}"
+          "document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',function(){y0=null;dy=0;b.style.transform='translateY(-100%)'},{passive:true})})();")
+
+
 def with_clear(inner):
     """0.99.75: a page with its own nonce script (team chat) gets the clearing inside it; any other page gets its own
     <script>, which page_csp() gives a nonce."""
     m = re.search(r'<script nonce="[\w\-]+">', inner)
-    return inner[:m.end()] + CLEAR_JS + inner[m.end():] if m else inner + "<script>" + CLEAR_JS + "</script>"
+    return inner[:m.end()] + CLEAR_JS + PTR_JS + inner[m.end():] if m else inner + "<script>" + CLEAR_JS + PTR_JS + "</script>"
 
 
 def shell(cfg, title, inner, head=""):
@@ -576,9 +598,9 @@ def shell(cfg, title, inner, head=""):
 # Only links: what a person may open is still decided by each section itself.
 HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
 NAV_T = {
-    'en': dict(work='🛠 Work', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
-    'lv': dict(work='🛠 Darbs', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
-    'ru': dict(work='🛠 Работа', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
+    'en': dict(work='🛠 Work', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', me='👤 About me', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
+    'lv': dict(work='🛠 Darbs', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', me='👤 Par mani', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
+    'ru': dict(work='🛠 Работа', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', me='👤 О себе', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
 }
 NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;'
            'margin:0 -16px 10px;padding:8px 0 8px 12px;background:#1A365D;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}'
@@ -623,8 +645,10 @@ def nav_links(cfg, u, path):
     for ok, href, key in ((lambda: not guest and work_on(cfg, u), "/m/work", "work"),   # 0.99.57: who is at work and «Confirm place» — a tab of its own
                           (lambda: chat and bool(ST.card(cfg, u)), "/m/site", "sites"),   # only with a site to see or to manage — as the card
                           (lambda: not guest and bool(u.get("manager")) and TM.phone_on(cfg), "/m/team", "team"),   # 0.88.1
+                          (lambda: not guest and TM.is_lead(u) and TM.phone_on(cfg), "/m/nodes", "nodes"),   # a head / crew leader: their own groups
                           (lambda: not guest and PT.enabled(cfg) and bool(u.get("manager")), "/m/partners", "partners"),
-                          (lambda: not guest and bool(u.get("accountant")), "/m/invoices", "invoices")):
+                          (lambda: not guest and bool(u.get("accountant")), "/m/invoices", "invoices"),
+                          (lambda: not guest and chat, "/m/me", "me")):
         try:
             if ok():
                 out.append((href, t[key], ""))
@@ -1276,6 +1300,34 @@ def make_handler(cfg):
                     C._REQ.memo = memo
                 if method == "POST" and isinstance(d, dict):
                     TM.log(cfg, f"from the manager's page: {str(d.get('op') or '')[:12]}")
+                return self._send(code, json.dumps(res, ensure_ascii=False), "application/json")
+            if path in ("/m/me", "/m/me/photo", "/m/me/card.json", "/m/me/card.vcf"):           # «👤 About me» — every person, only about themselves
+                try:
+                    if TC.is_guest(TC.people(cfg).get(u["id"])):
+                        return self._send(404, "not found", "text/plain")
+                except Exception:  # noqa: BLE001
+                    pass
+                return AM.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
+            if path in ("/m/nodes", "/m/nodes/api"):      # a head / crew leader makes groups with their own people (scripts/team.py lead_*)
+                if not TM.is_lead(u) or not TM.phone_on(cfg):
+                    return self._send(404, "not found", "text/plain")
+                if PG.tunnel(self) and not pk.enabled(u["id"]):       # from outside — only with sign-in protection
+                    return TC.locked(self, method)
+                if path == "/m/nodes":
+                    if method != "GET":
+                        return self._send(404, "not found", "text/plain")
+                    inner, head = TM.lead_page(cfg, u)
+                    return self._send(200, pshell(cfg, (TM.ND.get(C.lang_of(cfg)) or TM.ND["en"])["lead_title"], inner, head))
+                hv = self.headers.get("X-Floktron-Key") or ""
+                if not hv or not hmac.compare_digest(hv.encode("utf-8", "replace"), str(u["key"]).encode("utf-8")) or not TC._origin_ok(self):
+                    return self._send(403, "forbidden", "text/plain")
+                d = None
+                if method == "POST":
+                    try:
+                        d = json.loads(self._body(20000) or "{}")
+                    except ValueError:
+                        return self._send(400, "bad request", "text/plain")
+                code, res = TM.lead_http(cfg, u["id"], method, d)
                 return self._send(code, json.dumps(res, ensure_ascii=False), "application/json")
             if path == "/m/dbg" or path.startswith("/m/dbg/"):     # 0.99.56: «🐞 Debuggers» — only a manager, the same as on the desk
                 if not u.get("manager"):

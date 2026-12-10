@@ -23,7 +23,7 @@ def test_worker_gets_tasks_and_chat_on_every_page(cfg, monkeypatch):  # noqa: F8
             st, body, _ = req("GET", path)
             assert st == 200, path
             links = bar(body.decode())
-            assert [x for _, _, x in links] == ["📋 Tasks", "💬 Chat"], path
+            assert [x for _, _, x in links] == ["📋 Tasks", "💬 Chat", "👤 About me"], path
             assert [h for h, c, _ in links if c == "on"] == [on], path
             assert "/m/partners" not in body.decode().split("</header>")[0] and "/m/invoices" not in body.decode().split("</header>")[0]
     finally:
@@ -93,5 +93,17 @@ def test_manager_gets_the_team_link(cfg, monkeypatch):  # noqa: F811
         assert "👥 Team" not in [x for _, _, x in bar(req("GET", "/m")[1].decode())]       # a worker never
         if TM.phone_on(cfg):
             assert bar(req("GET", "/m/team", who="boss")[1].decode())[[x for _, _, x in bar(req("GET", "/m/team", who="boss")[1].decode())].index("👥 Team")][1] == "on"
+    finally:
+        srv.shutdown()
+
+
+def test_pull_to_refresh_on_every_page(cfg, monkeypatch):  # noqa: F811
+    """An app opened from the home screen has no reload of its own: every /m page carries the pull-down (standalone only)."""
+    import channels_web as W
+    assert "standalone" in W.PTR_JS and "location.reload()" in W.PTR_JS and "typing()" in W.PTR_JS
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        for path in ("/m", "/m/chat"):
+            assert "__fkptr" in req("GET", path)[1].decode(), path
     finally:
         srv.shutdown()

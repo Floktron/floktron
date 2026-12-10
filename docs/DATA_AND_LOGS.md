@@ -126,6 +126,12 @@ computer cannot list or open them. On Windows, once, `data\` and `config\` keep 
 (`icacls`, marker `data\.private_acl`; `scripts/private_files.py`). `data/run.log` gets the jobs' output with e-mail
 addresses, phones, IBANs, card numbers and personal codes shortened and page keys hidden (`run.py` `mask_log`).
 
+What a person writes about themselves in «👤 About me» (0.99.90, [TEAM.md](TEAM.md)) is in `data/profiles.json`: the
+name everyone sees, how to address them, position, work phone and e-mail, a few lines, trades, licences, hobbies. The
+photo is a JPEG in `data/profile_photos/` (256 px, 90 KB at most; the file is named by a fingerprint of the person's
+id). Both are removed when the person's data is erased. A card file («📤 Take my card») is made on request and handed
+to the person's own browser — it is not kept and is sent nowhere.
+
 People added on the desk with «👥 Team» (0.65, [TEAM.md](TEAM.md)) are in `data/team.json` (mode 0600): name, role,
 team, reports to, phone, e-mail, the @username for the bot, a note, work time yes / no, the invite code and its date; the
 previous version is `data/team.json.bak`. `data/team.log` has one line per change with the person's id only — never a

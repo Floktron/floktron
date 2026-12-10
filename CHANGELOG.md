@@ -4,6 +4,38 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.90 — 10.12.2026 · groups in «Team», «👤 About me» and the member card
+- **Why** — a person works in several places at once (an office, a site, a crew), and «Team» knew one team per person;
+  a second place meant a second invite. People in the chat saw a name and nothing else: who it is, how to address
+  them, what they do. And on an iPhone the page opened from the home screen could not be refreshed by pulling down.
+- **What**
+  - **Groups (nodes) in «👥 Team»** — two tabs, «🧩 Nodes» and «👤 People». «＋ New node» in three steps: the kind
+    (office, site, crew, department) and the name, the head, the people with their role on this node. One person can be
+    on several nodes; a person already in the team is added to a node **without a new invite**. The node's conversation
+    in the team chat is made by itself; a member can leave it with «🚪 Leave» in the conversation.
+  - **A head or a crew leader makes groups too** — «🧩 My groups» (`/m/nodes`): only with their own people (those who
+    report to them, down the chain) and only the groups they made or head. Everything else in «Team» stays with the
+    manager.
+  - **After «Add a person»** the page shows a «Done» panel with the message to send instead of staying on the form;
+    when no outgoing mail is set up, the letter buttons are not shown.
+  - **«👤 About me»** (`/m/me`) — every person, the manager too, fills in a card about themselves: the name everyone
+    sees, how to address them, position, work phone and e-mail, a few lines, trades and skills, licences and permits,
+    hobbies (shown to the others only when the person ticks so), a photo or an avatar (JPEG, reduced on the phone to
+    256 px, 90 KB at most). After «Save» the finished card is shown. The others open the card by a tap on the photo
+    or the name in the team chat; the photo stands in the list of private conversations.
+  - **«📤 Take my card»** — the person downloads their own card: a FLOKTRON file (JSON) and a contact card (vCard).
+    Contacts, photo and hobbies go into the file only when ticked. **«📥 Fill in from a file»** in «About me» fills the
+    form from such a file; the person checks it and presses «Save» themselves.
+  - **Pull down to refresh** on `/m` when it is opened from the home screen (not while a text is being typed).
+- **Who sees a card** — the person, the manager, and those who may write to the person privately in the team chat.
+  Nobody but the person can change it. Hours, pay, messages, the role and the groups never go into the card file.
+- **Where it is kept** — `data/profiles.json` and `data/profile_photos/` on the company's computer (owner-only);
+  removed together with the person's data when the person is erased. Nodes are kept in the sealed `data/team.json`.
+- **What it does not do** — the card is not checked by anyone: skills and licences are the person's own words, not a
+  confirmation. The file is handed over by the person; FLOKTRON sends it nowhere.
+- **Tests** — `tests/test_team_nodes.py`, `tests/test_about_me.py` (6), `tests/test_team_phone.py`,
+  `tests/test_phone_bar.py`.
+
 ## 0.99.89 — 10.12.2026 · every invitation link lives 24 hours
 - **Why** — a link that lets a new person in is the weakest moment of any system: it travels by Telegram, e-mail or
   paper, and whoever holds it is let in. A bot invite lived 7 days (up to 30), a partner code 7 (up to 14), the

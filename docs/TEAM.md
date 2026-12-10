@@ -91,6 +91,34 @@ number it was for. Needs `telegram.phone_confirm: true`.
 What it does not do: it does not check who owns the mailbox or the SIM card, and it does not look numbers up anywhere —
 it shows that the person opened that mailbox, or that their own Telegram account carries that number.
 
+## Groups (nodes) and «My groups» (0.99.90)
+
+«👥 Team» has two tabs: «🧩 Nodes» and «👤 People». A node is an office, a site, a crew or a department.
+
+- **«＋ New node»** — three steps: the kind and the name; the head; the people and the role of each on this node.
+- **One person — several nodes.** A person already in the team is added to a node without a new invite and without a
+  new link; taking them out of a node does not take them out of the team.
+- **The conversation** of a node in the team chat is made by itself; a member leaves it with «🚪 Leave».
+- **A head or a crew leader** has «🧩 My groups» on their own page (`/m/nodes`): they make groups only with the people
+  who report to them (down the chain) and manage only the groups they made or head. Adding a person to the team,
+  roles, invites and the archive stay with the manager.
+- Nodes are kept in `data/team.json` (`nodes`) — the same sealed file.
+
+## «👤 About me» — the member card (0.99.90)
+
+Every person with the team chat, the manager too, has «👤 About me» (`/m/me`): the name everyone sees, how to address
+them, position, work phone and e-mail, a few lines about themselves, trades and skills, licences and permits, hobbies
+(shown to the others only when ticked), a photo or an avatar. Only the person fills it in and changes it.
+
+- **Who sees it:** the person, the manager («Team» also shows the name the person was first written with), and those
+  who may write to the person privately in the team chat — by a tap on the photo or the name.
+- **The photo** is reduced on the phone (256 px, JPEG, 90 KB at most) before it is sent; other formats are refused.
+- **«📤 Take my card»** — a FLOKTRON file (JSON) and a contact card (vCard) with what the person wrote about
+  themselves; contacts, photo and hobbies only when ticked. Hours, pay, messages, the role and the groups are never
+  in it. **«📥 Fill in from a file»** fills the form from such a file; nothing is saved until the person presses «Save».
+- **Kept in** `data/profiles.json` and `data/profile_photos/` (owner-only), removed when the person's data is erased.
+- The card is the person's own words — FLOKTRON does not check skills or licences.
+
 ## Where it is kept
 
 - `data/team.json` (owner-only): the people added on the desk — name, role, team, reports to, phone, e-mail,
@@ -102,7 +130,8 @@ it shows that the person opened that mailbox, or that their own Telegram account
   are changed in `config.yaml`, and on the desk they get «✉️ Message» and «🔗 New link». The same id in both — the one in
   `config.yaml` wins.
 
-Contacts are not shown on anyone's page and do not leave the computer. See [DATA_AND_LOGS.md](DATA_AND_LOGS.md).
+Contacts written on the desk are not shown on anyone's page and do not leave the computer; what a person writes about
+themselves in «👤 About me» (0.99.90) is seen by the people who may write to them. See [DATA_AND_LOGS.md](DATA_AND_LOGS.md).
 
 ## Without the bot or the pages
 

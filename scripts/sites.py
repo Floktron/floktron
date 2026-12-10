@@ -1465,7 +1465,7 @@ def page_list(cfg, u, add=False):
         for s in mine)
     new = ""
     if can_manage(cfg, pid, P):
-        teams = sorted({x["team"] for x in P.values() if x["team"]} - {r["team"] for r in _q(cfg, "SELECT team FROM site")})
+        teams = sorted({t for x in P.values() for t in TC.teams_of(x)} - {r["team"] for r in _q(cfg, "SELECT team FROM site")})
         new = (f'<details class="np" id="add"{" open" if add else ""}><summary>{t["new"]}</summary><div class="card fm" id="nf">'
                f'<select name="kind" id="nk"><option value="">{t["obj_site"]}</option><option value="vehicle">{t["obj_veh"]}</option></select>'
                f'<input name="name" maxlength="80" placeholder="{escape(t["name"], True)}">'

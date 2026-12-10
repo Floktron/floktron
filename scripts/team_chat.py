@@ -358,23 +358,23 @@ for _k, _v in TEXT_RV.items():
 
 # 0.99.45 — the archive of conversations: put away by the manager, or closed because a person left the team
 TEXT_ARCH = {
-    "en": (dict(arch_h="🗄 Archive of conversations", arch_btn="🗄 To the archive", arch_back="↩ Bring back", arch_del="✖ Delete",
+    "en": (dict(leave_btn="🚪 Leave", arch_h="🗄 Archive of conversations", arch_btn="🗄 To the archive", arch_back="↩ Bring back", arch_del="✖ Delete",
                 arch_gone="a person left the team", arch_since="in the archive since {d}", arch_first="put the conversation into the archive first",
                 arch_row="🗄 in the archive", arch_n="messages: {n}", arch_last="last",
                 arch_note="Only names and dates — never the text. A private conversation of a person who left the team is closed for both and comes here by itself. «Write privately» or «Write about this task» brings a conversation back."),
-           dict(arch_q="Put this conversation into the archive? It leaves the list for everyone; nothing is deleted.",
+           dict(leave_q="Leave «{n}»? Its conversation leaves your list; the manager can add you again at any time, no new invite.", arch_q="Put this conversation into the archive? It leaves the list for everyone; nothing is deleted.",
                 arch_del_q="Delete this conversation for good, with its files? This cannot be undone.")),
-    "lv": (dict(arch_h="🗄 Sarunu arhīvs", arch_btn="🗄 Uz arhīvu", arch_back="↩ Atgriezt", arch_del="✖ Dzēst",
+    "lv": (dict(leave_btn="🚪 Iziet", arch_h="🗄 Sarunu arhīvs", arch_btn="🗄 Uz arhīvu", arch_back="↩ Atgriezt", arch_del="✖ Dzēst",
                 arch_gone="cilvēks aizgājis no komandas", arch_since="arhīvā kopš {d}", arch_first="vispirms ielieciet sarunu arhīvā",
                 arch_row="🗄 arhīvā", arch_n="ziņas: {n}", arch_last="pēdējā",
                 arch_note="Tikai vārdi un datumi — nekad teksts. Privāta saruna ar cilvēku, kurš aizgājis no komandas, ir slēgta abiem un nonāk šeit pati. «Rakstīt privāti» vai «Rakstīt par šo uzdevumu» sarunu atgriež."),
-           dict(arch_q="Ielikt sarunu arhīvā? Tā pazudīs no saraksta visiem; nekas netiek dzēsts.",
+           dict(leave_q="Iziet no «{n}»? Tās saruna pazudīs no jūsu saraksta; vadītājs var jūs pievienot atkal jebkurā brīdī, bez jauna ielūguma.", arch_q="Ielikt sarunu arhīvā? Tā pazudīs no saraksta visiem; nekas netiek dzēsts.",
                 arch_del_q="Dzēst sarunu pavisam, kopā ar failiem? Atsaukt nevarēs.")),
-    "ru": (dict(arch_h="🗄 Архив разговоров", arch_btn="🗄 В архив", arch_back="↩ Вернуть", arch_del="✖ Удалить",
+    "ru": (dict(leave_btn="🚪 Выйти", arch_h="🗄 Архив разговоров", arch_btn="🗄 В архив", arch_back="↩ Вернуть", arch_del="✖ Удалить",
                 arch_gone="человек ушёл из команды", arch_since="в архиве с {d}", arch_first="сначала уберите разговор в архив",
                 arch_row="🗄 в архиве", arch_n="сообщений: {n}", arch_last="последнее",
                 arch_note="Только имена и даты — никогда текст. Личный разговор с человеком, который ушёл из команды, закрыт для обоих и попадает сюда сам. «Написать лично» или «Написать по делу» возвращает разговор."),
-           dict(arch_q="Убрать разговор в архив? Он пропадёт из списка у всех; ничего не удаляется.",
+           dict(leave_q="Выйти из «{n}»? Разговор пропадёт из вашего списка; управляющий может снова добавить вас в любой момент, без нового приглашения.", arch_q="Убрать разговор в архив? Он пропадёт из списка у всех; ничего не удаляется.",
                 arch_del_q="Удалить разговор совсем, вместе с файлами? Отменить нельзя.")),
 }
 for _k, (_top, _js) in TEXT_ARCH.items():
@@ -564,6 +564,7 @@ def people(cfg):
             continue
         r = "boss" if (u.get("manager") or b.get("role") == "boss") else (b.get("role") if b.get("role") in ROLES else "worker")
         out[pid] = dict(u, role=r, team=str(b.get("team") or "")[:60], reports_to=str(b.get("reports_to") or ""),
+                        also=[str(t)[:60] for t in (b.get("also") or []) if str(t or "").strip()][:30],
                         accountant=r != "boss" and b.get("accountant") is True, team_chat=b.get("team_chat") is True,
                         guest=_guest_list(b) if r == "worker" else None)   # 0.87: a guest of one vehicle (scripts/sites.py)
     if memo is not None:
@@ -615,6 +616,15 @@ def chain(cfg, pid, P=None):
     return out
 
 
+def teams_of(u):
+    """The crews / nodes of a person: their own «team» and the extra ones in «also» (scripts/team.py nodes)."""
+    return [t for t in [(u or {}).get("team")] + list((u or {}).get("also") or []) if t]
+
+
+def in_team(u, team):
+    return bool(team) and team in teams_of(u)
+
+
 def first_name(u, pid=""):
     return (str((u or {}).get("name") or pid).split() or [pid])[0][:30]
 
@@ -645,7 +655,7 @@ def near(cfg, a, b, P=None):
         return True
     if is_guest(P[a]) or is_guest(P[b]):                  # 0.87: a guest writes only to the manager and those above them
         return False
-    return bool(P[a]["team"]) and P[a]["team"] == P[b]["team"]
+    return bool(set(teams_of(P[a])) & set(teams_of(P[b])))
 
 
 def gone(cv, P):
@@ -674,7 +684,7 @@ def can_see(cfg, pid, cv, P=None):
     if is_boss(u):
         return True
     if cv["kind"] == "team":
-        return u["team"] == cv["team"] or pid in _team_above(cfg, cv["team"], P)
+        return in_team(u, cv["team"]) or pid in _team_above(cfg, cv["team"], P)
     if cv["kind"] == "task":
         return pid == cv["a"] or pid in chain(cfg, cv["a"], P)
     return False
@@ -688,8 +698,8 @@ def _team_above(cfg, team, P):
         return memo[k].get(team, set())
     allt = {}                                             # every crew at once: one walk along reports_to per person
     for i, x in P.items():
-        if x["team"]:
-            allt.setdefault(x["team"], set()).update(chain(cfg, i, P))
+        for t in teams_of(x):
+            allt.setdefault(t, set()).update(chain(cfg, i, P))
     if memo is not None:
         memo[k] = allt
     return allt.get(team, set())
@@ -698,7 +708,7 @@ def _team_above(cfg, team, P):
 def members(cfg, cv):
     P = people(cfg)
     if cv and cv["kind"] == "team":                       # 0.69.2: the same answer as can_see, without asking every person about
-        inside = {i for i, x in P.items() if x["team"] == cv["team"]}     # every other person (250 people — 60 000 steps)
+        inside = {i for i, x in P.items() if in_team(x, cv["team"])}     # every other person (250 people — 60 000 steps)
         above = _team_above(cfg, cv["team"], P)
         return [i for i, x in P.items() if (is_boss(x) or i in inside or i in above) and not is_guest(x)]
     return [i for i in P if can_see(cfg, i, cv, P)]
@@ -725,10 +735,20 @@ def sync(cfg):
         con = _db(cfg)
         try:
             _ensure(con, "all", "all", "")
-            for t in sorted({u["team"] for u in people(cfg).values() if u["team"]}):
+            for t in sorted({t for u in people(cfg).values() for t in teams_of(u)} | _made_nodes(cfg)):
                 _ensure(con, "t-" + _h("team|" + t), "team", t, team=t)
         finally:
             con.close()
+
+
+def _made_nodes(cfg):
+    """Nodes made with «＋ New node» (scripts/team.py): their conversation is there from the start, before anyone joins."""
+    try:
+        import team
+        gone = team.crews_archived(cfg)
+        return {k for k in team.nodes_load(cfg) if k.lower() not in gone}
+    except Exception:  # noqa: BLE001 — the chat opens without them
+        return set()
 
 
 def conv(cfg, cid):
@@ -802,7 +822,7 @@ def list_for(cfg, pid):
                 if last:
                     line = _name(cfg, last["uid"]) + ": " + (t["enc_last"] if cv["kind"] == "dm" else (last["text"][:80] or "📎"))
                 n = unread if not pf else _n_unread(con, pid, cv, seen[0] if seen else 0, pf, P)     # 0.48: by the person's own settings
-                out.append({"id": cv["id"], "kind": cv["kind"], "title": title_for(cfg, cv, pid), "unread": unread, "n": n, "mute": cv["id"] in (pf.get("mute") or []),
+                out.append({"id": cv["id"], "kind": cv["kind"], "peer": (cv["b"] if pid == cv["a"] else cv["a"]) if cv["kind"] == "dm" else "", "title": title_for(cfg, cv, pid), "unread": unread, "n": n, "mute": cv["id"] in (pf.get("mute") or []),
                             "ts": last["ts"] if last else cv["created"], "last": line})
             out.sort(key=lambda x: (x["kind"] != "all", -x["ts"]))
             return out
@@ -818,7 +838,7 @@ def _crews_put_away(cfg, P):
         gone = team.crews_archived(cfg)
     except Exception:
         return set()
-    return gone - {str(x.get("team") or "").lower() for x in P.values()} if gone else gone
+    return gone - {str(t).lower() for x in P.values() for t in teams_of(x)} if gone else gone
 
 
 def unread_total(cfg, pid):
@@ -2711,6 +2731,12 @@ def forget(cfg, uid, wipe=False):
     at once — the old devices can no longer read new private messages. wipe — «Delete for good»: their private and task
     conversations are deleted too. Someone still in the company is never touched."""
     uid = str(uid or "")
+    if wipe and PID_RX.match(uid) and uid not in C.people(cfg):
+        try:
+            import about_me                                # «👤 About me» goes with the record
+            about_me.forget(cfg, uid)
+        except Exception:  # noqa: BLE001
+            pass
     if not PID_RX.match(uid) or uid in C.people(cfg) or not os.path.exists(os.path.join(home(cfg), "chat.db")):
         return 0
     with _L:
@@ -3109,7 +3135,7 @@ var pq=document.getElementById('pq');if(pq)pq.oninput=function(){var q=pq.value.
 document.querySelectorAll('a.cvr').forEach(function(a){var ok=!q||fkHit(a.getAttribute('data-q'),q);a.style.display=ok?'':'none';if(ok&&m&&m.contains(a))nm++});
 document.querySelectorAll('#ppl button[data-to]').forEach(function(b){var ok=!q||fkHit(b.getAttribute('data-q'),q);b.style.display=ok?'':'none';if(ok)np++});
 if(m){m.style.display=(q&&!nm)?'none':'';if(q)m.open=nm>0}if(pp){pp.style.display=(q&&!np)?'none':'';if(q)pp.open=np>0}};
-document.querySelectorAll('button[data-to]').forEach(function(b){b.onclick=function(){post('/m/chat/open',{to:b.getAttribute('data-to')}).then(function(r){if(r.id)location.href='/m/chat/c?id='+r.id;else msg(r.err||T.no_access)})}});
+document.querySelectorAll('button[data-to]').forEach(function(b){b.onclick=function(e){var cd=e&&e.target&&e.target.closest&&e.target.closest('[data-card]');if(cd){location.href='/m/me?id='+encodeURIComponent(cd.getAttribute('data-card'));return}post('/m/chat/open',{to:b.getAttribute('data-to')}).then(function(r){if(r.id)location.href='/m/chat/c?id='+r.id;else msg(r.err||T.no_access)})}});
 document.querySelectorAll('button[data-arb]').forEach(function(b){b.onclick=function(){post('/m/chat/arch',{id:b.getAttribute('data-arb'),on:false}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}});
 document.querySelectorAll('button[data-arx]').forEach(function(b){b.onclick=function(){if(!confirm(T.arch_del_q))return;post('/m/chat/arch',{id:b.getAttribute('data-arx'),purge:true}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}});
 setInterval(function(){if(!document.hidden&&!(window.fkCall&&fkCall.busy()))location.reload()},30000);"""
@@ -3247,6 +3273,7 @@ if(DM)return b.arrayBuffer().then(function(buf){var mm=magic(buf);if(!mm)throw n
 return fetch('/m/chat/up?id='+C,{method:'POST',headers:{'Content-Type':b.type||'application/octet-stream','X-Floktron-Key':U,'X-Name':encodeURIComponent(name),'X-Caption':encodeURIComponent(cap)},body:b})
 .then(function(r){return r.json()}).then(function(r){if(r.ok){tx.value='';tx.style.height='';after(r,T.sent)}else msg(r.err)})}).catch(function(e){msg((e&&e.message)||T.offline)})};
 var ac=document.getElementById('arc');if(ac)ac.onclick=function(){if(!confirm(T.arch_q))return;post('/m/chat/arch',{id:C,on:true}).then(function(r){if(r.ok)location.href='/m/chat';else msg(r.err)})};
+var lvn=document.getElementById('lvn');if(lvn)lvn.onclick=function(){if(!confirm(String(T.leave_q||'').replace('{n}',lvn.getAttribute('data-n'))))return;post('/m/chat/leave',{id:C}).then(function(r){if(r.ok)location.href='/m/chat';else msg(r.err)})};
 var cl=document.getElementById('clr');if(cl)cl.onclick=function(){if(!confirm(T.clear_q))return;post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})};
 var cf=document.getElementById('cfg');if(cf)cf.onclick=function(){function tt(n){return {label:T.del_in.replace('{n}',n),go:function(){post('/m/chat/ttl',{id:C,days:n}).then(function(r){if(r.ok){document.getElementById('ttl').textContent=n;load(false)}else msg(r.err)})}}}
 modal(T.dm_title,[tt(1),tt(7),tt(30),{label:ST?T.st_off:T.st_on,go:function(){post('/m/chat/strict',{id:C,on:!ST}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}},{label:T.clear_both,go:function(){if(confirm(T.clear_both_q))post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}}])};
@@ -3267,7 +3294,7 @@ def _page(cfg, shell, inner, nonce, js):
     return shell(cfg, tx(cfg)["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}{CUR_CSS}{STRICT_CSS}</style>")
 
 
-def conv_rows(t, L, top=5):
+def conv_rows(t, L, top=5, av=None):
     """0.81.3: the conversations in one card, a line each. On top «the whole team», every one with new messages and the
     freshest (top in all); the rest under «All conversations · N more» (folded). The search on top finds the folded ones too —
     with 100 people the page no longer has to be scrolled through screens of names before anything can be done."""
@@ -3278,7 +3305,8 @@ def conv_rows(t, L, top=5):
         q = escape(fz_q(x["title"] + " " + (x["last"] or "")), True)
         return (f'<a class="cvr" data-q="{q}" href="/m/chat/c?id={escape(x["id"], True)}">' + (f'<span class="u">{x["unread"]}</span>' if x["unread"] else "")
                 + (f'<span class="mu" title="{escape(t["muted"], True)}">🔕</span>' if x["mute"] else "")
-                + f'<b>{escape(x["title"])}</b><span class="l">{escape(x["last"]) or t["empty"]}</span></a>')
+                + (av(x) if av and x.get("peer") else "")
+                + f'<b>{escape(x["title"][2:] if av and x.get("peer") and x["title"].startswith("👤 ") else x["title"])}</b><span class="l">{escape(x["last"]) or t["empty"]}</span></a>')
     if len(L) <= top + 2:
         return '<div class="card cl">' + "".join(row(x) for x in L) + '</div>'
     first = [x for x in L if x["kind"] == "all" or x["unread"]]
@@ -3299,9 +3327,31 @@ def page_list(cfg, u, shell):
     t, s, pid = tx(cfg), scfg(cfg), u["id"]
     nonce = secrets.token_urlsafe(12)
     P = people(cfg)
-    rows = conv_rows(t, list_for(cfg, pid))
     cs = contacts(cfg, pid)
-    ppl = "".join(f'<button data-to="{escape(i, True)}" data-q="{escape(fz_q(n + " " + r + " " + tm), True)}">{escape(n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span></button>'
+    try:
+        import about_me
+        AB = about_me.all_(cfg)                           # «👤 About me»: their own lines under the name
+    except Exception:  # noqa: BLE001
+        AB = {}
+
+    def _av(i, n):
+        try:
+            return about_me.avatar(cfg, i, n, small=True).replace("<img ", '<img data-card="' + escape(i, True) + '" ', 1).replace('<span class="av avs"', '<span data-card="' + escape(i, True) + '" class="av avs"', 1)
+        except Exception:  # noqa: BLE001
+            return ""
+
+    def _ab(i):
+        a = AB.get(i) or {}
+        x = " · ".join(v for v in (a.get("title"), a.get("phone"), a.get("email")) if v)
+        return (f'<br><!--email_off--><span class="muted">{escape(x)}</span><!--/email_off-->' if x else "") + (f'<br><span class="muted">{escape(a["about"][:160])}</span>' if a.get("about") else "")
+    def _cav(x):
+        try:
+            return about_me.avatar(cfg, x["peer"], first_name(P.get(x["peer"]), x["peer"]), small=True)
+        except Exception:  # noqa: BLE001
+            return ""
+    rows = conv_rows(t, list_for(cfg, pid), av=_cav)
+    ppl = "".join(f'<button data-to="{escape(i, True)}" data-q="{escape(fz_q(n + " " + r + " " + tm + " " + (AB.get(i) or {}).get("call", "") + " " + (AB.get(i) or {}).get("title", "")), True)}">'
+                  f'{_av(i, n)}{escape(n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span>{_ab(i)}</button>'
                   for i, n, r, tm in cs)
     tdm, arx = team_dms(cfg, pid), arch_list(cfg, pid)
     inner = (f'<div class="top"><a href="/m">{t["back_tasks"]}</a><span class="muted">· {escape(first_name(u, pid))} · {role_label(cfg, P[pid])}</span></div>'
@@ -3372,7 +3422,8 @@ def page_conv(cfg, u, cv, shell):
         who = ", ".join(_name(cfg, i) for i in members(cfg, cv)[:12])
         head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b> · {role_label(cfg, people(cfg)[pid])}. {t["seen_by"]} {escape(who)}'
                 + (f' · <button id="clr" class="lb">{t["clear"]}</button>' if is_boss(people(cfg).get(pid)) else "")
-                + (f' · <button id="arc" class="lb">{t["arch_btn"]}</button>' if is_boss(people(cfg).get(pid)) and cv["kind"] != "all" else "") + "</div>")
+                + (f' · <button id="arc" class="lb">{t["arch_btn"]}</button>' if is_boss(people(cfg).get(pid)) and cv["kind"] != "all" else "")
+                + (f' · <button id="lvn" class="lb" data-n="{escape(cv["team"], True)}">{t["leave_btn"]}</button>' if can_leave(cfg, pid, cv) else "") + "</div>")
     inner = (f'<div class="top stk"><a href="/m/chat">{t["back_chat"]}</a><b>{escape(title)}</b>{_calls().button(cfg, u, cv)}</div>' + head   # 0.90: the line stays in sight
              + '<div id="ms"></div><div id="bar"><div id="ugl"></div>'
              f'<div id="rcl"><span id="rct">{t["js"]["rec"]}0:00</span><button id="rcx">{t["cancel"]}</button></div>'
@@ -3386,6 +3437,18 @@ def page_conv(cfg, u, cv, shell):
     js = ((JS_COMMON % (_js(u["key"]), _js(t["js"])))
           + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},ST={'true' if strict else 'false'},WM={_js(first_name(u, pid))},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)},VQ={_js(vq)},VMAX={VOICE_MB * 1048576};" + E2E_JS + CUR_JS + STRICT_JS + CONV_JS + BADGE_JS + STK_JS + _calls().js(cfg, u, cv))
     return _page(cfg, shell, inner, nonce, js), nonce
+
+
+def can_leave(cfg, pid, cv):
+    """Nodes: a person added on the desk leaves a node (its conversation) themselves. The manager does not — sees all."""
+    u = people(cfg).get(pid)
+    if not cv or cv.get("kind") != "team" or not u or is_boss(u) or not in_team(u, cv["team"]):
+        return False
+    try:
+        import team
+        return pid in team.load(cfg)
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def locked(h, method):
@@ -3526,6 +3589,13 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         else:
             mid, err = post(cfg, pid, str(d.get("id") or ""), d.get("text"), d.get("reply"))
         return J(200 if mid else 400, {"ok": bool(mid), "id": mid, "err": err})
+    if path == "/m/chat/leave":                                      # nodes: a person leaves a node themselves
+        cv = conv(cfg, str(d.get("id") or ""))
+        if not can_leave(cfg, pid, cv):
+            return J(400, {"ok": False, "err": t["no_msg"]})
+        import team
+        code, r = team.leave_self(cfg, pid, cv["team"])
+        return J(code, {"ok": bool(r.get("ok")), "err": "" if r.get("ok") else str(r.get("error") or "")})
     if path == "/m/chat/del":
         err = delete(cfg, pid, num(d.get("mid"))) if num(d.get("mid")) else t["no_msg"]
         return J(200 if not err else 400, {"ok": not err, "err": err})

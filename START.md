@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.89. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.90. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -198,7 +198,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.89 · last update 10.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.90 · last update 10.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -4212,6 +4212,34 @@ number it was for. Needs `telegram.phone_confirm: true`.
 What it does not do: it does not check who owns the mailbox or the SIM card, and it does not look numbers up anywhere —
 it shows that the person opened that mailbox, or that their own Telegram account carries that number.
 
+## Groups (nodes) and «My groups» (0.99.90)
+
+«👥 Team» has two tabs: «🧩 Nodes» and «👤 People». A node is an office, a site, a crew or a department.
+
+- **«＋ New node»** — three steps: the kind and the name; the head; the people and the role of each on this node.
+- **One person — several nodes.** A person already in the team is added to a node without a new invite and without a
+  new link; taking them out of a node does not take them out of the team.
+- **The conversation** of a node in the team chat is made by itself; a member leaves it with «🚪 Leave».
+- **A head or a crew leader** has «🧩 My groups» on their own page (`/m/nodes`): they make groups only with the people
+  who report to them (down the chain) and manage only the groups they made or head. Adding a person to the team,
+  roles, invites and the archive stay with the manager.
+- Nodes are kept in `data/team.json` (`nodes`) — the same sealed file.
+
+## «👤 About me» — the member card (0.99.90)
+
+Every person with the team chat, the manager too, has «👤 About me» (`/m/me`): the name everyone sees, how to address
+them, position, work phone and e-mail, a few lines about themselves, trades and skills, licences and permits, hobbies
+(shown to the others only when ticked), a photo or an avatar. Only the person fills it in and changes it.
+
+- **Who sees it:** the person, the manager («Team» also shows the name the person was first written with), and those
+  who may write to the person privately in the team chat — by a tap on the photo or the name.
+- **The photo** is reduced on the phone (256 px, JPEG, 90 KB at most) before it is sent; other formats are refused.
+- **«📤 Take my card»** — a FLOKTRON file (JSON) and a contact card (vCard) with what the person wrote about
+  themselves; contacts, photo and hobbies only when ticked. Hours, pay, messages, the role and the groups are never
+  in it. **«📥 Fill in from a file»** fills the form from such a file; nothing is saved until the person presses «Save».
+- **Kept in** `data/profiles.json` and `data/profile_photos/` (owner-only), removed when the person's data is erased.
+- The card is the person's own words — FLOKTRON does not check skills or licences.
+
 ## Where it is kept
 
 - `data/team.json` (owner-only): the people added on the desk — name, role, team, reports to, phone, e-mail,
@@ -4223,7 +4251,8 @@ it shows that the person opened that mailbox, or that their own Telegram account
   are changed in `config.yaml`, and on the desk they get «✉️ Message» and «🔗 New link». The same id in both — the one in
   `config.yaml` wins.
 
-Contacts are not shown on anyone's page and do not leave the computer. See [DATA_AND_LOGS.md](DATA_AND_LOGS.md).
+Contacts written on the desk are not shown on anyone's page and do not leave the computer; what a person writes about
+themselves in «👤 About me» (0.99.90) is seen by the people who may write to them. See [DATA_AND_LOGS.md](DATA_AND_LOGS.md).
 
 ## Without the bot or the pages
 
@@ -4374,6 +4403,12 @@ meetings of the last 30 days. The transcript lines are deleted by themselves aft
 computer cannot list or open them. On Windows, once, `data\` and `config\` keep only you, SYSTEM and Administrators
 (`icacls`, marker `data\.private_acl`; `scripts/private_files.py`). `data/run.log` gets the jobs' output with e-mail
 addresses, phones, IBANs, card numbers and personal codes shortened and page keys hidden (`run.py` `mask_log`).
+
+What a person writes about themselves in «👤 About me» (0.99.90, [TEAM.md](TEAM.md)) is in `data/profiles.json`: the
+name everyone sees, how to address them, position, work phone and e-mail, a few lines, trades, licences, hobbies. The
+photo is a JPEG in `data/profile_photos/` (256 px, 90 KB at most; the file is named by a fingerprint of the person's
+id). Both are removed when the person's data is erased. A card file («📤 Take my card») is made on request and handed
+to the person's own browser — it is not kept and is sent nowhere.
 
 People added on the desk with «👥 Team» (0.65, [TEAM.md](TEAM.md)) are in `data/team.json` (mode 0600): name, role,
 team, reports to, phone, e-mail, the @username for the bot, a note, work time yes / no, the invite code and its date; the
