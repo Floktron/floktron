@@ -283,9 +283,10 @@ def page(cfg, u, role="", edit=False):
 
     def area(k, lab):
         return f'<label for="pf_{k}">{escape(lab)}</label><textarea id="pf_{k}" name="{k}" maxlength="{FIELDS[k]}">{escape(p[k])}</textarea>'
+    hide = "" if p["photo"] else ' style="display:none"'
     ph = (f'<label>{escape(t["photo"])}</label><div class="ph">' + avatar(cfg, u["id"], p["name"]).replace('class="av"', 'id="pfv" class="av"', 1)
           + f'<button type="button" id="pfb">{escape(t["photo_pick"])}</button>'
-          f'<button type="button" id="pfd"{"" if p["photo"] else " style=\"display:none\""}>{escape(t["photo_del"])}</button>'
+          f'<button type="button" id="pfd"{hide}>{escape(t["photo_del"])}</button>'
           f'<input id="pff" type="file" accept="image/*" style="display:none"><span id="pfps"></span></div>')
     inner = (f'<div class="top"><a href="/m/me">← {escape(t["title"])}</a></div><h2>{escape(t["title"])}</h2>'
              f'<p class="muted">{escape(t["sub"])}</p>'
