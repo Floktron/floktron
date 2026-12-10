@@ -368,6 +368,31 @@ def view(cfg, today=None):
 KINDS = ("office", "site", "crew", "dept")
 
 
+def _site_map(cfg):
+    """Live sites (scripts/sites.py) by the name of their conversation, lower case → {"id", "name", "team"}. Vehicles and
+    archived sites are left out; {} when «Sites» is off. A site is a node of the team: it is shown and made in one place."""
+    try:
+        import sites as S
+        if not S.enabled(cfg):
+            return {}
+        return {str(x["team"]).lower(): {"id": x["id"], "name": str(x["name"] or ""), "team": str(x["team"])}
+                for x in S.sites(cfg) if not S.is_veh(x) and _txt(x["team"], 40) == str(x["team"])}
+    except Exception:  # noqa: BLE001 — the team page must open even when the sites database does not
+        return {}
+
+
+def _site_new(cfg, raw, name):
+    """A new node of the kind «site» gets its site (and passport) at once, unless there is one already."""
+    try:
+        import sites as S
+        if not S.enabled(cfg) or name.lower() in _site_map(cfg):
+            return
+        sid, err = S.create(cfg, _boss(raw), name, name)
+        log(cfg, "node: site made" if sid else f"node: site not made ({str(err)[:40]})")
+    except Exception as e:  # noqa: BLE001 — the node is made; the site can be added on the sites page
+        log(cfg, f"node: site not made: {type(e).__name__}")
+
+
 def node_list(cfg, raw=None):
     """Every node: those made with «＋ New node» and every crew name people carry (team / also). Archived crews nobody is
     in are left out. → [{"name", "kind", "head", "members": [{"id", "pos"}], "made": bool}] sorted by name."""
@@ -379,6 +404,10 @@ def node_list(cfg, raw=None):
     for x in raw.values():
         for t in memberships(x):
             names.setdefault(t.lower(), t)
+    sm = _site_map(cfg)
+    for low, x in sm.items():                                  # a site nobody made a node for is a node all the same
+        if low not in gone:
+            names.setdefault(low, x["team"])
     out = []
     for low, name in names.items():
         n = next((v for k, v in reg.items() if k.lower() == low), None) or {}
@@ -386,9 +415,10 @@ def node_list(cfg, raw=None):
                if _node_in(x, name) and not ((x or {}).get("manager") is True or (x or {}).get("role") == "boss")]
         if low in gone and not mem:
             continue
-        out.append({"name": name, "kind": n.get("kind") if n.get("kind") in KINDS else "crew", "head": str(n.get("head") or ""),
-                    "members": mem, "made": bool(n), "created": _ddmm(n.get("created")),
-                    "by": str(n.get("by") or "")})
+        out.append(dict({"name": name, "kind": n.get("kind") if n.get("kind") in KINDS else ("site" if low in sm else "crew"),
+                         "head": str(n.get("head") or ""), "members": mem, "made": bool(n), "created": _ddmm(n.get("created")),
+                         "by": str(n.get("by") or "")},
+                        **({"site": sm[low]["id"], "sname": sm[low]["name"]} if low in sm else {})))
     return sorted(out, key=lambda x: x["name"].lower())
 
 
@@ -838,6 +868,12 @@ def op(cfg, d, lang="lv"):
                     crews[nk] = {"archived": datetime.date.today().isoformat(), "people": [], "node": nodes.pop(nk)}
                     save(cfg, mine, "node to the archive", crews=crews, nodes=nodes)
                     return 200, {"ok": True, "moved": 0}
+                if name and not inside and name.lower() in _site_map(cfg):    # a site shown as a node, nobody in it: closed the same way
+                    key = _site_map(cfg)[name.lower()]["team"]
+                    crews[key] = {"archived": datetime.date.today().isoformat(), "people": [],
+                                  "node": {"kind": "site", "head": "", "created": datetime.date.today().isoformat(), "pos": {}}}
+                    save(cfg, mine, "node to the archive", crews=crews, nodes=nodes)
+                    return 200, {"ok": True, "moved": 0}
                 if not name or not inside:
                     return 404, {"ok": False, "error": "no_crew"}
                 if any(k not in mine for k in inside):
@@ -997,10 +1033,11 @@ def _node_op(cfg, o, d, raw, mine, by=""):
             nodes[name]["by"] = by                       # made by a head / crew leader on their own page (/m/nodes)
         nk = name
     elif not nk:
-        if name.lower() not in live:
+        sm = _site_map(cfg)
+        if name.lower() not in live and name.lower() not in sm:
             return 404, {"ok": False, "error": "no_crew"}
-        nk = live[name.lower()]                          # a crew from before nodes: it gets its node record now
-        nodes[nk] = {"kind": "crew", "head": "", "created": datetime.date.today().isoformat(), "pos": {}}
+        nk = live.get(name.lower()) or sm[name.lower()]["team"]   # a crew from before nodes, or a site: the node record is made now
+        nodes[nk] = {"kind": "site" if name.lower() in sm else "crew", "head": "", "created": datetime.date.today().isoformat(), "pos": {}}
     n = nodes[nk]
     n.setdefault("pos", {})
     if o in ("node_add", "node_join"):
@@ -1022,6 +1059,8 @@ def _node_op(cfg, o, d, raw, mine, by=""):
         if o == "node_add" and head and _node_in(mine.get(head) or raw.get(head) or {}, nk):
             n["head"] = head
         save(cfg, mine, "node: people in", nodes=nodes)
+        if o == "node_add" and n.get("kind") == "site":
+            _site_new(cfg, raw, nk)
         log(cfg, f"node {'made' if o == 'node_add' else 'joined'}: +{added}" + (f", in config.yaml: {len(skip)}" if skip else ""))
         return 200, {"ok": True, "name": nk, "n": added, "skip": skip}
     pid = str(d.get("id") or "")
@@ -1035,6 +1074,8 @@ def _node_op(cfg, o, d, raw, mine, by=""):
                 return 400, {"ok": False, "error": "node_same"}
             if any(_node_in(x, nk) for k, x in raw.items() if str(k) not in mine):
                 return 400, {"ok": False, "error": "in_config"}     # someone of this node is written in config.yaml
+            if nk.lower() in _site_map(cfg):
+                return 400, {"ok": False, "error": "node_site"}     # the site's conversation and passport hang on this name
             for u in mine.values():
                 if _node_in(u, nk):
                     ms = [new if t.lower() == nk.lower() else t for t in memberships(u)]
@@ -1500,8 +1541,11 @@ ND = {
 ]
 }
 }
-ND_ERR = {"ru": {"node_name": "Нужно название (от 2 знаков)", "node_same": "Узел или группа с таким названием уже есть", "no_mail": "Почта на этой установке не подключена — письмо не отправить. Телефон подтверждается через Telegram."}, "en": {"node_name": "A name is needed (2 characters or more)", "node_same": "A node or crew with this name already exists", "no_mail": "Mail is not set up on this installation — no letter can go. The phone is confirmed through Telegram."}, "lv": {"node_name": "Vajag nosaukumu (no 2 zīmēm)", "node_same": "Mezgls vai grupa ar šādu nosaukumu jau ir", "no_mail": "Pasts šajā instalācijā nav pieslēgts — vēstuli nosūtīt nevar. Tālrunis tiek apstiprināts caur Telegram."}}
+ND_ERR = {"ru": {"node_name": "Нужно название (от 2 знаков)", "node_same": "Узел или группа с таким названием уже есть", "node_site": "У этого узла есть паспорт объекта: переписка и паспорт привязаны к названию, переименовать нельзя", "no_mail": "Почта на этой установке не подключена — письмо не отправить. Телефон подтверждается через Telegram."}, "en": {"node_name": "A name is needed (2 characters or more)", "node_same": "A node or crew with this name already exists", "node_site": "This node has a site passport: the conversation and the passport hang on the name, so it cannot be renamed", "no_mail": "Mail is not set up on this installation — no letter can go. The phone is confirmed through Telegram."}, "lv": {"node_name": "Vajag nosaukumu (no 2 zīmēm)", "node_same": "Mezgls vai grupa ar šādu nosaukumu jau ir", "node_site": "Šim mezglam ir objekta pase: sarakste un pase ir piesaistītas nosaukumam, pārdēvēt nevar", "no_mail": "Pasts šajā instalācijā nav pieslēgts — vēstuli nosūtīt nevar. Tālrunis tiek apstiprināts caur Telegram."}}
 ND_MST = {"ru": "почта на этой установке не подключена", "en": "mail is not set up on this installation", "lv": "pasts šajā instalācijā nav pieslēgts"}
+ND["ru"].update(pasp="Паспорт объекта", pasp_m="📌 паспорт", conv_w="разговор")
+ND["en"].update(pasp="Site passport", pasp_m="📌 passport", conv_w="conversation")
+ND["lv"].update(pasp="Objekta pase", pasp_m="📌 pase", conv_w="saruna")
 ND["ru"].update(done="Готово", done_s="Скопируйте сообщение и отправьте человеку лично. Окно закрывается кнопкой «Готово» — потом можно работать дальше.")
 ND["en"].update(done="Done", done_s="Copy the message and send it to the person personally. «Done» closes the window — then you can go on.")
 ND["lv"].update(done="Gatavs", done_s="Nokopējiet ziņu un nosūtiet cilvēkam personīgi. Logs aizveras ar «Gatavs» — pēc tam var strādāt tālāk.")
@@ -1655,7 +1699,7 @@ function pickList(skip){var st={},q=el('input',{type:'search','class':'tm-q',pla
 function contacts(p){var a=[],ab=p.about||{};p={phone:p.phone||ab.phone,email:p.email||ab.email,tg:p.tg};if(p.phone){var t=el('a',{'class':'nd-ic',href:'tel:'+p.phone,title:p.phone},'📞');a.push(t)}if(p.email){var m=el('a',{'class':'nd-ic',href:'mailto:'+p.email,title:p.email},'✉️');a.push(m)}if(p.tg){var g=el('a',{'class':'nd-ic',href:'https://t.me/'+String(p.tg).replace(/^@/,''),target:'_blank',rel:'noopener'},'✈️');a.push(g)}return a}
 function reload(msg,open){return api('GET').then(function(d){D0=d;render(d,msg?el('p',{'class':'tm-ok'},msg):null);if(open){var n=(d.nodes||[]).filter(function(x){return x.name.toLowerCase()===open.toLowerCase()})[0];if(n)nodeView(n)}}).catch(function(e){alert(e.message)})}
 function nodesView(d){var w=el('div'),PP=PPm(),L=(d.nodes||[]).filter(function(n){return !Q||nm(n.name,QV)||n.members.some(function(m){return PP[m.id]&&nm(PP[m.id].name,QV)})}),g=el('div',{'class':'nd-grid'});
- L.forEach(function(n){var ti=el('div',{'class':'nd-ti'});ti.appendChild(el('div',{'class':'nd-k'},(KI[n.kind]||'🛠')+' '+kw(n.kind)+' · '+N.ppl.replace('{n}',n.members.length)));ti.appendChild(el('div',{'class':'nd-n'},n.name));ti.appendChild(el('div',{'class':'tm-s'},n.head&&PP[n.head]?N.head_is+': '+PP[n.head].name:N.no_head));
+ L.forEach(function(n){var ti=el('div',{'class':'nd-ti'});ti.appendChild(el('div',{'class':'nd-k'},(KI[n.kind]||'🛠')+' '+kw(n.kind)+' · '+N.ppl.replace('{n}',n.members.length)));ti.appendChild(el('div',{'class':'nd-n'},n.sname||n.name));ti.appendChild(el('div',{'class':'tm-s'},(n.head&&PP[n.head]?N.head_is+': '+PP[n.head].name:N.no_head)+(n.site?' · '+N.pasp_m:'')+(n.sname&&n.sname!==n.name?' · '+N.conv_w+' «'+n.name+'»':'')));
   var av=el('div',{'class':'nd-av'});n.members.slice(0,5).forEach(function(m){av.appendChild(el('i',{title:PP[m.id]?PP[m.id].name:''},ini(PP[m.id]?PP[m.id].name:'?')))});if(n.members.length>5)av.appendChild(el('i',{'class':'m'},'+'+(n.members.length-5)));
   var t=el('div',{'class':'nd-tile'});t.appendChild(ti);t.appendChild(av);t.onclick=function(){nodeView(n)};g.appendChild(t)});
  var nn=el('div',{'class':'nd-tile nd-new'},'＋ '+N.new_node);nn.onclick=function(){wizard()};g.appendChild(nn);w.appendChild(g);
@@ -1667,8 +1711,8 @@ function nodeView(n){var PP=PPm(),rows=[];n.members.forEach(function(m){var p=PP
   var w=el('div',{'class':'nd-w'});w.appendChild(el('div',{'class':'tm-b'},p.name+((p.about||{}).call?' ('+p.about.call+')':'')));if(p.book&&p.book!==p.name)w.appendChild(el('div',{'class':'tm-s'},N.book+': '+p.book));if((p.about||{}).title)w.appendChild(el('div',{'class':'tm-s'},p.about.title));w.appendChild(el('div',{'class':'tm-s'},(n.head===p.id?'★ '+N.head_w+(m.pos&&m.pos!==N.head_w?' · ':''):'')+(n.head===p.id&&m.pos===N.head_w?'':(m.pos||((X.roles||{})[p.role])||''))));r.appendChild(w);contacts(p).forEach(function(c){r.appendChild(c)});rows.push(r)});
  if(!n.members.length)rows.push(el('p',{'class':'tm-s'},N.empty));
  rows.push(el('p',{'class':'tm-s'},N.chat_note));
- panel([el('div',{'class':'nd-k'},(KI[n.kind]||'🛠')+' '+kw(n.kind)+' · '+N.ppl.replace('{n}',n.members.length)),el('h2',null,n.name)],rows,
-  [KB('＋ '+N.connect,function(){picker(n)},1),KB('✏️ '+N.edit,function(){editNode(n)}),W.lead?null:KB('🗄 '+N.close_node,function(){if(!confirm(N.ask_close.replace('{n}',n.name)))return;api('POST',{op:'crew_archive',team:n.name}).then(function(){closeP();reload('🗄 '+n.name)}).catch(function(e){alert(e.message)})})])}
+ panel([el('div',{'class':'nd-k'},(KI[n.kind]||'🛠')+' '+kw(n.kind)+' · '+N.ppl.replace('{n}',n.members.length)+(n.sname&&n.sname!==n.name?' · '+N.conv_w+' «'+n.name+'»':'')),el('h2',null,n.sname||n.name)],rows,
+  [KB('＋ '+N.connect,function(){picker(n)},1),n.site&&!W.lead?KB('📌 '+N.pasp,function(){location.href='/m/site/o?id='+n.site}):null,KB('✏️ '+N.edit,function(){editNode(n)}),W.lead?null:KB('🗄 '+N.close_node,function(){if(!confirm(N.ask_close.replace('{n}',n.name)))return;api('POST',{op:'crew_archive',team:n.name}).then(function(){closeP();reload('🗄 '+n.name)}).catch(function(e){alert(e.message)})})])}
 function picker(n){var sk={};n.members.forEach(function(m){sk[m.id]=1});var pk=pickList(sk);
  panel([el('div',{'class':'nd-k'},(KI[n.kind]||'🛠')+' '+n.name),el('h2',null,N.connect)],[el('p',{'class':'tm-s'},N.connect_s)].concat(pk.els),
   [KB(N.connect_go,function(){var v=pk.val();if(!v.length)return alert(N.mark);api('POST',{op:'node_join',name:n.name,people:v}).then(function(j){reload('✓ '+n.name+': +'+j.n,n.name)}).catch(function(e){alert(e.message)})},1),KB(X.cancel,function(){nodeView(n)})])}
@@ -1687,7 +1731,7 @@ function personNodes(p){var b=[],N0=(D0.nodes||[]).filter(function(n){return !n.
  b.push(el('p',{'class':'tm-s'},N.where+': '+where(p)));if(N0.length&&p.desk){var s1=el('select',{'class':'nd-sel'});N0.forEach(function(n){s1.appendChild(el('option',{value:n.name},(KI[n.kind]||'🛠')+' '+n.name))});var s2=posSel('',p);b.push(s1);b.push(s2);
   b.push(KB(N.connect_go,function(){api('POST',{op:'node_join',name:s1.value,people:[{id:p.id,pos:s2.value}]}).then(function(){closeP();reload('✓ '+p.name+' → '+s1.value)}).catch(function(e){alert(e.message)})},1))}
  panel([el('div',{'class':'nd-k'},N.person),el('h2',null,p.name)],b)}
-function wizard(){var Wz={kind:'',name:'',people:[]},step=1,pk=null;
+function wizard(k0){var Wz={kind:(typeof k0==='string'?k0:''),name:'',people:[]},step=1,pk=null;
  function stp(){var s=el('div',{'class':'nd-st'});[1,2,3].forEach(function(i){s.appendChild(el('i',{'class':i<=step?'on':''}))});return s}
  function go(){if(step===1){var k=el('div',{'class':'nd-kinds'}),nmI=el('input',{'class':'tm-q',maxlength:'40',placeholder:N.name_ph});nmI.value=Wz.name;
    ['office','site','crew','dept'].forEach(function(kk){var b=el('button',{type:'button','class':Wz.kind===kk?'on':''});b.appendChild(el('b',null,KI[kk]+' '+kw(kk)));b.appendChild(el('small',null,(N.kd||{})[kk]||''));b.onclick=function(){Wz.kind=kk;Wz.name=nmI.value;go()};k.appendChild(b)});
@@ -1699,7 +1743,7 @@ function wizard(){var Wz={kind:'',name:'',people:[]},step=1,pk=null;
  go()}
 function doneP(text,title,name){var bx0=msgBox(text,title),ok=KB('✓ '+(N.done||'OK'),function(){PDIM.onclick=closeP;closeP()},1);panel([el('div',{'class':'nd-k'},N.person),el('h2',null,name||'')],[bx0,el('p',{'class':'tm-s'},N.done_s||'')],[ok]);PDIM.onclick=null;var x=PN.querySelector('.nd-x');if(x)x.style.display='none'}
 function load(extra){return api('GET').then(function(d){render(d,extra)}).catch(function(e){bx.textContent='';bx.appendChild(el('p',null,e.message))})}
-btn.onclick=function(){ov.style.display='block';load()};if(W.page)btn.onclick()})();"""
+btn.onclick=function(){ov.style.display='block';return load()};if(W.page)btn.onclick().then(function(){if(D0&&!W.lead&&/[?&]new=site(&|$)/.test(location.search)){try{history.replaceState(null,'','/m/team')}catch(e){}wizard('site')}})})();"""
 
 CSS = (".tm-btn{margin-left:auto;margin-right:12px;align-self:center;background:#fff;color:#1A365D;border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:600;"
        "cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap}header .top .tm-btn+.upd{margin-left:0}"
