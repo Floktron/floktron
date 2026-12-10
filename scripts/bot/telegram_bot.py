@@ -103,6 +103,7 @@ VOICE_TEXT = {  # replies to the person who sent a voice message (override in te
     "not_team": "Voice reports are accepted only from the team. Please write your question as text 🙂",
     "off": "Please write your message as text 🙂",
     "note": "📝 Saved to «Notes»:\n«{text}»",                          # 0.99.21: the manager's own voice / audio file
+    "ask": "❓ It sounds like a question — №{n}. The answer comes here and into the note.",   # ask-v1
     "too_big": "⚠️ This audio file is bigger than 20 MB — Telegram does not give it to the bot. Please split it or send it as a voice message.",
 }
 # 0.99.21: an audio file sent «as a file» (Voice Memos .m4a, .mp3 …) is taken like a voice message
@@ -152,6 +153,34 @@ DBG_TEXT = {  # the white list of trusted debuggers (override in telegram.debugg
 }
 
 TRIAGE_ANSWER = re.compile(r"^🔎 №(\d+) ·")   # reply-v1: the first line of an answer from scripts/triage.py
+
+# ask-v1: a question in the manager's own voice note. A «?» from the transcriber, or a sentence that starts with a question
+# word (RU / LV / EN). A miss costs one short «no question here» from the assistant; no action ever follows from it.
+QUESTION_WORDS = {
+    "какой", "какая", "какое", "какие", "каков", "сколько", "когда", "где", "куда", "откуда", "почему", "зачем", "как",
+    "кто", "кому", "чей", "чья", "чьё", "чем", "есть ли", "можно ли", "нужно ли", "правда ли", "а какая", "а какой",
+    "а сколько", "а когда", "а где", "а почему", "а как", "а кто",
+    "kāds", "kāda", "kādi", "kādas", "cik", "kad", "kur", "kāpēc", "kā", "kas", "kurš", "kura", "vai",
+    "what", "which", "how", "when", "where", "why", "who", "whose", "is there", "are there", "can we", "do we", "does",
+}
+_SENTENCES = re.compile(r"[^.!?…\n]+[.!?…]?")
+
+
+def is_question(text):
+    """ask-v1: True when a transcript holds a question: a «?», or a sentence that begins with a question word."""
+    t = str(text or "").strip()
+    if not t:
+        return False
+    if "?" in t:
+        return True
+    for sent in _SENTENCES.findall(t):
+        words = re.findall(r"[\w-]+", sent.lower())
+        if not words:
+            continue
+        head1, head2 = words[0], " ".join(words[:2])
+        if head1 in QUESTION_WORDS or head2 in QUESTION_WORDS:
+            return True
+    return False
 
 
 def update_check_affected(sec, cur):
@@ -2657,7 +2686,9 @@ class Bot:
                                            title="🎙 " + now_str() + (" · " + name[:60] if name else ""))
                 row["Status"] = "note " + made[0]["id"]
                 self.store.add_voice(row, rp_abs(vc, self))
-                return self.send(chat_id, self.vtext("note").replace("{text}", full[:1500]))
+                said = self.vtext("note").replace("{text}", full[:1500])
+                q = self.voice_question(vc, full, made[0]["id"])     # ask-v1: a question → the review queue
+                return self.send(chat_id, said + ("\n" + self.vtext("ask").replace("{n}", str(q)) if q else ""))
             except Exception as e:  # noqa: BLE001 — the note failed: the report path below still keeps the text
                 row["Status"] = f"note failed: {str(e)[:100]}"
         self.store.add_voice(row, rp_abs(vc, self))
@@ -2672,6 +2703,18 @@ class Bot:
                     self.send(int(m), note, protect=True)
                 except BotError:
                     pass
+
+    def voice_question(self, vc, text, note_id):
+        """ask-v1: the manager's voice note asks something → one more item of the review queue, tied to the note, so the
+        assistant answers it like a picture (scripts/triage.py, prompts/59_triage.md 3b) and the answer is also written
+        into the note. Only with the journal on; telegram.voice.ask — default: on when the assistant is set to run
+        (telegram.triage.run). → the number of the item, or 0."""
+        if not self.dbg_on() or not vc.get("ask", bool(self.triage_run_cmd())) or not is_question(text):
+            return 0
+        import debuggers
+        row = debuggers.log(self.dbg_dir(), "manager", debuggers.MANAGER_LEVEL, "note", text, note=note_id, ask=1)
+        self.triage_poke()
+        return row["n"]
 
     def pulse_paths(self, day=None):
         d = self.vcfg().get("pulse_dir")

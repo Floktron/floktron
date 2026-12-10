@@ -1409,6 +1409,15 @@ waits until it is answered. The bot says the number at once: «✅ Screenshot sa
   the first message, its answer, the next reply …, at most 12 lines) and answers the new words in that context; its
   answer starts «🔎 №M … · ↩ №N», so the chain goes on. Only a manager, only a reply to the bot's own answer; a voice
   reply is not a note. A command (`/…`) stays a command. The text kept in the journal is cut at 1000 characters.
+- **A question in the manager's voice note.** With «Notes» on (`telegram.voice.notes_dir`), a voice note or an audio
+  file of a manager that asks something — a «?» from the transcriber, or a sentence that begins with «what», «which»,
+  «how many», «when», «where», «why» … (RU, LV, EN) — is saved as a note as before and is also an item of the queue.
+  The bot adds «❓ It sounds like a question — №N». The assistant answers the question itself from what it can read
+  (the first entry of `CHANGELOG.md` is the version of the program, `docs/` say how a part works) and says where it
+  found it; the answer comes as «🔎 №N …» and is also written into the note, under the question, so the desk shows both.
+  «Reply» goes on with the same conversation and the same note. A plan or a reminder mistaken for a question gets one
+  line. `telegram.voice.ask: false` switches it off; by default it is on when `telegram.triage.run` is set. The
+  heading in the note — `telegram.debuggers.texts.note_answer` («🔎 Answer №{n} · {at}»).
 - **On the desk and the phone (0.99.56)** — the queue is also the block «🐞 Debuggers» on the desk and on the manager's
   page `/m/dbg` ([DASHBOARD.md](DASHBOARD.md)): ✅ fixed / 📌 in work / ⛔ rejected / 💤 put off / ↩ new again per item
   — one line `"kind": "state"` from the manager with `re` = the item; the last one counts, a state from anyone else

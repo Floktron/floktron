@@ -16,6 +16,9 @@ Nothing here changes settings, files or rights; an action the answer proposes wa
 The answer goes to the manager only (never straight to a debugger): the manager decides what is passed on.
 reply-v1: the manager replies to an answer («🔎 №N …») in Telegram — with text, a voice note or a picture — and the reply
 is a new item with «follow»: N and «thread»: the earlier words of the same conversation, so it is answered in context.
+ask-v1: the manager's own voice note that asks something (telegram.voice.ask) is an item with «ask» and «note» —
+the id of the note it was saved as. The answer goes to Telegram as always and is also written under the question in that
+note («Notes» block, telegram.voice.notes_dir); a reply to such an answer keeps the same note.
 """
 import json
 import os
@@ -45,6 +48,11 @@ def items(data_dir, shots_dir=""):
                   "text": "", "files": []}
             if r.get("follow"):                          # reply-v1: the manager answered «🔎 №N» — the same conversation
                 it["follow"], it["thread"] = int(r["follow"]), thread(rows, int(r["follow"]))
+            if r.get("ask"):                             # ask-v1: a question from the manager's voice note
+                it["ask"] = True
+            nid = note_of(rows, r)
+            if nid:
+                it["note"] = nid
             out.append(it)
             if g:
                 by_group[g] = it
@@ -58,6 +66,53 @@ def items(data_dir, shots_dir=""):
 
 THREAD_MAX = 12
 
+
+def note_of(rows, r):
+    """ask-v1: the id of the note a question was saved as — its own, or that of the item a reply goes on from."""
+    by_n = {x["n"]: x for x in rows if isinstance(x.get("n"), int)}
+    seen = set()
+    while r and r.get("n") not in seen:
+        if r.get("note"):
+            return str(r["note"])
+        seen.add(r.get("n"))
+        r = by_n.get(int(r["follow"])) if str(r.get("follow") or "").isdigit() else None
+    return ""
+
+
+NOTE_HEAD = "🔎 Answer №{n} · {at}"
+
+
+def notes_dir(cfg):
+    """telegram.voice.notes_dir, as the bot reads it: a relative folder is next to the bot's settings file."""
+    d = (((cfg or {}).get("telegram") or {}).get("voice") or {}).get("notes_dir")
+    if not d:
+        return ""
+    d = os.path.expanduser(str(d))
+    return d if os.path.isabs(d) else os.path.join(os.path.dirname(str((cfg or {}).get("_path") or "")), d)
+
+
+def to_note(cfg, it, row, text):
+    """ask-v1: write the answer under the question in its note. → '' or why not (the answer itself is kept anyway)."""
+    nd = notes_dir(cfg)
+    if not it.get("note") or not nd or not os.path.isdir(nd):
+        return "no notes folder"
+    import notes
+    st = notes.Store(nd)
+    n = next((x for x in st.load() if x.get("id") == it["note"]), None)
+    if n is None:
+        return "the note is gone (archived or deleted)"
+    texts = (((cfg.get("telegram") or {}).get("debuggers") or {}).get("texts") or {})
+    head = str(texts.get("note_answer") or NOTE_HEAD).format(n=it["n"], at=str(row.get("at", ""))[5:16])
+    add = "\n\n" + head + ("\n↩ «" + it["text"][:300] + "»" if it.get("follow") and it.get("text") else "") + "\n" + text
+    body = str(n.get("x") or "")
+    room = notes.MAX_CHARS - len(body)
+    if room < 200:                                       # the note is full: keep the start of the answer, never the question
+        return "the note is full"
+    try:
+        st.edit(it["note"], text=body + add[:room], title=n.get("t") or None)
+    except (KeyError, ValueError) as e:
+        return f"the note was not changed: {e}"
+    return ""
 
 def thread(rows, n):
     """reply-v1: the conversation an item goes on from, oldest first — each earlier item (who, when, its note, how many
@@ -100,6 +155,13 @@ def answer(cfg, data_dir, n, text, outbox=None):
     head = f"🔎 №{it['n']} · {it['who']} · {it['at'][5:16]}" + (f" · ↩ №{it['follow']}" if it.get("follow") else "") + \
         (f"\n«{it['text'][:200]}»" if it["text"] else "")
     err = task_notice.info(cfg, head + "\n\n" + text, outbox=outbox)
+    if it.get("note"):                                   # ask-v1: the answer is also seen in the note on the desk
+        try:
+            why = to_note(cfg, it, row, text)
+        except OSError as e:
+            why = str(e)[:120]
+        if why:
+            print(f"note {it['note']}: {why}", file=sys.stderr)
     return ("answer kept in the journal, not sent: " + err) if err else "", row
 
 
