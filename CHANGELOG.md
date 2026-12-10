@@ -43,6 +43,8 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     holds messages stays until the manager archives it.
   - **The «🔐 Allow / No» question stands at the very top of `/m`**, can be put aside with «×» or a swipe until the
     next opening (the question keeps waiting), and leaves the page by itself after the answer.
+    Once answered, the question is not offered again on a reload of the page. The question in Telegram now names
+    which FLOKTRON asks: the company and the address of the page.
   - **Pull down to refresh** on `/m` when it is opened from the home screen (not while a text is being typed).
 - **Who sees a card** — the person, the manager, and those who may write to the person privately in the team chat.
   Nobody but the person can change it. Hours, pay, messages, the role and the groups never go into the card file.
