@@ -173,6 +173,16 @@ def fallback(cfg):
     return f if f in ("wait", "telegram") else "wait"
 
 
+def _where(cfg):
+    """Which FLOKTRON asks — the company's name and the page's address: a manager may have more than one on the phone."""
+    try:
+        name = str(((cfg or {}).get("company") or {}).get("name") or "").strip()[:60]
+        host = _rp(cfg)[0]
+        return "\n📍 " + " · ".join(x for x in (name, host and host + "/m") if x) if name or host else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _rp(cfg):
     import urllib.parse
     import channels as C
@@ -287,7 +297,7 @@ def confirm(cfg, kind, text, args, data=None, out=print, ask=None, now=None):
     via = channel(cfg)
     if via == "passkey":            # no buttons: the answer is given on the page, under Face ID / fingerprint / code
         nodev = "" if _signers(cfg) else "\n\n" + t["nodev"]
-        err = (ask or _ask)(cfg, msg + "\n\n" + t["page"] + nodev, None)
+        err = (ask or _ask)(cfg, msg + "\n\n" + t["page"] + _where(cfg) + nodev, None)
         if nodev:
             out(t["nodev"])
     else:
