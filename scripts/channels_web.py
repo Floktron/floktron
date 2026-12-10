@@ -865,21 +865,36 @@ def act_card(cfg, u):
     if not items:
         return ""
     h, yes, no, note, done, fail = ACT_T.get(C.lang_of(cfg)) or ACT_T["en"]
-    rows = "".join(f'<div class="card" style="border:2px solid #8B5CF6"><b>{escape(what)}</b><div class="t">{escape(text)}</div>'
+    rows = "".join(f'<div class="card" data-actc="{escape(aid, True)}" style="border:2px solid #8B5CF6;position:relative">'
+                   f'<button type="button" data-actx="{escape(aid, True)}" aria-label="×" style="position:absolute;top:6px;right:8px;border:0;background:none;'
+                   f'font-size:22px;line-height:1;color:var(--mut,#717171);padding:4px 8px">×</button><b style="display:block;padding-right:34px">{escape(what)}</b><div class="t">{escape(text)}</div>'
                    f'<div class="muted" style="margin:8px 0">{escape(dnote if aid.startswith("d-") else note)}</div><div class="row">'
                    f'<button class="b y" data-act="{escape(aid, True)}" data-ans="y">{escape(yes)}</button>'
                    f'<button class="b n" data-act="{escape(aid, True)}" data-ans="n">{escape(no)}</button></div>'
                    f'<div class="muted" data-actm="{escape(aid, True)}"></div></div>' for aid, _fp, what, text in items)
-    js = ("<script>(function(){var K=" + PK._js(u["key"]) + ",D=" + PK._js(done) + ",F=" + PK._js(fail) + ";" + PK.JS_B64 +
+    js = ("<script>(function(){var K=" + PK._js(u["key"]) + ",D=" + PK._js(done) + ",F=" + PK._js(fail) + ";" + PK.JS_B64 + "var W=document.getElementById('fkact');"
           "document.querySelectorAll('button[data-act]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-act'),"
-          "an=b.getAttribute('data-ans'),m=document.querySelector('[data-actm=\"'+id+'\"]');"
-          "fp('/m/act/opts',{id:id,ans:an}).then(function(o){if(!o.ok){m.textContent=o.err||F;return}"
+          "an=b.getAttribute('data-ans'),m=document.querySelector('[data-actm=\"'+id+'\"]'),cd=b.closest('[data-actc]'),bs=cd.querySelectorAll('button[data-act]');"
+          "function lock(v){bs.forEach(function(x){x.disabled=v})}lock(true);m.textContent='…';"
+          "fp('/m/act/opts',{id:id,ans:an}).then(function(o){if(!o.ok){m.textContent=o.err||F;lock(false);return}"
           "return navigator.credentials.get({publicKey:{challenge:u2b(o.challenge),rpId:o.rpId,userVerification:'required',timeout:60000,"
           "allowCredentials:o.allow.map(function(i){return{type:'public-key',id:u2b(i)}})}}).then(function(c){var r=c.response;"
           "return fp('/m/act/answer',{act:id,ans:an,id:c.id,clientDataJSON:b2u(r.clientDataJSON),authenticatorData:b2u(r.authenticatorData),signature:b2u(r.signature)})})"
-          ".then(function(x){if(x&&x.ok){m.textContent=D;setTimeout(function(){location.reload()},900)}else if(x)m.textContent=x.err||F})})"
-          ".catch(function(){m.textContent=F})}})})();</script>")
-    return f"<h2>{escape(h)}</h2>" + rows + js
+          ".then(function(x){if(x&&x.ok){m.textContent=D;m.style.cssText='font-weight:600;color:'+(an==='y'?'#4A9928':'#717171');"
+          "bs.forEach(function(q){q.style.display='none'});setTimeout(function(){cd.remove();if(!W.querySelector('[data-actc]'))W.remove()},1400)}"
+          "else if(x){m.textContent=x.err||F;lock(false)}})})"
+          ".catch(function(){m.textContent=F;lock(false)})}});"
+          # «×» or a swipe aside puts the card away on this phone until the app is opened again — the question itself keeps waiting
+          "var H={};try{H=JSON.parse(sessionStorage.getItem('fk-act-hid')||'{}')}catch(e){}"
+          "function hide(id){H[id]=1;try{sessionStorage.setItem('fk-act-hid',JSON.stringify(H))}catch(e){}var c=W.querySelector('[data-actc=\"'+id+'\"]');if(c)c.style.display='none';"
+          "if(!W.querySelector('[data-actc]:not([style*=\"display: none\"])'))W.style.display='none'}"
+          "W.querySelectorAll('[data-actc]').forEach(function(c){var id=c.getAttribute('data-actc'),x0=null,dx=0;if(H[id])hide(id);"
+          "c.querySelector('[data-actx]').onclick=function(){hide(id)};"
+          "c.addEventListener('touchstart',function(e){x0=e.touches.length===1?e.touches[0].clientX:null;dx=0},{passive:true});"
+          "c.addEventListener('touchmove',function(e){if(x0===null)return;dx=e.touches[0].clientX-x0;if(Math.abs(dx)>24){c.style.transform='translateX('+dx+'px)';c.style.opacity=String(Math.max(.3,1-Math.abs(dx)/260))}},{passive:true});"
+          "c.addEventListener('touchend',function(){if(Math.abs(dx)>120)hide(id);c.style.transform='';c.style.opacity='';x0=null;dx=0},{passive:true})})"
+          "})();</script>")
+    return f'<div id="fkact"><h2>{escape(h)}</h2>' + rows + js + "</div>"
 
 
 def act_api(cfg, pk, u, op, d):
@@ -964,8 +979,9 @@ def page(cfg, u, protect=""):
             + (f'<div class="muted" style="margin:-2px 0 8px">{t["swipe"]}</div>' if open_ else "")
             + ("".join(card(cfg, i, chat, zz) for i in open_) or f'<div class="card muted">{t["none"]}</div>') + "</details>"
             + (f'<details><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details>" if later_ else ""))
-    inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + f'<div id="fkban">{TC.banners(cfg, u["id"]) if chat else ""}</div>' + wait + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
-             + act_card(cfg, u) + (boss_block(cfg, u=u) if u.get("manager") else "") + ("" if work_on(cfg, u) else PP.cards(cfg, u, True)) + (TC.card_link(cfg, u, banner=False) if chat else "") + extra_cards(cfg, u)
+    inner = (act_card(cfg, u)                        # a question that waits for «Allow / No» stands on top of the page, above everything
+             + f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + f'<div id="fkban">{TC.banners(cfg, u["id"]) if chat else ""}</div>' + wait + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
+             + (boss_block(cfg, u=u) if u.get("manager") else "") + ("" if work_on(cfg, u) else PP.cards(cfg, u, True)) + (TC.card_link(cfg, u, banner=False) if chat else "") + extra_cards(cfg, u)
              + '<div id="fkinf">' + (f'<h2>{t["msgs"]}</h2><div class="muted" style="margin:-2px 0 8px">{t["i_hint"]}</div>' + "".join(card(cfg, i, later=zz) for i in info[:10]) if info else "") + '</div>'
              + (f'<details><summary>{t["closed"]} · {len(done)}</summary>' + "".join(card(cfg, i) for i in done) + "</details>" if done else "")
              + protect + f'<details id="dkd" data-keep="1"><summary>{t["where"]}</summary><div class="card"><div class="seg" id="seg">{seg}</div>'
@@ -1056,6 +1072,8 @@ def page(cfg, u, protect=""):
           "})();") % (
         json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_i", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent", "z_ok", "new_b")}, ensure_ascii=False).replace("<", "\\u003c"),
         json.dumps(dict(refresh_mode(cfg), sig=page_sig(cfg, u))))
+    if chat:                                         # the phone's key for private messages is made at the first opening of the app
+        js += TC.key_js(u)
     if chat:                                         # 0.48: the number of the team chat on the app icon and in the page title
         js += TC.PUSH_HINT_JS                        # 0.77.1: «notifications are off on this device» — only where they are
         js += ("(function(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(!r||!r.ok)return;"

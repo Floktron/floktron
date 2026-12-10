@@ -26,6 +26,14 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   - **«📤 Take my card»** — the person downloads their own card: a FLOKTRON file (JSON) and a contact card (vCard).
     Contacts, photo and hobbies go into the file only when ticked. **«📥 Fill in from a file»** in «About me» fills the
     form from such a file; the person checks it and presses «Save» themselves.
+  - **A private message to a person who has not opened the app yet** — private conversations are sealed with the key of
+    the recipient's phone, and the key appears when the person first opens their page. Until then the text waits on the
+    sender's phone under a «⏳ … will be sent by itself» line; the recipient gets a reminder on their page and, when
+    connected to the bot, in Telegram (no name, no text; at most once in 6 hours per pair). The key is now made on the
+    first opening of `/m`, not only in the team chat; when it appears, the waiting messages go out by themselves
+    (table `dmwait`, `POST /m/chat/wake`). Files do not wait in this queue.
+  - **The «🔐 Allow / No» question stands at the very top of `/m`**, can be put aside with «×» or a swipe until the
+    next opening (the question keeps waiting), and leaves the page by itself after the answer.
   - **Pull down to refresh** on `/m` when it is opened from the home screen (not while a text is being typed).
 - **Who sees a card** — the person, the manager, and those who may write to the person privately in the team chat.
   Nobody but the person can change it. Hours, pay, messages, the role and the groups never go into the card file.
