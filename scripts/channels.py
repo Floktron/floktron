@@ -97,6 +97,12 @@ def ccfg(cfg):
         extra = {}
     if extra:
         c["people"] = {**extra, **{str(k): v for k, v in (c["people"] or {}).items()}}
+    try:                     # 0.99.90: work time of a person from config.yaml, switched in «Team» (team.json "time_own")
+        tow = team.time_own_load(cfg)
+    except Exception:  # noqa: BLE001
+        tow = {}
+    if tow:
+        c["people"] = {k: (dict(v or {}, time=tow[str(k)]) if str(k) in tow and str(k) not in extra else v) for k, v in (c["people"] or {}).items()}
     try:                     # «👤 About me»: the name a person gave themselves is the name everyone sees
         import about_me
         own = about_me.names(cfg)

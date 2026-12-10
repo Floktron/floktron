@@ -1086,6 +1086,12 @@ def untracked(cfg, log):
         import channels as C
         raw = (cfg.get("channels") or {}).get("people") or {}
         bosses = {str(k): (u or {}) for k, u in raw.items() if (u or {}).get("manager") is True or (u or {}).get("role") == "boss"}
+        try:                # 0.99.90: the manager's own switch in «Team» (team.json "time_own") wins over config.yaml
+            import team as T2
+            tow = T2.time_own_load(cfg)
+            bosses = {k: (dict(u, time=tow[k]) if k in tow else u) for k, u in bosses.items()}
+        except Exception:  # noqa: BLE001
+            pass
         if C.enabled(cfg):
             for pid, u in bosses.items():
                 if u.get("time"):

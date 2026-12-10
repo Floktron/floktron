@@ -132,6 +132,18 @@ def nodes_load(cfg):
         return {}
 
 
+def time_own_load(cfg):
+    """0.99.90: {id: True/False} — work time switched on or off in «Team» for a person written in config.yaml (the manager
+    who set FLOKTRON up). config.yaml itself is never rewritten; the switch lives in the same sealed data/team.json."""
+    import rights_guard
+    try:
+        raw = rights_guard.read(path(cfg))[1]
+        d = json.loads(raw.decode("utf-8")) if raw is not None else {}
+        return {str(k): bool(v) for k, v in (d.get("time_own") or {}).items() if isinstance(v, bool)}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
 def memberships(u):
     """The nodes (crew names) of one person: their own «team» first, then «also». No duplicates, case kept."""
     out, seen = [], set()
@@ -201,13 +213,14 @@ def crews_archived(cfg):
     return {k.lower() for k in crews_load(cfg)}
 
 
-def save(cfg, people_, why="saved", archive=None, crews=None, nodes=None):
+def save(cfg, people_, why="saved", archive=None, crews=None, nodes=None, time_own=None):
     import rights_guard
     p = path(cfg)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     archive = archive_load(cfg) if archive is None else archive          # 0.98: a save of the people keeps the archive
     crews = crews_load(cfg) if crews is None else crews                  # 0.99.18: and the archive of crews
     nodes = nodes_load(cfg) if nodes is None else nodes                  # nodes: offices, sites, crews, departments
+    time_own = time_own_load(cfg) if time_own is None else time_own      # 0.99.90: work time of a person from config.yaml
     with rights_guard.writing(p, why):                   # 0.91: one writer at a time, the new content is sealed
         if os.path.exists(p):
             with open(p, "rb") as f:
@@ -218,7 +231,7 @@ def save(cfg, people_, why="saved", archive=None, crews=None, nodes=None):
         tmp = p + ".tmp"
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(dict({"v": 1, "people": people_}, **({"archive": archive} if archive else {}), **({"crews_archive": crews} if crews else {}), **({"nodes": nodes} if nodes else {})),
+            json.dump(dict({"v": 1, "people": people_}, **({"archive": archive} if archive else {}), **({"crews_archive": crews} if crews else {}), **({"nodes": nodes} if nodes else {}), **({"time_own": time_own} if time_own else {})),
                       f, ensure_ascii=False, indent=1)
         durable.replace(tmp, p)
         try:
@@ -969,6 +982,12 @@ def op(cfg, d, lang="lv"):
             if pid not in raw:
                 return 404, {"ok": False, "error": "no_person"}
             u = mine.get(pid)
+            if o == "time_own":                              # 0.99.90: work time of a person written in config.yaml — like everyone's
+                if u is not None or not isinstance(d.get("on"), bool):
+                    return 400, {"ok": False, "error": "bad"}
+                save(cfg, mine, "work time switched", time_own=dict(time_own_load(cfg), **{pid: d["on"]}))
+                log(cfg, f"{pid}: work time {'on' if d['on'] else 'off'} (person from config.yaml)")
+                return 200, {"ok": True}
             if o in ("edit", "remove", "archive", "invite") and u is None:
                 return 400, {"ok": False, "error": "in_config"}
             if o == "edit":
@@ -1368,6 +1387,7 @@ TX = {
 # nodes (0.99.90): texts of the «🧩 Nodes» tab
 ND = {
 "ru": {
+"t_on": "⏱ Включить учёт времени", "t_off": "⏱ Выключить учёт времени",
 "tab_nodes": "🧩 Узлы",
 "tab_people": "👤 Люди",
 "search": "🔎 Узел или человек",
@@ -1436,6 +1456,7 @@ ND = {
 ]
 },
 "en": {
+"t_on": "⏱ Switch work time on", "t_off": "⏱ Switch work time off",
 "tab_nodes": "🧩 Nodes",
 "tab_people": "👤 People",
 "search": "🔎 Node or person",
@@ -1504,6 +1525,7 @@ ND = {
 ]
 },
 "lv": {
+"t_on": "⏱ Ieslēgt darba laika uzskaiti", "t_off": "⏱ Izslēgt darba laika uzskaiti",
 "tab_nodes": "🧩 Mezgli",
 "tab_people": "👤 Cilvēki",
 "search": "🔎 Mezgls vai cilvēks",
@@ -1649,6 +1671,7 @@ function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'})
   function SW(map,k,d){return k?((map||{})[k]||'').replace('{d}',d||''):''}CS(p.phone,SW(X.pst,p.phone_st,p.phone_on),p.phone_st);CS(p.email,SW(X.mst,p.mail_st,p.mail_on),p.mail_st);CS(p.tg);if(p.lang)c3.appendChild(el('div',null,X.f_lang+': '+p.lang.toUpperCase()));r.appendChild(c3);r.appendChild(el('td',{'class':'tm-s'},p.role==='boss'?'':stw(p)));
   var ac=el('td');function B(lbl,o,ask,title){var k=el('button',{type:'button','class':'tm-k'},lbl);k.onclick=function(){if(ask&&!confirm(ask.replace('{n}',p.name)))return;
    api('POST',{op:o,id:p.id,lang:(LANGT?LANG:(p.lang||LANG))}).then(function(j){if(o==='remove'||o==='archive')return load();load(j.message?msgBox(j.message,o==='newkey'?X.m_key:X.m_msg):null)}).catch(function(e){alert(e.message)})};ac.appendChild(k)}
+  if(!p.desk&&N.t_on){var tk=el('button',{type:'button','class':'tm-k'},p.time?N.t_off:N.t_on);tk.onclick=function(){tk.disabled=true;api('POST',{op:'time_own',id:p.id,on:!p.time}).then(function(){load()}).catch(function(e){tk.disabled=false;alert(e.message)})};ac.appendChild(tk)}
   if(p.desk){var ed=el('button',{type:'button','class':'tm-k'},X.edit);ed.onclick=function(){if(!drop())return;var row=el('tr'),cell=el('td',{colspan:'5'});row.appendChild(cell);r.parentNode.insertBefore(row,r.nextSibling);form(p,cell)};ac.appendChild(ed)}
   if(p.desk&&p.mail_st&&p.mail_st!=='ok'&&p.mail_st!=='off'){var cm=el('button',{type:'button','class':'tm-k'},p.mail_st==='sent'?X.cm2:X.cm);cm.onclick=function(){cm.disabled=true;
    api('POST',{op:'confirm_mail',id:p.id}).then(function(j){load(el('p',{'class':'tm-ok'},X.cm_sent.replace('{m}',j.sent_to||'')))}).catch(function(e){cm.disabled=false;alert(e.message)})};ac.appendChild(cm)}

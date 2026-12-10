@@ -20,6 +20,10 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   - **The sites page and the page of one site in tiles** — a head card with the name and the stage, quick tiles
     (conversation, new entry, archive, print), folding blocks as tiles; rare actions (the stage, the archive of the
     site, its journal) are at the bottom under «⚙️ Managing the site». Only the layout: rights and data are as before.
+  - **Work time of the manager is switched like everyone's** — a person written in `config.yaml` (the manager who set
+    FLOKTRON up) could not be changed in «Team». Now the list of people has «⏱ Switch work time on / off» for them:
+    on — the same Start / Pause / End card on the phone and the buttons in the bot, off — neither. The switch is kept
+    in `data/team.json` (`time_own`); `config.yaml` is not rewritten.
   - **A head or a crew leader makes groups too** — «🧩 My groups» (`/m/nodes`): only with their own people (those who
     report to them, down the chain) and only the groups they made or head. Everything else in «Team» stays with the
     manager.
