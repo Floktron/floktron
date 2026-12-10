@@ -943,12 +943,7 @@ def page_me(cfg, u, wk):
             f'<div class="two"><input name="obj" placeholder="{esc(t["exp_obj"])}"><input name="sum" inputmode="decimal" placeholder="{esc(t["exp_sum"])}"></div>'
             f'<input name="note" placeholder="{esc(t["exp_note"])}"><button class="b v" type="submit">{t["exp_send"]}</button>'
             f'<div class="muted">{t["exp_hint"]}</div></form></details>')
-    dates = sorted({x["date"] for x in r["rows"]})
-    nform = ""
-    if dates:
-        opts = "".join(f'<option value="{d}">{t["day"][datetime.date.fromisoformat(d).weekday()]} {d[8:10]}.{d[5:7]}</option>' for d in dates)
-        nform = (f'<details class="card"><summary><b>{t["note_b"]}</b></summary><div class="fm" id="ntf"><select name="date">{opts}</select>'
-                 f'<input name="text" maxlength="300" placeholder="{esc(t["note_ph"])}">' + _op({"op": "note", "wk": r["wk"]}, t["note_send"], "b v", form="ntf") + "</div></details>")
+    nform = ""            # 0.99.90: the «explain a day» form is gone from the page — a day is explained in the conversation, with photos; old notes are still shown
     form += (f'<details class="card"><summary><b>{t["lost_new"]}</b></summary><form id="lostf" class="fm">'
              '<input type="file" accept="application/pdf,image/*">'
              f'<select name="cat">{cats}</select><input type="date" name="date">'
