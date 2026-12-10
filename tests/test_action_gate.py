@@ -175,6 +175,7 @@ def test_with_sign_in_protection_the_answer_is_signed_by_the_phone(tmp_path, mon
     assert run() is False
     good = answer(aid, "y")
     assert CW.act_api(cfg, pk, u, "answer", good)[0] == 200
+    assert G.waiting(cfg) == [] and CW.act_card(cfg, u) == ""                  # answered — the card is not offered again, even before the command runs
     assert run() is True and G.waiting(cfg) == []
     # the «yes» was for that account only
     assert run("LV00TEST0000000000002") is False
