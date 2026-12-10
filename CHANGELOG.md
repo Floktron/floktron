@@ -97,12 +97,12 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   end-to-end encryption, like photos: no screens with passwords, keys, bank data or other people's personal data.
 - **Tests** — `tests/test_debug_video.py` (6).
 ## 0.99.80 — 07.12.2026 · the search of the team chat finds a name in any alphabet
-- **Why** — a manager typed «Sergej» in Latin letters and the search did not find «Сергей». In a team people write names
+- **Why** — a manager typed «Nikolaj» in Latin letters and the search did not find «Николай». In a team people write names
   in Cyrillic, Latin and Latvian letters, and each way of writing should find the same person.
 - **What** — every line the search looks in (a conversation, a person, an archived conversation) also carries a search
   key: Cyrillic turned into Latin letters, Latvian and other marks dropped, sh/ch/zh/kh/ts and j/y folded
-  (`scripts/team_chat.py`, `fz()`); the page makes the same key from what is typed (`FZ_JS`). «Sergej», «Sergey» and
-  «Sergejs» find «Сергей»; «sharov» finds «Šarovs» and «Шаров»; «Julija» finds «Юлия».
+  (`scripts/team_chat.py`, `fz()`); the page makes the same key from what is typed (`FZ_JS`). «Nikolaj», «Nikolay» and
+  «Nikolajs» find «Николай»; «sharov» finds «Šarovs» and «Шаров»; «Julija» finds «Юлия».
 - **Data** — nothing new is stored; the key is made when the page is drawn.
 - **Tests** — `tests/test_search_alphabets.py` (16, fictional names; the page and the computer give the same key).
 
@@ -766,7 +766,7 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   contacts; and people of different crews could not write to each other privately at all.
 - **What** —
   - **search** on top of «👥 Team» by name and surname: capital letters, accents and alphabets do not matter
-    («gavr» finds Gavrilovs and Гаврилов);
+    («smirn» finds Smirnovs and Смирнов);
   - **people stand under their team**; a tap on the team's line folds it, the browser remembers; under a name ⏱ work
     time and 💬 team chat — pale means «off»;
   - **«Where they are»** in the card: the team, the team chat conversations the person sees and whom they may write

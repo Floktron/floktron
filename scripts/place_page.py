@@ -462,7 +462,7 @@ def ping_html(cfg, u, s, P, now=None, search=None, card=True):
 
 # The same script on the phone (the site page) and on the desk. No «%» inside: the pages put it next to %-formatted code.
 # Names are compared in any alphabet: Cyrillic → Latin, no diacritics, sh/ch/zh/kh/ts folded, j/y → i, the Latvian -s ending
-# dropped, and with 3+ letters also by the consonants alone (Gulyaev = Guļajevs).
+# dropped, and with 3+ letters also by the consonants alone (Kulyaev = Kuļajevs).
 PING_JS = r"""(function(){var OT={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'z','з':'z','и':'i','й':'j','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'c','ч':'c','ш':'s','щ':'s','ъ':'','ы':'y','ь':'','э':'e','ю':'ju','я':'ja'};
 function onz(t){t=String(t||'').toLowerCase();var r='';for(var i=0;i<t.length;i++){var ch=t.charAt(i);r+=(ch in OT)?OT[ch]:ch}if(r.normalize)r=r.normalize('NFD').replace(/[̀-ͯ]/g,'');
  return r.replace(/x/g,'ks').replace(/shch/g,'s').replace(/sch/g,'s').replace(/sh/g,'s').replace(/ch/g,'c').replace(/zh/g,'z').replace(/kh/g,'h').replace(/ts/g,'c').replace(/[jy]/g,'i').replace(/([a-z]{3,})s(?![a-z])/g,'$1')}
