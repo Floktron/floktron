@@ -135,7 +135,7 @@ def test_team_page_and_counts(env):
 def test_nav_and_telegram_line(env, monkeypatch):
     cfg, P = env["cfg"], env["P"]
     assert ("/m/week", "⏱ Hours and receipts", "") in CW.nav_links(cfg, P["wrk"], "/m")
-    assert any(h == "/m/week/team" for h, _, _ in CW.nav_links(cfg, P["acc"], "/m"))
+    assert ("/m/week", "⏱ Hours and receipts", "") in CW.nav_links(cfg, P["acc"], "/m")      # one door for everyone: the tiles
     assert WK.pid_of_chat(cfg, 5001) == "tg"
     line = WK.tg_line(cfg, "tg", "https://test.example")
     assert line.startswith("⏱ Hours and receipts") and "https://test.example/m/week" in line
@@ -173,7 +173,7 @@ def test_through_the_page_server(env):
             return r.status, r.read().decode("utf-8", "replace"), dict(r.getheaders())
         kw, kl = env["P"]["wrk"]["key"], env["P"]["lead"]["key"]
         st, page, hd = req("GET", f"/m/week?k={kw}&w={MON.isoformat()}")
-        assert st == 200 and "My week" in page and "nonce-" in hd.get("Content-Security-Policy", "") and "<script>" not in page
+        assert st == 200 and "My hours" in page and "nonce-" in hd.get("Content-Security-Policy", "") and "<script>" not in page
         st, body, _ = req("POST", "/m/week/api", {"op": "submit", "wk": MON.isoformat()}, kw)
         assert st == 200 and json.loads(body)["ok"]
         st, body, _ = req("POST", f"/m/week/exp?cat=tools&date={MON.isoformat()}", key=kw, raw=JPEG, ctype="application/octet-stream")
@@ -185,7 +185,7 @@ def test_through_the_page_server(env):
         cn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)      # the page's own refresh: content + its mark
         cn.request("GET", f"/m/week?w={MON.isoformat()}", headers={"Host": "127.0.0.1", "X-Floktron-Key": kw, "X-Floktron-Part": "1"})
         part = json.loads(cn.getresponse().read().decode())
-        assert len(part["v"]) == 16 and "My week" in part["html"] and "<script" not in part["html"]
+        assert len(part["v"]) == 16 and "My hours" in part["html"] and "<script" not in part["html"]
         WK.act(cfg, env["P"]["lead"], {"op": "approve", "pid": "wrk", "wk": MON.isoformat()}, NOW)
         cn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
         cn.request("GET", f"/m/week?w={MON.isoformat()}", headers={"Host": "127.0.0.1", "X-Floktron-Key": kw, "X-Floktron-Part": "1"})
@@ -215,3 +215,56 @@ def test_dashboard_block_hours_and_statuses_no_amounts(env, monkeypatch):
     html = dashboard.render(D)
     assert 'data-c="week"' in html and "Anna (TEST)" in html and "/m/local?p=week" in html and "41,50" not in html and "SECRET-NOTE" not in html
     assert dashboard.route({"cat": "week", "text": "x"}, set()) == ("week", "")
+
+
+def test_a_receipt_needs_no_work_time(env):
+    """A receipt has nothing to do with hours: the manager and anyone without work time hand it in as everyone does."""
+    cfg, P = env["cfg"], env["P"]
+    assert WK.add_receipt(cfg, P["boss"], {"cat": "tool", "sum": "4,24", "obj": "Teika TEST"}, JPEG) == ""
+    e = WK.receipts(cfg, "boss")[0]
+    assert e["state"] == "ok"                                              # nobody above the manager — straight to the accountant
+    acc = WK.page_team(cfg, P["acc"], MON)
+    assert "Boss (TEST)" in acc and "4.24" in acc.replace(",", ".")
+    assert WK.counts(cfg, P["acc"])["reimb"] == 1
+    assert WK.add_receipt(cfg, P["acc"], {"cat": "fuel", "sum": "31"}, JPEG) == ""      # the accountant keeps no work time either
+    e2 = WK.receipts(cfg, "acc")[0]
+    assert e2["state"] == "new" and WK.counts(cfg, P["boss"])["exp"] == 1
+    boss = WK.page_team(cfg, P["boss"], MON)
+    assert "Acc (TEST)" in boss
+    assert WK.act(cfg, P["boss"], {"op": "exp_ok", "pid": "acc", "id": e2["id"]})[0] == ""
+    assert WK.receipts(cfg, "acc")[0]["state"] == "ok"
+    assert WK.act(cfg, P["acc"], {"op": "approve", "pid": "boss", "wk": MON.isoformat()})[0]   # hours — still only for those who keep them
+    me = WK.page_me(cfg, P["boss"], MON)                                    # the manager's own page: the receipt form and the receipt
+    assert 'id="expf"' in me
+    assert "straight to the accountant" in me and '<option value="">' in me and 'class="pki"' in me
+    assert "straight to the accountant" not in WK.page_me(cfg, P["wrk"], MON)
+    assert ("/m/week", "⏱ Hours and receipts", "") in CW.nav_links(cfg, P["wrk"], "/m")
+    assert ("/m/week", "⏱ Hours and receipts", "") in CW.nav_links(cfg, P["boss"], "/m")
+    assert WK.add_receipt(cfg, P["wrk"], {"cat": "tool", "sum": "5"}, JPEG) == "" and WK.receipts(cfg, "wrk")[-1]["state"] == "new"
+
+
+def test_receipt_form_asks_for_the_kind_and_lists_sites(tmp_path):
+    """0.99.90: nothing is chosen for the member in «kind of expense»; the manager reads their own path; a button of our own for the photo."""
+    import week as WK
+    src = open(WK.__file__, encoding="utf-8").read()
+    assert '<option value="">' in src and "T.nocat" in src and 'class="pki"' in src
+    for lg in ("en", "ru", "lv"):
+        assert set(WK.TX3[lg]) == set(WK.TX3["en"]) and "nocat=" in src
+    assert WK._site_names({}, "nobody") == []
+
+
+def test_hours_and_receipts_open_with_tiles(env):
+    """The first page is tiles: my hours, my receipts, and for a lead / the manager / the accountant what waits; each thing has a page of its own."""
+    cfg, P = env["cfg"], env["P"]
+    hub = WK.page_hub(cfg, P["wrk"])
+    assert 'href="/m/week?v=h"' in hub and 'href="/m/week?v=c"' in hub and "/m/week/team" not in hub and "hand in a receipt" in hub
+    assert WK.add_receipt(cfg, P["wrk"], {"cat": "fuel", "sum": "12"}, JPEG) == ""
+    assert "in progress: 1" in WK.page_hub(cfg, P["wrk"])
+    boss = WK.page_hub(cfg, P["boss"])
+    assert 'href="/m/week/team"' in boss and 'href="/m/week/team#chw"' in boss and "work time is off" in boss
+    hrs = WK.page_me(cfg, P["wrk"], MON, "h")
+    assert 'id="expf"' not in hrs and "My hours" in hrs and 'href="/m/week">' in hrs
+    rc = WK.page_me(cfg, P["wrk"], MON, "c")
+    assert 'id="expf"' in rc and '<details class="card" open>' in rc and "My receipts" in rc
+    off = WK.page_me(cfg, P["boss"], MON, "h")
+    assert "Your work time is off" in off and 'href="/m/team"' in off

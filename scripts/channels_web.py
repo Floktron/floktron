@@ -46,6 +46,7 @@ import invoices_page as IP  # noqa: E402  (0.58: supplier invoices for the accou
 import team_chat as TC  # noqa: E402
 import team_calls as TCL  # noqa: E402
 import team as TM  # noqa: E402  (0.88.1: «Team» on the manager's own page)
+import about_me as AM  # noqa: E402  («👤 About me»: every person about themselves)
 import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
 import debug_desk as DD  # noqa: E402  (0.99.56: «🐞 Debuggers» on the manager's own page)
 import dept_desk as DPD  # noqa: E402  (0.99.61: «🗂 Departments» on the manager's own page)
@@ -596,11 +597,32 @@ CLEAR_JS = ("(function(){if(!('serviceWorker' in navigator))return;function clr(
             "navigator.serviceWorker.addEventListener('message',function(e){var g=e.data&&e.data.go;if(typeof g==='string'&&/^\\/m(\\/|\\?|#|$)/.test(g)&&g!==location.pathname+location.search+location.hash)location.href=g})})();")
 
 
+# Pull down to refresh: an app opened from the home screen (iOS «standalone») has no reload of its own — the page pulls
+# down and nothing happens. Only in that mode, only from the very top of whatever scrolls under the finger, never while
+# something is being typed (the text would be lost) and never inside an open side panel.
+PTR_JS = ("(function(){var sa=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);"
+          "if(!sa||window.__fkptr)return;window.__fkptr=1;var L=(document.documentElement.lang||'en').slice(0,2),"
+          "T={ru:['↓ Потяните, чтобы обновить','↻ Отпустите — обновить'],lv:['↓ Velciet, lai atjaunotu','↻ Atlaidiet — atjaunot'],"
+          "en:['↓ Pull to refresh','↻ Release to refresh']}[L]||['↓','↻'],y0=null,dy=0,K=70,b=document.createElement('div');"
+          "b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:100000;text-align:center;font:600 14px -apple-system,sans-serif;"
+          "color:#fff;background:#1A365D;padding:8px 0;transform:translateY(-100%);transition:transform .15s;pointer-events:none';"
+          "document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(b)});"
+          "function top0(el){for(;el&&el!==document.documentElement;el=el.parentElement){if(el.scrollTop>0)return false;"
+          "if(el.closest&&el.closest('.nd-pn,textarea,select,input,[contenteditable]'))return false}return (window.scrollY||document.documentElement.scrollTop||0)<=0}"
+          "function typing(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}"
+          "document.addEventListener('touchstart',function(e){y0=(e.touches.length===1&&!typing()&&top0(e.target))?e.touches[0].clientY:null;dy=0},{passive:true});"
+          "document.addEventListener('touchmove',function(e){if(y0===null)return;dy=e.touches[0].clientY-y0;if(dy<=8){b.style.transform='translateY(-100%)';return}"
+          "b.textContent=dy>K?T[1]:T[0];b.style.transform='translateY('+(Math.min(dy,K)-K)*0.4+'px)'},{passive:true});"
+          "function end(){if(y0!==null&&dy>K){b.textContent=T[1];b.style.transform='translateY(0)';setTimeout(function(){location.reload()},60)}"
+          "else b.style.transform='translateY(-100%)';y0=null;dy=0}"
+          "document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',function(){y0=null;dy=0;b.style.transform='translateY(-100%)'},{passive:true})})();")
+
+
 def with_clear(inner):
     """0.99.75: a page with its own nonce script (team chat) gets the clearing inside it; any other page gets its own
     <script>, which page_csp() gives a nonce."""
     m = re.search(r'<script nonce="[\w\-]+">', inner)
-    return inner[:m.end()] + CLEAR_JS + inner[m.end():] if m else inner + "<script>" + CLEAR_JS + "</script>"
+    return inner[:m.end()] + CLEAR_JS + PTR_JS + inner[m.end():] if m else inner + "<script>" + CLEAR_JS + PTR_JS + "</script>"
 
 
 def shell(cfg, title, inner, head=""):
@@ -616,9 +638,9 @@ def shell(cfg, title, inner, head=""):
 # Only links: what a person may open is still decided by each section itself.
 HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
 NAV_T = {
-    'en': dict(work='👷 Who is working', week='⏱ Hours and receipts', tasks='🏠 Today', chat='💬 Chat', team='👥 Team', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
-    'lv': dict(work='👷 Kas strādā', week='⏱ Stundas un čeki', tasks='🏠 Šodien', chat='💬 Čats', team='👥 Komanda', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
-    'ru': dict(work='👷 Кто на работе', week='⏱ Часы и чеки', tasks='🏠 Сегодня', chat='💬 Связь', team='👥 Команда', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
+    'en': dict(work='👷 Who is working', week='⏱ Hours and receipts', tasks='🏠 Today', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', me='👤 About me', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
+    'lv': dict(work='👷 Kas strādā', week='⏱ Stundas un čeki', tasks='🏠 Šodien', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', me='👤 Par mani', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
+    'ru': dict(work='👷 Кто на работе', week='⏱ Часы и чеки', tasks='🏠 Сегодня', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', me='👤 О себе', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
 }
 NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;'
            'margin:0 -16px 10px;padding:8px 0 8px 12px;background:#1A365D;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}'
@@ -661,11 +683,13 @@ def nav_links(cfg, u, path):
     if chat:
         out.append(("/m/chat", t["chat"], ""))
     for ok, href, key in ((lambda: not guest and work_on(cfg, u), "/m/work", "work"),   # 0.99.57: who is at work and «Confirm place» — a tab of its own
-                          (lambda: WK.enabled(cfg) and (u["id"] in WK.people(cfg) or bool(WK.my_people(cfg, u))), "/m/week" if u.get("time") else "/m/week/team", "week"),
+                          (lambda: WK.enabled(cfg), "/m/week", "week"),   # receipts — everyone hands them in
                           (lambda: chat and bool(ST.card(cfg, u)), "/m/site", "sites"),   # only with a site to see or to manage — as the card
                           (lambda: not guest and bool(u.get("manager")) and TM.phone_on(cfg), "/m/team", "team"),   # 0.88.1
+                          (lambda: not guest and TM.is_lead(u) and TM.phone_on(cfg), "/m/nodes", "nodes"),   # a head / crew leader: their own groups
                           (lambda: not guest and PT.enabled(cfg) and bool(u.get("manager")), "/m/partners", "partners"),
-                          (lambda: not guest and bool(u.get("accountant")), "/m/invoices", "invoices")):
+                          (lambda: not guest and bool(u.get("accountant")), "/m/invoices", "invoices"),
+                          (lambda: not guest and chat, "/m/me", "me")):
         try:
             if ok():
                 out.append((href, t[key], ""))
@@ -735,6 +759,7 @@ def inapp(h):
 
 
 IOS_RX = re.compile(r"iPhone|iPad|iPod")
+PREVIEW_RX = re.compile(r"^WhatsApp/|TelegramBot|facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|LinkedInBot|SkypeUriPreview", re.I)
 
 
 def ios_inapp(ua):
@@ -851,6 +876,9 @@ def info_card(cfg, it, txt, later=None):
         return (f'<div class="card closed" data-k="{k}" data-i="1">{txt}<div class="muted">{t["z_until"]} {escape(it["later"][8:10])}.{escape(it["later"][5:7])}</div>'
                 f'<button class="undo" data-zu="1">{t["z_back"]}</button></div>')
     btns = f'<button class="b y" data-a="y" style="background:#1A365D">{escape(t["i_rm"])}</button>'
+    go = str(it.get("go") or "")
+    if TC.GO_RX.match(go):                         # a line of the team chat about a private message — straight to that conversation
+        btns = f'<a class="b" href="{escape(go, True)}" style="background:#8B5CF6;text-decoration:none;text-align:center">{escape(TC.tx(cfg)["wake_open"])}</a>' + btns
     if later is True:
         btns += ('<button class="b" data-z="1" style="flex:0 0 56px;min-width:56px;background:#717171">💤</button></div><div class="row zr" style="display:none">'
                  + "".join(f'<button class="b p" data-zd="{n}" style="min-width:0">{t[x]}</button>' for n, x in ((1, "z1"), (3, "z3"), (7, "z7"))))
@@ -882,21 +910,36 @@ def act_card(cfg, u):
     if not items:
         return ""
     h, yes, no, note, done, fail = ACT_T.get(C.lang_of(cfg)) or ACT_T["en"]
-    rows = "".join(f'<div class="card" style="border:2px solid #8B5CF6"><b>{escape(what)}</b><div class="t">{escape(text)}</div>'
+    rows = "".join(f'<div class="card" data-actc="{escape(aid, True)}" style="border:2px solid #8B5CF6;position:relative">'
+                   f'<button type="button" data-actx="{escape(aid, True)}" aria-label="×" style="position:absolute;top:6px;right:8px;border:0;background:none;'
+                   f'font-size:22px;line-height:1;color:var(--mut,#717171);padding:4px 8px">×</button><b style="display:block;padding-right:34px">{escape(what)}</b><div class="t">{escape(text)}</div>'
                    f'<div class="muted" style="margin:8px 0">{escape(dnote if aid.startswith("d-") else note)}</div><div class="row">'
                    f'<button class="b y" data-act="{escape(aid, True)}" data-ans="y">{escape(yes)}</button>'
                    f'<button class="b n" data-act="{escape(aid, True)}" data-ans="n">{escape(no)}</button></div>'
                    f'<div class="muted" data-actm="{escape(aid, True)}"></div></div>' for aid, _fp, what, text in items)
-    js = ("<script>(function(){var K=" + PK._js(u["key"]) + ",D=" + PK._js(done) + ",F=" + PK._js(fail) + ";" + PK.JS_B64 +
+    js = ("<script>(function(){var K=" + PK._js(u["key"]) + ",D=" + PK._js(done) + ",F=" + PK._js(fail) + ";" + PK.JS_B64 + "var W=document.getElementById('fkact');"
           "document.querySelectorAll('button[data-act]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-act'),"
-          "an=b.getAttribute('data-ans'),m=document.querySelector('[data-actm=\"'+id+'\"]');"
-          "fp('/m/act/opts',{id:id,ans:an}).then(function(o){if(!o.ok){m.textContent=o.err||F;return}"
+          "an=b.getAttribute('data-ans'),m=document.querySelector('[data-actm=\"'+id+'\"]'),cd=b.closest('[data-actc]'),bs=cd.querySelectorAll('button[data-act]');"
+          "function lock(v){bs.forEach(function(x){x.disabled=v})}lock(true);m.textContent='…';"
+          "fp('/m/act/opts',{id:id,ans:an}).then(function(o){if(!o.ok){m.textContent=o.err||F;lock(false);return}"
           "return navigator.credentials.get({publicKey:{challenge:u2b(o.challenge),rpId:o.rpId,userVerification:'required',timeout:60000,"
           "allowCredentials:o.allow.map(function(i){return{type:'public-key',id:u2b(i)}})}}).then(function(c){var r=c.response;"
           "return fp('/m/act/answer',{act:id,ans:an,id:c.id,clientDataJSON:b2u(r.clientDataJSON),authenticatorData:b2u(r.authenticatorData),signature:b2u(r.signature)})})"
-          ".then(function(x){if(x&&x.ok){m.textContent=D;setTimeout(function(){location.reload()},900)}else if(x)m.textContent=x.err||F})})"
-          ".catch(function(){m.textContent=F})}})})();</script>")
-    return f"<h2>{escape(h)}</h2>" + rows + js
+          ".then(function(x){if(x&&x.ok){m.textContent=D;m.style.cssText='font-weight:600;color:'+(an==='y'?'#4A9928':'#717171');"
+          "bs.forEach(function(q){q.style.display='none'});setTimeout(function(){cd.remove();if(!W.querySelector('[data-actc]'))W.remove()},1400)}"
+          "else if(x){m.textContent=x.err||F;lock(false)}})})"
+          ".catch(function(){m.textContent=F;lock(false)})}});"
+          # «×» or a swipe aside puts the card away on this phone until the app is opened again — the question itself keeps waiting
+          "var H={};try{H=JSON.parse(sessionStorage.getItem('fk-act-hid')||'{}')}catch(e){}"
+          "function hide(id){H[id]=1;try{sessionStorage.setItem('fk-act-hid',JSON.stringify(H))}catch(e){}var c=W.querySelector('[data-actc=\"'+id+'\"]');if(c)c.style.display='none';"
+          "if(!W.querySelector('[data-actc]:not([style*=\"display: none\"])'))W.style.display='none'}"
+          "W.querySelectorAll('[data-actc]').forEach(function(c){var id=c.getAttribute('data-actc'),x0=null,dx=0;if(H[id])hide(id);"
+          "c.querySelector('[data-actx]').onclick=function(){hide(id)};"
+          "c.addEventListener('touchstart',function(e){x0=e.touches.length===1?e.touches[0].clientX:null;dx=0},{passive:true});"
+          "c.addEventListener('touchmove',function(e){if(x0===null)return;dx=e.touches[0].clientX-x0;if(Math.abs(dx)>24){c.style.transform='translateX('+dx+'px)';c.style.opacity=String(Math.max(.3,1-Math.abs(dx)/260))}},{passive:true});"
+          "c.addEventListener('touchend',function(){if(Math.abs(dx)>120)hide(id);c.style.transform='';c.style.opacity='';x0=null;dx=0},{passive:true})})"
+          "})();</script>")
+    return f'<div id="fkact"><h2>{escape(h)}</h2>' + rows + js + "</div>"
 
 
 def act_api(cfg, pk, u, op, d):
@@ -966,6 +1009,8 @@ def page(cfg, u, protect=""):
     info = [i for i in items if not i.get("buttons") and str(i.get("ts", "")) >= since3 and not i.get("closed")]
     later_ += [i for i in info if i.get("later")]                  # 0.99.83: a message put off — in «💤 put off»
     info = [i for i in info if not i.get("later")]
+    dm_ = [i for i in info if TC.GO_RX.match(str(i.get("go") or ""))][:5]      # a private message waits — on top, marked
+    info = [i for i in info if i not in dm_]
     done = [i for i in items if i.get("closed")][:15]
     names = C.T(C.lang_of(cfg))["names"]
     chat = u["id"] in TC.people(cfg)                 # 0.44: the team chat (scripts/team_chat.py), off by default
@@ -988,8 +1033,10 @@ def page(cfg, u, protect=""):
             + (f'<div class="muted" style="margin:-2px 0 8px">{t["swipe"]}</div>' if open_ else "")
             + ("".join(card(cfg, i, chat, zz) for i in open_) or f'<div class="card muted">{t["none"]}</div>') + "</details>"
             + (f'<details><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details>" if later_ else ""))
-    inner = (f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + f'<div id="fkban">{TC.banners(cfg, u["id"]) if chat else ""}</div>' + wait + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
-             + act_card(cfg, u) + (boss_block(cfg, u=u) if u.get("manager") else "") + ("" if work_on(cfg, u) else PP.cards(cfg, u, True)) + (TC.card_link(cfg, u, banner=False) if chat else "") + extra_cards(cfg, u)
+    inner = (act_card(cfg, u)                        # a question that waits for «Allow / No» stands on top of the page, above everything
+             + '<style>#fkdm>.card{border-left:5px solid #8B5CF6;background:rgba(139,92,246,.14)}</style><div id="fkdm">' + "".join(card(cfg, i, later=zz) for i in dm_) + '</div>'
+             + f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + f'<div id="fkban">{TC.banners(cfg, u["id"]) if chat else ""}</div>' + wait + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
+             + (boss_block(cfg, u=u) if u.get("manager") else "") + ("" if work_on(cfg, u) else PP.cards(cfg, u, True)) + (TC.card_link(cfg, u, banner=False) if chat else "") + extra_cards(cfg, u)
              + '<div id="fkinf">' + (f'<h2>{t["msgs"]}</h2><div class="muted" style="margin:-2px 0 8px">{t["i_hint"]}</div>' + "".join(card(cfg, i, later=zz) for i in info[:10]) if info else "") + '</div>'
              + (f'<details><summary>{t["closed"]} · {len(done)}</summary>' + "".join(card(cfg, i) for i in done) + "</details>" if done else "")
              + protect + f'<details id="dkd" data-keep="1"><summary>{t["where"]}</summary><div class="card"><div class="seg" id="seg">{seg}</div>'
@@ -1072,7 +1119,7 @@ def page(cfg, u, protect=""):
           "Object.keys(have).forEach(function(k){var c=have[k];if(!now[k]&&!c.classList.contains('gone'))c.classList.add('gone')});"
           "var em=z.querySelector('.card.muted');if(em&&z.querySelector('.card[data-k]:not(.gone)'))em.remove();"
           "var nw=d.getElementById('fkw'),w=document.getElementById('fkw');if(nw&&w){var v=nw.getAttribute('data-d');w.setAttribute('data-d',v);['fkwn','fkwz'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=v})}"
-          "['fkban','fkinf'].forEach(function(i){var a=document.getElementById(i),b=d.getElementById(i);if(a&&b&&a.innerHTML!==b.innerHTML){a.innerHTML=b.innerHTML;a.classList.remove('fkin');void a.offsetWidth;a.classList.add('fkin');bind(a)}});"
+          "['fkdm','fkban','fkinf'].forEach(function(i){var a=document.getElementById(i),b=d.getElementById(i);if(a&&b&&a.innerHTML!==b.innerHTML){a.innerHTML=b.innerHTML;a.classList.remove('fkin');void a.offsetWidth;a.classList.add('fkin');bind(a)}});"
           "if(n&&!z.open)z.open=true;window.scrollTo(0,y);RZ.sig=s;var u=document.getElementById('fkupd');if(u)u.remove()}).catch(function(){pill()})}"
           "function pill(){if(document.getElementById('fkupd'))return;var b=document.createElement('button');b.id='fkupd';b.textContent=T.new_b;"
           "b.style.cssText='position:fixed;left:50%%;transform:translateX(-50%%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;background:#8B5CF6;color:#fff;border:0;border-radius:24px;padding:13px 22px;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)';"
@@ -1084,6 +1131,8 @@ def page(cfg, u, protect=""):
           "})();") % (
         json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_i", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent", "z_ok", "new_b")}, ensure_ascii=False).replace("<", "\\u003c"),
         json.dumps(dict(refresh_mode(cfg), sig=page_sig(cfg, u))))
+    if chat:                                         # the phone's key for private messages is made at the first opening of the app
+        js += TC.key_js(u)
     if chat:                                         # 0.48: the number of the team chat on the app icon and in the page title
         js += TC.PUSH_HINT_JS                        # 0.77.1: «notifications are off on this device» — only where they are
         js += ("(function(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(!r||!r.ok)return;"
@@ -1246,6 +1295,11 @@ def make_handler(cfg):
             if not u:
                 guard.bad_key(self)
                 return self._send(403, shell(cfg, "—", f"<p>{t['no']}</p>"))
+            if method == "GET" and PREVIEW_RX.search(self.headers.get("User-Agent") or ""):
+                # 0.99.90: a messenger makes a picture of the link the manager has just pasted (WhatsApp, Telegram and the like).
+                # That is not the person: nothing of the page is given, no device is remembered, no «new device» alarm.
+                return self._send(200, '<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>FLOKTRON</title>',
+                                  extra={"Cache-Control": "no-store"})
             nk = note_key(self)
             note = f'<div class="card" style="border-left:4px solid #e0b422">{t[nk]}</div>' if nk else home_note(t, self)
 
@@ -1339,6 +1393,34 @@ def make_handler(cfg):
                     C._REQ.memo = memo
                 if method == "POST" and isinstance(d, dict):
                     TM.log(cfg, f"from the manager's page: {str(d.get('op') or '')[:12]}")
+                return self._send(code, json.dumps(res, ensure_ascii=False), "application/json")
+            if path in ("/m/me", "/m/me/photo", "/m/me/card.json", "/m/me/card.vcf"):           # «👤 About me» — every person, only about themselves
+                try:
+                    if TC.is_guest(TC.people(cfg).get(u["id"])):
+                        return self._send(404, "not found", "text/plain")
+                except Exception:  # noqa: BLE001
+                    pass
+                return AM.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
+            if path in ("/m/nodes", "/m/nodes/api"):      # a head / crew leader makes groups with their own people (scripts/team.py lead_*)
+                if not TM.is_lead(u) or not TM.phone_on(cfg):
+                    return self._send(404, "not found", "text/plain")
+                if PG.tunnel(self) and not pk.enabled(u["id"]):       # from outside — only with sign-in protection
+                    return TC.locked(self, method)
+                if path == "/m/nodes":
+                    if method != "GET":
+                        return self._send(404, "not found", "text/plain")
+                    inner, head = TM.lead_page(cfg, u)
+                    return self._send(200, pshell(cfg, (TM.ND.get(C.lang_of(cfg)) or TM.ND["en"])["lead_title"], inner, head))
+                hv = self.headers.get("X-Floktron-Key") or ""
+                if not hv or not hmac.compare_digest(hv.encode("utf-8", "replace"), str(u["key"]).encode("utf-8")) or not TC._origin_ok(self):
+                    return self._send(403, "forbidden", "text/plain")
+                d = None
+                if method == "POST":
+                    try:
+                        d = json.loads(self._body(20000) or "{}")
+                    except ValueError:
+                        return self._send(400, "bad request", "text/plain")
+                code, res = TM.lead_http(cfg, u["id"], method, d)
                 return self._send(code, json.dumps(res, ensure_ascii=False), "application/json")
             if path == "/m/dbg" or path.startswith("/m/dbg/"):     # 0.99.56: «🐞 Debuggers» — only a manager, the same as on the desk
                 if not u.get("manager"):

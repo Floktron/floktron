@@ -59,7 +59,8 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   a minute while nobody uses it.
 - **Numbers on the tabs (0.99.36)** — a tab counts the lines with a yellow or red dot; Home also counts every line of
   «Needs your attention». «🔔 Waiting for you: N» under the tabs shows what the total is made of and, on a tab, the
-  counted lines themselves. The app icon and the window title show the same number.
+  counted lines themselves. The app icon and the window title show the same number. A device signal writes the number it had when
+  it was sent; the open panel puts the current number back every 30 seconds (0.99.85).
 - **Needs your attention leads to the place (0.99.36)** — every line there is a link: it opens the section and the block
   it is about and lights up the lines (a ray that did not answer, the invoice, the letter, the team chat, the sites).
   **A ray opens its breakdown**: click a ray tile and you see who answered the last letter and in what role (the ray's
@@ -69,6 +70,8 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   the usual way (the escalation to the lead). Tasks can carry a site: add a column «Site» to the Tasks sheet and the
   breakdown shows it next to each task. Read only — nothing is written or sent. In the plain file (no script) the
   links work too; a ray opens its breakdown below the tiles.
+  A ray whose last letter is more than 7 days old, with nothing open and no «Cannot» / «Question», is faded and says
+  «last letter N days ago» (0.99.85), so the current rays stand out.
 - **Own order** — drag a block by its title; **📌** — pin any item into the block on top. Kept in `data/desk_layout.json`;
   «↺ as it was» resets.
 - **Sections (0.61)** — the blocks are grouped into tabs, so you do not look through one long page:

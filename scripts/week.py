@@ -116,6 +116,34 @@ TX = {
 }
 
 
+TX3 = {   # 0.99.90: the receipt form — nothing chosen for the member, the manager's own path, a button of our own for the photo
+    "en": dict(cat0="— what kind of expense —", nocat="Choose the kind of expense", pick="📷 Photograph the receipt", pick2="📎 Choose the statement (PDF or photo)", date_l="Date of the receipt",
+               exp_hint_m="Your receipt goes straight to the accountant. Write the amount here, not in the chat."),
+    "ru": dict(cat0="— вид расхода —", nocat="Выберите вид расхода", pick="📷 Сфотографировать чек", pick2="📎 Выбрать выписку (PDF или фото)", date_l="Дата чека",
+               exp_hint_m="Ваш чек уходит сразу бухгалтеру. Сумму пишем здесь, а не в чат."),
+    "lv": dict(cat0="— izdevuma veids —", nocat="Izvēlieties izdevuma veidu", pick="📷 Nofotografēt čeku", pick2="📎 Izvēlēties izrakstu (PDF vai foto)", date_l="Čeka datums",
+               exp_hint_m="Jūsu čeks uzreiz aiziet grāmatvedim. Summu raksti šeit, nevis čatā."),
+}
+TX4 = {   # the first page «Hours and receipts»: tiles, one thing behind each
+    "en": dict(hub="⏱ Hours and receipts", hub_back="← Hours and receipts", h_t="⏱ My hours", h_week="this week {t}", h_off="work time is off",
+               c_t="🧾 My receipts", c_n="in progress: {n}", c_0="hand in a receipt", th_t="👷 Hours of the crew", th_n="weeks to check: {n}", th_p="weeks to pay: {n}", th_0="nothing waits",
+               tc_t="🧾 Receipts to check", tc_n="to check: {n} · to reimburse: {m}", y_t="📚 My year", y_s="weeks, pay, receipts",
+               off_m="Your work time is off. To switch it on: «Team» → «People» → your line → «⏱ Switch work time on». Then the Start / Pause / End card appears on the «Today» page.",
+               off_w="Work time is not kept for you. The manager switches it on in «Team». Receipts are handed in without it.", off_go="👥 Open «Team»",
+               h_where="Start / Pause / End are on the «Today» page."),
+    "ru": dict(hub="⏱ Часы и чеки", hub_back="← Часы и чеки", h_t="⏱ Мои часы", h_week="эта неделя {t}", h_off="учёт времени выключен",
+               c_t="🧾 Мои чеки", c_n="в работе: {n}", c_0="подать чек", th_t="👷 Часы бригады", th_n="недель на проверку: {n}", th_p="недель ждут оплаты: {n}", th_0="ничего не ждёт",
+               tc_t="🧾 Чеки на проверку", tc_n="проверить: {n} · возместить: {m}", y_t="📚 Мой год", y_s="недели, оплата, чеки",
+               off_m="Учёт времени у вас выключен. Включить: «Команда» → «Люди» → ваша строка → «⏱ Включить учёт времени». После этого на странице «Сегодня» появится карточка Начал / Пауза / Закончил.",
+               off_w="Учёт времени для вас не ведётся. Его включает управляющий в «Команде». Чеки подаются и без него.", off_go="👥 Открыть «Команду»",
+               h_where="Кнопки Начал / Пауза / Закончил находятся на странице «Сегодня»."),
+    "lv": dict(hub="⏱ Stundas un čeki", hub_back="← Stundas un čeki", h_t="⏱ Manas stundas", h_week="šī nedēļa {t}", h_off="darba laika uzskaite izslēgta",
+               c_t="🧾 Mani čeki", c_n="apstrādē: {n}", c_0="iesniegt čeku", th_t="👷 Brigādes stundas", th_n="nedēļas pārbaudei: {n}", th_p="nedēļas gaida izmaksu: {n}", th_0="nekas negaida",
+               tc_t="🧾 Čeki pārbaudei", tc_n="pārbaudīt: {n} · atmaksāt: {m}", y_t="📚 Mans gads", y_s="nedēļas, izmaksa, čeki",
+               off_m="Jūsu darba laika uzskaite ir izslēgta. Ieslēgt: «Komanda» → «Cilvēki» → jūsu rinda → «⏱ Ieslēgt darba laika uzskaiti». Pēc tam lapā «Šodien» parādīsies kartīte Sāku / Pauze / Beidzu.",
+               off_w="Darba laika uzskaite jums netiek veikta. To ieslēdz vadītājs sadaļā «Komanda». Čekus var iesniegt arī bez tās.", off_go="👥 Atvērt «Komandu»",
+               h_where="Pogas Sāku / Pauze / Beidzu atrodas lapā «Šodien»."),
+}
 TX2 = {   # «Receipt lost», part of the amount, «the money came», notifications
     "en": dict(lost_new="🏦 Receipt lost — the payment is in my bank", lost_send="Send and look for the receipt",
                lost_hint="Open this one payment in your internet bank (card or transfer) and save its PDF — not the whole statement. FLOKTRON looks for the receipt among the company's documents. Found — it goes on like a receipt. Not found — it waits: without a receipt there is no reimbursement yet. The bank's PDF is seen by you, your lead (and above) and the accountant; it is deleted 30 days after you tick «The money came».",
@@ -176,7 +204,7 @@ _MT = {}      # data folder → time of the last upkeep (receipts: look again, a
 
 def tx(cfg):
     lg = C.lang_of(cfg)
-    return dict(TX.get(lg) or TX["en"], **(TX2.get(lg) or TX2["en"]))
+    return dict(TX.get(lg) or TX["en"], **(TX2.get(lg) or TX2["en"]), **(TX3.get(lg) or TX3["en"]), **(TX4.get(lg) or TX4["en"]))
 
 
 # ---------------------------------------------------------------- notifications (one fixed line, never a name, hours or an amount)
@@ -293,6 +321,12 @@ def raw_people(cfg):
 def people(cfg):
     """{pid: person} who keep work time (channels.people with time: true)."""
     return {pid: u for pid, u in C.people(cfg).items() if u.get("time")}
+
+
+def others(cfg):
+    """People of the team who keep no work time. A receipt has nothing to do with hours: they hand receipts in like everyone."""
+    P = people(cfg)
+    return {pid: u for pid, u in C.people(cfg).items() if pid not in P}
 
 
 def chain(cfg, pid):
@@ -502,7 +536,7 @@ def act(cfg, viewer, d, now=None):
     op = d.get("op")
     pid = str(d.get("pid") or viewer["id"])
     P = people(cfg)
-    if pid not in P:
+    if pid not in (C.people(cfg) if str(op).startswith("exp_") else P):      # receipts — anyone of the team; hours — those who keep them
         return t["e_bad"], ""
     wk = wk_of(d.get("wk"))
     if op == "submit":
@@ -649,7 +683,7 @@ def add_receipt(cfg, viewer, q, data):
     """The member's own receipt: the file + category, site, amount, note from the query string."""
     t = tx(cfg)
     pid = viewer["id"]
-    if pid not in people(cfg):
+    if pid not in C.people(cfg):                    # a receipt is not tied to work time: anyone of the team hands it in
         return t["e_right"]
     if not data or len(data) > MAX_MB * 1048576:
         return t["e_big"].format(n=MAX_MB)
@@ -680,6 +714,11 @@ def add_receipt(cfg, viewer, q, data):
     rid = secrets.token_hex(8)
     append(cfg, {"op": "exp", "id": rid, "pid": pid, "date": date, "cat": q.get("cat") if q.get("cat") in CATS else "other",
                  "obj": _txt(q.get("obj"), 60), "note": _txt(q.get("note"), 120), "sum": s, "fid": fid, "mime": mime, "by": pid})
+    if is_mgr(viewer):                              # the manager has nobody above: the receipt goes straight to the accountant
+        append(cfg, {"op": "exp_ok", "ref": rid, "pid": pid, "by": pid})
+        for x in payers(cfg, pid):
+            tell(cfg, x, "reimb", {"id": rid, "pid": pid})
+        return ""
     for x in leads_of(cfg, pid):
         tell(cfg, x, "exp", {"id": rid, "pid": pid})
     return ""
@@ -689,7 +728,7 @@ def add_lost(cfg, viewer, q, data):
     """«🏦 Receipt lost»: the bank's PDF of one payment → the fields, then a search for the receipt. → (error, message)."""
     t = tx(cfg)
     pid = viewer["id"]
-    if pid not in people(cfg):
+    if pid not in C.people(cfg):
         return t["e_right"], ""
     if not data or len(data) > MAX_MB * 1048576:
         return t["e_big"].format(n=MAX_MB), ""
@@ -902,6 +941,9 @@ CSS = (".wr{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)}.wr span{m
        ".wr.hit{background:rgba(139,92,246,.14);border-radius:8px;padding-left:6px}.st.ok{background:#e7f5e1;color:#2f6b14}.st.ret,.st.chg{background:#fdecec;color:#991b1b}.st.sub{background:#fff7e0;color:#7a5a00}.st.pay{background:#ede9fe;color:#5b21b6}"
        "button.sm{margin:6px 6px 0 0;padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:14px}"
        ".fm input,.fm select{display:block;width:100%;margin:6px 0;padding:8px;font-size:16px;box-sizing:border-box}"
+       ".wg{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0 14px;align-items:stretch}.wt{display:block;border:2px solid var(--line,#e5e7eb);background:var(--card,#fff);border-radius:12px;padding:14px 12px;min-height:96px;box-sizing:border-box;text-decoration:none;color:var(--ink,#111)}"
+       ".wt b{display:block;font-size:17px}.wt span{display:block;font-size:13px;color:var(--mut,#717171);margin-top:4px}.wt.hot{border-color:#8B5CF6}"
+       ".fm .pk{display:block;margin:6px 0;cursor:pointer}.fm .pkb{display:block;text-align:center;background:#6d28d9;color:#fff;border-radius:12px;padding:18px 10px;font-size:19px;font-weight:700}.fm .pkn{display:block;text-align:center;margin-top:4px}.fm button.b{display:block;width:100%;padding:16px 10px;font-size:18px;margin-top:8px;background:#6d28d9}.fm .pki{position:absolute;width:1px;height:1px;opacity:0;margin:0;padding:0}"
        ".two{display:flex;gap:6px}.two input{flex:1}.nav2{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}")
 
 JS = """(function(){var K=%s,T=%s,V=%s;function post(d){return fetch('/m/week/api',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){if(r.status===403){location.reload();return {ok:false,err:T.signin}}return r.json()})}
@@ -911,9 +953,11 @@ function shrink(fi){return new Promise(function(ok){if(!/^image\\//.test(fi.type
 function bind(){document.querySelectorAll('#wkp [data-op]').forEach(function(b){b.onclick=function(){var d=JSON.parse(b.getAttribute('data-op'));if(b.hasAttribute('data-ask')){var v=prompt(b.getAttribute('data-ask'),'');if(v===null)return;d.why=v}
 if(b.hasAttribute('data-form'))Object.assign(d,form(document.getElementById(b.getAttribute('data-form'))));
 post(d).then(function(r){if(r.ok){msg(r.msg||T.ok);fresh(true)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})}});
-var lf=document.getElementById('lostf');if(lf)lf.onsubmit=function(e){e.preventDefault();var fi=lf.querySelector('input[type=file]').files[0];if(!fi){msg(T.nofile);return}var q=new URLSearchParams(form(lf));q.set('kind','bank');msg(T.saving);
+var lf=document.getElementById('lostf');if(lf)lf.onsubmit=function(e){e.preventDefault();var fi=lf.querySelector('input[type=file]').files[0];if(!fi){msg(T.nofile);return}if(!lf.querySelector('[name=cat]').value){msg(T.nocat);return}var q=new URLSearchParams(form(lf));q.set('kind','bank');msg(T.saving);
 shrink(fi).then(function(b){return fetch('/m/week/exp?'+q.toString(),{method:'POST',headers:{'X-Floktron-Key':K,'Content-Type':'application/octet-stream'},body:b})}).then(function(r){return r.json()}).then(function(r){if(r.ok){msg(r.msg||T.sent);fresh(true)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})};
-var ef=document.getElementById('expf');if(ef)ef.onsubmit=function(e){e.preventDefault();var fi=ef.querySelector('input[type=file]').files[0];if(!fi){msg(T.nofile);return}var q=new URLSearchParams(form(ef));msg(T.saving);
+document.querySelectorAll('#wkp .pki').forEach(function(i){i.onchange=function(){var n=i.parentNode.querySelector('.pkn');if(n)n.textContent=i.files.length?'✓ '+i.files[0].name:''}});
+var ef=document.getElementById('expf');if(ef){var ec=ef.querySelector('[name=cat]'),en=ef.querySelector('[name=note]');ec.onchange=function(){var o=ec.value==='other';en.style.display=o?'':'none';if(!o)en.value=''}}
+if(ef)ef.onsubmit=function(e){e.preventDefault();if(ef.querySelector('[name=cat]').value==='other'&&ef.querySelector('[name=note]').value.trim().length<2){msg(T.nonote);return}var fi=ef.querySelector('input[type=file]').files[0];if(!fi){msg(T.nofile);return}if(!ef.querySelector('[name=cat]').value){msg(T.nocat);return}var q=new URLSearchParams(form(ef));msg(T.saving);
 shrink(fi).then(function(b){return fetch('/m/week/exp?'+q.toString(),{method:'POST',headers:{'X-Floktron-Key':K,'Content-Type':'application/octet-stream'},body:b})}).then(function(r){return r.json()}).then(function(r){if(r.ok){msg(T.sent);fresh(true)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})}}
 function dirty(){var a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return true;var d=false;document.querySelectorAll('#wkp input').forEach(function(i){if(i.type==='file'?i.files.length:(i.type!=='date'&&i.value))d=true});return d}
 var busy=false;function fresh(force){if(busy||(!force&&(document.visibilityState!=='visible'||dirty())))return;busy=true;
@@ -922,37 +966,73 @@ var w=document.getElementById('wkp'),op=[];w.querySelectorAll('details').forEach
 function go(){var m=location.search.match(/[?&]e=([0-9a-f]{16})/);if(!m)return;var x=document.getElementById('e'+m[1]);if(!x)return;x.classList.add('hit');for(var p=x.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;x.scrollIntoView({block:'center'})}
 bind();go();setInterval(function(){fresh(false)},20000);document.addEventListener('visibilitychange',function(){fresh(false)});
 })();"""
-JS_T = {"en": dict(ok="Done ✓", fail="Did not work", offline="No connection", saving="Sending…", sent="Receipt sent ✓", nofile="Choose a photo or a PDF", signin="Sign in again…"),
-        "ru": dict(ok="Готово ✓", fail="Не получилось", offline="Нет связи", saving="Отправляю…", sent="Чек отправлен ✓", nofile="Выбери фото или PDF", signin="Нужно войти заново…"),
-        "lv": dict(ok="Gatavs ✓", fail="Neizdevās", offline="Nav savienojuma", saving="Sūtu…", sent="Čeks nosūtīts ✓", nofile="Izvēlies foto vai PDF", signin="Jāpiesakās vēlreiz…")}
+JS_T = {"en": dict(ok="Done ✓", fail="Did not work", offline="No connection", saving="Sending…", sent="Receipt sent ✓", nofile="Choose a photo or a PDF", nocat="Choose the kind of expense", nonote="Write what «other» is for", signin="Sign in again…"),
+        "ru": dict(ok="Готово ✓", fail="Не получилось", offline="Нет связи", saving="Отправляю…", sent="Чек отправлен ✓", nofile="Выбери фото или PDF", nocat="Выберите вид расхода", nonote="Напишите, за что «другое»", signin="Нужно войти заново…"),
+        "lv": dict(ok="Gatavs ✓", fail="Neizdevās", offline="Nav savienojuma", saving="Sūtu…", sent="Čeks nosūtīts ✓", nofile="Izvēlies foto vai PDF", nocat="Izvēlieties izdevuma veidu", nonote="Uzrakstiet, par ko ir «cits»", signin="Jāpiesakās vēlreiz…")}
 
 
-def page_me(cfg, u, wk):
+def _site_names(cfg, pid):
+    """The names of the sites this person may see — a pick-list for the receipt form (typing a name of one's own still works)."""
+    try:
+        import sites as S
+        if not S.enabled(cfg):
+            return []
+        return [s["name"] for s in S.sites(cfg) if S.can_view(cfg, pid, s)][:60]
+    except Exception:  # noqa: BLE001 — the list is a convenience; the form works without it
+        return []
+
+
+def page_hub(cfg, u):
+    """The first page: one tile for each thing — my hours, my receipts, and for a lead / the manager / the accountant what waits for them."""
+    t = tx(cfg)
+    timed = bool(u.get("time")) and u["id"] in people(cfg)
+    mine = sum(1 for e in receipts(cfg, u["id"]) if open_receipt(e))
+
+    def tile(href, title, sub, hot=False):
+        return f'<a class="wt{" hot" if hot else ""}" href="{href}"><b>{esc(title)}</b><span>{esc(sub)}</span></a>'
+    hs = t["h_week"].format(t=_hm(week(cfg, u["id"], monday(datetime.date.today()))["total"], cfg)) if timed else t["h_off"]
+    tiles = tile("/m/week?v=h", t["h_t"], hs) + tile("/m/week?v=c", t["c_t"], t["c_n"].format(n=mine) if mine else t["c_0"], bool(mine))
+    if my_people(cfg, u) or can_pay(u) or is_mgr(u):
+        n = counts(cfg, u)
+        hsub = " · ".join(x for x in (t["th_n"].format(n=n["sub"]) if n["sub"] else "", t["th_p"].format(n=n["pay"]) if n["pay"] else "") if x) or t["th_0"]
+        tiles += tile("/m/week/team", t["th_t"], hsub, bool(n["sub"] or n["pay"]))
+        tiles += tile("/m/week/team#chw", t["tc_t"], t["tc_n"].format(n=n["exp"], m=n["reimb"]) if (n["exp"] or n["reimb"]) else t["th_0"], bool(n["exp"] or n["reimb"]))
+    tiles += tile(f"/m/week/year?y={datetime.date.today().year}", t["y_t"], t["y_s"])
+    return f'<div class="nav2"><a href="/m">{t["back"]}</a></div><h2>{t["hub"]}</h2><div class="wg">{tiles}</div>'
+
+
+def page_me(cfg, u, wk, view="all"):
+    """view: «h» — only the hours, «c» — only the receipts, «all» — both on one page (as before the tiles)."""
     t = tx(cfg)
     r = week(cfg, u["id"], wk)
     pv, nx = (wk - datetime.timedelta(days=7)).isoformat(), (wk + datetime.timedelta(days=7)).isoformat()
     lead = bool(my_people(cfg, u))
-    head = (f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week/team?w={wk.isoformat()}">{t["tm"]}</a>' if lead else "") + f'<a href="/m/week/year?y={wk.year}">{t["yr"]}</a></div>'
-            f'<h2>{t["me"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
-            f'<div class="nav2"><a href="/m/week?w={pv}">{t["prev"]}</a><a href="/m/week?w={nx}">{t["next"]}</a></div>')
+    vq = f"&v={view}" if view in ("h", "c") else ""
+    back = f'<a href="/m/week">{t["hub_back"]}</a>' if vq else f'<a href="/m">{t["back"]}</a>'
+    title = {"h": t["h_t"], "c": t["c_t"]}.get(view, t["me"])
+    head = (f'<div class="nav2">{back}' + (f'<a href="/m/week/team?w={wk.isoformat()}">{t["tm"]}</a>' if lead and not vq else "") + (f'<a href="/m/week/year?y={wk.year}">{t["yr"]}</a>' if not vq else "") + '</div>'
+            f'<h2>{title} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
+            f'<div class="nav2"><a href="/m/week?w={pv}{vq}">{t["prev"]}</a><a href="/m/week?w={nx}{vq}">{t["next"]}</a></div>')
     btn = _op({"op": "submit", "wk": r["wk"]}, t["sub"], "b y") if r["status"] in ("draft", "ret") and r["rows"] else ""
-    cats = "".join(f'<option value="{k}">{esc(v)}</option>' for k, v in t["cats"].items())
+    cats = f'<option value="">{esc(t["cat0"])}</option>' + "".join(f'<option value="{k}">{esc(v)}</option>' for k, v in t["cats"].items())   # nothing chosen for the member: diesel went in as «tools»
+    objs = "".join(f'<option value="{esc(n)}">' for n in _site_names(cfg, u["id"]))
+    olist = f' list="wkobj"' if objs else ""
+
+    def pick(label, acc, cap=""):              # a button of our own: the phone's «Choose File · no file selected» is in the phone's language
+        return (f'<label class="pk"><span class="b pkb">{esc(label)}</span><span class="pkn muted"></span>'
+                f'<input class="pki" type="file" accept="{acc}"{cap}></label>')
     form = (f'<details class="card"><summary><b>{t["exp_new"]}</b></summary><form id="expf" class="fm">'
-            '<input type="file" accept="image/*,application/pdf" capture="environment">'
-            f'<select name="cat">{cats}</select><input type="date" name="date" value="{datetime.date.today().isoformat()}">'
-            f'<div class="two"><input name="obj" placeholder="{esc(t["exp_obj"])}"><input name="sum" inputmode="decimal" placeholder="{esc(t["exp_sum"])}"></div>'
-            f'<input name="note" placeholder="{esc(t["exp_note"])}"><button class="b v" type="submit">{t["exp_send"]}</button>'
-            f'<div class="muted">{t["exp_hint"]}</div></form></details>')
-    dates = sorted({x["date"] for x in r["rows"]})
-    nform = ""
-    if dates:
-        opts = "".join(f'<option value="{d}">{t["day"][datetime.date.fromisoformat(d).weekday()]} {d[8:10]}.{d[5:7]}</option>' for d in dates)
-        nform = (f'<details class="card"><summary><b>{t["note_b"]}</b></summary><div class="fm" id="ntf"><select name="date">{opts}</select>'
-                 f'<input name="text" maxlength="300" placeholder="{esc(t["note_ph"])}">' + _op({"op": "note", "wk": r["wk"]}, t["note_send"], "b v", form="ntf") + "</div></details>")
+            + pick(t["pick"], "image/*,application/pdf", ' capture="environment"') +
+            f'<select name="cat">{cats}</select><label class="muted">{esc(t["date_l"])}<input type="date" name="date" value="{datetime.date.today().isoformat()}"></label>'
+            + (f'<datalist id="wkobj">{objs}</datalist>' if objs else "") +
+            f'<div class="two"><input name="obj"{olist} placeholder="{esc(t["exp_obj"])}"><input name="sum" inputmode="decimal" placeholder="{esc(t["exp_sum"])}"></div>'
+            f'<input name="note" placeholder="{esc(t["exp_note"])}" style="display:none"><button class="b v" type="submit">{t["exp_send"]}</button>'
+            f'<div class="muted">{t["exp_hint_m" if is_mgr(u) else "exp_hint"]}</div></form></details>')
+    nform = ""            # 0.99.90: the «explain a day» form is gone from the page — a day is explained in the conversation, with photos; old notes are still shown
     form += (f'<details class="card"><summary><b>{t["lost_new"]}</b></summary><form id="lostf" class="fm">'
-             '<input type="file" accept="application/pdf,image/*">'
-             f'<select name="cat">{cats}</select><input type="date" name="date">'
-             f'<div class="two"><input name="obj" placeholder="{esc(t["exp_obj"])}"><input name="sum" inputmode="decimal" placeholder="{esc(t["lost_sum"])}"></div>'
+             + pick(t["pick2"], "application/pdf,image/*") +
+             f'<select name="cat">{cats}</select><label class="muted">{esc(t["date_l"])}<input type="date" name="date"></label>'
+             f'<div class="two"><input name="obj"{olist} placeholder="{esc(t["exp_obj"])}"><input name="sum" inputmode="decimal" placeholder="{esc(t["lost_sum"])}"></div>'
              f'<input name="note" placeholder="{esc(t["exp_note"])}"><button class="b v" type="submit">{t["lost_send"]}</button>'
              f'<div class="muted">{t["lost_hint"]}</div></form></details>')
     form = nform + form
@@ -960,6 +1040,16 @@ def page_me(cfg, u, wk):
     shown = {e["id"] for e in mine}
     ex = exps_html(cfg, [e for e in r["exps"] if e["id"] not in shown], u)
     pend = exps_html(cfg, sorted(mine, key=lambda e: e["date"], reverse=True), u)
+    hours = f'<div class="card">{status_html(cfg, r)}' + week_html(cfg, r, u) + (f'<div class="row">{btn}</div>' if btn else "") + "</div>"
+    if view == "h":       # only the hours; with work time off — where it is switched on, not an empty week
+        if not (u.get("time") and u["id"] in people(cfg)) and not r["rows"]:
+            return (head + f'<div class="card">{t["off_m"] if is_mgr(u) else t["off_w"]}'
+                    + (f'<div class="row"><a class="b v" style="display:block;text-decoration:none;text-align:center;background:#6d28d9;color:#fff" href="/m/team">{t["off_go"]}</a></div>' if is_mgr(u) else "") + "</div>")
+        return head + hours + f'<div class="muted" style="margin-top:10px">{t["h_where"]} {t["note"]}</div>'
+    if view == "c":       # only the receipts: the photo button first, then where each receipt is
+        form = form.replace('<details class="card"><summary>', '<details class="card" open><summary>', 1)
+        return (head + form + (f'<h2 id="myx">{t["mine_h"]}</h2><div class="card">{pend}</div>' if pend else "")
+                + (f'<h2>{t["exp_h"]}</h2><div class="card">{ex}</div>' if ex else ""))
     if pend:              # every receipt still in progress, whatever week it belongs to — the member sees where it is
         head += f'<h2 id="myx">{t["mine_h"]}</h2><div class="card">{pend}</div>'
     return (head + f'<div class="card">{status_html(cfg, r)}' + week_html(cfg, r, u) + (f'<div class="row">{btn}</div>' if btn else "") + "</div>"
@@ -996,7 +1086,7 @@ def page_team(cfg, u, wk, eid=""):
     pay = can_pay(u)
     one = ""
     if eid:                                     # a link to one receipt (a notification, the office desk): that receipt on top, whatever its week
-        hit = [(pid, e) for pid in P for e in receipts(cfg, pid) if e["id"] == eid]
+        hit = [(pid, e) for pid in list(P) + [k for k in others(cfg) if k != u["id"] and (can_lead(cfg, u, k) or pay)] for e in receipts(cfg, pid) if e["id"] == eid]
         if hit:
             pid, e = hit[0]
             one = (f'<h2>{t["one_h"]}</h2><div class="card">'
@@ -1005,11 +1095,12 @@ def page_team(cfg, u, wk, eid=""):
             one = f'<div class="card" style="border-left:4px solid #8B5CF6">{esc(t["one_no"].format(n=u.get("name") or u["id"]))}</div>'
     pv, nx = (wk - datetime.timedelta(days=7)).isoformat(), (wk + datetime.timedelta(days=7)).isoformat()
     L, D = read(cfg), all_days(cfg)
-    wait = [e for pid in P for e in receipts(cfg, pid, L=L)
+    O = others(cfg)                                # receipts of people who keep no work time wait here too
+    wait = [e for pid in list(P) + [k for k in O if k not in P] for e in receipts(cfg, pid, L=L)
             if (e["state"] == "new" and can_lead(cfg, u, pid)) or (pay and e["state"] == "ok" and pid != u["id"])]
     wait_html = exps_html(cfg, sorted(wait, key=lambda e: e["ts"]), u, lead=lambda pid: can_lead(cfg, u, pid), pay=pay,
-                          names={k: v.get("name") or k for k, v in P.items()})
-    out = [f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week?w={wk.isoformat()}">{t["me"]}</a>' if u.get("time") else "") + "</div>"
+                          names={k: v.get("name") or k for k, v in dict(O, **P).items()})
+    out = [f'<div class="nav2"><a href="/m">{t["back"]}</a>' + f'<a href="/m/week?w={wk.isoformat()}">{t["me"]}</a>' + "</div>"
            + one + (f'<h2 id="chw">{t["wait_h"]} · {len(wait)}</h2><div class="card">{wait_html}</div>' if wait else "")
            + f'<h2>{t["tm"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
            f'<div class="nav2"><a href="/m/week/team?w={pv}">{t["prev"]}</a><a href="/m/week/team?w={nx}">{t["next"]}</a></div>']
@@ -1052,6 +1143,14 @@ def counts(cfg, u, today=None):
         for e in receipts(cfg, pid, L=L):
             n["exp"] += lead and e["state"] == "new"
             n["reimb"] += can_pay(u) and e["state"] == "ok"
+    for pid in others(cfg):                        # people without work time: only their receipts
+        if pid == u["id"] or pid in P:
+            continue
+        lead = can_lead(cfg, u, pid)
+        if lead or can_pay(u):
+            for e in receipts(cfg, pid, L=L):
+                n["exp"] += lead and e["state"] == "new"
+                n["reimb"] += can_pay(u) and e["state"] == "ok"
     return n
 
 # ---------------------------------------------------------------- the dashboard on the office computer
@@ -1146,7 +1245,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
     def J(code, d):
         return h._send(code, json.dumps(d, ensure_ascii=False), "application/json")
     t = tx(cfg)
-    if not enabled(cfg) or not (u["id"] in people(cfg) or my_people(cfg, u)):
+    if not enabled(cfg) or u["id"] not in C.people(cfg):
         return h._send(404, "not found", "text/plain")
     if tunnel and not pk.enabled(u["id"]):                     # from outside — only with sign-in protection
         import team_chat as TC
@@ -1163,12 +1262,13 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
             wk = wk_of(q.get("w"))
             if path == "/m/week/year":
                 pid = q.get("pid") or u["id"]
-                if pid not in people(cfg) or not (pid == u["id"] or can_lead(cfg, u, pid) or can_pay(u)):
+                if pid not in C.people(cfg) or not (pid == u["id"] or can_lead(cfg, u, pid) or can_pay(u)):
                     return h._send(404, "not found", "text/plain")
                 y = int(q["y"]) if re.match(r"^20\d\d$", q.get("y") or "") else datetime.date.today().year
                 inner = page_year(cfg, u, pid, y)
             else:
-                inner = page_me(cfg, u, wk) if path == "/m/week" and u["id"] in people(cfg) else page_team(cfg, u, wk, eid=q.get("e") if re.match(r"^[0-9a-f]{16}$", q.get("e") or "") else "")
+                v = q.get("v") if q.get("v") in ("h", "c") else ("c" if q.get("e") else ("h" if q.get("w") else ""))   # a signal about a receipt or a week opens that page, not the tiles
+                inner = (page_me(cfg, u, wk, v) if v else page_hub(cfg, u)) if path == "/m/week" else page_team(cfg, u, wk, eid=q.get("e") if re.match(r"^[0-9a-f]{16}$", q.get("e") or "") else "")
             import team_chat as TC
             ver = hashlib.sha256(inner.encode()).hexdigest()[:16]
             if h.headers.get("X-Floktron-Part"):                # the page asks for its own content: fresh without a reload

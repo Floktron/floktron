@@ -249,7 +249,7 @@ def test_lost_through_the_page_server(env):
         e = WK.week(cfg, "wrk", MON, NOW)["exps"][0]
         assert e["kind"] == "bank"
         cn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
-        cn.request("GET", f"/m/week?k={env['P']['wrk']['key']}&w={MON.isoformat()}", headers={"Host": "127.0.0.1"})
+        cn.request("GET", f"/m/week?k={env['P']['wrk']['key']}&w={MON.isoformat()}&v=c", headers={"Host": "127.0.0.1"})
         page = cn.getresponse().read().decode()
         assert "Receipt lost" in page and "bank confirmation" in page
     finally:
