@@ -34,7 +34,7 @@ def test_texts_in_three_languages():
 
 def test_field_shrinks_back_after_send():
     js = TC.CONV_JS                                                                 # the field grows while a long text is typed and returns to one line once it is sent
-    assert js.count("tx.value='';tx.style.height='';") == 3 and js.count("tx.value='';") == 3
+    assert js.count("tx.value='';tx.style.height='';") == 4 and js.count("tx.value='';") == 4   # the 4th: a private message kept for a person who has not opened the app yet
 
 
 def test_recording_plays_on_every_phone():

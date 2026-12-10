@@ -97,6 +97,20 @@ def ccfg(cfg):
         extra = {}
     if extra:
         c["people"] = {**extra, **{str(k): v for k, v in (c["people"] or {}).items()}}
+    try:                     # 0.99.90: work time of a person from config.yaml, switched in «Team» (team.json "time_own")
+        tow = team.time_own_load(cfg)
+    except Exception:  # noqa: BLE001
+        tow = {}
+    if tow:
+        c["people"] = {k: (dict(v or {}, time=tow[str(k)]) if str(k) in tow and str(k) not in extra else v) for k, v in (c["people"] or {}).items()}
+    try:                     # «👤 About me»: the name a person gave themselves is the name everyone sees
+        import about_me
+        own = about_me.names(cfg)
+    except Exception:  # noqa: BLE001
+        own = {}
+    if own:
+        c["people"] = {k: (dict(v or {}, name=own[str(k)], name_book=(v or {}).get("name") or str(k)) if str(k) in own else v)
+                       for k, v in (c["people"] or {}).items()}
     c["web"] = {"port": 8765, "public_url": "", "lan": False, **(c.get("web") or {})}
     c["ntfy"] = {"server": "https://ntfy.sh", **(c.get("ntfy") or {})}
     return c

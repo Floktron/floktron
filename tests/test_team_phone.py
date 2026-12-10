@@ -74,3 +74,25 @@ def test_the_switch_and_outside_without_sign_in_protection(cfg, monkeypatch):
         assert req("GET", "/m/team", "boss")[0] == 404 and b'href="/m/team"' not in req("GET", "/m", "boss")[1]
     finally:
         srv.shutdown()
+
+
+def test_head_and_lead_open_their_own_groups(cfg, monkeypatch):
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        assert b'href="/m/nodes"' in req("GET", "/m", "lead1")[1] and b'href="/m/nodes"' in req("GET", "/m", "head")[1]
+        assert b'href="/m/nodes"' not in req("GET", "/m", "boss")[1] and b'href="/m/nodes"' not in req("GET", "/m", "w1")[1]
+        st, body, _ = req("GET", "/m/nodes", "lead1")
+        assert st == 200 and "/m/nodes/api" in body.decode() and '"lead": true' in body.decode()
+        for who in ("boss", "w1", "acc"):
+            assert req("GET", "/m/nodes", who)[0] == 404
+        assert req("GET", "/m/nodes/api", "lead1")[0] == 403                 # the list — only with the key in the header
+        k = {"X-Floktron-Key": __import__("channels").people(cfg)["lead1"]["key"], "Cookie": ""}
+        st, body, _ = req("GET", "/m/nodes/api", "lead1", headers=k)
+        d = json.loads(body)
+        assert st == 200 and d["lead"] and all(p["id"] != "boss" for p in d["people"])
+        st, body, _ = req("POST", "/m/nodes/api", "lead1", {"op": "add", "name": "X TEST"})
+        assert st == 403 and json.loads(body)["error"] == "rights"
+        assert req("POST", "/m/nodes/api", "lead1", {"op": "node_add", "name": "Lead node TEST"}, headers={"Origin": "https://evil.example"})[0] == 403
+        assert req("POST", "/m/nodes/api", "lead1", {"op": "node_add", "name": "Lead node TEST"}, outside=True)[0] == 403
+    finally:
+        srv.shutdown()

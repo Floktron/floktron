@@ -4,6 +4,82 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.90 — 10.12.2026 · groups in «Team», «👤 About me» and the member card
+- **Why** — a person works in several places at once (an office, a site, a crew), and «Team» knew one team per person;
+  a second place meant a second invite. People in the chat saw a name and nothing else: who it is, how to address
+  them, what they do. And on an iPhone the page opened from the home screen could not be refreshed by pulling down.
+- **What**
+  - **Groups (nodes) in «👥 Team»** — two tabs, «🧩 Nodes» and «👤 People». «＋ New node» in three steps: the kind
+    (office, site, crew, department) and the name, the head, the people with their role on this node. One person can be
+    on several nodes; a person already in the team is added to a node **without a new invite**. The node's conversation
+    in the team chat is made by itself; a member can leave it with «🚪 Leave» in the conversation.
+  - **A site is a node of the team** — sites are shown among the nodes of «👥 Team»; a new node of the kind «site»
+    gets its site and passport at once, and the node has «📌 Site passport». The sites page no longer has its own long
+    form: «🏗 New site» opens the wizard in «Team», «🚗 Vehicle / machine» is added on the sites page. A node with a
+    passport is not renamed (the conversation and the passport hang on the name).
+  - **The sites page and the page of one site in tiles** — a head card with the name and the stage, quick tiles
+    (conversation, new entry, archive, print), folding blocks as tiles; rare actions (the stage, the archive of the
+    site, its journal) are at the bottom under «⚙️ Managing the site». Only the layout: rights and data are as before.
+  - **Work time of the manager is switched like everyone's** — a person written in `config.yaml` (the manager who set
+    FLOKTRON up) could not be changed in «Team». Now the list of people has «⏱ Switch work time on / off» for them:
+    on — the same Start / Pause / End card on the phone and the buttons in the bot, off — neither. The switch is kept
+    in `data/team.json` (`time_own`); `config.yaml` is not rewritten.
+  - **Connecting a new person goes without stumbling** — four fixes found on a live trial. A messenger that makes a
+    picture of the pasted link (WhatsApp, Telegram and the like) is no longer taken for the person: nothing of the page
+    is given to it, no device is remembered and no «new device» message goes to the manager. A link that has run out
+    with no phone added (a card made days ago, a person added again) is replaced by a fresh one as soon as the manager
+    opens «Message». A name the manager changes in «Team» is the name everyone sees, also when the person had written
+    another one in «About me». «Reports to» lists only people who have come in (a device on the page or the bot).
+  - **A question in the manager's voice note gets an answer** — a voice note of the manager with a question is saved
+    to the notes as before and also goes to the review queue; the answer comes back as «🔎 №N» in Telegram and is
+    written under the question in the note. A reply to «📝 Saved to Notes» asks for the answer too. Setting
+    `telegram.voice.ask` (on by default when `telegram.triage.run` is set). Details — `docs/TELEGRAM.md`.
+  - **Fix: the answers of the review were not sent after a change of Python** — `scripts/triage.py` now restarts
+    itself with the bot's own interpreter when the system `python3` has no PyYAML.
+  - **A head or a crew leader makes groups too** — «🧩 My groups» (`/m/nodes`): only with their own people (those who
+    report to them, down the chain) and only the groups they made or head. Everything else in «Team» stays with the
+    manager.
+  - **«Team chat only, without the bot»** in «Add a person» — for someone who only needs the team chat: no bot invite
+    is made, the message to send holds one link to the page, work time is off, and a nickname is accepted. With work
+    time on, a name and a surname are asked for (two words).
+  - **A node can be renamed** — «✏️ Change» → «Name». The people, their roles, the head and the node's conversation
+    with its history move to the new name. The head is picked from the people of the node.
+  - **After «Add a person»** the page shows a «Done» panel with the message to send instead of staying on the form;
+    when no outgoing mail is set up, the letter buttons are not shown.
+  - **«👤 About me»** (`/m/me`) — every person, the manager too, fills in a card about themselves: the name everyone
+    sees, how to address them, position, work phone and e-mail, a few lines, trades and skills, licences and permits,
+    hobbies (shown to the others only when the person ticks so), a photo or an avatar (JPEG, reduced on the phone to
+    256 px, 90 KB at most). After «Save» the finished card is shown. The others open the card by a tap on the photo
+    or the name in the team chat; the photo stands in the list of private conversations.
+  - **«📤 Take my card»** — the person downloads their own card: a FLOKTRON file (JSON) and a contact card (vCard).
+    Contacts, photo and hobbies go into the file only when ticked. **«📥 Fill in from a file»** in «About me» fills the
+    form from such a file; the person checks it and presses «Save» themselves.
+  - **A private message to a person who has not opened the app yet** — private conversations are sealed with the key of
+    the recipient's phone, and the key appears when the person first opens their page. Until then the text waits on the
+    sender's phone under a «⏳ … will be sent by itself» line; the recipient gets a reminder on their page and, when
+    connected to the bot, in Telegram (no name, no text; at most once in 6 hours per pair). The key is now made on the
+    first opening of `/m`, not only in the team chat; when it appears, the waiting messages go out by themselves
+    (table `dmwait`, `POST /m/chat/wake`). Files do not wait in this queue.
+    The reminder and the «… has opened the app» line stand at the top of the person's page, marked, with a button
+    that opens that conversation; the waiting messages also go out from the main page (on opening and every 30 s).
+  - **A person just added** does not get the earlier messages of «Whole team» and of their groups counted as new:
+    the count starts from the moment of adding (table `joined`; «seen» marks are not touched).
+  - **Empty conversations of groups that are gone** are removed from the team chat by themselves; a conversation that
+    holds messages stays until the manager archives it.
+  - **The «🔐 Allow / No» question stands at the very top of `/m`**, can be put aside with «×» or a swipe until the
+    next opening (the question keeps waiting), and leaves the page by itself after the answer.
+    Once answered, the question is not offered again on a reload of the page. The question in Telegram now names
+    which FLOKTRON asks: the company and the address of the page.
+  - **Pull down to refresh** on `/m` when it is opened from the home screen (not while a text is being typed).
+- **Who sees a card** — the person, the manager, and those who may write to the person privately in the team chat.
+  Nobody but the person can change it. Hours, pay, messages, the role and the groups never go into the card file.
+- **Where it is kept** — `data/profiles.json` and `data/profile_photos/` on the company's computer (owner-only);
+  removed together with the person's data when the person is erased. Nodes are kept in the sealed `data/team.json`.
+- **What it does not do** — the card is not checked by anyone: skills and licences are the person's own words, not a
+  confirmation. The file is handed over by the person; FLOKTRON sends it nowhere.
+- **Tests** — `tests/test_team_nodes.py`, `tests/test_about_me.py` (6), `tests/test_team_phone.py`,
+  `tests/test_phone_bar.py`.
+
 ## 0.99.89 — 10.12.2026 · every invitation link lives 24 hours
 - **Why** — a link that lets a new person in is the weakest moment of any system: it travels by Telegram, e-mail or
   paper, and whoever holds it is let in. A bot invite lived 7 days (up to 30), a partner code 7 (up to 14), the

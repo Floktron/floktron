@@ -52,13 +52,13 @@ def test_clear_script_closes_all_on_open_return_and_close():
 
 def test_every_shell_page_clears_once():
     h = CW.shell({}, "TEST", "<p>TEST Ozols SIA</p>")
-    assert h.count(CW.CLEAR_JS) == 1 and "<script>" + CW.CLEAR_JS + "</script>" in h
+    assert h.count(CW.CLEAR_JS) == 1 and "<script>" + CW.CLEAR_JS + CW.PTR_JS + "</script>" in h
 
 
 def test_page_with_strict_csp_gets_it_inside_its_nonce_script():
     inner = '<p>TEST</p><script nonce="abc-123">var a=1;</script>'
     h = CW.shell({}, "TEST", inner)
-    assert '<script nonce="abc-123">' + CW.CLEAR_JS + "var a=1;" in h
+    assert '<script nonce="abc-123">' + CW.CLEAR_JS + CW.PTR_JS + "var a=1;" in h
     assert len(re.findall(r"<script(?![^>]*nonce)", h)) == 0
 
 

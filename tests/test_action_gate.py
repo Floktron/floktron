@@ -159,6 +159,10 @@ def test_with_sign_in_protection_the_answer_is_signed_by_the_phone(tmp_path, mon
     aid, fp, what, text = G.waiting(cfg)[0]
     assert "🔐" in CW.act_card(cfg, u) and aid in CW.act_card(cfg, u)
     assert CW.act_card(cfg, dict(C.people(cfg)["site1"], id="site1")) == ""    # not a manager — sees nothing
+    card = CW.act_card(cfg, u)
+    assert card.startswith('<div id="fkact">') and f'data-actx="{aid}"' in card   # on top of the page, can be put away with «×» or a swipe
+    src = open(CW.__file__, encoding="utf-8").read()
+    assert "inner = (act_card(cfg, u)" in src                                 # the first thing on /m
     # a line written straight into the file — by a program, by anyone — is not an answer
     C.record(cfg, "act", aid, "y", "111", "manager")
     C.record(cfg, "act", aid, "y", "page", "manager", pk={"id": "x", "clientDataJSON": "", "authenticatorData": "", "signature": ""})
@@ -171,6 +175,7 @@ def test_with_sign_in_protection_the_answer_is_signed_by_the_phone(tmp_path, mon
     assert run() is False
     good = answer(aid, "y")
     assert CW.act_api(cfg, pk, u, "answer", good)[0] == 200
+    assert G.waiting(cfg) == [] and CW.act_card(cfg, u) == ""                  # answered — the card is not offered again, even before the command runs
     assert run() is True and G.waiting(cfg) == []
     # the «yes» was for that account only
     assert run("LV00TEST0000000000002") is False
