@@ -763,9 +763,11 @@ def rename_team(cfg, old, new):
             con.execute("DELETE FROM conv WHERE id=?", (b,))
             r = dict(row, id=b, title=new, team=new)
             cols = list(r)
-            con.execute(f"INSERT INTO conv({','.join(cols)}) VALUES({','.join('?' * len(cols))})", [r[c] for c in cols])
-            for t in ("msg", "dellog", "task"):
-                con.execute(f"UPDATE {t} SET conv=? WHERE conv=?", (b, a))
+            con.execute(f"INSERT INTO conv({','.join(cols)}) VALUES({','.join('?' * len(cols))})",   # nosec B608 — the table's own column names
+                        [r[c] for c in cols])
+            con.execute("UPDATE msg SET conv=? WHERE conv=?", (b, a))
+            con.execute("UPDATE dellog SET conv=? WHERE conv=?", (b, a))
+            con.execute("UPDATE task SET conv=? WHERE conv=?", (b, a))
             con.execute("DELETE FROM seen WHERE conv=?", (b,))
             con.execute("UPDATE seen SET conv=? WHERE conv=?", (b, a))
             con.execute("DELETE FROM conv WHERE id=?", (a,))
