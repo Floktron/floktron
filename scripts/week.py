@@ -116,6 +116,14 @@ TX = {
 }
 
 
+TX3 = {   # 0.99.90: the receipt form — nothing chosen for the member, the manager's own path, a button of our own for the photo
+    "en": dict(cat0="— what kind of expense —", nocat="Choose the kind of expense", pick="📷 Photograph the receipt", pick2="📎 Choose the statement (PDF or photo)", date_l="Date of the receipt",
+               exp_hint_m="Your receipt goes straight to the accountant. Write the amount here, not in the chat."),
+    "ru": dict(cat0="— вид расхода —", nocat="Выберите вид расхода", pick="📷 Сфотографировать чек", pick2="📎 Выбрать выписку (PDF или фото)", date_l="Дата чека",
+               exp_hint_m="Ваш чек уходит сразу бухгалтеру. Сумму пишем здесь, а не в чат."),
+    "lv": dict(cat0="— izdevuma veids —", nocat="Izvēlieties izdevuma veidu", pick="📷 Nofotografēt čeku", pick2="📎 Izvēlēties izrakstu (PDF vai foto)", date_l="Čeka datums",
+               exp_hint_m="Jūsu čeks uzreiz aiziet grāmatvedim. Summu raksti šeit, nevis čatā."),
+}
 TX2 = {   # «Receipt lost», part of the amount, «the money came», notifications
     "en": dict(lost_new="🏦 Receipt lost — the payment is in my bank", lost_send="Send and look for the receipt",
                lost_hint="Open this one payment in your internet bank (card or transfer) and save its PDF — not the whole statement. FLOKTRON looks for the receipt among the company's documents. Found — it goes on like a receipt. Not found — it waits: without a receipt there is no reimbursement yet. The bank's PDF is seen by you, your lead (and above) and the accountant; it is deleted 30 days after you tick «The money came».",
@@ -176,7 +184,7 @@ _MT = {}      # data folder → time of the last upkeep (receipts: look again, a
 
 def tx(cfg):
     lg = C.lang_of(cfg)
-    return dict(TX.get(lg) or TX["en"], **(TX2.get(lg) or TX2["en"]))
+    return dict(TX.get(lg) or TX["en"], **(TX2.get(lg) or TX2["en"]), **(TX3.get(lg) or TX3["en"]))
 
 
 # ---------------------------------------------------------------- notifications (one fixed line, never a name, hours or an amount)
@@ -913,6 +921,7 @@ CSS = (".wr{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)}.wr span{m
        ".wr.hit{background:rgba(139,92,246,.14);border-radius:8px;padding-left:6px}.st.ok{background:#e7f5e1;color:#2f6b14}.st.ret,.st.chg{background:#fdecec;color:#991b1b}.st.sub{background:#fff7e0;color:#7a5a00}.st.pay{background:#ede9fe;color:#5b21b6}"
        "button.sm{margin:6px 6px 0 0;padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:14px}"
        ".fm input,.fm select{display:block;width:100%;margin:6px 0;padding:8px;font-size:16px;box-sizing:border-box}"
+       ".fm .pk{display:block;margin:6px 0;cursor:pointer}.fm .pkb{display:inline-block;background:#1A365D;border:1px solid #717171}.fm .pkn{margin-left:8px}.fm .pki{position:absolute;width:1px;height:1px;opacity:0;margin:0;padding:0}"
        ".two{display:flex;gap:6px}.two input{flex:1}.nav2{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}")
 
 JS = """(function(){var K=%s,T=%s,V=%s;function post(d){return fetch('/m/week/api',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){if(r.status===403){location.reload();return {ok:false,err:T.signin}}return r.json()})}
@@ -922,9 +931,10 @@ function shrink(fi){return new Promise(function(ok){if(!/^image\\//.test(fi.type
 function bind(){document.querySelectorAll('#wkp [data-op]').forEach(function(b){b.onclick=function(){var d=JSON.parse(b.getAttribute('data-op'));if(b.hasAttribute('data-ask')){var v=prompt(b.getAttribute('data-ask'),'');if(v===null)return;d.why=v}
 if(b.hasAttribute('data-form'))Object.assign(d,form(document.getElementById(b.getAttribute('data-form'))));
 post(d).then(function(r){if(r.ok){msg(r.msg||T.ok);fresh(true)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})}});
-var lf=document.getElementById('lostf');if(lf)lf.onsubmit=function(e){e.preventDefault();var fi=lf.querySelector('input[type=file]').files[0];if(!fi){msg(T.nofile);return}var q=new URLSearchParams(form(lf));q.set('kind','bank');msg(T.saving);
+var lf=document.getElementById('lostf');if(lf)lf.onsubmit=function(e){e.preventDefault();var fi=lf.querySelector('input[type=file]').files[0];if(!fi){msg(T.nofile);return}if(!lf.querySelector('[name=cat]').value){msg(T.nocat);return}var q=new URLSearchParams(form(lf));q.set('kind','bank');msg(T.saving);
 shrink(fi).then(function(b){return fetch('/m/week/exp?'+q.toString(),{method:'POST',headers:{'X-Floktron-Key':K,'Content-Type':'application/octet-stream'},body:b})}).then(function(r){return r.json()}).then(function(r){if(r.ok){msg(r.msg||T.sent);fresh(true)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})};
-var ef=document.getElementById('expf');if(ef)ef.onsubmit=function(e){e.preventDefault();var fi=ef.querySelector('input[type=file]').files[0];if(!fi){msg(T.nofile);return}var q=new URLSearchParams(form(ef));msg(T.saving);
+document.querySelectorAll('#wkp .pki').forEach(function(i){i.onchange=function(){var n=i.parentNode.querySelector('.pkn');if(n)n.textContent=i.files.length?'✓ '+i.files[0].name:''}});
+var ef=document.getElementById('expf');if(ef)ef.onsubmit=function(e){e.preventDefault();var fi=ef.querySelector('input[type=file]').files[0];if(!fi){msg(T.nofile);return}if(!ef.querySelector('[name=cat]').value){msg(T.nocat);return}var q=new URLSearchParams(form(ef));msg(T.saving);
 shrink(fi).then(function(b){return fetch('/m/week/exp?'+q.toString(),{method:'POST',headers:{'X-Floktron-Key':K,'Content-Type':'application/octet-stream'},body:b})}).then(function(r){return r.json()}).then(function(r){if(r.ok){msg(T.sent);fresh(true)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})}}
 function dirty(){var a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return true;var d=false;document.querySelectorAll('#wkp input').forEach(function(i){if(i.type==='file'?i.files.length:(i.type!=='date'&&i.value))d=true});return d}
 var busy=false;function fresh(force){if(busy||(!force&&(document.visibilityState!=='visible'||dirty())))return;busy=true;
@@ -933,9 +943,20 @@ var w=document.getElementById('wkp'),op=[];w.querySelectorAll('details').forEach
 function go(){var m=location.search.match(/[?&]e=([0-9a-f]{16})/);if(!m)return;var x=document.getElementById('e'+m[1]);if(!x)return;x.classList.add('hit');for(var p=x.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;x.scrollIntoView({block:'center'})}
 bind();go();setInterval(function(){fresh(false)},20000);document.addEventListener('visibilitychange',function(){fresh(false)});
 })();"""
-JS_T = {"en": dict(ok="Done ✓", fail="Did not work", offline="No connection", saving="Sending…", sent="Receipt sent ✓", nofile="Choose a photo or a PDF", signin="Sign in again…"),
-        "ru": dict(ok="Готово ✓", fail="Не получилось", offline="Нет связи", saving="Отправляю…", sent="Чек отправлен ✓", nofile="Выбери фото или PDF", signin="Нужно войти заново…"),
-        "lv": dict(ok="Gatavs ✓", fail="Neizdevās", offline="Nav savienojuma", saving="Sūtu…", sent="Čeks nosūtīts ✓", nofile="Izvēlies foto vai PDF", signin="Jāpiesakās vēlreiz…")}
+JS_T = {"en": dict(ok="Done ✓", fail="Did not work", offline="No connection", saving="Sending…", sent="Receipt sent ✓", nofile="Choose a photo or a PDF", nocat="Choose the kind of expense", signin="Sign in again…"),
+        "ru": dict(ok="Готово ✓", fail="Не получилось", offline="Нет связи", saving="Отправляю…", sent="Чек отправлен ✓", nofile="Выбери фото или PDF", nocat="Выберите вид расхода", signin="Нужно войти заново…"),
+        "lv": dict(ok="Gatavs ✓", fail="Neizdevās", offline="Nav savienojuma", saving="Sūtu…", sent="Čeks nosūtīts ✓", nofile="Izvēlies foto vai PDF", nocat="Izvēlieties izdevuma veidu", signin="Jāpiesakās vēlreiz…")}
+
+
+def _site_names(cfg, pid):
+    """The names of the sites this person may see — a pick-list for the receipt form (typing a name of one's own still works)."""
+    try:
+        import sites as S
+        if not S.enabled(cfg):
+            return []
+        return [s["name"] for s in S.sites(cfg) if S.can_view(cfg, pid, s)][:60]
+    except Exception:  # noqa: BLE001 — the list is a convenience; the form works without it
+        return []
 
 
 def page_me(cfg, u, wk):
@@ -947,18 +968,25 @@ def page_me(cfg, u, wk):
             f'<h2>{t["me"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
             f'<div class="nav2"><a href="/m/week?w={pv}">{t["prev"]}</a><a href="/m/week?w={nx}">{t["next"]}</a></div>')
     btn = _op({"op": "submit", "wk": r["wk"]}, t["sub"], "b y") if r["status"] in ("draft", "ret") and r["rows"] else ""
-    cats = "".join(f'<option value="{k}">{esc(v)}</option>' for k, v in t["cats"].items())
+    cats = f'<option value="">{esc(t["cat0"])}</option>' + "".join(f'<option value="{k}">{esc(v)}</option>' for k, v in t["cats"].items())   # nothing chosen for the member: diesel went in as «tools»
+    objs = "".join(f'<option value="{esc(n)}">' for n in _site_names(cfg, u["id"]))
+    olist = f' list="wkobj"' if objs else ""
+
+    def pick(label, acc, cap=""):              # a button of our own: the phone's «Choose File · no file selected» is in the phone's language
+        return (f'<label class="pk"><span class="b pkb">{esc(label)}</span><span class="pkn muted"></span>'
+                f'<input class="pki" type="file" accept="{acc}"{cap}></label>')
     form = (f'<details class="card"><summary><b>{t["exp_new"]}</b></summary><form id="expf" class="fm">'
-            '<input type="file" accept="image/*,application/pdf" capture="environment">'
-            f'<select name="cat">{cats}</select><input type="date" name="date" value="{datetime.date.today().isoformat()}">'
-            f'<div class="two"><input name="obj" placeholder="{esc(t["exp_obj"])}"><input name="sum" inputmode="decimal" placeholder="{esc(t["exp_sum"])}"></div>'
+            + pick(t["pick"], "image/*,application/pdf", ' capture="environment"') +
+            f'<select name="cat">{cats}</select><label class="muted">{esc(t["date_l"])}<input type="date" name="date" value="{datetime.date.today().isoformat()}"></label>'
+            + (f'<datalist id="wkobj">{objs}</datalist>' if objs else "") +
+            f'<div class="two"><input name="obj"{olist} placeholder="{esc(t["exp_obj"])}"><input name="sum" inputmode="decimal" placeholder="{esc(t["exp_sum"])}"></div>'
             f'<input name="note" placeholder="{esc(t["exp_note"])}"><button class="b v" type="submit">{t["exp_send"]}</button>'
-            f'<div class="muted">{t["exp_hint"]}</div></form></details>')
+            f'<div class="muted">{t["exp_hint_m" if is_mgr(u) else "exp_hint"]}</div></form></details>')
     nform = ""            # 0.99.90: the «explain a day» form is gone from the page — a day is explained in the conversation, with photos; old notes are still shown
     form += (f'<details class="card"><summary><b>{t["lost_new"]}</b></summary><form id="lostf" class="fm">'
-             '<input type="file" accept="application/pdf,image/*">'
-             f'<select name="cat">{cats}</select><input type="date" name="date">'
-             f'<div class="two"><input name="obj" placeholder="{esc(t["exp_obj"])}"><input name="sum" inputmode="decimal" placeholder="{esc(t["lost_sum"])}"></div>'
+             + pick(t["pick2"], "application/pdf,image/*") +
+             f'<select name="cat">{cats}</select><label class="muted">{esc(t["date_l"])}<input type="date" name="date"></label>'
+             f'<div class="two"><input name="obj"{olist} placeholder="{esc(t["exp_obj"])}"><input name="sum" inputmode="decimal" placeholder="{esc(t["lost_sum"])}"></div>'
              f'<input name="note" placeholder="{esc(t["exp_note"])}"><button class="b v" type="submit">{t["lost_send"]}</button>'
              f'<div class="muted">{t["lost_hint"]}</div></form></details>')
     form = nform + form

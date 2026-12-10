@@ -236,6 +236,18 @@ def test_a_receipt_needs_no_work_time(env):
     assert WK.act(cfg, P["acc"], {"op": "approve", "pid": "boss", "wk": MON.isoformat()})[0]   # hours — still only for those who keep them
     me = WK.page_me(cfg, P["boss"], MON)                                    # the manager's own page: the receipt form and the receipt
     assert 'id="expf"' in me
+    assert "straight to the accountant" in me and '<option value="">' in me and 'class="pki"' in me
+    assert "straight to the accountant" not in WK.page_me(cfg, P["wrk"], MON)
     assert ("/m/week", "⏱ Hours and receipts", "") in CW.nav_links(cfg, P["wrk"], "/m")
     assert any(h == "/m/week/team" for h, _, _ in CW.nav_links(cfg, P["boss"], "/m"))
     assert WK.add_receipt(cfg, P["wrk"], {"cat": "tool", "sum": "5"}, JPEG) == "" and WK.receipts(cfg, "wrk")[-1]["state"] == "new"
+
+
+def test_receipt_form_asks_for_the_kind_and_lists_sites(tmp_path):
+    """0.99.90: nothing is chosen for the member in «kind of expense»; the manager reads their own path; a button of our own for the photo."""
+    import week as WK
+    src = open(WK.__file__, encoding="utf-8").read()
+    assert '<option value="">' in src and "T.nocat" in src and 'class="pki"' in src
+    for lg in ("en", "ru", "lv"):
+        assert set(WK.TX3[lg]) == set(WK.TX3["en"]) and "nocat=" in src
+    assert WK._site_names({}, "nobody") == []
