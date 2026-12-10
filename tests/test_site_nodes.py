@@ -76,7 +76,7 @@ def test_sites_page_in_tiles(cfg):
     ST.create(cfg, "boss", "House TEST", "")
     P = C.people(cfg)
     page = ST.page_list(cfg, dict(P["boss"], id="boss"))
-    assert 'href="/m/team?new=site"' in page and "🏗 New site" in page and "🚗 Vehicle / machine" in page
+    assert 'href="/m/team?new=site"' in page and "🏗 New site" in page and "🚗 Vehicle" in page
     assert 'name="kind" value="vehicle"' in page and 'id="nk"' not in page and "House TEST" in page
     head = ST.page_list(cfg, dict(P["head"], id="head"))
     assert 'id="nk"' in head and "/m/team?new=site" not in head            # a head has no «Team» page — the form as before
