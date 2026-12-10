@@ -217,3 +217,58 @@ def test_webhook_signed_once_and_in_time(co):
     A.set_state(cfg, aid, "off")
     assert _hook(door, aid, secret, obj, ts=1004)[0] == 401
     assert len(A.quarantine(cfg)) == 1 and A.verify(cfg)[0]
+
+
+def test_joints_secret_apart_hello_in_journal_and_no_browsers(co):
+    cfg, data = co
+    aid, key = A.add(cfg, "Docs", "TEST Agency SIA")
+    secret = A.new_hook(cfg, aid)
+    raw = open(A.paths(cfg)["agents"], encoding="utf-8").read()
+    assert secret not in raw and key not in raw                          # the list of agents holds no secret at all
+    assert A.hook_secret(cfg, aid) == secret
+    assert oct(os.stat(os.path.join(A.paths(cfg)["hooks"], aid + ".key")).st_mode)[-3:] == "600"
+    al = A.agents(cfg)                                                   # a secret an earlier TEST build kept in the list moves out
+    al[aid]["hook"] = "fkh_old-style"
+    A._save(A.paths(cfg)["agents"], al)
+    assert A.hook_secret(cfg, aid) == "fkh_old-style" and A.agents(cfg)[aid]["hook"] is True
+    door = D.Door(cfg)
+    call(door, key, "initialize", {"protocolVersion": "2025-06-18", "clientInfo": {"name": "=Plat\nform", "version": "1"}})
+    call(door, key, "tools/list")
+    rows = [json.loads(x) for x in open(A.paths(cfg)["journal"], encoding="utf-8")]
+    assert [r["what"] for r in rows if r.get("dir") == "in"] == ["hello", "list"]
+    assert rows[-2]["client"].startswith("'=") and "\n" not in rows[-2]["client"] and rows[-1]["result"] == "whoami"
+    assert A.agents(cfg)[aid]["last"] == TODAY.isoformat()
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), D.make_handler(door))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{httpd.server_address[1]}" + D.PATH
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "ping"}).encode()
+    try:
+        for hd, code in (({"Content-Type": "application/json", "Origin": "https://evil.example"}, 403),
+                         ({"Content-Type": "text/plain"}, 415)):
+            with pytest.raises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(urllib.request.Request(url, data=body, headers={"Authorization": "Bearer " + key, **hd}), timeout=5)
+            assert e.value.code == code
+    finally:
+        httpd.shutdown()
+
+
+def test_an_agent_that_keeps_being_refused_is_switched_off(co):
+    cfg, data = co
+    cfg["agents"]["limits"] = {"refuse_max": 3}
+    aid, key = A.add(cfg, "Hours", "TEST Agency SIA")
+    A.grant(cfg, aid, "hours_propose", ["Tester TEST"])
+    door = D.Door(cfg, clock=lambda: 1000)
+    bad = {"name": "hours_propose", "arguments": {"person": "Other TEST", "date": DAY, "start": "08:00", "end": "16:30"}}
+    for i in range(20):                                                  # a stranger's wrong keys switch nobody off
+        call(door, "fka_guess", "tools/call", bad, ip=f"9.9.9.{i}")
+    assert A.agents(cfg)[aid]["state"] == "on"
+    for _ in range(2):
+        call(door, key, "tools/call", bad)
+    assert A.agents(cfg)[aid]["state"] == "on"
+    st, r = call(door, key, "tools/call", bad)
+    assert "switched off" in r["result"]["content"][0]["text"]
+    a = A.agents(cfg)[aid]
+    assert a["state"] == "off" and "3 refusals" in a["off_why"]
+    assert call(door, key, "tools/list")[0] == 401                       # and it stays off until the manager says «on»
+    A.set_state(cfg, aid, "on")
+    assert "off_why" not in A.agents(cfg)[aid] and A.verify(cfg)[0]

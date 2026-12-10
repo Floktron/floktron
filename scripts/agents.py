@@ -52,7 +52,7 @@ TOOLS = {   # the closed list; descriptions are ours and change only with a rele
                      "FLOKTRON until the company's manager accepts it.",
 }
 FREE = {"whoami"}            # needs the key only
-LIMITS = {"per_min": 30, "per_day": 200, "pending_max": 100}
+LIMITS = {"per_min": 30, "per_day": 200, "pending_max": 100, "refuse_max": 10}   # refuse_max: refusals in an hour that switch the agent off
 DOC_MAX = 200 * 1024
 DOC_KINDS = ("invoice", "receipt", "delivery", "other")
 DOC_MAGIC = {".pdf": (b"%PDF-",), ".png": (b"\x89PNG\r\n\x1a\n",), ".jpg": (b"\xff\xd8\xff",), ".jpeg": (b"\xff\xd8\xff",)}
@@ -71,7 +71,7 @@ def data_dir(cfg):
 
 def paths(cfg, data=None):
     d = os.path.join(data or data_dir(cfg), "agents")
-    return {"dir": d, "files": os.path.join(d, "files"), "accepted": os.path.join(d, "accepted"), "agents": os.path.join(d, "agents.json"), "quarantine": os.path.join(d, "quarantine.json"),
+    return {"dir": d, "files": os.path.join(d, "files"), "accepted": os.path.join(d, "accepted"), "hooks": os.path.join(d, "hooks"), "agents": os.path.join(d, "agents.json"), "quarantine": os.path.join(d, "quarantine.json"),
             "journal": os.path.join(d, "journal.jsonl")}
 
 
@@ -165,16 +165,64 @@ def new_key(cfg, aid, data=None, now=None):
         return key
 
 
+def _hook_file(cfg, aid, data=None):
+    return os.path.join(paths(cfg, data)["hooks"], re.sub(r"[^A-Z0-9-]", "", str(aid)) + ".key")
+
+
+def _put_hook(cfg, aid, secret, data=None):
+    fp = _hook_file(cfg, aid, data)
+    os.makedirs(os.path.dirname(fp), exist_ok=True)
+    try:
+        os.chmod(os.path.dirname(fp), 0o700)
+    except OSError:
+        pass
+    fd = os.open(fp + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(secret + "\n")
+    import durable
+    durable.replace(fp + ".tmp", fp)
+
+
 def new_hook(cfg, aid, data=None):
-    """A secret for SIGNING webhook calls (agent_door.py, /agents/hook/AG-…). Unlike the key it has to be kept here as
-    it is — a signature cannot be checked against a fingerprint. The file is readable by this user only."""
+    """A secret for SIGNING webhook calls (agent_door.py, /agents/hook/AG-…). Unlike the key it has to be kept as it is
+    — a signature cannot be checked against a fingerprint. It lives in a file of its own (agents/hooks/, this user
+    only), never in agents.json: the list of agents is read, shown and copied in many places, the secret in one."""
     with _LOCK:
         al = agents(cfg, data)
         secret = "fkh_" + secrets.token_urlsafe(32)
-        al[aid]["hook"] = secret
+        _put_hook(cfg, aid, secret, data)
+        al[aid]["hook"] = True
         _save(paths(cfg, data)["agents"], al)
         journal(cfg, data, agent=aid, dir="admin", what="new hook secret")
         return secret
+
+
+def hook_secret(cfg, aid, data=None):
+    """The signing secret of this agent, or "". A secret an earlier TEST build kept in agents.json moves to its file."""
+    with _LOCK:
+        al = agents(cfg, data)
+        h = (al.get(str(aid)) or {}).get("hook")
+        if isinstance(h, str) and h.startswith("fkh_"):
+            _put_hook(cfg, aid, h, data)
+            al[aid]["hook"] = True
+            _save(paths(cfg, data)["agents"], al)
+        if not h:
+            return ""
+        try:
+            with open(_hook_file(cfg, aid, data), encoding="utf-8") as f:
+                return f.read().strip()
+        except OSError:
+            return ""
+
+
+def touch(cfg, aid, data=None, today=None):
+    """Remember the day of the agent's last call (one write a day) — a key nobody uses is a key to take back."""
+    today = today or datetime.date.today().isoformat()
+    with _LOCK:
+        al = agents(cfg, data)
+        if aid in al and al[aid].get("last") != today:
+            al[aid]["last"] = today
+            _save(paths(cfg, data)["agents"], al)
 
 
 def by_id(cfg, aid, data=None, today=None):
@@ -195,12 +243,16 @@ def owner_of(cfg, key, data=None):
     return next((aid for aid, a in agents(cfg, data).items() if secrets.compare_digest(a.get("key_sha", ""), h)), "?")
 
 
-def set_state(cfg, aid, state, data=None):
+def set_state(cfg, aid, state, data=None, why=""):
     with _LOCK:
         al = agents(cfg, data)
         al[aid]["state"] = state
+        if state == "off" and why:
+            al[aid]["off_why"] = clean(why, 120)
+        else:
+            al[aid].pop("off_why", None)
         _save(paths(cfg, data)["agents"], al)
-        journal(cfg, data, agent=aid, dir="admin", what=state)
+        journal(cfg, data, agent=aid, dir="admin" if not why else "door", what=state, **({"result": clean(why, 120)} if why else {}))
 
 
 def grant(cfg, aid, tool, people, data=None):
@@ -497,7 +549,8 @@ def main(argv=None):
             print("No agents. Add one: agents.py add <name> --org <company>")
         for aid, x in sorted(al.items()):
             rights = "; ".join(f"{t}: {', '.join(p) or '—'}" for t, p in sorted(x["rights"].items())) or "nothing"
-            print(f"{aid} · {x['name']} · {x['org']} · {x['state']} · until {x['until']} · rights: {rights}")
+            extra = (f" ({x['off_why']})" if x.get("off_why") else "") + f" · until {x['until']} · last call {x.get('last', 'never')}"
+            print(f"{aid} · {x['name']} · {x['org']} · {x['state']}{extra}" + (" · webhook" if x.get("hook") else "") + f" · rights: {rights}")
         return 0
     if a.cmd == "add":
         if not a.args or not a.org:

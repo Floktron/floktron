@@ -61,6 +61,7 @@ class Door:
         self.calls = collections.defaultdict(collections.deque)      # agent → times of calls in the last day
         self.bad = {}                                                 # address → [wrong keys, wait until]
         self.seen = {}                                                # signature of a webhook call → when (no replay)
+        self.refusals = collections.defaultdict(collections.deque)   # agent → times of refused proposals in the last hour
         self.lock = threading.Lock()
 
     # -- limits
@@ -86,6 +87,22 @@ class Door:
             q.append(t)
             return False
 
+    def refused(self, aid):
+        """An agent that keeps asking for what it may not have is broken or in other hands: after `refuse_max` refusals
+        in an hour the door switches it off, and only the manager switches it on again. Counts only calls that came
+        with the right key or signature — a stranger cannot switch somebody's agent off."""
+        lim, t = A.limits(self.cfg)["refuse_max"], self.clock()
+        with self.lock:
+            q = self.refusals[aid]
+            q.append(t)
+            while q and q[0] < t - 3600:
+                q.popleft()
+            if len(q) < lim:
+                return False
+            q.clear()
+        A.set_state(self.cfg, aid, "off", self.data, why=f"switched off by the door: {lim} refusals in an hour")
+        return True
+
     # -- one request
     def handle(self, headers, body, ip):
         """→ (status, dict or None). `headers` — a dict with lower-case names."""
@@ -102,6 +119,7 @@ class Door:
         if self.over_limit(aid):
             A.journal(self.cfg, self.data, agent=aid, dir="in", what="call", result="refused: limit")
             return 429, {"error": "too many calls — slow down"}
+        A.touch(self.cfg, aid, self.data)
         try:
             msg = json.loads(body.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
@@ -113,6 +131,9 @@ class Door:
             return 202, None
         if method == "initialize":
             v = params.get("protocolVersion")
+            ci = params.get("clientInfo") if isinstance(params.get("clientInfo"), dict) else {}
+            A.journal(self.cfg, self.data, agent=aid, dir="in", what="hello",
+                      client=A.clean(f"{ci.get('name', '?')} {ci.get('version', '')}".strip(), 60))
             return 200, rpc_ok(mid, {"protocolVersion": v if v in VERSIONS else VERSIONS[0],
                                      "capabilities": {"tools": {"listChanged": False}},
                                      "serverInfo": {"name": "floktron-agent-door", "version": "test"},
@@ -122,6 +143,7 @@ class Door:
             return 200, rpc_ok(mid, {})
         if method == "tools/list":
             mine = ["whoami"] + sorted(agent["rights"])
+            A.journal(self.cfg, self.data, agent=aid, dir="in", what="list", result=", ".join(mine))
             return 200, rpc_ok(mid, {"tools": [{"name": t, "description": A.TOOLS[t], "inputSchema": SCHEMAS[t]} for t in mine]})
         if method == "tools/call":
             name, args = params.get("name"), params.get("arguments") or {}
@@ -132,6 +154,8 @@ class Door:
                        + ("; ".join(f"{t} for {', '.join(p)}" for t, p in sorted(agent["rights"].items())) or "nothing"))
                 return 200, rpc_ok(mid, tool_text(txt))
             ok, txt = A.propose(self.cfg, aid, name, args, self.data)
+            if not ok and self.refused(aid):
+                txt += " — this agent is now switched off; its owner should talk to the company"
             return 200, rpc_ok(mid, tool_text(txt, error=not ok))
         return 200, rpc_err(mid, -32601, "method not found")
 
@@ -144,7 +168,7 @@ def _hook(self, aid, headers, body, ip):
         return 429, {"error": "too many wrong signatures from this address — wait"}
     agent, why = A.by_id(self.cfg, aid, self.data)
     ts, sig = headers.get("x-floktron-timestamp", ""), headers.get("x-floktron-signature", "").lower()
-    secret = (agent or {}).get("hook") or ""
+    secret = A.hook_secret(self.cfg, aid, self.data) if agent else ""
     good = hmac.new(secret.encode(), ts.encode() + b"." + body, hashlib.sha256).hexdigest() if secret else ""
     if not agent or not secret or not ts.isdigit() or not hmac.compare_digest(good, sig):
         self.wrong_key(ip)
@@ -165,6 +189,7 @@ def _hook(self, aid, headers, body, ip):
     if self.over_limit(aid):
         A.journal(self.cfg, self.data, agent=aid, dir="in", what="hook", result="refused: limit")
         return 429, {"error": "too many calls — slow down"}
+    A.touch(self.cfg, aid, self.data)
     try:
         msg = json.loads(body.decode("utf-8"))
         tool, args = msg["tool"], msg.get("args") or {}
@@ -173,6 +198,8 @@ def _hook(self, aid, headers, body, ip):
     if tool not in A.TOOLS or tool in A.FREE or not isinstance(args, dict):
         return 400, {"error": "unknown tool"}
     ok, txt = A.propose(self.cfg, aid, tool, args, self.data)
+    if not ok and self.refused(aid):
+        txt += " — this agent is now switched off; its owner should talk to the company"
     return (200 if ok else 422), {"ok": ok, "message": txt}
 
 
@@ -218,6 +245,10 @@ def make_handler(door):
             hk = HOOK.fullmatch(path)
             if path != PATH and not hk:
                 return self._send(404, {"error": "not found"})
+            if self.headers.get("Origin"):         # a page in somebody's browser, not an agent's server: never
+                return self._send(403, {"error": "this door is not for browsers"})
+            if not hk and not (self.headers.get("Content-Type") or "").lower().startswith("application/json"):
+                return self._send(415, {"error": "Content-Type: application/json"})
             try:
                 n = int(self.headers.get("Content-Length") or 0)
             except ValueError:
