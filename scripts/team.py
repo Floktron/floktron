@@ -339,7 +339,7 @@ def view(cfg, today=None):
         out.append({"id": pid, "name": b.get("name") or pid, "book": b.get("name_book") or "", "role": role, "team": b.get("team") or "", "also": memberships(b)[1:],
                     "reports_to": b.get("reports_to") or "", "email": (m or b).get("email") or "",
                     "phone": (m or {}).get("phone") or "", "tg": (m or {}).get("tg") or "", "note": (m or {}).get("note") or "",
-                    "lang": (m or {}).get("lang") or "", "time": bool((m or b).get("time")), "desk": bool(m), "status": st, "until": _inv_until(cfg, m) if m else "",
+                    "lang": (m or {}).get("lang") or "", "time": bool((m or b).get("time")), "chat_only": bool((m or {}).get("chat_only")), "desk": bool(m), "status": st, "until": _inv_until(cfg, m) if m else "",
                     "until_txt": worktime.invite_until_text(_inv_until(cfg, m), year=False) if m else "",
                     "mail_st": ms, "mail_on": _ddmm((m or {}).get("email_ok") or ((m or {}).get("email_chk") or {}).get("sent")),
                     "phone_st": pst, "phone_on": _ddmm(((m or {}).get("phone_ask") or {}).get("sent") if pst in ("asked", "perr")
@@ -718,7 +718,7 @@ def message(cfg, pid, lang="lv"):
         return ""
     m = load(cfg).get(pid) or {}
     parts = [L[0].format(first=(u.get("name") or pid).split()[0])]
-    inv = bool(m.get("invite") and not m.get("worktime_who") and bot_name(cfg))
+    inv = bool(m.get("invite") and not m.get("worktime_who") and bot_name(cfg) and not m.get("chat_only"))
     if inv:
         import worktime
         until = worktime.invite_until_text(_inv_until(cfg, m))
@@ -763,8 +763,12 @@ def _check(d, raw, self_pid=None):
     plang = str(d.get("plang") or "").strip().lower()     # the person's own language: their messages are written in it
     if plang and plang not in MSG:
         return "plang", None
+    only = d.get("chat_only") in (True, 1, "1")           # team chat only: no bot invite, no hours; a nickname is fine
+    hours = bool(d.get("time")) and not only
+    if hours and len(name.split()) < 2:                   # hours go to the accountant: a name and a surname
+        return "full_name", None
     return None, {"name": name, "role": role, "reports_to": rep, "phone": phone, "email": email, "tg": "@" + tg if tg else "", "lang": plang,
-                  "team": _txt(d.get("team"), 40), "note": _txt(d.get("note"), 80), "time": bool(d.get("time"))}
+                  "team": _txt(d.get("team"), 40), "note": _txt(d.get("note"), 80), "time": hours, "chat_only": only or ""}
 
 
 def _invite(cfg, u, days=None):
@@ -812,7 +816,7 @@ def op(cfg, d, lang="lv"):
             u = {k: v for k, v in f.items() if v not in ("", None)}
             u["time"] = f["time"]
             u["added"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-            if bot_name(cfg):
+            if bot_name(cfg) and not u.get("chat_only"):
                 _invite(cfg, u, d.get("days") or 7)
             mine[pid] = u
             save(cfg, mine)
@@ -1047,13 +1051,39 @@ def _node_op(cfg, o, d, raw, mine, by=""):
         return 200, {"ok": True, "name": nk, "n": added, "skip": skip}
     pid = str(d.get("id") or "")
     if o == "node_set":
+        new = _txt(d.get("new"), 40)
+        if "new" in d and new != nk:                      # a new name: people, the node record and its conversation follow
+            if len(new) < 2:
+                return 400, {"ok": False, "error": "node_name"}
+            if new.lower() != nk.lower() and (new.lower() in {k.lower() for k in nodes} or new.lower() in live
+                                              or new.lower() in {c.lower() for c in crews_load(cfg)}):
+                return 400, {"ok": False, "error": "node_same"}
+            if any(_node_in(x, nk) for k, x in raw.items() if str(k) not in mine):
+                return 400, {"ok": False, "error": "in_config"}     # someone of this node is written in config.yaml
+            for u in mine.values():
+                if _node_in(u, nk):
+                    ms = [new if t.lower() == nk.lower() else t for t in memberships(u)]
+                    u["team"] = ms[0]
+                    if ms[1:]:
+                        u["also"] = ms[1:]
+            nodes[new] = nodes.pop(nk)
+            save(cfg, mine, "node renamed", nodes=nodes)
+            try:
+                import team_chat
+                team_chat.rename_team(cfg, nk, new)
+            except Exception as e:  # noqa: BLE001 — the name is changed; the old conversation stays in the archive
+                log(cfg, f"node renamed, conversation not moved: {type(e).__name__}")
+            log(cfg, "node renamed")
+            nk, n = new, nodes[new]
+            if "kind" not in d and "head" not in d:
+                return 200, {"ok": True, "name": nk}
         if d.get("kind") in KINDS:
             n["kind"] = d["kind"]
         if "head" in d:
             h = str(d.get("head") or "")
             n["head"] = h if h and _node_in(raw.get(h) or {}, nk) else ""
         save(cfg, mine, "node changed", nodes=nodes)
-        return 200, {"ok": True}
+        return 200, {"ok": True, "name": nk}
     if pid not in raw:
         return 404, {"ok": False, "error": "no_person"}
     if o == "node_pos":
@@ -1211,7 +1241,7 @@ TX = {
                sub="Only on this computer. Contacts stay in data/team.json. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.",
                h=["Member", "Role · team", "Contacts", "Connected", ""], f_name="Name and surname *", f_role="Role", f_team="Team / department",
                f_rep="Reports to", f_phone="Phone", f_email="E-mail", f_tg="Telegram @username — optional", f_lang="Language", lang_top="— as chosen at the top —", f_note="Note (what they do)",
-               f_time="Work time", f_days="The bot invite works", no="no", yes="yes", days="{n} days",
+               f_time="Work time", f_only="Team chat only, without the bot", only_yes="yes — one link to the page, a nickname is fine", only_tag="team chat only", f_days="The bot invite works", no="no", yes="yes", days="{n} days",
                roles={"boss": "manager", "worker": "worker", "lead": "team lead", "head": "head", "accountant": "accountant"},
                st={"linked": "🔗 joined the bot, linked", "invited": "📨 invite until {d}", "expired": "⌛ invite expired", "none": "no invite",
                    "config": "from config.yaml"},
@@ -1220,7 +1250,7 @@ TX = {
                ask_key="Make a new personal link for «{n}»? The old link and notifications stop working at once.",
                ask_rm="Take «{n}» out of the team? The page, the team chat and work time close at once. Messages and hours already in the log stay.",
                pages_off="Personal pages are off (config.yaml → channels.enabled: false) — the message has only the bot invite.",
-               err={"no_phone": "This person has no phone number", "not_joined": "The person has not joined the bot yet — an invite and Start first", "phone_off": "Phone confirm is off (config.yaml → telegram.phone_confirm)", "phone_ok": "The number is already confirmed", "limit_tg": "3 requests to this person today already — the next one tomorrow", "tg_fail": "The request did not go out — is the bot set up?", "no_email": "This person has no e-mail", "already": "The address is already confirmed", "no_public": "No outside address of the page (channels.web.public_url) — the link in the letter would not open", "limit": "3 letters to this person today already — the next one tomorrow", "mail_fail": "The letter did not go out — check mail.* and the address", "name": "Write the name and surname", "same_name": "A person with this name is already here", "reports_to": "No such person to report to",
+               err={"no_phone": "This person has no phone number", "not_joined": "The person has not joined the bot yet — an invite and Start first", "phone_off": "Phone confirm is off (config.yaml → telegram.phone_confirm)", "phone_ok": "The number is already confirmed", "limit_tg": "3 requests to this person today already — the next one tomorrow", "tg_fail": "The request did not go out — is the bot set up?", "no_email": "This person has no e-mail", "already": "The address is already confirmed", "no_public": "No outside address of the page (channels.web.public_url) — the link in the letter would not open", "limit": "3 letters to this person today already — the next one tomorrow", "mail_fail": "The letter did not go out — check mail.* and the address", "name": "Write the name and surname", "full_name": "With work time on, a name and a surname are needed (two words). A nickname is for «Team chat only».", "same_name": "A person with this name is already here", "reports_to": "No such person to report to",
                     "circle": "That makes a circle: this person is above them", "phone": "Phone: digits only, + allowed (7–15 digits)",
                     "email": "The e-mail does not look right", "plang": "Language: LV, RU or EN", "tg": "Telegram @username is optional — leave it empty if there is none (the invite link connects the person). Username: latin letters, digits, _ (5–32)",
                     "no_crew": "No such crew", "in_crew": "Already in this crew", "boss_crew": "The manager sees every crew anyway", "crew_in_config": "Some people of this crew are written in config.yaml — change their team there first", "in_config": "This person is written in config.yaml — change them there", "joined": "Already joined the bot — no invite needed",
@@ -1240,7 +1270,7 @@ TX = {
                sub="Только на этом компьютере. Контакты — только в data/team.json. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.",
                h=["Участник", "Роль · бригада", "Контакты", "Подключение", ""], f_name="Имя и фамилия *", f_role="Роль", f_team="Бригада / отдел",
                f_rep="Кому подчиняется", f_phone="Телефон", f_email="E-mail", f_tg="Telegram @ник — не обязательно", f_lang="Язык", lang_top="— как выбрано вверху окна —", f_note="Заметка (что делает)",
-               f_time="Учёт рабочего времени", f_days="Приглашение в бот действует", no="нет", yes="да", days="{n} дн.",
+               f_time="Учёт рабочего времени", f_only="Только связь, без бота", only_yes="да — одна ссылка на страницу, можно никнейм", only_tag="только связь", f_days="Приглашение в бот действует", no="нет", yes="да", days="{n} дн.",
                roles={"boss": "управляющий", "worker": "работник", "lead": "бригадир", "head": "руководитель", "accountant": "бухгалтер"},
                st={"linked": "🔗 вошёл(ла) в бот, связано", "invited": "📨 приглашение до {d}", "expired": "⌛ приглашение истекло", "none": "без приглашения",
                    "config": "из config.yaml"},
@@ -1249,7 +1279,7 @@ TX = {
                ask_key="Сделать новую личную ссылку для «{n}»? Старая ссылка и уведомления сразу перестанут работать.",
                ask_rm="Убрать «{n}» из команды? Страница, «Связь» и учёт времени закроются сразу. Переписка и часы в журнале останутся.",
                pages_off="Личные страницы выключены (config.yaml → channels.enabled: false) — в сообщении только приглашение в бот.",
-               err={"no_phone": "У человека нет телефона", "not_joined": "Человек ещё не вошёл в бот — сначала приглашение и Start", "phone_off": "Подтверждение номера выключено (config.yaml → telegram.phone_confirm)", "phone_ok": "Номер уже подтверждён", "limit_tg": "Сегодня этому человеку уже 3 просьбы — следующая завтра", "tg_fail": "Просьба не ушла — бот настроен?", "no_email": "У человека нет e-mail", "already": "Адрес уже подтверждён", "no_public": "Нет адреса страницы снаружи (channels.web.public_url) — ссылку из письма не открыть", "limit": "Сегодня этому человеку уже 3 письма — следующее завтра", "mail_fail": "Письмо не ушло — проверьте mail.* и адрес", "name": "Нужно имя и фамилия", "same_name": "Человек с таким именем уже есть", "reports_to": "Нет такого руководителя",
+               err={"no_phone": "У человека нет телефона", "not_joined": "Человек ещё не вошёл в бот — сначала приглашение и Start", "phone_off": "Подтверждение номера выключено (config.yaml → telegram.phone_confirm)", "phone_ok": "Номер уже подтверждён", "limit_tg": "Сегодня этому человеку уже 3 просьбы — следующая завтра", "tg_fail": "Просьба не ушла — бот настроен?", "no_email": "У человека нет e-mail", "already": "Адрес уже подтверждён", "no_public": "Нет адреса страницы снаружи (channels.web.public_url) — ссылку из письма не открыть", "limit": "Сегодня этому человеку уже 3 письма — следующее завтра", "mail_fail": "Письмо не ушло — проверьте mail.* и адрес", "name": "Нужно имя и фамилия", "full_name": "С учётом рабочего времени нужны имя и фамилия (два слова). Никнейм — только для «Только связь, без бота».", "same_name": "Человек с таким именем уже есть", "reports_to": "Нет такого руководителя",
                     "circle": "Получается круг: этот руководитель подчиняется ему(ей)", "phone": "Телефон: только цифры, можно с + (7–15 цифр)",
                     "email": "E-mail выглядит неверно", "plang": "Язык: LV, RU или EN", "tg": "Telegram @ник не обязателен — если ника нет, оставьте поле пустым (связь идёт по ссылке-приглашению). Ник: латиница, цифры, _ (5–32 знака)",
                     "no_crew": "Нет такой группы", "in_crew": "Уже в этой группе", "boss_crew": "Управляющий и так видит все группы", "crew_in_config": "Часть людей этой группы записана в config.yaml — сначала смените им группу там", "in_config": "Этот человек записан в config.yaml — меняется там", "joined": "Уже вошёл(ла) в бот — приглашение не нужно",
@@ -1269,7 +1299,7 @@ TX = {
                sub="Tikai šajā datorā. Kontakti — tikai data/team.json. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.",
                h=["Dalībnieks", "Loma · brigāde", "Kontakti", "Pieslēgums", ""], f_name="Vārds un uzvārds *", f_role="Loma", f_team="Brigāde / nodaļa",
                f_rep="Kam pakļauts", f_phone="Telefons", f_email="E-pasts", f_tg="Telegram @lietotājvārds — nav obligāts", f_lang="Valoda", lang_top="— kā izvēlēts augšā —", f_note="Piezīme (ko dara)",
-               f_time="Darba laika uzskaite", f_days="Ielūgums botā derīgs", no="nē", yes="jā", days="{n} d.",
+               f_time="Darba laika uzskaite", f_only="Tikai saziņa, bez bota", only_yes="jā — viena saite uz lapu, var segvārdu", only_tag="tikai saziņa", f_days="Ielūgums botā derīgs", no="nē", yes="jā", days="{n} d.",
                roles={"boss": "vadītājs", "worker": "darbinieks", "lead": "brigadieris", "head": "vadītājs (nodaļa)", "accountant": "grāmatvedis"},
                st={"linked": "🔗 pievienojies botam, sasaistīts", "invited": "📨 ielūgums līdz {d}", "expired": "⌛ ielūgums beidzies", "none": "bez ielūguma",
                    "config": "no config.yaml"},
@@ -1278,7 +1308,7 @@ TX = {
                ask_key="Izveidot jaunu personīgo saiti «{n}»? Vecā saite un paziņojumi uzreiz pārstās darboties.",
                ask_rm="Izņemt «{n}» no komandas? Lapa, sarakste un darba laiks aizvērsies uzreiz. Ziņas un stundas žurnālā paliks.",
                pages_off="Personīgās lapas izslēgtas (config.yaml → channels.enabled: false) — ziņā ir tikai ielūgums botā.",
-               err={"no_phone": "Cilvēkam nav tālruņa", "not_joined": "Cilvēks vēl nav pievienojies botam — vispirms ielūgums un Start", "phone_off": "Numura apstiprināšana izslēgta (config.yaml → telegram.phone_confirm)", "phone_ok": "Numurs jau apstiprināts", "limit_tg": "Šodien šim cilvēkam jau 3 lūgumi — nākamais rīt", "tg_fail": "Lūgums netika nosūtīts — vai bots ir iestatīts?", "no_email": "Cilvēkam nav e-pasta", "already": "Adrese jau apstiprināta", "no_public": "Nav lapas ārējās adreses (channels.web.public_url) — saite vēstulē neatvērsies", "limit": "Šodien šim cilvēkam jau 3 vēstules — nākamā rīt", "mail_fail": "Vēstule netika nosūtīta — pārbaudiet mail.* un adresi", "name": "Ierakstiet vārdu un uzvārdu", "same_name": "Cilvēks ar šādu vārdu jau ir", "reports_to": "Nav tāda vadītāja",
+               err={"no_phone": "Cilvēkam nav tālruņa", "not_joined": "Cilvēks vēl nav pievienojies botam — vispirms ielūgums un Start", "phone_off": "Numura apstiprināšana izslēgta (config.yaml → telegram.phone_confirm)", "phone_ok": "Numurs jau apstiprināts", "limit_tg": "Šodien šim cilvēkam jau 3 lūgumi — nākamais rīt", "tg_fail": "Lūgums netika nosūtīts — vai bots ir iestatīts?", "no_email": "Cilvēkam nav e-pasta", "already": "Adrese jau apstiprināta", "no_public": "Nav lapas ārējās adreses (channels.web.public_url) — saite vēstulē neatvērsies", "limit": "Šodien šim cilvēkam jau 3 vēstules — nākamā rīt", "mail_fail": "Vēstule netika nosūtīta — pārbaudiet mail.* un adresi", "name": "Ierakstiet vārdu un uzvārdu", "full_name": "Ar darba laika uzskaiti vajag vārdu un uzvārdu (divi vārdi). Segvārds — tikai «Tikai saziņa, bez bota».", "same_name": "Cilvēks ar šādu vārdu jau ir", "reports_to": "Nav tāda vadītāja",
                     "circle": "Sanāk aplis: šis vadītājs ir pakļauts viņam", "phone": "Telefons: tikai cipari, var ar + (7–15 cipari)",
                     "email": "E-pasts izskatās nepareizs", "plang": "Valoda: LV, RU vai EN", "tg": "Telegram @lietotājvārds nav obligāts — ja tāda nav, atstājiet tukšu (saista uzaicinājuma saite). Vārds: latīņu burti, cipari, _ (5–32)",
                     "no_crew": "Šādas grupas nav", "in_crew": "Jau šajā grupā", "boss_crew": "Vadītājs tāpat redz visas grupas", "crew_in_config": "Daļa šīs grupas cilvēku ir config.yaml — vispirms nomainiet grupu tur", "in_config": "Šis cilvēks ir config.yaml — labo tur", "joined": "Jau pievienojies botam — ielūgums nav vajadzīgs",
@@ -1312,7 +1342,7 @@ ND = {
 "close_node": "Закрыть узел",
 "ask_close": "Закрыть узел «{n}»? Люди остаются в команде и в своих других узлах; переписка не стирается. Вернуть можно внизу, в «Закрытые узлы».",
 "kind": "Тип",
-"head_q": "Старший (отвечает за узел)",
+"head_q": "Старший (отвечает за узел)", "head_s": "Старший выбирается из людей этого узла. Нужного человека нет в списке — сначала «＋ Подключить людей».", "rename": "Название", "rename_go": "Сохранить название", "renamed": "название изменено",
 "people_pos": "Люди на узле · роль",
 "out": "Отключить",
 "ask_out": "Отключить «{p}» от узла «{n}»? Из команды человек не уходит, другие его узлы остаются.",
@@ -1380,7 +1410,7 @@ ND = {
 "close_node": "Close the node",
 "ask_close": "Close the node «{n}»? The people stay in the team and on their other nodes; messages are not erased. It can be brought back at the bottom, in «Closed nodes».",
 "kind": "Type",
-"head_q": "Lead (answers for the node)",
+"head_q": "Lead (answers for the node)", "head_s": "The lead is picked from the people of this node. If the person is not in the list — «＋ Add people» first.", "rename": "Name", "rename_go": "Save the name", "renamed": "the name is changed",
 "people_pos": "People on the node · role",
 "out": "Take off",
 "ask_out": "Take «{p}» off the node «{n}»? The person stays in the team, their other nodes stay.",
@@ -1448,7 +1478,7 @@ ND = {
 "close_node": "Slēgt mezglu",
 "ask_close": "Slēgt mezglu «{n}»? Cilvēki paliek komandā un savos citos mezglos; sarakste netiek dzēsta. Atgriezt var apakšā, «Slēgtie mezgli».",
 "kind": "Veids",
-"head_q": "Vecākais (atbild par mezglu)",
+"head_q": "Vecākais (atbild par mezglu)", "head_s": "Vecāko izvēlas no šī mezgla cilvēkiem. Ja cilvēka sarakstā nav — vispirms «＋ Pievienot cilvēkus».", "rename": "Nosaukums", "rename_go": "Saglabāt nosaukumu", "renamed": "nosaukums mainīts",
 "people_pos": "Cilvēki mezglā · loma",
 "out": "Atslēgt",
 "ask_out": "Atslēgt «{p}» no mezgla «{n}»? Cilvēks paliek komandā, citi viņa mezgli paliek.",
@@ -1611,17 +1641,18 @@ function form(P,host,DV){var old=bx.querySelector('.tm-f');if(old)old.remove();v
  var g=el('div',{'class':'tm-g'});f.appendChild(g);var F={};
  function inp(k,l,a){var w=el('div');w.appendChild(el('label',null,l));var i=el('input',a||{});w.appendChild(i);g.appendChild(w);F[k]=i}
  function sel(k,l,o,v){var w=el('div');w.appendChild(el('label',null,l));var s=el('select');o.forEach(function(x){var e=el('option',{value:x[0]},x[1]);if(x[0]===v)e.selected=true;s.appendChild(e)});w.appendChild(s);g.appendChild(w);F[k]=s}
- inp('name',X.f_name,{maxlength:'60'});sel('role',X.f_role,['worker','lead','head','accountant'].map(function(k){return[k,X.roles[k]]}),'worker');inp('team',X.f_team,{maxlength:'40'});
+ inp('name',X.f_name,{maxlength:'60'});sel('chat_only',X.f_only,[['0',X.no],['1',X.only_yes]],'0');sel('role',X.f_role,['worker','lead','head','accountant'].map(function(k){return[k,X.roles[k]]}),'worker');inp('team',X.f_team,{maxlength:'40'});
  sel('reports_to',X.f_rep,D0.people.filter(function(p){return!P||p.id!==P.id}).map(function(p){return[p.id,p.name]}),(D0.people.filter(function(p){return p.role==='boss'})[0]||{}).id);
  inp('phone',X.f_phone,{maxlength:'20',inputmode:'tel',placeholder:'+371…'});inp('email',X.f_email,{maxlength:'120',type:'email'});inp('tg',X.f_tg,{maxlength:'33',placeholder:'@'});sel('plang',X.f_lang,[['',X.lang_top],['lv','LV · latviešu'],['ru','RU · русский'],['en','EN · English']],'');inp('note',X.f_note,{maxlength:'80'});
  sel('time',X.f_time,[['0',X.no],['1',X.yes]],'0');sel('confirm',P?X.f_confirm_e:X.f_confirm,[['1',X.send],['0',X.nosend]],'1');
- if(P){['name','team','phone','email','tg','note'].forEach(function(k){F[k].value=P[k]||''});F.role.value=P.role;if(P.reports_to)F.reports_to.value=P.reports_to;F.time.value=P.time?'1':'0';F.plang.value=P.lang||''}
+ if(P){['name','team','phone','email','tg','note'].forEach(function(k){F[k].value=P[k]||''});F.role.value=P.role;if(P.reports_to)F.reports_to.value=P.reports_to;F.time.value=P.time?'1':'0';F.plang.value=P.lang||'';F.chat_only.value=P.chat_only?'1':'0'}
+ function onl(){var y=F.chat_only.value==='1';if(y)F.time.value='0';F.time.disabled=y}F.chat_only.addEventListener('change',onl);
  var go=el('button',{type:'button','class':'tm-k p tm-big'},P?X.save:X.save_add),no=el('button',{type:'button','class':'tm-k'},X.cancel);no.onclick=function(){if(!drop())return;f.remove();if(host)host.parentNode.remove()};
  function snap(){var o={};for(var k in F)o[k]=F[k].value;return o}var S0=JSON.stringify(snap()),mk=el('span',{'class':'tm-s tm-w',style:'margin-left:8px'});
- if(DV){for(var k in DV)if(F[k])F[k].value=DV[k]}
+ if(DV){for(var k in DV)if(F[k])F[k].value=DV[k]}onl();
  function chg(){var v=snap(),dy=JSON.stringify(v)!==S0;mk.textContent=dy?X.unsaved:'';dset(dy?{id:P?P.id:'',t:Date.now(),v:v}:null)}
  DIRTY=function(){return!!f.parentNode&&JSON.stringify(snap())!==S0};f.addEventListener('input',chg);f.addEventListener('change',chg);
- go.onclick=function(){var q={op:P?'edit':'add',lang:LANG};if(P)q.id=P.id;for(var k in F)q[k]=F[k].value;q.time=q.time==='1';q.confirm=q.confirm!=='0';go.disabled=true;
+ go.onclick=function(){var q={op:P?'edit':'add',lang:LANG};if(P)q.id=P.id;for(var k in F)q[k]=F[k].value;q.time=q.time==='1';q.chat_only=q.chat_only==='1';q.confirm=q.confirm!=='0';go.disabled=true;
   api('POST',q).then(function(j){DIRTY=null;dset(null);var mn=j.mail==='sent'?X.cm_sent.replace('{m}',j.sent_to||''):(j.mail?'⚠ '+((X.err||{})[j.mail]||j.mail):'');if(P)return load(el('p',{'class':'tm-ok'},X.saved+q.name+(mn?' · '+mn:'')));load().then(function(){doneP(j.message,(mn?mn+'. ':'')+X.m_new,q.name)})}).catch(function(e){go.disabled=false;alert(e.message)})};
  f.appendChild(go);f.appendChild(no);f.appendChild(mk);(host||bx).appendChild(f);if(DV)chg();F.name.focus()}
 var TAB='nodes',PN=null,PDIM=null,N=X.nd||{};try{TAB=localStorage.getItem('floktron-team-tab')||'nodes'}catch(e){}if(W.lead)TAB='nodes';
@@ -1666,11 +1697,13 @@ function nodeView(n){var PP=PPm(),rows=[];n.members.forEach(function(m){var p=PP
 function picker(n){var sk={};n.members.forEach(function(m){sk[m.id]=1});var pk=pickList(sk);
  panel([el('div',{'class':'nd-k'},(KI[n.kind]||'🛠')+' '+n.name),el('h2',null,N.connect)],[el('p',{'class':'tm-s'},N.connect_s)].concat(pk.els),
   [KB(N.connect_go,function(){var v=pk.val();if(!v.length)return alert(N.mark);api('POST',{op:'node_join',name:n.name,people:v}).then(function(j){reload('✓ '+n.name+': +'+j.n,n.name)}).catch(function(e){alert(e.message)})},1),KB(X.cancel,function(){nodeView(n)})])}
-function editNode(n){var PP=PPm(),b=[],ks=el('select',{'class':'nd-sel'});['office','site','crew','dept'].forEach(function(k){var o=el('option',{value:k},(KI[k])+' '+kw(k));if(k===n.kind)o.selected=true;ks.appendChild(o)});
+function editNode(n){var PP=PPm(),b=[],ks=el('select',{'class':'nd-sel'});var rn=el('input',{'class':'tm-q',maxlength:'40'});rn.value=n.name;
+ var rg=KB(N.rename_go,function(){var v=rn.value.trim();if(v.length<2)return alert(N.need_name);if(v===n.name)return;rg.disabled=true;api('POST',{op:'node_set',name:n.name,'new':v}).then(function(j){reload('✓ '+(j.name||v)+' — '+N.renamed,j.name||v)}).catch(function(e){rg.disabled=false;alert(e.message)})},1);
+ b.push(el('div',{'class':'nd-sec'},N.rename));b.push(rn);b.push(rg);['office','site','crew','dept'].forEach(function(k){var o=el('option',{value:k},(KI[k])+' '+kw(k));if(k===n.kind)o.selected=true;ks.appendChild(o)});
  ks.onchange=function(){api('POST',{op:'node_set',name:n.name,kind:ks.value}).then(function(){n.kind=ks.value;ks.style.borderColor='#4A9928'}).catch(function(e){alert(e.message)})};
  b.push(el('div',{'class':'nd-sec'},N.kind));b.push(ks);var hd=el('select',{'class':'nd-sel'});hd.appendChild(el('option',{value:''},N.no_head));n.members.forEach(function(m){if(PP[m.id]){var o=el('option',{value:m.id},PP[m.id].name);if(m.id===n.head)o.selected=true;hd.appendChild(o)}});
  hd.onchange=function(){api('POST',{op:'node_set',name:n.name,head:hd.value}).then(function(){n.head=hd.value;hd.style.borderColor='#4A9928'}).catch(function(e){alert(e.message)})};
- b.push(el('div',{'class':'nd-sec'},N.head_q));b.push(hd);if(n.members.length)b.push(el('div',{'class':'nd-sec'},N.people_pos));
+ b.push(el('div',{'class':'nd-sec'},N.head_q));b.push(hd);b.push(el('p',{'class':'tm-s'},N.head_s));if(n.members.length)b.push(el('div',{'class':'nd-sec'},N.people_pos));
  n.members.forEach(function(m){var p=PP[m.id];if(!p)return;var r=el('div',{'class':'nd-pick'});r.appendChild(el('div',{'class':'nd-w'},p.name));var s=posSel(m.pos,p);
   s.onchange=function(){api('POST',{op:'node_pos',name:n.name,id:p.id,pos:s.value}).then(function(){m.pos=s.value;s.style.borderColor='#4A9928'}).catch(function(e){alert(e.message)})};r.appendChild(s);
   var o=KB(N.out,function(){if(!confirm(N.ask_out.replace('{p}',p.name).replace('{n}',n.name)))return;api('POST',{op:'node_leave',name:n.name,id:p.id}).then(function(){reload('✓ '+p.name+' — '+N.out_done.replace('{n}',n.name),n.name)}).catch(function(e){alert(e.message)})});if(!p.desk)o.disabled=true;r.appendChild(o);b.push(r)});

@@ -745,6 +745,38 @@ def sync(cfg):
             con.close()
 
 
+def rename_team(cfg, old, new):
+    """A node got a new name (scripts/team.py): its conversation keeps the history, the people and what they have read."""
+    a, b = "t-" + _h("team|" + old), "t-" + _h("team|" + new)
+    with _L:
+        con = _db(cfg)
+        try:
+            row = con.execute("SELECT * FROM conv WHERE id=?", (a,)).fetchone()
+            if not row:
+                return False
+            if a == b:
+                con.execute("UPDATE conv SET title=?, team=? WHERE id=?", (new, new, a))
+                con.commit()
+                return True
+            if con.execute("SELECT 1 FROM msg WHERE conv=? LIMIT 1", (b,)).fetchone():
+                return False                              # a conversation under the new name already has messages: both stay
+            con.execute("DELETE FROM conv WHERE id=?", (b,))
+            r = dict(row, id=b, title=new, team=new)
+            cols = list(r)
+            con.execute(f"INSERT INTO conv({','.join(cols)}) VALUES({','.join('?' * len(cols))})",   # nosec B608 — the table's own column names
+                        [r[c] for c in cols])
+            con.execute("UPDATE msg SET conv=? WHERE conv=?", (b, a))
+            con.execute("UPDATE dellog SET conv=? WHERE conv=?", (b, a))
+            con.execute("UPDATE task SET conv=? WHERE conv=?", (b, a))
+            con.execute("DELETE FROM seen WHERE conv=?", (b,))
+            con.execute("UPDATE seen SET conv=? WHERE conv=?", (b, a))
+            con.execute("DELETE FROM conv WHERE id=?", (a,))
+            con.commit()
+            return True
+        finally:
+            con.close()
+
+
 def _made_nodes(cfg):
     """Nodes made with «＋ New node» (scripts/team.py): their conversation is there from the start, before anyone joins."""
     try:

@@ -16,6 +16,11 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   - **A head or a crew leader makes groups too** — «🧩 My groups» (`/m/nodes`): only with their own people (those who
     report to them, down the chain) and only the groups they made or head. Everything else in «Team» stays with the
     manager.
+  - **«Team chat only, without the bot»** in «Add a person» — for someone who only needs the team chat: no bot invite
+    is made, the message to send holds one link to the page, work time is off, and a nickname is accepted. With work
+    time on, a name and a surname are asked for (two words).
+  - **A node can be renamed** — «✏️ Change» → «Name». The people, their roles, the head and the node's conversation
+    with its history move to the new name. The head is picked from the people of the node.
   - **After «Add a person»** the page shows a «Done» panel with the message to send instead of staying on the form;
     when no outgoing mail is set up, the letter buttons are not shown.
   - **«👤 About me»** (`/m/me`) — every person, the manager too, fills in a card about themselves: the name everyone
