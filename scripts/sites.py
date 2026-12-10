@@ -1253,7 +1253,7 @@ CSS = """.lk{color:var(--acc);text-decoration:none;font-weight:600}.st{display:i
 .lg{font-size:13px;border-top:1px solid var(--line);padding:4px 0}.lg:first-child{border-top:0}.rmw{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.rmp{display:flex;flex-direction:column;gap:4px;font-size:13px;max-width:140px}.rmp img{max-width:140px;max-height:110px;border-radius:8px}.rmp input{width:auto;margin:0}
 .cj{padding-top:8px;padding-bottom:8px}.cj>summary{cursor:pointer;list-style:none}.cj>summary::-webkit-details-marker{display:none}.gh{margin:14px 0 2px;font-size:13px;font-weight:700;color:#717171;text-transform:uppercase}.okc{color:#4A9928;font-weight:600}
 .og{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin:10px 0 14px}.ot{display:block;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;text-decoration:none;color:var(--ink);cursor:pointer;list-style:none}
-.ot b{display:block;font-size:16px}.ot span{font-size:13px;color:var(--mut)}.ot:hover{border-color:#4A9928}summary.ot::-webkit-details-marker{display:none}summary.ot{margin:0}.oeq .ot{min-height:96px;box-sizing:border-box}.ok2{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.on2{font-size:18px;font-weight:600;margin:3px 0 5px}
+.ot b{display:block;font-size:16px}.ot span{font-size:13px;color:var(--mut)}.ot:hover{border-color:#4A9928}summary.ot::-webkit-details-marker{display:none}summary.ot{margin:0}.oeq{align-items:stretch}.oeq .ot{min-height:96px;box-sizing:border-box}.oeq>details:not([open])>summary.ot{height:100%}.oeq>details[open]{grid-column:1/-1}.ok2{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.on2{font-size:18px;font-weight:600;margin:3px 0 5px}
 .ob2 .oh{border-left:5px solid #1A365D;border-radius:14px}.ob2 details:not(.cj):not(.card)>summary{display:block;list-style:none;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;margin:0 0 9px;color:var(--ink);font-weight:600;font-size:16px;cursor:pointer}
 .ob2 details:not(.cj):not(.card)>summary::-webkit-details-marker{display:none}.ob2 details:not(.cj):not(.card)[open]>summary{border-color:#4A9928}.ob2 h2{margin-top:24px}.ob2 [id]{scroll-margin-top:130px}
 @media print{header,.np,#msg{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid;border-color:#ccc}}"""
@@ -1482,7 +1482,7 @@ def page_list(cfg, u, add=False):
                f'<button class="sm" data-op="{_op({"op": "create"})}" data-form="nf">{t["add"]}</button><div class="muted">{t["new_note"]}</div></div></details>')
         import team as TM
         if u.get("manager") and TM.phone_on(cfg):          # 0.99.90: a site is made as a node in «Team» — people, conversation and passport at once
-            new = ('<div class="og np oeq" style="grid-template-columns:1fr 1fr;align-items:start">'
+            new = ('<div class="og np oeq" style="grid-template-columns:1fr 1fr">'
                    f'<a class="ot" href="/m/team?new=site"><b>{t["t_new"]}</b><span>{t["t_new_s"]}</span></a>'
                    f'<details id="add"{" open" if add else ""}><summary class="ot"><b>{t["t_veh"]}</b><span>{t["t_veh_s"]}</span></summary>'
                    f'<div class="card fm" id="nf" style="margin-top:9px"><input type="hidden" name="kind" value="vehicle"><input name="name" maxlength="80" placeholder="{escape(t["name"], True)}">'
