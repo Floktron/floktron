@@ -194,6 +194,7 @@ if __name__ == "__main__":
     ap.add_argument("--port", type=int)
     ap.add_argument("--config", default=os.path.join(ROOT, "config", "config.yaml"))
     ap.add_argument("--data", default="")
+    ap.add_argument("--on", action="store_true", help="TEST: open the door without agents.enabled in config.yaml")
     a = ap.parse_args()
     conf = {}
     if os.path.exists(a.config):
@@ -203,6 +204,6 @@ if __name__ == "__main__":
         conf["_path"] = a.config
     if a.data:
         conf.setdefault("telegram", {})["data_dir"] = a.data
-    if not (conf.get("agents") or {}).get("enabled"):
+    if not a.on and not (conf.get("agents") or {}).get("enabled"):
         sys.exit("agents: off (config.yaml → agents.enabled: true to open the door)")
     serve(conf, a.port, a.data or None)
