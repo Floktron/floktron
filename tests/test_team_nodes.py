@@ -181,3 +181,51 @@ def test_lead_cannot_touch_other_nodes_or_people_ops(tmp_path):
     assert team.load(cfg)["anna"]["team"] == "Manager node TEST"
     assert team.lead_op(cfg, "anna", {"op": "node_add", "name": "Worker node TEST", "kind": "crew"})[1]["error"] == "rights"
     assert team.lead_http(cfg, "anna", "GET")[0] == 403
+
+
+def test_chat_only_person_and_full_name_rule(tmp_path):
+    """«Team chat only»: no bot invite, no hours, a nickname passes; with hours on — a name and a surname."""
+    cfg = cfg_for(tmp_path)
+    st, r = team.op(cfg, {"op": "add", "name": "nick77", "chat_only": True, "time": True}, "en")
+    assert st == 200, r
+    m = team.load(cfg)[r["id"]]
+    assert m.get("chat_only") is True and not m.get("time") and "invite" not in m
+    assert "t.me/" not in r["message"] and "tasks.fictional.example" in r["message"]
+    st, r2 = team.op(cfg, {"op": "add", "name": "solo", "time": True}, "en")
+    assert st == 400 and r2["error"] == "full_name"
+    st, r3 = team.op(cfg, {"op": "add", "name": "Janis Berzins", "time": True}, "en")
+    assert st == 200 and team.load(cfg)[r3["id"]].get("invite") and "t.me/FictionalTestBot" in r3["message"]
+    st, r4 = team.op(cfg, {"op": "edit", "id": r["id"], "name": "nick77", "time": True}, "en")       # hours on a nickname: refused
+    assert st == 400 and r4["error"] == "full_name"
+    st, r5 = team.op(cfg, {"op": "edit", "id": r["id"], "name": "Nick Seven", "time": True}, "en")
+    assert st == 200 and "chat_only" not in team.load(cfg)[r["id"]]
+
+
+def test_node_rename_keeps_people_head_and_conversation(tmp_path):
+    import sqlite3
+    import team_chat as TC
+    cfg = cfg_for(tmp_path)
+    ids = sorted(k for k in two(cfg))
+    a, b = ids[0], ids[1]
+    assert team.op(cfg, {"op": "node_add", "name": "Old TEST", "kind": "crew", "head": a, "people": [{"id": a, "pos": "x"}, {"id": b}]})[0] == 200
+    assert team.op(cfg, {"op": "node_add", "name": "Other TEST", "kind": "site", "people": [{"id": b}]})[0] == 200
+    TC.sync(cfg)
+    old, new = "t-" + TC._h("team|Old TEST"), "t-" + TC._h("team|New TEST")
+    con = TC._db(cfg)
+    con.execute("INSERT INTO msg(conv, uid, ts, text) VALUES(?,?,?,?)", (old, a, 1.0, "hello TEST"))
+    con.commit()
+    con.close()
+    assert team.op(cfg, {"op": "node_set", "name": "Old TEST", "new": "Other TEST"})[1]["error"] == "node_same"
+    st, r = team.op(cfg, {"op": "node_set", "name": "Old TEST", "new": "New TEST"})
+    assert st == 200 and r["name"] == "New TEST", r
+    nodes, mine = team.nodes_load(cfg), team.load(cfg)
+    assert "Old TEST" not in nodes and nodes["New TEST"]["head"] == a and nodes["New TEST"]["pos"] == {a: "x"}
+    assert team.memberships(mine[a]) == ["New TEST"] and set(team.memberships(mine[b])) == {"New TEST", "Other TEST"}
+    TC.sync(cfg)
+    con = TC._db(cfg)
+    assert con.execute("SELECT count(*) FROM msg WHERE conv=?", (new,)).fetchone()[0] == 1
+    assert not con.execute("SELECT 1 FROM conv WHERE id=?", (old,)).fetchone()
+    assert con.execute("SELECT title FROM conv WHERE id=?", (new,)).fetchone()[0] == "New TEST"
+    con.close()
+    assert team.op(cfg, {"op": "node_set", "name": "New TEST", "head": b})[0] == 200          # the lead: anyone of the node
+    assert team.nodes_load(cfg)["New TEST"]["head"] == b
