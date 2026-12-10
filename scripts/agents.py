@@ -542,7 +542,13 @@ def main(argv=None):
         if not G.confirm(cfg, "agent-add", f"new webhook secret for agent {a.args[0]} «{al[a.args[0]]['name']}» (the old one stops)",
                          [a.args[0], "hook"], data=data):
             return 1
-        print(f"✅ webhook secret for {a.args[0]} (give it only to the agent's owner):\n{new_hook(cfg, a.args[0], data=data)}")
+        fp = os.path.join(paths(cfg, data)["dir"], a.args[0] + ".hook")      # never on the screen or in a terminal's history
+        with open(fp + ".tmp", "w", encoding="utf-8") as f:
+            f.write(new_hook(cfg, a.args[0], data=data) + "\n")
+        os.chmod(fp + ".tmp", 0o600)
+        import durable
+        durable.replace(fp + ".tmp", fp)
+        print(f"✅ webhook secret for {a.args[0]} is in the file {fp} — hand it to the agent's owner and delete the file")
         return 0
     if a.cmd in ("off", "on"):
         need(1)
