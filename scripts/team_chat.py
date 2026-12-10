@@ -477,6 +477,7 @@ CREATE TABLE IF NOT EXISTS msg(id INTEGER PRIMARY KEY AUTOINCREMENT, conv TEXT R
                                uid TEXT, ts REAL, text TEXT, reply_to INTEGER, kind TEXT DEFAULT 'text', fwd TEXT);
 CREATE INDEX IF NOT EXISTS msg_conv ON msg(conv, id);
 CREATE TABLE IF NOT EXISTS seen(uid TEXT, conv TEXT, last INTEGER, PRIMARY KEY(uid, conv));
+CREATE TABLE IF NOT EXISTS joined(uid TEXT, conv TEXT, mid INTEGER, PRIMARY KEY(uid, conv));
 CREATE TABLE IF NOT EXISTS opened(k TEXT, uid TEXT, ts REAL, PRIMARY KEY(k, uid));
 CREATE TABLE IF NOT EXISTS taskseen(key TEXT PRIMARY KEY, uid TEXT, ts REAL);
 CREATE TABLE IF NOT EXISTS dellog(ts REAL, by TEXT, conv TEXT, n INTEGER, why TEXT);
@@ -752,6 +753,30 @@ def sync(cfg):
             con.close()
 
 
+def fresh(cfg, pid):
+    """A person has just been added: what is already written in the shared conversations («Whole team», their groups)
+    is not «new» for them. Only a starting point is kept (the last message at this moment); «seen» marks are not
+    touched, so nobody is shown as having read what they have not. → how many conversations."""
+    if pid not in people(cfg):
+        return 0
+    sync(cfg)
+    n = 0
+    with _L:
+        con = _db(cfg)
+        try:
+            for r in con.execute("SELECT * FROM conv WHERE kind IN ('all','team')").fetchall():
+                cv = dict(r)
+                if not can_see(cfg, pid, cv):
+                    continue
+                m = con.execute("SELECT MAX(id) FROM msg WHERE conv=?", (cv["id"],)).fetchone()[0]
+                if m:
+                    con.execute("INSERT OR REPLACE INTO joined(uid,conv,mid) VALUES(?,?,?)", (pid, cv["id"], m))
+                    n += 1
+        finally:
+            con.close()
+    return n
+
+
 def rename_team(cfg, old, new):
     """A node got a new name (scripts/team.py): its conversation keeps the history, the people and what they have read."""
     a, b = "t-" + _h("team|" + old), "t-" + _h("team|" + new)
@@ -858,6 +883,9 @@ def list_for(cfg, pid):
                     continue                                     # 0.99.18: a crew in the archive — its conversation leaves the list, nothing is erased
                 last = con.execute("SELECT id, uid, ts, text, kind FROM msg WHERE conv=? ORDER BY id DESC LIMIT 1", (cv["id"],)).fetchone()
                 seen = con.execute("SELECT last FROM seen WHERE uid=? AND conv=?", (pid, cv["id"])).fetchone()
+                jn = con.execute("SELECT mid FROM joined WHERE uid=? AND conv=?", (pid, cv["id"])).fetchone()
+                if jn and jn[0] > (seen[0] if seen else 0):
+                    seen = (jn[0],)                              # written before the person was added — not «new» for them
                 unread = con.execute("SELECT COUNT(*) FROM msg WHERE conv=? AND id>? AND uid<>?", (cv["id"], seen[0] if seen else 0, pid)).fetchone()[0]
                 if cv["kind"] in ("dm", "task") and not last:
                     continue                                     # empty private / task conversations do not litter the list
@@ -2856,6 +2884,7 @@ def forget(cfg, uid, wipe=False):
                 cids = [r[0] for r in con.execute("SELECT id FROM conv WHERE (kind='dm' AND (a=? OR b=?)) OR (kind='task' AND a=?)", (uid, uid, uid)).fetchall()]
                 k = _wipe(cfg, con, cids)
                 con.execute("DELETE FROM seen WHERE uid=?", (uid,))
+                con.execute("DELETE FROM joined WHERE uid=?", (uid,))
                 con.execute("DELETE FROM prefs WHERE uid=?", (uid,))
                 con.execute("INSERT INTO dellog VALUES(?,?,?,?,?)", (time.time(), "FLOKTRON", "*", k, "left"))
                 n += len(cids)
