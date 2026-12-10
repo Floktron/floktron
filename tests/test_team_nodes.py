@@ -88,6 +88,7 @@ def test_person_leaves_themselves_and_can_be_added_back(tmp_path):
     two(cfg)
     team.op(cfg, {"op": "node_add", "name": "Site A TEST", "kind": "site", "people": [{"id": "anna"}, {"id": "boris"}]})
     channels._REQ.memo = None
+    team_chat.sync(cfg)                                   # the node's conversation appears when the chat is next opened
     cv = team_chat.conv(cfg, "t-" + team_chat._h("team|Site A TEST"))
     assert team_chat.can_leave(cfg, "anna", cv) and not team_chat.can_leave(cfg, "manager", cv)
     assert team_chat.can_leave(cfg, "site1", team_chat.conv(cfg, "t-" + team_chat._h("team|Crew TEST"))) is False   # config.yaml person
@@ -229,3 +230,18 @@ def test_node_rename_keeps_people_head_and_conversation(tmp_path):
     con.close()
     assert team.op(cfg, {"op": "node_set", "name": "New TEST", "head": b})[0] == 200          # the lead: anyone of the node
     assert team.nodes_load(cfg)["New TEST"]["head"] == b
+
+
+def test_added_person_gets_a_starting_point_in_the_team_chat(tmp_path):
+    import os
+    import sqlite3
+    import time
+    cfg = cfg_for(tmp_path)
+    team_chat.sync(cfg)
+    con = sqlite3.connect(os.path.join(team_chat.home(cfg), "chat.db"))
+    for _ in range(3):
+        con.execute("INSERT INTO msg(conv,uid,ts,text) VALUES(?,?,?,?)", ("all", "manager", time.time(), "TEST"))
+    con.commit()
+    two(cfg)
+    un = {x["id"]: x["unread"] for x in team_chat.list_for(cfg, "anna")}
+    assert un["all"] == 0 and {x["id"]: x["unread"] for x in team_chat.list_for(cfg, "site1")}["all"] == 3

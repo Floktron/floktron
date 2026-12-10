@@ -41,6 +41,7 @@ this page is written so it can be handed to them as it is.
 | «Opened the task» (0.57): the task key, who, when their page first showed it. No text | the same base | 90 days | whoever gave the task (in its status) and the office dashboard (number and first names — «not opened 2 h») | table `opened`, `mark_opened()`, `not_opened()` |
 | «👁 Seen» on a task (0.99.66): the task key, who pressed, when. No text | the same base | 90 days | whoever gave the task (in its status: «👁 seen 10:20») | table `taskseen`, `task_seen()`, `task_mine()` |
 | A private message waits for the recipient to open the app (0.99.90): who reminded whom and when. No text — the text stays on the sender's phone | the same base | until the recipient opens the page or is erased | nobody (it limits reminders to one in 6 hours per pair) | table `dmwait`, `wake()`, `register_key()` |
+| From which message a person added to the team counts «new» in the shared conversations (0.99.90): the number of the last message at the moment of adding. No text | the same base | until the person is deleted for good | nobody (it only sets the counter) | table `joined`, `fresh()` in `scripts/team_chat.py` |
 | Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()`; deleted at once when the person is switched off or taken out on the desk, and once an hour for anyone no longer in the company (0.99.45, `forget()`, `_tidy_gone()`) |
 | «This message became a task»: who gave it, to whom, the due day | the same base | together with the message | the people of the conversation | table `task`, `make_task()` |
 | Reactions to messages: who, to which message, one of six emoji, time. In a private conversation — only a sealed envelope: the computer does not know which emoji | the same base | together with the message | the people of the conversation; in a private one — only the two | table `react`, `react()`, `reactions()` |
@@ -169,7 +170,7 @@ every archived letter.
 python3 -m pytest tests/test_team_chat.py -q      # every check of this page, a fictional company (TEST · FICTIONAL)
 python3 scripts/team_chat.py                      # where the base is, who has which role
 python3 scripts/team_chat.py purge                # delete everything older than its limit right now
-sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # eighteen tables: conv msg seen dellog att task dkey react urgent prefs question push opened box review rvmeta taskseen dmwait
+sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # nineteen tables: conv msg seen dellog att task dkey react urgent prefs question push opened box review rvmeta taskseen dmwait joined
 ```
 
 ## 6. Why these numbers

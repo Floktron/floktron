@@ -39,6 +39,8 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     (table `dmwait`, `POST /m/chat/wake`). Files do not wait in this queue.
     The reminder and the «… has opened the app» line stand at the top of the person's page, marked, with a button
     that opens that conversation; the waiting messages also go out from the main page (on opening and every 30 s).
+  - **A person just added** does not get the earlier messages of «Whole team» and of their groups counted as new:
+    the count starts from the moment of adding (table `joined`; «seen» marks are not touched).
   - **Empty conversations of groups that are gone** are removed from the team chat by themselves; a conversation that
     holds messages stays until the manager archives it.
   - **The «🔐 Allow / No» question stands at the very top of `/m`**, can be put aside with «×» or a swipe until the

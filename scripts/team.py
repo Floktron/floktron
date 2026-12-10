@@ -821,6 +821,12 @@ def op(cfg, d, lang="lv"):
             mine[pid] = u
             save(cfg, mine)
             log(cfg, f"{pid}: added on the desk")
+            try:                                            # what was written in the shared conversations before — not «new» for them
+                import team_chat
+                if team_chat.enabled(cfg):
+                    team_chat.fresh(cfg, pid)
+            except Exception as e:  # noqa: BLE001 — the person is added all the same
+                log(cfg, f"{pid}: team chat starting point not set — {str(e)[:60]}")
             lang = u.get("lang") or lang
             note = {}
             if u.get("email") and d.get("confirm", True) is not False and mail_ready(cfg):     # 0.89: «confirm your address»
