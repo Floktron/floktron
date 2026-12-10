@@ -97,7 +97,7 @@ TEXT = {
         tg_note="One line from the bot — no text, no names, no links: only a reminder to open FLOKTRON. Ordinary ones at most once in 90 seconds; quiet and quiet hours apply.",
         tg_no="the bot does not know you yet: open the invite in Telegram and press Start", tg_m="💬 New in the team chat", tg_v="❓ Your answer is awaited in the team chat",
         tg_u="🔴 Urgent — you are awaited in the team chat", tg_d="📌 A new task for you", tg_tail=" — open FLOKTRON on your phone.", d_late="task not opened for 2 h",
-        wake_tg="💬 Someone wants to write to you privately in FLOKTRON. Open the app once — after that private messages reach you.", wake_line="💬 {n} wants to write to you privately. Open FLOKTRON once — after that private messages reach you.", ready_line="💬 {n} has opened the app — private messages now reach them. Open the conversation: what you wrote will be sent.",
+        wake_open="💬 Open the conversation", wake_tg="💬 Someone wants to write to you privately in FLOKTRON. Open the app once — after that private messages reach you.", wake_line="💬 {n} wants to write to you privately. Open FLOKTRON once — after that private messages reach you.", ready_line="💬 {n} has opened the app — private messages now reach them. What you wrote goes by itself when you open FLOKTRON.",
         new_dev="🔐 {n}: a new device ({l})", ttl_set="⏱ {n}: messages are deleted after {d} d.", auto="older than {d} d.",
         title="Team chat", back_tasks="← Today", none="No conversations yet.", write_dm="Write privately",
         find="🔍 Find: a name, a position, a crew, a conversation", more_convs="All conversations · {n} more", people_n="{n} people",
@@ -141,7 +141,7 @@ TEXT = {
         tg_note="Viena rinda no bota — bez teksta, vārdiem un saitēm: tikai atgādinājums atvērt FLOKTRON. Parastās — ne biežāk kā reizi 90 sekundēs; klusums un klusās stundas darbojas.",
         tg_no="bots jūs vēl nepazīst: atveriet ielūgumu Telegram un nospiediet Start", tg_m="💬 Jauns sarunās", tg_v="❓ Sarunās gaida jūsu atbildi",
         tg_u="🔴 Steidzami — jūs gaida sarunās", tg_d="📌 Jums jauns uzdevums", tg_tail=" — atveriet FLOKTRON telefonā.", d_late="uzdevums nav atvērts 2 h",
-        wake_tg="💬 Jums vēlas rakstīt personīgi FLOKTRON. Atveriet lietotni vienreiz — pēc tam personīgās ziņas jūs sasniegs.", wake_line="💬 {n} vēlas jums rakstīt personīgi. Atveriet FLOKTRON vienreiz — pēc tam personīgās ziņas jūs sasniegs.", ready_line="💬 {n} ir atvēris lietotni — personīgās ziņas tagad viņu sasniedz. Atveriet sarunu: uzrakstītais tiks nosūtīts.",
+        wake_open="💬 Atvērt sarunu", wake_tg="💬 Jums vēlas rakstīt personīgi FLOKTRON. Atveriet lietotni vienreiz — pēc tam personīgās ziņas jūs sasniegs.", wake_line="💬 {n} vēlas jums rakstīt personīgi. Atveriet FLOKTRON vienreiz — pēc tam personīgās ziņas jūs sasniegs.", ready_line="💬 {n} ir atvēris lietotni — personīgās ziņas tagad viņu sasniedz. Uzrakstītais aizies pats, kad atvērsiet FLOKTRON.",
         new_dev="🔐 {n}: jauna ierīce ({l})", ttl_set="⏱ {n}: ziņas tiek dzēstas pēc {d} d.", auto="vecāks par {d} d.",
         title="Komandas sarakste", back_tasks="← Šodien", none="Sarunu vēl nav.", write_dm="Rakstīt privāti",
         find="🔍 Atrast: vārds, amats, brigāde, saruna", more_convs="Visas sarunas · vēl {n}", people_n="{n} cilv.",
@@ -185,7 +185,7 @@ TEXT = {
         tg_note="Одна строка от бота — без текста, имён и ссылок: просто напоминание открыть FLOKTRON. Обычное — не чаще раза в 90 секунд; тишина и тихие часы действуют.",
         tg_no="бот вас ещё не знает: откройте приглашение в Telegram и нажмите Start", tg_m="💬 Новое во «Связи»", tg_v="❓ Ждут вашего ответа во «Связи»",
         tg_u="🔴 Срочно — вас ждут во «Связи»", tg_d="📌 Вам новое дело", tg_tail=" — откройте FLOKTRON на телефоне.", d_late="дело не открыто 2 ч",
-        wake_tg="💬 Вам хотят написать лично в FLOKTRON. Откройте приложение один раз — после этого личные сообщения будут до вас доходить.", wake_line="💬 {n} хочет написать вам лично. Откройте FLOKTRON один раз — после этого личные сообщения будут до вас доходить.", ready_line="💬 {n} открыл приложение — личные сообщения теперь доходят. Откройте разговор: написанное отправится.",
+        wake_open="💬 Открыть разговор", wake_tg="💬 Вам хотят написать лично в FLOKTRON. Откройте приложение один раз — после этого личные сообщения будут до вас доходить.", wake_line="💬 {n} хочет написать вам лично. Откройте FLOKTRON один раз — после этого личные сообщения будут до вас доходить.", ready_line="💬 {n} открыл приложение — личные сообщения теперь доходят. Написанное отправится само, когда вы откроете FLOKTRON.",
         new_dev="🔐 {n}: новое устройство ({l})", ttl_set="⏱ {n}: сообщения удаляются через {d} дн.", auto="старше {d} дн.",
         title="Переписка команды", back_tasks="← Сегодня", none="Разговоров пока нет.", write_dm="Написать лично",
         find="🔍 Найти: имя, должность, бригада, разговор", more_convs="Все разговоры · ещё {n}", people_n="{n} чел.",
@@ -734,13 +734,20 @@ def _unarch(con, cv):
 
 
 def sync(cfg):
-    """«Whole team» and one conversation per crew / department appear by themselves."""
+    """«Whole team» and one conversation per crew / department appear by themselves; the empty conversation of a
+    group that is gone is removed (one with messages stays — only the manager archives it)."""
     with _L:
         con = _db(cfg)
         try:
             _ensure(con, "all", "all", "")
-            for t in sorted({t for u in people(cfg).values() for t in teams_of(u)} | _made_nodes(cfg)):
+            live = {t for u in people(cfg).values() for t in teams_of(u)} | _made_nodes(cfg)
+            for t in sorted(live):
                 _ensure(con, "t-" + _h("team|" + t), "team", t, team=t)
+            for cid, team in con.execute("SELECT id, team FROM conv WHERE kind='team'").fetchall():
+                # a group that is no longer in the team and has not a single message: the empty conversation goes
+                if team not in live and not con.execute("SELECT 1 FROM msg WHERE conv=? LIMIT 1", (cid,)).fetchone():
+                    con.execute("DELETE FROM seen WHERE conv=?", (cid,))
+                    con.execute("DELETE FROM conv WHERE id=?", (cid,))
         finally:
             con.close()
 
@@ -1441,7 +1448,8 @@ def register_key(cfg, pid, dev, pub, label):
         _sys(cfg, cid, pid, t["new_dev"].format(n=_name(cfg, pid), l=label))
     for w in waiting:
         if w in people(cfg):
-            _notify(cfg, w, t["ready_line"].format(n=_name(cfg, pid)), kind="v")
+            x, y = sorted((w, pid))
+            _notify(cfg, w, t["ready_line"].format(n=_name(cfg, pid)), kind="v", go="/m/chat/c?id=d-" + _h(f"dm|{x}|{y}"))
     return ""
 
 
@@ -1470,7 +1478,7 @@ def wake(cfg, pid, cid):
         finally:
             con.close()
     if told:
-        _notify(cfg, other, tx(cfg)["wake_line"].format(n=_name(cfg, pid)), kind="v")
+        _notify(cfg, other, tx(cfg)["wake_line"].format(n=_name(cfg, pid)), kind="v", go="/m/chat/c?id=" + cv["id"])
         chat = tg_chat(people(cfg).get(other))               # joined the bot — one line there too: without a name, without the text
         if chat and not cfg.get("_outbox"):
             threading.Thread(target=_tg_send, args=(cfg, chat, tx(cfg)["wake_tg"]), daemon=True).start()
@@ -1481,9 +1489,18 @@ def wake(cfg, pid, cid):
 
 def key_js(u):
     """For the person's main page: the phone makes and registers its key the first time the app is opened — not only
-    when «Chat» is opened — so that private messages can be sent to a new person at once."""
+    when «Chat» is opened — so that private messages can be sent to a new person at once. Messages that wait on this
+    phone for the other person's first key go from here too (on opening and every 30 s), not only from «Chat»."""
     return ("(function(){var UID=" + _js(u["id"]) + ",KU=" + _js(u["key"]) + ";function post(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':KU},"
-            "body:JSON.stringify(d)}).then(function(r){return r.json()})}" + E2E_JS + "if(E2E.ok)E2E.ensure().catch(function(){})})();")
+            "body:JSON.stringify(d)}).then(function(r){return r.json()})}" + E2E_JS + "function fw(){try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('fk-wait-')===0)ks.push(k)}"
+            "if(!ks.length)return false;ks.forEach(function(k){var c=k.slice(8),a=[];try{a=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}"
+            "if(!Array.isArray(a)||!a.length){localStorage.removeItem(k);return}var lk='fk-wl-'+c;if(Date.now()-(+localStorage.getItem(lk)||0)<60000)return;"
+            "fetch('/m/chat/keys?id='+encodeURIComponent(c),{headers:{'X-Floktron-Key':KU}}).then(function(r){return r.json()}).then(function(r){"
+            "if(!r.ok||!r.keys.some(function(x){return x.u!==UID}))return;localStorage.setItem(lk,String(Date.now()));var q=Promise.resolve();"
+            "a.forEach(function(x){q=q.then(function(){return E2E.seal(r.keys,{t:x},null).then(function(s){return post('/m/chat/send',{id:c,e2e:s.env})}).then(function(z){if(!z.ok)throw 0})})});"
+            "return q.then(function(){localStorage.removeItem(k);localStorage.removeItem(lk)},function(){localStorage.removeItem(lk)})}).catch(function(){})});"
+            "return true}catch(e){return false}}"
+            "if(E2E.ok)E2E.ensure().then(function(){if(fw())var t=setInterval(function(){if(!fw())clearInterval(t)},30000)}).catch(function(){})})();")
 
 
 def keys_for(cfg, pid, cid):
@@ -1875,14 +1892,21 @@ def _tg_batch(who, text, now=None):
     return text + (f"\n(+{held} …)" if held else "")
 
 
-def _notify(cfg, who, text, kind="u"):
+GO_RX = re.compile(r"^/m/chat/c\?id=d-[0-9a-f]{1,40}$")
+
+
+def _notify(cfg, who, text, kind="u", go=""):
     """One line without buttons to the person's feed and channel (a summary letter, or Telegram for the manager) plus a push:
-    urgent (kind u) or, for a question (kind v), an ordinary one that respects the person's «quiet»."""
+    urgent (kind u) or, for a question (kind v), an ordinary one that respects the person's «quiet».
+    go — a link to a conversation of this chat: the person's page then shows the line on top, marked, with a button."""
     u = C.person(cfg, who)
     if not u or (kind == "v" and quiet(cfg, who)):
         return
     p = C.paths(cfg)
-    C._append(p["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": who, "text": text[:3900], "buttons": []})
+    it = {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": who, "text": text[:3900], "buttons": []}
+    if GO_RX.match(str(go or "")):
+        it["go"] = go
+    C._append(p["feed"], it)
     if u["channel"] == "email" and u["email"]:
         C._append(p["queue"], {"person": who, "text": text[:3900], "buttons": []})
     if u["channel"] == "telegram" and u["manager"] and not cfg.get("_outbox"):
