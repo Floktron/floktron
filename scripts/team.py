@@ -6,7 +6,7 @@ On the desk (scripts/desk.py, only this computer) a «👥 Team» button opens t
 name, role, team, who they report to, phone, e-mail, Telegram @username, a note, work time yes/no. «Save» →
   • the person is kept in data/team.json (owner-only) and counts as one more channels.people entry (own page /m,
     the team chat, work time if switched on) — config.yaml is never rewritten;
-  • a one-time invite to the Telegram bot (worktime.py invite: one person, N days) when telegram.bot_username is set;
+  • a one-time invite to the Telegram bot (worktime.py invite: one person, 24 hours — 0.99.89) when telegram.bot_username is set;
   • a ready message in LV / RU / EN with both links — the manager copies it and sends it personally. Nothing is
     sent by FLOKTRON itself.
 Two things only the person can do, by design: open the invite and press Start (a Telegram bot cannot write first —
@@ -19,7 +19,7 @@ Confirmed contacts (0.89) — so a made-up or mistyped address or number does no
   • e-mail: when a person is added (the form field is «send» by default), when their address changes, and on
     «✉️ Confirm e-mail», FLOKTRON sends one letter in the person's language (mail.* as for all letters) with a link
     <channels.web.public_url>/m/ok?c=<token>. The link opens a page with a «Confirm» button (a POST — mail scanners
-    that open links by themselves confirm nothing). Only a SHA-256 fingerprint of the token is kept, for 7 days; at most
+    that open links by themselves confirm nothing). Only a SHA-256 fingerprint of the token is kept, for 24 hours (0.99.89; 7 days before); at most
     3 letters a person a day; the confirmation belongs to that address — a new address is «not confirmed» again.
   • phone: no SMS. With telegram.phone_confirm the bot asks after Start «📱 Confirm my number» (Telegram's own
     contact button — only the person's own number) and keeps a fingerprint of the digits, not the number; the list
@@ -55,7 +55,7 @@ TG_RX = re.compile(r"^[A-Za-z][A-Za-z0-9_]{4,31}$")
 CYR = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
                "a b v g d e e zh z i y k l m n o p r s t u f h ts ch sh sch _ y _ e yu ya".split()))
 _CACHE = {}
-CONFIRM_DAYS, CONFIRM_PER_DAY = 7, 3
+CONFIRM_HOURS, CONFIRM_PER_DAY = 24, 3      # 0.99.89: the link in the letter lives 24 hours (was 7 days)
 OUTBOX = None          # tests: a folder — letters go to OUTBOX/team_mail.jsonl instead of the mail server
 
 
@@ -235,6 +235,8 @@ def view(cfg, today=None):
         with LOCK:
             save(cfg, mine)
     raw = _all_people(cfg)
+    import worktime
+    worktime.settle(wt_log(cfg))                     # 0.99.89: an invite made before with a term in days → 24 hours
     out = []
     for pid, b in raw.items():
         pid = str(pid)
@@ -244,7 +246,7 @@ def view(cfg, today=None):
             cid = m.get("worktime_who") or ""
             if cid:
                 st = "linked"
-            elif m.get("invite") and (m.get("until") or "9") < today:
+            elif m.get("invite") and (not _inv_until(cfg, m) or worktime.invite_over(_inv_until(cfg, m))):
                 st = "expired"
             elif m.get("invite"):
                 st = "invited"
@@ -257,7 +259,8 @@ def view(cfg, today=None):
         out.append({"id": pid, "name": b.get("name") or pid, "role": role, "team": b.get("team") or "",
                     "reports_to": b.get("reports_to") or "", "email": (m or b).get("email") or "",
                     "phone": (m or {}).get("phone") or "", "tg": (m or {}).get("tg") or "", "note": (m or {}).get("note") or "",
-                    "lang": (m or {}).get("lang") or "", "time": bool((m or b).get("time")), "desk": bool(m), "status": st, "until": (m or {}).get("until") or "",
+                    "lang": (m or {}).get("lang") or "", "time": bool((m or b).get("time")), "desk": bool(m), "status": st, "until": _inv_until(cfg, m) if m else "",
+                    "until_txt": worktime.invite_until_text(_inv_until(cfg, m), year=False) if m else "",
                     "mail_st": ms, "mail_on": _ddmm((m or {}).get("email_ok") or ((m or {}).get("email_chk") or {}).get("sent")),
                     "phone_st": pst, "phone_on": _ddmm(((m or {}).get("phone_ask") or {}).get("sent") if pst in ("asked", "perr")
                                                        else ((_phones(cfg).get(str((m or {}).get("worktime_who") or "")) or {}).get("ts")))})
@@ -341,7 +344,7 @@ def mail_state(u, today=None):
         return "no"
     if ch.get("err"):
         return "err"
-    if (ch.get("until") or "9") < (today or datetime.date.today().isoformat()):
+    if chk_over(ch):
         return "expired"
     return "sent"
 
@@ -363,6 +366,32 @@ def phone_state(cfg, u):
     if rec.get("h") == _h(d) or (len(d) <= 8 and rec.get("h8") == _h(d[-8:])):    # a local number without the country code
         return "ok"
     return "diff"
+
+
+def _inv_until(cfg, m):
+    """The term of a person's bot invite. The invites file of worktime is the truth (0.99.89 cuts old terms there)."""
+    import worktime
+    code = (m or {}).get("invite")
+    if not code:
+        return ""
+    v = worktime._read_json(worktime.invites_path(wt_log(cfg))).get(code)
+    return str((v or {}).get("until") or "") if isinstance(v, dict) else str((m or {}).get("until") or "")
+
+
+def chk_until(ch):
+    """When the link of a «confirm your address» letter stops working: 24 hours after it was sent (0.99.89) — also
+    for a letter sent earlier with «7 days» in it. → "YYYY-MM-DD HH:MM" or ''."""
+    try:
+        sent = datetime.datetime.fromisoformat(str((ch or {}).get("sent") or ""))
+    except ValueError:
+        return str((ch or {}).get("until") or "")
+    return (sent + datetime.timedelta(hours=CONFIRM_HOURS)).strftime("%Y-%m-%d %H:%M")
+
+
+def chk_over(ch, now=None):
+    import worktime
+    u = chk_until(ch)
+    return (not u) or worktime.invite_over(u, now)
 
 
 CMAIL = {
@@ -397,7 +426,8 @@ def confirm_letter(cfg, u, link, until, lang):
     L = CMAIL.get(lang) or CMAIL["en"]
     first = (u.get("name") or "").split()[0] if (u.get("name") or "").split() else ""
     hi, body, btn = L[1].format(first=first), L[2], L[3]
-    tail = L[4].format(until=".".join(reversed(until.split("-"))))
+    import worktime
+    tail = L[4].format(until=worktime.invite_until_text(until))
     mail = cfg.get("mail") or {}
     msg = EmailMessage()
     msg["From"] = mail.get("from") or mail.get("user") or ""
@@ -502,7 +532,7 @@ def send_confirm(cfg, mine, pid, why="button"):
     if n >= CONFIRM_PER_DAY:
         return 429, {"ok": False, "error": "limit"}
     tok = secrets.token_urlsafe(24)
-    until = (today + datetime.timedelta(days=CONFIRM_DAYS)).isoformat()
+    until = (datetime.datetime.now() + datetime.timedelta(hours=CONFIRM_HOURS)).strftime("%Y-%m-%d %H:%M")
     err = _send(cfg, confirm_letter(cfg, u, f"{pub}/m/ok?c={tok}", until, u.get("lang") or C.lang_of(cfg)))
     u["email_chk"] = {"for": e, "h": _h(tok), "until": until, "sent": datetime.datetime.now().isoformat(timespec="minutes"),
                       "day": today.isoformat(), "n": n + 1, "err": err}
@@ -525,7 +555,7 @@ def confirm(cfg, tok, apply=True):
             if not (ch.get("h") and secrets.compare_digest(ch["h"], h) and str(ch.get("for") or "").lower() == str(u.get("email") or "").strip().lower()):
                 continue
             lang, m = u.get("lang") or C.lang_of(cfg), _mask(u.get("email"))
-            if (ch.get("until") or "") < datetime.date.today().isoformat():
+            if chk_over(ch):
                 return "expired", lang, m
             if not apply:
                 return "ask", lang, m
@@ -564,7 +594,8 @@ def message(cfg, pid, lang="lv"):
     parts = [L[0].format(first=(u.get("name") or pid).split()[0])]
     inv = bool(m.get("invite") and not m.get("worktime_who") and bot_name(cfg))
     if inv:
-        until = ".".join(reversed(str(m.get("until") or "").split("-")))
+        import worktime
+        until = worktime.invite_until_text(_inv_until(cfg, m))
         parts.append(L[1].format(inv=f"https://t.me/{bot_name(cfg)}?start={m['invite']}", until=until))
     if C.enabled(cfg):
         parts.append(L[2].format(n=2 if inv else 1, page=C.page_link(cfg, u)))
@@ -610,9 +641,9 @@ def _check(d, raw, self_pid=None):
                   "team": _txt(d.get("team"), 40), "note": _txt(d.get("note"), 80), "time": bool(d.get("time"))}
 
 
-def _invite(cfg, u, days):
+def _invite(cfg, u, days=None):
     import worktime
-    code, until = worktime.new_invite(wt_log(cfg), u["name"], max(1, min(int(days or 7), 30)))
+    code, until = worktime.new_invite(wt_log(cfg), u["name"])     # 0.99.89: 24 hours, `days` is not used any more
     u["invite"], u["until"] = code, until
 
 
@@ -978,7 +1009,7 @@ ov.addEventListener('click',function(e){if(e.target===ov&&!W.page)shut()});docum
 function msgBox(text,title){var w=el('div',{'class':'tm-msg'});w.appendChild(el('div',{'class':'tm-b'},title||X.m_msg));var ta=el('textarea',{rows:'9'});ta.value=text;w.appendChild(ta);
  var c=el('button',{type:'button','class':'tm-k p'},X.copy);c.onclick=function(){ta.focus();ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok){c.textContent=X.copied;return}(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){c.textContent=X.copied},function(){ta.focus();ta.select();c.textContent=X.copy_keys})};
  w.appendChild(c);w.appendChild(el('div',{'class':'tm-s'},X.sent));return w}
-function stw(p){var s=(X.st||{})[p.status]||'';return s.replace('{d}',(p.until||'').split('-').reverse().slice(0,2).join('.'))}
+function stw(p){var s=(X.st||{})[p.status]||'';return s.replace('{d}',p.until_txt||(p.until||'').split('-').reverse().slice(0,2).join('.'))}
 function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'});h.appendChild(el('h2',null,X.title));
  var lg=el('select',{title:X.lang});[['lv','LV'],['ru','RU'],['en','EN']].forEach(function(x){var o=el('option',{value:x[0]},x[1]);if(x[0]===LANG)o.selected=true;lg.appendChild(o)});lg.onchange=function(){LANG=lg.value;LANGT=true};
  h.appendChild(el('span',{'class':'tm-s'},X.lang));h.appendChild(lg);var x=el('button',{type:'button','class':'tm-k'},W.page?X.back:X.close);x.onclick=shut;h.appendChild(x);bx.appendChild(h);
@@ -1049,14 +1080,14 @@ function form(P,host,DV){var old=bx.querySelector('.tm-f');if(old)old.remove();v
  inp('name',X.f_name,{maxlength:'60'});sel('role',X.f_role,['worker','lead','head','accountant'].map(function(k){return[k,X.roles[k]]}),'worker');inp('team',X.f_team,{maxlength:'40'});
  sel('reports_to',X.f_rep,D0.people.filter(function(p){return!P||p.id!==P.id}).map(function(p){return[p.id,p.name]}),(D0.people.filter(function(p){return p.role==='boss'})[0]||{}).id);
  inp('phone',X.f_phone,{maxlength:'20',inputmode:'tel',placeholder:'+371…'});inp('email',X.f_email,{maxlength:'120',type:'email'});inp('tg',X.f_tg,{maxlength:'33',placeholder:'@'});sel('plang',X.f_lang,[['',X.lang_top],['lv','LV · latviešu'],['ru','RU · русский'],['en','EN · English']],'');inp('note',X.f_note,{maxlength:'80'});
- sel('time',X.f_time,[['0',X.no],['1',X.yes]],'0');sel('confirm',P?X.f_confirm_e:X.f_confirm,[['1',X.send],['0',X.nosend]],'1');if(!P&&D0.bot)sel('days',X.f_days,[2,7,14].map(function(n){return[String(n),X.days.replace('{n}',n)]}),'7');
+ sel('time',X.f_time,[['0',X.no],['1',X.yes]],'0');sel('confirm',P?X.f_confirm_e:X.f_confirm,[['1',X.send],['0',X.nosend]],'1');
  if(P){['name','team','phone','email','tg','note'].forEach(function(k){F[k].value=P[k]||''});F.role.value=P.role;if(P.reports_to)F.reports_to.value=P.reports_to;F.time.value=P.time?'1':'0';F.plang.value=P.lang||''}
  var go=el('button',{type:'button','class':'tm-k p tm-big'},P?X.save:X.save_add),no=el('button',{type:'button','class':'tm-k'},X.cancel);no.onclick=function(){if(!drop())return;f.remove();if(host)host.parentNode.remove()};
  function snap(){var o={};for(var k in F)o[k]=F[k].value;return o}var S0=JSON.stringify(snap()),mk=el('span',{'class':'tm-s tm-w',style:'margin-left:8px'});
  if(DV){for(var k in DV)if(F[k])F[k].value=DV[k]}
  function chg(){var v=snap(),dy=JSON.stringify(v)!==S0;mk.textContent=dy?X.unsaved:'';dset(dy?{id:P?P.id:'',t:Date.now(),v:v}:null)}
  DIRTY=function(){return!!f.parentNode&&JSON.stringify(snap())!==S0};f.addEventListener('input',chg);f.addEventListener('change',chg);
- go.onclick=function(){var q={op:P?'edit':'add',lang:LANG};if(P)q.id=P.id;for(var k in F)q[k]=F[k].value;q.time=q.time==='1';q.confirm=q.confirm!=='0';q.days=+q.days||7;go.disabled=true;
+ go.onclick=function(){var q={op:P?'edit':'add',lang:LANG};if(P)q.id=P.id;for(var k in F)q[k]=F[k].value;q.time=q.time==='1';q.confirm=q.confirm!=='0';go.disabled=true;
   api('POST',q).then(function(j){DIRTY=null;dset(null);var mn=j.mail==='sent'?X.cm_sent.replace('{m}',j.sent_to||''):(j.mail?'⚠ '+((X.err||{})[j.mail]||j.mail):'');if(P)return load(el('p',{'class':'tm-ok'},X.saved+q.name+(mn?' · '+mn:'')));load(msgBox(j.message,(mn?mn+'. ':'')+X.m_new))}).catch(function(e){go.disabled=false;alert(e.message)})};
  f.appendChild(go);f.appendChild(no);f.appendChild(mk);(host||bx).appendChild(f);if(DV)chg();F.name.focus()}
 function load(extra){return api('GET').then(function(d){render(d,extra)}).catch(function(e){bx.textContent='';bx.appendChild(el('p',null,e.message))})}

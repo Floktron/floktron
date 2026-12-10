@@ -156,13 +156,14 @@ def test_remove_by_manager_only(tmp_path):
 def test_cli_invite_is_long_and_expires(tmp_path):
     cfgp = tmp_path / "config.yaml"
     yaml.safe_dump({"worktime": {"enabled": True}, "telegram": {"bot_username": "demo_test_bot"}}, open(cfgp, "w"))
-    r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "worktime.py"), "invite", "--name", "Ben (TEST)", "--days", "3",
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "worktime.py"), "invite", "--name", "Ben (TEST)", "--days", "3",      # --days: an old option, not used
                         "--config", str(cfgp), "--data", str(tmp_path)], capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stderr
     inv = json.load(open(tmp_path / "worktime_invites.json", encoding="utf-8"))
     (code, v), = inv.items()
     assert len(code) == 19 and v["name"] == "Ben (TEST)" and f"t.me/demo_test_bot?start={code}" in r.stdout
-    assert v["until"] == (datetime.date.today() + datetime.timedelta(days=3)).isoformat()
+    left = datetime.datetime.strptime(v["until"], "%Y-%m-%d %H:%M") - datetime.datetime.now()      # 0.99.89: 24 hours, whatever --days says
+    assert datetime.timedelta(hours=23, minutes=58) < left <= datetime.timedelta(hours=24) and "24 hours" in r.stdout
     b, api = make(tmp_path, _worktime={"enabled": True})          # the bot reads CLI invites without a restart
     b.handle(msg(6464, f"/start {code}"))
     assert "6464" in b.team

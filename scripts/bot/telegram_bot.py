@@ -1220,7 +1220,7 @@ class Bot:
         return self.send(chat_id, L["removed_mgr"].format(c=who[:40], n=name))
 
     def wt_join(self, chat_id, code):
-        """Invite link: works once, for ONE person, until its date; the managers are told (and of any misuse)."""
+        """Invite link: works once, for ONE person, for 24 hours; the managers are told (and of any misuse)."""
         import worktime
         lang = self.wt["company"].get("language", "en")
         name, status = worktime.join_check(self.wt_path(), self.wt["worktime"], code, chat_id)
@@ -2338,7 +2338,7 @@ class Bot:
             if len(nums) == 1 and nums[0] not in debuggers.LEVELS:      # «add Name 14» — days only
                 level, days = None, nums[0]
             mx = int(c.get("max") or debuggers.MAX_PEOPLE)
-            hours = int(c.get("link_hours") or debuggers.LINK_HOURS)
+            hours = max(1, min(int(c.get("link_hours") or debuggers.LINK_HOURS), debuggers.LINK_HOURS))   # 0.99.89: 24 h at most
             st, p, code = debuggers.add(d, " ".join(rest), level or 1, days or int(c.get("days") or debuggers.DAYS),
                                         max_people=mx, link_hours=hours)
             if st == "full":

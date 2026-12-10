@@ -8,7 +8,7 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | | |
 |---|---|
 | The list | everyone in the team: role and team, who they report to, contacts, how far they are connected — 📨 invite until … → 🔗 joined the bot, linked |
-| ➕ Add a person | name and surname, role (worker / team lead / head / accountant), team, reports to, phone, e-mail, Telegram @username (optional — many people have none; a phone number typed there becomes the phone), the person's **language** (LV / RU / EN), a note, work time yes / no, how long the bot invite works (7 days by default) |
+| ➕ Add a person | name and surname, role (worker / team lead / head / accountant), team, reports to, phone, e-mail, Telegram @username (optional — many people have none; a phone number typed there becomes the phone), the person's **language** (LV / RU / EN), a note, work time yes / no |
 | After «Save» | the person gets their own page (`/m`) and a place in the team chat; a one-time invite to the Telegram bot is made; a **ready message** with both links appears with a «📋 Copy» button — in the person's own language, or the one chosen at the top of the window if the person has none (since 0.68.2). The window scrolls to the message and selects it; if the app window does not allow copying, the text stays selected for ⌘C / Ctrl+C |
 | ✏️ Change | the same form, filled in; an emptied phone or @username is removed |
 | Work time yes / no | «no» — the bot shows this person no Start / Pause / End buttons and sends no «Still at work?»; the page has no work-time block either (0.92.1) |
@@ -35,7 +35,9 @@ Two steps cannot be done for someone else, by design:
 2. **Turn on the sign-in protection** (Face ID, fingerprint or the phone's code) at the first visit to the page from
    outside ([CHANNELS.md](CHANNELS.md)). The manager confirms the new device with one press.
 
-The invite counts in days (1–30, 7 by default). A link to the page has no expiry; it is protected by the sign-in on the
+The bot invite lives **24 hours** (0.99.89; before — 1 to 30 days): the person opens it and presses Start within a day,
+or the manager presses «📨 New invite». An invite made earlier with a longer term is cut to 24 hours by the update; the
+link in the «confirm your address» letter also lives 24 hours (was 7 days). A link to the page has no expiry; it is protected by the sign-in on the
 phone and can be replaced with «🔗 New link» at any time.
 
 ## Handing over a phone — check it with your own eyes (0.99.33)

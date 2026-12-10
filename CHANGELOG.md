@@ -4,6 +4,28 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 0.99.89 — 10.12.2026 · every invitation link lives 24 hours
+- **Why** — a link that lets a new person in is the weakest moment of any system: it travels by Telegram, e-mail or
+  paper, and whoever holds it is let in. A bot invite lived 7 days (up to 30), a partner code 7 (up to 14), the
+  «confirm your address» letter 7, a debugger's link 48 hours. A forgotten link stayed a door for a week.
+- **What** — one rule for a worker, a team lead, a manager, a partner and a debugger: the link lives **24 hours**, a
+  longer term cannot be set.
+  - the bot invite (`worktime.py invite`, «➕ Add a person» and «📨 New invite» in «Team»): the term is a moment
+    («until 11.12.2026 09:50»), not a day; the choice «2 / 7 / 14 days» is gone from the form; `--hours 1…24` makes it
+    shorter, the old `--days` is accepted and not used;
+  - links made **before** the update and not used yet are cut to 24 hours from the update (or their old day, when that
+    comes earlier) — the first time the bot or «Team» looks at them;
+  - a code written by hand in `worktime.invites` works for 24 hours from the moment the bot first sees it
+    (`data/worktime_invites_seen.json`);
+  - the «confirm your address» letter: 24 hours from the moment it was sent — also for a letter sent earlier;
+  - a partner letters code `FLK1-…`: 24 hours; the code names the day, the inviter keeps the exact moment and refuses
+    an acceptance that comes later;
+  - a debugger's one-time link: 24 hours at most (`telegram.debuggers.link_hours` above 24 counts as 24).
+- **What it does not change** — people who already joined stay in; the sign-in on a person's page (24 hours for the
+  first phone, since 0.99.11) and the partners' page code (24 hours) were already so; the address of a person's page
+  (`key_days`, 90 days) is not an invitation and is protected by the sign-in on the phone.
+- **Tests** — `tests/test_invite_24h.py` (9).
+
 ## 0.99.88 — 08.12.2026 · «Team» on the phone says when the sign-in has closed
 - **Why** — on the manager's phone page «👥 Team», a form filled in slowly (or the phone put down for a while) could
   not be saved: the sign-in had closed after `channels.web.passkey.idle_min` (10) minutes without a request, the page
