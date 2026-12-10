@@ -175,6 +175,15 @@ def save(cfg, pid, d):
     return 200, {"ok": True}
 
 
+def drop_name(cfg, pid):
+    """0.99.90: the manager gave the person another name in «Team» — the own name is removed, the rest of the card stays."""
+    d = _read(cfg)
+    r = d.get(str(pid))
+    if isinstance(r, dict) and r.get("name"):
+        r.pop("name", None)
+        _write(cfg, d)
+
+
 def forget(cfg, pid):
     with LOCK:
         all_p = _read(cfg)

@@ -24,6 +24,12 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     FLOKTRON up) could not be changed in «Team». Now the list of people has «⏱ Switch work time on / off» for them:
     on — the same Start / Pause / End card on the phone and the buttons in the bot, off — neither. The switch is kept
     in `data/team.json` (`time_own`); `config.yaml` is not rewritten.
+  - **Connecting a new person goes without stumbling** — four fixes found on a live trial. A messenger that makes a
+    picture of the pasted link (WhatsApp, Telegram and the like) is no longer taken for the person: nothing of the page
+    is given to it, no device is remembered and no «new device» message goes to the manager. A link that has run out
+    with no phone added (a card made days ago, a person added again) is replaced by a fresh one as soon as the manager
+    opens «Message». A name the manager changes in «Team» is the name everyone sees, also when the person had written
+    another one in «About me». «Reports to» lists only people who have come in (a device on the page or the bot).
   - **A question in the manager's voice note gets an answer** — a voice note of the manager with a question is saved
     to the notes as before and also goes to the review queue; the answer comes back as «🔎 №N» in Telegram and is
     written under the question in the note. A reply to «📝 Saved to Notes» asks for the answer too. Setting

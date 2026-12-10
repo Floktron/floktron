@@ -718,6 +718,7 @@ def inapp(h):
 
 
 IOS_RX = re.compile(r"iPhone|iPad|iPod")
+PREVIEW_RX = re.compile(r"^WhatsApp/|TelegramBot|facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|LinkedInBot|SkypeUriPreview", re.I)
 
 
 def ios_inapp(ua):
@@ -1233,6 +1234,11 @@ def make_handler(cfg):
             if not u:
                 guard.bad_key(self)
                 return self._send(403, shell(cfg, "—", f"<p>{t['no']}</p>"))
+            if method == "GET" and PREVIEW_RX.search(self.headers.get("User-Agent") or ""):
+                # 0.99.90: a messenger makes a picture of the link the manager has just pasted (WhatsApp, Telegram and the like).
+                # That is not the person: nothing of the page is given, no device is remembered, no «new device» alarm.
+                return self._send(200, '<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>FLOKTRON</title>',
+                                  extra={"Cache-Control": "no-store"})
             nk = note_key(self)
             note = f'<div class="card" style="border-left:4px solid #e0b422">{t[nk]}</div>' if nk else home_note(t, self)
 

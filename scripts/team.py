@@ -363,7 +363,13 @@ def view(cfg, today=None):
         AB = about_me.all_(cfg)                            # «👤 About me»: what the person wrote about themselves
     except Exception:  # noqa: BLE001
         AB = {}
+    try:                                                   # 0.99.90: who has really come in — a device on the page or the bot
+        import passkey as PK
+        devs = PK.Passkeys(cfg).load()["creds"]
+    except Exception:  # noqa: BLE001
+        devs = {}
     for x in out:
+        x["on"] = bool(x["role"] == "boss" or x["status"] in ("linked", "config") or devs.get(x["id"]))
         x["about"] = AB.get(x["id"]) or {}
         i = (ci or {}).get(x["id"])
         x["chat"], x["convs"], x["dm"] = bool(i), (i or {}).get("convs", []), (i or {}).get("dm", [])
@@ -759,6 +765,14 @@ def message(cfg, pid, lang="lv"):
     u = C.people(cfg).get(pid)
     if not u:
         return ""
+    try:                               # 0.99.90: the link has run out and no phone was added with it (a person added again
+        import passkey as PK           # under an old id, a card made days ago) — the message carries a fresh link at once
+        if C.enabled(cfg) and u.get("key_at") and PK.Passkeys(cfg).invite_over(u):
+            C.new_key(cfg, pid, topic=False)
+            u = C.people(cfg).get(pid) or u
+            log(cfg, f"{pid}: the link had run out with no device — a new one is made for the message")
+    except Exception as e:  # noqa: BLE001 — the message is shown all the same
+        log(cfg, f"{pid}: link age not checked — {str(e)[:60]}")
     m = load(cfg).get(pid) or {}
     parts = [L[0].format(first=(u.get("name") or pid).split()[0])]
     inv = bool(m.get("invite") and not m.get("worktime_who") and bot_name(cfg) and not m.get("chat_only"))
@@ -998,6 +1012,12 @@ def op(cfg, d, lang="lv"):
                 if f["email"].lower() != str(u.get("email_ok_for") or "").lower():
                     u.pop("email_ok", None)
                     u.pop("email_ok_for", None)
+                if f["name"] != str(u.get("name") or ""):     # 0.99.90: the manager renames — the name the person wrote in «About me» gives way
+                    try:
+                        import about_me
+                        about_me.drop_name(cfg, pid)
+                    except Exception as e:  # noqa: BLE001
+                        log(cfg, f"{pid}: own name not cleared — {str(e)[:60]}")
                 for k, v in f.items():
                     if v in ("", None) and k != "time":
                         u.pop(k, None)
@@ -1715,7 +1735,7 @@ function form(P,host,DV){var old=bx.querySelector('.tm-f');if(old)old.remove();v
  function inp(k,l,a){var w=el('div');w.appendChild(el('label',null,l));var i=el('input',a||{});w.appendChild(i);g.appendChild(w);F[k]=i}
  function sel(k,l,o,v){var w=el('div');w.appendChild(el('label',null,l));var s=el('select');o.forEach(function(x){var e=el('option',{value:x[0]},x[1]);if(x[0]===v)e.selected=true;s.appendChild(e)});w.appendChild(s);g.appendChild(w);F[k]=s}
  inp('name',X.f_name,{maxlength:'60'});sel('chat_only',X.f_only,[['0',X.no],['1',X.only_yes]],'0');sel('role',X.f_role,['worker','lead','head','accountant'].map(function(k){return[k,X.roles[k]]}),'worker');inp('team',X.f_team,{maxlength:'40'});
- sel('reports_to',X.f_rep,D0.people.filter(function(p){return!P||p.id!==P.id}).map(function(p){return[p.id,p.name]}),(D0.people.filter(function(p){return p.role==='boss'})[0]||{}).id);
+ sel('reports_to',X.f_rep,D0.people.filter(function(p){return(!P||p.id!==P.id)&&(p.on||(P&&P.reports_to===p.id))}).map(function(p){return[p.id,p.name]}),(D0.people.filter(function(p){return p.role==='boss'})[0]||{}).id);
  inp('phone',X.f_phone,{maxlength:'20',inputmode:'tel',placeholder:'+371…'});inp('email',X.f_email,{maxlength:'120',type:'email'});inp('tg',X.f_tg,{maxlength:'33',placeholder:'@'});sel('plang',X.f_lang,[['',X.lang_top],['lv','LV · latviešu'],['ru','RU · русский'],['en','EN · English']],'');inp('note',X.f_note,{maxlength:'80'});
  sel('time',X.f_time,[['0',X.no],['1',X.yes]],'0');sel('confirm',P?X.f_confirm_e:X.f_confirm,[['1',X.send],['0',X.nosend]],'1');
  if(P){['name','team','phone','email','tg','note'].forEach(function(k){F[k].value=P[k]||''});F.role.value=P.role;if(P.reports_to)F.reports_to.value=P.reports_to;F.time.value=P.time?'1':'0';F.plang.value=P.lang||'';F.chat_only.value=P.chat_only?'1':'0'}

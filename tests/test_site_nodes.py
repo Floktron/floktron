@@ -121,3 +121,33 @@ def test_work_time_of_the_manager_is_switched_in_team_like_everyone_s(cfg):
     team.op(cfg, {"op": "time_own", "id": "boss", "on": True})
     assert wt.untracked(base, "") == set()
     assert "time_own" in team.JS and "t_on" in team.ND["ru"]
+
+
+def test_added_people_connect_without_stumbling(cfg, monkeypatch):
+    """0.99.90: an old link with no device is renewed for the message; the manager's rename wins over «About me»;
+    «reports to» lists only those who have come in."""
+    import time
+    import about_me
+    import passkey as PK
+    st, r = team.op(cfg, {"op": "add", "name": "Igors Paraugs TEST", "role": "worker", "time": True})
+    assert st == 200, r
+    pid = r["id"]
+    old = C.people(cfg)[pid]["key"]
+    assert old in r["message"]
+    assert old in team.op(cfg, {"op": "message", "id": pid})[1]["message"]              # a fresh link stays
+    real = time.time
+    monkeypatch.setattr(time, "time", lambda: real() + 25 * 3600)                       # a day later, no phone added
+    assert PK.Passkeys(cfg).invite_over(C.people(cfg)[pid])
+    msg = team.op(cfg, {"op": "message", "id": pid})[1]["message"]
+    new = C.people(cfg)[pid]["key"]
+    assert new != old and new in msg and old not in msg and not PK.Passkeys(cfg).invite_over(C.people(cfg)[pid])
+    monkeypatch.setattr(time, "time", real)
+    assert about_me.save(cfg, pid, {"name": "Igors Vecais TEST"})[0] == 200             # the person wrote a name themselves
+    assert C.ccfg(cfg)["people"][pid]["name"] == "Igors Vecais TEST"
+    me = [p for p in team.view(cfg)["people"] if p["id"] == pid][0]
+    assert me["on"] is False                                                            # added, not yet come in
+    d = {"op": "edit", "id": pid, "name": "Igors Jaunais TEST", "role": "worker", "time": True, "reports_to": me["reports_to"]}
+    assert team.op(cfg, d)[0] == 200
+    assert C.ccfg(cfg)["people"][pid]["name"] == "Igors Jaunais TEST"                   # the manager's rename is what everyone sees
+    assert [p for p in team.view(cfg)["people"] if p["role"] == "boss"][0]["on"] is True
+    assert "p.on||(P&&P.reports_to===p.id)" in team.JS
