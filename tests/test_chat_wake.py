@@ -33,13 +33,17 @@ def feed(cfg, who):
         return []
 
 
-def test_reminder_once_and_the_sender_is_told_when_the_key_appears(cfg):
+def test_reminder_once_and_the_sender_is_told_when_the_key_appears(cfg, monkeypatch):
     dm = TC.open_dm(cfg, "boss", "w1")
+    sent = []
+    monkeypatch.setattr(TC, "TG_SEND", lambda c, chat, text: sent.append((chat, text)) or "")
+    cfg["channels"]["people"]["w1"]["tg_chat"] = "555"
     r = TC.wake(cfg, "boss", dm["id"])
     assert r == {"ok": True, "ready": False, "told": True}
+    assert len(sent) == 1 and sent[0][0] == "555" and "FLOKTRON" in sent[0][1] and "Anna" not in sent[0][1]   # Telegram: no name
     line = feed(cfg, "w1")
     assert len(line) == 1 and "FLOKTRON" in line[0]
-    assert TC.wake(cfg, "boss", dm["id"])["told"] is False and len(feed(cfg, "w1")) == 1      # not again within 6 hours
+    assert TC.wake(cfg, "boss", dm["id"])["told"] is False and len(feed(cfg, "w1")) == 1 and len(sent) == 1      # not again within 6 hours
     assert TC.wake(cfg, "w2", dm["id"])["ok"] is False                                        # not their conversation
     n = len(feed(cfg, "boss"))
     assert TC.register_key(cfg, "w1", "ab" * 8, PUB, "iPhone") == ""

@@ -97,7 +97,7 @@ TEXT = {
         tg_note="One line from the bot — no text, no names, no links: only a reminder to open FLOKTRON. Ordinary ones at most once in 90 seconds; quiet and quiet hours apply.",
         tg_no="the bot does not know you yet: open the invite in Telegram and press Start", tg_m="💬 New in the team chat", tg_v="❓ Your answer is awaited in the team chat",
         tg_u="🔴 Urgent — you are awaited in the team chat", tg_d="📌 A new task for you", tg_tail=" — open FLOKTRON on your phone.", d_late="task not opened for 2 h",
-        wake_line="💬 {n} wants to write to you privately. Open FLOKTRON once — after that private messages reach you.", ready_line="💬 {n} has opened the app — private messages now reach them. Open the conversation: what you wrote will be sent.",
+        wake_tg="💬 Someone wants to write to you privately in FLOKTRON. Open the app once — after that private messages reach you.", wake_line="💬 {n} wants to write to you privately. Open FLOKTRON once — after that private messages reach you.", ready_line="💬 {n} has opened the app — private messages now reach them. Open the conversation: what you wrote will be sent.",
         new_dev="🔐 {n}: a new device ({l})", ttl_set="⏱ {n}: messages are deleted after {d} d.", auto="older than {d} d.",
         title="Team chat", back_tasks="← Today", none="No conversations yet.", write_dm="Write privately",
         find="🔍 Find: a name, a position, a crew, a conversation", more_convs="All conversations · {n} more", people_n="{n} people",
@@ -141,7 +141,7 @@ TEXT = {
         tg_note="Viena rinda no bota — bez teksta, vārdiem un saitēm: tikai atgādinājums atvērt FLOKTRON. Parastās — ne biežāk kā reizi 90 sekundēs; klusums un klusās stundas darbojas.",
         tg_no="bots jūs vēl nepazīst: atveriet ielūgumu Telegram un nospiediet Start", tg_m="💬 Jauns sarunās", tg_v="❓ Sarunās gaida jūsu atbildi",
         tg_u="🔴 Steidzami — jūs gaida sarunās", tg_d="📌 Jums jauns uzdevums", tg_tail=" — atveriet FLOKTRON telefonā.", d_late="uzdevums nav atvērts 2 h",
-        wake_line="💬 {n} vēlas jums rakstīt personīgi. Atveriet FLOKTRON vienreiz — pēc tam personīgās ziņas jūs sasniegs.", ready_line="💬 {n} ir atvēris lietotni — personīgās ziņas tagad viņu sasniedz. Atveriet sarunu: uzrakstītais tiks nosūtīts.",
+        wake_tg="💬 Jums vēlas rakstīt personīgi FLOKTRON. Atveriet lietotni vienreiz — pēc tam personīgās ziņas jūs sasniegs.", wake_line="💬 {n} vēlas jums rakstīt personīgi. Atveriet FLOKTRON vienreiz — pēc tam personīgās ziņas jūs sasniegs.", ready_line="💬 {n} ir atvēris lietotni — personīgās ziņas tagad viņu sasniedz. Atveriet sarunu: uzrakstītais tiks nosūtīts.",
         new_dev="🔐 {n}: jauna ierīce ({l})", ttl_set="⏱ {n}: ziņas tiek dzēstas pēc {d} d.", auto="vecāks par {d} d.",
         title="Komandas sarakste", back_tasks="← Šodien", none="Sarunu vēl nav.", write_dm="Rakstīt privāti",
         find="🔍 Atrast: vārds, amats, brigāde, saruna", more_convs="Visas sarunas · vēl {n}", people_n="{n} cilv.",
@@ -185,7 +185,7 @@ TEXT = {
         tg_note="Одна строка от бота — без текста, имён и ссылок: просто напоминание открыть FLOKTRON. Обычное — не чаще раза в 90 секунд; тишина и тихие часы действуют.",
         tg_no="бот вас ещё не знает: откройте приглашение в Telegram и нажмите Start", tg_m="💬 Новое во «Связи»", tg_v="❓ Ждут вашего ответа во «Связи»",
         tg_u="🔴 Срочно — вас ждут во «Связи»", tg_d="📌 Вам новое дело", tg_tail=" — откройте FLOKTRON на телефоне.", d_late="дело не открыто 2 ч",
-        wake_line="💬 {n} хочет написать вам лично. Откройте FLOKTRON один раз — после этого личные сообщения будут до вас доходить.", ready_line="💬 {n} открыл приложение — личные сообщения теперь доходят. Откройте разговор: написанное отправится.",
+        wake_tg="💬 Вам хотят написать лично в FLOKTRON. Откройте приложение один раз — после этого личные сообщения будут до вас доходить.", wake_line="💬 {n} хочет написать вам лично. Откройте FLOKTRON один раз — после этого личные сообщения будут до вас доходить.", ready_line="💬 {n} открыл приложение — личные сообщения теперь доходят. Откройте разговор: написанное отправится.",
         new_dev="🔐 {n}: новое устройство ({l})", ttl_set="⏱ {n}: сообщения удаляются через {d} дн.", auto="старше {d} дн.",
         title="Переписка команды", back_tasks="← Сегодня", none="Разговоров пока нет.", write_dm="Написать лично",
         find="🔍 Найти: имя, должность, бригада, разговор", more_convs="Все разговоры · ещё {n}", people_n="{n} чел.",
@@ -1419,7 +1419,7 @@ WAKE_EVERY = 6 * 3600
 def wake(cfg, pid, cid):
     """A private message cannot be sealed for a person whose phone has no key yet (they have never opened the app).
     The sender's page keeps the text on the sender's phone and calls this: the person gets one line in their feed and
-    channel — «open FLOKTRON once» — at most once in 6 hours per pair, without the text of the message. When their first
+    channel — «open FLOKTRON once» — and, if they joined the bot, one line in Telegram (no name, no text); at most once in 6 hours per pair. When their first
     key arrives (register_key), the sender is told. → {"ok", "ready", "told"}."""
     cv = conv(cfg, cid)
     if not cv or cv["kind"] != "dm" or not can_see(cfg, pid, cv):
@@ -1439,6 +1439,11 @@ def wake(cfg, pid, cid):
             con.close()
     if told:
         _notify(cfg, other, tx(cfg)["wake_line"].format(n=_name(cfg, pid)), kind="v")
+        chat = tg_chat(people(cfg).get(other))               # joined the bot — one line there too: without a name, without the text
+        if chat and not cfg.get("_outbox"):
+            threading.Thread(target=_tg_send, args=(cfg, chat, tx(cfg)["wake_tg"]), daemon=True).start()
+        elif chat and TG_SEND:
+            _tg_send(cfg, chat, tx(cfg)["wake_tg"])
     return {"ok": True, "ready": False, "told": told}
 
 
