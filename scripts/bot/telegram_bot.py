@@ -163,6 +163,14 @@ QUESTION_WORDS = {
     "kāds", "kāda", "kādi", "kādas", "cik", "kad", "kur", "kāpēc", "kā", "kas", "kurš", "kura", "vai",
     "what", "which", "how", "when", "where", "why", "who", "whose", "is there", "are there", "can we", "do we", "does",
 }
+# Words that ask wherever they stand: a transcriber often gives no punctuation at all («… tell me please which version …»)
+QUESTION_ANYWHERE = {
+    "какой", "какая", "какое", "какие", "сколько", "почему", "зачем", "скажи", "скажите", "подскажи", "подскажите",
+    "ответь", "ответьте", "расскажи", "расскажите", "напомни", "напомните", "объясни", "объясните",
+    "kāds", "kāda", "kādi", "kādas", "cik", "kāpēc", "pasaki", "pasakiet", "atgādini",
+    "which", "why",
+}
+_ASK_PHRASES = ("tell me", "remind me", "how many", "how much")
 _SENTENCES = re.compile(r"[^.!?…\n]+[.!?…]?")
 
 
@@ -172,6 +180,9 @@ def is_question(text):
     if not t:
         return False
     if "?" in t:
+        return True
+    low = t.lower()
+    if QUESTION_ANYWHERE.intersection(re.findall(r"[\w-]+", low)) or any(p in low for p in _ASK_PHRASES):
         return True
     for sent in _SENTENCES.findall(t):
         words = re.findall(r"[\w-]+", sent.lower())
@@ -856,6 +867,12 @@ class Bot:
             return self.on_voice(chat_id, user, msg)
         if text and not text.startswith("/") and self.triage_reply_of(chat_id, msg):   # reply-v1: a reply to «🔎 №N»
             return self.triage_follow(chat_id, self.triage_reply_of(chat_id, msg), text)
+        if text and not text.startswith("/"):                # ask-v1: a reply to «📝 Saved to Notes» — «answer this one»
+            nid, said = self.note_reply_of(chat_id, msg)
+            if nid:
+                q = self.voice_question(self.vcfg(), said + "\n↩ " + text, nid, sure=True)
+                if q:
+                    return self.send(chat_id, self.vtext("ask").replace("{n}", str(q)))
         team = str(chat_id) in self.team
         if self.wt_on and text.startswith("/start ") and re.match(r"^wt-[A-Za-z0-9_-]{4,40}$", text[7:].strip()):
             return self.wt_join(chat_id, text[7:].strip())
@@ -2704,12 +2721,38 @@ class Bot:
                 except BotError:
                     pass
 
-    def voice_question(self, vc, text, note_id):
+    def note_reply_of(self, chat_id, msg):
+        """ask-v1: the manager replied (Telegram «Reply») to the bot's own «📝 Saved to Notes: «…»» → (the id of that note,
+        its words), else ("", ""). The question was not heard as one (no «?», no question word) — a reply, even a bare
+        «?», asks for the answer. The note is found by its words among the newest ones; nothing from the reply is run."""
+        if str(chat_id) not in self.managers or not self.dbg_on():
+            return "", ""
+        rep = msg.get("reply_to_message") or {}
+        if not isinstance(rep, dict) or not (rep.get("from") or {}).get("is_bot"):
+            return "", ""
+        head = self.vtext("note").split("{text}")[0]
+        body = str(rep.get("text") or "")
+        nd = self.notes_dir()
+        if not nd or not head.strip() or not body.startswith(head):
+            return "", ""
+        said = body[len(head):].split("»\n")[0].rstrip("»").strip()
+        if not said:
+            return "", ""
+        try:
+            import notes
+            for n in notes.Store(nd).load()[:30]:
+                if str(n.get("x") or "").startswith(said[:200]):
+                    return n["id"], said
+        except Exception as e:  # noqa: BLE001 — the notes file is not readable: the reply stays an ordinary message
+            print(f"{now_str()} notes: {str(e)[:120]}")
+        return "", ""
+
+    def voice_question(self, vc, text, note_id, sure=False):
         """ask-v1: the manager's voice note asks something → one more item of the review queue, tied to the note, so the
         assistant answers it like a picture (scripts/triage.py, prompts/59_triage.md 3b) and the answer is also written
         into the note. Only with the journal on; telegram.voice.ask — default: on when the assistant is set to run
         (telegram.triage.run). → the number of the item, or 0."""
-        if not self.dbg_on() or not vc.get("ask", bool(self.triage_run_cmd())) or not is_question(text):
+        if not self.dbg_on() or not vc.get("ask", bool(self.triage_run_cmd())) or not (sure or is_question(text)):
             return 0
         import debuggers
         row = debuggers.log(self.dbg_dir(), "manager", debuggers.MANAGER_LEVEL, "note", text, note=note_id, ask=1)

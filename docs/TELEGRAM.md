@@ -177,7 +177,8 @@ waits until it is answered. The bot says the number at once: «✅ Screenshot sa
   The bot adds «❓ It sounds like a question — №N». The assistant answers the question itself from what it can read
   (the first entry of `CHANGELOG.md` is the version of the program, `docs/` say how a part works) and says where it
   found it; the answer comes as «🔎 №N …» and is also written into the note, under the question, so the desk shows both.
-  «Reply» goes on with the same conversation and the same note. A plan or a reminder mistaken for a question gets one
+  «Reply» goes on with the same conversation and the same note. Not heard as a question? Press «Reply» on the bot's
+  «📝 Saved to Notes» and write anything, even «?» — the note goes to the queue. A plan or a reminder mistaken for a question gets one
   line. `telegram.voice.ask: false` switches it off; by default it is on when `telegram.triage.run` is set. The
   heading in the note — `telegram.debuggers.texts.note_answer` («🔎 Answer №{n} · {at}»).
 - **On the desk and the phone (0.99.56)** — the queue is also the block «🐞 Debuggers» on the desk and on the manager's

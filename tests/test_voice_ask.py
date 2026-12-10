@@ -39,7 +39,9 @@ def cfg_for(b, nd):
 
 def test_is_question():
     for t in ("Какая сейчас актуальная версия ядра", "какая версия ядра?", "Сколько часов у бригады на этой неделе.",
-              "Купить плёнку. А когда приедет поставщик", "Cik maksā rēķins", "Which version is it now", "есть ли ответ от юриста"):
+              "Купить плёнку. А когда приедет поставщик", "Cik maksā rēķins", "Which version is it now", "есть ли ответ от юриста",
+              "видимо я так и не узнаю никогда какая сейчас актуальная версия ядра правильно так скажи пожалуйста",
+              "ну и подскажи мне что там с бэкапом", "please tell me the version"):
         assert tb.is_question(t), t
     for t in ("Купить плёнку для объекта, позвонить поставщику.", "Завтра в девять встреча на объекте (TEST).", "",
               "Nopirkt plēvi objektam."):
@@ -151,3 +153,18 @@ def test_unread_settings_are_said(tmp_path, capsys):
     cfgf.write_text("telegram: [unclosed\n")
     triage.main(["--config", str(cfgf), "--data", str(tmp_path / "d")])
     assert "were not read" in capsys.readouterr().err
+
+
+def test_reply_to_saved_note_asks_for_the_answer(tmp_path, monkeypatch):
+    b, api, nd = setup(tmp_path, monkeypatch, "Версия ядра на сегодня, хочу знать (TEST).")
+    b.handle(msg(999, "", voice={"file_id": "v", "duration": 4}))
+    assert triage.items(b.dbg_dir()) == []                # not heard as a question
+    saved = api.to(999)[-1]["text"]
+    rep = {"message_id": 5, "text": saved, "from": {"id": 1, "is_bot": True, "first_name": "Bot"}}
+    b.handle(msg(999, "?", reply_to_message=rep))
+    its = triage.items(b.dbg_dir())
+    assert len(its) == 1 and its[0]["note"] == notes_of(nd)[0]["id"] and "Версия ядра" in its[0]["text"]
+    assert f"№{its[0]['n']}" in api.to(999)[-1]["text"]
+    b.handle(msg(555, "?", reply_to_message=rep))          # not a manager: nothing
+    b.handle(msg(999, "?", reply_to_message=dict(rep, **{"from": {"id": 2, "is_bot": False}})))
+    assert len(triage.items(b.dbg_dir())) == 1
