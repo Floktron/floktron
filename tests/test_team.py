@@ -350,7 +350,7 @@ def test_the_team_search_reads_cyrillic_and_latin(tmp_path):
     body = _re.search(r"function norm\(s\)\{.*?function hit\(p\)", js, _re.S).group(0)[:-len("function hit(p)")]
     probe = tmp_path / "n.js"
     probe.write_text(tr + "\n" + body + """
-var P=[['Игорь Гаврилов','igors gavrilovs'],['Dmitriy Gulyaev','дмитрий'],['Inese Ratuta','инесе'],['Andrejs Gavrilovs','андрей гаврилов'],['Игорь Гаврилов','gavrilov'],['Inese Ratuta','игорь']];
+var P=[['Игорь Смирнов','igors smirnovs'],['Dmitriy Ivanov','дмитрий'],['Ilze Kalnina','илзе'],['Andrejs Smirnovs','андрей смирнов'],['Игорь Смирнов','smirnov'],['Ilze Kalnina','игорь']];
 console.log(JSON.stringify(P.map(function(x){return nm(x[0],x[1])})))""", encoding="utf-8")
     out = subprocess.run([node, str(probe)], capture_output=True, text=True).stdout.strip()
     assert out == "[true,true,true,true,true,false]"
