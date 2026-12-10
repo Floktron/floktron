@@ -396,3 +396,15 @@ def test_after_face_id_the_page_opens_without_the_cookie(web):
         builtins.print = old
     assert [x for x in seen if "the device refused" in x] == ["passkey: manager — the device refused: create NotAllowedError (LV · iPhone · Safari)"]
     assert "Close the app completely" in lock                                           # and, if still closed, says to restart the app
+
+
+def test_a_messenger_preview_of_the_link_is_not_a_device(web):
+    """0.99.90: the manager pastes a person's link into WhatsApp — the messenger fetches it for a picture. Nothing of the page
+    is given, no device is remembered and no «new device» alarm goes; the person's own phone opens the page as before."""
+    cfg, req, press, sent, _ = web
+    key = k(cfg, "site1")
+    st, body, _ = req("GET", "/m?k=" + key, ua="WhatsApp/2.26.48.75 i")
+    assert st == 200 and "TEST task" not in body and "Jānis" not in body and key not in body and not sent
+    assert req("GET", "/m?k=" + key, ua="TelegramBot (like TwitterBot)")[0] == 200 and not sent
+    assert req("GET", "/m?k=" + key, ua=ANDROID, cc="LV")[0] == 200 and not sent     # the person's phone is the first device — silently
+    assert req("GET", "/m?k=wrong-key", ua="WhatsApp/2.26.48.75 i")[0] == 403        # a wrong key is refused and counted as always
