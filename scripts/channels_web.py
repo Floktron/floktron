@@ -1108,6 +1108,8 @@ def page(cfg, u, protect=""):
           "})();") % (
         json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_i", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent", "z_ok", "new_b")}, ensure_ascii=False).replace("<", "\\u003c"),
         json.dumps(dict(refresh_mode(cfg), sig=page_sig(cfg, u))))
+    if chat:                                         # the phone's key for private messages is made at the first opening of the app
+        js += TC.key_js(u)
     if chat:                                         # 0.48: the number of the team chat on the app icon and in the page title
         js += TC.PUSH_HINT_JS                        # 0.77.1: «notifications are off on this device» — only where they are
         js += ("(function(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(!r||!r.ok)return;"
