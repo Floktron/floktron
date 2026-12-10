@@ -1064,3 +1064,34 @@ def test_strict_mode_of_a_private_conversation(cfg, monkeypatch):
                 assert word not in (x["strict_note"] + x["shot_note"]).lower()
     finally:
         srv.shutdown()
+
+
+def test_private_wait_line_is_marked_and_goes_from_main_page(cfg):
+    """The «wants to write to you privately» line carries a link to that conversation: the person's page shows it on
+    top, marked, with a button; the main page also sends what waits on the sender's phone."""
+    W = CW
+    a, b = "boss", "w1"
+    dm = TC.open_dm(cfg, a, b)
+    assert TC.wake(cfg, a, dm["id"])["told"] is True
+    it = [i for i in C.feed(cfg, b) if i.get("go")]
+    assert len(it) == 1 and it[0]["go"] == "/m/chat/c?id=" + dm["id"]
+    html = W.page(cfg, C.person(cfg, b))
+    html = html if isinstance(html, str) else html[0]
+    i, j = html.index('id="fkdm"'), html.index('id="zhd"')
+    assert i < j and it[0]["go"] in html[i:j] and "#8B5CF6" in html[i:j]
+    assert html.count('href="' + it[0]["go"] + '"') == 1                 # not repeated among ordinary messages
+    assert not TC.GO_RX.match("/m/chat/c?id=d-1\" onclick=") and not TC.GO_RX.match("https://x.example/m/chat/c?id=d-1")
+    js = TC.key_js(C.person(cfg, a))
+    assert "fk-wait-" in js and "/m/chat/send" in js and "E2E.seal" in js
+
+
+def test_empty_conversation_of_a_gone_group_is_removed(cfg):
+    con = sqlite3.connect(os.path.join(TC.home(cfg), "chat.db"))
+    for name in ("Old empty TEST", "Old used TEST"):
+        con.execute("INSERT INTO conv(id,kind,title,team,a,b,task,created) VALUES(?,?,?,?,?,?,?,?)", ("t-" + TC._h("team|" + name), "team", name, name, "", "", "", 1.0))
+    con.execute("INSERT INTO msg(conv,uid,ts,text) VALUES(?,?,?,?)", ("t-" + TC._h("team|Old used TEST"), "w1", time.time(), MARK))
+    con.commit()
+    TC.sync(cfg)
+    left = {r[0] for r in con.execute("SELECT team FROM conv WHERE kind='team'")}
+    assert "Old empty TEST" not in left and "Old used TEST" in left and {"Site TEST", "Warehouse TEST"} <= left
+    assert con.execute("SELECT COUNT(*) FROM conv WHERE id='all'").fetchone()[0] == 1

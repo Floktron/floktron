@@ -37,6 +37,10 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     connected to the bot, in Telegram (no name, no text; at most once in 6 hours per pair). The key is now made on the
     first opening of `/m`, not only in the team chat; when it appears, the waiting messages go out by themselves
     (table `dmwait`, `POST /m/chat/wake`). Files do not wait in this queue.
+    The reminder and the «… has opened the app» line stand at the top of the person's page, marked, with a button
+    that opens that conversation; the waiting messages also go out from the main page (on opening and every 30 s).
+  - **Empty conversations of groups that are gone** are removed from the team chat by themselves; a conversation that
+    holds messages stays until the manager archives it.
   - **The «🔐 Allow / No» question stands at the very top of `/m`**, can be put aside with «×» or a swipe until the
     next opening (the question keeps waiting), and leaves the page by itself after the answer.
   - **Pull down to refresh** on `/m` when it is opened from the home screen (not while a text is being typed).
