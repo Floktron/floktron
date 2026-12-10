@@ -226,7 +226,8 @@ def test_joints_secret_apart_hello_in_journal_and_no_browsers(co):
     raw = open(A.paths(cfg)["agents"], encoding="utf-8").read()
     assert secret not in raw and key not in raw                          # the list of agents holds no secret at all
     assert A.hook_secret(cfg, aid) == secret
-    assert oct(os.stat(os.path.join(A.paths(cfg)["hooks"], aid + ".key")).st_mode)[-3:] == "600"
+    if os.name != "nt":                                                  # Windows keeps no such bits; the folder is the user's own there
+        assert oct(os.stat(os.path.join(A.paths(cfg)["hooks"], aid + ".key")).st_mode)[-3:] == "600"
     al = A.agents(cfg)                                                   # a secret an earlier TEST build kept in the list moves out
     al[aid]["hook"] = "fkh_old-style"
     A._save(A.paths(cfg)["agents"], al)
