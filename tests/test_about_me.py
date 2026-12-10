@@ -38,6 +38,8 @@ def test_every_person_has_the_page_and_only_writes_about_themselves(cfg, monkeyp
         for who in ("boss", "w1"):
             assert b'href="/m/me"' in req("GET", "/m", who)[1]
             st, body, _ = req("GET", "/m/me", who)
+            assert st == 200 and 'id="pf"' not in body.decode() and 'href="/m/me?edit=1"' in body.decode()   # the card first
+            st, body, _ = req("GET", "/m/me?edit=1", who)
             assert st == 200 and 'id="pf"' in body.decode()
         st, body, _ = req("POST", "/m/me", "boss", {"call": "Sergej", "title": "Vadītājs TEST", "phone": "+371 2111 1111", "id": "w1"})
         assert st == 200 and json.loads(body)["ok"]
@@ -64,3 +66,31 @@ def test_own_name_is_the_name_everyone_sees(cfg, monkeypatch):
     assert about_me.save(cfg, "boss", {"name": other.upper()})[1]["error"] == "name"   # another person's name — no
     assert about_me.save(cfg, "boss", {"name": "S"})[1]["error"] == "name"
     assert about_me.save(cfg, "boss", {"title": "x"})[0] == 200 and C.people(cfg)["boss"]["name"] == book   # cleared → back
+
+
+
+def test_card_photo_skills_and_others_view(cfg, monkeypatch):
+    import base64
+    jpg = b"\xff\xd8\xff\xe0" + b"0" * 1000
+    assert about_me.save(cfg, "w1", {"name": "Jānis Flīzētājs", "skills": "flīzes\nhidroizolācija", "lic": "B kategorija",
+                                     "hobby": "kalni", "hobby_show": False})[0] == 200
+    assert about_me.save_photo(cfg, "w1", "data:image/jpeg;base64," + base64.b64encode(jpg).decode())[0] == 200
+    assert about_me.save_photo(cfg, "w1", base64.b64encode(b"<svg>" + b"0" * 500).decode())[1]["error"] == "photo"   # only JPEG
+    assert about_me.save_photo(cfg, "w1", base64.b64encode(b"\xff\xd8\xff" + b"0" * 200000).decode())[1]["error"] == "photo"
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        own = req("GET", "/m/me", "w1")[1].decode()
+        assert "hidroizolācija" in own and "kalni" in own and "/m/me/photo?id=w1" in own        # own card shows hobbies always
+        other = req("GET", "/m/me?id=w1", "boss")[1].decode()
+        assert "hidroizolācija" in other and "B kategorija" in other and "kalni" not in other and "data-dm" in other
+        st, body, hdr = req("GET", "/m/me/photo?id=w1", "boss")
+        assert st == 200 and body == jpg and hdr["Content-Type"] == "image/jpeg"
+        assert 'data-card="w1"' in req("GET", "/m/chat", "boss")[1].decode()                   # the avatar in the list opens the card
+        st, body, _ = req("POST", "/m/me/photo", "w1", {"img": ""})
+        assert st == 200 and not about_me.has_photo(cfg, "w1")
+        assert req("GET", "/m/me/photo?id=w1", "boss")[0] == 404
+    finally:
+        srv.shutdown()
+    about_me.save_photo(cfg, "w1", base64.b64encode(jpg).decode())
+    about_me.forget(cfg, "w1")
+    assert not about_me.has_photo(cfg, "w1") and about_me.get(cfg, "w1")["skills"] == ""

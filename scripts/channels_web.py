@@ -1364,13 +1364,13 @@ def make_handler(cfg):
                 if method == "POST" and isinstance(d, dict):
                     TM.log(cfg, f"from the manager's page: {str(d.get('op') or '')[:12]}")
                 return self._send(code, json.dumps(res, ensure_ascii=False), "application/json")
-            if path == "/m/me":                            # «👤 About me» — every person, only about themselves
+            if path in ("/m/me", "/m/me/photo"):           # «👤 About me» — every person, only about themselves
                 try:
                     if TC.is_guest(TC.people(cfg).get(u["id"])):
                         return self._send(404, "not found", "text/plain")
                 except Exception:  # noqa: BLE001
                     pass
-                return AM.handle(self, cfg, u, method, pk, pshell, PG.tunnel(self))
+                return AM.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
             if path in ("/m/nodes", "/m/nodes/api"):      # a head / crew leader makes groups with their own people (scripts/team.py lead_*)
                 if not TM.is_lead(u) or not TM.phone_on(cfg):
                     return self._send(404, "not found", "text/plain")

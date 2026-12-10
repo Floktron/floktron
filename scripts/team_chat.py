@@ -3135,7 +3135,7 @@ var pq=document.getElementById('pq');if(pq)pq.oninput=function(){var q=pq.value.
 document.querySelectorAll('a.cvr').forEach(function(a){var ok=!q||fkHit(a.getAttribute('data-q'),q);a.style.display=ok?'':'none';if(ok&&m&&m.contains(a))nm++});
 document.querySelectorAll('#ppl button[data-to]').forEach(function(b){var ok=!q||fkHit(b.getAttribute('data-q'),q);b.style.display=ok?'':'none';if(ok)np++});
 if(m){m.style.display=(q&&!nm)?'none':'';if(q)m.open=nm>0}if(pp){pp.style.display=(q&&!np)?'none':'';if(q)pp.open=np>0}};
-document.querySelectorAll('button[data-to]').forEach(function(b){b.onclick=function(){post('/m/chat/open',{to:b.getAttribute('data-to')}).then(function(r){if(r.id)location.href='/m/chat/c?id='+r.id;else msg(r.err||T.no_access)})}});
+document.querySelectorAll('button[data-to]').forEach(function(b){b.onclick=function(e){var cd=e&&e.target&&e.target.closest&&e.target.closest('[data-card]');if(cd){location.href='/m/me?id='+encodeURIComponent(cd.getAttribute('data-card'));return}post('/m/chat/open',{to:b.getAttribute('data-to')}).then(function(r){if(r.id)location.href='/m/chat/c?id='+r.id;else msg(r.err||T.no_access)})}});
 document.querySelectorAll('button[data-arb]').forEach(function(b){b.onclick=function(){post('/m/chat/arch',{id:b.getAttribute('data-arb'),on:false}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}});
 document.querySelectorAll('button[data-arx]').forEach(function(b){b.onclick=function(){if(!confirm(T.arch_del_q))return;post('/m/chat/arch',{id:b.getAttribute('data-arx'),purge:true}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}});
 setInterval(function(){if(!document.hidden&&!(window.fkCall&&fkCall.busy()))location.reload()},30000);"""
@@ -3334,12 +3334,18 @@ def page_list(cfg, u, shell):
     except Exception:  # noqa: BLE001
         AB = {}
 
+    def _av(i, n):
+        try:
+            return about_me.avatar(cfg, i, n, small=True).replace("<img ", '<img data-card="' + escape(i, True) + '" ', 1).replace('<span class="av avs"', '<span data-card="' + escape(i, True) + '" class="av avs"', 1)
+        except Exception:  # noqa: BLE001
+            return ""
+
     def _ab(i):
         a = AB.get(i) or {}
         x = " · ".join(v for v in (a.get("title"), a.get("phone"), a.get("email")) if v)
         return (f'<br><span class="muted">{escape(x)}</span>' if x else "") + (f'<br><span class="muted">{escape(a["about"][:160])}</span>' if a.get("about") else "")
     ppl = "".join(f'<button data-to="{escape(i, True)}" data-q="{escape(fz_q(n + " " + r + " " + tm + " " + (AB.get(i) or {}).get("call", "") + " " + (AB.get(i) or {}).get("title", "")), True)}">'
-                  f'{escape((AB.get(i) or {}).get("call") or n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span>{_ab(i)}</button>'
+                  f'{_av(i, n)}{escape((AB.get(i) or {}).get("call") or n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span>{_ab(i)}</button>'
                   for i, n, r, tm in cs)
     tdm, arx = team_dms(cfg, pid), arch_list(cfg, pid)
     inner = (f'<div class="top"><a href="/m">{t["back_tasks"]}</a><span class="muted">· {escape(first_name(u, pid))} · {role_label(cfg, P[pid])}</span></div>'
