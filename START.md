@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 0.99.88. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 0.99.89. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -198,7 +198,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 0.99.88 · last update 08.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 0.99.89 · last update 10.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3185,7 +3185,7 @@ client dialog.
 its date** (0.38):
 
 ```
-python3 scripts/worktime.py invite --name "Anna" --days 7
+python3 scripts/worktime.py invite --name "Anna"
 → https://t.me/<your bot>?start=wt-3f9c0a17b2d84e61   (works once, until 2026-12-04)
 ```
 
@@ -3194,8 +3194,12 @@ The first chat that opens a link owns it. If the link was forwarded and someone 
 the managers are told. Who joined is kept in `data/worktime_people.json`, made links in `data/worktime_invites.json`,
 used ones in `data/worktime_invites_used.json`. A phone lost or the wrong person in? Send `/remove <chat id>` to the
 bot (managers only) or run `python3 scripts/worktime.py remove --who "Anna"` — the person is out at once, no restart.
-Codes written by hand in `worktime.invites` still work (`"wt-…": "Anna"` or `"wt-…": {name: "Anna", until: "2026-12-04"}`),
-also once per person; a code used before 0.38 belongs to whoever joined with it.
+An invite link lives **24 hours** (0.99.89; `--hours 1…24` makes it shorter, the old `--days` is not used). A link made
+before the update with a longer term is cut to 24 hours from the update. Codes written by hand in `worktime.invites`
+still work (`"wt-…": "Anna"` or `"wt-…": {name: "Anna", until: "2026-12-04"}`), also once per person — but only for
+24 hours from the moment the bot first sees the code (kept in `data/worktime_invites_seen.json`); for a later person
+write a new code or make a link. A code used before 0.38 belongs to whoever joined with it; people who already joined
+stay in.
 A person who does not want to share a location writes `/in` instead of tapping ▶ Start. Reminders are sent by the bot itself; `python3 scripts/worktime.py remind` does the same from a scheduler.
 
 ## Confirm place — one point on request
@@ -4125,7 +4129,7 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | | |
 |---|---|
 | The list | everyone in the team: role and team, who they report to, contacts, how far they are connected — 📨 invite until … → 🔗 joined the bot, linked |
-| ➕ Add a person | name and surname, role (worker / team lead / head / accountant), team, reports to, phone, e-mail, Telegram @username (optional — many people have none; a phone number typed there becomes the phone), the person's **language** (LV / RU / EN), a note, work time yes / no, how long the bot invite works (7 days by default) |
+| ➕ Add a person | name and surname, role (worker / team lead / head / accountant), team, reports to, phone, e-mail, Telegram @username (optional — many people have none; a phone number typed there becomes the phone), the person's **language** (LV / RU / EN), a note, work time yes / no |
 | After «Save» | the person gets their own page (`/m`) and a place in the team chat; a one-time invite to the Telegram bot is made; a **ready message** with both links appears with a «📋 Copy» button — in the person's own language, or the one chosen at the top of the window if the person has none (since 0.68.2). The window scrolls to the message and selects it; if the app window does not allow copying, the text stays selected for ⌘C / Ctrl+C |
 | ✏️ Change | the same form, filled in; an emptied phone or @username is removed |
 | Work time yes / no | «no» — the bot shows this person no Start / Pause / End buttons and sends no «Still at work?»; the page has no work-time block either (0.92.1) |
@@ -4152,7 +4156,9 @@ Two steps cannot be done for someone else, by design:
 2. **Turn on the sign-in protection** (Face ID, fingerprint or the phone's code) at the first visit to the page from
    outside ([CHANNELS.md](CHANNELS.md)). The manager confirms the new device with one press.
 
-The invite counts in days (1–30, 7 by default). A link to the page has no expiry; it is protected by the sign-in on the
+The bot invite lives **24 hours** (0.99.89; before — 1 to 30 days): the person opens it and presses Start within a day,
+or the manager presses «📨 New invite». An invite made earlier with a longer term is cut to 24 hours by the update; the
+link in the «confirm your address» letter also lives 24 hours (was 7 days). A link to the page has no expiry; it is protected by the sign-in on the
 phone and can be replaced with «🔗 New link» at any time.
 
 ## Handing over a phone — check it with your own eyes (0.99.33)
@@ -4775,13 +4781,14 @@ partner keep only the kinds of letters needed, or pause / turn off.
 
 ## How two companies find each other — by invitation only
 
-1. A makes a code: `python3 scripts/partner_mail.py invite --email info@partner.lv` → a code `FLK1-…`, **valid 7
-   days** (`--days`, at most 14). Inside: A's address and a random secret for this pair. Nothing else. The code is
+1. A makes a code: `python3 scripts/partner_mail.py invite --email info@partner.lv` → a code `FLK1-…`, **valid 24
+   hours** (0.99.89; before — 7 days). Inside: A's address and a random secret for this pair. Nothing else. The code is
    written to `data/partner_mail/invites/PM-….txt` (owner-only), never printed or logged, and the file is removed
    when the partner accepts.
 2. A gives the code to B any way: e-mail, Telegram, paper.
 3. B accepts: `python3 scripts/partner_mail.py accept FLK1-… --name "Partner SIA" --apply` — one signed «hello» letter
-   goes to A. Or B simply ignores the code: after 7 days it is dead, nothing remains anywhere.
+   goes to A. Or B simply ignores the code: after 24 hours it is dead, nothing remains anywhere. (The code itself names
+   the day its 24 hours run out; the exact moment is kept by A, who refuses an acceptance that comes later.)
 4. A reads its mail (`read --apply`). **Both screens now show the same 6 digits** (never written in a letter). The two people call each other and
    compare them, then both `confirm PM-… 123456`. If someone copied the code on the way, the digits would differ —
    then do not confirm; make a new invitation.

@@ -53,7 +53,8 @@ def test_a_new_person_gets_one_letter_and_the_link_confirms_only_on_post(cfg):
     t = tok(L[0])
     raw = open(team.path(cfg), encoding="utf-8").read()
     assert t not in raw and H(t) in raw                                   # only the fingerprint is kept
-    assert team.load(cfg)["liga"]["email_chk"]["until"] == (datetime.date.today() + datetime.timedelta(days=7)).isoformat()
+    left = datetime.datetime.strptime(team.load(cfg)["liga"]["email_chk"]["until"], "%Y-%m-%d %H:%M") - datetime.datetime.now()
+    assert datetime.timedelta(hours=23, minutes=58) < left <= datetime.timedelta(hours=24)      # 0.99.89: 24 hours, was 7 days
     assert person(cfg, "liga")["mail_st"] == "sent"
     assert team.confirm(cfg, t, apply=False) == ("ask", "lv", "l•••@fictional.example")
     assert person(cfg, "liga")["mail_st"] == "sent"                      # looking is not confirming
@@ -71,7 +72,7 @@ def test_no_letter_when_switched_off_bad_tokens_and_limits(cfg):
         assert team.confirm(cfg, bad)[0] == "bad"
     assert [team.op(cfg, {"op": "confirm_mail", "id": "bez"})[0] for _ in range(4)] == [200, 200, 200, 429]
     d = team.load(cfg)
-    d["bez"]["email_chk"]["until"] = "2020-01-01"
+    d["bez"]["email_chk"]["sent"] = "2020-01-01T08:00"            # 0.99.89: the term counts from the moment the letter was sent
     team.save(cfg, d)
     assert team.confirm(cfg, tok(letters(cfg)[-1]))[0] == "expired" and person(cfg, "bez")["mail_st"] == "expired"
     team.op(cfg, {"op": "add", "name": "Nav TEST"})

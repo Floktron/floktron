@@ -17,10 +17,11 @@ Every mark is one line in data/worktime.jsonl (append-only; corrections are new 
     python3 scripts/worktime.py remind                     # ask open days (scheduler at remind_at)
     python3 scripts/worktime.py mark --who "Anna" --action start --by dashboard   # any other channel (no Telegram)
     python3 scripts/worktime.py fix --who "Anna" --date 2026-11-26 --end 17:30 --why "forgot to tap"
-    python3 scripts/worktime.py invite --name "Anna" [--days 7]   # one-time link for ONE person, expires
+    python3 scripts/worktime.py invite --name "Anna"             # one-time link for ONE person, lives 24 hours
     python3 scripts/worktime.py remove --who "Anna"                # out of the team (or /remove <chat id> in the bot)
 Invite links (0.38): one code = one person — the first chat that opens it owns it, anyone else is refused and the
-manager is told; a code with `until` stops working after that day.
+manager is told. 0.99.89: every invite lives INVITE_HOURS (24) and no longer — the term is a moment ("2026-12-11 09:50"),
+not a day; links made earlier with a longer term, and codes written by hand in the config, are cut to 24 hours too.
 Network: none here; reminders go through the bot's Api (scripts/bot/telegram_bot.py).
 """
 import argparse
@@ -473,22 +474,91 @@ def _write_json(path, d):
     durable.replace(tmp, path)
 
 
+INVITE_HOURS = 24          # 0.99.89: how long any invite link can be opened. Not a setting — a longer term is refused.
+_MIN = "%Y-%m-%d %H:%M"
+
+
+def invite_over(until, now=None):
+    """Has the term passed? `until` is a moment "YYYY-MM-DD HH:MM" (0.99.89) or an old whole day "YYYY-MM-DD"."""
+    u = str(until or "").replace("T", " ")[:16]
+    if not u:
+        return False
+    return u < (now or datetime.datetime.now()).strftime(_MIN if len(u) > 10 else "%Y-%m-%d")
+
+
+def invite_until_text(until, year=True):
+    """"2026-12-11 09:50" → "11.12.2026 09:50" (for messages and pages); an old whole day → "11.12.2026"."""
+    u = str(until or "").replace("T", " ")[:16]
+    day, _, hm = u.partition(" ")
+    p = day.split("-")
+    if len(p) != 3:
+        return u
+    return ".".join(reversed(p if year else p[1:])) + (" " + hm if hm else "")
+
+
+def seen_path(log):
+    """When a code written by hand in the config was first seen — its 24 hours count from that moment."""
+    return os.path.join(os.path.dirname(os.path.abspath(log)), "worktime_invites_seen.json")
+
+
+def _cap(until, limit):
+    """The earlier of an old term (a day = its end, or a moment) and `limit`, as a moment."""
+    u = str(until or "").replace("T", " ")[:16]
+    if len(u) == 10:
+        u += " 23:59"
+    lim = limit.strftime(_MIN)
+    return min(u, lim) if len(u) == 16 else lim
+
+
+def settle(log, w=None, now=None):
+    """0.99.89 — no invite outlives 24 hours. Links made before (a term in days) and not used yet get the earlier of
+    their old day and now + 24 h; a code written by hand in the config starts its 24 hours the first time it is seen
+    here. People who already joined are not touched. → how many terms were cut."""
+    now = now or datetime.datetime.now()
+    used, n = _read_json(used_path(log)), 0
+    d = _read_json(invites_path(log))
+    for code, v in d.items():
+        if isinstance(v, dict) and code not in used and len(str(v.get("until") or "")) <= 10:
+            v["until"] = _cap(v.get("until"), now + datetime.timedelta(hours=INVITE_HOURS))
+            n += 1
+    if n:
+        _write_json(invites_path(log), d)
+    hand = [str(k) for k in ((w or {}).get("invites") or {})]
+    seen = _read_json(seen_path(log))
+    new = [k for k in hand if k not in seen and k not in used]
+    if new:
+        seen.update({k: now.strftime(_MIN) for k in new})
+        _write_json(seen_path(log), seen)
+    return n + len(new)
+
+
 def invites(log, w):
-    """code → {name, until} from worktime.invites (config: "code": "Name" or "code": {name, until}) + made by the CLI."""
+    """code → {name, until} from worktime.invites (config: "code": "Name" or "code": {name, until}) + made by the CLI.
+    A config code has no clock of its own: its term is 24 hours from the moment it was first seen (see settle), or its
+    own `until` when that comes earlier."""
     out = {}
-    for src in ((w or {}).get("invites") or {}, _read_json(invites_path(log))):
-        for k, v in src.items():
-            if isinstance(v, dict):
-                out[str(k)] = {"name": str(v.get("name") or ""), "until": str(v.get("until") or "")}
-            else:
-                out[str(k)] = {"name": str(v), "until": str((w or {}).get("invites_until") or "")}
+    seen = _read_json(seen_path(log))
+    for k, v in ((w or {}).get("invites") or {}).items():
+        name, own = (str(v.get("name") or ""), v.get("until")) if isinstance(v, dict) else (str(v), (w or {}).get("invites_until"))
+        try:
+            lim = datetime.datetime.strptime(str(seen.get(str(k)) or ""), _MIN) + datetime.timedelta(hours=INVITE_HOURS)
+        except ValueError:
+            lim = datetime.datetime.now() + datetime.timedelta(hours=INVITE_HOURS)
+        out[str(k)] = {"name": name, "until": _cap(own, lim)}
+    for k, v in _read_json(invites_path(log)).items():
+        if isinstance(v, dict):
+            out[str(k)] = {"name": str(v.get("name") or ""), "until": str(v.get("until") or "")}
+        else:
+            out[str(k)] = {"name": str(v), "until": ""}
     return {k: v for k, v in out.items() if v["name"]}
 
 
 def join_check(log, w, code, chat_id, now=None):
     """Invite link t.me/<bot>?start=<code>. → (name, status): ok · again (same person) · unknown · used · expired.
     One code = one person: the first chat that opens it owns it; any other chat is refused (and the manager told).
-    Expired (until < today) = refused. Only status ok/again joins."""
+    Expired (the term has passed; 24 hours at most) = refused. Only status ok/again joins."""
+    now = now or datetime.datetime.now()
+    settle(log, w, now)
     inv = invites(log, w).get(str(code))
     if not inv:
         return "", "unknown"
@@ -502,10 +572,9 @@ def join_check(log, w, code, chat_id, now=None):
             _write_json(used_path(log), used)
     if str(code) in used:
         return (name, "again") if str(used[str(code)].get("chat")) == chat else (name, "used")
-    today = (now or datetime.datetime.now()).strftime("%Y-%m-%d")
-    if inv["until"] and inv["until"] < today:
+    if not inv["until"] or invite_over(inv["until"], now):
         return name, "expired"
-    used[str(code)] = {"chat": chat, "ts": (now or datetime.datetime.now()).strftime(FMT)}
+    used[str(code)] = {"chat": chat, "ts": now.strftime(FMT)}
     _write_json(used_path(log), used)
     people_[chat] = name
     _write_json(joined_path(log), people_)
@@ -518,11 +587,18 @@ def join(log, w, code, chat_id):
     return name if st in ("ok", "again") else ""
 
 
-def new_invite(log, name, days=7, now=None):
-    """A new one-time invite: long random code, valid `days` days. → (code, until)."""
+def new_invite(log, name, days=None, now=None, hours=INVITE_HOURS):
+    """A new one-time invite: long random code, valid `hours` hours — 24 at most (0.99.89). `days` is kept for old
+    callers and is not used: a link never lives longer than a day. → (code, until "YYYY-MM-DD HH:MM")."""
     import secrets
+    now = now or datetime.datetime.now()
+    settle(log, None, now)
     code = "wt-" + secrets.token_hex(8)
-    until = ((now or datetime.datetime.now()) + datetime.timedelta(days=max(1, int(days)))).strftime("%Y-%m-%d")
+    try:
+        hours = max(1, min(int(hours or INVITE_HOURS), INVITE_HOURS))
+    except (TypeError, ValueError):
+        hours = INVITE_HOURS
+    until = (now + datetime.timedelta(hours=hours)).strftime(_MIN)
     d = _read_json(invites_path(log))
     d[code] = {"name": clean(name, 60), "until": until}
     _write_json(invites_path(log), d)
@@ -1094,7 +1170,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="FLOKTRON work time")
     ap.add_argument("cmd", choices=["status", "month", "remind", "fix", "mark", "invite", "remove"])
     ap.add_argument("--name", default="", help="invite: the person's name as it should appear")
-    ap.add_argument("--days", type=int, default=7, help="invite: how many days the link works (one person only)")
+    ap.add_argument("--hours", type=int, default=INVITE_HOURS, help="invite: how many hours the link works — 1 to 24 (one person only)")
+    ap.add_argument("--days", type=int, default=None, help="invite: old option, not used — a link lives 24 hours at most")
     ap.add_argument("--action", choices=["start", "pause", "back", "end"], default="")
     ap.add_argument("--by", default="cli", help="mark: the channel — dashboard, mail, sms, kiosk… (shown to the manager)")
     ap.add_argument("--lat", type=float)
@@ -1136,9 +1213,11 @@ def main(argv=None):
     if a.cmd == "invite":
         if not a.name.strip():
             sys.exit("invite needs --name \"Name Surname\"")
-        code, until = new_invite(path, a.name, a.days)
+        code, until = new_invite(path, a.name, hours=a.hours)
+        if a.days:
+            print(f"--days is no longer used: an invite link lives {INVITE_HOURS} hours at most.")
         bot = (cfg.get("telegram") or {}).get("bot_username") or "<your_bot>"
-        print(f"Invite for {clean(a.name, 60)} — works once, for one person, until {until}:\n  https://t.me/{bot}?start={code}\n"
+        print(f"Invite for {clean(a.name, 60)} — works once, for one person, until {invite_until_text(until)}:\n  https://t.me/{bot}?start={code}\n"
               "Send it to that person only (not to a group). No restart needed.")
         return 0
     if a.cmd == "remove":

@@ -41,13 +41,14 @@ partner keep only the kinds of letters needed, or pause / turn off.
 
 ## How two companies find each other — by invitation only
 
-1. A makes a code: `python3 scripts/partner_mail.py invite --email info@partner.lv` → a code `FLK1-…`, **valid 7
-   days** (`--days`, at most 14). Inside: A's address and a random secret for this pair. Nothing else. The code is
+1. A makes a code: `python3 scripts/partner_mail.py invite --email info@partner.lv` → a code `FLK1-…`, **valid 24
+   hours** (0.99.89; before — 7 days). Inside: A's address and a random secret for this pair. Nothing else. The code is
    written to `data/partner_mail/invites/PM-….txt` (owner-only), never printed or logged, and the file is removed
    when the partner accepts.
 2. A gives the code to B any way: e-mail, Telegram, paper.
 3. B accepts: `python3 scripts/partner_mail.py accept FLK1-… --name "Partner SIA" --apply` — one signed «hello» letter
-   goes to A. Or B simply ignores the code: after 7 days it is dead, nothing remains anywhere.
+   goes to A. Or B simply ignores the code: after 24 hours it is dead, nothing remains anywhere. (The code itself names
+   the day its 24 hours run out; the exact moment is kept by A, who refuses an acceptance that comes later.)
 4. A reads its mail (`read --apply`). **Both screens now show the same 6 digits** (never written in a letter). The two people call each other and
    compare them, then both `confirm PM-… 123456`. If someone copied the code on the way, the digits would differ —
    then do not confirm; make a new invitation.
