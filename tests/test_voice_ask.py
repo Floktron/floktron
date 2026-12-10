@@ -132,6 +132,11 @@ def test_own_python(tmp_path, monkeypatch):
     assert triage.own_python() == ""                     # YAML is there: stay
     monkeypatch.setattr(builtins, "__import__", no_yaml)
     assert triage.own_python() == str(py)                # no YAML here: start again with the bot's Python
+    link = tmp_path / "venv-python"                      # a virtual environment: a link to the same program
+    os.symlink(sys.executable, link)
+    monkeypatch.setenv("FLOKTRON_PY", str(link))
+    assert triage.own_python() == str(link)
+    monkeypatch.setenv("FLOKTRON_PY", str(py))
     monkeypatch.setenv("FLOKTRON_PY_AGAIN", "1")
     assert triage.own_python() == ""                     # only once
     monkeypatch.delenv("FLOKTRON_PY_AGAIN")

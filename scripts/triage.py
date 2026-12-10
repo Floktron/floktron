@@ -189,8 +189,8 @@ def own_python():
     py = os.environ.get("FLOKTRON_PY", "")
     if not py or os.environ.get("FLOKTRON_PY_AGAIN") or not os.path.isfile(py):
         return ""
-    if os.path.realpath(py) == os.path.realpath(sys.executable):
-        return ""
+    if os.path.abspath(py) == os.path.abspath(sys.executable):   # not realpath: a virtual environment's python is a link
+        return ""                                                # to the very program that has no packages of its own
     return py
 
 
