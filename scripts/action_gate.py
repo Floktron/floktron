@@ -298,10 +298,21 @@ def confirm(cfg, kind, text, args, data=None, out=print, ask=None, now=None):
 
 
 def waiting(cfg, data=None, now=None):
-    """Questions that wait for a signed answer on the page → [(id, fingerprint, what, text)]."""
+    """Questions that wait for a signed answer on the page → [(id, fingerprint, what, text)]. A question that already
+    has a signed answer is not shown again: the command that asked picks the answer up on its next run, and until
+    then the page would offer the same card a second time."""
     now = now or time.time()
-    return [(e["id"], fp, e.get("what", ""), e.get("text", "")) for fp, e in sorted(_load(_paths(cfg, data)[0]).items())
-            if e.get("via") == "passkey" and e.get("until", 0) > now]
+    out = []
+    for fp, e in sorted(_load(_paths(cfg, data)[0]).items()):
+        if e.get("via") != "passkey" or e.get("until", 0) <= now:
+            continue
+        try:
+            done = _presses(cfg, e["asked_ts"], e, fp).get(e["id"])
+        except Exception:  # noqa: BLE001 — a fault here must not hide a question
+            done = None
+        if not done:
+            out.append((e["id"], fp, e.get("what", ""), e.get("text", "")))
+    return out
 
 
 def check(cfg=None, data=None):
