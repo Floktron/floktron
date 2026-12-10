@@ -28,18 +28,18 @@ PHONE_RX = re.compile(r"^\+?[\d\s\-()]{5,30}$")
 MAIL_RX = re.compile(r"^[^@\s<>\"]{1,64}@[^@\s<>\"]{1,190}\.[A-Za-z]{2,24}$")
 
 TX = {
-    "ru": dict(skills="Специальности и навыки — что умеете", lic="Лицензии и допуски", hobby="Хобби и интересы", hobby_show="показывать хобби другим", photo="Фото или аватар", photo_pick="📷 Выбрать фото", photo_del="Убрать фото", photo_ok="✓ Фото сохранено", edit="✏️ Изменить", card_h="Ваша карточка — так её видят другие", card_empty="Карточка пока пустая. Нажмите «✏️ Изменить» и расскажите о себе.", other_h="Карточка участника", f_title="Должность", f_contacts="Контакты", f_about="О себе", f_skills="Специальности и навыки", f_lic="Лицензии и допуски", f_hobby="Хобби", write="✉️ Написать лично", title="👤 О себе", sub="Это видят люди, которые могут вам писать в «Связи», и управляющий в «Команде». Заполните только то, что хотите показать. Роль в команде меняет управляющий.",
+    "ru": dict(take="📤 Забрать карточку", take_h="Забрать карточку с собой", take_s="Файл сохраняется у вас. Вы сами решаете, кому его отдать: в другой фирме на FLOKTRON его заносят кнопкой «📥 Занести из файла» в «О себе». Часы, оплаты, переписка и роль в файл не попадают.", take_what="Что взять в файл, кроме имени, должности, навыков и лицензий", t_contacts="телефон и e-mail", t_photo="фото", t_hobby="хобби", take_json="⬇️ Файл FLOKTRON", take_vcf="⬇️ Визитка (vCard) для телефона и почты", imp="📥 Занести из файла", imp_s="Файл карточки FLOKTRON из другой фирмы. Поля заполнятся — проверьте и нажмите «Сохранить».", imp_ok="✓ Поля заполнены из файла — проверьте и нажмите «Сохранить»", skills="Специальности и навыки — что умеете", lic="Лицензии и допуски", hobby="Хобби и интересы", hobby_show="показывать хобби другим", photo="Фото или аватар", photo_pick="📷 Выбрать фото", photo_del="Убрать фото", photo_ok="✓ Фото сохранено", edit="✏️ Изменить", card_h="Ваша карточка — так её видят другие", card_empty="Карточка пока пустая. Нажмите «✏️ Изменить» и расскажите о себе.", other_h="Карточка участника", f_title="Должность", f_contacts="Контакты", f_about="О себе", f_skills="Специальности и навыки", f_lic="Лицензии и допуски", f_hobby="Хобби", write="✉️ Написать лично", title="👤 О себе", sub="Это видят люди, которые могут вам писать в «Связи», и управляющий в «Команде». Заполните только то, что хотите показать. Роль в команде меняет управляющий.",
                name="Имя и фамилия — так вас видят все", call="Как к вам обращаться", title_f="Должность или чем занимаетесь", phone="Телефон для работы", email="E-mail для работы",
                about="Пара строк о себе", save="Сохранить", saved="✓ Сохранено", back="← Сегодня", role="Роль в команде",
-               err={"name": "Имя: от 2 знаков, и такое имя не должно быть у другого человека", "phone": "Телефон: только цифры, пробелы, + - ( )", "email": "E-mail выглядит неверно", "photo": "Фото не подошло — выберите снимок JPG или PNG", "bad": "Не сохранилось — обновите страницу", "locked": "Вход заперт — обновите страницу и подтвердите Face ID"}),
-    "en": dict(skills="Trades and skills — what you can do", lic="Licences and permits", hobby="Hobbies and interests", hobby_show="show my hobbies to the others", photo="Photo or avatar", photo_pick="📷 Choose a photo", photo_del="Remove the photo", photo_ok="✓ Photo saved", edit="✏️ Change", card_h="Your card — the others see it so", card_empty="The card is empty yet. Press «✏️ Change» and tell about yourself.", other_h="Member card", f_title="Position", f_contacts="Contacts", f_about="About", f_skills="Trades and skills", f_lic="Licences and permits", f_hobby="Hobbies", write="✉️ Write privately", title="👤 About me", sub="The people who may write to you in the team chat and the manager in «Team» see this. Fill in only what you want to show. The role in the team is changed by the manager.",
+               err={"name": "Имя: от 2 знаков, и такое имя не должно быть у другого человека", "phone": "Телефон: только цифры, пробелы, + - ( )", "email": "E-mail выглядит неверно", "photo": "Фото не подошло — выберите снимок JPG или PNG", "file": "Это не файл карточки FLOKTRON", "bad": "Не сохранилось — обновите страницу", "locked": "Вход заперт — обновите страницу и подтвердите Face ID"}),
+    "en": dict(take="📤 Take my card", take_h="Take the card with you", take_s="The file is saved with you. You decide whom to give it to: in another company on FLOKTRON it is put in with «📥 Fill in from a file» in «About me». Hours, pay, messages and the role never go into the file.", take_what="What to put in the file besides the name, position, trades and licences", t_contacts="phone and e-mail", t_photo="photo", t_hobby="hobbies", take_json="⬇️ FLOKTRON file", take_vcf="⬇️ Contact card (vCard) for the phone and mail", imp="📥 Fill in from a file", imp_s="A FLOKTRON card file from another company. The fields are filled in — check them and press «Save».", imp_ok="✓ The fields are filled in from the file — check them and press «Save»", skills="Trades and skills — what you can do", lic="Licences and permits", hobby="Hobbies and interests", hobby_show="show my hobbies to the others", photo="Photo or avatar", photo_pick="📷 Choose a photo", photo_del="Remove the photo", photo_ok="✓ Photo saved", edit="✏️ Change", card_h="Your card — the others see it so", card_empty="The card is empty yet. Press «✏️ Change» and tell about yourself.", other_h="Member card", f_title="Position", f_contacts="Contacts", f_about="About", f_skills="Trades and skills", f_lic="Licences and permits", f_hobby="Hobbies", write="✉️ Write privately", title="👤 About me", sub="The people who may write to you in the team chat and the manager in «Team» see this. Fill in only what you want to show. The role in the team is changed by the manager.",
                name="Name and surname — everyone sees you so", call="How to address you", title_f="Position or what you do", phone="Work phone", email="Work e-mail",
                about="A few lines about yourself", save="Save", saved="✓ Saved", back="← Today", role="Role in the team",
-               err={"name": "Name: 2 characters or more, and not the name of another person", "phone": "Phone: digits, spaces, + - ( ) only", "email": "The e-mail does not look right", "photo": "The photo did not fit — choose a JPG or PNG picture", "bad": "Not saved — reload the page", "locked": "Sign-in locked — reload the page and confirm"}),
-    "lv": dict(skills="Specialitātes un prasmes — ko protat", lic="Licences un atļaujas", hobby="Hobiji un intereses", hobby_show="rādīt hobijus citiem", photo="Foto vai avatārs", photo_pick="📷 Izvēlēties foto", photo_del="Noņemt foto", photo_ok="✓ Foto saglabāts", edit="✏️ Mainīt", card_h="Jūsu kartīte — tā to redz citi", card_empty="Kartīte vēl tukša. Nospiediet «✏️ Mainīt» un pastāstiet par sevi.", other_h="Dalībnieka kartīte", f_title="Amats", f_contacts="Kontakti", f_about="Par sevi", f_skills="Specialitātes un prasmes", f_lic="Licences un atļaujas", f_hobby="Hobiji", write="✉️ Rakstīt personīgi", title="👤 Par mani", sub="To redz cilvēki, kas var jums rakstīt čatā, un vadītājs «Komandā». Aizpildiet tikai to, ko vēlaties rādīt. Lomu komandā maina vadītājs.",
+               err={"name": "Name: 2 characters or more, and not the name of another person", "phone": "Phone: digits, spaces, + - ( ) only", "email": "The e-mail does not look right", "photo": "The photo did not fit — choose a JPG or PNG picture", "file": "This is not a FLOKTRON card file", "bad": "Not saved — reload the page", "locked": "Sign-in locked — reload the page and confirm"}),
+    "lv": dict(take="📤 Paņemt kartīti", take_h="Paņemt kartīti līdzi", take_s="Fails tiek saglabāts pie jums. Jūs pats izlemjat, kam to dot: citā uzņēmumā ar FLOKTRON to ievada ar «📥 Ievadīt no faila» sadaļā «Par mani». Stundas, maksājumi, sarakste un loma failā nenonāk.", take_what="Ko ielikt failā bez vārda, amata, prasmēm un licencēm", t_contacts="tālrunis un e-pasts", t_photo="foto", t_hobby="hobiji", take_json="⬇️ FLOKTRON fails", take_vcf="⬇️ Vizītkarte (vCard) tālrunim un pastam", imp="📥 Ievadīt no faila", imp_s="FLOKTRON kartītes fails no cita uzņēmuma. Lauki tiks aizpildīti — pārbaudiet un nospiediet «Saglabāt».", imp_ok="✓ Lauki aizpildīti no faila — pārbaudiet un nospiediet «Saglabāt»", skills="Specialitātes un prasmes — ko protat", lic="Licences un atļaujas", hobby="Hobiji un intereses", hobby_show="rādīt hobijus citiem", photo="Foto vai avatārs", photo_pick="📷 Izvēlēties foto", photo_del="Noņemt foto", photo_ok="✓ Foto saglabāts", edit="✏️ Mainīt", card_h="Jūsu kartīte — tā to redz citi", card_empty="Kartīte vēl tukša. Nospiediet «✏️ Mainīt» un pastāstiet par sevi.", other_h="Dalībnieka kartīte", f_title="Amats", f_contacts="Kontakti", f_about="Par sevi", f_skills="Specialitātes un prasmes", f_lic="Licences un atļaujas", f_hobby="Hobiji", write="✉️ Rakstīt personīgi", title="👤 Par mani", sub="To redz cilvēki, kas var jums rakstīt čatā, un vadītājs «Komandā». Aizpildiet tikai to, ko vēlaties rādīt. Lomu komandā maina vadītājs.",
                name="Vārds un uzvārds — tā jūs redz visi", call="Kā jūs uzrunāt", title_f="Amats vai ar ko nodarbojaties", phone="Darba tālrunis", email="Darba e-pasts",
                about="Pāris rindas par sevi", save="Saglabāt", saved="✓ Saglabāts", back="← Šodien", role="Loma komandā",
-               err={"name": "Vārds: no 2 zīmēm, un tas nedrīkst būt cita cilvēka vārds", "phone": "Tālrunis: tikai cipari, atstarpes, + - ( )", "email": "E-pasts neizskatās pareizs", "photo": "Foto neder — izvēlieties JPG vai PNG attēlu", "bad": "Nesaglabājās — atjaunojiet lapu", "locked": "Ieeja slēgta — atjaunojiet lapu un apstipriniet"}),
+               err={"name": "Vārds: no 2 zīmēm, un tas nedrīkst būt cita cilvēka vārds", "phone": "Tālrunis: tikai cipari, atstarpes, + - ( )", "email": "E-pasts neizskatās pareizs", "photo": "Foto neder — izvēlieties JPG vai PNG attēlu", "file": "Tas nav FLOKTRON kartītes fails", "bad": "Nesaglabājās — atjaunojiet lapu", "locked": "Ieeja slēgta — atjaunojiet lapu un apstipriniet"}),
 }
 
 
@@ -188,16 +188,95 @@ def line(p):
     return " · ".join(x for x in ((p or {}).get("title"), (p or {}).get("phone")) if x)
 
 
-CSS = (".pf label{display:block;margin:12px 0 4px;font-size:13px;color:#717171}.pf input[type=text],.pf input[type=tel],.pf input[type=email],.pf textarea{width:100%;box-sizing:border-box;"
-       "padding:10px;border:1px solid #ccc;border-radius:8px;font:inherit;font-size:16px}.pf textarea{min-height:80px}.pf .ck{display:flex;gap:8px;align-items:center;margin-top:6px;color:#1A365D}"
+CARD_KEYS = ("name", "call", "title", "about", "skills", "lic")
+
+
+def card_file(cfg, pid, take=()):
+    """The card a person takes with them (a FLOKTRON file): only what they wrote about themselves. Contacts, photo and
+    hobbies — only when ticked. Hours, pay, messages, the role and the groups never go into it."""
+    import base64
+    import datetime
+    p = get(cfg, pid)
+    u = C.people(cfg).get(str(pid)) or {}
+    out = {"floktron_card": 1, "made": datetime.date.today().isoformat(), "language": C.lang_of(cfg)}
+    out.update({k: p[k] for k in CARD_KEYS if p[k]})
+    out.setdefault("name", str(u.get("name") or ""))
+    if "contacts" in take:
+        out.update({k: p[k] for k in ("phone", "email") if p[k]})
+    if "hobby" in take and p["hobby"]:
+        out["hobby"] = p["hobby"]
+    if "photo" in take and p["photo"]:
+        with open(photo_path(cfg, pid), "rb") as f:
+            out["photo"] = "data:image/jpeg;base64," + base64.b64encode(f.read()).decode("ascii")
+    return out
+
+
+def _vesc(v):
+    return str(v or "").replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
+
+
+def _vfold(line):
+    """vCard lines are folded at 75 octets (RFC 6350 3.2): the next piece starts with a space."""
+    b, out = line.encode("utf-8"), []
+    while len(b) > 75:
+        n = 75
+        while n > 1 and (b[n] & 0xC0) == 0x80:                # never inside a character
+            n -= 1
+        out.append(b[:n].decode("utf-8"))
+        b = b" " + b[n:]
+    out.append(b.decode("utf-8"))
+    return "\r\n".join(out)
+
+
+def card_vcf(cfg, pid, take=()):
+    """The same card as a contact card (vCard 3.0) — phones, mail programs and address books read it."""
+    c = card_file(cfg, pid, take)
+    name = c.get("name") or str(pid)
+    parts = name.split()
+    L = ["BEGIN:VCARD", "VERSION:3.0", "FN:" + _vesc(name),
+         "N:" + _vesc(" ".join(parts[1:])) + ";" + _vesc(parts[0] if parts else "") + ";;;"]
+    if c.get("call"):
+        L.append("NICKNAME:" + _vesc(c["call"]))
+    if c.get("title"):
+        L.append("TITLE:" + _vesc(c["title"]))
+    if c.get("phone"):
+        L.append("TEL;TYPE=WORK:" + _vesc(c["phone"]))
+    if c.get("email"):
+        L.append("EMAIL;TYPE=WORK:" + _vesc(c["email"]))
+    note = "\n".join(x for x in (c.get("about"), c.get("skills"), c.get("lic"), c.get("hobby")) if x)
+    if note:
+        L.append("NOTE:" + _vesc(note))
+    if c.get("photo"):
+        L.append("PHOTO;ENCODING=b;TYPE=JPEG:" + c["photo"].split(",", 1)[1])
+    L.append("END:VCARD")
+    return "\r\n".join(_vfold(x) for x in L) + "\r\n"
+
+
+def take_page(cfg, u):
+    from html import escape
+    t = tx(cfg)
+
+    def ck(v, lab):
+        return f'<label class="ck"><input type="checkbox" name="f" value="{v}" checked> {escape(lab)}</label>'
+    inner = (f'<div class="top"><a href="/m/me">← {escape(t["title"])}</a></div><h2>{escape(t["take_h"])}</h2>'
+             f'<p class="muted">{escape(t["take_s"])}</p>'
+             f'<form class="pf card" method="get" action="/m/me/card.json"><label>{escape(t["take_what"])}</label>'
+             + ck("contacts", t["t_contacts"]) + ck("photo", t["t_photo"]) + ck("hobby", t["t_hobby"])
+             + f'<button class="sv" type="submit">{escape(t["take_json"])}</button> '
+             f'<button class="sv" type="submit" formaction="/m/me/card.vcf">{escape(t["take_vcf"])}</button></form>')
+    return inner, f"<style>{CSS}</style>"
+
+
+CSS = (".pf label{display:block;margin:12px 0 4px;font-size:13px;color:var(--mut,#717171)}.pf input[type=text],.pf input[type=tel],.pf input[type=email],.pf textarea{width:100%;box-sizing:border-box;"
+       "padding:10px;border:1px solid #ccc;border-radius:8px;font:inherit;font-size:16px;background:#fff;color:#1A365D}.pf textarea{min-height:80px}.pf .ck{display:flex;gap:8px;align-items:center;margin-top:6px;color:var(--ink,#1A365D)}"
        ".pf .sv{margin-top:14px;background:#1A365D;color:#fff;border:0;border-radius:8px;padding:11px 18px;font:inherit;font-weight:600}"
        ".pf .ok{color:#4A9928;font-weight:600;margin-left:10px}.pf .bad{color:#b42318;margin-left:10px}"
-       ".pf .ph{display:flex;gap:12px;align-items:center}.pf .ph button{background:#f3f3f3;border:1px solid #d5d5d5;border-radius:8px;padding:8px 12px;font:inherit}"
+       ".pf .ph{display:flex;gap:12px;align-items:center}.pf .ph button,.pf .imp{background:#f3f3f3;color:#1A365D;border:1px solid #d5d5d5;border-radius:8px;padding:8px 12px;font:inherit}"
        ".av{width:72px;height:72px;border-radius:50%;object-fit:cover;background:#1A365D;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:600;flex:none}"
        ".avs{width:30px;height:30px;font-size:12px;vertical-align:middle;display:inline-flex;margin-right:6px}"
-       ".pc{display:flex;gap:16px;align-items:flex-start}.pc h3{margin:0 0 2px;font-size:20px;color:#1A365D}.pc .pcs{margin-top:12px}"
-       ".pc .pcs b{display:block;font-size:12px;color:#717171;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}.pc .pcs div{color:#1A365D;text-transform:none;font-weight:400}.pc .pre{white-space:pre-wrap}"
-       ".pc .ed{margin-top:16px;background:#1A365D;color:#fff;border-radius:8px;padding:10px 16px;text-decoration:none;display:inline-block;font-weight:600}")
+       ".pc{display:flex;gap:16px;align-items:flex-start}.pc h3{margin:0 0 2px;font-size:20px;color:var(--ink,#1A365D)}.pc .pcs{margin-top:12px}"
+       ".pc .pcs b{display:block;font-size:12px;color:var(--mut,#717171);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}.pc .pcs div{color:var(--ink,#1A365D);text-transform:none;font-weight:400}.pc .pre{white-space:pre-wrap}"
+       ".pc .ed{margin:16px 8px 0 0;background:#1A365D;color:#fff;border-radius:8px;padding:10px 16px;text-decoration:none;display:inline-block;font-weight:600}")
 
 JS = r"""(function(){var W=window.__pf||{},f=document.getElementById('pf'),st=document.getElementById('pfs');if(!f)return;
 function hdr(){return {'Content-Type':'application/json','X-Floktron-Key':W.tok}}
@@ -212,6 +291,13 @@ function shot(src){var img=new Image();img.onload=function(){var c=document.crea
 if(fi)fi.onchange=function(){var x=fi.files&&fi.files[0];if(!x)return;var u=URL.createObjectURL(x);shot(u)};
 var pb=document.getElementById('pfb');if(pb&&fi)pb.onclick=function(){fi.click()};
 if(pd)pd.onclick=function(){fetch('/m/me/photo',{method:'POST',headers:hdr(),body:JSON.stringify({img:''})}).then(function(r){if(r.ok){location.reload()}})};
+var im=document.getElementById('pfi'),ib=document.getElementById('pfib'),is=document.getElementById('pfis');if(ib&&im){ib.onclick=function(){im.click()};
+im.onchange=function(){var x=im.files&&im.files[0];if(!x)return;if(x.size>400000){is.className='bad';is.textContent=W.err.file;return}var rd=new FileReader();rd.onload=function(){var j=null;try{j=JSON.parse(rd.result)}catch(e){}
+ if(!j||typeof j!=='object'||j.floktron_card!==1){is.className='bad';is.textContent=W.err.file;return}
+ ['name','call','title','phone','email','about','skills','lic','hobby'].forEach(function(k){if(typeof j[k]==='string'&&j[k]){var el=f.elements[k];el.value=j[k].slice(0,+el.getAttribute('maxlength')||300)}});
+ if(typeof j.hobby==='string'&&j.hobby)f.elements.hobby_show.checked=true;
+ if(typeof j.photo==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(j.photo)&&j.photo.length<200000)shot(j.photo);
+ is.className='ok';is.textContent=W.imp_ok};rd.readAsText(x)}}
 f.addEventListener('submit',function(e){e.preventDefault();var d={};['name','call','title','phone','email','about','skills','lic','hobby'].forEach(function(k){d[k]=f.elements[k].value});d.hobby_show=f.elements.hobby_show.checked;
  var b=f.querySelector('.sv');b.disabled=true;st.className='';st.textContent='…';
  fetch('/m/me',{method:'POST',headers:hdr(),body:JSON.stringify(d)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){
@@ -258,7 +344,7 @@ def card(cfg, pid, role="", own=False, viewer=None):
         return f'<div class="pcs"><b>{escape(h)}</b><div class="{"pre" if pre else ""}">{v if not pre else escape(v)}</div></div>' if v else ""
     cont = " · ".join(x for x in (
         f'<a href="tel:{escape(re.sub(r"[^0-9+]", "", p["phone"]), True)}">📞 {escape(p["phone"])}</a>' if p["phone"] else "",
-        f'<a href="mailto:{escape(p["email"], True)}">✉️ {escape(p["email"])}</a>' if p["email"] else "") if x)
+        f'<!--email_off--><a href="mailto:{escape(p["email"], True)}">✉️ {escape(p["email"])}</a><!--/email_off-->' if p["email"] else "") if x)
     body = (sec(t["f_contacts"], cont, pre=False) + sec(t["f_about"], p["about"]) + sec(t["f_skills"], p["skills"]) + sec(t["f_lic"], p["lic"])
             + (sec(t["f_hobby"], p["hobby"]) if (p["hobby_show"] or own) else ""))
     empty = not any(p[k] for k in ("title", "phone", "email", "about", "skills", "lic", "hobby")) and not p["photo"]
@@ -267,7 +353,7 @@ def card(cfg, pid, role="", own=False, viewer=None):
             + (f'<div class="muted">{escape(p["call"])}</div>' if p["call"] else "")
             + (f'<div class="muted">{escape(sub)}</div>' if sub else "") + body
             + (f'<p class="muted">{escape(t["card_empty"])}</p>' if own and empty else "")
-            + (f'<a class="ed" href="/m/me?edit=1">{escape(t["edit"])}</a>' if own else "")
+            + (f'<a class="ed" href="/m/me?edit=1">{escape(t["edit"])}</a><a class="ed" href="/m/me?take=1">{escape(t["take"])}</a>' if own else "")
             + (f'<button type="button" class="ed" style="border:0;font:inherit" data-dm="{escape(str(pid), True)}">{escape(t["write"])}</button>' if not own and viewer and viewer["id"] != str(pid) else "")
             + '</div></div>')
 
@@ -281,7 +367,7 @@ def page(cfg, u, role="", edit=False):
                  f'<p class="muted">{escape(t["card_h"])}</p>' + card(cfg, u["id"], role, own=True))
         return inner, f"<style>{CSS}</style>"
     p["name"] = p["name"] or str(u.get("name") or "")
-    conf = json.dumps({"tok": u["key"], "saved": t["saved"], "photo_ok": t["photo_ok"], "err": t["err"], "name": p["name"]},
+    conf = json.dumps({"tok": u["key"], "saved": t["saved"], "photo_ok": t["photo_ok"], "imp_ok": t["imp_ok"], "err": t["err"], "name": p["name"]},
                       ensure_ascii=False).replace("<", "\\u003c")
 
     def inp(k, lab, typ="text"):
@@ -297,7 +383,11 @@ def page(cfg, u, role="", edit=False):
           f'<input id="pff" type="file" accept="image/*" style="display:none"><span id="pfps"></span></div>')
     inner = (f'<div class="top"><a href="/m/me">← {escape(t["title"])}</a></div><h2>{escape(t["title"])}</h2>'
              f'<p class="muted">{escape(t["sub"])}</p>'
-             f'<form id="pf" class="pf card">' + ph + inp("name", t["name"]) + inp("call", t["call"]) + inp("title", t["title_f"])
+             f'<form id="pf" class="pf card">'
+             f'<div><button type="button" class="imp" id="pfib">{escape(t["imp"])}</button> <span id="pfis"></span>'
+             f'<input id="pfi" type="file" accept=".json,application/json" style="display:none">'
+             f'<div class="muted" style="font-size:13px;margin-top:4px">{escape(t["imp_s"])}</div></div>'
+             + ph + inp("name", t["name"]) + inp("call", t["call"]) + inp("title", t["title_f"])
              + inp("phone", t["phone"], "tel") + inp("email", t["email"], "email") + area("about", t["about"]) + area("skills", t["skills"])
              + area("lic", t["lic"]) + area("hobby", t["hobby"])
              + f'<label class="ck"><input type="checkbox" name="hobby_show"{" checked" if p["hobby_show"] else ""}> {escape(t["hobby_show"])}</label>'
@@ -331,6 +421,21 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
             return h._send(404, "not found", "text/plain")
         with open(photo_path(cfg, pid), "rb") as f:
             return h._send(200, f.read(), "image/jpeg")
+    if method == "GET" and path in ("/m/me/card.json", "/m/me/card.vcf"):
+        take = set(urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query).get("f") or []) & {"contacts", "photo", "hobby"}
+        try:
+            import team
+            team.log(cfg, f"{u['id']}: took their own card")          # the fact only — not what or for whom
+        except Exception:  # noqa: BLE001
+            pass
+        if path.endswith(".vcf"):
+            return h._send(200, card_vcf(cfg, u["id"], take), "text/vcard; charset=utf-8",
+                           {"Content-Disposition": 'attachment; filename="floktron-card.vcf"'})
+        return h._send(200, json.dumps(card_file(cfg, u["id"], take), ensure_ascii=False, indent=1), "application/json; charset=utf-8",
+                       {"Content-Disposition": 'attachment; filename="floktron-card.json"'})
+    if method == "GET" and path == "/m/me" and q.get("take") == "1":
+        inner, head = take_page(cfg, u)
+        return h._send(200, shell(cfg, tx(cfg)["take_h"], inner, head))
     if method == "GET" and path == "/m/me":
         other = str(q.get("id") or "")
         if other and other != u["id"]:

@@ -822,7 +822,7 @@ def list_for(cfg, pid):
                 if last:
                     line = _name(cfg, last["uid"]) + ": " + (t["enc_last"] if cv["kind"] == "dm" else (last["text"][:80] or "📎"))
                 n = unread if not pf else _n_unread(con, pid, cv, seen[0] if seen else 0, pf, P)     # 0.48: by the person's own settings
-                out.append({"id": cv["id"], "kind": cv["kind"], "title": title_for(cfg, cv, pid), "unread": unread, "n": n, "mute": cv["id"] in (pf.get("mute") or []),
+                out.append({"id": cv["id"], "kind": cv["kind"], "peer": (cv["b"] if pid == cv["a"] else cv["a"]) if cv["kind"] == "dm" else "", "title": title_for(cfg, cv, pid), "unread": unread, "n": n, "mute": cv["id"] in (pf.get("mute") or []),
                             "ts": last["ts"] if last else cv["created"], "last": line})
             out.sort(key=lambda x: (x["kind"] != "all", -x["ts"]))
             return out
@@ -3294,7 +3294,7 @@ def _page(cfg, shell, inner, nonce, js):
     return shell(cfg, tx(cfg)["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}{CUR_CSS}{STRICT_CSS}</style>")
 
 
-def conv_rows(t, L, top=5):
+def conv_rows(t, L, top=5, av=None):
     """0.81.3: the conversations in one card, a line each. On top «the whole team», every one with new messages and the
     freshest (top in all); the rest under «All conversations · N more» (folded). The search on top finds the folded ones too —
     with 100 people the page no longer has to be scrolled through screens of names before anything can be done."""
@@ -3305,7 +3305,8 @@ def conv_rows(t, L, top=5):
         q = escape(fz_q(x["title"] + " " + (x["last"] or "")), True)
         return (f'<a class="cvr" data-q="{q}" href="/m/chat/c?id={escape(x["id"], True)}">' + (f'<span class="u">{x["unread"]}</span>' if x["unread"] else "")
                 + (f'<span class="mu" title="{escape(t["muted"], True)}">🔕</span>' if x["mute"] else "")
-                + f'<b>{escape(x["title"])}</b><span class="l">{escape(x["last"]) or t["empty"]}</span></a>')
+                + (av(x) if av and x.get("peer") else "")
+                + f'<b>{escape(x["title"][2:] if av and x.get("peer") and x["title"].startswith("👤 ") else x["title"])}</b><span class="l">{escape(x["last"]) or t["empty"]}</span></a>')
     if len(L) <= top + 2:
         return '<div class="card cl">' + "".join(row(x) for x in L) + '</div>'
     first = [x for x in L if x["kind"] == "all" or x["unread"]]
@@ -3326,7 +3327,6 @@ def page_list(cfg, u, shell):
     t, s, pid = tx(cfg), scfg(cfg), u["id"]
     nonce = secrets.token_urlsafe(12)
     P = people(cfg)
-    rows = conv_rows(t, list_for(cfg, pid))
     cs = contacts(cfg, pid)
     try:
         import about_me
@@ -3343,9 +3343,15 @@ def page_list(cfg, u, shell):
     def _ab(i):
         a = AB.get(i) or {}
         x = " · ".join(v for v in (a.get("title"), a.get("phone"), a.get("email")) if v)
-        return (f'<br><span class="muted">{escape(x)}</span>' if x else "") + (f'<br><span class="muted">{escape(a["about"][:160])}</span>' if a.get("about") else "")
+        return (f'<br><!--email_off--><span class="muted">{escape(x)}</span><!--/email_off-->' if x else "") + (f'<br><span class="muted">{escape(a["about"][:160])}</span>' if a.get("about") else "")
+    def _cav(x):
+        try:
+            return about_me.avatar(cfg, x["peer"], first_name(P.get(x["peer"]), x["peer"]), small=True)
+        except Exception:  # noqa: BLE001
+            return ""
+    rows = conv_rows(t, list_for(cfg, pid), av=_cav)
     ppl = "".join(f'<button data-to="{escape(i, True)}" data-q="{escape(fz_q(n + " " + r + " " + tm + " " + (AB.get(i) or {}).get("call", "") + " " + (AB.get(i) or {}).get("title", "")), True)}">'
-                  f'{_av(i, n)}{escape((AB.get(i) or {}).get("call") or n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span>{_ab(i)}</button>'
+                  f'{_av(i, n)}{escape(n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span>{_ab(i)}</button>'
                   for i, n, r, tm in cs)
     tdm, arx = team_dms(cfg, pid), arch_list(cfg, pid)
     inner = (f'<div class="top"><a href="/m">{t["back_tasks"]}</a><span class="muted">· {escape(first_name(u, pid))} · {role_label(cfg, P[pid])}</span></div>'

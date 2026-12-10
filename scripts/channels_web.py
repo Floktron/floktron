@@ -1364,7 +1364,7 @@ def make_handler(cfg):
                 if method == "POST" and isinstance(d, dict):
                     TM.log(cfg, f"from the manager's page: {str(d.get('op') or '')[:12]}")
                 return self._send(code, json.dumps(res, ensure_ascii=False), "application/json")
-            if path in ("/m/me", "/m/me/photo"):           # «👤 About me» — every person, only about themselves
+            if path in ("/m/me", "/m/me/photo", "/m/me/card.json", "/m/me/card.vcf"):           # «👤 About me» — every person, only about themselves
                 try:
                     if TC.is_guest(TC.people(cfg).get(u["id"])):
                         return self._send(404, "not found", "text/plain")

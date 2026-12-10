@@ -94,3 +94,52 @@ def test_card_photo_skills_and_others_view(cfg, monkeypatch):
     about_me.save_photo(cfg, "w1", base64.b64encode(jpg).decode())
     about_me.forget(cfg, "w1")
     assert not about_me.has_photo(cfg, "w1") and about_me.get(cfg, "w1")["skills"] == ""
+
+
+def test_take_the_card_with_you_and_fill_in_from_a_file(cfg, monkeypatch):
+    import base64
+    jpg = b"\xff\xd8\xff\xe0" + b"0" * 1000
+    about_me.save(cfg, "w1", {"name": "Jānis Flīzētājs", "title": "Flīzētājs; meistars", "phone": "+371 2000 0000",
+                              "email": "janis@example.com", "skills": "flīzes", "lic": "B kategorija", "hobby": "kalni"})
+    about_me.save_photo(cfg, "w1", base64.b64encode(jpg).decode())
+    c = about_me.card_file(cfg, "w1")
+    assert c["floktron_card"] == 1 and c["name"] == "Jānis Flīzētājs" and c["skills"] == "flīzes"
+    assert not {"phone", "email", "hobby", "photo", "role", "id"} & set(c)                  # only what was ticked
+    full = about_me.card_file(cfg, "w1", {"contacts", "hobby", "photo"})
+    assert full["phone"] == "+371 2000 0000" and full["hobby"] == "kalni"
+    assert base64.b64decode(full["photo"].split(",", 1)[1]) == jpg
+    v = about_me.card_vcf(cfg, "w1", {"contacts"})
+    assert v.startswith("BEGIN:VCARD\r\nVERSION:3.0\r\n") and v.endswith("END:VCARD\r\n")
+    assert r"TITLE:Flīzētājs\; meistars" in v and "EMAIL;TYPE=WORK:janis@example.com" in v and "PHOTO" not in v
+    assert all(len(x.encode("utf-8")) <= 75 for x in about_me.card_vcf(cfg, "w1", {"photo"}).split("\r\n"))
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        own = req("GET", "/m/me", "w1")[1].decode()
+        assert 'href="/m/me?take=1"' in own and "<!--email_off-->" in own
+        assert 'href="/m/me?take=1"' not in req("GET", "/m/me?id=w1", "boss")[1].decode()    # only the own card
+        page = req("GET", "/m/me?take=1", "w1")[1].decode()
+        assert 'action="/m/me/card.json"' in page and 'formaction="/m/me/card.vcf"' in page
+        st, body, hdr = req("GET", "/m/me/card.json?f=contacts&f=role&id=boss", "w1")
+        got = json.loads(body)
+        assert st == 200 and "attachment" in hdr["Content-Disposition"] and got["name"] == "Jānis Flīzētājs"   # always the own one
+        assert got["phone"] == "+371 2000 0000" and "hobby" not in got and "photo" not in got and "role" not in got
+        st, body, hdr = req("GET", "/m/me/card.vcf", "w1")
+        assert st == 200 and hdr["Content-Type"].startswith("text/vcard") and b"TEL" not in body
+        assert 'id="pfi"' in req("GET", "/m/me?edit=1", "w1")[1].decode()                  # «fill in from a file»
+    finally:
+        srv.shutdown()
+
+
+def test_personal_conversations_show_the_photo(cfg, monkeypatch):
+    dm = TC.open_dm(cfg, "boss", "w1")
+    from test_chat_archive import put
+    put(cfg, dm["id"], "w1")
+    row = [x for x in TC.list_for(cfg, "boss") if x.get("peer")][0]
+    assert row["peer"] == "w1" and row["title"].startswith("👤 ")
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        page = req("GET", "/m/chat", "boss")[1].decode()
+        cut = page[page.index('class="cvr"', page.index("/m/chat/c?id=" + row["id"]) - 200):]
+        assert "<b>" + row["title"][2:] + "</b>" in page and 'class="av avs"' in cut[:400]     # the circle, not «👤»
+    finally:
+        srv.shutdown()
