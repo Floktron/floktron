@@ -229,9 +229,9 @@ def _log(data_dir, name, level, kind, text, file="", file_sha="", now=None, more
            "text": str(text)[:1000]}
     if file:
         row["file"], row["sha256"] = file, file_sha
-    for k in ("group", "re", "follow"):                  # «follow» (reply-v1): the manager's reply to the answer about item N
-        if (more or {}).get(k):
-            row[k] = int(more[k]) if k in ("re", "follow") else str(more[k])[:40]
+    for k in ("group", "re", "follow", "note", "ask"):   # «follow» (reply-v1): the manager's reply to the answer about item N
+        if (more or {}).get(k):                          # «note», «ask» (ask-v1): a question from the manager's voice note
+            row[k] = int(more[k]) if k in ("re", "follow", "ask") else str(more[k])[:40]
     with open(path, "a", encoding="utf-8") as f:
         f.write(("\n" if cut else "") + json.dumps(row, ensure_ascii=False) + "\n")
     try:
