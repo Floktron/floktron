@@ -683,7 +683,7 @@ def nav_links(cfg, u, path):
     if chat:
         out.append(("/m/chat", t["chat"], ""))
     for ok, href, key in ((lambda: not guest and work_on(cfg, u), "/m/work", "work"),   # 0.99.57: who is at work and «Confirm place» — a tab of its own
-                          (lambda: WK.enabled(cfg), "/m/week" if u.get("time") or not WK.my_people(cfg, u) else "/m/week/team", "week"),   # receipts — everyone hands them in
+                          (lambda: WK.enabled(cfg), "/m/week", "week"),   # receipts — everyone hands them in
                           (lambda: chat and bool(ST.card(cfg, u)), "/m/site", "sites"),   # only with a site to see or to manage — as the card
                           (lambda: not guest and bool(u.get("manager")) and TM.phone_on(cfg), "/m/team", "team"),   # 0.88.1
                           (lambda: not guest and TM.is_lead(u) and TM.phone_on(cfg), "/m/nodes", "nodes"),   # a head / crew leader: their own groups
