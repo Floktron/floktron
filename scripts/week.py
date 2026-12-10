@@ -295,6 +295,12 @@ def people(cfg):
     return {pid: u for pid, u in C.people(cfg).items() if u.get("time")}
 
 
+def others(cfg):
+    """People of the team who keep no work time. A receipt has nothing to do with hours: they hand receipts in like everyone."""
+    P = people(cfg)
+    return {pid: u for pid, u in C.people(cfg).items() if pid not in P}
+
+
 def chain(cfg, pid):
     """Everyone above the person along reports_to."""
     raw, out, cur = raw_people(cfg), [], pid
@@ -502,7 +508,7 @@ def act(cfg, viewer, d, now=None):
     op = d.get("op")
     pid = str(d.get("pid") or viewer["id"])
     P = people(cfg)
-    if pid not in P:
+    if pid not in (C.people(cfg) if str(op).startswith("exp_") else P):      # receipts — anyone of the team; hours — those who keep them
         return t["e_bad"], ""
     wk = wk_of(d.get("wk"))
     if op == "submit":
@@ -649,7 +655,7 @@ def add_receipt(cfg, viewer, q, data):
     """The member's own receipt: the file + category, site, amount, note from the query string."""
     t = tx(cfg)
     pid = viewer["id"]
-    if pid not in people(cfg):
+    if pid not in C.people(cfg):                    # a receipt is not tied to work time: anyone of the team hands it in
         return t["e_right"]
     if not data or len(data) > MAX_MB * 1048576:
         return t["e_big"].format(n=MAX_MB)
@@ -680,6 +686,11 @@ def add_receipt(cfg, viewer, q, data):
     rid = secrets.token_hex(8)
     append(cfg, {"op": "exp", "id": rid, "pid": pid, "date": date, "cat": q.get("cat") if q.get("cat") in CATS else "other",
                  "obj": _txt(q.get("obj"), 60), "note": _txt(q.get("note"), 120), "sum": s, "fid": fid, "mime": mime, "by": pid})
+    if is_mgr(viewer):                              # the manager has nobody above: the receipt goes straight to the accountant
+        append(cfg, {"op": "exp_ok", "ref": rid, "pid": pid, "by": pid})
+        for x in payers(cfg, pid):
+            tell(cfg, x, "reimb", {"id": rid, "pid": pid})
+        return ""
     for x in leads_of(cfg, pid):
         tell(cfg, x, "exp", {"id": rid, "pid": pid})
     return ""
@@ -689,7 +700,7 @@ def add_lost(cfg, viewer, q, data):
     """«🏦 Receipt lost»: the bank's PDF of one payment → the fields, then a search for the receipt. → (error, message)."""
     t = tx(cfg)
     pid = viewer["id"]
-    if pid not in people(cfg):
+    if pid not in C.people(cfg):
         return t["e_right"], ""
     if not data or len(data) > MAX_MB * 1048576:
         return t["e_big"].format(n=MAX_MB), ""
@@ -991,7 +1002,7 @@ def page_team(cfg, u, wk, eid=""):
     pay = can_pay(u)
     one = ""
     if eid:                                     # a link to one receipt (a notification, the office desk): that receipt on top, whatever its week
-        hit = [(pid, e) for pid in P for e in receipts(cfg, pid) if e["id"] == eid]
+        hit = [(pid, e) for pid in list(P) + [k for k in others(cfg) if k != u["id"] and (can_lead(cfg, u, k) or pay)] for e in receipts(cfg, pid) if e["id"] == eid]
         if hit:
             pid, e = hit[0]
             one = (f'<h2>{t["one_h"]}</h2><div class="card">'
@@ -1000,11 +1011,12 @@ def page_team(cfg, u, wk, eid=""):
             one = f'<div class="card" style="border-left:4px solid #8B5CF6">{esc(t["one_no"].format(n=u.get("name") or u["id"]))}</div>'
     pv, nx = (wk - datetime.timedelta(days=7)).isoformat(), (wk + datetime.timedelta(days=7)).isoformat()
     L, D = read(cfg), all_days(cfg)
-    wait = [e for pid in P for e in receipts(cfg, pid, L=L)
+    O = others(cfg)                                # receipts of people who keep no work time wait here too
+    wait = [e for pid in list(P) + [k for k in O if k not in P] for e in receipts(cfg, pid, L=L)
             if (e["state"] == "new" and can_lead(cfg, u, pid)) or (pay and e["state"] == "ok" and pid != u["id"])]
     wait_html = exps_html(cfg, sorted(wait, key=lambda e: e["ts"]), u, lead=lambda pid: can_lead(cfg, u, pid), pay=pay,
-                          names={k: v.get("name") or k for k, v in P.items()})
-    out = [f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week?w={wk.isoformat()}">{t["me"]}</a>' if u.get("time") else "") + "</div>"
+                          names={k: v.get("name") or k for k, v in dict(O, **P).items()})
+    out = [f'<div class="nav2"><a href="/m">{t["back"]}</a>' + f'<a href="/m/week?w={wk.isoformat()}">{t["me"]}</a>' + "</div>"
            + one + (f'<h2 id="chw">{t["wait_h"]} · {len(wait)}</h2><div class="card">{wait_html}</div>' if wait else "")
            + f'<h2>{t["tm"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
            f'<div class="nav2"><a href="/m/week/team?w={pv}">{t["prev"]}</a><a href="/m/week/team?w={nx}">{t["next"]}</a></div>']
@@ -1047,6 +1059,14 @@ def counts(cfg, u, today=None):
         for e in receipts(cfg, pid, L=L):
             n["exp"] += lead and e["state"] == "new"
             n["reimb"] += can_pay(u) and e["state"] == "ok"
+    for pid in others(cfg):                        # people without work time: only their receipts
+        if pid == u["id"] or pid in P:
+            continue
+        lead = can_lead(cfg, u, pid)
+        if lead or can_pay(u):
+            for e in receipts(cfg, pid, L=L):
+                n["exp"] += lead and e["state"] == "new"
+                n["reimb"] += can_pay(u) and e["state"] == "ok"
     return n
 
 # ---------------------------------------------------------------- the dashboard on the office computer
@@ -1141,7 +1161,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
     def J(code, d):
         return h._send(code, json.dumps(d, ensure_ascii=False), "application/json")
     t = tx(cfg)
-    if not enabled(cfg) or not (u["id"] in people(cfg) or my_people(cfg, u)):
+    if not enabled(cfg) or u["id"] not in C.people(cfg):
         return h._send(404, "not found", "text/plain")
     if tunnel and not pk.enabled(u["id"]):                     # from outside — only with sign-in protection
         import team_chat as TC
@@ -1158,12 +1178,12 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
             wk = wk_of(q.get("w"))
             if path == "/m/week/year":
                 pid = q.get("pid") or u["id"]
-                if pid not in people(cfg) or not (pid == u["id"] or can_lead(cfg, u, pid) or can_pay(u)):
+                if pid not in C.people(cfg) or not (pid == u["id"] or can_lead(cfg, u, pid) or can_pay(u)):
                     return h._send(404, "not found", "text/plain")
                 y = int(q["y"]) if re.match(r"^20\d\d$", q.get("y") or "") else datetime.date.today().year
                 inner = page_year(cfg, u, pid, y)
             else:
-                inner = page_me(cfg, u, wk) if path == "/m/week" and u["id"] in people(cfg) else page_team(cfg, u, wk, eid=q.get("e") if re.match(r"^[0-9a-f]{16}$", q.get("e") or "") else "")
+                inner = page_me(cfg, u, wk) if path == "/m/week" else page_team(cfg, u, wk, eid=q.get("e") if re.match(r"^[0-9a-f]{16}$", q.get("e") or "") else "")
             import team_chat as TC
             ver = hashlib.sha256(inner.encode()).hexdigest()[:16]
             if h.headers.get("X-Floktron-Part"):                # the page asks for its own content: fresh without a reload

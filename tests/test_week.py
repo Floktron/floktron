@@ -215,3 +215,27 @@ def test_dashboard_block_hours_and_statuses_no_amounts(env, monkeypatch):
     html = dashboard.render(D)
     assert 'data-c="week"' in html and "Anna (TEST)" in html and "/m/local?p=week" in html and "41,50" not in html and "SECRET-NOTE" not in html
     assert dashboard.route({"cat": "week", "text": "x"}, set()) == ("week", "")
+
+
+def test_a_receipt_needs_no_work_time(env):
+    """A receipt has nothing to do with hours: the manager and anyone without work time hand it in as everyone does."""
+    cfg, P = env["cfg"], env["P"]
+    assert WK.add_receipt(cfg, P["boss"], {"cat": "tool", "sum": "4,24", "obj": "Teika TEST"}, JPEG) == ""
+    e = WK.receipts(cfg, "boss")[0]
+    assert e["state"] == "ok"                                              # nobody above the manager — straight to the accountant
+    acc = WK.page_team(cfg, P["acc"], MON)
+    assert "Boss (TEST)" in acc and "4.24" in acc.replace(",", ".")
+    assert WK.counts(cfg, P["acc"])["reimb"] == 1
+    assert WK.add_receipt(cfg, P["acc"], {"cat": "fuel", "sum": "31"}, JPEG) == ""      # the accountant keeps no work time either
+    e2 = WK.receipts(cfg, "acc")[0]
+    assert e2["state"] == "new" and WK.counts(cfg, P["boss"])["exp"] == 1
+    boss = WK.page_team(cfg, P["boss"], MON)
+    assert "Acc (TEST)" in boss
+    assert WK.act(cfg, P["boss"], {"op": "exp_ok", "pid": "acc", "id": e2["id"]})[0] == ""
+    assert WK.receipts(cfg, "acc")[0]["state"] == "ok"
+    assert WK.act(cfg, P["acc"], {"op": "approve", "pid": "boss", "wk": MON.isoformat()})[0]   # hours — still only for those who keep them
+    me = WK.page_me(cfg, P["boss"], MON)                                    # the manager's own page: the receipt form and the receipt
+    assert 'id="expf"' in me
+    assert ("/m/week", "⏱ Hours and receipts", "") in CW.nav_links(cfg, P["wrk"], "/m")
+    assert any(h == "/m/week/team" for h, _, _ in CW.nav_links(cfg, P["boss"], "/m"))
+    assert WK.add_receipt(cfg, P["wrk"], {"cat": "tool", "sum": "5"}, JPEG) == "" and WK.receipts(cfg, "wrk")[-1]["state"] == "new"
