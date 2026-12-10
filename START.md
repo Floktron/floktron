@@ -4474,6 +4474,16 @@ where the storm drain turns. **Sites** keep the conversation of a site for as lo
 
 Off by default. It needs the team chat ([TEAM_CHAT.md](TEAM_CHAT.md)); everything stays on the company's own computer.
 
+
+## A site is a node of the team (0.99.90)
+
+A site is made in one place — «👥 Team» → «＋ New node» → «Site»: its people, its conversation and its passport appear at
+once («🏗 New site» on the sites page opens the same wizard). A site made earlier is shown among the nodes too; the node
+has «📌 Site passport». A vehicle or a machine is not a node — it is added on the sites page («🚗 Vehicle / machine»).
+A node that has a passport cannot be renamed: the conversation and the passport hang on the name. Closing the node
+does not touch the site or its passport. The page of one site is laid out in tiles; rare actions (the stage, the
+archive of the site, its journal) are at the bottom under «⚙️ Managing the site».
+
 ## What it does
 
 - **A site is a crew conversation of the team chat with the same name.** The manager or a head of department adds a

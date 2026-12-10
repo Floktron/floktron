@@ -136,7 +136,7 @@ def test_pages_and_api(cfg, vid, monkeypatch):
         assert st == 200
         st, body, _ = req("GET", "/m/site", "boss")
         page = body.decode()
-        assert "🚗 Digger TEST · T-77 · Fictional 300" in page and 'id="nk"' in page and "deadlines: 0" in page
+        assert "Digger TEST · T-77 · Fictional 300" in page and 'name="kind" value="vehicle"' in page and "deadlines: 0" in page
         st, body, _ = req("POST", "/m/site/api", "lead1", {"op": "due", "sid": vid, "what": "toll", "date": day(3), "note": "TEST note"})
         assert st == 200
         st, body, _ = req("POST", "/m/site/api", "w1", {"op": "due", "sid": vid, "what": "insur", "date": day(3)})

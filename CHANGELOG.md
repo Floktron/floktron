@@ -13,6 +13,13 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     (office, site, crew, department) and the name, the head, the people with their role on this node. One person can be
     on several nodes; a person already in the team is added to a node **without a new invite**. The node's conversation
     in the team chat is made by itself; a member can leave it with «🚪 Leave» in the conversation.
+  - **A site is a node of the team** — sites are shown among the nodes of «👥 Team»; a new node of the kind «site»
+    gets its site and passport at once, and the node has «📌 Site passport». The sites page no longer has its own long
+    form: «🏗 New site» opens the wizard in «Team», «🚗 Vehicle / machine» is added on the sites page. A node with a
+    passport is not renamed (the conversation and the passport hang on the name).
+  - **The sites page and the page of one site in tiles** — a head card with the name and the stage, quick tiles
+    (conversation, new entry, archive, print), folding blocks as tiles; rare actions (the stage, the archive of the
+    site, its journal) are at the bottom under «⚙️ Managing the site». Only the layout: rights and data are as before.
   - **A head or a crew leader makes groups too** — «🧩 My groups» (`/m/nodes`): only with their own people (those who
     report to them, down the chain) and only the groups they made or head. Everything else in «Team» stays with the
     manager.
