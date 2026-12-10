@@ -24,6 +24,12 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     FLOKTRON up) could not be changed in «Team». Now the list of people has «⏱ Switch work time on / off» for them:
     on — the same Start / Pause / End card on the phone and the buttons in the bot, off — neither. The switch is kept
     in `data/team.json` (`time_own`); `config.yaml` is not rewritten.
+  - **A question in the manager's voice note gets an answer** — a voice note of the manager with a question is saved
+    to the notes as before and also goes to the review queue; the answer comes back as «🔎 №N» in Telegram and is
+    written under the question in the note. A reply to «📝 Saved to Notes» asks for the answer too. Setting
+    `telegram.voice.ask` (on by default when `telegram.triage.run` is set). Details — `docs/TELEGRAM.md`.
+  - **Fix: the answers of the review were not sent after a change of Python** — `scripts/triage.py` now restarts
+    itself with the bot's own interpreter when the system `python3` has no PyYAML.
   - **A head or a crew leader makes groups too** — «🧩 My groups» (`/m/nodes`): only with their own people (those who
     report to them, down the chain) and only the groups they made or head. Everything else in «Team» stays with the
     manager.
