@@ -3181,7 +3181,7 @@ bts.onclick=function(){post('/m/chat/push/test',{}).then(function(r){msg(r.ok?T.
 bst();if(window.Notification&&Notification.permission==='granted')fkPush(false).then(bst)}"""
 
 # ---------------------------------------------------------------- search in any alphabet (0.99.80)
-# One key for a name written in Cyrillic, Latin or Latvian letters («Сергей» ↔ «Sergej», «Sergey», «Sergejs»).
+# One key for a name written in Cyrillic, Latin or Latvian letters («Николай» ↔ «Nikolaj», «Nikolay», «Nikolajs»).
 FZ_CY = {"а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "e", "ж": "z", "з": "z", "и": "i", "й": "i", "к": "k",
          "л": "l", "м": "m", "н": "n", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f", "х": "h", "ц": "c",
          "ч": "c", "ш": "s", "щ": "s", "ъ": "", "ы": "i", "ь": "", "э": "e", "ю": "iu", "я": "ia", "і": "i", "ї": "i", "є": "e", "ґ": "g"}
