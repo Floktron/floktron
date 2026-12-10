@@ -97,7 +97,14 @@ def get(cfg, pid):
 
 
 def photo_path(cfg, pid):
-    return os.path.join(C.data_dir(cfg), "profile_photos", re.sub(r"[^\w\-]", "_", str(pid))[:60] + ".jpg")
+    """<data>/profile_photos/<fingerprint of the id>.jpg — the name never comes from the request itself, and the path is
+    checked to stay inside the folder."""
+    import hashlib
+    base = os.path.normpath(os.path.join(C.data_dir(cfg), "profile_photos"))
+    full = os.path.normpath(os.path.join(base, hashlib.sha256(str(pid).encode("utf-8")).hexdigest()[:32] + ".jpg"))
+    if not full.startswith(base + os.sep):
+        raise ValueError("photo path")
+    return full
 
 
 def has_photo(cfg, pid):
