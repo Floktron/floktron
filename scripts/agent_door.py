@@ -14,8 +14,11 @@ waits 15 minutes. No AI, no outgoing network.
     python3 scripts/agent_door.py serve [--port 8766]
 """
 import collections
+import hashlib
+import hmac
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -28,7 +31,9 @@ if HERE not in sys.path:
 import agents as A  # noqa: E402
 
 PATH = "/agents/mcp"
-BODY_MAX = 64 * 1024
+BODY_MAX = 320 * 1024                 # a 200 KB document in base64 and its envelope
+HOOK = re.compile(r"/agents/hook/(AG-\d{4})")
+HOOK_SKEW = 300                       # a signed call is good for five minutes, once
 VERSIONS = ("2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26")
 BAD_MAX, BAD_WAIT = 10, 15 * 60
 SCHEMAS = {
@@ -39,6 +44,11 @@ SCHEMAS = {
                                      "start": {"type": "string", "description": "HH:MM"},
                                      "end": {"type": "string", "description": "HH:MM, after start"},
                                      "note": {"type": "string", "description": "optional, up to 200 characters"}}},
+    "document_drop": {"type": "object", "additionalProperties": False, "required": ["name", "data_b64"],
+                      "properties": {"name": {"type": "string", "description": "file name ending with .pdf, .png or .jpg"},
+                                     "kind": {"type": "string", "enum": ["invoice", "receipt", "delivery", "other"]},
+                                     "note": {"type": "string", "description": "optional, up to 200 characters"},
+                                     "data_b64": {"type": "string", "description": "the file in base64, up to 200 KB"}}},
     "task_propose": {"type": "object", "additionalProperties": False, "required": ["person", "text"],
                      "properties": {"person": {"type": "string"}, "text": {"type": "string", "description": "3–400 characters"},
                                     "due": {"type": "string", "description": "YYYY-MM-DD, optional"}}},
@@ -50,6 +60,7 @@ class Door:
         self.cfg, self.data, self.clock = cfg, data, clock
         self.calls = collections.defaultdict(collections.deque)      # agent → times of calls in the last day
         self.bad = {}                                                 # address → [wrong keys, wait until]
+        self.seen = {}                                                # signature of a webhook call → when (no replay)
         self.lock = threading.Lock()
 
     # -- limits
@@ -85,7 +96,8 @@ class Door:
         aid, agent = A.who_is(self.cfg, key, self.data)
         if not aid:
             self.wrong_key(ip)
-            A.journal(self.cfg, self.data, agent="?", dir="in", what="call", result="refused: " + agent)
+            A.journal(self.cfg, self.data, agent=A.owner_of(self.cfg, key, self.data) if key else "?", dir="in", what="call",
+                      result="refused: " + agent)
             return 401, {"error": "unauthorized"}
         if self.over_limit(aid):
             A.journal(self.cfg, self.data, agent=aid, dir="in", what="call", result="refused: limit")
@@ -124,6 +136,49 @@ class Door:
         return 200, rpc_err(mid, -32601, "method not found")
 
 
+def _hook(self, aid, headers, body, ip):
+    """The second door, for a platform that cannot speak MCP: POST /agents/hook/AG-0001 with
+        X-Floktron-Timestamp: <unix seconds>     X-Floktron-Signature: hex HMAC-SHA256(secret, timestamp + "." + body)
+    and the body {"tool": "...", "args": {...}}. The same tools, rights, quarantine and journal; no key travels."""
+    if self.blocked(ip):
+        return 429, {"error": "too many wrong signatures from this address — wait"}
+    agent, why = A.by_id(self.cfg, aid, self.data)
+    ts, sig = headers.get("x-floktron-timestamp", ""), headers.get("x-floktron-signature", "").lower()
+    secret = (agent or {}).get("hook") or ""
+    good = hmac.new(secret.encode(), ts.encode() + b"." + body, hashlib.sha256).hexdigest() if secret else ""
+    if not agent or not secret or not ts.isdigit() or not hmac.compare_digest(good, sig):
+        self.wrong_key(ip)
+        A.journal(self.cfg, self.data, agent=aid if agent or why != "unknown agent" else "?", dir="in", what="hook",
+                  result="refused: " + (why or ("no hook secret" if not secret else "wrong signature")))
+        return 401, {"error": "unauthorized"}
+    now = self.clock()
+    with self.lock:
+        for k in [k for k, t in self.seen.items() if t < now - 2 * HOOK_SKEW]:
+            del self.seen[k]
+        old = abs(now - int(ts)) > HOOK_SKEW
+        again = sig in self.seen
+        if not old and not again:
+            self.seen[sig] = now
+    if old or again:
+        A.journal(self.cfg, self.data, agent=aid, dir="in", what="hook", result="refused: " + ("old call" if old else "sent twice"))
+        return 401, {"error": "old or repeated call"}
+    if self.over_limit(aid):
+        A.journal(self.cfg, self.data, agent=aid, dir="in", what="hook", result="refused: limit")
+        return 429, {"error": "too many calls — slow down"}
+    try:
+        msg = json.loads(body.decode("utf-8"))
+        tool, args = msg["tool"], msg.get("args") or {}
+    except (ValueError, UnicodeDecodeError, KeyError, TypeError):
+        return 400, {"error": 'body: {"tool": "...", "args": {...}}'}
+    if tool not in A.TOOLS or tool in A.FREE or not isinstance(args, dict):
+        return 400, {"error": "unknown tool"}
+    ok, txt = A.propose(self.cfg, aid, tool, args, self.data)
+    return (200 if ok else 422), {"ok": ok, "message": txt}
+
+
+Door.hook = _hook
+
+
 def rpc_ok(mid, result):
     return {"jsonrpc": "2.0", "id": mid, "result": result}
 
@@ -159,7 +214,9 @@ def make_handler(door):
             return self.headers.get("CF-Connecting-IP") or self.client_address[0]
 
         def do_POST(self):
-            if self.path.split("?")[0] != PATH:
+            path = self.path.split("?")[0]
+            hk = HOOK.fullmatch(path)
+            if path != PATH and not hk:
                 return self._send(404, {"error": "not found"})
             try:
                 n = int(self.headers.get("Content-Length") or 0)
@@ -168,7 +225,8 @@ def make_handler(door):
             if n < 0 or n > BODY_MAX:
                 return self._send(413, {"error": "too large"})
             body = self.rfile.read(n)
-            status, obj = door.handle({k.lower(): v for k, v in self.headers.items()}, body, self._ip())
+            hd = {k.lower(): v for k, v in self.headers.items()}
+            status, obj = door.hook(hk.group(1), hd, body, self._ip()) if hk else door.handle(hd, body, self._ip())
             self._send(status, obj)
 
         def do_GET(self):                     # no server-to-client stream in this door

@@ -25,6 +25,7 @@ Honest limits: a key that leaked lets whoever holds it PROPOSE until it is revok
 wait for a person. Whoever has full access to this computer can rewrite the files; that is found by `verify`, not
 prevented. No AI here, no network of its own (the door is agent_door.py).
 """
+import base64
 import datetime
 import hashlib
 import json
@@ -46,9 +47,16 @@ TOOLS = {   # the closed list; descriptions are ours and change only with a rele
                      "note). Nothing is written: the proposal waits until the company's manager accepts it.",
     "task_propose": "Propose a task for one person (person, text, due YYYY-MM-DD optional). Nothing is created: the "
                     "proposal waits until the company's manager accepts it.",
+    "document_drop": "Hand over one document (name with .pdf / .png / .jpg, kind: invoice | receipt | delivery | other, "
+                     "note, data_b64 — the file in base64, up to 200 KB). It is kept apart and never opened by "
+                     "FLOKTRON until the company's manager accepts it.",
 }
 FREE = {"whoami"}            # needs the key only
 LIMITS = {"per_min": 30, "per_day": 200, "pending_max": 100}
+DOC_MAX = 200 * 1024
+DOC_KINDS = ("invoice", "receipt", "delivery", "other")
+DOC_MAGIC = {".pdf": (b"%PDF-",), ".png": (b"\x89PNG\r\n\x1a\n",), ".jpg": (b"\xff\xd8\xff",), ".jpeg": (b"\xff\xd8\xff",)}
+NO_PEOPLE = {"document_drop"}      # a right without a list of people
 _LOCK = threading.RLock()
 
 
@@ -63,7 +71,7 @@ def data_dir(cfg):
 
 def paths(cfg, data=None):
     d = os.path.join(data or data_dir(cfg), "agents")
-    return {"dir": d, "agents": os.path.join(d, "agents.json"), "quarantine": os.path.join(d, "quarantine.json"),
+    return {"dir": d, "files": os.path.join(d, "files"), "accepted": os.path.join(d, "accepted"), "agents": os.path.join(d, "agents.json"), "quarantine": os.path.join(d, "quarantine.json"),
             "journal": os.path.join(d, "journal.jsonl")}
 
 
@@ -157,6 +165,36 @@ def new_key(cfg, aid, data=None, now=None):
         return key
 
 
+def new_hook(cfg, aid, data=None):
+    """A secret for SIGNING webhook calls (agent_door.py, /agents/hook/AG-…). Unlike the key it has to be kept here as
+    it is — a signature cannot be checked against a fingerprint. The file is readable by this user only."""
+    with _LOCK:
+        al = agents(cfg, data)
+        secret = "fkh_" + secrets.token_urlsafe(32)
+        al[aid]["hook"] = secret
+        _save(paths(cfg, data)["agents"], al)
+        journal(cfg, data, agent=aid, dir="admin", what="new hook secret")
+        return secret
+
+
+def by_id(cfg, aid, data=None, today=None):
+    """The agent with this id, if it may call now → (agent, "") or (None, reason)."""
+    a = agents(cfg, data).get(str(aid))
+    if not a:
+        return None, "unknown agent"
+    if a.get("state") != "on":
+        return None, "agent is off"
+    if (today or datetime.date.today().isoformat()) > a.get("until", ""):
+        return None, "key term ended"
+    return a, ""
+
+
+def owner_of(cfg, key, data=None):
+    """Whose key it is, whatever the agent's state — only for the journal line of a refusal."""
+    h = key_hash(key or "")
+    return next((aid for aid, a in agents(cfg, data).items() if secrets.compare_digest(a.get("key_sha", ""), h)), "?")
+
+
 def set_state(cfg, aid, state, data=None):
     with _LOCK:
         al = agents(cfg, data)
@@ -170,7 +208,7 @@ def grant(cfg, aid, tool, people, data=None):
         raise ValueError(f"unknown tool: {tool} (one of: {', '.join(t for t in TOOLS if t not in FREE)})")
     with _LOCK:
         al = agents(cfg, data)
-        al[aid]["rights"][tool] = sorted({clean(x, 60) for x in people if clean(x, 60)})
+        al[aid]["rights"][tool] = [] if tool in NO_PEOPLE else sorted({clean(x, 60) for x in people if clean(x, 60)})
         _save(paths(cfg, data)["agents"], al)
         journal(cfg, data, agent=aid, dir="admin", what=f"grant {tool}", people=len(al[aid]["rights"][tool]))
 
@@ -247,8 +285,37 @@ def check_task(args, allowed, today):
     return ""
 
 
-CHECKS = {"hours_propose": check_hours, "task_propose": check_task}
-FIELDS = {"hours_propose": ("person", "date", "start", "end", "note"), "task_propose": ("person", "text", "due")}
+def doc_bytes(args):
+    """The file of a document_drop call → (bytes, extension) or (None, why not). Looked at only as far as its first
+    bytes and its size: FLOKTRON does not open, render or read it."""
+    name = clean(args.get("name"), 120)
+    ext = os.path.splitext(name)[1].lower()
+    if len(name) < 5 or ext not in DOC_MAGIC or "/" in name or "\\" in name or name.startswith((".", "'")):
+        return None, "name: a file name ending with .pdf, .png or .jpg"
+    b64 = args.get("data_b64")
+    if not isinstance(b64, str) or len(b64) > DOC_MAX * 4 // 3 + 8:
+        return None, "data_b64: the file in base64, up to 200 KB"
+    try:
+        raw = base64.b64decode(b64, validate=True)
+    except ValueError:
+        return None, "data_b64: not base64"
+    if not raw or len(raw) > DOC_MAX:
+        return None, "data_b64: the file in base64, up to 200 KB"
+    if not raw.startswith(DOC_MAGIC[ext]):
+        return None, "the file is not what its name says (.pdf, .png and .jpg only)"
+    return raw, ext
+
+
+def check_document(args, allowed, today):
+    if args.get("kind") not in (None, "") + DOC_KINDS:
+        return "kind: " + " | ".join(DOC_KINDS)
+    raw, why = doc_bytes(args)
+    return "" if raw else why
+
+
+CHECKS = {"hours_propose": check_hours, "task_propose": check_task, "document_drop": check_document}
+FIELDS = {"hours_propose": ("person", "date", "start", "end", "note"), "task_propose": ("person", "text", "due"),
+          "document_drop": ("name", "kind", "note", "data_b64")}
 
 
 def propose(cfg, aid, tool, args, data=None, now=None):
@@ -272,11 +339,27 @@ def propose(cfg, aid, tool, args, data=None, now=None):
         if sum(1 for x in q if x["state"] == "waiting") >= limits(cfg)["pending_max"]:
             journal(cfg, data, agent=aid, dir="in", what=tool, result="refused: quarantine full")
             return False, "too many proposals wait for the manager — try later"
-        row = {k: clean(args.get(k), 400 if k == "text" else 200) for k in FIELDS[tool] if args.get(k) not in (None, "")}
-        dup = next((x for x in q if x["agent"] == aid and x["tool"] == tool and x["data"] == row and x["state"] == "waiting"), None)
+        row = {k: clean(args.get(k), 400 if k == "text" else 200) for k in FIELDS[tool]
+               if args.get(k) not in (None, "") and k != "data_b64"}
+        raw = None
+        if tool == "document_drop":
+            raw, ext = doc_bytes(args)
+            row.update(size=len(raw), sha256=hashlib.sha256(raw).hexdigest(), kind=row.get("kind") or "other")
+        dup = next((x for x in q if x["agent"] == aid and x["tool"] == tool and x["state"] == "waiting"
+                    and {k: v for k, v in x["data"].items() if k != "file"} == row), None)
         if dup:
+            journal(cfg, data, agent=aid, dir="in", what=tool, q=dup["id"], result="repeat: already waiting")
             return True, f"already waiting as {dup['id']}"
         qid = _next([x["id"] for x in q], "Q")
+        if raw is not None:                       # kept apart under our own name; the agent's name is only a label
+            os.makedirs(paths(cfg, data)["files"], exist_ok=True)
+            fp = os.path.join(paths(cfg, data)["files"], qid + ext)
+            with open(fp + ".tmp", "wb") as f:
+                f.write(raw)
+            os.chmod(fp + ".tmp", 0o600)
+            import durable
+            durable.replace(fp + ".tmp", fp)
+            row["file"] = qid + ext
         q.append({"id": qid, "agent": aid, "tool": tool, "data": row, "state": "waiting", "at": now_s(now)})
         _save(paths(cfg, data)["quarantine"], q)
         body = hashlib.sha256(json.dumps(row, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
@@ -291,6 +374,9 @@ def describe(cfg, item, data=None):
     if item["tool"] == "hours_propose":
         return f"{item['id']} · hours from {src}: {d.get('person')} {d.get('date')} {d.get('start')}–{d.get('end')}" \
                + (f" · note (agent's words): {d['note']}" if d.get("note") else "")
+    if item["tool"] == "document_drop":
+        return f"{item['id']} · document from {src}: «{d.get('name')}» · {d.get('kind')} · {d.get('size', 0) // 1024 + 1} KB · " \
+               f"sha256 {str(d.get('sha256'))[:12]}…" + (f" · note (agent's words): {d['note']}" if d.get("note") else "")
     return f"{item['id']} · task from {src}: {d.get('person')}: {d.get('text')}" + (f" · due {d['due']}" if d.get("due") else "")
 
 
@@ -305,6 +391,25 @@ def _apply(cfg, item, data=None, now=None):
         why = f"proposed by {item['agent']} ({item['id']}), confirmed by the manager" + (f" · {d['note']}" if d.get("note") else "")
         W.add(path, pid, d["person"], "fix", by="agent", date=d["date"], start=d["start"], end=d["end"], why=why[:200])
         return True, "written to work time"
+    if item["tool"] == "document_drop":
+        p = paths(cfg, data)
+        src = os.path.join(p["files"], d.get("file", ""))
+        try:
+            with open(src, "rb") as f:
+                raw = f.read()
+        except OSError:
+            return False, "the file is gone"
+        if hashlib.sha256(raw).hexdigest() != d.get("sha256"):
+            return False, "the file changed while it waited — not taken"
+        os.makedirs(p["accepted"], exist_ok=True)
+        dst = os.path.join(p["accepted"], d["file"])
+        with open(dst + ".tmp", "wb") as f:
+            f.write(raw)
+        os.chmod(dst + ".tmp", 0o600)
+        import durable
+        durable.replace(dst + ".tmp", dst)
+        os.remove(src)
+        return True, f"taken: data/agents/accepted/{d['file']} (TEST: not yet filed into Documents)"
     # task_propose: TEST — kept as accepted; making it a task of the team chat comes after the test
     return True, "accepted (TEST: not yet turned into a task of the team chat)"
 
@@ -322,6 +427,11 @@ def decide(cfg, qid, yes, data=None, out=print, now=None, ask=None):
             return False
         if not yes:
             item.update(state="rejected", decided=now_s(now))
+            if item["data"].get("file"):               # a rejected file is not kept
+                try:
+                    os.remove(os.path.join(paths(cfg, data)["files"], item["data"]["file"]))
+                except OSError:
+                    pass
             _save(paths(cfg, data)["quarantine"], q)
             journal(cfg, data, agent=item["agent"], dir="decide", q=qid, result="rejected")
             out(f"⛔ {qid} rejected")
@@ -351,7 +461,7 @@ def received(cfg, aid, data=None):
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(description="FLOKTRON · outside agents: white list, rights, quarantine (TEST)")
-    ap.add_argument("cmd", choices=["list", "add", "grant", "revoke", "key", "off", "on", "quarantine", "accept",
+    ap.add_argument("cmd", choices=["list", "add", "grant", "revoke", "key", "hook", "off", "on", "quarantine", "accept",
                                     "reject", "journal", "verify"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("--org", default="")
@@ -404,16 +514,16 @@ def main(argv=None):
         return 0
     if a.cmd == "grant":
         need(2)
-        ppl = [x.strip() for x in a.people.split(",") if x.strip()]
+        ppl = [] if a.args[1] in NO_PEOPLE else [x.strip() for x in a.people.split(",") if x.strip()]
         known = people(cfg, data)
         bad = [x for x in ppl if x not in known]
-        if not ppl or bad:
+        if a.args[1] not in NO_PEOPLE and (not ppl or bad):
             sys.exit("grant: --people must name people of work time" + (f"; unknown: {', '.join(bad)}" if bad else ""))
         if not G.confirm(cfg, "agent-grant", f"give agent {a.args[0]} «{al[a.args[0]]['name']}» the right {a.args[1]} "
-                         f"for: {', '.join(ppl)}", [a.args[0], a.args[1], sorted(ppl)], data=data):
+                         f"for: {', '.join(ppl) or 'documents, kept apart until you accept each'}", [a.args[0], a.args[1], sorted(ppl)], data=data):
             return 1
         grant(cfg, a.args[0], a.args[1], ppl, data=data)
-        print(f"✅ {a.args[0]}: {a.args[1]} for {', '.join(ppl)}")
+        print(f"✅ {a.args[0]}: {a.args[1]}" + (f" for {', '.join(ppl)}" if ppl else ""))
         return 0
     if a.cmd == "revoke":
         need(2)
@@ -426,6 +536,13 @@ def main(argv=None):
                          [a.args[0], "key"], data=data):
             return 1
         print(f"✅ new key for {a.args[0]} (shown once):\n{new_key(cfg, a.args[0], data=data)}")
+        return 0
+    if a.cmd == "hook":
+        need(1)
+        if not G.confirm(cfg, "agent-add", f"new webhook secret for agent {a.args[0]} «{al[a.args[0]]['name']}» (the old one stops)",
+                         [a.args[0], "hook"], data=data):
+            return 1
+        print(f"✅ webhook secret for {a.args[0]} (give it only to the agent's owner):\n{new_hook(cfg, a.args[0], data=data)}")
         return 0
     if a.cmd in ("off", "on"):
         need(1)

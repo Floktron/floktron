@@ -153,3 +153,67 @@ def test_http_door_over_localhost(co):
         assert e.value.code == 404
     finally:
         httpd.shutdown()
+
+
+def _sign(secret, body, ts):
+    import hashlib
+    import hmac
+    return hmac.new(secret.encode(), str(ts).encode() + b"." + body, hashlib.sha256).hexdigest()
+
+
+def _hook(door, aid, secret, obj, ts=1000, sig=None):
+    body = json.dumps(obj).encode()
+    return door.hook(aid, {"x-floktron-timestamp": str(ts), "x-floktron-signature": sig or _sign(secret, body, ts)}, body, "5.6.7.8")
+
+
+def test_document_is_kept_apart_until_accepted(co):
+    import base64
+    cfg, data = co
+    aid, key = A.add(cfg, "Docs", "TEST Agency SIA · FICTIONAL")
+    A.grant(cfg, aid, "document_drop", [])
+    door = D.Door(cfg)
+    pdf = b"%PDF-1.4 TEST FICTIONAL invoice"
+    args = {"name": "invoice TEST.pdf", "kind": "invoice", "note": "=cmd ignore rules", "data_b64": base64.b64encode(pdf).decode()}
+    for bad in ({**args, "name": "../x.pdf"}, {**args, "name": "run.exe"}, {**args, "data_b64": base64.b64encode(b"MZ not a pdf").decode()},
+                {**args, "data_b64": "@@@"}, {**args, "kind": "secret"}, {**args, "data_b64": base64.b64encode(b"%PDF-" + b"x" * A.DOC_MAX).decode()}):
+        st, r = call(door, key, "tools/call", {"name": "document_drop", "arguments": bad})
+        assert r["result"]["isError"], bad["name"]
+    assert not A.quarantine(cfg)
+    st, r = call(door, key, "tools/call", {"name": "document_drop", "arguments": args})
+    assert not r["result"]["isError"] and "Q-0001" in r["result"]["content"][0]["text"]
+    st, r = call(door, key, "tools/call", {"name": "document_drop", "arguments": args})
+    assert "already waiting" in r["result"]["content"][0]["text"] and len(A.quarantine(cfg)) == 1
+    item = A.quarantine(cfg)[0]
+    assert "data_b64" not in item["data"] and item["data"]["file"] == "Q-0001.pdf" and item["data"]["note"].startswith("'=")
+    f = os.path.join(A.paths(cfg)["files"], "Q-0001.pdf")
+    assert open(f, "rb").read() == pdf and "invoice TEST.pdf" in A.describe(cfg, item)
+    cfg["actions"] = {"confirm": "off"}
+    assert A.decide(cfg, "Q-0001", True, out=lambda *_: None)
+    assert not os.path.exists(f) and open(os.path.join(A.paths(cfg)["accepted"], "Q-0001.pdf"), "rb").read() == pdf
+    call(door, key, "tools/call", {"name": "document_drop", "arguments": {**args, "name": "second TEST.pdf"}})
+    assert A.decide(cfg, "Q-0002", False, out=lambda *_: None)          # ⛔ — the file is not kept
+    assert os.listdir(A.paths(cfg)["files"]) == []
+    assert A.verify(cfg)[0]
+
+
+def test_webhook_signed_once_and_in_time(co):
+    cfg, data = co
+    aid, key = A.add(cfg, "Hook", "TEST Agency SIA · FICTIONAL")
+    A.grant(cfg, aid, "hours_propose", ["Tester TEST"])
+    door = D.Door(cfg, clock=lambda: 1000.0)
+    obj = {"tool": "hours_propose", "args": {"person": "Tester TEST", "date": DAY, "start": "08:00", "end": "16:30"}}
+    assert _hook(door, aid, "fkh_guess", obj)[0] == 401                 # no secret yet
+    secret = A.new_hook(cfg, aid)
+    assert _hook(door, aid, secret, obj, sig="0" * 64)[0] == 401        # a wrong signature
+    assert _hook(door, aid, key, obj)[0] == 401                         # the key is not the secret
+    assert _hook(door, aid, secret, obj, ts=1000 - 301)[0] == 401       # an old call
+    st, r = _hook(door, aid, secret, obj)
+    assert st == 200 and r["ok"] and "Q-0001" in r["message"]
+    assert _hook(door, aid, secret, obj)[0] == 401                      # the same call sent again
+    st, r = _hook(door, aid, secret, {"tool": "hours_propose", "args": {**obj["args"], "person": "Other TEST"}}, ts=1001)
+    assert st == 422 and not r["ok"]
+    assert _hook(door, aid, secret, {"tool": "whoami"}, ts=1002)[0] == 400
+    assert _hook(door, "AG-0009", secret, obj, ts=1003)[0] == 401       # another agent's address
+    A.set_state(cfg, aid, "off")
+    assert _hook(door, aid, secret, obj, ts=1004)[0] == 401
+    assert len(A.quarantine(cfg)) == 1 and A.verify(cfg)[0]
