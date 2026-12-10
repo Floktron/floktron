@@ -99,3 +99,25 @@ def test_team_script_knows_the_site(cfg):
     for lang in ("en", "lv", "ru"):
         assert "node_site" in team.ND_ERR[lang] and team.ND[lang]["pasp"]
         assert all(ST.TEXT[lang][k] for k in ("t_new", "t_veh", "q_new", "ctl_h", "ctl_hv", "w_site"))
+
+
+def test_work_time_of_the_manager_is_switched_in_team_like_everyone_s(cfg):
+    """0.99.90: a person written in config.yaml (the manager) gets the same switch — kept in team.json, config.yaml untouched."""
+    import worktime as wt
+    boss = lambda: C.ccfg(cfg)["people"]["boss"]  # noqa: E731
+    was = bool(boss().get("time"))
+    st, r = team.op(cfg, {"op": "time_own", "id": "boss", "on": not was})
+    assert st == 200 and r["ok"] and bool(boss().get("time")) is (not was)
+    assert [p for p in team.view(cfg)["people"] if p["id"] == "boss"][0]["time"] is (not was)
+    assert team.op(cfg, {"op": "time_own", "id": "boss", "on": was})[0] == 200 and bool(boss().get("time")) is was
+    team.op(cfg, {"op": "node_add", "name": "Office T TEST", "kind": "office"})          # another save keeps the switch
+    assert team.time_own_load(cfg) == {"boss": was}
+    assert team.op(cfg, {"op": "time_own", "id": "boss", "on": "yes"})[0] == 400         # only true / false
+    assert team.op(cfg, {"op": "time_own", "id": "nobody", "on": True})[0] == 404
+    base = {"_path": cfg["_path"], "telegram": dict(cfg.get("telegram") or {}, manager_chat_ids=[999]), "worktime": {"enabled": True},
+            "channels": {"enabled": True, "people": {"boss": {"name": "Anna TEST", "manager": True, "time": True}}}}
+    team.op(cfg, {"op": "time_own", "id": "boss", "on": False})
+    assert wt.untracked(base, "") == {"999"}                                             # switched off in «Team» → no bot buttons
+    team.op(cfg, {"op": "time_own", "id": "boss", "on": True})
+    assert wt.untracked(base, "") == set()
+    assert "time_own" in team.JS and "t_on" in team.ND["ru"]
