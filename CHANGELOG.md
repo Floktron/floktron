@@ -4,6 +4,32 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.0.0 — 11.12.2026 · receipts and «Accounting»
+- **Why** — a worker pays for fuel or screws with their own money, and the receipt lives in a pocket and then in a
+  chat: at the end of the month nobody remembers what was confirmed and what was paid back. And the accountant looked
+  for their work in several places.
+- **What**
+  - **«🧾 Receipts»** (`scripts/receipts.py`, [docs/RECEIPTS.md](docs/RECEIPTS.md)) — a person photographs the receipt
+    and fills in four steps on one screen: the photo, the amount, what it was for, where it belongs. The page says what
+    is still missing. Someone above the person confirms, asks or declines with a reason; the accountant marks the
+    refund — whole or a part with a reason; the person marks «Money arrived» or «Not arrived yet». A question returns
+    to the step it came from. Every step is a line in the history of the receipt.
+  - **«📒 Accounting»** (`scripts/books.py`, [docs/BOOKS.md](docs/BOOKS.md)) — one tab for the accountant: tiles with
+    open supplier invoices, receipts to refund and their total, receipts not confirmed yet, money that has not arrived;
+    under them the receipts of the month by kind of expense and «⬇ Download the table» (CSV). Read-only. The tab
+    takes the place of «Invoices» in the row of tabs; the invoices page itself is as it was.
+  - **A notification leads to the place** — a line about a receipt has the button «🧾 Open receipts» that opens the
+    list where the person can react.
+- **Rules kept in the code** — a receipt is not sent without the photo, the amount and the place; nobody confirms
+  their own receipt and an accountant does not refund their own; a receipt stays visible to the accountant whatever
+  happened to it; FLOKTRON does not delete receipts or their photos; a notification carries no amount; the photo is
+  saved without EXIF and opens only for its owner, the people above them and the accountant.
+- **Nothing else is touched** — the module is new files and a few lines that connect it to the phone page. Off by
+  default: `channels.receipts.enabled: true` switches receipts on (the team chat must be on).
+- **Not in this version** — reading the amount and the date from the photo of a receipt and the warning about the same
+  receipt handed in twice.
+- **Checks** — `tests/test_receipts.py`, `tests/test_books.py`; a fictional company.
+
 ## 0.99.90 — 10.12.2026 · groups in «Team», «👤 About me» and the member card
 - **Why** — a person works in several places at once (an office, a site, a crew), and «Team» knew one team per person;
   a second place meant a second invite. People in the chat saw a name and nothing else: who it is, how to address

@@ -41,8 +41,10 @@ import channels as C  # noqa: E402
 import page_guard as PG  # noqa: E402
 import passkey as PK  # noqa: E402
 import sites as ST  # noqa: E402
+import receipts as RC  # noqa: E402  (1.0: «🧾 Receipts» — a receipt photographed on the phone, confirmed and refunded)
 import partners as PT  # noqa: E402
 import invoices_page as IP  # noqa: E402  (0.58: supplier invoices for the accountant)
+import books as BK  # noqa: E402  (1.0: «📒 Accounting» — the accountant's one door: invoices, receipts, the month)
 import team_chat as TC  # noqa: E402
 import team_calls as TCL  # noqa: E402
 import team as TM  # noqa: E402  (0.88.1: «Team» on the manager's own page)
@@ -598,9 +600,9 @@ def shell(cfg, title, inner, head=""):
 # Only links: what a person may open is still decided by each section itself.
 HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
 NAV_T = {
-    'en': dict(work='🛠 Work', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', me='👤 About me', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
-    'lv': dict(work='🛠 Darbs', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', me='👤 Par mani', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
-    'ru': dict(work='🛠 Работа', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', me='👤 О себе', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
+    'en': dict(work='🛠 Work', books='📒 Accounting', receipts='🧾 Receipts', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', me='👤 About me', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
+    'lv': dict(work='🛠 Darbs', books='📒 Grāmatvedība', receipts='🧾 Čeki', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', me='👤 Par mani', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
+    'ru': dict(work='🛠 Работа', books='📒 Бухгалтерия', receipts='🧾 Чеки', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', me='👤 О себе', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
 }
 NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;'
            'margin:0 -16px 10px;padding:8px 0 8px 12px;background:#1A365D;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}'
@@ -643,11 +645,12 @@ def nav_links(cfg, u, path):
     if chat:
         out.append(("/m/chat", t["chat"], ""))
     for ok, href, key in ((lambda: not guest and work_on(cfg, u), "/m/work", "work"),   # 0.99.57: who is at work and «Confirm place» — a tab of its own
-                          (lambda: chat and bool(ST.card(cfg, u)), "/m/site", "sites"),   # only with a site to see or to manage — as the card
+                          (lambda: chat and bool(ST.card(cfg, u)), "/m/site", "sites"),
+                          (lambda: chat and not guest and RC.enabled(cfg), "/m/receipts", "receipts"),   # 1.0: hand in a receipt, confirm, refund   # only with a site to see or to manage — as the card
                           (lambda: not guest and bool(u.get("manager")) and TM.phone_on(cfg), "/m/team", "team"),   # 0.88.1
                           (lambda: not guest and TM.is_lead(u) and TM.phone_on(cfg), "/m/nodes", "nodes"),   # a head / crew leader: their own groups
                           (lambda: not guest and PT.enabled(cfg) and bool(u.get("manager")), "/m/partners", "partners"),
-                          (lambda: not guest and bool(u.get("accountant")), "/m/invoices", "invoices"),
+                          (lambda: not guest and BK.tab(cfg, u), "/m/books", "books"),   # 1.0: invoices, receipts and the month behind one tab
                           (lambda: not guest and chat, "/m/me", "me")):
         try:
             if ok():
@@ -838,6 +841,8 @@ def info_card(cfg, it, txt, later=None):
     go = str(it.get("go") or "")
     if TC.GO_RX.match(go):                         # a line of the team chat about a private message — straight to that conversation
         btns = f'<a class="b" href="{escape(go, True)}" style="background:#8B5CF6;text-decoration:none;text-align:center">{escape(TC.tx(cfg)["wake_open"])}</a>' + btns
+    elif RC.GO_RX.match(go) and RC.enabled(cfg):   # 1.0: a line about a receipt opens the list where the person can react
+        btns = f'<a class="b" href="{escape(go, True)}" style="background:#8B5CF6;text-decoration:none;text-align:center">{escape(RC.tx(cfg)["go_open"])}</a>' + btns
     if later is True:
         btns += ('<button class="b" data-z="1" style="flex:0 0 56px;min-width:56px;background:#717171">💤</button></div><div class="row zr" style="display:none">'
                  + "".join(f'<button class="b p" data-zd="{n}" style="min-width:0">{t[x]}</button>' for n, x in ((1, "z1"), (3, "z3"), (7, "z7"))))
@@ -1297,6 +1302,10 @@ def make_handler(cfg):
                 if not TC.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
                 return TC.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
+            if path == "/m/receipts" or path.startswith("/m/receipts/"):   # 1.0: receipts (scripts/receipts.py)
+                if not RC.enabled(cfg):
+                    return self._send(404, "not found", "text/plain")
+                return RC.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
             if path == "/m/site" or path.startswith("/m/site/"):     # 0.49: sites — the archive and the passport (scripts/sites.py)
                 if not ST.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
@@ -1435,6 +1444,13 @@ def make_handler(cfg):
                 if not PT.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
                 return PT.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
+            if path == "/m/books" or path.startswith("/m/books/"):   # 1.0: «📒 Accounting» (scripts/books.py) — read-only
+                if not BK.can(u):
+                    return self._send(404, "not found", "text/plain")
+                if PG.tunnel(self) and not pk.enabled(u["id"]):   # amounts — from outside only with sign-in protection
+                    return self._send(200, TC.lock_page(cfg, pshell)) if method == "GET" and path == "/m/books" else TC.locked(self, method)
+                code, body, ctype, extra = BK.handle(self, cfg, u, method, path, pshell, C.data_dir(cfg))
+                return self._send(code, body, ctype, extra)
             if path == "/m/invoices" or path.startswith("/m/invoices/"):   # 0.58: supplier invoices for the accountant (scripts/invoices_page.py)
                 code, body, ctype, extra = IP.handle(self, cfg, u, method, path, pshell, C.data_dir(cfg), lambda m: print(m, file=sys.stderr))
                 return self._send(code, body, ctype, extra)
