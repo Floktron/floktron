@@ -1735,7 +1735,7 @@ function form(P,host,DV){var old=bx.querySelector('.tm-f');if(old)old.remove();v
   [['title',X.own_title],['call',X.own_call],['about',X.own_about],['skills',X.own_skills],['lic',X.own_lic]].forEach(function(a){if(!ab[a[0]])return;any=true;var r=el('div',{'class':'tm-or'});r.appendChild(el('span',{'class':'tm-s'},a[1]));r.appendChild(el('div',{'class':'tm-ov2'},ab[a[0]]));ow.appendChild(r)});
   if(!any)ow.appendChild(el('div',{'class':'tm-s'},X.own_none));ow.appendChild(el('div',{'class':'tm-s',style:'margin-top:6px'},X.own_s));f.appendChild(ow)}
  if(P&&P.id&&D0.chat_on){var wh=el('div',{'class':'tm-wh'});wh.appendChild(el('div',{'class':'tm-b'},X.where));wh.appendChild(el('div',null,X.w_team+': '+(P.role==='boss'?X.g_boss:(P.team||X.g_none))));
-  wh.appendChild(el('div',null,X.w_convs+': '+(P.chat?((P.convs||[]).join(' · ')||'—'):X.w_chat_off)));if(P.chat)wh.appendChild(el('div',null,X.w_dm+': '+((P.dm||[]).join(', ')||X.w_nobody)));wh.appendChild(el('div',{'class':'tm-s'},X.w_note));f.appendChild(wh)}
+  wh.appendChild(el('div',null,X.w_convs+': '+(P.chat?((P.convs||[]).join(' · ')||'—'):X.w_chat_off)));wh.appendChild(el('div',{'class':'tm-s'},X.w_note));f.appendChild(wh)}
  var g,F={};function sec(t){f.appendChild(el('div',{'class':'tm-fs'},t));g=el('div',{'class':'tm-g'});f.appendChild(g)}
  function inp(k,l,a){var w=el('div');w.appendChild(el('label',{'for':'tmf_'+k},l));a=a||{};a.id='tmf_'+k;a.autocomplete='off';var i=el('input',a);w.appendChild(i);g.appendChild(w);F[k]=i}
  function sel(k,l,o,v){var w=el('div');w.appendChild(el('label',{'for':'tmf_'+k},l));var s=el('select',{id:'tmf_'+k});o.forEach(function(x){var e=el('option',{value:x[0]},x[1]);if(x[0]===v)e.selected=true;s.appendChild(e)});w.appendChild(s);g.appendChild(w);F[k]=s}
