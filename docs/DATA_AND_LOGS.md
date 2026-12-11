@@ -107,6 +107,14 @@ never the text). Every other conversation keeps its usual limit. The page «🏗
 until which the conversation of their site is kept. For a vehicle added as a site (0.85) the same base keeps its
 plate, model and the dates its documents end, as a person typed them — nothing is asked from any registry.
 
+
+## 4b. Receipts (1.0)
+
+If the company turns on receipts ([RECEIPTS.md](RECEIPTS.md), off by default), each receipt a person hands in is one
+row (who, the day, the amount, what for, where it belongs, the steps it went through) and one photo without EXIF, in
+`~/.floktron/receipts` (or `channels.receipts.dir`). FLOKTRON never deletes them: how long accounting documents are
+kept is set by the law of your country. A notification about a receipt carries no amount.
+
 ## 4b. Partners and the company profile (0.51)
 
 The desk keeps the manager's notes (0.62, [DASHBOARD.md](DASHBOARD.md)) in `data/notes/`: `notes.json` — the notes in
