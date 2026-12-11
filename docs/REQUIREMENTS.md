@@ -9,7 +9,7 @@ Estimates for FLOKTRON's own scripts (the thresholds of `scripts/capacity_check.
 
 | Variant | Processor | Memory | Free disk | Good to know |
 |---|---|---|---|---|
-| Text only (letters, Telegram, tasks, radar, invoices) | 2 cores | 4 GB | 2 GB | Python 3.10+, internet; the computer must be on at run times (morning, evening) |
+| Text only (letters, Telegram, tasks, radar, invoices) | 2 cores | 4 GB | 2 GB | Python 3.11+, internet; the computer must be on at run times (morning, evening) |
 | + computer voice (system voice, free) | 2 cores | 4 GB | 2 GB | macOS `say` or Linux `espeak-ng`; sounds like a machine |
 | + voice reports turned into text on this computer | 4 cores | 8 GB | 5 GB | the `faster-whisper` "small" model (≈ 460 MB) downloads once; after that it works offline |
 | + live cloud voice (ElevenLabs, paid) | 2 cores | 4 GB | 2 GB | the voice is made by the service, the computer only sends the text |

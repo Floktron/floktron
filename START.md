@@ -277,7 +277,7 @@ FLOKTRON works with your mail and your files, so try it safely first. Each point
 | **A separate mailbox** | Make a mailbox only for FLOKTRON, with an app password — not your main work account. For the first look, the [15-minute Gmail test](docs/GMAIL_TEST.md) |
 | **A separate place for the first run** | Your AI assistant downloads and runs code from this repository and asks before each step. For the first run use a separate user account on your computer or a virtual machine, with test data only |
 | **Every connection is listed** | What FLOKTRON connects to — and the one-time download of the voice model, if you switch voice on — is in [TRANSPARENCY](docs/TRANSPARENCY.md); a test fails if network code appears anywhere else |
-| **Tested on Windows and Linux** | On every change GitHub runs all automated tests and the safe first test (18 steps on a fictional company, no mailbox, no internet) on clean Windows (Windows Server 2025, Python 3.12) and Linux (Ubuntu, Python 3.10 and 3.12) — [tests.yml](.github/workflows/tests.yml), [first_run_smoke.py](tests/first_run_smoke.py). macOS: runs every day in a real company; no automatic macOS test yet. A hand test on a Windows 10/11 desktop is not done yet |
+| **Tested on Windows and Linux** | On every change GitHub runs all automated tests and the safe first test (18 steps on a fictional company, no mailbox, no internet) on clean Windows (Windows Server 2025, Python 3.12) and Linux (Ubuntu, Python 3.11 and 3.12) — [tests.yml](.github/workflows/tests.yml), [first_run_smoke.py](tests/first_run_smoke.py). macOS: runs every day in a real company; no automatic macOS test yet. A hand test on a Windows 10/11 desktop is not done yet |
 | **Latvia first** | The new-customer search uses Latvia's open data. In other countries bring the same columns as your own CSV ([PROSPECTS](docs/PROSPECTS.md)); everything else works anywhere |
 
 ## How it works — two layers
@@ -751,7 +751,7 @@ Rules of the path:
    Say now what waits at the end: a security checkup of their computer — so they know it is part of the setup.
 4. Ask: **test** (15 minutes, test addresses, `docs/GMAIL_TEST.md`) or **real company setup**? For a first look
    always suggest the test.
-5. Check the basics: Python 3.10+ (`python3 --version`), then `pip install -r requirements.txt` — ask first.
+5. Check the basics: Python 3.11+ (`python3 --version`), then `pip install -r requirements.txt` — ask first.
 6. **Capacity check and breath** (`docs/BREATH.md`): run `python3 scripts/capacity_check.py` (mode A) or have the person
    run it and paste the text (mode B). It only reads the system, cores, memory, free disk and Python. Go through ❌ and ⚠️.
    Then explain *breath* in their words: the routine (news slices, monitoring, mail, invoices, documents, dashboard) runs
@@ -5154,7 +5154,7 @@ It reads the system, processor cores, memory, free disk and the Python version �
 
 | Item | ✅ | ⚠️ | ❌ |
 |---|---|---|---|
-| Python | 3.10 or newer | — | older |
+| Python | 3.11 or newer | — | older |
 | Processor cores | 4 or more | fewer than 4 | — |
 | Memory | 8 GB or more | 4–8 GB | under 4 GB |
 | Free disk | 5 GB or more | 1–5 GB | under 1 GB |

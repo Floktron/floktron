@@ -86,8 +86,8 @@ def judge(f):
     """Rows (mark, what, value, meaning). Estimates for FLOKTRON's scripts."""
     rows = []
     py = tuple(int(x) for x in f["python"].split(".")[:2])
-    rows.append((OK if py >= (3, 10) else BAD, "Python", f["python"],
-                 "fine" if py >= (3, 10) else "FLOKTRON needs Python 3.10 or newer"))
+    rows.append((OK if py >= (3, 11) else BAD, "Python", f["python"],
+                 "fine" if py >= (3, 11) else "FLOKTRON needs Python 3.11 or newer"))
     c = f["cores"]
     rows.append((OK if c >= 4 else WARN, "Processor cores", str(c),
                  "all scripts and local voice run comfortably" if c >= 4 else
@@ -123,7 +123,7 @@ def variants(f):
     py = tuple(int(x) for x in f["python"].split(".")[:2])
     out = []
     for name, need in VARIANTS:
-        if py < (3, 10):
+        if py < (3, 11):
             mark = BAD
         else:
             short = [k for k, v in need.items() if f.get(k) is not None and f[k] < v]

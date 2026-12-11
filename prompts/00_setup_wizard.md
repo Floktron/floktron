@@ -46,7 +46,7 @@ Rules of the path:
    Say now what waits at the end: a security checkup of their computer — so they know it is part of the setup.
 4. Ask: **test** (15 minutes, test addresses, `docs/GMAIL_TEST.md`) or **real company setup**? For a first look
    always suggest the test.
-5. Check the basics: Python 3.10+ (`python3 --version`), then `pip install -r requirements.txt` — ask first.
+5. Check the basics: Python 3.11+ (`python3 --version`), then `pip install -r requirements.txt` — ask first.
 6. **Capacity check and breath** (`docs/BREATH.md`): run `python3 scripts/capacity_check.py` (mode A) or have the person
    run it and paste the text (mode B). It only reads the system, cores, memory, free disk and Python. Go through ❌ and ⚠️.
    Then explain *breath* in their words: the routine (news slices, monitoring, mail, invoices, documents, dashboard) runs

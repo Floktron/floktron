@@ -12,7 +12,7 @@ This page is what you need to decide.
 | Publisher / rights holder | SIA KOAGU ELEMENT (Latvia) — support: see [SUPPORT](SUPPORT.md) |
 | Licence | Functional Source License 1.1, ALv2 future licence (`FSL-1.1-ALv2`, [LICENSE.md](../LICENSE.md)); source code fully open |
 | Source | the public GitHub repository named in [README](../README.md); every release is a tag with release notes ([CHANGELOG](../CHANGELOG.md)) |
-| Form | a folder of readable Python scripts, run by Python 3.10+ from python.org. No installer, no `.exe`, no driver, no service with system rights, no administrator password needed |
+| Form | a folder of readable Python scripts, run by Python 3.11+ from python.org. No installer, no `.exe`, no driver, no service with system rights, no administrator password needed |
 | Dependencies | `openpyxl`, `et-xmlfile`, `PyYAML` (+ `tzdata` on Windows), pinned to versions and SHA-256 in `requirements-lock.txt`, installed with `pip --require-hashes`. Optional packages are listed in `requirements.txt` |
 
 ## What runs, and where
