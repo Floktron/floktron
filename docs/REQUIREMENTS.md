@@ -40,7 +40,7 @@ Prices as the services publish them, without tax, checked on 26.11.2026. They ch
 | Mail — Gmail | yes, one mailbox (or Proton below) | 0 € — a free account works, with 2-Step Verification and an app password | [support.google.com](https://support.google.com/a/answer/6260879) |
 | Mail — Proton Mail Plus | only if you choose Proton | €4.99 per month, or €3.99 per month billed yearly | [proton.me](https://proton.me/support/proton-plans) |
 | Mail + Drive + Pass — Proton Unlimited | only if you choose Proton for more than mail | €12.99 per month, or €9.99 per month billed yearly | [proton.me](https://proton.me/blog/proton-unlimited-plan) |
-| Mail — Outlook / Microsoft 365 | **not supported yet** | — Microsoft no longer accepts a password from outside programs; FLOKTRON does not have the Microsoft sign-in yet | [support.microsoft.com](https://support.microsoft.com/en-us/office/f4202ebf-89c6-4a8a-bec3-3d60cf7deaef) |
+| Mail — Outlook / Microsoft 365 | free (Outlook.com) or your Microsoft 365 plan | Microsoft sign-in (OAuth 2.0), no password — [OUTLOOK](OUTLOOK.md) | [support.microsoft.com](https://support.microsoft.com/en-us/office/f4202ebf-89c6-4a8a-bec3-3d60cf7deaef) |
 | Telegram bot | optional | 0 € | [core.telegram.org](https://core.telegram.org/bots/faq) |
 | Live cloud voice — ElevenLabs Starter | optional | $6 per month, 30,000 credits | [elevenlabs.io/pricing](https://elevenlabs.io/pricing) |
 | Live cloud voice — ElevenLabs Creator | optional, for a long daily summary | $22 per month, 121,000 credits | [elevenlabs.io/pricing](https://elevenlabs.io/pricing) |
