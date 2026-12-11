@@ -79,7 +79,8 @@ def page(cfg, u, data, ym="", today=None):
     ym = _ym(ym, today)
 
     def tile(href, num, label, sub="", hot=False):
-        return f'<a href="{href}"{" class=\"hot\"" if hot and num else ""}><b>{num}</b>{escape(label)}' + (f"<span>{escape(sub)}</span>" if sub else "") + "</a>"
+        cls = ' class="hot"' if hot and num else ""
+        return f'<a href="{href}"{cls}><b>{num}</b>{escape(label)}' + (f"<span>{escape(sub)}</span>" if sub else "") + "</a>"
     tiles = tile("/m/invoices", s["inv"], "🧾 " + t["inv"], t["inv_s"], True)
     body = ""
     rc = s["rc"]
