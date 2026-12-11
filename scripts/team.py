@@ -1326,7 +1326,7 @@ TX = {
                key="🔗 New link", rm="✖ Take out", copy="📋 Copy", copied="✅ Copied", copy_keys="Text selected — press ⌘C / Ctrl+C", saved="✅ Saved: ",
                sub="Only on this computer. Contacts stay in data/team.json. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.",
                h=["Member", "Role · team", "Contacts", "Connected", ""], f_name="Name and surname *", f_role="Role", f_team="Team / department",
-               f_rep="Reports to", f_phone="Phone", f_email="E-mail", f_tg="Telegram @username — optional", f_lang="Language", lang_top="— as chosen at the top —", f_note="Note (what they do)",
+               f_rep="Reports to", f_phone="Phone", f_email="E-mail", f_tg="Telegram @username — optional", f_lang="Language", lang_top="— as chosen at the top —", f_note="Note (what they do)", q_kick="Questionnaire", q_new="New person", s_who="Who", s_contact="Contacts and invite", s_place="Place in the team", s_access="Access", own_h="👤 About me — the person writes it", own_title="Position", own_call="How to address", own_about="About", own_skills="Trades and skills", own_lic="Licences and permits", own_none="Not filled in yet.", own_s="The person fills this in on their phone in «👤 About me»; here it is only to read. No personal data — only work.",
                f_time="Work time", f_only="Team chat only, without the bot", only_yes="yes — one link to the page, a nickname is fine", only_tag="team chat only", f_days="The bot invite works", no="no", yes="yes", days="{n} days",
                roles={"boss": "manager", "worker": "worker", "lead": "team lead", "head": "head", "accountant": "accountant"},
                st={"linked": "🔗 joined the bot, linked", "invited": "📨 invite until {d}", "expired": "⌛ invite expired", "none": "no invite",
@@ -1355,7 +1355,7 @@ TX = {
                key="🔗 Новая ссылка", rm="✖ Убрать", copy="📋 Копировать", copied="✅ Скопировано", copy_keys="Текст выделен — нажмите ⌘C / Ctrl+C", saved="✅ Сохранено: ",
                sub="Только на этом компьютере. Контакты — только в data/team.json. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.",
                h=["Участник", "Роль · бригада", "Контакты", "Подключение", ""], f_name="Имя и фамилия *", f_role="Роль", f_team="Бригада / отдел",
-               f_rep="Кому подчиняется", f_phone="Телефон", f_email="E-mail", f_tg="Telegram @ник — не обязательно", f_lang="Язык", lang_top="— как выбрано вверху окна —", f_note="Заметка (что делает)",
+               f_rep="Кому подчиняется", f_phone="Телефон", f_email="E-mail", f_tg="Telegram @ник — не обязательно", f_lang="Язык", lang_top="— как выбрано вверху окна —", f_note="Заметка (что делает)", q_kick="Анкета", q_new="Новый участник", s_who="Кто", s_contact="Контакты и приглашение", s_place="Место в команде", s_access="Доступ", own_h="👤 О себе — пишет сам участник", own_title="Должность", own_call="Как обращаться", own_about="О себе", own_skills="Специальности и навыки", own_lic="Лицензии и допуски", own_none="Пока не заполнено.", own_s="Это участник заполняет сам на телефоне в «👤 О себе»; здесь только читать. Персональных данных нет — только работа.",
                f_time="Учёт рабочего времени", f_only="Только связь, без бота", only_yes="да — одна ссылка на страницу, можно никнейм", only_tag="только связь", f_days="Приглашение в бот действует", no="нет", yes="да", days="{n} дн.",
                roles={"boss": "управляющий", "worker": "работник", "lead": "бригадир", "head": "руководитель", "accountant": "бухгалтер"},
                st={"linked": "🔗 вошёл(ла) в бот, связано", "invited": "📨 приглашение до {d}", "expired": "⌛ приглашение истекло", "none": "без приглашения",
@@ -1384,7 +1384,7 @@ TX = {
                key="🔗 Jauna saite", rm="✖ Izņemt", copy="📋 Kopēt", copied="✅ Nokopēts", copy_keys="Teksts iezīmēts — nospiediet ⌘C / Ctrl+C", saved="✅ Saglabāts: ",
                sub="Tikai šajā datorā. Kontakti — tikai data/team.json. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.",
                h=["Dalībnieks", "Loma · brigāde", "Kontakti", "Pieslēgums", ""], f_name="Vārds un uzvārds *", f_role="Loma", f_team="Brigāde / nodaļa",
-               f_rep="Kam pakļauts", f_phone="Telefons", f_email="E-pasts", f_tg="Telegram @lietotājvārds — nav obligāts", f_lang="Valoda", lang_top="— kā izvēlēts augšā —", f_note="Piezīme (ko dara)",
+               f_rep="Kam pakļauts", f_phone="Telefons", f_email="E-pasts", f_tg="Telegram @lietotājvārds — nav obligāts", f_lang="Valoda", lang_top="— kā izvēlēts augšā —", f_note="Piezīme (ko dara)", q_kick="Anketa", q_new="Jauns dalībnieks", s_who="Kas", s_contact="Kontakti un ielūgums", s_place="Vieta komandā", s_access="Piekļuve", own_h="👤 Par mani — raksta pats dalībnieks", own_title="Amats", own_call="Kā uzrunāt", own_about="Par sevi", own_skills="Specialitātes un prasmes", own_lic="Licences un atļaujas", own_none="Vēl nav aizpildīts.", own_s="To dalībnieks aizpilda pats savā telefonā sadaļā «👤 Par mani»; šeit tikai lasīt. Personas datu nav — tikai darbs.",
                f_time="Darba laika uzskaite", f_only="Tikai saziņa, bez bota", only_yes="jā — viena saite uz lapu, var segvārdu", only_tag="tikai saziņa", f_days="Ielūgums botā derīgs", no="nē", yes="jā", days="{n} d.",
                roles={"boss": "vadītājs", "worker": "darbinieks", "lead": "brigadieris", "head": "vadītājs (nodaļa)", "accountant": "grāmatvedis"},
                st={"linked": "🔗 pievienojies botam, sasaistīts", "invited": "📨 ielūgums līdz {d}", "expired": "⌛ ielūgums beidzies", "none": "bez ielūguma",
@@ -1692,7 +1692,7 @@ function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'})
   var ac=el('td');function B(lbl,o,ask,title){var k=el('button',{type:'button','class':'tm-k'},lbl);k.onclick=function(){if(ask&&!confirm(ask.replace('{n}',p.name)))return;
    api('POST',{op:o,id:p.id,lang:(LANGT?LANG:(p.lang||LANG))}).then(function(j){if(o==='remove'||o==='archive')return load();load(j.message?msgBox(j.message,o==='newkey'?X.m_key:X.m_msg):null)}).catch(function(e){alert(e.message)})};ac.appendChild(k)}
   if(!p.desk&&N.t_on){var tk=el('button',{type:'button','class':'tm-k'},p.time?N.t_off:N.t_on);tk.onclick=function(){tk.disabled=true;api('POST',{op:'time_own',id:p.id,on:!p.time}).then(function(){load()}).catch(function(e){tk.disabled=false;alert(e.message)})};ac.appendChild(tk)}
-  if(p.desk){var ed=el('button',{type:'button','class':'tm-k'},X.edit);ed.onclick=function(){if(!drop())return;var row=el('tr'),cell=el('td',{colspan:'5'});row.appendChild(cell);r.parentNode.insertBefore(row,r.nextSibling);form(p,cell)};ac.appendChild(ed)}
+  if(p.desk){var ed=el('button',{type:'button','class':'tm-k'},X.edit);ed.onclick=function(){if(!drop())return;form(p)};ac.appendChild(ed)}
   if(p.desk&&p.mail_st&&p.mail_st!=='ok'&&p.mail_st!=='off'){var cm=el('button',{type:'button','class':'tm-k'},p.mail_st==='sent'?X.cm2:X.cm);cm.onclick=function(){cm.disabled=true;
    api('POST',{op:'confirm_mail',id:p.id}).then(function(j){load(el('p',{'class':'tm-ok'},X.cm_sent.replace('{m}',j.sent_to||'')))}).catch(function(e){cm.disabled=false;alert(e.message)})};ac.appendChild(cm)}
   if(p.desk&&p.status==='linked'&&d.phone_ask&&p.phone_st&&p.phone_st!=='ok'&&p.phone_st!=='wait'){var cq=el('button',{type:'button','class':'tm-k'},p.phone_st==='asked'?X.cp2:X.cp);cq.onclick=function(){cq.disabled=true;
@@ -1728,26 +1728,32 @@ function pick(T){var old=bx.querySelector('.tm-f');if(old)old.remove();var f=el(
  q.oninput=dr;dr();var nb=el('button',{type:'button','class':'tm-k'},X.crew_new);nb.onclick=function(){form(null,null,{team:T})};
  var cb=el('button',{type:'button','class':'tm-k'},X.crew_cancel);cb.onclick=function(){f.remove()};f.appendChild(nb);f.appendChild(cb);
  bx.insertBefore(f,bx.querySelector('.tm-t'));try{f.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}q.focus()}
-function form(P,host,DV){var old=bx.querySelector('.tm-f');if(old)old.remove();var f=el('div',{'class':'tm-f'});f.appendChild(el('div',{'class':'tm-b'},P?'✏️ '+P.name:X.new));
+function form(P,host,DV){var old=bx.querySelector('.tm-f');if(old)old.remove();var f=el('div',{'class':'tm-f'}),inP=!host;/* 1.0.1: the questionnaire opens in the side panel, one column, by sections */
+ if(inP){var pb=el('div');panel([el('div',{'class':'nd-k'},X.q_kick),el('h2',null,P?P.name:X.q_new)],[pb]);host=pb;var cl=function(){if(!drop())return;closeP();PDIM.onclick=closeP};PDIM.onclick=cl;var xx=PN.querySelector('.nd-x');if(xx)xx.onclick=cl}
+ else f.appendChild(el('div',{'class':'tm-b'},P?'✏️ '+P.name:X.new));
+ if(P&&P.id){var ab=P.about||{},ow=el('div',{'class':'tm-own'});ow.appendChild(el('div',{'class':'tm-fs'},X.own_h));var any=false;
+  [['title',X.own_title],['call',X.own_call],['about',X.own_about],['skills',X.own_skills],['lic',X.own_lic]].forEach(function(a){if(!ab[a[0]])return;any=true;var r=el('div',{'class':'tm-or'});r.appendChild(el('span',{'class':'tm-s'},a[1]));r.appendChild(el('div',{'class':'tm-ov2'},ab[a[0]]));ow.appendChild(r)});
+  if(!any)ow.appendChild(el('div',{'class':'tm-s'},X.own_none));ow.appendChild(el('div',{'class':'tm-s',style:'margin-top:6px'},X.own_s));f.appendChild(ow)}
  if(P&&P.id&&D0.chat_on){var wh=el('div',{'class':'tm-wh'});wh.appendChild(el('div',{'class':'tm-b'},X.where));wh.appendChild(el('div',null,X.w_team+': '+(P.role==='boss'?X.g_boss:(P.team||X.g_none))));
   wh.appendChild(el('div',null,X.w_convs+': '+(P.chat?((P.convs||[]).join(' · ')||'—'):X.w_chat_off)));if(P.chat)wh.appendChild(el('div',null,X.w_dm+': '+((P.dm||[]).join(', ')||X.w_nobody)));wh.appendChild(el('div',{'class':'tm-s'},X.w_note));f.appendChild(wh)}
- var g=el('div',{'class':'tm-g'});f.appendChild(g);var F={};
- function inp(k,l,a){var w=el('div');w.appendChild(el('label',null,l));var i=el('input',a||{});w.appendChild(i);g.appendChild(w);F[k]=i}
- function sel(k,l,o,v){var w=el('div');w.appendChild(el('label',null,l));var s=el('select');o.forEach(function(x){var e=el('option',{value:x[0]},x[1]);if(x[0]===v)e.selected=true;s.appendChild(e)});w.appendChild(s);g.appendChild(w);F[k]=s}
- inp('name',X.f_name,{maxlength:'60'});sel('chat_only',X.f_only,[['0',X.no],['1',X.only_yes]],'0');sel('role',X.f_role,['worker','lead','head','accountant'].map(function(k){return[k,X.roles[k]]}),'worker');inp('team',X.f_team,{maxlength:'40'});
+ var g,F={};function sec(t){f.appendChild(el('div',{'class':'tm-fs'},t));g=el('div',{'class':'tm-g'});f.appendChild(g)}
+ function inp(k,l,a){var w=el('div');w.appendChild(el('label',{'for':'tmf_'+k},l));a=a||{};a.id='tmf_'+k;a.autocomplete='off';var i=el('input',a);w.appendChild(i);g.appendChild(w);F[k]=i}
+ function sel(k,l,o,v){var w=el('div');w.appendChild(el('label',{'for':'tmf_'+k},l));var s=el('select',{id:'tmf_'+k});o.forEach(function(x){var e=el('option',{value:x[0]},x[1]);if(x[0]===v)e.selected=true;s.appendChild(e)});w.appendChild(s);g.appendChild(w);F[k]=s}
+ sec(X.s_who);inp('name',X.f_name,{maxlength:'60'});inp('note',X.f_note,{maxlength:'80'});
+ sec(X.s_contact);inp('phone',X.f_phone,{maxlength:'20',inputmode:'tel',type:'tel',placeholder:'+371…'});inp('email',X.f_email,{maxlength:'120',type:'email'});inp('tg',X.f_tg,{maxlength:'33',placeholder:'@'});sel('plang',X.f_lang,[['',X.lang_top],['lv','LV · latviešu'],['ru','RU · русский'],['en','EN · English']],'');
+ sec(X.s_place);sel('role',X.f_role,['worker','lead','head','accountant'].map(function(k){return[k,X.roles[k]]}),'worker');inp('team',X.f_team,{maxlength:'40'});
  sel('reports_to',X.f_rep,D0.people.filter(function(p){return(!P||p.id!==P.id)&&(p.on||(P&&P.reports_to===p.id))}).map(function(p){return[p.id,p.name]}),(D0.people.filter(function(p){return p.role==='boss'})[0]||{}).id);
- inp('phone',X.f_phone,{maxlength:'20',inputmode:'tel',placeholder:'+371…'});inp('email',X.f_email,{maxlength:'120',type:'email'});inp('tg',X.f_tg,{maxlength:'33',placeholder:'@'});sel('plang',X.f_lang,[['',X.lang_top],['lv','LV · latviešu'],['ru','RU · русский'],['en','EN · English']],'');inp('note',X.f_note,{maxlength:'80'});
- sel('time',X.f_time,[['0',X.no],['1',X.yes]],'0');sel('confirm',P?X.f_confirm_e:X.f_confirm,[['1',X.send],['0',X.nosend]],'1');
+ sec(X.s_access);sel('chat_only',X.f_only,[['0',X.no],['1',X.only_yes]],'0');sel('time',X.f_time,[['0',X.no],['1',X.yes]],'0');sel('confirm',P?X.f_confirm_e:X.f_confirm,[['1',X.send],['0',X.nosend]],'1');
  if(P){['name','team','phone','email','tg','note'].forEach(function(k){F[k].value=P[k]||''});F.role.value=P.role;if(P.reports_to)F.reports_to.value=P.reports_to;F.time.value=P.time?'1':'0';F.plang.value=P.lang||'';F.chat_only.value=P.chat_only?'1':'0'}
  function onl(){var y=F.chat_only.value==='1';if(y)F.time.value='0';F.time.disabled=y}F.chat_only.addEventListener('change',onl);
- var go=el('button',{type:'button','class':'tm-k p tm-big'},P?X.save:X.save_add),no=el('button',{type:'button','class':'tm-k'},X.cancel);no.onclick=function(){if(!drop())return;f.remove();if(host)host.parentNode.remove()};
+ var go=el('button',{type:'button','class':'tm-k p tm-big'},P?X.save:X.save_add),no=el('button',{type:'button','class':'tm-k'},X.cancel);no.onclick=function(){if(!drop())return;f.remove();if(inP){closeP();PDIM.onclick=closeP}else if(host)host.parentNode.remove()};
  function snap(){var o={};for(var k in F)o[k]=F[k].value;return o}var S0=JSON.stringify(snap()),mk=el('span',{'class':'tm-s tm-w',style:'margin-left:8px'});
  if(DV){for(var k in DV)if(F[k])F[k].value=DV[k]}onl();
  function chg(){var v=snap(),dy=JSON.stringify(v)!==S0;mk.textContent=dy?X.unsaved:'';dset(dy?{id:P?P.id:'',t:Date.now(),v:v}:null)}
  DIRTY=function(){return!!f.parentNode&&JSON.stringify(snap())!==S0};f.addEventListener('input',chg);f.addEventListener('change',chg);
  go.onclick=function(){var q={op:P?'edit':'add',lang:LANG};if(P)q.id=P.id;for(var k in F)q[k]=F[k].value;q.time=q.time==='1';q.chat_only=q.chat_only==='1';q.confirm=q.confirm!=='0';go.disabled=true;
-  api('POST',q).then(function(j){DIRTY=null;dset(null);var mn=j.mail==='sent'?X.cm_sent.replace('{m}',j.sent_to||''):(j.mail?'⚠ '+((X.err||{})[j.mail]||j.mail):'');if(P)return load(el('p',{'class':'tm-ok'},X.saved+q.name+(mn?' · '+mn:'')));load().then(function(){doneP(j.message,(mn?mn+'. ':'')+X.m_new,q.name)})}).catch(function(e){go.disabled=false;alert(e.message)})};
- f.appendChild(go);f.appendChild(no);f.appendChild(mk);(host||bx).appendChild(f);if(DV)chg();F.name.focus()}
+  api('POST',q).then(function(j){DIRTY=null;dset(null);var mn=j.mail==='sent'?X.cm_sent.replace('{m}',j.sent_to||''):(j.mail?'⚠ '+((X.err||{})[j.mail]||j.mail):'');if(P){if(inP){closeP();PDIM.onclick=closeP}return load(el('p',{'class':'tm-ok'},X.saved+q.name+(mn?' · '+mn:'')))}load().then(function(){doneP(j.message,(mn?mn+'. ':'')+X.m_new,q.name)})}).catch(function(e){go.disabled=false;alert(e.message)})};
+ var bt=el('div',{'class':'tm-fb'});bt.appendChild(go);bt.appendChild(no);bt.appendChild(mk);f.appendChild(bt);(host||bx).appendChild(f);if(DV)chg();if(!inP||!P)F.name.focus()}
 var TAB='nodes',PN=null,PDIM=null,N=X.nd||{};try{TAB=localStorage.getItem('floktron-team-tab')||'nodes'}catch(e){}if(W.lead)TAB='nodes';
 var KI={office:'🗂',site:'🏗',crew:'🛠',dept:'📂'};
 function ini(n){return String(n||'?').replace(/\(.*\)/,'').trim().split(/\s+/).map(function(w){return w.charAt(0)}).join('').slice(0,2).toUpperCase()}
@@ -1827,9 +1833,14 @@ CSS = (".tm-btn{margin-left:auto;margin-right:12px;align-self:center;background:
        ".tm-ok{color:#4A9928;font-weight:600}.tm-c{font-size:12px;margin:-1px 0 4px;color:#717171}.tm-c.tm-ok{font-weight:400;color:#4A9928}.tm-c.tm-bad{color:#b42318}.tm-t{width:100%;border-collapse:collapse;margin-top:12px}.tm-t td,.tm-t th{padding:7px 8px;border-bottom:1px solid #e5e5e5;text-align:left;vertical-align:top}"
        ".tm-t th{color:#717171;font-weight:600;font-size:13px}.tm-k{background:#f3f3f3;border:1px solid #d5d5d5;border-radius:7px;padding:5px 9px;margin:2px 3px 2px 0;cursor:pointer;font:inherit;font-size:13px}"
        ".tm-k.p{background:#1A365D;color:#fff;border-color:#1A365D}.tm-big{font-size:15px;padding:8px 14px;margin-top:10px}"
-       ".tm-f{margin-top:14px;padding:14px;border:1px solid #d5d5d5;border-radius:10px;background:#fafafa}.tm-f label{display:block;margin:8px 0 3px;font-size:13px;color:#717171}"
-       ".tm-f input,.tm-f select{width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:7px;font:inherit}"
-       ".tm-g{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:600px){.tm-g{grid-template-columns:1fr}}"
+       ".tm-f{margin-top:14px;padding:16px;border:1px solid #e3e7ee;border-radius:14px;background:#fff;max-width:560px}.tm-f label{display:block;margin:12px 0 5px;font-size:13px;color:#717171}"
+       ".tm-f input,.tm-f select{width:100%;box-sizing:border-box;padding:12px;border:1px solid #d5dbe5;border-radius:10px;font:inherit;font-size:16px;background:#fff;color:#1A365D}"
+       ".tm-f input:focus,.tm-f select:focus{outline:0;border-color:#1A365D;box-shadow:0 0 0 3px rgba(26,54,93,.12)}"
+       ".tm-g{display:grid;grid-template-columns:1fr;gap:0}"
+       ".tm-fs{font-size:12px;color:#717171;text-transform:uppercase;letter-spacing:.04em;margin:18px 0 0;padding-top:12px;border-top:1px solid #eef0f3}.tm-f>.tm-fs:first-child{border-top:0;padding-top:0;margin-top:0}"
+       ".tm-fb{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:16px}.tm-fb .tm-big{margin-top:0;padding:12px 20px;border-radius:10px}.tm-fb .tm-k{padding:11px 16px;font-size:15px;border-radius:10px}"
+       ".tm-own{background:#f6f8fb;border:1px solid #e3e7ee;border-radius:12px;padding:12px;margin-bottom:6px}.tm-own .tm-fs{border:0;padding:0;margin:0 0 6px}.tm-or{margin:6px 0}.tm-ov2{white-space:pre-wrap;font-size:15px}"
+       ".nd-pb .tm-f{margin-top:4px;padding:0;border:0;max-width:none}"
        ".tm-msg{margin:14px 0;padding:12px;border:2px solid #4A9928;border-radius:9px;background:#f6fbf3}"
        ".tm-msg textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;border:1px solid #ccc;border-radius:7px;padding:8px;margin:6px 0}"
        ".tm-q{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:9px 10px;border:1px solid #ccc;border-radius:8px;font:inherit;font-size:16px}"   # 0.98
