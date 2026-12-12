@@ -121,6 +121,23 @@ def idle_days(cfg):
     return v if 0 <= v <= 365 else float(IDLE_DAYS)
 
 
+MEMBER_DAYS = 60
+
+
+def member_days(cfg):
+    """1.0.1 — channels.web.passkey.member_days (60): a person who is not a manager keeps a device this long without a
+    sign-in; after that the device stops signing in and the person's link is replaced. 0 — off: everyone follows
+    idle_days. Anything unreadable — 60."""
+    v = (((cfg.get("channels") or {}).get("web") or {}).get("passkey") or {}).get("member_days")
+    if v is None:
+        return float(MEMBER_DAYS)
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return float(MEMBER_DAYS)
+    return v if 0 <= v <= 365 else float(MEMBER_DAYS)
+
+
 def _when(s, now):
     """«02.12 13:55» (no year, as older records keep it) or «28.11.2026 05:56» → a time; unreadable → None."""
     s = str(s or "").strip()

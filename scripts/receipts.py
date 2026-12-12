@@ -38,6 +38,8 @@ import team_chat as TC  # noqa: E402
 
 MAX_MB = 15
 MAX_SUM = 100000.0
+PER_HOUR = 20                         # 1.0.1: receipts one person may hand in within an hour (channels.receipts.per_hour; 0 — no limit)
+QUIET_MIN = 10                        # 1.0.1: after a «new receipt» line the same person gets no second one for this long — then one «N more»
 DRAFT_HOURS = 24                      # a receipt whose photo never arrived is dropped after a day
 CATS = ("fuel", "materials", "tools", "workwear", "transport", "food", "office", "other")
 STATES = ("new", "q", "ok", "no", "paid")
@@ -68,6 +70,8 @@ TEXT = {
         ok="Done", fail="Did not work — try again", offline="No connection — try again",
         e_sum="The amount: a number above 0", e_place="Write where it belongs: a site, an address or a place", e_cat="Choose what it was for",
         e_cat_txt="«Other»: write in a few words what it was for", e_day="The day does not look right", e_type="Only a photo (JPEG, PNG) or a PDF",
+        e_boss="Only the manager declines a confirmed receipt — the accountant sends it back with «❓ Question»", e_limit="{n} receipts from you within the last hour — that is the limit. The next one can be handed in after {t}. If there really are more, tell the manager.",
+        n_more="🧾 {n} more new receipts — «Receipts».", n_no_ok="🧾 A receipt of {n} that you confirmed was declined by the manager — «Receipts».", why_opt="the reason — optional",
         e_big="The file is larger than {n} MB", e_right="This step is not yours", e_state="The receipt is already at another step — reload the page",
         e_why="Write the reason in one line", e_part="A part is less than the whole amount and above 0", e_own="Nobody confirms their own receipt"),
     "ru": dict(
@@ -94,6 +98,8 @@ TEXT = {
         ok="Готово", fail="Не вышло — попробуйте ещё раз", offline="Нет связи — попробуйте ещё раз",
         e_sum="Сумма: число больше 0", e_place="Напишите, куда отнести: объект, адрес или место", e_cat="Выберите, на что",
         e_cat_txt="«Другое»: напишите в двух словах, на что", e_day="День указан неверно", e_type="Только фото (JPEG, PNG) или PDF",
+        e_boss="Подтверждённый чек отклоняет только управляющий — бухгалтер возвращает его кнопкой «❓ Вопрос»", e_limit="За последний час от вас принято {n} чеков — это предел. Следующий можно подать после {t}. Если чеков на деле больше, скажите управляющему.",
+        n_more="🧾 Ещё новых чеков: {n} — «Чеки».", n_no_ok="🧾 Чек ({n}), который вы подтвердили, отклонён управляющим — «Чеки».", why_opt="причина — по желанию",
         e_big="Файл больше {n} МБ", e_right="Этот шаг не ваш", e_state="Чек уже на другом шаге — обновите страницу",
         e_why="Напишите причину одной строкой", e_part="Часть — меньше всей суммы и больше 0", e_own="Свой чек никто не подтверждает сам"),
     "lv": dict(
@@ -120,6 +126,8 @@ TEXT = {
         ok="Gatavs", fail="Neizdevās — mēģiniet vēlreiz", offline="Nav savienojuma — mēģiniet vēlreiz",
         e_sum="Summa: skaitlis, lielāks par 0", e_place="Uzrakstiet, uz ko attiecas: objekts, adrese vai vieta", e_cat="Izvēlieties, par ko",
         e_cat_txt="«Cits»: uzrakstiet dažos vārdos, par ko", e_day="Diena neizskatās pareiza", e_type="Tikai foto (JPEG, PNG) vai PDF",
+        e_boss="Apstiprinātu čeku noraida tikai vadītājs — grāmatvedis to atgriež ar «❓ Jautājums»", e_limit="Pēdējā stundā no jums pieņemti {n} čeki — tā ir robeža. Nākamo var iesniegt pēc {t}. Ja čeku tiešām ir vairāk, pasakiet vadītājam.",
+        n_more="🧾 Vēl jauni čeki: {n} — «Čeki».", n_no_ok="🧾 Čeku ({n}), ko jūs apstiprinājāt, vadītājs ir noraidījis — «Čeki».", why_opt="iemesls — pēc izvēles",
         e_big="Fails ir lielāks par {n} MB", e_right="Šis solis nav jūsu", e_state="Čeks jau ir citā solī — pārlādējiet lapu",
         e_why="Uzrakstiet iemeslu vienā rindā", e_part="Daļa — mazāka par visu summu un lielāka par 0", e_own="Savu čeku neviens neapstiprina pats"),
 }
@@ -134,7 +142,12 @@ def scfg(cfg):
     cats = [c for c in (r.get("categories") or []) if c in CATS]
     if cats and "other" not in cats:
         cats.append("other")
-    return {"enabled": r.get("enabled") is True, "categories": cats or list(CATS), "currency": str(r.get("currency") or "€")[:4]}
+    try:
+        per = int(r.get("per_hour", PER_HOUR))
+    except (TypeError, ValueError):
+        per = PER_HOUR
+    return {"enabled": r.get("enabled") is True, "categories": cats or list(CATS), "currency": str(r.get("currency") or "€")[:4],
+            "per_hour": per if 0 <= per <= 1000 else PER_HOUR}
 
 
 def enabled(cfg):
@@ -163,6 +176,7 @@ def _db(cfg):
             amount REAL, note TEXT, fid TEXT, mime TEXT, state TEXT, back TEXT, ts REAL, ok_by TEXT, ok_ts REAL, paid_by TEXT,
             paid_ts REAL, paid REAL, got_ts REAL, claim_ts REAL);
         CREATE TABLE IF NOT EXISTS rlog(id INTEGER PRIMARY KEY AUTOINCREMENT, rc INTEGER, ts REAL, by TEXT, what TEXT, text TEXT);
+        CREATE TABLE IF NOT EXISTS quiet(pid TEXT PRIMARY KEY, ts REAL, n INTEGER, g TEXT);
         CREATE INDEX IF NOT EXISTS rc_who ON rc(who, ts);
         CREATE INDEX IF NOT EXISTS rlog_rc ON rlog(rc, id);
     """)
@@ -215,6 +229,30 @@ def _notify(cfg, pid, text, g="mine"):
         C.push(cfg, u, "", out, text=tx(cfg)["push"])
     else:
         threading.Thread(target=C.push, args=(cfg, u, "", None, "", tx(cfg)["push"]), daemon=True).start()
+
+
+def _ring(cfg, pid, text, g):
+    """1.0.1 — «a new receipt» for the one who confirms or refunds: the first line goes at once; while QUIET_MIN has not
+    passed the next ones are only counted, and then one «N more» follows (_tail). A hundred receipts — two lines."""
+    now = time.time()
+    with _L:
+        q = _q(cfg, "SELECT * FROM quiet WHERE pid=?", (pid,), one=True)
+        if q and now - (q["ts"] or 0) < QUIET_MIN * 60:
+            _q(cfg, "UPDATE quiet SET n=?, g=? WHERE pid=?", ((q["n"] or 0) + 1, g, pid))
+            return
+        _q(cfg, "INSERT OR REPLACE INTO quiet(pid, ts, n, g) VALUES(?,?,0,?)", (pid, now, g))
+    _notify(cfg, pid, text, g)
+
+
+def _tail(cfg, now=None):
+    """The «N more» line after the quiet time. Called when somebody opens the receipts page or hands in a receipt."""
+    now = now or time.time()
+    with _L:
+        rows = [q for q in _q(cfg, "SELECT * FROM quiet WHERE n>0") if now - (q["ts"] or 0) >= QUIET_MIN * 60]
+        for q in rows:
+            _q(cfg, "UPDATE quiet SET ts=?, n=0 WHERE pid=?", (now, q["pid"]))
+    for q in rows:
+        _notify(cfg, q["pid"], tx(cfg)["n_more"].format(n=q["n"]), q["g"] or "team")
 
 
 # ---------------------------------------------------------------- who may do what
@@ -301,6 +339,11 @@ def add(cfg, pid, d):
     t, P = tx(cfg), TC.people(cfg)
     if not can_use(cfg, pid, P):
         return None, t["e_right"]
+    per = scfg(cfg)["per_hour"]
+    if per:                                                    # 1.0.1: a flood of receipts from one person stops here, with a plain line
+        h = _q(cfg, "SELECT COUNT(*) n, MIN(ts) t FROM rc WHERE who=? AND state<>'draft' AND ts>?", (pid, time.time() - 3600), one=True)
+        if h and h["n"] >= per:
+            return None, t["e_limit"].format(n=h["n"], t=datetime.datetime.fromtimestamp(h["t"] + 3600).strftime("%H:%M"))
     amount, cat = money(d.get("amount")), str(d.get("cat") or "")
     if amount is None:
         return None, t["e_sum"]
@@ -345,12 +388,13 @@ def attach(cfg, pid, rid, data):
     _q(cfg, "UPDATE rc SET fid=?, mime=?, state=?, ts=? WHERE id=? AND state='draft'", (fid, mime, state, time.time(), r["id"]))
     _log(cfg, r["id"], pid, "add")
     n = _name(cfg, pid, P)
+    _tail(cfg)
     if up:
-        _notify(cfg, up[0], t["n_new"].format(n=n), "team")   # the nearest one above; the others see it on their page
+        _ring(cfg, up[0], t["n_new"].format(n=n), "team")     # the nearest one above; the others see it on their page
     else:
         for a in accountants(cfg, P):
             if a != pid:
-                _notify(cfg, a, t["n_acc"].format(n=n), "acc")
+                _ring(cfg, a, t["n_acc"].format(n=n), "acc")
     return ""
 
 
@@ -391,6 +435,15 @@ def act(cfg, pid, rid, op, d=None):
             return t["e_state"]
         _log(cfg, r["id"], pid, op, text)
         _notify(cfg, who, t["n_no" if op == "no" else "n_q"])
+        return ""
+    if op == "no" and r["state"] == "ok":                      # 1.0.1: a confirmed receipt is declined by the manager only; the reason is optional
+        if pid != boss_id(cfg, P):
+            return t["e_boss"]
+        if not _step(cfg, r, "no", ", back=?", ("ok",)):
+            return t["e_state"]
+        _log(cfg, r["id"], pid, "no", text)
+        for x in {who, r["ok_by"]} - {pid, None, ""}:
+            _notify(cfg, x, t["n_no"] if x == who else t["n_no_ok"].format(n=_name(cfg, who, P)), "mine" if x == who else "team")
         return ""
     if op in ("paid", "q") and r["state"] == "ok":
         if not can_refund(cfg, pid, r, P):
@@ -651,6 +704,9 @@ def row_html(cfg, r, pid, P, view):
                f'<button class="b n" data-op="paid" data-part="1" data-need="1">{t["b_part"]}</button>')
         forms = (_form("q", [("text", t["q_ph"], "", 300, "")], t)
                  + _form("paid", [("part", t["sum_ph"], "s", 10, ' inputmode="decimal"'), why], t, part=True))
+        if pid == boss_id(cfg, P):                             # 1.0.1: only the manager declines a confirmed receipt
+            btn += f'<button class="b n" data-op="no" data-need="1">{t["b_no"]}</button>'
+            forms += _form("no", [("text", t["why_opt"], "", 300, "")], t)
     elif view == "mine" and r["who"] == pid:
         if r["state"] == "q":
             btn = f'<button class="b p full" data-op="answer" data-need="1">{t["b_answer"]}</button>'
@@ -663,6 +719,7 @@ def row_html(cfg, r, pid, P, view):
 
 def page_list(cfg, u, g=""):
     t, pid, P = tx(cfg), u["id"], TC.people(cfg)
+    _tail(cfg)
     M, Tm, A = mine(cfg, pid), to_confirm(cfg, pid, P), for_accountant(cfg, pid, P)
     is_up = bool(Tm) or P[pid]["role"] in ("boss", "head", "lead")
     all_ = sees_all(cfg, pid, P)

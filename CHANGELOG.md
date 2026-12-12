@@ -4,6 +4,26 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.0.1 — 12.12.2026 · sign-in terms, Outlook, many receipts at once
+- **Why** — a person who opens their page once in two weeks had to add the phone again every time, while the link of
+  someone who left months ago kept working. A company with mail in Microsoft 365 could not connect it. And a hundred
+  receipts handed in at once meant a hundred messages.
+- **What**
+  - **A person's device holds 60 days** (`channels.web.passkey.member_days`, [docs/CHANNELS.md](docs/CHANNELS.md)) — a
+    person who is not a manager keeps signing in for 60 days after the last sign-in. Then the device stops signing in
+    and the person's page link is replaced: the old link opens nothing, the manager gets one line in Telegram and gives
+    a new link in «Team» if the person still works with the company. A manager's device follows `idle_days` (7) as
+    before. `member_days: 0` — everyone follows `idle_days`, as in 1.0.0.
+  - **Outlook / Microsoft 365** ([docs/OUTLOOK.md](docs/OUTLOOK.md)) — the mailbox opens with the Microsoft sign-in.
+  - **Receipts** ([docs/RECEIPTS.md](docs/RECEIPTS.md)) — one person hands in at most 20 receipts an hour
+    (`channels.receipts.per_hour`); the first «new receipt» line goes at once, the next 10 minutes are counted and one
+    «N more» line follows; a confirmed receipt is declined by the manager only, the reason is optional, and the
+    declined receipt stays visible to the accountant.
+  - **Python 3.11 is the minimum** ([docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)); tested on 3.11 and 3.12.
+- **What it does not do** — the 60-day term does not delete the person, their tasks or messages. The «N more» line is
+  not sent by a timer. The accountant cannot decline a receipt.
+- **Tests** — `tests/test_member_days.py`, `tests/test_receipts_flood.py`, `tests/test_mail_microsoft.py`.
+
 ## 1.0.0 — 11.12.2026 · receipts and «Accounting»
 - **Why** — a worker pays for fuel or screws with their own money, and the receipt lives in a pocket and then in a
   chat: at the end of the month nobody remembers what was confirmed and what was paid back. And the accountant looked

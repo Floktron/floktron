@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.0.0. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.0.1. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.0.0 · last update 11.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.0.1 · last update 12.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -270,7 +270,7 @@ FLOKTRON works with your mail and your files, so try it safely first. Each point
 | **A separate mailbox** | Make a mailbox only for FLOKTRON, with an app password — not your main work account. For the first look, the [15-minute Gmail test](docs/GMAIL_TEST.md) |
 | **A separate place for the first run** | Your AI assistant downloads and runs code from this repository and asks before each step. For the first run use a separate user account on your computer or a virtual machine, with test data only |
 | **Every connection is listed** | What FLOKTRON connects to — and the one-time download of the voice model, if you switch voice on — is in [TRANSPARENCY](docs/TRANSPARENCY.md); a test fails if network code appears anywhere else |
-| **Tested on Windows and Linux** | On every change GitHub runs all automated tests and the safe first test (18 steps on a fictional company, no mailbox, no internet) on clean Windows (Windows Server 2025, Python 3.12) and Linux (Ubuntu, Python 3.10 and 3.12) — [tests.yml](.github/workflows/tests.yml), [first_run_smoke.py](tests/first_run_smoke.py). macOS: runs every day in a real company; no automatic macOS test yet. A hand test on a Windows 10/11 desktop is not done yet |
+| **Tested on Windows and Linux** | On every change GitHub runs all automated tests and the safe first test (18 steps on a fictional company, no mailbox, no internet) on clean Windows (Windows Server 2025, Python 3.12) and Linux (Ubuntu, Python 3.11 and 3.12) — [tests.yml](.github/workflows/tests.yml), [first_run_smoke.py](tests/first_run_smoke.py). macOS: runs every day in a real company; no automatic macOS test yet. A hand test on a Windows 10/11 desktop is not done yet |
 | **Latvia first** | The new-customer search uses Latvia's open data. In other countries bring the same columns as your own CSV ([PROSPECTS](docs/PROSPECTS.md)); everything else works anywhere |
 
 ## How it works — two layers
@@ -744,7 +744,7 @@ Rules of the path:
    Say now what waits at the end: a security checkup of their computer — so they know it is part of the setup.
 4. Ask: **test** (15 minutes, test addresses, `docs/GMAIL_TEST.md`) or **real company setup**? For a first look
    always suggest the test.
-5. Check the basics: Python 3.10+ (`python3 --version`), then `pip install -r requirements.txt` — ask first.
+5. Check the basics: Python 3.11+ (`python3 --version`), then `pip install -r requirements.txt` — ask first.
 6. **Capacity check and breath** (`docs/BREATH.md`): run `python3 scripts/capacity_check.py` (mode A) or have the person
    run it and paste the text (mode B). It only reads the system, cores, memory, free disk and Python. Go through ❌ and ⚠️.
    Then explain *breath* in their words: the routine (news slices, monitoring, mail, invoices, documents, dashboard) runs
@@ -796,8 +796,10 @@ Recommend a new mailbox only for FLOKTRON (e.g. `company.floktron@gmail.com`), n
 Options: Gmail (free) · Proton (paid plan only) · any other IMAP/SMTP server. Ask before anything else:
 - *Proton?* Ask whether their Proton plan is **paid**. Proton Mail Bridge comes only with paid plans (for example
   Mail Plus) and must run on an always-on computer. A free Proton account cannot be used — say so plainly and offer Gmail.
-- *Outlook / Microsoft 365?* Not supported yet: Microsoft no longer lets outside programs sign in with a password, and
-  FLOKTRON does not have the Microsoft sign-in yet. Say so plainly and offer a separate Gmail mailbox (or paid Proton).
+- *Outlook / Microsoft 365?* Works through the Microsoft sign-in, no password: set `mail.provider: outlook` and
+  `mail.user`, then the person runs `python scripts/mail/microsoft.py login` and types the shown code on Microsoft's
+  page (`docs/OUTLOOK.md`). Name the exact mailbox to sign in with; a private browser window avoids a mix-up with
+  another Microsoft account that is already open.
 Cheapest working choice: a separate Gmail mailbox, 0 €. Costs per month: `docs/REQUIREMENTS.md` §2.
 For Gmail follow `docs/GMAIL_TEST.md` (2-step verification → app password).
 The password is typed by the person into the environment variable `FLOKTRON_MAIL_PASSWORD` or the system keychain —
@@ -2587,7 +2589,7 @@ mail_watch:
   first_days: 30            # the first run reads 30 days back; later runs 4 days
 ```
 
-It uses the mailbox of the `mail` section (Proton Mail Bridge, Gmail or any IMAP server; Outlook not yet) — the same
+It uses the mailbox of the `mail` section (Proton Mail Bridge, Gmail, Outlook / Microsoft 365 or any IMAP server) — the same
 password, never stored in the file. It runs by itself after every reply collection (every 30 minutes) once
 `enabled: true`; by hand: `python3 scripts/run.py mail`. Trial run: `python3 scripts/mail_watch.py --dry-run` shows every message with its category and
 writes nothing.
@@ -3615,6 +3617,13 @@ for themselves; it needs `public_url` with https):
    manager's «yes» for an action either. The guard forgets a «country · device» after the same number of days: the
    next time the page is opened from it, the manager gets the message with «Not me — close» / «It's me», worded as
    «a device it was not opened from for 7 days or more». `idle_days: 0` turns the rule off.
+   **A person who is not a manager** (1.0.1, `passkey.member_days`, 60) is measured by a longer term: the device keeps
+   signing in for 60 days after the last sign-in. When 60 days pass, the device stops signing in **and the person's
+   page link is replaced** — the old link opens nothing; the manager gets one line in Telegram and, if the person still
+   works with the company, gives a new link in «Team». A device of such a person that 1.0.0 closed after 7 days is
+   accepted again until the 60 days pass. `member_days: 0` — everyone follows `idle_days`, as in 1.0.0.
+   What it does not do: it does not delete the person, their tasks or messages, and it does not close a page that has
+   no sign-in protection at all.
    What it does not do: a person **without** sign-in protection is not stopped by it — the guard tells devices apart
    only by country, device type and browser, so two phones of the same kind look the same; for that person only the
    message works. A device used at least once in 7 days never notices the rule. This computer (127.0.0.1) is not counted.
@@ -5147,7 +5156,7 @@ It reads the system, processor cores, memory, free disk and the Python version �
 
 | Item | ✅ | ⚠️ | ❌ |
 |---|---|---|---|
-| Python | 3.10 or newer | — | older |
+| Python | 3.11 or newer | — | older |
 | Processor cores | 4 or more | fewer than 4 | — |
 | Memory | 8 GB or more | 4–8 GB | under 4 GB |
 | Free disk | 5 GB or more | 1–5 GB | under 1 GB |

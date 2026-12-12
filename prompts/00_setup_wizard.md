@@ -46,7 +46,7 @@ Rules of the path:
    Say now what waits at the end: a security checkup of their computer — so they know it is part of the setup.
 4. Ask: **test** (15 minutes, test addresses, `docs/GMAIL_TEST.md`) or **real company setup**? For a first look
    always suggest the test.
-5. Check the basics: Python 3.10+ (`python3 --version`), then `pip install -r requirements.txt` — ask first.
+5. Check the basics: Python 3.11+ (`python3 --version`), then `pip install -r requirements.txt` — ask first.
 6. **Capacity check and breath** (`docs/BREATH.md`): run `python3 scripts/capacity_check.py` (mode A) or have the person
    run it and paste the text (mode B). It only reads the system, cores, memory, free disk and Python. Go through ❌ and ⚠️.
    Then explain *breath* in their words: the routine (news slices, monitoring, mail, invoices, documents, dashboard) runs
@@ -98,8 +98,10 @@ Recommend a new mailbox only for FLOKTRON (e.g. `company.floktron@gmail.com`), n
 Options: Gmail (free) · Proton (paid plan only) · any other IMAP/SMTP server. Ask before anything else:
 - *Proton?* Ask whether their Proton plan is **paid**. Proton Mail Bridge comes only with paid plans (for example
   Mail Plus) and must run on an always-on computer. A free Proton account cannot be used — say so plainly and offer Gmail.
-- *Outlook / Microsoft 365?* Not supported yet: Microsoft no longer lets outside programs sign in with a password, and
-  FLOKTRON does not have the Microsoft sign-in yet. Say so plainly and offer a separate Gmail mailbox (or paid Proton).
+- *Outlook / Microsoft 365?* Works through the Microsoft sign-in, no password: set `mail.provider: outlook` and
+  `mail.user`, then the person runs `python scripts/mail/microsoft.py login` and types the shown code on Microsoft's
+  page (`docs/OUTLOOK.md`). Name the exact mailbox to sign in with; a private browser window avoids a mix-up with
+  another Microsoft account that is already open.
 Cheapest working choice: a separate Gmail mailbox, 0 €. Costs per month: `docs/REQUIREMENTS.md` §2.
 For Gmail follow `docs/GMAIL_TEST.md` (2-step verification → app password).
 The password is typed by the person into the environment variable `FLOKTRON_MAIL_PASSWORD` or the system keychain —
