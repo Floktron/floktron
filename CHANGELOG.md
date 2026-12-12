@@ -25,8 +25,9 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     a desk on another computer asks this installation `GET /m/api/summary` with its own key and gets numbers only:
     weeks to check, receipts to check and to refund, receipts with no decision for a week. No key set — no such page.
 - **Video call** (PR #219, bundled here) — once the call is connected, the other person's face fills the screen: the
-  waiting screen no longer covers the video; the name, the time and the buttons are small at the bottom, a tap on the
-  video hides or shows them ([docs/TEAM_CHAT.md](docs/TEAM_CHAT.md)).
+  waiting screen no longer covers the video; the name, the time and the buttons are small at the bottom and hide
+  by themselves after 4 s of video, a tap shows them again; once connected the call never stays on «Waiting for an
+  answer…» ([docs/TEAM_CHAT.md](docs/TEAM_CHAT.md)).
 - **What it does not do** — nobody pays from FLOKTRON at any level. The export holds data only, without photos and
   files, and only documents the manager has let through and confirmed receipts. FLOKTRON does not sign in to EDS and
   gives no tax advice: the XML is a draft, the accountant checks and uploads it. The VAT draft was tried with the
