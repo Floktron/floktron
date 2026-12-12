@@ -11,7 +11,7 @@
     GET  /m/icon.png  /m/icon.svg    the FLOKTRON mark
     POST /m/act    {k, ans}          a press → data/task_actions.jsonl (by=web, person)
     POST /m/chan   {channel, push}   the person switches their own channel
-    POST /m/time   {action, loc, at} work time: start | pause | end → scripts/worktime.py mark (by=web)
+    POST /m/time   {action, loc, at} work time: start | pause | end → scripts/worktime.py mark (by=web) → {ok, msg, st, s, m, tpl, u}: the state under the buttons
     GET  /a?p&k&a&s                  a button from a letter: a «Confirm» page only — mail scanners open links by
                                      themselves, so only the press on the page closes the task
     POST /a                          signature (HMAC) right → press (by=email)
@@ -52,6 +52,7 @@ import about_me as AM  # noqa: E402  («👤 About me»: every person about them
 import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
 import debug_desk as DD  # noqa: E402  (0.99.56: «🐞 Debuggers» on the manager's own page)
 import dept_desk as DPD  # noqa: E402  (0.99.61: «🗂 Departments» on the manager's own page)
+import week as WK  # noqa: E402  («🗓 Week»: hours, approval, extra hours, pay status)
 import triage  # noqa: E402  (0.99.56: where the screenshots of the debuggers are)
 import update_check  # noqa: E402  (0.99.56: the version for «✉️ Ask FLOKTRON» — local only)
 import lookalike  # noqa: E402  (0.68: look-alike letters, invisible characters, hidden links)
@@ -208,6 +209,7 @@ h2{font-size:15px;margin:22px 0 8px;color:var(--mut);text-transform:uppercase;le
 .b{flex:1;min-width:120px;border:0;border-radius:10px;padding:12px 10px;font-size:16px;font-weight:600;color:#fff;cursor:pointer}
 .b.y{background:var(--ok)}.b.n{background:var(--no)}.b.w{background:#1A365D}.b.p{background:#2563c9}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{flex:1;border:0;background:var(--card);color:var(--ink);padding:11px 4px;font-size:15px}
+.b.on{box-shadow:0 0 0 3px var(--card),0 0 0 6px #8B5CF6;transform:scale(1.03)}#tst[data-s=work]{color:#4A9928}#tst[data-s=pause]{color:#b7791f}#tst[data-s=noend]{color:#c53030}
 .seg button.on{background:#1A365D;color:#fff;font-weight:600}.closed{opacity:.6}.undo{background:none;border:0;color:var(--acc);font-size:14px;padding:0;margin-top:6px}
 details summary{cursor:pointer;color:var(--mut);margin:18px 0 8px}code{font-size:13px;word-break:break-all}label{display:flex;gap:10px;align-items:center;margin-top:12px}
 #msg{position:fixed;left:16px;right:16px;bottom:16px;background:#1A365D;color:#fff;border-radius:10px;padding:12px 14px;display:none;z-index:5;align-items:center;justify-content:space-between;gap:12px}
@@ -277,6 +279,40 @@ for _k, _v in W4.items():
 
 def L(cfg):
     return W.get(C.lang_of(cfg)) or W["en"]
+
+
+TS = {    # the person's own state under the three buttons — so a tap is never a guess
+    "en": dict(work="▶ At work since {s} · {h}", pause="⏸ Pause since {p} · at work since {s} · {h} worked", done="⏹ Ended at {e} · today {h}",
+               noend="⚠️ The shift of {d} since {s} has no end — tap «End» or tell your lead", none="No marks today — tap «Start»"),
+    "ru": dict(work="▶ Работа идёт с {s} · {h}", pause="⏸ Пауза с {p} · работа с {s} · отработано {h}", done="⏹ Закончил в {e} · сегодня {h}",
+               noend="⚠️ Смена {d} с {s} без конца — нажми «Закончил» или скажи бригадиру", none="Сегодня отметок нет — нажми «Начал»"),
+    "lv": dict(work="▶ Darbā kopš {s} · {h}", pause="⏸ Pauze kopš {p} · darbā kopš {s} · nostrādāts {h}", done="⏹ Beidzu {e} · šodien {h}",
+               noend="⚠️ Maiņai {d} no {s} nav beigu — spied «Beidzu» vai pasaki brigadierim", none="Šodien atzīmju nav — spied «Sāku»"),
+}
+
+
+def time_now(cfg, u, now=None):
+    """The person's own shift right now: {state: work|pause|done|noend|none, text, m (minutes worked), since}."""
+    import worktime
+    now = now or datetime.datetime.now()
+    t = TS.get(C.lang_of(cfg)) or TS["en"]
+    try:
+        rows = [r for r in worktime.days(worktime.read(worktime.events_path(cfg)), now, worktime.wcfg(cfg))
+                if r["who"] == str(u.get("worktime_who") or u["id"])]
+    except Exception:  # noqa: BLE001 — a broken log never breaks the page
+        rows = []
+    r = rows[-1] if rows else None
+    if not r or (r["state"] == "done" and now.date().isoformat() not in (r["date"], r.get("end_day"))) or \
+            (r["state"] == "noend" and r["date"] < (now.date() - datetime.timedelta(days=3)).isoformat()):
+        return dict(state="none", text=t["none"], m=0, tpl="", u="")
+    lg = C.lang_of(cfg) if C.lang_of(cfg) in worktime.UNITS else "en"
+    h = worktime.hm(r["worked"], lg)
+    st = r["state"]
+    kw = dict(s=r["start"], p=r.get("since", ""), e=r["end"], d=f'{r["date"][8:10]}.{r["date"][5:7]}')
+    txt = t[st].format(h=h, **kw)
+    # while work goes on, the phone counts the minutes itself: the text with {h} left open + the units
+    tpl = t[st].format(h="{h}", **kw) if st == "work" else ""
+    return dict(state=st, text=txt, m=r["worked"], tpl=tpl, u="|".join(worktime.UNITS[lg]))
 
 
 REFRESH_HOURS = (1, 2, 4, 8, 24)
@@ -363,7 +399,7 @@ def boss_att(cfg):
         return None
 
 
-ATT_GO = {"chat": "/m/chat", "sites": "/m/site", "bills": "/m/invoices", "worktime": "/m/work"}   # 0.99.57
+ATT_GO = {"chat": "/m/chat", "sites": "/m/site", "bills": "/m/invoices", "worktime": "/m/work", "week": "/m/week/team"}   # 0.99.57
 
 
 def work_on(cfg, u):
@@ -600,9 +636,9 @@ def shell(cfg, title, inner, head=""):
 # Only links: what a person may open is still decided by each section itself.
 HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
 NAV_T = {
-    'en': dict(work='🛠 Work', books='📒 Accounting', receipts='🧾 Receipts', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', me='👤 About me', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
-    'lv': dict(work='🛠 Darbs', books='📒 Grāmatvedība', receipts='🧾 Čeki', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', me='👤 Par mani', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
-    'ru': dict(work='🛠 Работа', books='📒 Бухгалтерия', receipts='🧾 Чеки', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', me='👤 О себе', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
+    'en': dict(week='🗓 Week', work='🛠 Work', books='📒 Accounting', receipts='🧾 Receipts', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', me='👤 About me', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
+    'lv': dict(week='🗓 Nedēļa', work='🛠 Darbs', books='📒 Grāmatvedība', receipts='🧾 Čeki', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', me='👤 Par mani', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
+    'ru': dict(week='🗓 Неделя', work='🛠 Работа', books='📒 Бухгалтерия', receipts='🧾 Чеки', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', me='👤 О себе', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
 }
 NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;'
            'margin:0 -16px 10px;padding:8px 0 8px 12px;background:#1A365D;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}'
@@ -645,6 +681,7 @@ def nav_links(cfg, u, path):
     if chat:
         out.append(("/m/chat", t["chat"], ""))
     for ok, href, key in ((lambda: not guest and work_on(cfg, u), "/m/work", "work"),   # 0.99.57: who is at work and «Confirm place» — a tab of its own
+                          (lambda: WK.enabled(cfg) and (u["id"] in WK.people(cfg) or bool(WK.my_people(cfg, u))), "/m/week" if u.get("time") else "/m/week/team", "week"),   # «🗓 Week»: hours, approval, pay status
                           (lambda: chat and bool(ST.card(cfg, u)), "/m/site", "sites"),
                           (lambda: chat and not guest and RC.enabled(cfg), "/m/receipts", "receipts"),   # 1.0: hand in a receipt, confirm, refund   # only with a site to see or to manage — as the card
                           (lambda: not guest and bool(u.get("manager")) and TM.phone_on(cfg), "/m/team", "team"),   # 0.88.1
@@ -993,9 +1030,17 @@ def page(cfg, u, protect=""):
     ntfy = C.ccfg(cfg)["ntfy"]["server"].rstrip("/") + "/" + u["topic"]
     tm = ""
     if u["time"] and (cfg.get("worktime") or {}).get("enabled"):
-        tm = (f'<h2>{t["time"]}</h2><div class="card"><div class="row" style="margin-top:0"><button class="b y" data-t="start">{t["start"]}</button>'
-              f'<button class="b p" data-t="pause">{t["pause"]}</button><button class="b w" data-t="end">{t["end"]}</button></div>'
+        ts = time_now(cfg, u)                        # the person's own state under the buttons — a tap is never a guess
+        on = {k: (" on" if ts["state"] == k else "") for k in ("work", "pause", "done")}
+        tst = (f'<div id="tst" data-s="{ts["state"]}" data-m="{ts["m"]}" data-tpl="{escape(ts["tpl"])}" data-u="{escape(ts["u"])}"'
+               f' style="font-weight:700;margin-bottom:8px">{escape(ts["text"])}</div>')
+        tm = (f'<h2>{t["time"]}</h2><div class="card">{tst}<div class="row" style="margin-top:0"><button class="b y{on["work"]}" data-t="start">{t["start"]}</button>'
+              f'<button class="b p{on["pause"]}" data-t="pause">{t["pause"]}</button><button class="b w{on["done"]}" data-t="end">{t["end"]}</button></div>'
               f'<div class="muted" id="tmsg" style="margin-top:8px">{t["geo"]}</div></div>')
+    try:
+        tm += WK.card(cfg, u)                        # «🗓 Week» and, for a lead / the manager / the accountant, what waits
+    except Exception:  # noqa: BLE001 — never breaks the page
+        pass
     # 1.0: the page in tiles — a number on each tile, a tap shows only that list (the lists stay in the page: what is new
     # still comes in by itself, and without scripts everything is shown one under another)
     def tile(g, num, label, hot=False, ident=""):
@@ -1062,15 +1107,19 @@ def page(cfg, u, protect=""):
           "var Q='fq:'+K,qb=false;function ql(){try{var q=JSON.parse(localStorage.getItem(Q)||'[]');return Array.isArray(q)?q:[]}catch(e){return[]}}"
           "function qs(q){try{localStorage.setItem(Q,JSON.stringify(q.slice(-20)))}catch(e){}}"
           "function tshow(s){var e=document.getElementById('tmsg');if(e)e.textContent=s;msg(s,null,4000)}"
+          "function tst(r){var e=document.getElementById('tst');if(!e||!r||!r.st)return;e.textContent=r.st;e.setAttribute('data-s',r.s);e.setAttribute('data-m',r.m||0);e.setAttribute('data-tpl',r.tpl||'');e.setAttribute('data-u',r.u||'');"
+          "var m={start:'work',pause:'pause',end:'done'};document.querySelectorAll('button[data-t]').forEach(function(b){b.classList.toggle('on',m[b.getAttribute('data-t')]===r.s)})}"
+          "setInterval(function(){var e=document.getElementById('tst');if(!e||e.getAttribute('data-s')!=='work')return;var tp=e.getAttribute('data-tpl'),u=(e.getAttribute('data-u')||'h|min').split('|');if(!tp)return;"
+          "var m=(+e.getAttribute('data-m')||0)+1;e.setAttribute('data-m',m);e.textContent=tp.replace('{h}',m>=60?Math.floor(m/60)+' '+u[0]+' '+('0'+m%%60).slice(-2)+' '+u[1]:m+' '+u[1])},60000);"
           "function send(it){return fetch('/m/time',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify({action:it.a,loc:it.l,at:it.t})})"
           ".then(function(r){if(r.status===400)return false;if(!r.ok)return null;return r.json()}).catch(function(){return null})}"
           "function qadd(it){var q=ql();q.push(it);qs(q);tshow(T.queued)}"
           "function qflush(){var q=ql();if(qb||!q.length)return;qb=true;send(q[0]).then(function(r){qb=false;if(r===null)return;var z=ql();z.shift();qs(z);"
-          "if(r&&r.msg)tshow(r.msg+(z.length?'':' · '+T.qsent));qflush()})}"
+          "if(r&&r.msg)tshow(r.msg+(z.length?'':' · '+T.qsent));tst(r);qflush()})}"
           "window.addEventListener('online',qflush);setInterval(qflush,30000);qflush();"
           "document.querySelectorAll('button[data-t]').forEach(function(b){b.onclick=function(){var a=b.getAttribute('data-t'),t0=Date.now();b.disabled=true;"
           "function go(l){var it={a:a,l:l,t:t0};b.disabled=false;if(ql().length){qadd(it);return}"
-          "send(it).then(function(r){if(r===null)qadd(it);else if(r)tshow(r.msg)})}"
+          "send(it).then(function(r){if(r===null)qadd(it);else if(r){tshow(r.msg);tst(r)}})}"
           "if(a==='start'&&navigator.geolocation){navigator.geolocation.getCurrentPosition(function(q){go({lat:q.coords.latitude,lon:q.coords.longitude,acc:q.coords.accuracy})},function(){go(null)},{timeout:8000,maximumAge:60000})}else go(null)}});"
           "if('serviceWorker' in navigator){navigator.serviceWorker.register('/m/sw.js?v=2',{scope:'/m'}).catch(function(){})}"
           "var au=document.getElementById('au');"
@@ -1251,7 +1300,7 @@ def make_handler(cfg):
                 if method != "GET" or not boss or not TC.local(self):
                     return self._send(404, "not found", "text/plain")
                 to = "/m/chat" if boss["id"] in TC.people(cfg) else "/m"
-                to = {"tasks": "/m", "sites": "/m/site", "sitenew": "/m/site?add=1", "partners": "/m/partners", "place": "/m/work#place"}.get(self._q().get("p") or "", to)   # 0.49
+                to = {"tasks": "/m", "sites": "/m/site", "sitenew": "/m/site?add=1", "partners": "/m/partners", "place": "/m/work#place", "week": "/m/week/team"}.get(self._q().get("p") or "", to)   # 0.49
                 return self._send(200, f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={to}"><a href="{to}">FLOKTRON</a>',
                                   extra={"Set-Cookie": f"fk_k={boss['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict"})
             if path == "/m/ok":                           # 0.89: «confirm your e-mail address» — the token of the letter, not a page key
@@ -1331,6 +1380,8 @@ def make_handler(cfg):
                 if not ST.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
                 return ST.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
+            if path == "/m/week" or path.startswith("/m/week/"):     # «🗓 Week» (scripts/week.py)
+                return WK.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
             if path == "/m/work":                         # 0.99.57: «🛠 Work» — who is at work, «📍 Confirm place»
                 if method != "GET" or not work_on(cfg, u):
                     return self._send(404, "not found", "text/plain")
@@ -1525,7 +1576,9 @@ def make_handler(cfg):
                 act = d.get("action")
                 if act not in ("start", "pause", "end") or not u["time"] or not (cfg.get("worktime") or {}).get("enabled"):
                     return self._send(400, "bad request", "text/plain")
-                return self._send(200, json.dumps({"ok": True, "msg": time_mark(cfg, u, act, d.get("loc"), d.get("at"))}, ensure_ascii=False), "application/json")
+                m = time_mark(cfg, u, act, d.get("loc"), d.get("at"))
+                ts = time_now(cfg, u)                     # the state under the buttons is drawn again at once
+                return self._send(200, json.dumps({"ok": True, "msg": m, "st": ts["text"], "s": ts["state"], "m": ts["m"], "tpl": ts["tpl"], "u": ts["u"]}, ensure_ascii=False), "application/json")
             return self._send(404, "not found", "text/plain")
 
         def _audio(self, u, name):

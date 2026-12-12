@@ -4,6 +4,29 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.0.4 — 12.12.2026 · «🗓 Week» for every member; «🏦 Receipt lost» in «🧾 Receipts»
+- **Why** — a member saw their hours only by asking the lead, and nobody saw whether a week was checked or paid. A
+  person who lost a receipt but had the payment in the bank had no path to get the money back.
+- **What**
+  - **«🗓 Week»** (`scripts/week.py`, [docs/WORKTIME.md](docs/WORKTIME.md)) — on /m/week each member sees their own
+    week: shifts, a correction with its reason, the lunch taken off by the contract, extra hours as a line of their
+    own, their own note to a day, the year archive. «📤 Submit» → the lead above «✅ Approve» or «↩ Return» with a
+    reason → the accountant ticks «💶 Paid». A week changed after approval waits for a check again; nobody acts on
+    their own week. The lead, the manager and the accountant see what waits on the main page and in a signal that
+    opens the place; the desk has the block «🗓 Hour weeks»; the bot's /hours adds one line. No amounts of pay are
+    kept. Off by default: `worktime.week: true`.
+  - **The state under ▶ ⏸ ⏹** ([docs/WORKTIME.md](docs/WORKTIME.md)) — the phone page shows the person's own state
+    right now (at work since…, a pause since…, ended at…, a shift without an end), the button of that state is lit and
+    the minutes count on the phone.
+  - **«🏦 Receipt lost»** (`scripts/lost_receipt.py`, [docs/RECEIPTS.md](docs/RECEIPTS.md)) — in «＋ New receipt» the
+    person hands in the bank's PDF of one payment instead of the photo; a whole statement is refused. The one who
+    confirms and the accountant see «🏦 without a receipt», what the PDF says and the checks against paying twice:
+    the same amount already handed in, the company's own card that day, the receipt itself among the company's
+    documents. A part of the amount is refunded with «✂ Part of the amount».
+- **What it does not do** — FLOKTRON does not decide whether a payment without a receipt is accepted in the books;
+  it keeps no rates, taxes or pay amounts; the bank's PDF is kept like a receipt photo (never deleted by a timer).
+- **Tests** — `tests/test_week.py`, `tests/test_receipts_lost.py`, `tests/test_channels.py` (the state under the buttons).
+
 ## 1.0.3 — 12.12.2026 · is your own website up; a person's link holds 30 days; one questionnaire in «Team»
 - **Why** — a company's site can stop opening and nobody notices for days: the first one to tell you is a client.
   Reviews of 1.0 asked why a person's link lives 60 days: someone who left keeps a working link if nobody switched them

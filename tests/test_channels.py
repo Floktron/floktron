@@ -450,3 +450,23 @@ def test_messages_can_be_removed_put_off_and_brought_back(tmp_path):
         assert act(km, {"k": f"son:inf.{mid}", "ans": "u"})[0] == 200 and f"inf:{mid}" in inf(req("GET", "/m?k=" + km)[1])
     finally:
         srv.shutdown()
+
+
+def test_page_shows_the_shift_state_under_the_buttons(web):
+    """Under ▶/⏸/⏹ the person sees what is going on now, and the button of that state is lit (TEST · FICTIONAL)."""
+    cfg, req = web
+    k = C.people(cfg)["site1"]["key"]
+    page = req("GET", f"/m?k={k}")[1]
+    assert 'id="tst" data-s="none"' in page and "No marks today" in page
+    t0 = (datetime.datetime.now() - datetime.timedelta(minutes=75)).replace(second=0, microsecond=0)
+    r = json.loads(req("POST", "/m/time", {"action": "start", "at": t0.timestamp() * 1000}, {"X-Floktron-Key": k})[1])
+    assert r["s"] == "work" and r["st"].startswith("▶ At work since " + t0.strftime("%H:%M")) and "1 h 1" in r["st"]
+    assert "{h}" in r["tpl"] and r["u"] == "h|min" and 74 <= r["m"] <= 76
+    page = req("GET", f"/m?k={k}")[1]
+    assert 'data-s="work"' in page and 'class="b y on" data-t="start"' in page and "setInterval(function(){var e=document.getElementById('tst')" in page
+    r = json.loads(req("POST", "/m/time", {"action": "pause"}, {"X-Floktron-Key": k})[1])
+    assert r["s"] == "pause" and r["st"].startswith("⏸ Pause since") and r["tpl"] == ""
+    assert 'class="b p on" data-t="pause"' in req("GET", f"/m?k={k}")[1]
+    r = json.loads(req("POST", "/m/time", {"action": "end"}, {"X-Floktron-Key": k})[1])
+    assert r["s"] == "done" and r["st"].startswith("⏹ Ended at")
+    assert 'class="b w on" data-t="end"' in req("GET", f"/m?k={k}")[1]
