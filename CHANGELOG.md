@@ -22,7 +22,7 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     hours; to view only;
   - **the contract in «👥 Team» → questionnaire** — hours a day (overtime counts from them) or «no norm — self-employed»,
     and the lunch: taken off (30/45/60 min) or paid.
-- **🔴 Urgent names the sender** — the device notification reads «🔴 Urgent from Anna — open the conversation» and a tap
+- **🔴 Urgent names the sender** (PR #217, bundled here) — the device notification reads «🔴 Urgent from Anna — open the conversation» and a tap
   opens that conversation; the pinned bar shows «🔴 Anna» («+N» if more). Never the text of the message;
   `channels.chat.urgent.sender_in_push: false` keeps the fixed line ([docs/TEAM_CHAT.md](docs/TEAM_CHAT.md)).
 - **What it does not do** — FLOKTRON keeps no pay, rates or taxes; the approval is a mark, the pay is the accountant's
