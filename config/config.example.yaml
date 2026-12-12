@@ -2,7 +2,7 @@
 company:
   name: "Example SIA"
   timezone: "Europe/Riga"
-  language: "en"          # en | lv | ru | lt | et | de
+  language: "en"          # en | lv | ru — pages and notices in it; lt | et | de — pages and notices in English (1.0.2), letters to people in their own language
   country: "LV"           # public holidays: LV | LT | EE (other = weekends only)
   holidays: []            # extra days off, e.g. ["2026-12-30"]
 
@@ -380,9 +380,9 @@ channels:                  # each person chooses where tasks come: Telegram, the
                                 #   {idle_min: 10, hours: 12}: phone put away 10 min → asks again; never longer than 12 h
                                 #   0.85.4: idle_days: 7 — a device nobody signed in from for 7 days stops signing in and is
                                 #   added again with «Allow» in Telegram; 0 = off (docs/CHANNELS.md)
-                                #   1.0.1: member_days: 30 (1.0.2, was 60) — a person who is not a manager keeps a device 30 days without a sign-in;
+                                #   1.0.1: member_days: 30 (1.0.3, was 60) — a person who is not a manager keeps a device 30 days without a sign-in;
                                 #   then the device stops signing in and the person's link is replaced; 0 = everyone follows idle_days
-                                #   1.0.2: remind_days: 14 — no sign-in 14 days → «still works with you?» to the manager; 0 = off
+                                #   1.0.3: remind_days: 14 — no sign-in 14 days → «still works with you?» to the manager; 0 = off
                                 #   0.44: required from outside for everyone by default; required: false — each person decides
                                 #   0.99.26: a manager who has a device — a new device and «turn off» are not Telegram buttons:
                                 #   a device already added signs, or `python3 scripts/passkey.py allow | off <id>` on this
@@ -418,6 +418,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
     categories: []              # empty = all: fuel, materials, tools, workwear, transport, food, office, other
     currency: "€"
     per_hour: 20                # 1.0.1 — receipts one person may hand in within an hour; 0 = no limit
+    photo_check: true           # 1.0.2 — the photo is read on this computer and compared with the typed amount (docs/RECEIPTS.md)
   sites:                        # 0.49 — sites: the archive of a site's conversation and its passport (docs/SITES.md)
     enabled: false              # needs chat.enabled; a site = the crew conversation with the same name
     warranty_months: 12         # the default warranty; set per site at the handover

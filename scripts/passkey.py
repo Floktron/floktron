@@ -433,7 +433,7 @@ class Passkeys:
         self.noted = {}          # pid → the time of the last «the phone refused» line
         self.mgr_tg = pk.get("manager_telegram") is True   # 0.99.26: True — a manager's protection is decided by Telegram buttons, as before
         self.days = idle_days(cfg)   # 0.85.4: a device not used for that many days stops signing in (0 — off)
-        self.rdays = remind_days(cfg)   # 1.0.2: a person who is not a manager, no sign-in this many days → «still works with you?» to the manager
+        self.rdays = remind_days(cfg)   # 1.0.3: a person who is not a manager, no sign-in this many days → «still works with you?» to the manager
         self.mdays = member_days(cfg)   # 1.0.1: a person who is not a manager — this many days, then the link is replaced too (0 — as idle_days)
         self.swept = 0
         self.one = pk.get("one_device") is not False   # 0.99.51: a person's link that has a device adds no other one (a manager's — as before)
@@ -542,7 +542,7 @@ class Passkeys:
             changed = not st.get("idle_since")
             st.setdefault("idle_since", int(now))
             for pid, lst in st["creds"].items():
-                if self.rdays and pid in people and not (people.get(pid) or {}).get("manager"):     # 1.0.2: one line per absence
+                if self.rdays and pid in people and not (people.get(pid) or {}).get("manager"):     # 1.0.3: one line per absence
                     lv = [x for x in lst if not x.get("exp")]
                     if lv and all(idle(x, self.rdays, now, st["idle_since"]) for x in lv):
                         if not any(float(x.get("warn") or 0) >= last_used(x, now, st["idle_since"]) for x in lv) and not (self.mdays and all(idle(x, self.mdays, now, st["idle_since"]) for x in lv)):

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""1.0.1 — channels.web.passkey.member_days (30 since 1.0.2, was 60): a person who is not a manager keeps a device 30 days
+"""1.0.1 — channels.web.passkey.member_days (30 since 1.0.3, was 60): a person who is not a manager keeps a device 30 days
 without a sign-in; then the device stops signing in and the person's page link is replaced (scripts/passkey.py, page_guard.py).
 A manager's device follows idle_days (7) as before. TEST · FICTIONAL data only."""
 import os
@@ -13,7 +13,7 @@ import passkey as PK  # noqa: E402
 
 
 def test_setting(tmp_path):
-    assert PG.member_days(make_cfg(tmp_path)) == 30                                  # nothing written → 30 days (1.0.2)
+    assert PG.member_days(make_cfg(tmp_path)) == 30                                  # nothing written → 30 days (1.0.3)
     assert PG.member_days(make_cfg(tmp_path, member_days=0)) == 0                    # 0 → off: everyone follows idle_days
     assert PG.member_days(make_cfg(tmp_path, member_days=60)) == 60
     assert PG.member_days(make_cfg(tmp_path, member_days="nonsense")) == 30          # unreadable → 30, never «no limit»
@@ -76,7 +76,7 @@ def test_off_everyone_follows_idle_days(tmp_path, monkeypatch):
 
 
 def test_remind_setting(tmp_path):
-    assert PG.remind_days(make_cfg(tmp_path)) == 14                                  # 1.0.2: nothing written → 14 days
+    assert PG.remind_days(make_cfg(tmp_path)) == 14                                  # 1.0.3: nothing written → 14 days
     assert PG.remind_days(make_cfg(tmp_path, remind_days=0)) == 0                    # 0 → off
     assert PG.remind_days(make_cfg(tmp_path, remind_days="x")) == 14
 

@@ -201,7 +201,7 @@ def test_swipe_and_undo(web):
     C.deliver(cfg, "📬 TEST Bērzs SIA", tn.buttons("mail", "s1"), lambda t, m: "")
     k = C.people(cfg)["manager"]["key"]
     body = req("GET", "/m?k=" + k)[1]
-    assert "Swipe a task right" in body and "touchstart" in body and 'data-y="✅ done"' in body and '"undo_b": "Undo"' in body
+    assert "Swipe a task right" not in body and "touchstart" in body and 'data-y="✅ done"' in body and '"undo_b": "Undo"' in body
     assert req("POST", "/m/act", {"k": "mail:s1", "ans": "n"}, {"X-Floktron-Key": k})[0] == 200          # swiped left
     assert C.feed(cfg, "manager")[0]["closed"]["ans"] == "n"
     assert req("POST", "/m/act", {"k": "mail:s1", "ans": "u"}, {"X-Floktron-Key": k})[0] == 200          # «Undo»

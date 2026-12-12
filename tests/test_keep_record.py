@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""TEST · FICTIONAL — 1.0.2: a person with work hours or receipts is never deleted for good — only switched off to the
+"""TEST · FICTIONAL — 1.0.3: a person with work hours or receipts is never deleted for good — only switched off to the
 archive; the accountant sees such a person's receipts with «switched off DD.MM.YYYY» after the name."""
 import os
 import sys

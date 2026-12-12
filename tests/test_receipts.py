@@ -47,7 +47,7 @@ def cfg(tmp_path):
          "channels": {"enabled": True, "people": people,
                       "web": {"port": 0, "public_url": "https://" + HOST, "guard": {"per_ip_min": 100000}, "passkey": {"required": False}},
                       "chat": {"enabled": True, "dir": str(tmp_path / "chat"), "per_min": 1000},
-                      "receipts": {"enabled": True, "dir": str(tmp_path / "receipts")}}}
+                      "receipts": {"enabled": True, "dir": str(tmp_path / "receipts"), "photo_check": False}}}
     TC.sync(c)
     return c
 
@@ -266,3 +266,17 @@ def test_a_notification_carries_only_a_fixed_link(cfg):
     for bad in ("/m/receipts?g=x", "//evil.example/m/receipts?g=acc", "/m/receipts?g=acc&x=1", "javascript:alert(1)", ""):
         assert not RC.GO_RX.match(bad)
 
+
+def test_home_page_in_tiles(cfg, monkeypatch):
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        hand_in(cfg)
+        body = req("GET", "/m", "lead1")[1].decode()
+        assert 'id="fktg"' in body and body.index('id="fktg"') < body.index('id="zhd"')
+        for g in ("w", "i", "s"):                                          # every tile has its list in the page
+            assert f'<a href="#{g}" data-g="{g}"' in body and f'<section class="tgs" data-g="{g}">' in body
+        assert 'data-g="z"' not in body and 'data-g="c"' not in body       # nothing put off or closed — no empty tiles
+        assert 'id="fkw" data-d="0"><b id="fkwn">0</b>' in body and "<b>1</b>💬 Messages" in body
+        assert body.index('data-g="i"><div id="fkinf">') < body.index("handed in a receipt")
+    finally:
+        srv.shutdown()

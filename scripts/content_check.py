@@ -186,7 +186,8 @@ def gap_note(cfg, rows, today):
     n, g = gap_days(cfg), post_gap(rows, today)
     if not n or not g or g["days"] < n:
         return ""
-    T = GAP_TX.get((cfg.get("company") or {}).get("language") or "en", GAP_TX["en"])
+    from task_notice import ui_lang
+    T = GAP_TX[ui_lang((cfg.get("company") or {}).get("language"))]
     tail = T["end"] if not g["next"] else T["today"] if g["next"] == today else T["next"].format(d=f"{g['next']:%d.%m}")
     return T["q"].format(n=g["days"], d=f"{g['last']:%d.%m}") + " " + tail
 

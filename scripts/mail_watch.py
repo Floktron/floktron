@@ -557,7 +557,8 @@ def run(cfg, base, sources, now, state_path, outbox=None, dry=False, test=False,
     import openpyxl
     import safe_xlsx  # noqa: F401 — outside text never becomes a formula
     wcfg = cfg.get("mail_watch") or {}
-    lang = (cfg.get("company") or {}).get("language", "en")
+    from task_notice import ui_lang
+    lang = ui_lang((cfg.get("company") or {}).get("language"))   # 1.0.2: one language on the page — the notice follows it
     T = TX.get(lang, TX["en"])
     st = {}
     if os.path.exists(state_path):
