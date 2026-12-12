@@ -562,7 +562,8 @@ fetch('/m/chat/call/poll?after='+N+'&dev='+DEV,{cache:'no-store',credentials:'sa
 if(r&&r.ok){if(N>=0)r.ev.forEach(function(e){try{on(e)}catch(x){}});N=r.n;if(r.ring&&!S)incoming(r.ring)}sched(S?(S.st==='live'?4000:1000):6000)}).catch(function(){sched(S?2000:10000)})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)sched(100)});
 window.fkCall={ver:'1.3',call:call,dev:DEV,busy:function(){return !!S}};sched(300);
-var b=CID&&document.getElementById('fcb');if(b){if(!OK)b.style.display='none';else{b.onclick=function(){call(CID,NAME,false)};if(VID){var b2=b.cloneNode(false);b2.id='fcv';b2.title=L.vcall;b2.textContent='📹';b2.style.marginLeft='6px';b.parentNode.insertBefore(b2,b.nextSibling);b2.onclick=function(){call(CID,NAME,true)}}}}"""
+var b=CID&&document.getElementById('fcb');if(b){if(!OK)b.style.display='none';else{b.onclick=function(){call(CID,NAME,false)};if(VID){var b2=b.cloneNode(false);b2.id='fcv';b2.title=L.vcall;b2.textContent='📹';b2.style.marginLeft='6px';b.parentNode.insertBefore(b2,b.nextSibling);b2.onclick=function(){call(CID,NAME,true)}}}}
+/* 1.0.8: came from the team week by 📞 — ask once, then call */if(b&&OK&&location.hash==='#call'){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}setTimeout(function(){if(confirm('📞 '+(L.call_t||'Call')+': '+NAME+'?'))call(CID,NAME,false)},300)}"""
 
 
 def main(argv=None):

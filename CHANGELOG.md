@@ -4,6 +4,31 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.0.8 — 12.12.2026 · the team week for 150–200 people; the approval closes the week; urgent names the sender
+- **Why** — with a crew of 150–200 people the team week was a long page: hard to find a person, hard to see who waits
+  for a check, and from a week there was no way to write or call the person. A week could be reopened after it was
+  approved, so nobody knew when it was final. An urgent message said «Urgent» but not from whom.
+- **What** — «👷 Team week» (/m/week/team, [docs/WORKTIME.md](docs/WORKTIME.md)):
+  - **search** by first or last name in Latin or Cyrillic letters, or a part of it («gul» finds «Guļajevs» and
+    «Гуляев»); «👷 People: N» on top;
+  - **a numbered tile per person**, closed; the ▼ button opens it; hours, days and the state on the tile, the days of
+    the week folded inside;
+  - **💬 and 📞 on the tile** — the private conversation and a call, by the team chat's rules; a call asks «Call …?»
+    first;
+  - **the approval closes the week** — «✅ Approve the week»; the tile shows who approved it and when. The member hands
+    the week in once; after the approval neither the member nor the lead reopens it. Only the manager changes a closed
+    week, and it stays approved in the manager's name; every change stays in the log;
+  - **own tile «Me»** on top — your own hours (if work time is kept) and your own receipts of the week, even without
+    hours; to view only;
+  - **the contract in «👥 Team» → questionnaire** — hours a day (overtime counts from them) or «no norm — self-employed»,
+    and the lunch: taken off (30/45/60 min) or paid.
+- **🔴 Urgent names the sender** (PR #217, bundled here) — the device notification reads «🔴 Urgent from Anna — open the conversation» and a tap
+  opens that conversation; the pinned bar shows «🔴 Anna» («+N» if more). Never the text of the message;
+  `channels.chat.urgent.sender_in_push: false` keeps the fixed line ([docs/TEAM_CHAT.md](docs/TEAM_CHAT.md)).
+- **What it does not do** — FLOKTRON keeps no pay, rates or taxes; the approval is a mark, the pay is the accountant's
+  work. A question about a day is «💬 Explain a day» or a private message — it does not reopen a week.
+- **Tests** — `tests/test_week_team_tiles.py`, `tests/test_urgent_sender_name.py`.
+
 ## 1.0.7 — 12.12.2026 · crumpled receipts: the total, the shop, the town
 - **Why** — on a crumpled receipt the word «total» is often not read, so the typed amount could not be compared with
   anything; a receipt for workwear from a grocery shop, fuel with a coffee on the same receipt, a shop in another town

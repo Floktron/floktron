@@ -81,7 +81,7 @@ def test_submit_approve_change_and_pay(env):
     assert r["pay"] == "paid" and r["paid_at"]
     assert a("boss", {"op": "fix", "pid": "wrk", "date": "2026-12-02", "end": "13:00", "why": "forgot to tap"})[0] == ""
     r = WK.week(env["cfg"], "wrk", MON, NOW)
-    assert r["status"] == "chg" and r["rows"][2]["fix"] == "forgot to tap" and r["rows"][2]["net"] == 5 * 60
+    assert r["status"] == "ok" and r["by"] == "boss" and r["rows"][2]["fix"] == "forgot to tap" and r["rows"][2]["net"] == 5 * 60
 
 
 def test_return_needs_reason(env):
