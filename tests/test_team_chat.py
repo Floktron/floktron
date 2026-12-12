@@ -669,10 +669,12 @@ def test_device_notification_has_no_name_and_no_text(cfg):
     TC.set_prefs(cfg, "w1", {"sil": "on"})
     assert TC.urgent(cfg, "lead1", mid, "w1") == ""                         # urgent — at once and through «quiet»
     rows = _wp(cfg)[4:]
-    assert len(rows) == 4 and rows[0]["urgency"] == "high" and rows[0]["payload"]["k"] == "u" and rows[0]["payload"]["b"] == "🔴 Urgent — open the team chat"
+    assert len(rows) == 4 and rows[0]["urgency"] == "high" and rows[0]["payload"]["k"] == "u" and rows[0]["payload"]["b"] == "🔴 Urgent from Jānis — open the conversation"   # 1.0.x: urgent names the sender
     assert _pushes(cfg) == []
-    blob = json.dumps(_wp(cfg), ensure_ascii=False)
+    blob = json.dumps(_wp(cfg)[:4], ensure_ascii=False)
     assert MARK not in blob and "Jānis" not in blob and "Pēteris" not in blob and "Site TEST" not in blob
+    blob = json.dumps(_wp(cfg), ensure_ascii=False)
+    assert MARK not in blob and "Pēteris" not in blob and "Site TEST" not in blob      # urgent: the sender's first name only, never the text
     assert not os.path.exists(os.path.join(TC.home(cfg), "push_key.json"))  # the sender's key is made only when a device asks for it
     priv, pub = TC._wkey(cfg)
     assert TC._wkey(cfg) == (priv, pub) and WP.pub_of(priv) == pub
@@ -866,7 +868,7 @@ def test_urgent_limits_and_switch(tmp_path, cfg):
     m2, _ = TC.post(off, "boss", "all", "x")
     assert TC.urgent(off, "boss", m2, "w1") == "urgent messages are turned off" and TC.urgent_to(off, "boss", TC.conv(off, "all")) == [] and TC.tick(off) == 0
     u = TC.ucfg(make_cfg(tmp_path / "num", urgent={"ping_min": 2, "up_min": "x", "per_day": 0}))
-    assert u == {"on": True, "ping": 2, "up": 5, "per_day": 3, "to_day": 15}
+    assert u == {"on": True, "ping": 2, "up": 5, "per_day": 3, "to_day": 15, "name": True}
 
 
 def test_urgent_leaves_no_trace_in_logs():

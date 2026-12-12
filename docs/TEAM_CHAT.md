@@ -25,7 +25,7 @@ how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND
 | Private conversations | end-to-end encrypted only: the keys are made on the two phones and never leave them |
 | The curtain (0.48.1) | in a private conversation the messages are hidden while the page is in the background or out of focus — the list of open apps shows a lock, not the text. **It does not prevent a screenshot** of an open conversation (no web page can), and the conversation says so in one line: do not write passwords, amounts or bank details there |
 | Strict mode (0.50.0) | a switch in the settings of a private conversation, off by default; either of the two turns it on or off and the conversation keeps a line saying who did. The text is blurred and readable only while a finger (or the mouse button) is held on the conversation; the viewer's own name with the date and time lies over it as a pale repeated line — drawn on the device, sent nowhere — and stays on any screenshot; on a computer the screenshot keys (Print Screen, Cmd/Win + Shift) close the conversation with the curtain. **It does not prevent a screenshot** — it makes one less useful and shows whose it is. On a Mac a whole-screen shot can be faster than the curtain |
-| On the phone | the same page as tasks; a push is one fixed line such as «New message» — never a name or a text |
+| On the phone | the same page as tasks; a push is one fixed line such as «New message» — never a text; only an urgent message names its sender (1.0.x) |
 | On the office computer | a «💬 Team chat» block on the dashboard: conversation titles and counters, never the text; one click opens the chat |
 | Crews in one line (0.99.18) | on the dashboard the crews' conversations are folded into one line «🏢 Crews and offices (N)» with the count of new messages; a press opens the list. The whole team and private conversations stay as lines. A crew put into the archive on the desk is not listed while nobody belongs to it |
 | The list on a phone (0.81.3) | a search on top (a name, a position, a crew, a conversation; 0.99.80 — in any alphabet: «Nikolaj», «Nikolay» or «Nikolajs» finds «Николай», «sharov» finds «Šarovs» and «Шаров»); conversations a line each — the whole team, those with new messages and the freshest, the rest under «All conversations · N more»; «Write privately» folded below them. From the dashboard each page opens in a tab of its own name: a second click goes back to that tab |
@@ -108,7 +108,9 @@ channels:
 For the moment when a message must not wait: water is running on a site, a delivery stands at the gate.
 
 1. Press 🔴 next to the message field, choose the person, write, send.
-2. The person gets a push «🔴 Urgent — open the team chat» (no name, no text), a red banner on the tasks page and in the
+2. The person gets a push «🔴 Urgent from Anna — open the conversation» (the sender's first name, never the text; a tap opens that
+   conversation; `sender_in_push: false` keeps the fixed «🔴 Urgent — open the team chat»; the ntfy line is always fixed),
+   a red «🔴 Anna» in the pinned bar, a red banner on the tasks page and in the
    chat, and a «Seen» button under the message. The sender sees «waiting», then «✓ seen 12:03».
 3. No «Seen» in `ping_min` minutes → one reminder in the person's channel and a second push.
 4. `up_min` more minutes → the person above them in `reports_to` gets one line: «Pēteris has not seen an urgent message

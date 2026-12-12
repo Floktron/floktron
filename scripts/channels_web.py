@@ -569,8 +569,10 @@ SW_JS = ("self.addEventListener('fetch',function(){});self.addEventListener('ins
          "self.addEventListener('push',function(e){var d={};try{d=e.data?e.data.json():{}}catch(x){}var nt=d.notification||{},b=nt.body||d.b||'',n=+d.n||0;"
          "try{if(navigator.setAppBadge){(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(function(){})}}catch(x){}"
          "e.waitUntil(self.registration.showNotification(nt.title||d.ti||'FLOKTRON',{body:b,tag:'fk-'+(d.k||'m'),data:d.to||'/m/chat'}))});"
-         "self.addEventListener('notificationclick',function(e){e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
-         ".then(function(cs){for(var i=0;i<cs.length;i++){if('focus' in cs[i])return cs[i].focus()}return self.clients.openWindow(e.notification.data||'/m/chat')}))});")
+         "self.addEventListener('notificationclick',function(e){e.notification.close();var to=e.notification.data||'/m/chat',ab=new URL(to,self.location.origin).href,"
+         "go=/\\/c\\?id=/.test(to);e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
+         ".then(function(cs){for(var i=0;i<cs.length;i++){var w=cs[i];if('focus' in w){if(go&&w.navigate&&w.url!==ab)return w.navigate(ab).then(function(x){return (x||w).focus()})"
+         ".catch(function(){return w.focus()});return w.focus()}}return self.clients.openWindow(ab)}))});")
 
 
 PAGE_CSP = ("default-src 'none'; script-src 'nonce-{n}'; style-src 'unsafe-inline'; img-src 'self' data: blob:; "
@@ -636,9 +638,9 @@ def shell(cfg, title, inner, head=""):
 # Only links: what a person may open is still decided by each section itself.
 HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
 NAV_T = {
-    'en': dict(week='🗓 Week', work='🛠 Work', books='📒 Accounting', receipts='🧾 Receipts', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', me='👤 About me', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 Urgent · {n}', nav='Sections'),
-    'lv': dict(week='🗓 Nedēļa', work='🛠 Darbs', books='📒 Grāmatvedība', receipts='🧾 Čeki', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', me='👤 Par mani', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 Steidzami · {n}', nav='Sadaļas'),
-    'ru': dict(week='🗓 Неделя', work='🛠 Работа', books='📒 Бухгалтерия', receipts='🧾 Чеки', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', me='👤 О себе', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 Срочно · {n}', nav='Разделы'),
+    'en': dict(week='🗓 Week', work='🛠 Work', books='📒 Accounting', receipts='🧾 Receipts', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', me='👤 About me', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 {n}', nav='Sections'),
+    'lv': dict(week='🗓 Nedēļa', work='🛠 Darbs', books='📒 Grāmatvedība', receipts='🧾 Čeki', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', me='👤 Par mani', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 {n}', nav='Sadaļas'),
+    'ru': dict(week='🗓 Неделя', work='🛠 Работа', books='📒 Бухгалтерия', receipts='🧾 Чеки', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', me='👤 О себе', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 {n}', nav='Разделы'),
 }
 NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;'
            'margin:0 -16px 10px;padding:8px 0 8px 12px;background:#1A365D;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}'
@@ -669,7 +671,7 @@ def nav_links(cfg, u, path):
         try:
             ur = TC.urgent_open(cfg, pid)
             if ur:
-                out.append(("/m/chat/c?id=" + urllib.parse.quote(str(ur[0]["cid"])), t["urgent"].format(n=len(ur)), "u"))
+                out.append(("/m/chat/c?id=" + urllib.parse.quote(str(ur[0]["cid"])), t["urgent"].format(n=ur[0]["from"] + (f" +{len(ur) - 1}" if len(ur) > 1 else "")), "u"))   # 1.0.x: who sent it
         except Exception:  # noqa: BLE001
             pass
     try:
