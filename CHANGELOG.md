@@ -4,6 +4,228 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.0.4 — 12.12.2026 · «🗓 Week» for every member; «🏦 Receipt lost» in «🧾 Receipts»
+- **Why** — a member saw their hours only by asking the lead, and nobody saw whether a week was checked or paid. A
+  person who lost a receipt but had the payment in the bank had no path to get the money back.
+- **What**
+  - **«🗓 Week»** (`scripts/week.py`, [docs/WORKTIME.md](docs/WORKTIME.md)) — on /m/week each member sees their own
+    week: shifts, a correction with its reason, the lunch taken off by the contract, extra hours as a line of their
+    own, their own note to a day, the year archive. «📤 Submit» → the lead above «✅ Approve» or «↩ Return» with a
+    reason → the accountant ticks «💶 Paid». A week changed after approval waits for a check again; nobody acts on
+    their own week. The lead, the manager and the accountant see what waits on the main page and in a signal that
+    opens the place; the desk has the block «🗓 Hour weeks»; the bot's /hours adds one line. No amounts of pay are
+    kept. Off by default: `worktime.week: true`.
+  - **The state under ▶ ⏸ ⏹** ([docs/WORKTIME.md](docs/WORKTIME.md)) — the phone page shows the person's own state
+    right now (at work since…, a pause since…, ended at…, a shift without an end), the button of that state is lit and
+    the minutes count on the phone.
+  - **«🏦 Receipt lost»** (`scripts/lost_receipt.py`, [docs/RECEIPTS.md](docs/RECEIPTS.md)) — in «＋ New receipt» the
+    person hands in the bank's PDF of one payment instead of the photo; a whole statement is refused. The one who
+    confirms and the accountant see «🏦 without a receipt», what the PDF says and the checks against paying twice:
+    the same amount already handed in, the company's own card that day, the receipt itself among the company's
+    documents. A part of the amount is refunded with «✂ Part of the amount».
+- **What it does not do** — FLOKTRON does not decide whether a payment without a receipt is accepted in the books;
+  it keeps no rates, taxes or pay amounts; the bank's PDF is kept like a receipt photo (never deleted by a timer).
+- **Tests** — `tests/test_week.py`, `tests/test_receipts_lost.py`, `tests/test_channels.py` (the state under the buttons).
+
+## 1.0.3 — 12.12.2026 · is your own website up; a person's link holds 30 days; one questionnaire in «Team»
+- **Why** — a company's site can stop opening and nobody notices for days: the first one to tell you is a client.
+  Reviews of 1.0 asked why a person's link lives 60 days: someone who left keeps a working link if nobody switched them
+  off. And the manager's form in «Team» was a cramped table row, while «About me» is pleasant to fill in.
+- **What**
+  - **Site check** (`scripts/site_check.py`, [docs/SITE_CHECK.md](docs/SITE_CHECK.md)) — about every 30 minutes, with
+    the collect run, FLOKTRON opens the home page and the pages you list, looks for your word on them, measures the
+    home page and reads how many days the HTTPS certificate has left. One line per site in «🩺 Systems»; a message in
+    Telegram when the site goes down and when it is back. Before blaming the site it checks the internet of the
+    computer itself. Off by default: `site_check.enabled`, `site_check.sites`.
+  - **A person's device holds 30 days** (`channels.web.passkey.member_days`, was 60) after the last sign-in. Who signs
+    in at least once a month never notices it. The manager's device — 7 days, as before.
+  - **The question after 14 days** (`channels.web.passkey.remind_days`, 14; 0 — off) — one line to the manager in
+    Telegram: «has not signed in for 14 days — still works with you?», once per absence. Nothing is closed by it.
+  - **One questionnaire in «Team»** ([docs/TEAM.md](docs/TEAM.md)) — the manager's form opens in the side panel, one
+    column, by sections (who, contacts and invite, place in the team, access), large fields; on top, read-only, what
+    the person wrote in «👤 About me». The line «may write privately» is gone: everyone in the company writes to
+    everyone (since 0.98).
+  - **A record is kept** — a person with work hours or receipts cannot be deleted for good, only switched off to the
+    archive. The accountant sees their receipts as «Name (switched off DD.MM.YYYY)».
+  - **Docs** — [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) §1b «Your own server — in your office»: the minimum and the
+    recommended computer for FLOKTRON, what we run it on ourselves and the load test of 250 people (a test result, not
+    a guarantee), voice and one-to-one video calls, and what the manager's computer or phone needs.
+- **What it does not do** — the site check opens only the addresses you list, https only; it does not log in, does not
+  test forms or payments, and sees the site from your computer, not from other countries; with the computer asleep
+  nothing is checked. Switching a person off still closes the link and devices at once; the 30 days do not delete the
+  person, their tasks, hours or receipts.
+- **Tests** — `tests/test_site_check.py`, `tests/test_member_days.py` (30 days, the question after 14),
+  `tests/test_team_questionnaire.py`, `tests/test_keep_record.py`.
+
+## 1.0.2 — 12.12.2026 · the photo of a receipt is compared; pages in tiles
+- **Why** — the one who confirms a receipt compared the typed amount with the photo by eye, receipt after receipt; a
+  receipt handed in twice or a wrong amount was easy to miss. And the pages looked different: a list on the phone, a
+  row of links on the desk, a line of explanations above them.
+- **What**
+  - **The photo of a receipt** (`scripts/receipt_photo.py`, [docs/RECEIPTS.md](docs/RECEIPTS.md)) — the photo is read on
+    the company's computer by its own text recognition (macOS, Windows; on Linux — `tesseract` if installed) and the
+    card shows one line to the one who confirms or refunds: the amount against the total, fuel without fuel, an old
+    receipt, a receipt from another country, the same receipt handed in again. A hint only — nothing is blocked.
+    `channels.receipts.photo_check: false` turns it off.
+  - **The phone page in tiles** ([docs/CHANNELS.md](docs/CHANNELS.md)) — under the name a row of tiles, each with its
+    number: «🔔 Needs you», «💬 Messages», «💤 Put off», «✅ Closed», «⚙ Settings». A tap shows that list and nothing else.
+  - **The desk in tiles** ([docs/DASHBOARD.md](docs/DASHBOARD.md)) — the sections are tiles with the waiting number in
+    the corner, readable in the dark theme too.
+  - **No lines of explanation on the pages** — the desk no longer explains its marks under the header (the links
+    stay) nor how the waiting number is counted, and the phone page no longer explains the swipe. The swipe and the
+    marks work as before and are described in the docs.
+  - **One language on a page** — pages and notices are written in English, Latvian and Russian. With Lithuanian,
+    Estonian or German as the company language the pages were English and the buttons of a notice were not; now both
+    are English. A letter to a person keeps the language chosen for that person.
+- **What it does not do** — the photo check reads no handwriting and checks no goods, street or town; without a reader
+  on the computer the line is absent. The tiles change how the lists are shown, not what is in them.
+- **Tests** — `tests/test_receipt_photo.py` (invented lines; the reader itself is not started), `tests/test_receipts.py`,
+  `tests/test_desk.py`, `tests/test_one_language.py`.
+
+## 1.0.1 — 12.12.2026 · sign-in terms, Outlook, many receipts at once
+- **Why** — a person who opens their page once in two weeks had to add the phone again every time, while the link of
+  someone who left months ago kept working. A company with mail in Microsoft 365 could not connect it. And a hundred
+  receipts handed in at once meant a hundred messages.
+- **What**
+  - **A person's device holds 60 days** (`channels.web.passkey.member_days`, [docs/CHANNELS.md](docs/CHANNELS.md)) — a
+    person who is not a manager keeps signing in for 60 days after the last sign-in. Then the device stops signing in
+    and the person's page link is replaced: the old link opens nothing, the manager gets one line in Telegram and gives
+    a new link in «Team» if the person still works with the company. A manager's device follows `idle_days` (7) as
+    before. `member_days: 0` — everyone follows `idle_days`, as in 1.0.0.
+  - **Outlook / Microsoft 365** ([docs/OUTLOOK.md](docs/OUTLOOK.md)) — the mailbox opens with the Microsoft sign-in.
+  - **Receipts** ([docs/RECEIPTS.md](docs/RECEIPTS.md)) — one person hands in at most 20 receipts an hour
+    (`channels.receipts.per_hour`); the first «new receipt» line goes at once, the next 10 minutes are counted and one
+    «N more» line follows; a confirmed receipt is declined by the manager only, the reason is optional, and the
+    declined receipt stays visible to the accountant.
+  - **Python 3.11 is the minimum** ([docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)); tested on 3.11 and 3.12.
+- **What it does not do** — the 60-day term does not delete the person, their tasks or messages. The «N more» line is
+  not sent by a timer. The accountant cannot decline a receipt.
+- **Tests** — `tests/test_member_days.py`, `tests/test_receipts_flood.py`, `tests/test_mail_microsoft.py`.
+
+## 1.0.0 — 11.12.2026 · receipts and «Accounting»
+- **Why** — a worker pays for fuel or screws with their own money, and the receipt lives in a pocket and then in a
+  chat: at the end of the month nobody remembers what was confirmed and what was paid back. And the accountant looked
+  for their work in several places.
+- **What**
+  - **«🧾 Receipts»** (`scripts/receipts.py`, [docs/RECEIPTS.md](docs/RECEIPTS.md)) — a person photographs the receipt
+    and fills in four steps on one screen: the photo, the amount, what it was for, where it belongs. The page says what
+    is still missing. Someone above the person confirms, asks or declines with a reason; the accountant marks the
+    refund — whole or a part with a reason; the person marks «Money arrived» or «Not arrived yet». A question returns
+    to the step it came from. Every step is a line in the history of the receipt.
+  - **«📒 Accounting»** (`scripts/books.py`, [docs/BOOKS.md](docs/BOOKS.md)) — one tab for the accountant: tiles with
+    open supplier invoices, receipts to refund and their total, receipts not confirmed yet, money that has not arrived;
+    under them the receipts of the month by kind of expense and «⬇ Download the table» (CSV). Read-only. The tab
+    takes the place of «Invoices» in the row of tabs; the invoices page itself is as it was.
+  - **A notification leads to the place** — a line about a receipt has the button «🧾 Open receipts» that opens the
+    list where the person can react.
+- **Rules kept in the code** — a receipt is not sent without the photo, the amount and the place; nobody confirms
+  their own receipt and an accountant does not refund their own; a receipt stays visible to the accountant whatever
+  happened to it; FLOKTRON does not delete receipts or their photos; a notification carries no amount; the photo is
+  saved without EXIF and opens only for its owner, the people above them and the accountant.
+- **Nothing else is touched** — the module is new files and a few lines that connect it to the phone page. Off by
+  default: `channels.receipts.enabled: true` switches receipts on (the team chat must be on).
+- **Not in this version** — reading the amount and the date from the photo of a receipt and the warning about the same
+  receipt handed in twice.
+- **Checks** — `tests/test_receipts.py`, `tests/test_books.py`; a fictional company.
+
+## 0.99.90 — 10.12.2026 · groups in «Team», «👤 About me» and the member card
+- **Why** — a person works in several places at once (an office, a site, a crew), and «Team» knew one team per person;
+  a second place meant a second invite. People in the chat saw a name and nothing else: who it is, how to address
+  them, what they do. And on an iPhone the page opened from the home screen could not be refreshed by pulling down.
+- **What**
+  - **Groups (nodes) in «👥 Team»** — two tabs, «🧩 Nodes» and «👤 People». «＋ New node» in three steps: the kind
+    (office, site, crew, department) and the name, the head, the people with their role on this node. One person can be
+    on several nodes; a person already in the team is added to a node **without a new invite**. The node's conversation
+    in the team chat is made by itself; a member can leave it with «🚪 Leave» in the conversation.
+  - **A site is a node of the team** — sites are shown among the nodes of «👥 Team»; a new node of the kind «site»
+    gets its site and passport at once, and the node has «📌 Site passport». The sites page no longer has its own long
+    form: «🏗 New site» opens the wizard in «Team», «🚗 Vehicle / machine» is added on the sites page. A node with a
+    passport is not renamed (the conversation and the passport hang on the name).
+  - **The sites page and the page of one site in tiles** — a head card with the name and the stage, quick tiles
+    (conversation, new entry, archive, print), folding blocks as tiles; rare actions (the stage, the archive of the
+    site, its journal) are at the bottom under «⚙️ Managing the site». Only the layout: rights and data are as before.
+  - **Work time of the manager is switched like everyone's** — a person written in `config.yaml` (the manager who set
+    FLOKTRON up) could not be changed in «Team». Now the list of people has «⏱ Switch work time on / off» for them:
+    on — the same Start / Pause / End card on the phone and the buttons in the bot, off — neither. The switch is kept
+    in `data/team.json` (`time_own`); `config.yaml` is not rewritten.
+  - **Connecting a new person goes without stumbling** — four fixes found on a live trial. A messenger that makes a
+    picture of the pasted link (WhatsApp, Telegram and the like) is no longer taken for the person: nothing of the page
+    is given to it, no device is remembered and no «new device» message goes to the manager. A link that has run out
+    with no phone added (a card made days ago, a person added again) is replaced by a fresh one as soon as the manager
+    opens «Message». A name the manager changes in «Team» is the name everyone sees, also when the person had written
+    another one in «About me». «Reports to» lists only people who have come in (a device on the page or the bot).
+  - **A question in the manager's voice note gets an answer** — a voice note of the manager with a question is saved
+    to the notes as before and also goes to the review queue; the answer comes back as «🔎 №N» in Telegram and is
+    written under the question in the note. A reply to «📝 Saved to Notes» asks for the answer too. Setting
+    `telegram.voice.ask` (on by default when `telegram.triage.run` is set). Details — `docs/TELEGRAM.md`.
+  - **Fix: the answers of the review were not sent after a change of Python** — `scripts/triage.py` now restarts
+    itself with the bot's own interpreter when the system `python3` has no PyYAML.
+  - **A head or a crew leader makes groups too** — «🧩 My groups» (`/m/nodes`): only with their own people (those who
+    report to them, down the chain) and only the groups they made or head. Everything else in «Team» stays with the
+    manager.
+  - **«Team chat only, without the bot»** in «Add a person» — for someone who only needs the team chat: no bot invite
+    is made, the message to send holds one link to the page, work time is off, and a nickname is accepted. With work
+    time on, a name and a surname are asked for (two words).
+  - **A node can be renamed** — «✏️ Change» → «Name». The people, their roles, the head and the node's conversation
+    with its history move to the new name. The head is picked from the people of the node.
+  - **After «Add a person»** the page shows a «Done» panel with the message to send instead of staying on the form;
+    when no outgoing mail is set up, the letter buttons are not shown.
+  - **«👤 About me»** (`/m/me`) — every person, the manager too, fills in a card about themselves: the name everyone
+    sees, how to address them, position, work phone and e-mail, a few lines, trades and skills, licences and permits,
+    hobbies (shown to the others only when the person ticks so), a photo or an avatar (JPEG, reduced on the phone to
+    256 px, 90 KB at most). After «Save» the finished card is shown. The others open the card by a tap on the photo
+    or the name in the team chat; the photo stands in the list of private conversations.
+  - **«📤 Take my card»** — the person downloads their own card: a FLOKTRON file (JSON) and a contact card (vCard).
+    Contacts, photo and hobbies go into the file only when ticked. **«📥 Fill in from a file»** in «About me» fills the
+    form from such a file; the person checks it and presses «Save» themselves.
+  - **A private message to a person who has not opened the app yet** — private conversations are sealed with the key of
+    the recipient's phone, and the key appears when the person first opens their page. Until then the text waits on the
+    sender's phone under a «⏳ … will be sent by itself» line; the recipient gets a reminder on their page and, when
+    connected to the bot, in Telegram (no name, no text; at most once in 6 hours per pair). The key is now made on the
+    first opening of `/m`, not only in the team chat; when it appears, the waiting messages go out by themselves
+    (table `dmwait`, `POST /m/chat/wake`). Files do not wait in this queue.
+    The reminder and the «… has opened the app» line stand at the top of the person's page, marked, with a button
+    that opens that conversation; the waiting messages also go out from the main page (on opening and every 30 s).
+  - **A person just added** does not get the earlier messages of «Whole team» and of their groups counted as new:
+    the count starts from the moment of adding (table `joined`; «seen» marks are not touched).
+  - **Empty conversations of groups that are gone** are removed from the team chat by themselves; a conversation that
+    holds messages stays until the manager archives it.
+  - **The «🔐 Allow / No» question stands at the very top of `/m`**, can be put aside with «×» or a swipe until the
+    next opening (the question keeps waiting), and leaves the page by itself after the answer.
+    Once answered, the question is not offered again on a reload of the page. The question in Telegram now names
+    which FLOKTRON asks: the company and the address of the page.
+  - **Pull down to refresh** on `/m` when it is opened from the home screen (not while a text is being typed).
+- **Who sees a card** — the person, the manager, and those who may write to the person privately in the team chat.
+  Nobody but the person can change it. Hours, pay, messages, the role and the groups never go into the card file.
+- **Where it is kept** — `data/profiles.json` and `data/profile_photos/` on the company's computer (owner-only);
+  removed together with the person's data when the person is erased. Nodes are kept in the sealed `data/team.json`.
+- **What it does not do** — the card is not checked by anyone: skills and licences are the person's own words, not a
+  confirmation. The file is handed over by the person; FLOKTRON sends it nowhere.
+- **Tests** — `tests/test_team_nodes.py`, `tests/test_about_me.py` (6), `tests/test_team_phone.py`,
+  `tests/test_phone_bar.py`.
+
+## 0.99.89 — 10.12.2026 · every invitation link lives 24 hours
+- **Why** — a link that lets a new person in is the weakest moment of any system: it travels by Telegram, e-mail or
+  paper, and whoever holds it is let in. A bot invite lived 7 days (up to 30), a partner code 7 (up to 14), the
+  «confirm your address» letter 7, a debugger's link 48 hours. A forgotten link stayed a door for a week.
+- **What** — one rule for a worker, a team lead, a manager, a partner and a debugger: the link lives **24 hours**, a
+  longer term cannot be set.
+  - the bot invite (`worktime.py invite`, «➕ Add a person» and «📨 New invite» in «Team»): the term is a moment
+    («until 11.12.2026 09:50»), not a day; the choice «2 / 7 / 14 days» is gone from the form; `--hours 1…24` makes it
+    shorter, the old `--days` is accepted and not used;
+  - links made **before** the update and not used yet are cut to 24 hours from the update (or their old day, when that
+    comes earlier) — the first time the bot or «Team» looks at them;
+  - a code written by hand in `worktime.invites` works for 24 hours from the moment the bot first sees it
+    (`data/worktime_invites_seen.json`);
+  - the «confirm your address» letter: 24 hours from the moment it was sent — also for a letter sent earlier;
+  - a partner letters code `FLK1-…`: 24 hours; the code names the day, the inviter keeps the exact moment and refuses
+    an acceptance that comes later;
+  - a debugger's one-time link: 24 hours at most (`telegram.debuggers.link_hours` above 24 counts as 24).
+- **What it does not change** — people who already joined stay in; the sign-in on a person's page (24 hours for the
+  first phone, since 0.99.11) and the partners' page code (24 hours) were already so; the address of a person's page
+  (`key_days`, 90 days) is not an invitation and is protected by the sign-in on the phone.
+- **Tests** — `tests/test_invite_24h.py` (9).
+
 ## 0.99.88 — 08.12.2026 · «Team» on the phone says when the sign-in has closed
 - **Why** — on the manager's phone page «👥 Team», a form filled in slowly (or the phone put down for a while) could
   not be saved: the sign-in had closed after `channels.web.passkey.idle_min` (10) minutes without a request, the page
@@ -75,12 +297,12 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   end-to-end encryption, like photos: no screens with passwords, keys, bank data or other people's personal data.
 - **Tests** — `tests/test_debug_video.py` (6).
 ## 0.99.80 — 07.12.2026 · the search of the team chat finds a name in any alphabet
-- **Why** — a manager typed «Sergej» in Latin letters and the search did not find «Сергей». In a team people write names
+- **Why** — a manager typed «Nikolaj» in Latin letters and the search did not find «Николай». In a team people write names
   in Cyrillic, Latin and Latvian letters, and each way of writing should find the same person.
 - **What** — every line the search looks in (a conversation, a person, an archived conversation) also carries a search
   key: Cyrillic turned into Latin letters, Latvian and other marks dropped, sh/ch/zh/kh/ts and j/y folded
-  (`scripts/team_chat.py`, `fz()`); the page makes the same key from what is typed (`FZ_JS`). «Sergej», «Sergey» and
-  «Sergejs» find «Сергей»; «sharov» finds «Šarovs» and «Шаров»; «Julija» finds «Юлия».
+  (`scripts/team_chat.py`, `fz()`); the page makes the same key from what is typed (`FZ_JS`). «Nikolaj», «Nikolay» and
+  «Nikolajs» find «Николай»; «sharov» finds «Šarovs» and «Шаров»; «Julija» finds «Юлия».
 - **Data** — nothing new is stored; the key is made when the page is drawn.
 - **Tests** — `tests/test_search_alphabets.py` (16, fictional names; the page and the computer give the same key).
 
@@ -744,7 +966,7 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   contacts; and people of different crews could not write to each other privately at all.
 - **What** —
   - **search** on top of «👥 Team» by name and surname: capital letters, accents and alphabets do not matter
-    («gavr» finds Gavrilovs and Гаврилов);
+    («smirn» finds Smirnovs and Смирнов);
   - **people stand under their team**; a tap on the team's line folds it, the browser remembers; under a name ⏱ work
     time and 💬 team chat — pale means «off»;
   - **«Where they are»** in the card: the team, the team chat conversations the person sees and whom they may write

@@ -403,7 +403,8 @@ def main(argv=None):
     if up.get("check", True) is False:
         print("updates.check is false — no check.")
         return 0
-    lang = (up.get("language") or (cfg.get("company") or {}).get("language") or "en").lower()
+    from task_notice import ui_lang                         # 1.0.2: a language chosen for this letter stays; the company's — as on the pages
+    lang = (up.get("language") or ui_lang((cfg.get("company") or {}).get("language"))).lower()
     state_p = os.path.join(a.data, "update_state.json")
     state = load_json(state_p, {})
     today = datetime.date.today().isoformat()

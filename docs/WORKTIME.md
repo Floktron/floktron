@@ -137,7 +137,7 @@ client dialog.
 its date** (0.38):
 
 ```
-python3 scripts/worktime.py invite --name "Anna" --days 7
+python3 scripts/worktime.py invite --name "Anna"
 → https://t.me/<your bot>?start=wt-3f9c0a17b2d84e61   (works once, until 2026-12-04)
 ```
 
@@ -146,8 +146,12 @@ The first chat that opens a link owns it. If the link was forwarded and someone 
 the managers are told. Who joined is kept in `data/worktime_people.json`, made links in `data/worktime_invites.json`,
 used ones in `data/worktime_invites_used.json`. A phone lost or the wrong person in? Send `/remove <chat id>` to the
 bot (managers only) or run `python3 scripts/worktime.py remove --who "Anna"` — the person is out at once, no restart.
-Codes written by hand in `worktime.invites` still work (`"wt-…": "Anna"` or `"wt-…": {name: "Anna", until: "2026-12-04"}`),
-also once per person; a code used before 0.38 belongs to whoever joined with it.
+An invite link lives **24 hours** (0.99.89; `--hours 1…24` makes it shorter, the old `--days` is not used). A link made
+before the update with a longer term is cut to 24 hours from the update. Codes written by hand in `worktime.invites`
+still work (`"wt-…": "Anna"` or `"wt-…": {name: "Anna", until: "2026-12-04"}`), also once per person — but only for
+24 hours from the moment the bot first sees the code (kept in `data/worktime_invites_seen.json`); for a later person
+write a new code or make a link. A code used before 0.38 belongs to whoever joined with it; people who already joined
+stay in.
 A person who does not want to share a location writes `/in` instead of tapping ▶ Start. Reminders are sent by the bot itself; `python3 scripts/worktime.py remind` does the same from a scheduler.
 
 ## Confirm place — one point on request
@@ -262,3 +266,35 @@ one point. For most small teams that is exactly enough; where the law or a contr
 system and use FLOKTRON for the daily picture.
 
 Camera monitoring of workplaces is **not** part of FLOKTRON.
+
+
+## «🗓 Week» on the page (worktime.week: true)
+
+Each member sees their own week on /m/week the way the manager sees it: the shifts, a correction with its reason,
+the lunch taken off by the contract (`lunch_min` after `lunch_after_h` hours without an own pause; a person may have
+their own `lunch_min` in channels.people), and «➕ extra hours» a lead added for extra work (a line of its own, never
+mixed into the worked hours).
+
+| Step | Who |
+|---|---|
+| 📤 Submit the week | the member |
+| ✅ Approve / ↩ Return (with a reason), ✏️ correct a day, ➕ extra hours | the lead above (reports_to) or the manager — never for themselves |
+| 💶 Paid (a week) | the accountant or the manager |
+
+A week changed after approval goes back to «waiting for a check». FLOKTRON keeps no amounts of pay, rates or taxes:
+«paid» is a tick a person sets, the pay itself is the accountant's work. The bot's /hours adds one line about the
+week. Every step is a line in data/week.jsonl (append-only). Money a person paid for the company — receipts, and a
+lost receipt with the bank's confirmation of the payment — goes through «🧾 Receipts» ([RECEIPTS.md](RECEIPTS.md)).
+
+«💬 Explain a day» — the member adds their own note to a day (the road between sites, why the day was longer); the
+lead and the manager see it next to the day. «📚 My year» (/m/week/year) — every week of the year stays: hours, what
+is approved, what is paid. The marks and the week log are not cleaned by a timer.
+
+On the dashboard of the office computer the manager has the block «🗓 Hour weeks»: every member's week with hours and
+status, the counters (weeks to check, waiting for pay) and a link to the team's weeks. Weeks that wait for a check
+also appear in «Needs your attention». Names, hours and statuses only — no amounts.
+
+Under ▶ ⏸ ⏹ on the phone page the person sees their own state right now — at work since…, a pause since…, ended at…,
+or a shift without an end — and the button of that state is lit; while work goes on the minutes count on the phone.
+
+Off by default: `worktime.week: true` turns it on (with `worktime.enabled`).

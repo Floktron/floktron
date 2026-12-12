@@ -8,7 +8,7 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | | |
 |---|---|
 | The list | everyone in the team: role and team, who they report to, contacts, how far they are connected — 📨 invite until … → 🔗 joined the bot, linked |
-| ➕ Add a person | name and surname, role (worker / team lead / head / accountant), team, reports to, phone, e-mail, Telegram @username (optional — many people have none; a phone number typed there becomes the phone), the person's **language** (LV / RU / EN), a note, work time yes / no, how long the bot invite works (7 days by default) |
+| ➕ Add a person | name and surname, role (worker / team lead / head / accountant), team, reports to, phone, e-mail, Telegram @username (optional — many people have none; a phone number typed there becomes the phone), the person's **language** (LV / RU / EN), a note, work time yes / no |
 | After «Save» | the person gets their own page (`/m`) and a place in the team chat; a one-time invite to the Telegram bot is made; a **ready message** with both links appears with a «📋 Copy» button — in the person's own language, or the one chosen at the top of the window if the person has none (since 0.68.2). The window scrolls to the message and selects it; if the app window does not allow copying, the text stays selected for ⌘C / Ctrl+C |
 | ✏️ Change | the same form, filled in; an emptied phone or @username is removed |
 | Work time yes / no | «no» — the bot shows this person no Start / Pause / End buttons and sends no «Still at work?»; the page has no work-time block either (0.92.1) |
@@ -16,10 +16,10 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | ⏳ New invite | the old one expired and the person has not joined yet |
 | 🔗 New link | a lost phone or a link sent to the wrong place: a new page link; the old link and the notifications stop at once |
 | ⏸ Switch off (to the archive) (0.98) | the page, the team chat, work time and the bot close at once; an unused invite is removed; the record (name, contacts, team) moves to «🗄 Archive» at the bottom of the list; messages and hours already in the log stay. It is not a dismissal — papers go through the accountant |
-| ↩ Back from the archive · ✖ Delete for good | «Back» returns the person with a **new** page link and a new bot invite (the old ones never work again) and shows the message to send; a chief who is no longer in the team is replaced by the manager. «Delete for good» removes the record from the archive |
+| ↩ Back from the archive · ✖ Delete for good | «Back» returns the person with a **new** page link and a new bot invite (the old ones never work again) and shows the message to send; a chief who is no longer in the team is replaced by the manager. «Delete for good» removes the record from the archive — **not for a person with work hours or receipts** (1.0.3): that record stays in the archive for good, with the sites, the hours and what was paid; the accountant sees their receipts as «Name (switched off DD.MM.YYYY)» |
 | 🗄 A crew to the archive (0.99.18) | «🗄» on the line of a crew (an office, a department): the crew leaves the list, its people stay in the team without a crew — their pages, the bot and private conversations do not change. The crew's conversation leaves the team chat lists; nothing is erased. «🗄 Archive of crews» at the bottom: «↩ Bring back» returns the crew to the people who still have none, «✖ Delete for good» removes the record. A crew with people written in `config.yaml` is changed there |
 | ➕ Into a crew from the team · ✖ Out of the crew (0.99.60) | «➕ member» on the line of a crew lists the team: pick someone who is already connected (Telegram, e-mail) — no new invite, the page link stays; who is already in the crew is shown as «✓ … — already in the crew». «➕ New person (with an invite)» is at the bottom of that list. «✖ Out of «crew»» on a person takes them out of the crew; they stay in the team without one. A person written in `config.yaml` is changed there |
-| Search and groups (0.98) | a search by name and surname on top — no difference between capital and small letters, accents or alphabets («gavr» finds Gavrilovs and Гаврилов; since 0.99.60 also «Igors» finds Игорь and «дмитрий» finds Dmitriy). People stand under their team; a tap on a team's line folds it, and the browser remembers that. Under a name: ⏱ work time, 💬 team chat — pale means «off» |
+| Search and groups (0.98) | a search by name and surname on top — no difference between capital and small letters, accents or alphabets («smirn» finds Smirnovs and Смирнов; since 0.99.60 also «Igors» finds Игорь and «дмитрий» finds Dmitriy). People stand under their team; a tap on a team's line folds it, and the browser remembers that. Under a name: ⏱ work time, 💬 team chat — pale means «off» |
 | «Where they are» in the card (0.98) | the team, the team chat conversations this person sees, and whom they may write to privately — by the team chat's own rules, read only |
 
 **FLOKTRON sends nothing by itself.** The manager copies the message and sends it personally (a private chat, an SMS) —
@@ -35,7 +35,9 @@ Two steps cannot be done for someone else, by design:
 2. **Turn on the sign-in protection** (Face ID, fingerprint or the phone's code) at the first visit to the page from
    outside ([CHANNELS.md](CHANNELS.md)). The manager confirms the new device with one press.
 
-The invite counts in days (1–30, 7 by default). A link to the page has no expiry; it is protected by the sign-in on the
+The bot invite lives **24 hours** (0.99.89; before — 1 to 30 days): the person opens it and presses Start within a day,
+or the manager presses «📨 New invite». An invite made earlier with a longer term is cut to 24 hours by the update; the
+link in the «confirm your address» letter also lives 24 hours (was 7 days). A link to the page has no expiry; it is protected by the sign-in on the
 phone and can be replaced with «🔗 New link» at any time.
 
 ## Handing over a phone — check it with your own eyes (0.99.33)
@@ -89,6 +91,34 @@ number it was for. Needs `telegram.phone_confirm: true`.
 What it does not do: it does not check who owns the mailbox or the SIM card, and it does not look numbers up anywhere —
 it shows that the person opened that mailbox, or that their own Telegram account carries that number.
 
+## Groups (nodes) and «My groups» (0.99.90)
+
+«👥 Team» has two tabs: «🧩 Nodes» and «👤 People». A node is an office, a site, a crew or a department.
+
+- **«＋ New node»** — three steps: the kind and the name; the head; the people and the role of each on this node.
+- **One person — several nodes.** A person already in the team is added to a node without a new invite and without a
+  new link; taking them out of a node does not take them out of the team.
+- **The conversation** of a node in the team chat is made by itself; a member leaves it with «🚪 Leave».
+- **A head or a crew leader** has «🧩 My groups» on their own page (`/m/nodes`): they make groups only with the people
+  who report to them (down the chain) and manage only the groups they made or head. Adding a person to the team,
+  roles, invites and the archive stay with the manager.
+- Nodes are kept in `data/team.json` (`nodes`) — the same sealed file.
+
+## «👤 About me» — the member card (0.99.90)
+
+Every person with the team chat, the manager too, has «👤 About me» (`/m/me`): the name everyone sees, how to address
+them, position, work phone and e-mail, a few lines about themselves, trades and skills, licences and permits, hobbies
+(shown to the others only when ticked), a photo or an avatar. Only the person fills it in and changes it.
+
+- **Who sees it:** the person, the manager («Team» also shows the name the person was first written with), and those
+  who may write to the person privately in the team chat — by a tap on the photo or the name.
+- **The photo** is reduced on the phone (256 px, JPEG, 90 KB at most) before it is sent; other formats are refused.
+- **«📤 Take my card»** — a FLOKTRON file (JSON) and a contact card (vCard) with what the person wrote about
+  themselves; contacts, photo and hobbies only when ticked. Hours, pay, messages, the role and the groups are never
+  in it. **«📥 Fill in from a file»** fills the form from such a file; nothing is saved until the person presses «Save».
+- **Kept in** `data/profiles.json` and `data/profile_photos/` (owner-only), removed when the person's data is erased.
+- The card is the person's own words — FLOKTRON does not check skills or licences.
+
 ## Where it is kept
 
 - `data/team.json` (owner-only): the people added on the desk — name, role, team, reports to, phone, e-mail,
@@ -100,7 +130,8 @@ it shows that the person opened that mailbox, or that their own Telegram account
   are changed in `config.yaml`, and on the desk they get «✉️ Message» and «🔗 New link». The same id in both — the one in
   `config.yaml` wins.
 
-Contacts are not shown on anyone's page and do not leave the computer. See [DATA_AND_LOGS.md](DATA_AND_LOGS.md).
+Contacts written on the desk are not shown on anyone's page and do not leave the computer; what a person writes about
+themselves in «👤 About me» (0.99.90) is seen by the people who may write to them. See [DATA_AND_LOGS.md](DATA_AND_LOGS.md).
 
 ## Without the bot or the pages
 

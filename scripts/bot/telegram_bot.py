@@ -103,6 +103,7 @@ VOICE_TEXT = {  # replies to the person who sent a voice message (override in te
     "not_team": "Voice reports are accepted only from the team. Please write your question as text 🙂",
     "off": "Please write your message as text 🙂",
     "note": "📝 Saved to «Notes»:\n«{text}»",                          # 0.99.21: the manager's own voice / audio file
+    "ask": "❓ It sounds like a question — №{n}. The answer comes here and into the note.",   # ask-v1
     "too_big": "⚠️ This audio file is bigger than 20 MB — Telegram does not give it to the bot. Please split it or send it as a voice message.",
 }
 # 0.99.21: an audio file sent «as a file» (Voice Memos .m4a, .mp3 …) is taken like a voice message
@@ -152,6 +153,45 @@ DBG_TEXT = {  # the white list of trusted debuggers (override in telegram.debugg
 }
 
 TRIAGE_ANSWER = re.compile(r"^🔎 №(\d+) ·")   # reply-v1: the first line of an answer from scripts/triage.py
+
+# ask-v1: a question in the manager's own voice note. A «?» from the transcriber, or a sentence that starts with a question
+# word (RU / LV / EN). A miss costs one short «no question here» from the assistant; no action ever follows from it.
+QUESTION_WORDS = {
+    "какой", "какая", "какое", "какие", "каков", "сколько", "когда", "где", "куда", "откуда", "почему", "зачем", "как",
+    "кто", "кому", "чей", "чья", "чьё", "чем", "есть ли", "можно ли", "нужно ли", "правда ли", "а какая", "а какой",
+    "а сколько", "а когда", "а где", "а почему", "а как", "а кто",
+    "kāds", "kāda", "kādi", "kādas", "cik", "kad", "kur", "kāpēc", "kā", "kas", "kurš", "kura", "vai",
+    "what", "which", "how", "when", "where", "why", "who", "whose", "is there", "are there", "can we", "do we", "does",
+}
+# Words that ask wherever they stand: a transcriber often gives no punctuation at all («… tell me please which version …»)
+QUESTION_ANYWHERE = {
+    "какой", "какая", "какое", "какие", "сколько", "почему", "зачем", "скажи", "скажите", "подскажи", "подскажите",
+    "ответь", "ответьте", "расскажи", "расскажите", "напомни", "напомните", "объясни", "объясните",
+    "kāds", "kāda", "kādi", "kādas", "cik", "kāpēc", "pasaki", "pasakiet", "atgādini",
+    "which", "why",
+}
+_ASK_PHRASES = ("tell me", "remind me", "how many", "how much")
+_SENTENCES = re.compile(r"[^.!?…\n]+[.!?…]?")
+
+
+def is_question(text):
+    """ask-v1: True when a transcript holds a question: a «?», or a sentence that begins with a question word."""
+    t = str(text or "").strip()
+    if not t:
+        return False
+    if "?" in t:
+        return True
+    low = t.lower()
+    if QUESTION_ANYWHERE.intersection(re.findall(r"[\w-]+", low)) or any(p in low for p in _ASK_PHRASES):
+        return True
+    for sent in _SENTENCES.findall(t):
+        words = re.findall(r"[\w-]+", sent.lower())
+        if not words:
+            continue
+        head1, head2 = words[0], " ".join(words[:2])
+        if head1 in QUESTION_WORDS or head2 in QUESTION_WORDS:
+            return True
+    return False
 
 
 def update_check_affected(sec, cur):
@@ -827,6 +867,12 @@ class Bot:
             return self.on_voice(chat_id, user, msg)
         if text and not text.startswith("/") and self.triage_reply_of(chat_id, msg):   # reply-v1: a reply to «🔎 №N»
             return self.triage_follow(chat_id, self.triage_reply_of(chat_id, msg), text)
+        if text and not text.startswith("/"):                # ask-v1: a reply to «📝 Saved to Notes» — «answer this one»
+            nid, said = self.note_reply_of(chat_id, msg)
+            if nid:
+                q = self.voice_question(self.vcfg(), said + "\n↩ " + text, nid, sure=True)
+                if q:
+                    return self.send(chat_id, self.vtext("ask").replace("{n}", str(q)))
         team = str(chat_id) in self.team
         if self.wt_on and text.startswith("/start ") and re.match(r"^wt-[A-Za-z0-9_-]{4,40}$", text[7:].strip()):
             return self.wt_join(chat_id, text[7:].strip())
@@ -1101,7 +1147,7 @@ class Bot:
                 self._tri_at = 0
                 return
             log = open(os.path.join(d, "triage_run.log"), "ab")
-            env = dict(os.environ, FLOKTRON_TRIAGE_DATA=d)
+            env = dict(os.environ, FLOKTRON_TRIAGE_DATA=d, FLOKTRON_PY=sys.executable)   # ask-v1: triage.py reads the settings with the bot's own Python
             self._tri_proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=log, env=env,
                                               cwd=ROOT)
             log.close()
@@ -1220,7 +1266,7 @@ class Bot:
         return self.send(chat_id, L["removed_mgr"].format(c=who[:40], n=name))
 
     def wt_join(self, chat_id, code):
-        """Invite link: works once, for ONE person, until its date; the managers are told (and of any misuse)."""
+        """Invite link: works once, for ONE person, for 24 hours; the managers are told (and of any misuse)."""
         import worktime
         lang = self.wt["company"].get("language", "en")
         name, status = worktime.join_check(self.wt_path(), self.wt["worktime"], code, chat_id)
@@ -1334,7 +1380,19 @@ class Bot:
         now = datetime.datetime.now()
         if cmd == "/hours":
             t, w, m = worktime.person_totals(worktime.read(self.wt_path()), chat_id, now, worktime.wcfg(self.wt))
-            return self.send(chat_id, L["mine"].format(h=worktime.hm(t, lang), w=worktime.hm(w, lang), m=worktime.hm(m, lang)))
+            text = L["mine"].format(h=worktime.hm(t, lang), w=worktime.hm(w, lang), m=worktime.hm(m, lang))
+            try:                                 # «🗓 My week» (scripts/week.py): status, extra hours, pay + the page link
+                import week
+                full = worktime.load_cfg(self.config_path) if self.config_path else {}
+                full = {**full, "worktime": self.wt["worktime"], "company": self.wt["company"]}
+                if week.enabled(full):
+                    import channels
+                    pid = week.pid_of_chat(full, chat_id)
+                    line = week.tg_line(full, pid, channels.ccfg(full)["web"].get("public_url") or "") if pid else ""
+                    text += ("\n" + line) if line else ""
+            except Exception as e:  # noqa: BLE001 — the hours still go out
+                print(f"{now_str()} week: {e}")
+            return self.send(chat_id, text)
         if str(chat_id) not in self.managers:
             return self.team_help(chat_id)
         D = worktime.collect(self.wt, os.path.dirname(self.wt_path()), now)
@@ -2338,7 +2396,7 @@ class Bot:
             if len(nums) == 1 and nums[0] not in debuggers.LEVELS:      # «add Name 14» — days only
                 level, days = None, nums[0]
             mx = int(c.get("max") or debuggers.MAX_PEOPLE)
-            hours = int(c.get("link_hours") or debuggers.LINK_HOURS)
+            hours = max(1, min(int(c.get("link_hours") or debuggers.LINK_HOURS), debuggers.LINK_HOURS))   # 0.99.89: 24 h at most
             st, p, code = debuggers.add(d, " ".join(rest), level or 1, days or int(c.get("days") or debuggers.DAYS),
                                         max_people=mx, link_hours=hours)
             if st == "full":
@@ -2657,7 +2715,9 @@ class Bot:
                                            title="🎙 " + now_str() + (" · " + name[:60] if name else ""))
                 row["Status"] = "note " + made[0]["id"]
                 self.store.add_voice(row, rp_abs(vc, self))
-                return self.send(chat_id, self.vtext("note").replace("{text}", full[:1500]))
+                said = self.vtext("note").replace("{text}", full[:1500])
+                q = self.voice_question(vc, full, made[0]["id"])     # ask-v1: a question → the review queue
+                return self.send(chat_id, said + ("\n" + self.vtext("ask").replace("{n}", str(q)) if q else ""))
             except Exception as e:  # noqa: BLE001 — the note failed: the report path below still keeps the text
                 row["Status"] = f"note failed: {str(e)[:100]}"
         self.store.add_voice(row, rp_abs(vc, self))
@@ -2672,6 +2732,44 @@ class Bot:
                     self.send(int(m), note, protect=True)
                 except BotError:
                     pass
+
+    def note_reply_of(self, chat_id, msg):
+        """ask-v1: the manager replied (Telegram «Reply») to the bot's own «📝 Saved to Notes: «…»» → (the id of that note,
+        its words), else ("", ""). The question was not heard as one (no «?», no question word) — a reply, even a bare
+        «?», asks for the answer. The note is found by its words among the newest ones; nothing from the reply is run."""
+        if str(chat_id) not in self.managers or not self.dbg_on():
+            return "", ""
+        rep = msg.get("reply_to_message") or {}
+        if not isinstance(rep, dict) or not (rep.get("from") or {}).get("is_bot"):
+            return "", ""
+        head = self.vtext("note").split("{text}")[0]
+        body = str(rep.get("text") or "")
+        nd = self.notes_dir()
+        if not nd or not head.strip() or not body.startswith(head):
+            return "", ""
+        said = body[len(head):].split("»\n")[0].rstrip("»").strip()
+        if not said:
+            return "", ""
+        try:
+            import notes
+            for n in notes.Store(nd).load()[:30]:
+                if str(n.get("x") or "").startswith(said[:200]):
+                    return n["id"], said
+        except Exception as e:  # noqa: BLE001 — the notes file is not readable: the reply stays an ordinary message
+            print(f"{now_str()} notes: {str(e)[:120]}")
+        return "", ""
+
+    def voice_question(self, vc, text, note_id, sure=False):
+        """ask-v1: the manager's voice note asks something → one more item of the review queue, tied to the note, so the
+        assistant answers it like a picture (scripts/triage.py, prompts/59_triage.md 3b) and the answer is also written
+        into the note. Only with the journal on; telegram.voice.ask — default: on when the assistant is set to run
+        (telegram.triage.run). → the number of the item, or 0."""
+        if not self.dbg_on() or not vc.get("ask", bool(self.triage_run_cmd())) or not (sure or is_question(text)):
+            return 0
+        import debuggers
+        row = debuggers.log(self.dbg_dir(), "manager", debuggers.MANAGER_LEVEL, "note", text, note=note_id, ask=1)
+        self.triage_poke()
+        return row["n"]
 
     def pulse_paths(self, day=None):
         d = self.vcfg().get("pulse_dir")

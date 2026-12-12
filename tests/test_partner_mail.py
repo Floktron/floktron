@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """0.74 — partner letters between two FICTIONAL companies on one computer (TEST · FICTIONAL).
-Invitation 7 days, acceptance with a signed hello, 6 digits by phone, signed order / confirmation both ways; a changed,
+Invitation 24 hours (0.99.89), acceptance with a signed hello, 6 digits by phone, signed order / confirmation both ways; a changed,
 forged, replayed or foreign letter is refused; per-partner kinds, pause and off; the journal finds a changed line or a
 changed archived letter; off by default."""
 import datetime as dt
@@ -87,9 +87,9 @@ def test_wrong_digits_do_not_confirm(tmp_path):
 def test_expired_damaged_foreign_and_own_code(tmp_path):
     A, B = two(tmp_path)
     _, code, exp = pm.invite(B_MAIL, 7, *A, today=TODAY)
-    assert exp == TODAY + dt.timedelta(days=7)
+    assert exp == TODAY + dt.timedelta(days=1)                    # 0.99.89: «7» is not used — the code names the next day
     with pytest.raises(pm.PartnerError, match="expired"):
-        pm.accept(code, "", *B, today=TODAY + dt.timedelta(days=8))
+        pm.accept(code, "", *B, today=TODAY + dt.timedelta(days=2))
     damaged = code[:-6] + ("A" if code[-6] != "A" else "B") + code[-5:]
     with pytest.raises(pm.PartnerError, match="damaged"):
         pm.accept(damaged, "", *B, today=TODAY)

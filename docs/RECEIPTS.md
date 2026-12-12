@@ -1,0 +1,127 @@
+# Receipts — money a person paid for the company comes back by a clear path
+
+Since 1.0 · `scripts/receipts.py` · the page `/m/receipts` on every person's own page.
+
+A worker buys fuel, a box of screws or a pair of gloves with their own money. Without a system the receipt lives in a
+pocket, then in a chat, and at the end of the month nobody remembers what was confirmed and what was paid back.
+«🧾 Receipts» gives one path, and every step of it is seen.
+
+## The path of one receipt
+
+1. **The person hands it in** — «🧾 Receipts» → «＋ New receipt», four steps on one screen:
+   the photo of the receipt, the amount, what it was for, where it belongs (a site, an address or a place).
+   The page says what is still missing; a receipt is not sent without the photo, the amount and the place.
+2. **Someone above the person confirms it** — the crew leader, the head or the manager: «✅ Confirm»,
+   «❓ Question» or «⛔ Decline» with a reason in one line. Nobody confirms their own receipt.
+   The manager's own receipt, and the receipt of a person with nobody above them, goes straight to the accountant.
+3. **The accountant refunds** — «💶 Refunded» for the whole amount, «✂ Part of the amount» with a reason, or
+   «❓ Question». The accountant is a person with `accountant: true`; with none, the manager does this step.
+   An accountant does not refund their own receipt — the manager does.
+4. **The person closes it** — «✅ Money arrived» or «❓ Not arrived yet». The second one is seen by the accountant
+   until the money arrives.
+
+A question goes back to the person; their answer (they may correct the amount) returns the receipt to the step the
+question came from, not to the start.
+
+## What each person sees
+
+| Who | Tiles on `/m/receipts` |
+|---|---|
+| Everyone in the team | «＋ New receipt», «My receipts» |
+| Crew leader, head, manager | also «To confirm» — the receipts of the people below them |
+| Accountant, manager | also «For the accountant» — to refund, not confirmed yet, refunded in the last 2 months, declined |
+
+A card shows the current state of the receipt. The person's own note is always seen; a question or a reason is shown
+in bold only while it waits for an answer; everything earlier folds under «history · N».
+
+The month by kind of expense and the table to download are on «📒 Accounting» ([BOOKS.md](BOOKS.md)).
+
+## Rules that do not bend
+
+- A receipt that got into the system **stays visible to the accountant** whatever happened to it — confirmed, declined
+  or refunded. A worker cannot close a receipt alone so that it disappears.
+- FLOKTRON **never deletes** a receipt or its photo. How long accounting documents must be kept is set by the law of
+  your country — ask your accountant and keep the folder at least that long, and not shorter than the site lives.
+- A notification is one short line **without the amount**; the amount is seen only on the page. The line has the button
+  «🧾 Open receipts» that opens the list where the person can react.
+- The photo is saved without its EXIF (no place, no phone model). Only JPEG, PNG and PDF, up to 15 MB.
+- The photo of a receipt opens for its owner, the people above them and the accountant — for nobody else.
+- FLOKTRON does not pay anybody and does not count wages. «Refunded» is the accountant's own mark.
+
+## When there are many receipts (1.0.1)
+
+- **A limit per person.** One person hands in at most 20 receipts within an hour (`channels.receipts.per_hour`; 0 — no
+  limit). The next one is not taken: the page says how many were taken, the time after which the next one can be
+  handed in, and to tell the manager if there really are more. Nothing is stored for a refused one.
+- **Two lines instead of many.** The one who confirms (or the accountant) gets the first «new receipt» line at once. For
+  the next 10 minutes further receipts are only counted, and then one line follows — «N more new receipts». What it
+  does not do: the second line is not sent by a timer — it goes when somebody opens «Receipts» or hands in a receipt
+  after those 10 minutes; lines about a confirmation, a question or a refund are not joined.
+- **A confirmed receipt is declined by the manager only.** In «For the accountant» the manager has «⛔ Decline» on a
+  receipt that waits for a refund; the reason is optional. The accountant does not decline — they refund it or send it
+  back with «❓ Question». A declined receipt stays in «For the accountant» with its photo and history; the person and
+  the one who confirmed it each get a line. A refunded receipt cannot be declined.
+
+## What the photo says (1.0.2)
+
+The one who confirms or refunds a receipt sees one more line on its card — what the computer read from the photo
+(`scripts/receipt_photo.py`):
+
+- «✓ the amount matches the total of the receipt», or «⚠ the amount is on the photo, but it is not the total», or
+  «⚠ the amount is not on the photo» with the amounts that are there;
+- handed in as fuel, but no fuel is seen; the receipt is older than 30 days; the date on the receipt is later than the
+  day of the purchase; the receipt is from another country (compared with `company.country`);
+- «the same receipt is already in the system» with who handed it in and when — also against refunded receipts.
+
+It is a hint for a person: nothing is blocked and nothing is declined by it. The person who handed the receipt in does
+not see the line.
+
+The photo is read by what the computer already has — nothing is installed and nothing is sent anywhere: on macOS and on
+Windows the system's own text recognition, on Linux the program `tesseract` if it is installed. With no reader, with a
+PDF, or with a photo that cannot be read, the line is simply absent or says «look at it yourself». The first reading
+takes up to half a minute and runs in the background, one photo at a time; the line appears at the next opening of the
+page. What it does not do: it does not read handwriting reliably, does not compare the goods with the kind of expense
+(except fuel), does not check the street or the town. `photo_check: false` turns it off.
+
+## A lost receipt — the bank's confirmation of one payment
+
+The receipt is lost, but the payment is in the person's bank. At step 1 the person ticks
+**«🏦 Receipt lost»** and hands in the bank's PDF of that **one** payment instead of the photo — from the payment
+history of their bank; a card payment or a transfer, the same. A whole statement is refused: it shows other people's
+and other payments.
+
+The receipt then goes the usual way (confirm → refund → «Money arrived»). The one who confirms and the accountant see
+the tag «🏦 without a receipt» and one line:
+
+- what the PDF says — the amount, the day, the payee (without account numbers); a PDF that cannot be read is said so;
+- ⚠ the bank's amount differs from the amount typed;
+- ⚠ the same amount on the same day (± 1) is already handed in — by anyone, with a photo or without;
+- ⚠ the company's own card paid the same amount that day (the company's statements, `invoices.statements`);
+- ⚠ the receipt itself may lie among the company's documents (`invoices.folder`: documents named
+  `YYYY-MM-DD_<Seller>_<Amount>.pdf`, the amount and the day ± 3).
+
+The checks are made once, when the PDF is handed in, on this computer; only the fields are kept, never the text of
+the PDF. Reading the PDF needs the optional `pypdf`; without it the line says the PDF could not be read and the
+amount typed by the person is used. Material is refunded; things a person bought for themselves at the till are not:
+the accountant uses «✂ Part of the amount» with a reason. Whether a payment without a receipt is accepted in the books
+at all is the accountant's decision — FLOKTRON only shows the path.
+
+## Switch on
+
+```yaml
+channels:
+  chat:
+    enabled: true          # receipts use the people, roles and «reports to» of the team
+  receipts:
+    enabled: true
+    dir: ""                # the base and the photos; default ~/.floktron/receipts — keep it outside synced cloud folders
+    categories: []         # empty = all: fuel, materials, tools, workwear, transport, food, office, other
+    currency: "€"
+```
+
+`python3 scripts/receipts.py` prints how many receipts wait at each step and where the data is.
+
+## Data
+
+One SQLite file `receipts.db` (mode 0600) and the folder `files/` next to it. Include the folder in your backup
+(`docs/STORAGE.md`). Network: none — the module sends nothing anywhere.

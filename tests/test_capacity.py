@@ -17,6 +17,7 @@ def marks(**kw):
 def test_thresholds():
     assert set(marks().values()) == {cc.OK}
     assert marks(python="3.9.1")["Python"] == cc.BAD
+    assert marks(python="3.10.14")["Python"] == cc.BAD and marks(python="3.11.0")["Python"] == cc.OK   # 1.0.1: 3.11 is the minimum
     assert marks(cores=2)["Processor cores"] == cc.WARN
     assert marks(ram_gb=6)["Memory"] == cc.WARN
     assert marks(ram_gb=2)["Memory"] == cc.BAD

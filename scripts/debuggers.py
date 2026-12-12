@@ -36,7 +36,7 @@ from runlock import RunLock
 
 FILE, JOURNAL = "debuggers.json", "debug_journal.jsonl"
 LEVELS = (1, 2, 3)
-MAX_PEOPLE, LINK_HOURS, DAYS = 5, 48, 30
+MAX_PEOPLE, LINK_HOURS, DAYS = 5, 24, 30      # 0.99.89: the one-time link lives 24 hours at most (was 48)
 MANAGER_LEVEL = 3
 FMT = "%Y-%m-%d %H:%M:%S"
 LOCK_FILE, LOCK_WAIT = ".debuggers.lock", 10
@@ -128,7 +128,7 @@ def _add(data_dir, name, level, days, max_people, link_hours, now):
     p = {"n": max([int(x.get("n") or 0) for x in d["people"]] or [0]) + 1, "name": name, "level": level,
          "until": (now + datetime.timedelta(days=max(1, min(int(days), 365)))).strftime("%Y-%m-%d"),
          "added": now.strftime(FMT), "chat": None, "code_sha": sha(code),
-         "link_until": (now + datetime.timedelta(hours=max(1, int(link_hours)))).strftime(FMT), "off": None}
+         "link_until": (now + datetime.timedelta(hours=max(1, min(int(link_hours), LINK_HOURS)))).strftime(FMT), "off": None}
     d["people"].append(p)
     save(data_dir, d)
     _log(data_dir, "manager", MANAGER_LEVEL, "grant", f"{name} · level {level} · until {p['until']}", now=now)
@@ -229,9 +229,9 @@ def _log(data_dir, name, level, kind, text, file="", file_sha="", now=None, more
            "text": str(text)[:1000]}
     if file:
         row["file"], row["sha256"] = file, file_sha
-    for k in ("group", "re", "follow"):                  # «follow» (reply-v1): the manager's reply to the answer about item N
-        if (more or {}).get(k):
-            row[k] = int(more[k]) if k in ("re", "follow") else str(more[k])[:40]
+    for k in ("group", "re", "follow", "note", "ask"):   # «follow» (reply-v1): the manager's reply to the answer about item N
+        if (more or {}).get(k):                          # «note», «ask» (ask-v1): a question from the manager's voice note
+            row[k] = int(more[k]) if k in ("re", "follow", "ask") else str(more[k])[:40]
     with open(path, "a", encoding="utf-8") as f:
         f.write(("\n" if cut else "") + json.dumps(row, ensure_ascii=False) + "\n")
     try:

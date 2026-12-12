@@ -33,7 +33,7 @@ def make_cfg(tmp_path):
     P = {"boss": {"name": "Anna TEST (fictional)", "channel": "web", "manager": True, "chat": True},
          "lead": {"name": "Jānis TEST (fictional)", "channel": "web", "chat": True, "role": "lead", "team": TEAM, "time": True},
          "w1": {"name": "Pēteris TEST (fictional)", "channel": "web", "chat": True, "team": TEAM, "time": True, "reports_to": "lead"},
-         "w2": {"name": "Gulyaev TEST (fictional)", "channel": "web", "chat": True, "team": TEAM, "time": True, "reports_to": "lead"},
+         "w2": {"name": "Kulyaev TEST (fictional)", "channel": "web", "chat": True, "team": TEAM, "time": True, "reports_to": "lead"},
          "far": {"name": "Olga TEST (fictional)", "channel": "web", "chat": True, "team": "Warehouse TEST", "time": True}}
     return {"_path": str(tmp_path / "config.yaml"), "company": {"language": "en", "name": "FICTIONAL SIA TEST"},
             "telegram": {"data_dir": str(tmp_path / "data"), "manager_chat_ids": [9001]},

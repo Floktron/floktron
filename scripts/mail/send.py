@@ -5,8 +5,8 @@ Providers (config.yaml → mail.provider):
     proton_bridge  Proton Mail Bridge on this computer, 127.0.0.1:1025 — Bridge comes only with a PAID Proton plan;
                    a free Proton account cannot be used (take Gmail instead)
     gmail          smtp.gmail.com:587 — needs an app password (Google account → Security)
-    outlook        smtp.office365.com:587 — Outlook.com / Microsoft 365. NOT WORKING YET: Microsoft no longer accepts
-                   a password from outside programs; FLOKTRON does not have the Microsoft sign-in (OAuth) yet
+    outlook        smtp.office365.com:587 — Outlook.com / Microsoft 365, through the Microsoft sign-in (OAuth2, XOAUTH2):
+                   no password; see mail/microsoft.py and docs/OUTLOOK.md
     smtp           any other server: set smtp_host and smtp_port yourself
 
 The password is NEVER stored in config.yaml. It is read from:
@@ -231,9 +231,8 @@ def told_today(path, script, addr):
 
 
 HINTS = {
-    "outlook": "Outlook / Microsoft 365: Microsoft no longer lets outside programs sign in with a password "
-               "(Outlook.com since 16.09.2024, Microsoft 365 earlier). FLOKTRON cannot sign in to Outlook yet — "
-               "use a separate Gmail mailbox (free, app password) or a paid Proton plan with Bridge.",
+    "outlook": "Outlook / Microsoft 365: the mailbox opens with the Microsoft sign-in, not a password — run "
+               "`python scripts/mail/microsoft.py login` once and set mail.microsoft_client_id (docs/OUTLOOK.md).",
     "proton_bridge": "Proton: is Proton Mail Bridge open on this computer? Bridge comes only with a paid Proton plan "
                      "(for example Mail Plus); a free Proton account cannot be used — take a separate Gmail mailbox instead.",
     "gmail": "Gmail: use an app password (2-Step Verification must be on), not the normal password — docs/GMAIL_TEST.md.",
@@ -339,6 +338,7 @@ class Sender:
         if provider not in PRESETS:
             raise MailError(f"Unknown mail.provider '{provider}'. Use one of: {', '.join(PRESETS)}")
         p = PRESETS[provider]
+        self.provider = provider
         self.host = mail_cfg.get("smtp_host") or p["host"]
         self.port = int(mail_cfg.get("smtp_port") or p["port"])
         self.self_signed = p["self_signed"]
@@ -346,7 +346,7 @@ class Sender:
         self.fallback_from = mail_cfg.get("fallback_from") or self.user
         if not self.host or not self.user:
             raise MailError("mail.smtp_host and mail.user must be set in config.yaml")
-        self._pwd = _password(mail_cfg)
+        self._pwd = "" if self.provider == "outlook" else _password(mail_cfg)   # Outlook: Microsoft sign-in, no password
         self._s = None
 
     def __enter__(self):
@@ -354,7 +354,11 @@ class Sender:
         try:
             self._s = smtplib.SMTP(self.host, self.port, timeout=60)
             self._s.starttls(context=ctx)
-            self._s.login(self.user, self._pwd)
+            if self.provider == "outlook":
+                from mail import microsoft
+                microsoft.smtp_auth(self._s, self._cfg)
+            else:
+                self._s.login(self.user, self._pwd)
         except Exception as e:
             raise MailError(with_hint(f"Cannot connect to {self.host}:{self.port} — {e}", self._cfg)) from e
         return self

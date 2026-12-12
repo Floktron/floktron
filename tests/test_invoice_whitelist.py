@@ -107,7 +107,7 @@ def test_statement_counterparties():
     assert payees["LV40000000009"]["trusted"] is False                                    # a hand-set «do not trust» stays
 
 
-# ---- strict trust (Sergejs, 30.11): only the reg. no. or an account already paid to; a similar name is only a hint
+# ---- strict trust (owner decision, 30.11): only the reg. no. or an account already paid to; a similar name is only a hint
 TRUSTED_IBAN = "LV54TEST0000000000077"
 
 

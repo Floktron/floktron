@@ -32,7 +32,7 @@ outside; between the two partners themselves the mail servers' records and both 
 enough for the tax office or a court is a question to the lawyer (questions 44–47) — until the answer it is a test.
 
 Usage:
-    python3 scripts/partner_mail.py invite --email info@partner.lv [--days 7]
+    python3 scripts/partner_mail.py invite --email info@partner.lv              # the code lives 24 hours (0.99.89)
     python3 scripts/partner_mail.py accept FLK1-… --name "Partner SIA" [--apply]   # sends the signed hello
     python3 scripts/partner_mail.py read [--folder DIR] [--apply]                   # reads the mailbox (or .eml files)
     python3 scripts/partner_mail.py confirm PM-0001 123456                          # after the phone call
@@ -436,21 +436,29 @@ def new_letter(fr, to, subject, body, attach=()):
 
 # ---------------------------------------------------------------- commands
 
+INVITE_HOURS = 24          # 0.99.89: an invitation code lives 24 hours (was 7 days, 14 at most)
+
+
 def invite(email_to, days, data, cfg, keys, today=None):
+    """`days` is kept for old callers and is not used: the code names the day on which its 24 hours run out, and the
+    inviter refuses an acceptance that arrives later than `expires_at` (the exact moment)."""
     me = our_address(cfg)
     to = clean_addr(email_to)
     if not me:
         raise PartnerError("set mail.from (or mail.user) in config.yaml — the invitation carries your address")
     if not to:
         raise PartnerError("give the partner's e-mail address: --email info@partner.lv")
-    days = max(1, min(int(days or 7), 14))
     pid_b, secret = secrets.token_bytes(6), secrets.token_bytes(32)
     pid = "PM-" + pid_b.hex().upper()
-    exp = (today or dt.date.today()) + dt.timedelta(days=days)
+    live = today is None or today == dt.date.today()          # a test or --today gives its own day: whole days then
+    at = dt.datetime.now() + dt.timedelta(hours=INVITE_HOURS)
+    exp = at.date() if live else today + dt.timedelta(days=1)
     keys.put(pid, secret.hex())
     ps = load(data)
     ps[pid] = dict(role="inviter", partner=to, name="", status="invited", expires=exp.isoformat(), accept=True,
                    kinds=list(KINDS), seq_out=0, seq_in=0, created=now_iso())
+    if live:
+        ps[pid]["expires_at"] = at.strftime("%Y-%m-%d %H:%M")
     save(ps, data)
     journal(data, pid=pid, what="invite", partner=to, expires=exp.isoformat())
     return pid, make_code(pid_b, secret, exp, me), exp
@@ -567,7 +575,9 @@ def ingest(raws, data, cfg, keys, today=None):
             if p.get("role") != "inviter" or p.get("status") != "invited":
                 out.append(("seen", pid, f"{pid}: acceptance already handled"))
                 continue
-            if today and dt.date.fromisoformat(p["expires"]) < today:
+            late = p.get("expires_at") and (today is None or today == dt.date.today()) \
+                and dt.datetime.now().strftime("%Y-%m-%d %H:%M") > p["expires_at"]
+            if late or (today and dt.date.fromisoformat(p["expires"]) < today):
                 journal(data, pid=pid, what="refused", why="expired", sender=fr)
                 out.append(("refused", pid, f"{pid}: the acceptance came after the invitation expired — make a new one"))
                 continue
@@ -671,7 +681,7 @@ def main(argv=None):
     ap.add_argument("--data", default=DATA)
     ap.add_argument("--today", default=None)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("invite"); s.add_argument("--email", required=True); s.add_argument("--days", type=int, default=7)
+    s = sub.add_parser("invite"); s.add_argument("--email", required=True); s.add_argument("--days", type=int, default=1, help="old option, not used: the code lives 24 hours")
     s = sub.add_parser("accept"); s.add_argument("code"); s.add_argument("--name", default=""); s.add_argument("--apply", action="store_true")
     s = sub.add_parser("read"); s.add_argument("--folder"); s.add_argument("--days", type=int, default=14); s.add_argument("--apply", action="store_true")
     s = sub.add_parser("confirm"); s.add_argument("pid"); s.add_argument("digits")
@@ -697,7 +707,8 @@ def main(argv=None):
         if a.cmd == "invite":
             pid, code, exp = invite(a.email, a.days, a.data, cfg, keys, today)
             f = invite_file(a.data, pid, code)
-            print(f"{pid}: the code for {clean_addr(a.email)} (valid until {exp}) is in the file\n  {f}\n"
+            until = load(a.data).get(pid, {}).get("expires_at") or exp
+            print(f"{pid}: the code for {clean_addr(a.email)} (valid 24 hours, until {until}) is in the file\n  {f}\n"
                   "Open it, copy the code and give it to the partner any way (e-mail, Telegram, paper). It is not printed "
                   "here, so it does not stay in the terminal history or a log. The file is removed when the partner accepts.\n"
                   "Then you both compare 6 digits by phone and confirm.")

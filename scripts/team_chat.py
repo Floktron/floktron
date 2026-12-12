@@ -97,6 +97,7 @@ TEXT = {
         tg_note="One line from the bot — no text, no names, no links: only a reminder to open FLOKTRON. Ordinary ones at most once in 90 seconds; quiet and quiet hours apply.",
         tg_no="the bot does not know you yet: open the invite in Telegram and press Start", tg_m="💬 New in the team chat", tg_v="❓ Your answer is awaited in the team chat",
         tg_u="🔴 Urgent — you are awaited in the team chat", tg_d="📌 A new task for you", tg_tail=" — open FLOKTRON on your phone.", d_late="task not opened for 2 h",
+        wake_open="💬 Open the conversation", wake_tg="💬 Someone wants to write to you privately in FLOKTRON. Open the app once — after that private messages reach you.", wake_line="💬 {n} wants to write to you privately. Open FLOKTRON once — after that private messages reach you.", ready_line="💬 {n} has opened the app — private messages now reach them. What you wrote goes by itself when you open FLOKTRON.",
         new_dev="🔐 {n}: a new device ({l})", ttl_set="⏱ {n}: messages are deleted after {d} d.", auto="older than {d} d.",
         title="Team chat", back_tasks="← Tasks", none="No conversations yet.", write_dm="Write privately",
         find="🔍 Find: a name, a position, a crew, a conversation", more_convs="All conversations · {n} more", people_n="{n} people",
@@ -111,7 +112,7 @@ TEXT = {
         urg_off="urgent messages are turned off", urg_old="only a new message can be made urgent", urg_who="an urgent message cannot be sent to this person", urg_dup="already urgent", urg_limit="no more than {n} urgent messages a day", urg_none="no such urgent message", urg_wait="waiting", urg_seen="✓ seen {t}", urg_pinged="not seen · reminded", urg_up="not seen · passed to: {n}", urg_push="🔴 Urgent — open the team chat",
         urg_ping="🔴 Urgent: {n} has been waiting for you in the team chat since {t}. Open the conversation and press «Seen».", urg_raise="🔴 {w} has not seen an urgent message from {n} ({t}).", urg_raise_conv=" Conversation «{c}» in the team chat.", urg_raise_dm=" Contact them yourself.",
         urg_banner="🔴 Urgent from {n} · {t} — open", urgent="Urgent", you="You —",
-        js=dict(st_on="🛡 Strict mode — turn on (blur and signature)", st_off="🛡 Strict mode — turn off", urg="🔴 Urgent → ", urg_btn="Seen", tk_btn="👁 Seen", tk_ok="Marked: seen", urg_arm=". Write and send.", urg_whom="Urgent — to whom", urg_ok="Urgent message sent 🔴", urg_fail="The message went out, but the «urgent» mark was not set", react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
+        js=dict(pw="⏳ {n} has not opened the app yet. Your message is kept on this phone and will be sent by itself as soon as they open FLOKTRON. A reminder has been sent to them.", pw_file="This person has not opened the app yet — a file can be sent after they open FLOKTRON. A reminder has been sent to them.", pw_sent="✓ Sent: the messages that were waiting", st_on="🛡 Strict mode — turn on (blur and signature)", st_off="🛡 Strict mode — turn off", urg="🔴 Urgent → ", urg_btn="Seen", tk_btn="👁 Seen", tk_ok="Marked: seen", urg_arm=". Write and send.", urg_whom="Urgent — to whom", urg_ok="Urgent message sent 🔴", urg_fail="The message went out, but the «urgent» mark was not set", react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
                 priv_enc="Privately (will be encrypted)", fwd_ok="Forwarded ✅", encing="Encrypting…", fail="It did not work", fwd_to="Forward to…",
                 assign_to="Give the task to", due_for="Due date for ", today="Today", tomorrow="Tomorrow", no_due="No due date", task_ok="Task sent ✅",
                 make_task="Make it a task", fwd="↪ forwarded: ", hidden=" (an unknown file is hidden)",
@@ -140,6 +141,7 @@ TEXT = {
         tg_note="Viena rinda no bota — bez teksta, vārdiem un saitēm: tikai atgādinājums atvērt FLOKTRON. Parastās — ne biežāk kā reizi 90 sekundēs; klusums un klusās stundas darbojas.",
         tg_no="bots jūs vēl nepazīst: atveriet ielūgumu Telegram un nospiediet Start", tg_m="💬 Jauns sarunās", tg_v="❓ Sarunās gaida jūsu atbildi",
         tg_u="🔴 Steidzami — jūs gaida sarunās", tg_d="📌 Jums jauns uzdevums", tg_tail=" — atveriet FLOKTRON telefonā.", d_late="uzdevums nav atvērts 2 h",
+        wake_open="💬 Atvērt sarunu", wake_tg="💬 Jums vēlas rakstīt personīgi FLOKTRON. Atveriet lietotni vienreiz — pēc tam personīgās ziņas jūs sasniegs.", wake_line="💬 {n} vēlas jums rakstīt personīgi. Atveriet FLOKTRON vienreiz — pēc tam personīgās ziņas jūs sasniegs.", ready_line="💬 {n} ir atvēris lietotni — personīgās ziņas tagad viņu sasniedz. Uzrakstītais aizies pats, kad atvērsiet FLOKTRON.",
         new_dev="🔐 {n}: jauna ierīce ({l})", ttl_set="⏱ {n}: ziņas tiek dzēstas pēc {d} d.", auto="vecāks par {d} d.",
         title="Komandas sarakste", back_tasks="← Uzdevumi", none="Sarunu vēl nav.", write_dm="Rakstīt privāti",
         find="🔍 Atrast: vārds, amats, brigāde, saruna", more_convs="Visas sarunas · vēl {n}", people_n="{n} cilv.",
@@ -154,7 +156,7 @@ TEXT = {
         urg_off="steidzamās ziņas ir izslēgtas", urg_old="par steidzamu var padarīt tikai jaunu ziņu", urg_who="šim cilvēkam steidzamu ziņu nosūtīt nevar", urg_dup="jau steidzama", urg_limit="ne vairāk kā {n} steidzamas ziņas diennaktī", urg_none="tādas steidzamas ziņas nav", urg_wait="gaida", urg_seen="✓ redzēja {t}", urg_pinged="nav redzējis · atgādināts", urg_up="nav redzējis · nodots: {n}", urg_push="🔴 Steidzami — atveriet saraksti",
         urg_ping="🔴 Steidzami: {n} jūs gaida sarakstē kopš {t}. Atveriet sarunu un nospiediet «Redzēju».", urg_raise="🔴 {w} nav redzējis steidzamu ziņu no {n} ({t}).", urg_raise_conv=" Saruna «{c}» sarakstē.", urg_raise_dm=" Sazinieties ar viņu paši.",
         urg_banner="🔴 Steidzami no {n} · {t} — atvērt", urgent="Steidzami", you="Jūs —",
-        js=dict(st_on="🛡 Stingrais režīms — ieslēgt (izpludinājums un paraksts)", st_off="🛡 Stingrais režīms — izslēgt", urg="🔴 Steidzami → ", urg_btn="Redzēju", tk_btn="👁 Redzēju", tk_ok="Atzīmēts: redzēju", urg_arm=". Uzrakstiet un nosūtiet.", urg_whom="Steidzami — kam", urg_ok="Steidzamā ziņa nosūtīta 🔴", urg_fail="Ziņa aizgāja, bet atzīme «steidzami» netika uzlikta", react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
+        js=dict(pw="⏳ {n} vēl nav atvēris lietotni. Jūsu ziņa glabājas šajā tālrunī un tiks nosūtīta pati, tiklīdz viņš atvērs FLOKTRON. Atgādinājums viņam nosūtīts.", pw_file="Šis cilvēks vēl nav atvēris lietotni — failu varēs nosūtīt, kad viņš atvērs FLOKTRON. Atgādinājums nosūtīts.", pw_sent="✓ Nosūtīts: ziņas, kas gaidīja", st_on="🛡 Stingrais režīms — ieslēgt (izpludinājums un paraksts)", st_off="🛡 Stingrais režīms — izslēgt", urg="🔴 Steidzami → ", urg_btn="Redzēju", tk_btn="👁 Redzēju", tk_ok="Atzīmēts: redzēju", urg_arm=". Uzrakstiet un nosūtiet.", urg_whom="Steidzami — kam", urg_ok="Steidzamā ziņa nosūtīta 🔴", urg_fail="Ziņa aizgāja, bet atzīme «steidzami» netika uzlikta", react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
                 priv_enc="Privāti (tiks šifrēts)", fwd_ok="Pārsūtīts ✅", encing="Šifrēju…", fail="Neizdevās", fwd_to="Pārsūtīt uz…",
                 assign_to="Kam uzdot", due_for="Termiņš: ", today="Šodien", tomorrow="Rīt", no_due="Bez termiņa", task_ok="Uzdevums nosūtīts ✅",
                 make_task="Izveidot uzdevumu", fwd="↪ pārsūtīts: ", hidden=" (nezināms fails paslēpts)",
@@ -183,6 +185,7 @@ TEXT = {
         tg_note="Одна строка от бота — без текста, имён и ссылок: просто напоминание открыть FLOKTRON. Обычное — не чаще раза в 90 секунд; тишина и тихие часы действуют.",
         tg_no="бот вас ещё не знает: откройте приглашение в Telegram и нажмите Start", tg_m="💬 Новое во «Связи»", tg_v="❓ Ждут вашего ответа во «Связи»",
         tg_u="🔴 Срочно — вас ждут во «Связи»", tg_d="📌 Вам новое дело", tg_tail=" — откройте FLOKTRON на телефоне.", d_late="дело не открыто 2 ч",
+        wake_open="💬 Открыть разговор", wake_tg="💬 Вам хотят написать лично в FLOKTRON. Откройте приложение один раз — после этого личные сообщения будут до вас доходить.", wake_line="💬 {n} хочет написать вам лично. Откройте FLOKTRON один раз — после этого личные сообщения будут до вас доходить.", ready_line="💬 {n} открыл приложение — личные сообщения теперь доходят. Написанное отправится само, когда вы откроете FLOKTRON.",
         new_dev="🔐 {n}: новое устройство ({l})", ttl_set="⏱ {n}: сообщения удаляются через {d} дн.", auto="старше {d} дн.",
         title="Переписка команды", back_tasks="← Дела", none="Разговоров пока нет.", write_dm="Написать лично",
         find="🔍 Найти: имя, должность, бригада, разговор", more_convs="Все разговоры · ещё {n}", people_n="{n} чел.",
@@ -197,7 +200,7 @@ TEXT = {
         urg_off="срочные сообщения выключены", urg_old="срочным можно сделать только новое сообщение", urg_who="этому человеку срочно написать нельзя", urg_dup="уже срочное", urg_limit="не больше {n} срочных в сутки", urg_none="нет такого срочного", urg_wait="ждёт", urg_seen="✓ видел {t}", urg_pinged="не увидел · напомнили", urg_up="не увидел · передано: {n}", urg_push="🔴 Срочно — откройте переписку",
         urg_ping="🔴 Срочно: {n} ждёт вас в переписке с {t}. Откройте разговор и нажмите «Видел».", urg_raise="🔴 {w} не увидел срочное сообщение от {n} ({t}).", urg_raise_conv=" Разговор «{c}» в переписке.", urg_raise_dm=" Свяжитесь с ним сами.",
         urg_banner="🔴 Срочно от {n} · {t} — открыть", urgent="Срочно", you="Вы —",
-        js=dict(st_on="🛡 Строгий режим — включить (размытие и подпись)", st_off="🛡 Строгий режим — выключить", urg="🔴 Срочно → ", urg_btn="Видел", tk_btn="👁 Увидел", tk_ok="Отмечено: увидел", urg_arm=". Напишите и отправьте.", urg_whom="Срочно — кому", urg_ok="Срочное отправлено 🔴", urg_fail="Сообщение ушло, но пометка «срочно» не поставилась", react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
+        js=dict(pw="⏳ {n} ещё не открывал приложение. Ваше сообщение хранится на этом телефоне и отправится само, как только он откроет FLOKTRON. Напоминание ему отправлено.", pw_file="Этот человек ещё не открывал приложение — файл можно будет отправить, когда он откроет FLOKTRON. Напоминание ему отправлено.", pw_sent="✓ Отправлено: сообщения, которые ждали", st_on="🛡 Строгий режим — включить (размытие и подпись)", st_off="🛡 Строгий режим — выключить", urg="🔴 Срочно → ", urg_btn="Видел", tk_btn="👁 Увидел", tk_ok="Отмечено: увидел", urg_arm=". Напишите и отправьте.", urg_whom="Срочно — кому", urg_ok="Срочное отправлено 🔴", urg_fail="Сообщение ушло, но пометка «срочно» не поставилась", react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
                 priv_enc="Лично (зашифруется)", fwd_ok="Переслано ✅", encing="Шифрую…", fail="Не получилось", fwd_to="Переслать в…",
                 assign_to="Кому поручить", due_for="Срок для ", today="Сегодня", tomorrow="Завтра", no_due="Без срока", task_ok="Дело отправлено ✅",
                 make_task="Сделать делом", fwd="↪ переслано: ", hidden=" (неизвестный файл скрыт)",
@@ -358,23 +361,23 @@ for _k, _v in TEXT_RV.items():
 
 # 0.99.45 — the archive of conversations: put away by the manager, or closed because a person left the team
 TEXT_ARCH = {
-    "en": (dict(arch_h="🗄 Archive of conversations", arch_btn="🗄 To the archive", arch_back="↩ Bring back", arch_del="✖ Delete",
+    "en": (dict(leave_btn="🚪 Leave", arch_h="🗄 Archive of conversations", arch_btn="🗄 To the archive", arch_back="↩ Bring back", arch_del="✖ Delete",
                 arch_gone="a person left the team", arch_since="in the archive since {d}", arch_first="put the conversation into the archive first",
                 arch_row="🗄 in the archive", arch_n="messages: {n}", arch_last="last",
                 arch_note="Only names and dates — never the text. A private conversation of a person who left the team is closed for both and comes here by itself. «Write privately» or «Write about this task» brings a conversation back."),
-           dict(arch_q="Put this conversation into the archive? It leaves the list for everyone; nothing is deleted.",
+           dict(leave_q="Leave «{n}»? Its conversation leaves your list; the manager can add you again at any time, no new invite.", arch_q="Put this conversation into the archive? It leaves the list for everyone; nothing is deleted.",
                 arch_del_q="Delete this conversation for good, with its files? This cannot be undone.")),
-    "lv": (dict(arch_h="🗄 Sarunu arhīvs", arch_btn="🗄 Uz arhīvu", arch_back="↩ Atgriezt", arch_del="✖ Dzēst",
+    "lv": (dict(leave_btn="🚪 Iziet", arch_h="🗄 Sarunu arhīvs", arch_btn="🗄 Uz arhīvu", arch_back="↩ Atgriezt", arch_del="✖ Dzēst",
                 arch_gone="cilvēks aizgājis no komandas", arch_since="arhīvā kopš {d}", arch_first="vispirms ielieciet sarunu arhīvā",
                 arch_row="🗄 arhīvā", arch_n="ziņas: {n}", arch_last="pēdējā",
                 arch_note="Tikai vārdi un datumi — nekad teksts. Privāta saruna ar cilvēku, kurš aizgājis no komandas, ir slēgta abiem un nonāk šeit pati. «Rakstīt privāti» vai «Rakstīt par šo uzdevumu» sarunu atgriež."),
-           dict(arch_q="Ielikt sarunu arhīvā? Tā pazudīs no saraksta visiem; nekas netiek dzēsts.",
+           dict(leave_q="Iziet no «{n}»? Tās saruna pazudīs no jūsu saraksta; vadītājs var jūs pievienot atkal jebkurā brīdī, bez jauna ielūguma.", arch_q="Ielikt sarunu arhīvā? Tā pazudīs no saraksta visiem; nekas netiek dzēsts.",
                 arch_del_q="Dzēst sarunu pavisam, kopā ar failiem? Atsaukt nevarēs.")),
-    "ru": (dict(arch_h="🗄 Архив разговоров", arch_btn="🗄 В архив", arch_back="↩ Вернуть", arch_del="✖ Удалить",
+    "ru": (dict(leave_btn="🚪 Выйти", arch_h="🗄 Архив разговоров", arch_btn="🗄 В архив", arch_back="↩ Вернуть", arch_del="✖ Удалить",
                 arch_gone="человек ушёл из команды", arch_since="в архиве с {d}", arch_first="сначала уберите разговор в архив",
                 arch_row="🗄 в архиве", arch_n="сообщений: {n}", arch_last="последнее",
                 arch_note="Только имена и даты — никогда текст. Личный разговор с человеком, который ушёл из команды, закрыт для обоих и попадает сюда сам. «Написать лично» или «Написать по делу» возвращает разговор."),
-           dict(arch_q="Убрать разговор в архив? Он пропадёт из списка у всех; ничего не удаляется.",
+           dict(leave_q="Выйти из «{n}»? Разговор пропадёт из вашего списка; управляющий может снова добавить вас в любой момент, без нового приглашения.", arch_q="Убрать разговор в архив? Он пропадёт из списка у всех; ничего не удаляется.",
                 arch_del_q="Удалить разговор совсем, вместе с файлами? Отменить нельзя.")),
 }
 for _k, (_top, _js) in TEXT_ARCH.items():
@@ -474,6 +477,7 @@ CREATE TABLE IF NOT EXISTS msg(id INTEGER PRIMARY KEY AUTOINCREMENT, conv TEXT R
                                uid TEXT, ts REAL, text TEXT, reply_to INTEGER, kind TEXT DEFAULT 'text', fwd TEXT);
 CREATE INDEX IF NOT EXISTS msg_conv ON msg(conv, id);
 CREATE TABLE IF NOT EXISTS seen(uid TEXT, conv TEXT, last INTEGER, PRIMARY KEY(uid, conv));
+CREATE TABLE IF NOT EXISTS joined(uid TEXT, conv TEXT, mid INTEGER, PRIMARY KEY(uid, conv));
 CREATE TABLE IF NOT EXISTS opened(k TEXT, uid TEXT, ts REAL, PRIMARY KEY(k, uid));
 CREATE TABLE IF NOT EXISTS taskseen(key TEXT PRIMARY KEY, uid TEXT, ts REAL);
 CREATE TABLE IF NOT EXISTS dellog(ts REAL, by TEXT, conv TEXT, n INTEGER, why TEXT);
@@ -482,6 +486,7 @@ CREATE INDEX IF NOT EXISTS att_msg ON att(msg);
 CREATE TABLE IF NOT EXISTS task(key TEXT PRIMARY KEY, conv TEXT, msg INTEGER, by TEXT, who TEXT, due TEXT, created REAL);
 CREATE INDEX IF NOT EXISTS task_msg ON task(msg);
 CREATE TABLE IF NOT EXISTS dkey(uid TEXT, dev TEXT, pub TEXT, label TEXT, created REAL, PRIMARY KEY(uid, dev));
+CREATE TABLE IF NOT EXISTS dmwait(a TEXT, b TEXT, ts REAL, PRIMARY KEY(a, b));
 CREATE TABLE IF NOT EXISTS react(msg INTEGER, uid TEXT, e TEXT, ts REAL, PRIMARY KEY(msg, uid));
 CREATE TABLE IF NOT EXISTS urgent(msg INTEGER PRIMARY KEY, who TEXT, by TEXT, ts REAL, step INTEGER, next REAL, seen REAL, up TEXT);
 CREATE TABLE IF NOT EXISTS prefs(uid TEXT PRIMARY KEY, j TEXT);
@@ -564,6 +569,7 @@ def people(cfg):
             continue
         r = "boss" if (u.get("manager") or b.get("role") == "boss") else (b.get("role") if b.get("role") in ROLES else "worker")
         out[pid] = dict(u, role=r, team=str(b.get("team") or "")[:60], reports_to=str(b.get("reports_to") or ""),
+                        also=[str(t)[:60] for t in (b.get("also") or []) if str(t or "").strip()][:30],
                         accountant=r != "boss" and b.get("accountant") is True, team_chat=b.get("team_chat") is True,
                         guest=_guest_list(b) if r == "worker" else None)   # 0.87: a guest of one vehicle (scripts/sites.py)
     if memo is not None:
@@ -615,6 +621,15 @@ def chain(cfg, pid, P=None):
     return out
 
 
+def teams_of(u):
+    """The crews / nodes of a person: their own «team» and the extra ones in «also» (scripts/team.py nodes)."""
+    return [t for t in [(u or {}).get("team")] + list((u or {}).get("also") or []) if t]
+
+
+def in_team(u, team):
+    return bool(team) and team in teams_of(u)
+
+
 def first_name(u, pid=""):
     return (str((u or {}).get("name") or pid).split() or [pid])[0][:30]
 
@@ -645,7 +660,7 @@ def near(cfg, a, b, P=None):
         return True
     if is_guest(P[a]) or is_guest(P[b]):                  # 0.87: a guest writes only to the manager and those above them
         return False
-    return bool(P[a]["team"]) and P[a]["team"] == P[b]["team"]
+    return bool(set(teams_of(P[a])) & set(teams_of(P[b])))
 
 
 def gone(cv, P):
@@ -674,7 +689,7 @@ def can_see(cfg, pid, cv, P=None):
     if is_boss(u):
         return True
     if cv["kind"] == "team":
-        return u["team"] == cv["team"] or pid in _team_above(cfg, cv["team"], P)
+        return in_team(u, cv["team"]) or pid in _team_above(cfg, cv["team"], P)
     if cv["kind"] == "task":
         return pid == cv["a"] or pid in chain(cfg, cv["a"], P)
     return False
@@ -688,8 +703,8 @@ def _team_above(cfg, team, P):
         return memo[k].get(team, set())
     allt = {}                                             # every crew at once: one walk along reports_to per person
     for i, x in P.items():
-        if x["team"]:
-            allt.setdefault(x["team"], set()).update(chain(cfg, i, P))
+        for t in teams_of(x):
+            allt.setdefault(t, set()).update(chain(cfg, i, P))
     if memo is not None:
         memo[k] = allt
     return allt.get(team, set())
@@ -698,7 +713,7 @@ def _team_above(cfg, team, P):
 def members(cfg, cv):
     P = people(cfg)
     if cv and cv["kind"] == "team":                       # 0.69.2: the same answer as can_see, without asking every person about
-        inside = {i for i, x in P.items() if x["team"] == cv["team"]}     # every other person (250 people — 60 000 steps)
+        inside = {i for i, x in P.items() if in_team(x, cv["team"])}     # every other person (250 people — 60 000 steps)
         above = _team_above(cfg, cv["team"], P)
         return [i for i, x in P.items() if (is_boss(x) or i in inside or i in above) and not is_guest(x)]
     return [i for i in P if can_see(cfg, i, cv, P)]
@@ -720,15 +735,88 @@ def _unarch(con, cv):
 
 
 def sync(cfg):
-    """«Whole team» and one conversation per crew / department appear by themselves."""
+    """«Whole team» and one conversation per crew / department appear by themselves; the empty conversation of a
+    group that is gone is removed (one with messages stays — only the manager archives it)."""
     with _L:
         con = _db(cfg)
         try:
             _ensure(con, "all", "all", "")
-            for t in sorted({u["team"] for u in people(cfg).values() if u["team"]}):
+            live = {t for u in people(cfg).values() for t in teams_of(u)} | _made_nodes(cfg)
+            for t in sorted(live):
                 _ensure(con, "t-" + _h("team|" + t), "team", t, team=t)
+            for cid, team in con.execute("SELECT id, team FROM conv WHERE kind='team'").fetchall():
+                # a group that is no longer in the team and has not a single message: the empty conversation goes
+                if team not in live and not con.execute("SELECT 1 FROM msg WHERE conv=? LIMIT 1", (cid,)).fetchone():
+                    con.execute("DELETE FROM seen WHERE conv=?", (cid,))
+                    con.execute("DELETE FROM conv WHERE id=?", (cid,))
         finally:
             con.close()
+
+
+def fresh(cfg, pid):
+    """A person has just been added: what is already written in the shared conversations («Whole team», their groups)
+    is not «new» for them. Only a starting point is kept (the last message at this moment); «seen» marks are not
+    touched, so nobody is shown as having read what they have not. → how many conversations."""
+    if pid not in people(cfg):
+        return 0
+    sync(cfg)
+    n = 0
+    with _L:
+        con = _db(cfg)
+        try:
+            for r in con.execute("SELECT * FROM conv WHERE kind IN ('all','team')").fetchall():
+                cv = dict(r)
+                if not can_see(cfg, pid, cv):
+                    continue
+                m = con.execute("SELECT MAX(id) FROM msg WHERE conv=?", (cv["id"],)).fetchone()[0]
+                if m:
+                    con.execute("INSERT OR REPLACE INTO joined(uid,conv,mid) VALUES(?,?,?)", (pid, cv["id"], m))
+                    n += 1
+        finally:
+            con.close()
+    return n
+
+
+def rename_team(cfg, old, new):
+    """A node got a new name (scripts/team.py): its conversation keeps the history, the people and what they have read."""
+    a, b = "t-" + _h("team|" + old), "t-" + _h("team|" + new)
+    with _L:
+        con = _db(cfg)
+        try:
+            row = con.execute("SELECT * FROM conv WHERE id=?", (a,)).fetchone()
+            if not row:
+                return False
+            if a == b:
+                con.execute("UPDATE conv SET title=?, team=? WHERE id=?", (new, new, a))
+                con.commit()
+                return True
+            if con.execute("SELECT 1 FROM msg WHERE conv=? LIMIT 1", (b,)).fetchone():
+                return False                              # a conversation under the new name already has messages: both stay
+            con.execute("DELETE FROM conv WHERE id=?", (b,))
+            r = dict(row, id=b, title=new, team=new)
+            cols = list(r)
+            con.execute(f"INSERT INTO conv({','.join(cols)}) VALUES({','.join('?' * len(cols))})",   # nosec B608 — the table's own column names
+                        [r[c] for c in cols])
+            con.execute("UPDATE msg SET conv=? WHERE conv=?", (b, a))
+            con.execute("UPDATE dellog SET conv=? WHERE conv=?", (b, a))
+            con.execute("UPDATE task SET conv=? WHERE conv=?", (b, a))
+            con.execute("DELETE FROM seen WHERE conv=?", (b,))
+            con.execute("UPDATE seen SET conv=? WHERE conv=?", (b, a))
+            con.execute("DELETE FROM conv WHERE id=?", (a,))
+            con.commit()
+            return True
+        finally:
+            con.close()
+
+
+def _made_nodes(cfg):
+    """Nodes made with «＋ New node» (scripts/team.py): their conversation is there from the start, before anyone joins."""
+    try:
+        import team
+        gone = team.crews_archived(cfg)
+        return {k for k in team.nodes_load(cfg) if k.lower() not in gone}
+    except Exception:  # noqa: BLE001 — the chat opens without them
+        return set()
 
 
 def conv(cfg, cid):
@@ -795,6 +883,9 @@ def list_for(cfg, pid):
                     continue                                     # 0.99.18: a crew in the archive — its conversation leaves the list, nothing is erased
                 last = con.execute("SELECT id, uid, ts, text, kind FROM msg WHERE conv=? ORDER BY id DESC LIMIT 1", (cv["id"],)).fetchone()
                 seen = con.execute("SELECT last FROM seen WHERE uid=? AND conv=?", (pid, cv["id"])).fetchone()
+                jn = con.execute("SELECT mid FROM joined WHERE uid=? AND conv=?", (pid, cv["id"])).fetchone()
+                if jn and jn[0] > (seen[0] if seen else 0):
+                    seen = (jn[0],)                              # written before the person was added — not «new» for them
                 unread = con.execute("SELECT COUNT(*) FROM msg WHERE conv=? AND id>? AND uid<>?", (cv["id"], seen[0] if seen else 0, pid)).fetchone()[0]
                 if cv["kind"] in ("dm", "task") and not last:
                     continue                                     # empty private / task conversations do not litter the list
@@ -802,7 +893,7 @@ def list_for(cfg, pid):
                 if last:
                     line = _name(cfg, last["uid"]) + ": " + (t["enc_last"] if cv["kind"] == "dm" else (last["text"][:80] or "📎"))
                 n = unread if not pf else _n_unread(con, pid, cv, seen[0] if seen else 0, pf, P)     # 0.48: by the person's own settings
-                out.append({"id": cv["id"], "kind": cv["kind"], "title": title_for(cfg, cv, pid), "unread": unread, "n": n, "mute": cv["id"] in (pf.get("mute") or []),
+                out.append({"id": cv["id"], "kind": cv["kind"], "peer": (cv["b"] if pid == cv["a"] else cv["a"]) if cv["kind"] == "dm" else "", "title": title_for(cfg, cv, pid), "unread": unread, "n": n, "mute": cv["id"] in (pf.get("mute") or []),
                             "ts": last["ts"] if last else cv["created"], "last": line})
             out.sort(key=lambda x: (x["kind"] != "all", -x["ts"]))
             return out
@@ -818,7 +909,7 @@ def _crews_put_away(cfg, P):
         gone = team.crews_archived(cfg)
     except Exception:
         return set()
-    return gone - {str(x.get("team") or "").lower() for x in P.values()} if gone else gone
+    return gone - {str(t).lower() for x in P.values() for t in teams_of(x)} if gone else gone
 
 
 def unread_total(cfg, pid):
@@ -1374,6 +1465,8 @@ def register_key(cfg, pid, dev, pub, label):
             if old:
                 return "" if old[0] == pj else t["key_clash"]
             con.execute("INSERT INTO dkey VALUES(?,?,?,?,?)", (pid, dev, pj, label, time.time()))
+            waiting = [r[0] for r in con.execute("SELECT a FROM dmwait WHERE b=?", (pid,))]     # those who wrote before the first key
+            con.execute("DELETE FROM dmwait WHERE b=?", (pid,))
             for (d,) in con.execute("SELECT dev FROM dkey WHERE uid=? ORDER BY created DESC, rowid DESC", (pid,)).fetchall()[5:]:
                 con.execute("DELETE FROM dkey WHERE uid=? AND dev=?", (pid, d))
             dms = [r[0] for r in con.execute("SELECT id FROM conv WHERE kind='dm' AND (a=? OR b=?)", (pid, pid))]
@@ -1381,7 +1474,61 @@ def register_key(cfg, pid, dev, pub, label):
             con.close()
     for cid in dms:
         _sys(cfg, cid, pid, t["new_dev"].format(n=_name(cfg, pid), l=label))
+    for w in waiting:
+        if w in people(cfg):
+            x, y = sorted((w, pid))
+            _notify(cfg, w, t["ready_line"].format(n=_name(cfg, pid)), kind="v", go="/m/chat/c?id=d-" + _h(f"dm|{x}|{y}"))
     return ""
+
+
+WAKE_EVERY = 6 * 3600
+
+
+def wake(cfg, pid, cid):
+    """A private message cannot be sealed for a person whose phone has no key yet (they have never opened the app).
+    The sender's page keeps the text on the sender's phone and calls this: the person gets one line in their feed and
+    channel — «open FLOKTRON once» — and, if they joined the bot, one line in Telegram (no name, no text); at most once in 6 hours per pair. When their first
+    key arrives (register_key), the sender is told. → {"ok", "ready", "told"}."""
+    cv = conv(cfg, cid)
+    if not cv or cv["kind"] != "dm" or not can_see(cfg, pid, cv):
+        return {"ok": False, "err": tx(cfg)["no_access"]}
+    other = cv["b"] if pid == cv["a"] else cv["a"]
+    now = time.time()
+    with _L:
+        con = _db(cfg)
+        try:
+            if con.execute("SELECT 1 FROM dkey WHERE uid=? LIMIT 1", (other,)).fetchone():
+                return {"ok": True, "ready": True, "told": False}
+            last = con.execute("SELECT ts FROM dmwait WHERE a=? AND b=?", (pid, other)).fetchone()
+            told = not last or now - last[0] >= WAKE_EVERY
+            if told:
+                con.execute("INSERT OR REPLACE INTO dmwait VALUES(?,?,?)", (pid, other, now))
+        finally:
+            con.close()
+    if told:
+        _notify(cfg, other, tx(cfg)["wake_line"].format(n=_name(cfg, pid)), kind="v", go="/m/chat/c?id=" + cv["id"])
+        chat = tg_chat(people(cfg).get(other))               # joined the bot — one line there too: without a name, without the text
+        if chat and not cfg.get("_outbox"):
+            threading.Thread(target=_tg_send, args=(cfg, chat, tx(cfg)["wake_tg"]), daemon=True).start()
+        elif chat and TG_SEND:
+            _tg_send(cfg, chat, tx(cfg)["wake_tg"])
+    return {"ok": True, "ready": False, "told": told}
+
+
+def key_js(u):
+    """For the person's main page: the phone makes and registers its key the first time the app is opened — not only
+    when «Chat» is opened — so that private messages can be sent to a new person at once. Messages that wait on this
+    phone for the other person's first key go from here too (on opening and every 30 s), not only from «Chat»."""
+    return ("(function(){var UID=" + _js(u["id"]) + ",KU=" + _js(u["key"]) + ";function post(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':KU},"
+            "body:JSON.stringify(d)}).then(function(r){return r.json()})}" + E2E_JS + "function fw(){try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('fk-wait-')===0)ks.push(k)}"
+            "if(!ks.length)return false;ks.forEach(function(k){var c=k.slice(8),a=[];try{a=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}"
+            "if(!Array.isArray(a)||!a.length){localStorage.removeItem(k);return}var lk='fk-wl-'+c;if(Date.now()-(+localStorage.getItem(lk)||0)<60000)return;"
+            "fetch('/m/chat/keys?id='+encodeURIComponent(c),{headers:{'X-Floktron-Key':KU}}).then(function(r){return r.json()}).then(function(r){"
+            "if(!r.ok||!r.keys.some(function(x){return x.u!==UID}))return;localStorage.setItem(lk,String(Date.now()));var q=Promise.resolve();"
+            "a.forEach(function(x){q=q.then(function(){return E2E.seal(r.keys,{t:x},null).then(function(s){return post('/m/chat/send',{id:c,e2e:s.env})}).then(function(z){if(!z.ok)throw 0})})});"
+            "return q.then(function(){localStorage.removeItem(k);localStorage.removeItem(lk)},function(){localStorage.removeItem(lk)})}).catch(function(){})});"
+            "return true}catch(e){return false}}"
+            "if(E2E.ok)E2E.ensure().then(function(){if(fw())var t=setInterval(function(){if(!fw())clearInterval(t)},30000)}).catch(function(){})})();")
 
 
 def keys_for(cfg, pid, cid):
@@ -1773,14 +1920,21 @@ def _tg_batch(who, text, now=None):
     return text + (f"\n(+{held} …)" if held else "")
 
 
-def _notify(cfg, who, text, kind="u"):
+GO_RX = re.compile(r"^/m/chat/c\?id=d-[0-9a-f]{1,40}$")
+
+
+def _notify(cfg, who, text, kind="u", go=""):
     """One line without buttons to the person's feed and channel (a summary letter, or Telegram for the manager) plus a push:
-    urgent (kind u) or, for a question (kind v), an ordinary one that respects the person's «quiet»."""
+    urgent (kind u) or, for a question (kind v), an ordinary one that respects the person's «quiet».
+    go — a link to a conversation of this chat: the person's page then shows the line on top, marked, with a button."""
     u = C.person(cfg, who)
     if not u or (kind == "v" and quiet(cfg, who)):
         return
     p = C.paths(cfg)
-    C._append(p["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": who, "text": text[:3900], "buttons": []})
+    it = {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": who, "text": text[:3900], "buttons": []}
+    if GO_RX.match(str(go or "")):
+        it["go"] = go
+    C._append(p["feed"], it)
     if u["channel"] == "email" and u["email"]:
         C._append(p["queue"], {"person": who, "text": text[:3900], "buttons": []})
     if u["channel"] == "telegram" and u["manager"] and not cfg.get("_outbox"):
@@ -2711,6 +2865,12 @@ def forget(cfg, uid, wipe=False):
     at once — the old devices can no longer read new private messages. wipe — «Delete for good»: their private and task
     conversations are deleted too. Someone still in the company is never touched."""
     uid = str(uid or "")
+    if wipe and PID_RX.match(uid) and uid not in C.people(cfg):
+        try:
+            import about_me                                # «👤 About me» goes with the record
+            about_me.forget(cfg, uid)
+        except Exception:  # noqa: BLE001
+            pass
     if not PID_RX.match(uid) or uid in C.people(cfg) or not os.path.exists(os.path.join(home(cfg), "chat.db")):
         return 0
     with _L:
@@ -2719,10 +2879,12 @@ def forget(cfg, uid, wipe=False):
             n = 0
             for tb in ("dkey", "push", "box"):
                 n += con.execute(f"DELETE FROM {tb} WHERE uid=?", (uid,)).rowcount     # nosec B608 — the table names are ours
+            con.execute("DELETE FROM dmwait WHERE a=? OR b=?", (uid, uid))
             if wipe:
                 cids = [r[0] for r in con.execute("SELECT id FROM conv WHERE (kind='dm' AND (a=? OR b=?)) OR (kind='task' AND a=?)", (uid, uid, uid)).fetchall()]
                 k = _wipe(cfg, con, cids)
                 con.execute("DELETE FROM seen WHERE uid=?", (uid,))
+                con.execute("DELETE FROM joined WHERE uid=?", (uid,))
                 con.execute("DELETE FROM prefs WHERE uid=?", (uid,))
                 con.execute("INSERT INTO dellog VALUES(?,?,?,?,?)", (time.time(), "FLOKTRON", "*", k, "left"))
                 n += len(cids)
@@ -2884,7 +3046,7 @@ def dash(cfg):
             "rows": [_dash_row(x) for x in lst[:8]],
             # 0.99.18: the dashboard folds the crews' conversations into one line «Crews and offices (N)»
             "groups": [_dash_row(x) for x in lst if x["kind"] == "team"], "rest": [_dash_row(x) for x in lst if x["kind"] != "team"][:8],
-            "groups_title": DASH_GROUPS.get(C.lang_of(cfg), DASH_GROUPS["en"])}
+            "groups_title": DASH_GROUPS.get(C.lang_of(cfg) if C.lang_of(cfg) in ("en", "lv", "ru") else "en", DASH_GROUPS["en"])}   # 1.0.2: as on the pages
 
 
 DASH_GROUPS = {"en": "🏢 Crews and offices", "ru": "🏢 Офисы и группы", "lv": "🏢 Biroji un grupas", "de": "🏢 Büros und Gruppen", "lt": "🏢 Biurai ir grupės",
@@ -3072,7 +3234,7 @@ bts.onclick=function(){post('/m/chat/push/test',{}).then(function(r){msg(r.ok?T.
 bst();if(window.Notification&&Notification.permission==='granted')fkPush(false).then(bst)}"""
 
 # ---------------------------------------------------------------- search in any alphabet (0.99.80)
-# One key for a name written in Cyrillic, Latin or Latvian letters («Сергей» ↔ «Sergej», «Sergey», «Sergejs»).
+# One key for a name written in Cyrillic, Latin or Latvian letters («Николай» ↔ «Nikolaj», «Nikolay», «Nikolajs»).
 FZ_CY = {"а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "e", "ж": "z", "з": "z", "и": "i", "й": "i", "к": "k",
          "л": "l", "м": "m", "н": "n", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f", "х": "h", "ц": "c",
          "ч": "c", "ш": "s", "щ": "s", "ъ": "", "ы": "i", "ь": "", "э": "e", "ю": "iu", "я": "ia", "і": "i", "ї": "i", "є": "e", "ґ": "g"}
@@ -3103,13 +3265,15 @@ FZ_JS = ("var FZM=" + json.dumps(FZ_CY, ensure_ascii=False) + ";"
          "var g=f.replace(/([a-z]{4,})s(?=$| )/g,'$1');return g!==f&&d.indexOf(g)>=0}")
 
 
-LIST_JS = """if(E2E.ok)E2E.ensure().catch(function(){});
+LIST_JS = """if(E2E.ok)E2E.ensure().then(function(){try{for(var i=0;i<localStorage.length;i++){(function(k){if(k.indexOf('fk-wait-')!==0)return;var c=k.slice(8),a=[];try{a=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}if(!a.length)return;
+fetch('/m/chat/keys?id='+c,{headers:{'X-Floktron-Key':U}}).then(function(r){return r.json()}).then(function(r){if(!r.ok||!r.keys.some(function(x){return x.u!==UID}))return;var q=Promise.resolve();
+a.forEach(function(x){q=q.then(function(){return E2E.seal(r.keys,{t:x},null).then(function(s){return post('/m/chat/send',{id:c,e2e:s.env})}).then(function(z){if(!z.ok)throw 0})})});return q.then(function(){localStorage.removeItem(k);msg(T.pw_sent);setTimeout(function(){location.reload()},1500)})}).catch(function(){})})(localStorage.key(i))}}catch(e){}}).catch(function(){});
 """ + FZ_JS + """
 var pq=document.getElementById('pq');if(pq)pq.oninput=function(){var q=pq.value.toLowerCase().trim(),np=0,nm=0,m=document.getElementById('cvm'),pp=document.getElementById('ppl');
 document.querySelectorAll('a.cvr').forEach(function(a){var ok=!q||fkHit(a.getAttribute('data-q'),q);a.style.display=ok?'':'none';if(ok&&m&&m.contains(a))nm++});
 document.querySelectorAll('#ppl button[data-to]').forEach(function(b){var ok=!q||fkHit(b.getAttribute('data-q'),q);b.style.display=ok?'':'none';if(ok)np++});
 if(m){m.style.display=(q&&!nm)?'none':'';if(q)m.open=nm>0}if(pp){pp.style.display=(q&&!np)?'none':'';if(q)pp.open=np>0}};
-document.querySelectorAll('button[data-to]').forEach(function(b){b.onclick=function(){post('/m/chat/open',{to:b.getAttribute('data-to')}).then(function(r){if(r.id)location.href='/m/chat/c?id='+r.id;else msg(r.err||T.no_access)})}});
+document.querySelectorAll('button[data-to]').forEach(function(b){b.onclick=function(e){var cd=e&&e.target&&e.target.closest&&e.target.closest('[data-card]');if(cd){location.href='/m/me?id='+encodeURIComponent(cd.getAttribute('data-card'));return}post('/m/chat/open',{to:b.getAttribute('data-to')}).then(function(r){if(r.id)location.href='/m/chat/c?id='+r.id;else msg(r.err||T.no_access)})}});
 document.querySelectorAll('button[data-arb]').forEach(function(b){b.onclick=function(){post('/m/chat/arch',{id:b.getAttribute('data-arb'),on:false}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}});
 document.querySelectorAll('button[data-arx]').forEach(function(b){b.onclick=function(){if(!confirm(T.arch_del_q))return;post('/m/chat/arch',{id:b.getAttribute('data-arx'),purge:true}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}});
 setInterval(function(){if(!document.hidden&&!(window.fkCall&&fkCall.busy()))location.reload()},30000);"""
@@ -3128,7 +3292,7 @@ function keys(id){return fetch('/m/chat/keys?id='+id,KH).then(function(r){return
 function magic(b){var a=new Uint8Array(b.slice(0,12));if(a[0]===0x52&&a[1]===0x49&&a[2]===0x46&&a[3]===0x46&&a[8]===0x57&&a[9]===0x41&&a[10]===0x56&&a[11]===0x45)return 'audio/wav';if(a[0]===0xFF&&a[1]===0xD8)return 'image/jpeg';if(a[0]===0x89&&a[1]===0x50&&a[2]===0x4E&&a[3]===0x47)return 'image/png';
 if(a[0]===0x25&&a[1]===0x50&&a[2]===0x44&&a[3]===0x46)return 'application/pdf';
 if(a[4]===0x66&&a[5]===0x74&&a[6]===0x79&&a[7]===0x70)return 'audio/mp4';if(a[0]===0x1A&&a[1]===0x45&&a[2]===0xDF&&a[3]===0xA3)return 'audio/webm';if(a[0]===0x4F&&a[1]===0x67&&a[2]===0x67&&a[3]===0x53)return 'audio/ogg';return ''}
-function sealSend(id,obj,bytes,reply){return E2E.ensure().then(function(){return keys(id)}).then(function(ks){return E2E.seal(ks,obj,bytes)}).then(function(x){
+function sealSend(id,obj,bytes,reply){return E2E.ensure().then(function(){return keys(id)}).then(function(ks){if(!ks.some(function(k){return k.u!==UID})){post('/m/chat/wake',{id:id}).catch(function(){});var e=new Error(bytes?T.pw_file:'PEER');e.peer=1;throw e}return E2E.seal(ks,obj,bytes)}).then(function(x){
 if(!x.blob)return post('/m/chat/send',{id:id,e2e:x.env,reply:reply});
 return fetch('/m/chat/up?id='+id,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Floktron-Key':U,'X-Env':E2E.b64(new TextEncoder().encode(JSON.stringify(x.env)))},body:x.blob}).then(function(r){return r.json()})})}
 function fwd(m){TG().then(function(t){var it=[{head:T.convs}];t.convs.forEach(function(c){if(c.id!==C&&c.id.indexOf('d-')!==0)it.push({label:c.title,go:function(){post('/m/chat/fwd',{mid:m.id,id:c.id}).then(done)}})});
@@ -3204,7 +3368,14 @@ document.getElementById('rpx').onclick=function(){rep=null;document.getElementBy
 function sent(r){var b=document.getElementById('sd');b.disabled=false;if(r.ok){tx.value='';tx.style.height='';rep=null;document.getElementById('rp').style.display='none';
 after(r,'')}else msg(r.err)}
 function send(){var t=tx.value.trim();if(!t)return;var b=document.getElementById('sd');b.disabled=true;
-(DM?sealSend(C,{t:t},null,rep):post('/m/chat/send',{id:C,text:t,reply:rep})).then(sent).catch(function(e){b.disabled=false;msg((e&&e.message)||T.offline)})}
+(DM?sealSend(C,{t:t},null,rep):post('/m/chat/send',{id:C,text:t,reply:rep})).then(sent).catch(function(e){b.disabled=false;if(e&&e.peer&&e.message==='PEER'){pwAdd(t);tx.value='';tx.style.height='';return}msg((e&&e.message)||T.offline)})}
+var PWK='fk-wait-'+C;function pwGet(){try{var a=JSON.parse(localStorage.getItem(PWK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function pwSet(a){try{if(a.length)localStorage.setItem(PWK,JSON.stringify(a.slice(-20)));else localStorage.removeItem(PWK)}catch(e){}}
+function pwShow(){var a=pwGet(),w=document.getElementById('pw');if(!a.length){if(w)w.remove();return}if(!w){w=document.createElement('div');w.id='pw';w.className='card';w.style.cssText='border:1px solid #b45309;margin:8px 0';var m=document.getElementById('ms');m.parentNode.insertBefore(w,m.nextSibling)}w.textContent='';var h=document.createElement('div');h.style.cssText='font-weight:600;color:#b45309';h.textContent=T.pw.replace('{n}',TITLE.replace(/^\S+\s/,''));w.appendChild(h);a.forEach(function(x){var d=document.createElement('div');d.className='muted';d.style.marginTop='4px';d.textContent='· '+x;w.appendChild(d)})}
+function pwAdd(t){var a=pwGet();a.push(String(t).slice(0,2000));pwSet(a);pwShow();pwPoll()}
+var pwT=null;function pwTry(){var a=pwGet();if(!a.length){clearInterval(pwT);pwT=null;return}keys(C).then(function(ks){if(!ks.some(function(k){return k.u!==UID}))return;clearInterval(pwT);pwT=null;var q=Promise.resolve();a.forEach(function(x){q=q.then(function(){return E2E.seal(ks,{t:x},null).then(function(s){return post('/m/chat/send',{id:C,e2e:s.env})}).then(function(r){if(!r.ok)throw new Error(r.err)})})});return q.then(function(){pwSet([]);pwShow();msg(T.pw_sent);load(false)})}).catch(function(){})}
+function pwPoll(){if(!pwT)pwT=setInterval(pwTry,20000)}
+if(DM&&E2E.ok&&pwGet().length){pwShow();E2E.ensure().then(pwTry).catch(function(){});pwPoll()}
 var sd=document.getElementById('sd'),bar=document.getElementById('bar'),rec=null,rch=[],rst=null,rt0=0,rti=null,rsec=0,rdrop=false;
 function rmime(){var T=MediaRecorder.isTypeSupported&&function(x){return MediaRecorder.isTypeSupported(x)};if(!T)return '';if(T('audio/mp4;codecs=mp4a.40.2'))return 'audio/mp4;codecs=mp4a.40.2';if(!/Chrome|CriOS|FxiOS|Firefox|Android|SamsungBrowser/.test(navigator.userAgent)&&T('audio/mp4'))return 'audio/mp4';return ''}
 function rtick(){rsec=Math.floor((Date.now()-rt0)/1000);document.getElementById('rct').textContent=T.rec+Math.floor(rsec/60)+':'+('0'+rsec%60).slice(-2)+(rsec>=100?T.rec_max:'');if(rsec>=120)recStop(false)}
@@ -3247,6 +3418,7 @@ if(DM)return b.arrayBuffer().then(function(buf){var mm=magic(buf);if(!mm)throw n
 return fetch('/m/chat/up?id='+C,{method:'POST',headers:{'Content-Type':b.type||'application/octet-stream','X-Floktron-Key':U,'X-Name':encodeURIComponent(name),'X-Caption':encodeURIComponent(cap)},body:b})
 .then(function(r){return r.json()}).then(function(r){if(r.ok){tx.value='';tx.style.height='';after(r,T.sent)}else msg(r.err)})}).catch(function(e){msg((e&&e.message)||T.offline)})};
 var ac=document.getElementById('arc');if(ac)ac.onclick=function(){if(!confirm(T.arch_q))return;post('/m/chat/arch',{id:C,on:true}).then(function(r){if(r.ok)location.href='/m/chat';else msg(r.err)})};
+var lvn=document.getElementById('lvn');if(lvn)lvn.onclick=function(){if(!confirm(String(T.leave_q||'').replace('{n}',lvn.getAttribute('data-n'))))return;post('/m/chat/leave',{id:C}).then(function(r){if(r.ok)location.href='/m/chat';else msg(r.err)})};
 var cl=document.getElementById('clr');if(cl)cl.onclick=function(){if(!confirm(T.clear_q))return;post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})};
 var cf=document.getElementById('cfg');if(cf)cf.onclick=function(){function tt(n){return {label:T.del_in.replace('{n}',n),go:function(){post('/m/chat/ttl',{id:C,days:n}).then(function(r){if(r.ok){document.getElementById('ttl').textContent=n;load(false)}else msg(r.err)})}}}
 modal(T.dm_title,[tt(1),tt(7),tt(30),{label:ST?T.st_off:T.st_on,go:function(){post('/m/chat/strict',{id:C,on:!ST}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}},{label:T.clear_both,go:function(){if(confirm(T.clear_both_q))post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}}])};
@@ -3267,7 +3439,7 @@ def _page(cfg, shell, inner, nonce, js):
     return shell(cfg, tx(cfg)["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}{CUR_CSS}{STRICT_CSS}</style>")
 
 
-def conv_rows(t, L, top=5):
+def conv_rows(t, L, top=5, av=None):
     """0.81.3: the conversations in one card, a line each. On top «the whole team», every one with new messages and the
     freshest (top in all); the rest under «All conversations · N more» (folded). The search on top finds the folded ones too —
     with 100 people the page no longer has to be scrolled through screens of names before anything can be done."""
@@ -3278,7 +3450,8 @@ def conv_rows(t, L, top=5):
         q = escape(fz_q(x["title"] + " " + (x["last"] or "")), True)
         return (f'<a class="cvr" data-q="{q}" href="/m/chat/c?id={escape(x["id"], True)}">' + (f'<span class="u">{x["unread"]}</span>' if x["unread"] else "")
                 + (f'<span class="mu" title="{escape(t["muted"], True)}">🔕</span>' if x["mute"] else "")
-                + f'<b>{escape(x["title"])}</b><span class="l">{escape(x["last"]) or t["empty"]}</span></a>')
+                + (av(x) if av and x.get("peer") else "")
+                + f'<b>{escape(x["title"][2:] if av and x.get("peer") and x["title"].startswith("👤 ") else x["title"])}</b><span class="l">{escape(x["last"]) or t["empty"]}</span></a>')
     if len(L) <= top + 2:
         return '<div class="card cl">' + "".join(row(x) for x in L) + '</div>'
     first = [x for x in L if x["kind"] == "all" or x["unread"]]
@@ -3299,9 +3472,31 @@ def page_list(cfg, u, shell):
     t, s, pid = tx(cfg), scfg(cfg), u["id"]
     nonce = secrets.token_urlsafe(12)
     P = people(cfg)
-    rows = conv_rows(t, list_for(cfg, pid))
     cs = contacts(cfg, pid)
-    ppl = "".join(f'<button data-to="{escape(i, True)}" data-q="{escape(fz_q(n + " " + r + " " + tm), True)}">{escape(n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span></button>'
+    try:
+        import about_me
+        AB = about_me.all_(cfg)                           # «👤 About me»: their own lines under the name
+    except Exception:  # noqa: BLE001
+        AB = {}
+
+    def _av(i, n):
+        try:
+            return about_me.avatar(cfg, i, n, small=True).replace("<img ", '<img data-card="' + escape(i, True) + '" ', 1).replace('<span class="av avs"', '<span data-card="' + escape(i, True) + '" class="av avs"', 1)
+        except Exception:  # noqa: BLE001
+            return ""
+
+    def _ab(i):
+        a = AB.get(i) or {}
+        x = " · ".join(v for v in (a.get("title"), a.get("phone"), a.get("email")) if v)
+        return (f'<br><!--email_off--><span class="muted">{escape(x)}</span><!--/email_off-->' if x else "") + (f'<br><span class="muted">{escape(a["about"][:160])}</span>' if a.get("about") else "")
+    def _cav(x):
+        try:
+            return about_me.avatar(cfg, x["peer"], first_name(P.get(x["peer"]), x["peer"]), small=True)
+        except Exception:  # noqa: BLE001
+            return ""
+    rows = conv_rows(t, list_for(cfg, pid), av=_cav)
+    ppl = "".join(f'<button data-to="{escape(i, True)}" data-q="{escape(fz_q(n + " " + r + " " + tm + " " + (AB.get(i) or {}).get("call", "") + " " + (AB.get(i) or {}).get("title", "")), True)}">'
+                  f'{_av(i, n)}{escape(n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span>{_ab(i)}</button>'
                   for i, n, r, tm in cs)
     tdm, arx = team_dms(cfg, pid), arch_list(cfg, pid)
     inner = (f'<div class="top"><a href="/m">{t["back_tasks"]}</a><span class="muted">· {escape(first_name(u, pid))} · {role_label(cfg, P[pid])}</span></div>'
@@ -3372,7 +3567,8 @@ def page_conv(cfg, u, cv, shell):
         who = ", ".join(_name(cfg, i) for i in members(cfg, cv)[:12])
         head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b> · {role_label(cfg, people(cfg)[pid])}. {t["seen_by"]} {escape(who)}'
                 + (f' · <button id="clr" class="lb">{t["clear"]}</button>' if is_boss(people(cfg).get(pid)) else "")
-                + (f' · <button id="arc" class="lb">{t["arch_btn"]}</button>' if is_boss(people(cfg).get(pid)) and cv["kind"] != "all" else "") + "</div>")
+                + (f' · <button id="arc" class="lb">{t["arch_btn"]}</button>' if is_boss(people(cfg).get(pid)) and cv["kind"] != "all" else "")
+                + (f' · <button id="lvn" class="lb" data-n="{escape(cv["team"], True)}">{t["leave_btn"]}</button>' if can_leave(cfg, pid, cv) else "") + "</div>")
     inner = (f'<div class="top stk"><a href="/m/chat">{t["back_chat"]}</a><b>{escape(title)}</b>{_calls().button(cfg, u, cv)}</div>' + head   # 0.90: the line stays in sight
              + '<div id="ms"></div><div id="bar"><div id="ugl"></div>'
              f'<div id="rcl"><span id="rct">{t["js"]["rec"]}0:00</span><button id="rcx">{t["cancel"]}</button></div>'
@@ -3386,6 +3582,18 @@ def page_conv(cfg, u, cv, shell):
     js = ((JS_COMMON % (_js(u["key"]), _js(t["js"])))
           + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},ST={'true' if strict else 'false'},WM={_js(first_name(u, pid))},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)},VQ={_js(vq)},VMAX={VOICE_MB * 1048576};" + E2E_JS + CUR_JS + STRICT_JS + CONV_JS + BADGE_JS + STK_JS + _calls().js(cfg, u, cv))
     return _page(cfg, shell, inner, nonce, js), nonce
+
+
+def can_leave(cfg, pid, cv):
+    """Nodes: a person added on the desk leaves a node (its conversation) themselves. The manager does not — sees all."""
+    u = people(cfg).get(pid)
+    if not cv or cv.get("kind") != "team" or not u or is_boss(u) or not in_team(u, cv["team"]):
+        return False
+    try:
+        import team
+        return pid in team.load(cfg)
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def locked(h, method):
@@ -3526,6 +3734,15 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         else:
             mid, err = post(cfg, pid, str(d.get("id") or ""), d.get("text"), d.get("reply"))
         return J(200 if mid else 400, {"ok": bool(mid), "id": mid, "err": err})
+    if path == "/m/chat/wake":                                       # the peer has no key yet: remind them, the text stays on the sender's phone
+        return J(200, wake(cfg, pid, str(d.get("id") or "")))
+    if path == "/m/chat/leave":                                      # nodes: a person leaves a node themselves
+        cv = conv(cfg, str(d.get("id") or ""))
+        if not can_leave(cfg, pid, cv):
+            return J(400, {"ok": False, "err": t["no_msg"]})
+        import team
+        code, r = team.leave_self(cfg, pid, cv["team"])
+        return J(code, {"ok": bool(r.get("ok")), "err": "" if r.get("ok") else str(r.get("error") or "")})
     if path == "/m/chat/del":
         err = delete(cfg, pid, num(d.get("mid"))) if num(d.get("mid")) else t["no_msg"]
         return J(200 if not err else 400, {"ok": not err, "err": err})
