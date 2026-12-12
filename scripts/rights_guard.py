@@ -162,7 +162,7 @@ def _dbg_view(raw):
             for p in (d.get("people") or []) if isinstance(p, dict)}
 
 
-SHOWN = {"role", "level", "until", "time", "team", "reports_to", "manager", "boss", "accountant", "channel", "off", "tasks", "chat"}
+SHOWN = {"role", "level", "until", "time", "team", "reports_to", "manager", "boss", "accountant", "acc_level", "channel", "off", "tasks", "chat"}
 
 
 def _any_view(raw):

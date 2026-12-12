@@ -10,15 +10,18 @@ found in the statement, and the document itself (looked up by the row ID — a p
 Read-only: nothing on this page changes the base. Every opened document is a line in the page server's log."""
 import datetime
 import os
+import re
 import unicodedata
 import urllib.parse
 from html import escape
+
+import journal as JN  # 1.0.9: an opened document and a refusal are lines of the journal of actions
 
 HIDE = ("On hold", "Closed · not ordered")
 TX = {
     "en": dict(card="🧾 Supplier invoices", card_sub="open: {n} · invoices only, no mail", h="🧾 Supplier invoices · open {n}",
                intro="Only invoices the manager has let through. New suppliers wait for the manager first. Mail and chats never come here.",
-               none="No invoices yet.", back="← back", open_doc="📄 Open the invoice", net="net", vat="VAT", due="due", of="of",
+               none="No invoices yet.", lvl1="Assistant accountant: the documents of the last {n} days.", back="← back", open_doc="📄 Open the invoice", net="net", vat="VAT", due="due", of="of",
                stmt="statement", p_h="Path of the document", p_added="Added to FLOKTRON {d}", p_file="file {f}",
                p_read="Read by your AI assistant; the amounts and the payment are checked by the script, without AI",
                p_link="Linked to {x}", p_pay="Payment found in the statement: {x}", p_nopay="No payment found in the statements you gave",
@@ -26,7 +29,7 @@ TX = {
                a_find="the manager (who paid): find the payment or add the bank statement of that month", a_pay="the manager: decides when it is paid"),
     "ru": dict(card="🧾 Счета поставщиков", card_sub="открытых: {n} · только счета, без почты", h="🧾 Счета поставщиков · открытых {n}",
                intro="Здесь только счета, которые управляющий пропустил. Новые поставщики сначала ждут его решения. Почта и переписка сюда не попадают.",
-               none="Счетов пока нет.", back="← назад", open_doc="📄 Открыть счёт", net="без НДС", vat="НДС", due="срок", of="от",
+               none="Счетов пока нет.", lvl1="Помощник бухгалтера: документы за последние {n} дней.", back="← назад", open_doc="📄 Открыть счёт", net="без НДС", vat="НДС", due="срок", of="от",
                stmt="выписка", p_h="Путь документа", p_added="Добавлен в FLOKTRON {d}", p_file="файл {f}",
                p_read="Прочитан вашим ИИ-помощником; суммы и платёж сверены программой, без ИИ",
                p_link="Связан с {x}", p_pay="Платёж найден в выписке: {x}", p_nopay="В загруженных выписках платёж не найден",
@@ -34,7 +37,7 @@ TX = {
                a_find="управляющий (кто платил): найти платёж или добавить выписку за этот месяц", a_pay="управляющий: решает, когда платить"),
     "lv": dict(card="🧾 Piegādātāju rēķini", card_sub="atvērti: {n} · tikai rēķini, bez pasta", h="🧾 Piegādātāju rēķini · atvērti {n}",
                intro="Šeit tikai rēķini, ko vadītājs ir palaidis cauri. Jauni piegādātāji vispirms gaida vadītāja lēmumu. Pasts un sarakste šeit nenonāk.",
-               none="Rēķinu vēl nav.", back="← atpakaļ", open_doc="📄 Atvērt rēķinu", net="bez PVN", vat="PVN", due="termiņš", of="no",
+               none="Rēķinu vēl nav.", lvl1="Grāmatveža palīgs: pēdējo {n} dienu dokumenti.", back="← atpakaļ", open_doc="📄 Atvērt rēķinu", net="bez PVN", vat="PVN", due="termiņš", of="no",
                stmt="izraksts", p_h="Dokumenta ceļš", p_added="Pievienots FLOKTRON {d}", p_file="fails {f}",
                p_read="Nolasījis jūsu MI palīgs; summas un maksājumu pārbaudījusi programma, bez MI",
                p_link="Saistīts ar {x}", p_pay="Maksājums atrasts izrakstā: {x}", p_nopay="Iesniegtajos izrakstos maksājums nav atrasts",
@@ -51,12 +54,41 @@ def can(u):
     return bool(u.get("accountant") or u.get("manager"))
 
 
+ASSIST_DAYS = 60
+IBAN_RX = re.compile(r"\b([A-Z]{2})\d{2}[A-Z0-9]{9,28}(\w{4})\b")
+
+
+def level(u):
+    """1.0.9: 1 — an assistant accountant (acc_level: 1 on the person, set by the manager): the documents of the last
+    ASSIST_DAYS days, account numbers hidden down to the last 4 signs, no downloads; 2 — the chief accountant and the
+    manager: everything. Checked here on every request, not by hiding a button."""
+    return 1 if (u.get("accountant") and u.get("acc_level") == 1 and not u.get("manager")) else 2
+
+
+def near(d, today=None):
+    """Is the document inside the assistant's window (by its date; without a date — no)."""
+    s = str(d.get("Date") or "")[:10]
+    return len(s) == 10 and s >= ((today or datetime.date.today()) - datetime.timedelta(days=ASSIST_DAYS)).isoformat()
+
+
+def mask(v):
+    return IBAN_RX.sub(lambda m: m.group(1) + "…" + m.group(2), v) if isinstance(v, str) else v
+
+
+def for_user(u, rs, today=None):
+    """The rows this person may see: an assistant — only the near ones, with account numbers hidden."""
+    if level(u) == 2:
+        return rs
+    return [{k: mask(v) for k, v in d.items()} for d in rs if near(d, today)]
+
+
 def paths(cfg, data):
     icfg = cfg.get("invoices") or {}
     return os.path.abspath(icfg.get("folder") or os.path.join(data, "invoices", "inbox")), os.path.join(data, "floktron_base.xlsx")
 
 
-def rows(base):
+def rows(base, held=False):
+    """The rows the manager has let through; held=True — only the ones still held back (1.0.9: counted in the export)."""
     try:
         import openpyxl
         import safe_xlsx  # noqa: F401 — this page only reads, but every script that opens the base loads the guard
@@ -68,7 +100,7 @@ def rows(base):
         out = []
         for r in it:
             d = {k: (v if v is not None else "") for k, v in zip(h, r)}
-            if not d.get("ID") or str(d.get("Status") or "").startswith(HIDE) or str(d.get("Comment") or "").upper().startswith("TEST"):
+            if not d.get("ID") or str(d.get("Comment") or "").upper().startswith("TEST") or str(d.get("Status") or "").startswith(HIDE) != held:
                 continue
             out.append(d)
         return out
@@ -84,7 +116,7 @@ def card(cfg, u, data):
     if not u.get("accountant"):          # the manager has the dashboard; the card is the accountant's door
         return ""
     t = tx(cfg)
-    n = sum(1 for d in rows(paths(cfg, data)[1]) if _open(d))
+    n = sum(1 for d in for_user(u, rows(paths(cfg, data)[1])) if _open(d))
     return (f'<a class="card" href="/m/invoices" style="display:block;text-decoration:none;color:inherit">'
             f'<b>{t["card"]}</b><div class="muted">{escape(t["card_sub"].format(n=n))}</div></a>')
 
@@ -136,16 +168,20 @@ def handle(h, cfg, u, method, path, shell, data, log):
         d = next((x for x in rows(base) if str(x.get("ID")) == rid), None)
         if not d or not d.get("File"):
             return 404, "not found", "text/plain", {}
+        if level(u) == 1 and not near(d):                       # 1.0.9: the window holds for the file too, not only for the list
+            JN.write(cfg, u["id"], "refused", rid)
+            return 403, "forbidden", "text/plain", {}
         p = os.path.realpath(os.path.join(folder, unicodedata.normalize("NFC", str(d["File"]))))
         if not p.startswith(os.path.realpath(folder) + os.sep) or not p.lower().endswith(".pdf") or not os.path.isfile(p):
             return 404, "not found", "text/plain", {}
         log(f"invoices_page: {u['id']} opened {rid}")
+        JN.write(cfg, u["id"], "doc", rid)
         with open(p, "rb") as f:
             return 200, f.read(), "application/pdf", {"Content-Disposition": 'inline; filename="invoice.pdf"'}
     if path != "/m/invoices":
         return 404, "not found", "text/plain", {}
     t = tx(cfg)
-    rs = sorted(rows(base), key=lambda d: (not _open(d), str(d.get("Due") or "9")))
+    rs = sorted(for_user(u, rows(base)), key=lambda d: (not _open(d), str(d.get("Due") or "9")))
 
     seen = {str(x.get(k)) for x in rs for k in ("ID", "Document no.") if x.get(k)}
 
@@ -166,6 +202,6 @@ def handle(h, cfg, u, method, path, shell, data, log):
                    if d.get("File") else "") + put + "</div>")
     n = sum(1 for d in rs if _open(d))
     inner = (f'<div class="muted"><a href="/m">{t["back"]}</a> · {escape(u["name"])} · {datetime.datetime.now():%H:%M}</div>'
-             f'<h2>{escape(t["h"].format(n=n))}</h2><div class="muted" style="margin:-2px 0 8px">{t["intro"]}</div>'
+             f'<h2>{escape(t["h"].format(n=n))}</h2><div class="muted" style="margin:-2px 0 8px">{t["lvl1"].format(n=ASSIST_DAYS) if level(u) == 1 else t["intro"]}</div>'
              + ("".join(one(d) for d in rs) or f'<div class="card muted">{t["none"]}</div>'))
     return 200, shell(cfg, t["card"], inner), "text/html; charset=utf-8", {}

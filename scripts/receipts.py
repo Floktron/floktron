@@ -47,6 +47,7 @@ MAX_MB = 15
 MAX_SUM = 100000.0
 PER_HOUR = 20                         # 1.0.1: receipts one person may hand in within an hour (channels.receipts.per_hour; 0 — no limit)
 QUIET_MIN = 10                        # 1.0.1: after a «new receipt» line the same person gets no second one for this long — then one «N more»
+ASSIST_DAYS = 60                      # 1.0.9: how far back an assistant accountant sees
 DRAFT_HOURS = 24                      # a receipt whose photo never arrived is dropped after a day
 CATS = ("fuel", "materials", "tools", "workwear", "transport", "food", "office", "other")
 STATES = ("new", "q", "ok", "no", "paid")
@@ -434,9 +435,9 @@ def boss_id(cfg, P=None):
 
 
 def accountants(cfg, P=None):
-    """Who refunds: the people with accountant: true; none — the manager."""
+    """Who refunds: the people with accountant: true (1.0.9: not an assistant, acc_level: 1); none — the manager."""
     P = P if P is not None else TC.people(cfg)
-    a = [i for i, u in P.items() if u.get("accountant")]
+    a = [i for i, u in P.items() if u.get("accountant") and u.get("acc_level") != 1]
     return a or [i for i in [boss_id(cfg, P)] if i]
 
 
@@ -467,7 +468,15 @@ def can_refund(cfg, pid, r, P=None):
 
 def sees_all(cfg, pid, P=None):
     P = P if P is not None else TC.people(cfg)
-    return pid in accountants(cfg, P) or (P.get(pid) or {}).get("role") == "boss"
+    return pid in accountants(cfg, P) or (P.get(pid) or {}).get("role") == "boss" or bool((P.get(pid) or {}).get("accountant"))
+
+
+def assistant(cfg, pid, P=None):
+    """1.0.9: an assistant accountant (acc_level: 1) sees the receipts of the last ASSIST_DAYS days, refunds nothing,
+    downloads nothing."""
+    P = P if P is not None else TC.people(cfg)
+    u = P.get(pid) or {}
+    return bool(u.get("accountant") and u.get("acc_level") == 1 and u.get("role") != "boss")
 
 
 def _name(cfg, pid, P=None):
@@ -800,7 +809,9 @@ def for_accountant(cfg, pid, P=None, today=None):
     if not sees_all(cfg, pid, P):
         return []
     edge = time.mktime(((today or datetime.date.today()) - datetime.timedelta(days=62)).timetuple())
-    return [r for r in _q(cfg, "SELECT * FROM rc WHERE state<>'draft' ORDER BY ts DESC LIMIT 2000") if r["state"] != "paid" or (r["paid_ts"] or 0) >= edge]
+    near = time.mktime(((today or datetime.date.today()) - datetime.timedelta(days=ASSIST_DAYS)).timetuple()) if assistant(cfg, pid, P) else 0
+    return [r for r in _q(cfg, "SELECT * FROM rc WHERE state<>'draft' ORDER BY ts DESC LIMIT 2000")
+            if (r["state"] != "paid" or (r["paid_ts"] or 0) >= edge) and (r["ts"] or 0) >= near]
 
 
 def waiting(cfg, pid, P=None):
@@ -819,6 +830,8 @@ def file_of(cfg, pid, fid, P=None):
     r = _q(cfg, "SELECT * FROM rc WHERE fid=?", (str(fid),), one=True)
     if not r or not (r["who"] == pid or pid in above(cfg, r["who"], P) or sees_all(cfg, pid, P)):
         return None
+    if assistant(cfg, pid, P) and r["who"] != pid and pid not in above(cfg, r["who"], P) and (r["ts"] or 0) < time.time() - ASSIST_DAYS * 86400:
+        return None                                           # 1.0.9: the assistant's window holds for the photo too
     p = os.path.join(files_dir(cfg), r["fid"])
     return (p, r["mime"]) if os.path.isfile(p) else None
 

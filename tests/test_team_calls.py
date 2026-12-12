@@ -312,3 +312,18 @@ def test_statement_nothing_but_a_service_line(cfg):
         assert word in doc, word
     with open(os.path.join(ROOT, "config", "config.example.yaml"), encoding="utf-8") as f:
         assert re.search(r"calls: *\{enabled: false", f.read())
+
+
+# ------------------------------------------------------------------ the face of the other person stays free during a video call
+def test_video_call_frees_the_face():
+    js = TL._JS
+    assert "r.videoWidth>0" in js                                   # frames decide, not only the muted flag
+    assert "cmp=on2||!!(S&&S.v&&S.st==='live')" in js and "flex-end" in js   # talking: name, time, buttons small at the bottom
+    assert "env(safe-area-inset-bottom)" in js and "env(safe-area-inset-top)" in js
+    assert "HID=HID?0:1" in js                                      # a tap on the video hides or shows the panel
+    assert "L.peer_nocam" in js
+    for k in ("en", "ru", "lv"):
+        assert TL.TEXT[k]["js"]["peer_nocam"]
+    assert "HID=0;clearTimeout(HT);HT=0;hid();box.style.background='rgba(26,54,93,.97)'" in js   # the end of the call brings the usual look back
+    assert "function hide4()" in js and "4000" in js                # the panel goes away by itself after 4 s of video
+    assert "pc.onconnectionstatechange=function(){" in js           # a second sign of «connected»: the screen never stays on «Waiting…»

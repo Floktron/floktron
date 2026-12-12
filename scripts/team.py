@@ -47,7 +47,7 @@ sys.path.insert(0, HERE)
 import durable  # noqa: E402
 
 LOCK = threading.Lock()
-ROLES = ("worker", "lead", "head", "accountant")
+ROLES = ("worker", "lead", "head", "accountant", "assistant")    # 1.0.9: "assistant" — an assistant accountant (level 1, docs/BOOKS.md)
 PID_RX = re.compile(r"^[a-z][a-z0-9_]{1,23}$")
 PHONE_RX = re.compile(r"^\+?\d{7,15}$")
 MAIL_RX = re.compile(r"^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,24}$")
@@ -247,7 +247,9 @@ def as_channel_people(cfg):
     for pid, u in load(cfg).items():
         out[pid] = {"name": u.get("name") or pid, "channel": "web", "backup": [], "email": u.get("email") or "",
                     "time": bool(u.get("time")), "chat": True, "role": u.get("role") if u.get("role") in ROLES[:3] else "worker",
-                    "team": u.get("team") or "", "reports_to": u.get("reports_to") or "", "accountant": u.get("role") == "accountant"}
+                    "team": u.get("team") or "", "reports_to": u.get("reports_to") or "", "accountant": u.get("role") in ("accountant", "assistant")}
+        if u.get("role") == "assistant":                               # 1.0.9: level 1 — set by the manager only
+            out[pid]["acc_level"] = 1
         if memberships(u)[1:]:                                         # nodes: one person in several nodes
             out[pid]["also"] = memberships(u)[1:]
         if isinstance(u.get("lunch_min"), int):                        # 1.0.8: the contract — lunch and hours a day (scripts/week.py)
@@ -351,7 +353,7 @@ def view(cfg, today=None):
                 st = "none"
         else:
             st = "config"
-        role = "boss" if boss else ("accountant" if b.get("accountant") is True else (b.get("role") if b.get("role") in ROLES else "worker"))
+        role = "boss" if boss else (("assistant" if str(b.get("acc_level")) == "1" else "accountant") if b.get("accountant") is True else (b.get("role") if b.get("role") in ROLES else "worker"))
         ms, pst = (mail_state(m, today), phone_state(cfg, m)) if m else ("", "")
         out.append({"id": pid, "name": b.get("name") or pid, "book": b.get("name_book") or "", "role": role, "team": b.get("team") or "", "also": memberships(b)[1:],
                     "reports_to": b.get("reports_to") or "", "email": (m or b).get("email") or "",
@@ -1368,7 +1370,7 @@ TX = {
                h=["Member", "Role · team", "Contacts", "Connected", ""], f_name="Name and surname *", f_role="Role", f_team="Team / department",
                f_rep="Reports to", f_phone="Phone", f_email="E-mail", f_tg="Telegram @username — optional", f_lang="Language", lang_top="— as chosen at the top —", f_note="Note (what they do)", q_kick="Questionnaire", q_new="New person", s_who="Who", s_contact="Contacts and invite", s_place="Place in the team", s_access="Access", own_h="👤 About me — the person writes it", own_title="Position", own_call="How to address", own_about="About", own_skills="Trades and skills", own_lic="Licences and permits", own_none="Not filled in yet.", own_s="The person fills this in on their phone in «👤 About me»; here it is only to read. No personal data — only work.",
                f_time="Work time", f_dog="Hours a day by the contract (overtime counts from them)", f_obed="Lunch by the contract", dog_def="as for the company", dog_free="no norm — self-employed", obed_n="{n} min, taken off", obed_0="paid — not taken off",  f_only="Team chat only, without the bot", only_yes="yes — one link to the page, a nickname is fine", only_tag="team chat only", f_days="The bot invite works", no="no", yes="yes", days="{n} days",
-               roles={"boss": "manager", "worker": "worker", "lead": "team lead", "head": "head", "accountant": "accountant"},
+               roles={"boss": "manager", "worker": "worker", "lead": "team lead", "head": "head", "accountant": "chief accountant", "assistant": "assistant accountant"},
                st={"linked": "🔗 joined the bot, linked", "invited": "📨 invite until {d}", "expired": "⌛ invite expired", "none": "no invite",
                    "config": "from config.yaml"},
                m_new="Done. The message for the new person — copy it and send it personally:", m_key="New link — the old one no longer works. Send it to the person:",
@@ -1397,7 +1399,7 @@ TX = {
                h=["Участник", "Роль · бригада", "Контакты", "Подключение", ""], f_name="Имя и фамилия *", f_role="Роль", f_team="Бригада / отдел",
                f_rep="Кому подчиняется", f_phone="Телефон", f_email="E-mail", f_tg="Telegram @ник — не обязательно", f_lang="Язык", lang_top="— как выбрано вверху окна —", f_note="Заметка (что делает)", q_kick="Анкета", q_new="Новый участник", s_who="Кто", s_contact="Контакты и приглашение", s_place="Место в команде", s_access="Доступ", own_h="👤 О себе — пишет сам участник", own_title="Должность", own_call="Как обращаться", own_about="О себе", own_skills="Специальности и навыки", own_lic="Лицензии и допуски", own_none="Пока не заполнено.", own_s="Это участник заполняет сам на телефоне в «👤 О себе»; здесь только читать. Персональных данных нет — только работа.",
                f_time="Учёт рабочего времени", f_dog="Часов в день по договору (от них — сверхурочные)", f_obed="Обед по договору", dog_def="как в фирме", dog_free="без нормы — самозанятый", obed_n="{n} мин, вычитается", obed_0="оплачивается — не вычитается",  f_only="Только связь, без бота", only_yes="да — одна ссылка на страницу, можно никнейм", only_tag="только связь", f_days="Приглашение в бот действует", no="нет", yes="да", days="{n} дн.",
-               roles={"boss": "управляющий", "worker": "работник", "lead": "бригадир", "head": "руководитель", "accountant": "бухгалтер"},
+               roles={"boss": "управляющий", "worker": "работник", "lead": "бригадир", "head": "руководитель", "accountant": "главный бухгалтер", "assistant": "помощник бухгалтера"},
                st={"linked": "🔗 вошёл(ла) в бот, связано", "invited": "📨 приглашение до {d}", "expired": "⌛ приглашение истекло", "none": "без приглашения",
                    "config": "из config.yaml"},
                m_new="Готово. Сообщение для нового человека — скопируйте и отправьте лично:", m_key="Новая ссылка — старая уже не работает. Отправьте человеку:",
@@ -1426,7 +1428,7 @@ TX = {
                h=["Dalībnieks", "Loma · brigāde", "Kontakti", "Pieslēgums", ""], f_name="Vārds un uzvārds *", f_role="Loma", f_team="Brigāde / nodaļa",
                f_rep="Kam pakļauts", f_phone="Telefons", f_email="E-pasts", f_tg="Telegram @lietotājvārds — nav obligāts", f_lang="Valoda", lang_top="— kā izvēlēts augšā —", f_note="Piezīme (ko dara)", q_kick="Anketa", q_new="Jauns dalībnieks", s_who="Kas", s_contact="Kontakti un ielūgums", s_place="Vieta komandā", s_access="Piekļuve", own_h="👤 Par mani — raksta pats dalībnieks", own_title="Amats", own_call="Kā uzrunāt", own_about="Par sevi", own_skills="Specialitātes un prasmes", own_lic="Licences un atļaujas", own_none="Vēl nav aizpildīts.", own_s="To dalībnieks aizpilda pats savā telefonā sadaļā «👤 Par mani»; šeit tikai lasīt. Personas datu nav — tikai darbs.",
                f_time="Darba laika uzskaite", f_dog="Stundas dienā pēc līguma (no tām — virsstundas)", f_obed="Pusdienas pēc līguma", dog_def="kā uzņēmumā", dog_free="bez normas — pašnodarbinātais", obed_n="{n} min, atskaita", obed_0="apmaksātas — neatskaita",  f_only="Tikai saziņa, bez bota", only_yes="jā — viena saite uz lapu, var segvārdu", only_tag="tikai saziņa", f_days="Ielūgums botā derīgs", no="nē", yes="jā", days="{n} d.",
-               roles={"boss": "vadītājs", "worker": "darbinieks", "lead": "brigadieris", "head": "vadītājs (nodaļa)", "accountant": "grāmatvedis"},
+               roles={"boss": "vadītājs", "worker": "darbinieks", "lead": "brigadieris", "head": "vadītājs (nodaļa)", "accountant": "galvenais grāmatvedis", "assistant": "grāmatveža palīgs"},
                st={"linked": "🔗 pievienojies botam, sasaistīts", "invited": "📨 ielūgums līdz {d}", "expired": "⌛ ielūgums beidzies", "none": "bez ielūguma",
                    "config": "no config.yaml"},
                m_new="Gatavs. Ziņa jaunajam cilvēkam — nokopējiet un nosūtiet personīgi:", m_key="Jauna saite — vecā vairs nedarbojas. Nosūtiet cilvēkam:",
@@ -1781,7 +1783,7 @@ function form(P,host,DV){var old=bx.querySelector('.tm-f');if(old)old.remove();v
  function sel(k,l,o,v){var w=el('div');w.appendChild(el('label',{'for':'tmf_'+k},l));var s=el('select',{id:'tmf_'+k});o.forEach(function(x){var e=el('option',{value:x[0]},x[1]);if(x[0]===v)e.selected=true;s.appendChild(e)});w.appendChild(s);g.appendChild(w);F[k]=s}
  sec(X.s_who);inp('name',X.f_name,{maxlength:'60'});inp('note',X.f_note,{maxlength:'80'});
  sec(X.s_contact);inp('phone',X.f_phone,{maxlength:'20',inputmode:'tel',type:'tel',placeholder:'+371…'});inp('email',X.f_email,{maxlength:'120',type:'email'});inp('tg',X.f_tg,{maxlength:'33',placeholder:'@'});sel('plang',X.f_lang,[['',X.lang_top],['lv','LV · latviešu'],['ru','RU · русский'],['en','EN · English']],'');
- sec(X.s_place);sel('role',X.f_role,['worker','lead','head','accountant'].map(function(k){return[k,X.roles[k]]}),'worker');inp('team',X.f_team,{maxlength:'40'});
+ sec(X.s_place);sel('role',X.f_role,['worker','lead','head','accountant','assistant'].map(function(k){return[k,X.roles[k]]}),'worker');inp('team',X.f_team,{maxlength:'40'});
  sel('reports_to',X.f_rep,D0.people.filter(function(p){return(!P||p.id!==P.id)&&(p.on||(P&&P.reports_to===p.id))}).map(function(p){return[p.id,p.name]}),(D0.people.filter(function(p){return p.role==='boss'})[0]||{}).id);
  sec(X.s_access);sel('chat_only',X.f_only,[['0',X.no],['1',X.only_yes]],'0');sel('time',X.f_time,[['0',X.no],['1',X.yes]],'0');sel('dog_h',X.f_dog,[['',X.dog_def],['8','8'],['7','7'],['6','6'],['4','4'],['9','9'],['10','10'],['12','12'],['free',X.dog_free]],'');sel('obed',X.f_obed,[['',X.dog_def],['30',X.obed_n.replace('{n}','30')],['45',X.obed_n.replace('{n}','45')],['60',X.obed_n.replace('{n}','60')],['0',X.obed_0]],'');sel('confirm',P?X.f_confirm_e:X.f_confirm,[['1',X.send],['0',X.nosend]],'1');
  if(P){['name','team','phone','email','tg','note'].forEach(function(k){F[k].value=P[k]||''});F.role.value=P.role;if(P.reports_to)F.reports_to.value=P.reports_to;F.time.value=P.time?'1':'0';F.dog_h.value=P.dog_h||'';F.obed.value=P.obed||'';F.plang.value=P.lang||'';F.chat_only.value=P.chat_only?'1':'0'}

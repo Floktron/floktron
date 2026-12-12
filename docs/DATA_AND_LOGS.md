@@ -145,7 +145,7 @@ to the person's own browser — it is not kept and is sent nowhere.
 People added on the desk with «👥 Team» (0.65, [TEAM.md](TEAM.md)) are in `data/team.json` (mode 0600): name, role,
 team, reports to, phone, e-mail, the @username for the bot, a note, work time yes / no, the invite code and its date; the
 previous version is `data/team.json.bak`. `data/team.log` has one line per change with the person's id only — never a
-phone, an e-mail or a name. Since 0.91 `team.json` and `debuggers.json` are sealed: `data/rights_journal.jsonl`
+phone, an e-mail or a name. Since 1.0.9 `data/journal.jsonl` (mode 0600) has one line for each accounting action — a document opened, a table or a month pack downloaded, an assistant refused an old document — with the person's id and the id of the document, never an amount; the manager reads it on «📜 Journal of actions» ([JOURNAL.md](JOURNAL.md)). Since 0.91 `team.json` and `debuggers.json` are sealed: `data/rights_journal.jsonl`
 (file, fingerprint, ids and field names of what changed — no names, no contacts) and `data/rights_backups/` (the last
 30 sealed contents of each, mode 0600) — [CORE_GUARD.md](CORE_GUARD.md). «Switch off (to the archive)» (0.98) moves the person's record inside the same sealed `team.json` from `people` to `archive` (name, role,
 team, contacts, note, the date — without the invite, the bot link and the unfinished confirmations), and removes them from work time and the unused invite;

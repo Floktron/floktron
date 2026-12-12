@@ -4,6 +4,37 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.0.9 — 13.12.2026 · the accountant's set: two levels, the export in three languages, the month pack, the journal of actions
+- **Why** — an accountant who works outside the company does not want one more page to sign in to: they want a file
+  in their own language. A trainee or a helper should not see the whole archive and the account numbers. And the
+  manager wants to see in one place who did what.
+- **What**
+  - **Two levels of the accountant** ([docs/BOOKS.md](docs/BOOKS.md)) — «assistant accountant»: supplier documents
+    and receipts of the last 60 days, account numbers hidden down to the last 4 signs, no refunds and no downloads;
+    «chief accountant»: everything, as the accountant had before. The manager gives the level in «👥 Team». The level
+    is checked on every request, for the file of a document too.
+  - **📤 Export for the accountant** (`scripts/books_pack.py`, /m/books/export) — an Excel workbook for last month,
+    6 months, since January, last year, any month or your own period: documents with the payment status, expense
+    claims, a summary by months and notes. The table is written in English, Latvian or Russian.
+  - **📦 Month pack** — a ZIP for one month: the workbook with a sheet «VAT» and a draft of the Latvian VAT return
+    as XML (`DokPVNv7`) for the manual upload in EDS. `invoices.vat_cards` holds the accountant's rule per supplier.
+  - **📜 Journal of actions** (`scripts/journal.py`, /m/journal, [docs/JOURNAL.md](docs/JOURNAL.md)) — for the
+    manager: documents opened, tables downloaded, steps of receipts and weeks, what «Team» wrote down — by days, to
+    look at and to download as Excel or TXT.
+  - **Numbers for the head office's desk** (`scripts/branch_summary.py`, [docs/BRANCH_SUMMARY.md](docs/BRANCH_SUMMARY.md)) —
+    a desk on another computer asks this installation `GET /m/api/summary` with its own key and gets numbers only:
+    weeks to check, receipts to check and to refund, receipts with no decision for a week. No key set — no such page.
+- **Video call** (PR #219, bundled here) — once the call is connected, the other person's face fills the screen: the
+  waiting screen no longer covers the video; the name, the time and the buttons are small at the bottom and hide
+  by themselves after 4 s of video, a tap shows them again; once connected the call never stays on «Waiting for an
+  answer…» ([docs/TEAM_CHAT.md](docs/TEAM_CHAT.md)).
+- **What it does not do** — nobody pays from FLOKTRON at any level. The export holds data only, without photos and
+  files, and only documents the manager has let through and confirmed receipts. FLOKTRON does not sign in to EDS and
+  gives no tax advice: the XML is a draft, the accountant checks and uploads it. The VAT draft was tried with the
+  Latvian return only. The journal is not a record of hours and not a watch over people.
+- **Settings** — `acc_level: 1` on a person with `accountant: true`; `invoices.vat_cards`; `branch_summary`.
+- **Tests** — `tests/test_books_pack.py`, `tests/test_branch_summary.py`, `tests/test_team_calls.py`.
+
 ## 1.0.8 — 12.12.2026 · the team week for 150–200 people; the approval closes the week; urgent names the sender
 - **Why** — with a crew of 150–200 people the team week was a long page: hard to find a person, hard to see who waits
   for a check, and from a week there was no way to write or call the person. A week could be reopened after it was

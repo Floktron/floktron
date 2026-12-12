@@ -44,6 +44,8 @@ import sites as ST  # noqa: E402
 import receipts as RC  # noqa: E402  (1.0: «🧾 Receipts» — a receipt photographed on the phone, confirmed and refunded)
 import partners as PT  # noqa: E402
 import invoices_page as IP  # noqa: E402  (0.58: supplier invoices for the accountant)
+import branch_summary as BS  # noqa: E402  (1.0.9: numbers for the head office's desk, behind its own key)
+import journal as JN  # noqa: E402  (1.0.9: «📜 Journal of actions» — the manager only)
 import books as BK  # noqa: E402  (1.0: «📒 Accounting» — the accountant's one door: invoices, receipts, the month)
 import team_chat as TC  # noqa: E402
 import team_calls as TCL  # noqa: E402
@@ -1307,6 +1309,8 @@ def make_handler(cfg):
                                   extra={"Set-Cookie": f"fk_k={boss['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict"})
             if path == "/m/ok":                           # 0.89: «confirm your e-mail address» — the token of the letter, not a page key
                 return self._ok(method)
+            if path == BS.PATH:                           # 1.0.9: the head office's desk asks for the numbers of this installation (scripts/branch_summary.py)
+                return BS.handle(self, cfg, method, bad=lambda: guard.bad_key(self))
             u = self._who()
             if not u:
                 guard.bad_key(self)
@@ -1524,6 +1528,13 @@ def make_handler(cfg):
                 if PG.tunnel(self) and not pk.enabled(u["id"]):   # amounts — from outside only with sign-in protection
                     return self._send(200, TC.lock_page(cfg, pshell)) if method == "GET" and path == "/m/books" else TC.locked(self, method)
                 code, body, ctype, extra = BK.handle(self, cfg, u, method, path, pshell, C.data_dir(cfg))
+                return self._send(code, body, ctype, extra)
+            if path == "/m/journal" or path.startswith("/m/journal/"):   # 1.0.9: «📜 Journal of actions» (scripts/journal.py) — the manager only
+                if not u.get("manager"):
+                    return self._send(404, "not found", "text/plain")
+                if PG.tunnel(self) and not pk.enabled(u["id"]):
+                    return self._send(200, TC.lock_page(cfg, pshell)) if method == "GET" and path == "/m/journal" else TC.locked(self, method)
+                code, body, ctype, extra = JN.handle(self, cfg, u, method, path, pshell)
                 return self._send(code, body, ctype, extra)
             if path == "/m/invoices" or path.startswith("/m/invoices/"):   # 0.58: supplier invoices for the accountant (scripts/invoices_page.py)
                 code, body, ctype, extra = IP.handle(self, cfg, u, method, path, pshell, C.data_dir(cfg), lambda m: print(m, file=sys.stderr))
