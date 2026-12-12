@@ -2,7 +2,7 @@
 company:
   name: "Example SIA"
   timezone: "Europe/Riga"
-  language: "en"          # en | lv | ru | lt | et | de
+  language: "en"          # en | lv | ru — pages and notices in it; lt | et | de — pages and notices in English (1.0.2), letters to people in their own language
   country: "LV"           # public holidays: LV | LT | EE (other = weekends only)
   holidays: []            # extra days off, e.g. ["2026-12-30"]
 

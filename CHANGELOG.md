@@ -21,10 +21,13 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   - **No lines of explanation on the pages** — the desk no longer explains its marks under the header (the links
     stay) nor how the waiting number is counted, and the phone page no longer explains the swipe. The swipe and the
     marks work as before and are described in the docs.
+  - **One language on a page** — pages and notices are written in English, Latvian and Russian. With Lithuanian,
+    Estonian or German as the company language the pages were English and the buttons of a notice were not; now both
+    are English. A letter to a person keeps the language chosen for that person.
 - **What it does not do** — the photo check reads no handwriting and checks no goods, street or town; without a reader
   on the computer the line is absent. The tiles change how the lists are shown, not what is in them.
 - **Tests** — `tests/test_receipt_photo.py` (invented lines; the reader itself is not started), `tests/test_receipts.py`,
-  `tests/test_desk.py`.
+  `tests/test_desk.py`, `tests/test_one_language.py`.
 
 ## 1.0.1 — 12.12.2026 · sign-in terms, Outlook, many receipts at once
 - **Why** — a person who opens their page once in two weeks had to add the phone again every time, while the link of
