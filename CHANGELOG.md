@@ -4,6 +4,17 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.0.6 — 12.12.2026 · the path of a document and whom to ask
+- **Why** — the accountant saw an invoice and its status, but not how the document got there and whom to turn to when
+  something is missing: the supplier, or the manager who paid.
+- **What** — on «🧾 Supplier invoices» ([docs/INVOICES.md](docs/INVOICES.md)) every invoice opens **«Path of the
+  document»**: when it was added, that it was read and checked, what it is linked to, the payment found in the
+  statement, the result — and **«Whom to ask»**: the supplier (for the final invoice), or the manager (to find a
+  payment or to decide when it is paid).
+- **What it does not do** — it shows only what the base already holds; it does not read the mail, does not name the
+  sender of a letter and writes to nobody. A document the manager holds back is not named in the path of another one.
+- **Tests** — `tests/test_invoices_path.py`.
+
 ## 1.0.5 — 12.12.2026 · «🩺 Systems» in blocks; «🔧 How to fix»; the accountant hears about a new receipt
 - **Why** — «🩺 Systems» was one long list: a row about mail next to a row about the backup, and half of a wide screen
   stayed empty. It was hard to see at a glance what belongs to what.

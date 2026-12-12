@@ -313,7 +313,9 @@ def week(cfg, pid, wk, now=None, L=None, D=None):
     norm = int(w.get("week_hours", 40) * 60)
     return dict(pid=pid, name=u.get("name") or pid, wk=a, end=b, rows=rows, bonus=bonus,
                 worked=worked, extra=extra, total=worked + extra, over=max(0, worked + extra - norm), norm=norm,
-                status=status, why=why, sig=sig, chg_more=chg_more, pay=payst, paid_at=(paid or {}).get("ts", "")[:10])
+                status=status, why=why, sig=sig, chg_more=chg_more, pay=payst, paid_at=(paid or {}).get("ts", "")[:10],
+                by=(st[-1].get("by") or "") if st and st[-1]["op"] == "approve" else "",
+                by_at=st[-1].get("ts", "") if st and st[-1]["op"] == "approve" else "")
 
 
 def all_days(cfg, now=None):
@@ -439,7 +441,8 @@ def _op(d, label, cls="sm", ask=None, form=None):
     return f'<button class="{cls}" data-op="{esc(json.dumps(d))}"{a}{f}>{esc(label)}</button>'
 
 
-def week_html(cfg, r, viewer, lead=False):
+def week_html(cfg, r, viewer, lead=False, fold=False):
+    """fold — the days sit under «📅 Days of the week», closed (the team page with many people)."""
     t = tx(cfg)
     names = {k: v.get("name") or k for k, v in C.people(cfg).items()}
     out = []
@@ -467,7 +470,12 @@ def week_html(cfg, r, viewer, lead=False):
         out.append(f'<div class="wr bo">{esc(t["bonus_l"].format(h=_hm(b["min"], cfg), d=b["date"][8:10] + "." + b["date"][5:7], why=b["why"], by=names.get(b["by"], b["by"])))} {rm}</div>')
     tot = t["total"].format(w=_hm(r["worked"], cfg), b=_hm(r["extra"], cfg), t=_hm(r["total"], cfg))
     over = (" · " + t["over"].format(o=_hm(r["over"], cfg), n=_hm(r["norm"], cfg))) if r["over"] else ""
-    return "".join(out) + f'<div class="tot">{esc(tot)}<span class="muted">{esc(over)}</span></div>'
+    tot_h = f'<div class="tot">{esc(tot)}<span class="muted">{esc(over)}</span></div>'
+    if fold:
+        lt = LP_T.get(C.lang_of(cfg)) or LP_T["en"]
+        nd = len({x["date"] for x in r["rows"]})
+        return tot_h + f'<details class="lpd" data-k="d{esc(r["pid"])}"><summary>{esc(lt["days"].format(n=nd))}</summary>' + "".join(out) + "</details>"
+    return "".join(out) + tot_h
 
 
 def status_html(cfg, r):
@@ -497,7 +505,7 @@ function bind(){document.querySelectorAll('#wkp [data-op]').forEach(function(b){
 if(b.hasAttribute('data-form'))Object.assign(d,form(document.getElementById(b.getAttribute('data-form'))));
 post(d).then(function(r){if(r.ok){msg(r.msg||T.ok);fresh(true)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})}});
 }
-function dirty(){var a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return true;var d=false;document.querySelectorAll('#wkp input').forEach(function(i){if(i.type==='file'?i.files.length:(i.type!=='date'&&i.value))d=true});return d}
+function dirty(){var a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return true;var d=false;document.querySelectorAll('#wkp input').forEach(function(i){if(i.id!=='lpq'&&(i.type==='file'?i.files.length:(i.type!=='date'&&i.value)))d=true});return d}
 var busy=false;function fresh(force){if(busy||(!force&&(document.visibilityState!=='visible'||dirty())))return;busy=true;
 fetch(location.pathname+location.search,{headers:{'X-Floktron-Key':K,'X-Floktron-Part':'1'}}).then(function(r){if(r.status===403){location.reload();return null}return r.ok?r.json():null}).then(function(r){busy=false;if(!r||(!force&&r.v===V)||(!force&&dirty()))return;
 var w=document.getElementById('wkp'),op=[];w.querySelectorAll('details').forEach(function(x){op.push(x.open)});V=r.v;w.innerHTML=r.html;w.querySelectorAll('details').forEach(function(x,i){if(i<op.length&&!force)x.open=op[i]});bind()}).catch(function(){busy=false})}
@@ -559,7 +567,13 @@ def page_team(cfg, u, wk):
     out = [f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week?w={wk.isoformat()}">{t["me"]}</a>' if u.get("time") else "") + "</div>"
            + f'<h2>{t["tm"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
            f'<div class="nav2"><a href="/m/week/team?w={pv}">{t["prev"]}</a><a href="/m/week/team?w={nx}">{t["next"]}</a></div>']
-    for pid, p in sorted(P.items(), key=lambda kv: str(kv[1].get("name") or kv[0])):
+    lt = LP_T.get(C.lang_of(cfg)) or LP_T["en"]
+    if P:
+        out.append(f'<div class="lph"><b>{esc(lt["ppl"].format(n=len(P)))}</b> <span class="muted" id="lpn"></span></div>'
+                   f'<input id="lpq" class="lpq" type="search" autocomplete="off" placeholder="{esc(lt["find"])}">'
+                   f'<div class="muted" style="margin:0 2px 4px">{esc(lt["find_h"])}</div><div class="muted" id="lp0" style="display:none;margin:8px 2px">{esc(lt["none"])}</div>')
+    out.append(_me_tile(cfg, u, wk, lt, L, D, opn=not P))
+    for nr, (pid, p) in enumerate(sorted(P.items(), key=lambda kv: str(kv[1].get("name") or kv[0]).lower()), 1):
         r = week(cfg, pid, wk, L=L, D=D)
         lead = can_lead(cfg, u, pid)
         b = ""
@@ -576,11 +590,129 @@ def page_team(cfg, u, wk):
                      f'<details><summary>{t["bonus"]}</summary><div class="fm" id="{esc(bid)}"><input type="date" name="date" value="{r["wk"]}">'
                      f'<select name="min">' + "".join(f'<option value="{m}">{_hm(m, cfg)}</option>' for m in range(15, 481, 15)) + "</select>"
                      f'<input name="why" placeholder="{esc(t["bonus_why"])}">' + _op({"op": "bonus", "pid": pid, "wk": r["wk"]}, t["bonus"], form=bid) + "</div></details>")
-        out.append(f'<details class="card"{" open" if r["status"] in ("sub", "chg") else ""}><summary><b>{esc(p.get("name") or pid)}</b> · {_hm(r["total"], cfg)} {status_html(cfg, r)}</summary>'
-                   + week_html(cfg, r, u, lead) + (f'<div class="row">{b}</div>' if b else "") + f'<div><a href="/m/week/year?y={wk.year}&pid={urllib.parse.quote(pid)}">{t["yr"].split(" ")[0]} {wk.year}</a></div>' + tools + "</details>")
+        out.append(_tile(cfg, u, nr, pid, p, r, lead, lt,
+                         week_html(cfg, r, u, lead, fold=True) + _by_html(cfg, r, lt) + (f'<div class="row">{b}</div>' if b else "") + f'<div><a href="/m/week/year?y={wk.year}&pid={urllib.parse.quote(pid)}">{t["yr"].split(" ")[0]} {wk.year}</a></div>' + tools))
     if not P:
         out.append(f'<div class="card muted">—</div>')
     return "".join(out)
+
+
+# ---------------------------------------------------------------- the team page for 150–200 people: search, numbered tiles, write / call
+LP_T = {"en": dict(ppl="👷 People: {n}", find="🔎 Find: first or last name", find_h="Latin or Cyrillic letters, or a part of the name: «gul».",
+                   none="Nobody found. Try a part of the last name.", dn="days {n}", found="· found {n}", days="📅 Days of the week · marked {n} of 7",
+                   write="Write privately", call="Call", wait="🗓 waits for your check", opening="Opening the conversation…", call_q="Call: ", by="✅ Approved: {n} · {d}", by0="✅ Approved · {d}", me="Me", no_time="no work time kept", no_rc="No receipts of yours this week.", my="🗓 My week", self="nobody approves their own hours or receipts"),
+        "ru": dict(ppl="👷 Людей: {n}", find="🔎 Найти: имя или фамилия", find_h="Можно латиницей или кириллицей, можно часть: «гул», «gul».",
+                   none="Никого не нашли. Попробуйте часть фамилии.", dn="дней {n}", found="· найдено {n}", days="📅 Дни недели · отмечено {n} из 7",
+                   write="Написать лично", call="Позвонить", wait="🗓 ждёт проверки", opening="Открываю переписку…", call_q="Позвонить: ", by="✅ Одобрил(а): {n} · {d}", by0="✅ Одобрено · {d}", me="Я", no_time="без учёта часов", no_rc="Своих чеков за эту неделю нет.", my="🗓 Моя неделя", self="себе никто ничего не подтверждает"),
+        "lv": dict(ppl="👷 Cilvēki: {n}", find="🔎 Meklēt: vārds vai uzvārds", find_h="Var latīņu vai kirilicas burtiem, var daļu: «gul».",
+                   none="Neviens nav atrasts. Pamēģiniet daļu no uzvārda.", dn="dienas {n}", found="· atrasti {n}", days="📅 Nedēļas dienas · atzīmētas {n} no 7",
+                   write="Rakstīt privāti", call="Zvanīt", wait="🗓 gaida pārbaudi", opening="Atveru saraksti…", call_q="Zvanīt: ", by="✅ Apstiprināja: {n} · {d}", by0="✅ Apstiprināts · {d}", me="Es", no_time="darba laiks netiek uzskaitīts", no_rc="Šonedēļ jūsu čeku nav.", my="🗓 Mana nedēļa", self="sev neviens neko neapstiprina")}
+
+
+def _me_tile(cfg, u, wk, lt, L=None, D=None, opn=False):
+    """«Me»: one's own hours (if work time is kept) and one's own receipts of the week, even without hours; view only — nobody approves for oneself."""
+    pid = u.get("id") or ""
+    r = week(cfg, pid, wk, L=L, D=D) if u.get("time") else None
+    rc = []
+    try:
+        import receipts as RC
+        if RC.enabled(cfg):
+            a, b = wk.isoformat(), (wk + datetime.timedelta(days=6)).isoformat()
+            rc = [x for x in RC.mine(cfg, pid) if a <= str(x["day"] or "") <= b]
+            tr = RC.tx(cfg)
+    except Exception:
+        rc = []
+    tot = sum(float(x["amount"] or 0) for x in rc)
+    ln = (f'<b>{_hm(r["total"], cfg)}</b> · {esc(lt["dn"].format(n=len({x["date"] for x in r["rows"]})))} {status_html(cfg, r)}' if r else esc(lt["no_time"]))
+    if rc:
+        ln += f' · 🧾 {len(rc)} · {tot:.2f} €'.replace(".", ",")
+    rows = "".join(f'<div class="row" id="r{x["id"]}">🧾 {str(x["day"])[8:10]}.{str(x["day"])[5:7]} · {esc(x["place"] or "")} · {float(x["amount"] or 0):.2f} € · '
+                   f'<span class="muted">{esc(tr["st"].get(x["state"], x["state"]))}</span> <a href="/m/receipts?g=mine#r{x["id"]}">→</a></div>' for x in rc)
+    inner = ((week_html(cfg, r, u, False, fold=True) + _by_html(cfg, r, lt)) if r else "") + (rows or f'<div class="muted">{esc(lt["no_rc"])}</div>')
+    inner += f'<div class="muted" style="margin-top:8px"><a href="/m/week?w={wk.isoformat()}">{esc(lt["my"])}</a> · {esc(lt["self"])}</div>'
+    nm = esc(u.get("name") or pid)
+    return (f'<details class="lp lpme" data-k="pme" data-q="{esc(_search_key(u.get("name") or pid))}"{" open" if opn else ""}><summary><span class="sn">{esc(lt["me"])}</span>'
+            f'<span class="lpm"><span class="lpn0">{nm}</span><span class="lps">{ln}</span></span><span class="lpx"><span class="lpa"></span></span></summary>'
+            f'<div class="lpi">{inner}</div></details>')
+
+
+def _by_html(cfg, r, lt):
+    """Who approved the week and when: the accountant counts by the approved week."""
+    if not r.get("by_at"):
+        return ""
+    who = (C.people(cfg).get(r["by"]) or {}).get("name") or ""
+    d = r["by_at"]
+    when = f"{d[8:10]}.{d[5:7]} {d[11:16]}".strip()
+    return f'<div class="lpby">{esc(lt["by"].format(n=who, d=when) if who else lt["by0"].format(d=when))}</div>'
+
+
+def _search_key(text):
+    """The search key of a name: the chat's key (Cyrillic ↔ Latin) plus the consonants of each word, so «Гуляев» finds «Guļajevs» and «Gulyaev»."""
+    import team_chat as TC
+    s = str(text or "")
+    return TC.fz_q(s) + " " + " ".join(re.sub("[aeiou]", "", TC.fz(w)) for w in s.split())
+
+
+def _links(cfg, u, pid):
+    """(may write privately, may call) — by the rules of the team chat and of calls."""
+    try:
+        import team_chat as TC
+        P = TC.people(cfg)
+        if pid == u["id"] or not TC.can_dm(cfg, u["id"], pid, P):
+            return False, False
+        Z = TC._calls()
+        return True, bool(Z.ok_user(cfg, u["id"], P) and Z.ok_user(cfg, pid, P))
+    except Exception:
+        return False, False
+
+
+def _tile(cfg, u, nr, pid, p, r, lead, lt, inner):
+    """One person: a rounded tile with a number, closed; the name opens the private conversation."""
+    dm, zv = _links(cfg, u, pid)
+    nm = esc(p.get("name") or pid)
+    name = (f'<button type="button" class="lpn" data-dm="{esc(pid)}" title="{esc(lt["write"])}">{nm}</button>' if dm else f'<span class="lpn0">{nm}</span>')
+    acts = ((f'<button type="button" class="lpb1" data-dm="{esc(pid)}" title="{esc(lt["write"])}">💬</button>' if dm else "")
+            + (f'<button type="button" class="lpb1" data-dm="{esc(pid)}" data-zv="1" title="{esc(lt["call"])}">📞</button>' if zv else ""))
+    badge = f' <span class="st sub">{esc(lt["wait"])}</span>' if lead and r["status"] in ("sub", "chg") else ""
+    q = esc(_search_key(p.get("name") or pid) + " " + str(nr))
+    return (f'<details class="lp" data-k="p{esc(pid)}" data-q="{q}"><summary><span class="sn">{nr}</span>'
+            f'<span class="lpm">{name}<span class="lps"><b>{_hm(r["total"], cfg)}</b> · {esc(lt["dn"].format(n=len({x["date"] for x in r["rows"]})))} {status_html(cfg, r)}{badge}</span></span>'
+            f'<span class="lpx">{acts}<span class="lpa"></span></span></summary><div class="lpi">{inner}</div></details>')
+
+
+LP_CSS = (".lph{display:flex;align-items:baseline;gap:8px;margin:10px 2px 6px;font-size:17px}"
+          ".lpq{width:100%;box-sizing:border-box;font:inherit;font-size:18px;padding:13px 12px;border:2px solid var(--ink,#1A365D);border-radius:12px;min-height:52px;background:var(--card,#fff);color:var(--ink,#1A365D);margin-bottom:6px}"
+          "details.lp{border:2px solid var(--ink,#1A365D);border-radius:12px;margin:8px 0;background:var(--card,#fff)}"
+          "details.lp>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:52px;margin:0;color:var(--ink,#1A365D);cursor:pointer}"
+          "details.lp>summary::-webkit-details-marker{display:none}"
+          ".lp .sn{flex:none;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:13px;background:#1A365D;color:#fff;font-size:13px;font-weight:700;padding:0 4px;box-sizing:border-box}"
+          ".lpm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}"
+          ".lpn,.lpn0{font:inherit;font-size:18px;font-weight:700;color:var(--ink,#1A365D);text-align:left;background:none;border:0;padding:0;margin:0;cursor:pointer}"
+          ".lpn{text-decoration:underline;text-decoration-color:var(--line,#ddd);text-underline-offset:4px}.lps{font-size:13px;opacity:.8}.lps .st{font-size:12px}"
+          ".lpx{flex:none;display:flex;align-items:center;gap:6px}"
+          ".lpb1{font-size:20px;line-height:1;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--card,#fff);color:var(--ink,#1A365D);cursor:pointer}"
+          "details.lp.lpme{border-color:#4A9928}.lpme .sn{background:#4A9928}"
+          ".lpby{margin:8px 0 4px;font-size:14px;font-weight:600;color:#4A9928}"
+          ".lpa{font-size:20px;opacity:.6;padding:0 2px;font-variant-emoji:text}.lpa::after{content:'▸'}details.lp[open]>summary .lpa::after{content:'▾'}"
+          "details.lp[open]>summary{border-bottom:1px solid var(--line,#ddd)}.lpi{padding:4px 12px 12px}details.lpd>summary{margin:10px 0 4px;font-weight:600;cursor:pointer}"
+          "@media(max-width:420px){.lpb1{padding:7px 8px;font-size:18px}.lpn,.lpn0{font-size:17px}}")
+
+LP_JS = r"""(function(K,LT){function sk(w){return fkFz(w).replace(/[aeiou]/g,'')}
+function hit(d,v){return v.split(/\s+/).every(function(w){if(!w||fkHit(d,w))return true;var k=sk(w);return k.length>=3&&d.indexOf(k)>=0})}
+var LQ='',SO='fkLpOpen';function rd(){try{return JSON.parse(sessionStorage.getItem(SO)||'[]')}catch(e){return[]}}
+function sv(){try{sessionStorage.setItem(SO,JSON.stringify([].map.call(document.querySelectorAll('details.lp[open],details.lpd[open]'),function(d){return d.getAttribute('data-k')})))}catch(e){}}
+function f(auto){var q=document.getElementById('lpq');if(!q)return;var v=(q.value||'').trim().toLowerCase(),k=0,last=null;LQ=q.value;
+ [].forEach.call(document.querySelectorAll('details.lp'),function(d){var h=!v||hit(d.getAttribute('data-q')||'',v);d.style.display=h?'':'none';if(h){k++;last=d}});
+ document.getElementById('lp0').style.display=k?'none':'';document.getElementById('lpn').textContent=v?LT.found.replace('{n}',k):'';if(auto&&v&&k===1&&!last.open)last.open=true}
+function hs(){var h=location.hash.slice(1);if(!h)return;var e=document.getElementById(h);if(!e)return;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;setTimeout(function(){e.scrollIntoView({block:'center'})},60)}
+function msg(s){var m=document.getElementById('msg');if(!m)return;m.textContent=s;m.style.display='flex';setTimeout(function(){m.style.display='none'},3000)}
+function bind(){var q=document.getElementById('lpq');if(!q)return;if(q.value!==LQ)q.value=LQ;q.oninput=function(){f(true)};var o=rd();
+ [].forEach.call(document.querySelectorAll('details[data-k]'),function(d){if(o.indexOf(d.getAttribute('data-k'))>=0)d.open=true;d.addEventListener('toggle',sv)});f(false);
+ [].forEach.call(document.querySelectorAll('#wkp [data-dm]'),function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();msg(LT.opening);
+  fetch('/m/chat/open',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify({to:b.getAttribute('data-dm')})}).then(function(r){return r.json()})
+  .then(function(r){if(r.ok&&r.id)location.href='/m/chat/c?id='+encodeURIComponent(r.id)+(b.getAttribute('data-zv')?'#call':'');else msg(r.err||'—')}).catch(function(){msg('—')})}})}
+var w=document.getElementById('wkp');if(w&&window.MutationObserver)new MutationObserver(function(){if(document.getElementById('lpq')&&!document.getElementById('lpq').oninput)bind()}).observe(w,{childList:true});
+bind();hs();window.addEventListener('hashchange',hs)})(%s,%s);"""
 
 
 def counts(cfg, u, today=None):
@@ -712,8 +844,10 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
             nonce = secrets.token_urlsafe(12)
             inner = f'<div id="wkp">{inner}</div>'
             js = JS % (TC._js(u["key"]), TC._js(JS_T.get(C.lang_of(cfg)) or JS_T["en"]), TC._js(ver))
+            if path == "/m/week/team":                          # 1.0.8: search, tiles, write / call from the team page
+                js += TC.FZ_JS + LP_JS % (TC._js(u["key"]), TC._js(LP_T.get(C.lang_of(cfg)) or LP_T["en"]))
             csp = f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'"
-            return h._send(200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}</style>"), extra={"Content-Security-Policy": csp})
+            return h._send(200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}{LP_CSS if path == '/m/week/team' else ''}</style>"), extra={"Content-Security-Policy": csp})
         return h._send(404, "not found", "text/plain")
     import team_chat as TC
     if method != "POST" or not h.headers.get("X-Floktron-Key") or not TC._origin_ok(h):
