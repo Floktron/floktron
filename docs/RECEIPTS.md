@@ -76,7 +76,12 @@ The one who confirms or refunds a receipt sees one more line on its card — wha
   «⚠ the amount is not on the photo» with the amounts that are there;
 - handed in as fuel, but no fuel is seen; the receipt is older than 30 days; the date on the receipt is later than the
   day of the purchase; the receipt is from another country (compared with `company.country`);
-- «the same receipt is already in the system» with who handed it in and when — also against refunded receipts.
+- «the same receipt is already in the system» with who handed it in and when — also against refunded receipts;
+- **the town (1.0.7)** — «the town on the receipt is Rīga, and the receipt belongs to: Liepāja»: the town in the head of
+  the receipt against the town named in the place the receipt belongs to. Only when both are named and none is the
+  same; a street named after a town and the shop's legal address do not count. The towns of Latvia are built in; a
+  company elsewhere lists its own: `channels.receipts.towns: ["Tallinn", "Tartu"]`. Receipts read before 1.0.7 are
+  not compared.
 
 It is a hint for a person: nothing is blocked and nothing is declined by it. The person who handed the receipt in does
 not see the line.

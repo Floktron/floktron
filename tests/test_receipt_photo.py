@@ -88,3 +88,21 @@ def test_off_or_no_reader_says_nothing(cfg, monkeypatch):
     monkeypatch.setattr(RP, "reader", lambda: "")
     hand_in(cfg, "w1")
     assert not called and "⚠" not in RC.page_list(cfg, {"id": "lead1"}, "team")
+
+
+def test_the_town_on_the_receipt_against_the_place():
+    """1.0.7: the town in the head of the receipt and the town named in the place the receipt belongs to. A warning only
+    when both are named and none is the same; a street named after a town and the legal address do not count."""
+    r = RP.parse(FUEL)
+    assert r["towns"] == ["Rīga"]
+    assert RP.flags(r, "fuel", "2026-12-09", place="Liepāja, house TEST 12") == ["town:Rīga|Liepāja"]
+    assert RP.flags(r, "fuel", "2026-12-09", place="Teika, house TEST 12") == []          # a part of Riga is Riga
+    assert RP.flags(r, "fuel", "2026-12-09", place="House TEST 12") == []                 # no town in the place — silent
+    assert RP.towns(L("Shop TEST", "Rigas iela 4, Ogre")) == ["Ogre"]                     # «Rīgas iela» is a street
+    assert RP.towns(L("Shop TEST", "Jur. adrese: Brivibas 1, Riga", "Veikals: Stacijas 2, Cesis")) == ["Cēsis"]
+    assert RP.place_towns("Рига–Лиепая, склад TEST") == ["Rīga", "Liepāja"]
+    assert RP.towns(L("Pood TEST", "Narva mnt 7, Tallinn"), extra=["Tallinn"]) == ["Tallinn"]
+    assert RP.place_towns("Tartu, maja TEST", extra=["Tallinn", "Tartu"]) == ["Tartu"]
+    old = dict(r)
+    old.pop("towns")                                                                       # read before 1.0.7 — silent
+    assert RP.flags(old, "fuel", "2026-12-09", place="Liepāja") == []

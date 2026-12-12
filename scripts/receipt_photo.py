@@ -25,6 +25,7 @@ import subprocess  # nosec B404 — only the system's own text recognition is st
 import sys
 import tempfile
 import threading
+import unicodedata
 
 VERSION = 1
 MAX_AGE_DAYS = 30
@@ -85,6 +86,65 @@ foreach ($ln in $res.Lines) {
   if ($n -gt 0 -and $h -gt 0) { $y = 1.0 - ($y / $n) / $h }
   Write-Output ("1.00`t{0:F4}`t{1}" -f $y, $ln.Text)
 }"""
+
+
+# 1.0.7 — the town on the receipt against the place the receipt belongs to. Towns of Latvia (as written · as written in
+# Russian) and parts of Riga are built in; a company in another country lists its own in channels.receipts.towns.
+TOWNS = [("Rīga", "рига"), ("Jūrmala", "юрмала"), ("Liepāja", "лиепая"), ("Daugavpils", "даугавпилс"), ("Jelgava", "елгава"),
+         ("Ventspils", "вентспилс"), ("Rēzekne", "резекне"), ("Valmiera", "валмиера"), ("Jēkabpils", "екабпилс"), ("Ogre", "огре"),
+         ("Tukums", "тукумс"), ("Cēsis", "цесис"), ("Salaspils", "саласпилс"), ("Kuldīga", "кулдига"), ("Sigulda", "сигулда"),
+         ("Olaine", "олайне"), ("Saldus", "салдус"), ("Talsi", "талси"), ("Dobele", "добеле"), ("Bauska", "бауска"), ("Ādaži", "адажи"),
+         ("Mārupe", "марупе"), ("Ķekava", "кекава"), ("Aizkraukle", "айзкраукле"), ("Madona", "мадона"), ("Limbaži", "лимбажи"),
+         ("Alūksne", "алуксне"), ("Gulbene", "гулбене"), ("Līvāni", "ливаны"), ("Krāslava", "краслава"), ("Ludza", "лудза"),
+         ("Preiļi", "прейли"), ("Balvi", "балви"), ("Smiltene", "смилтене"), ("Valka", "валка"), ("Carnikava", "царникава"),
+         ("Ikšķile", "икшкиле"), ("Lielvārde", "лиелварде"), ("Kandava", "кандава"), ("Grobiņa", "гробиня"), ("Aizpute", "айзпуте"),
+         ("Saulkrasti", "саулкрасты"), ("Baldone", "балдоне"), ("Iecava", "иецава")]
+RIGA_PARTS = ["teika", "тейк", "plavnieki", "плявниек", "purvciems", "пурвциемс", "imanta", "имант", "ziepniekkalns", "kengarags",
+              "кенгарагс", "mezciems", "межциемс", "zolitude", "золитуд", "agenskalns", "агенскалнс", "jugla", "югл", "bolderaja",
+              "болдера", "mezaparks", "межапарк"]
+EXTRA_TOWNS = []                       # set by scripts/receipts.py from channels.receipts.towns before a photo is read
+RX_STREET = r"(?!\s+(?:iela|ie\b|gatve|soseja|sos\b|prospekts|bulvaris|laukums|dambis|street|str\b|strasse|tänav|gatvė))"
+
+
+def _fold(t):
+    return "".join(c for c in unicodedata.normalize("NFKD", str(t or "").lower()) if not unicodedata.combining(c))
+
+
+def _town_names(extra=None):
+    ex = [str(x).strip()[:40] for x in (EXTRA_TOWNS if extra is None else extra) if str(x).strip()]
+    return [(a, b) for a, b in TOWNS] + [(x, "") for x in ex if _fold(x) not in {_fold(a) for a, _ in TOWNS}]
+
+
+def towns(L, extra=None):
+    """Towns in the head of the receipt (top down, no repeats). A town that is a street name («Rīgas iela», «Riga street»)
+    and the line of the legal address with its continuation do not count: the shop stands somewhere else."""
+    out, skip = [], False
+    rx = [(a, re.compile(r"(?<![^\W\d_])" + re.escape(_fold(a)) + r"(?![^\W\d_])" + RX_STREET)) for a, _ in _town_names(extra)]
+    for cf, y, t in L[:14]:
+        f = _fold(t)
+        legal = bool(re.search(r"jur\.?\s?adr|juridisk|legal address|registered office", f))
+        if legal or skip:
+            skip = legal and f.rstrip().endswith((",", ":")) and not any(r.search(f) for _, r in rx)
+            continue
+        for a, r in rx:
+            if r.search(f) and a not in out:
+                out.append(a)
+    return out
+
+
+def place_towns(place, extra=None):
+    """Towns named in the place a receipt belongs to («Teika, house 12», «Rīga–Liepāja», «Kuldīga, Ganību 22»)."""
+    f, out = _fold(place), []
+
+    def stem(x):
+        return re.escape(x[:-1] if len(x) > 4 and x[-1] in "aeiаеияы" else x)
+    for a, b in _town_names(extra):
+        alt = "|".join(stem(_fold(x)) for x in (a, b) if x)
+        if re.search(r"(?<![^\W\d_])(?:" + alt + r")[^\W\d_]{0,2}(?![^\W\d_])", f):
+            out.append(a)
+    if "Rīga" not in out and any(x in f for x in RIGA_PARTS):
+        out.append("Rīga")
+    return out
 
 
 def _which(name):
@@ -206,7 +266,8 @@ def parse(L):
     return {"sums": sorted(cnt, reverse=True)[:40], "tot": tot[:6], "date": date,
             "time": next((m.group(0) for cf, y, t in L for m in [RX_TIME.search(t)] if m), ""),
             "nr": next((m.group(1) for cf, y, t in L for m in [RX_NR.search(t)] if m), ""),
-            "fuel": any(RX_FUEL.search(t) for cf, y, t in L), "shop": shop[:40], "country": country(L), "n": len(L), "v": VERSION}
+            "fuel": any(RX_FUEL.search(t) for cf, y, t in L), "shop": shop[:40], "country": country(L), "towns": towns(L),
+            "n": len(L), "v": VERSION}
 
 
 def check(path, amount, folder=None):
@@ -236,8 +297,9 @@ def same(a, b):
     return bool(set(a.get("tot") or a.get("sums") or []) & set(b.get("tot") or b.get("sums") or []))
 
 
-def flags(r, cat, day, others=(), home=""):
-    """What else does not fit, as keys: fuel | old:<date> | later:<date> | same:<id> | abroad:<country>."""
+def flags(r, cat, day, others=(), home="", place=""):
+    """What else does not fit, as keys: fuel | old:<date> | later:<date> | same:<id> | abroad:<country> |
+    town:<towns on the receipt>|<towns of the place> (1.0.7 — only when both are named and none is the same)."""
     out = []
     if not r or r.get("st") == "unread":
         return out
@@ -257,6 +319,10 @@ def flags(r, cat, day, others=(), home=""):
         out.append(f"same:{dup[0]}")
     if home and r.get("country") and r["country"] != home.upper():
         out.append("abroad:" + r["country"])
+    here = r.get("towns") or []
+    there = place_towns(place) if here and place else []
+    if here and there and not set(here) & set(there):
+        out.append("town:" + ", ".join(here) + "|" + ", ".join(there))
     return out
 
 

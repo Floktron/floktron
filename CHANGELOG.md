@@ -4,6 +4,17 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.0.7 — 12.12.2026 · the town on the receipt
+- **Why** — a receipt from a shop in one town handed in for a site in another town is worth a second look, and the one
+  who confirms did not see it without reading the small print of the photo.
+- **What** — one more hint on the card of a receipt ([docs/RECEIPTS.md](docs/RECEIPTS.md)): «the town on the receipt is
+  Rīga, and the receipt belongs to: Liepāja». The town is taken from the head of the receipt and compared with the town
+  named in the place the receipt belongs to. The towns of Latvia are built in; your own — `channels.receipts.towns`.
+- **What it does not do** — it says nothing when the place names no town, or the receipt shows none; a street named
+  after a town and the legal address of the shop do not count; nothing is blocked, the person decides. Receipts read
+  before this release are not compared.
+- **Tests** — `tests/test_receipt_photo.py` (the town against the place).
+
 ## 1.0.6 — 12.12.2026 · the path of a document and whom to ask
 - **Why** — the accountant saw an invoice and its status, but not how the document got there and whom to turn to when
   something is missing: the supplier, or the manager who paid.

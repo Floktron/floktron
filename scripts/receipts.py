@@ -82,7 +82,7 @@ TEXT = {
         n_more="🧾 {n} more new receipts — «Receipts».", n_no_ok="🧾 A receipt of {n} that you confirmed was declined by the manager — «Receipts».", why_opt="the reason — optional",
         ph_total="✓ the amount matches the total of the receipt", ph_ok="✓ the amount is on the photo", ph_part="{a} is on the photo, but it is not the total of the receipt: the total is {b}", ph_no="the amount {a} is not on the photo · the photo shows {s} — look at it yourself",
         ph_unread="the photo could not be read — look at it yourself", ph_fuel="handed in as fuel, but no fuel is seen on the receipt", ph_old="the receipt is of {x} — older than 30 days", ph_later="the date on the receipt, {x}, is later than the day of the purchase",
-        ph_same="the same receipt is already in the system: {x}", ph_abroad="the receipt is from another country: {x}",
+        ph_same="the same receipt is already in the system: {x}", ph_abroad="the receipt is from another country: {x}", ph_town="the town on the receipt is {x}, and the receipt belongs to: {y}",
         e_big="The file is larger than {n} MB", e_right="This step is not yours", e_state="The receipt is already at another step — reload the page",
         e_why="Write the reason in one line", e_part="A part is less than the whole amount and above 0", e_own="Nobody confirms their own receipt",
         bank_cb="🏦 Receipt lost — I hand in the bank's confirmation of this ONE payment (PDF)",
@@ -127,7 +127,7 @@ TEXT = {
         n_more="🧾 Ещё новых чеков: {n} — «Чеки».", n_no_ok="🧾 Чек ({n}), который вы подтвердили, отклонён управляющим — «Чеки».", why_opt="причина — по желанию",
         ph_total="✓ сумма совпала с итогом чека", ph_ok="✓ сумма есть на фото", ph_part="{a} на фото есть, но это не итог чека: итог {b}", ph_no="суммы {a} на фото нет · на фото: {s} — посмотрите сами",
         ph_unread="фото не читается — посмотрите сами", ph_fuel="подан как топливо, а топлива на чеке не видно", ph_old="чек от {x} — старше 30 дней", ph_later="дата на чеке, {x}, позже дня покупки",
-        ph_same="такой же чек уже есть в системе: {x}", ph_abroad="чек из другой страны: {x}",
+        ph_same="такой же чек уже есть в системе: {x}", ph_abroad="чек из другой страны: {x}", ph_town="город на чеке — {x}, а чек отнесён к: {y}",
         e_big="Файл больше {n} МБ", e_right="Этот шаг не ваш", e_state="Чек уже на другом шаге — обновите страницу",
         e_why="Напишите причину одной строкой", e_part="Часть — меньше всей суммы и больше 0", e_own="Свой чек никто не подтверждает сам",
         bank_cb="🏦 Чек потерян — подаю подтверждение банка об этом ОДНОМ платеже (PDF)",
@@ -172,7 +172,7 @@ TEXT = {
         n_more="🧾 Vēl jauni čeki: {n} — «Čeki».", n_no_ok="🧾 Čeku ({n}), ko jūs apstiprinājāt, vadītājs ir noraidījis — «Čeki».", why_opt="iemesls — pēc izvēles",
         ph_total="✓ summa sakrīt ar čeka kopsummu", ph_ok="✓ summa ir redzama fotoattēlā", ph_part="{a} fotoattēlā ir, bet tā nav čeka kopsumma: kopsumma ir {b}", ph_no="summas {a} fotoattēlā nav · fotoattēlā: {s} — apskatiet paši",
         ph_unread="fotoattēlu neizdevās nolasīt — apskatiet paši", ph_fuel="iesniegts kā degviela, bet degviela čekā nav redzama", ph_old="čeks ir no {x} — vecāks par 30 dienām", ph_later="datums čekā, {x}, ir vēlāks par pirkuma dienu",
-        ph_same="tāds pats čeks jau ir sistēmā: {x}", ph_abroad="čeks ir no citas valsts: {x}",
+        ph_same="tāds pats čeks jau ir sistēmā: {x}", ph_abroad="čeks ir no citas valsts: {x}", ph_town="pilsēta čekā — {x}, bet čeks attiecināts uz: {y}",
         e_big="Fails ir lielāks par {n} MB", e_right="Šis solis nav jūsu", e_state="Čeks jau ir citā solī — pārlādējiet lapu",
         e_why="Uzrakstiet iemeslu vienā rindā", e_part="Daļa — mazāka par visu summu un lielāka par 0", e_own="Savu čeku neviens neapstiprina pats",
         bank_cb="🏦 Čeks pazaudēts — iesniedzu bankas apstiprinājumu par šo VIENU maksājumu (PDF)",
@@ -206,7 +206,8 @@ def scfg(cfg):
         per = PER_HOUR
     return {"enabled": r.get("enabled") is True, "categories": cats or list(CATS), "currency": str(r.get("currency") or "€")[:4],
             "per_hour": per if 0 <= per <= 1000 else PER_HOUR, "photo_check": r.get("photo_check") is not False,
-            "acc_new": r.get("acc_new") is not False}        # 1.0.5: the accountant hears about a receipt when it is handed in
+            "acc_new": r.get("acc_new") is not False,
+            "towns": [str(x)[:40] for x in (r.get("towns") or []) if isinstance(x, str)][:200]}        # 1.0.5: the accountant hears about a receipt when it is handed in
 
 
 def enabled(cfg):
@@ -302,6 +303,7 @@ def _read_photo(cfg, r):
     if r["mime"] == "application/pdf":
         res = {"st": "unread", "v": RP.VERSION}
     else:
+        RP.EXTRA_TOWNS = scfg(cfg)["towns"]                  # 1.0.7: the company's own towns (channels.receipts.towns)
         res = RP.check(os.path.join(files_dir(cfg), r["fid"]), r["amount"], os.path.join(home(cfg), "reader"))
     if res is not None:
         _q(cfg, "INSERT OR REPLACE INTO photo(rc, k, v, data) VALUES(?,?,?,?)", (r["id"], _pkey(r), RP.VERSION, json.dumps(res, ensure_ascii=False)))
@@ -348,8 +350,13 @@ def photo_line(cfg, r, P=None):
     else:
         out.append(t["ph_no"].format(a=fmt(cfg, r["amount"]), s=" · ".join(fmt(cfg, v) for v in res["sums"][:4])))
         warn = True
-    for f in RP.flags(res, r["cat"], r["day"], others, str((cfg.get("company") or {}).get("country") or "")):
+    for f in RP.flags(res, r["cat"], r["day"], others, str((cfg.get("company") or {}).get("country") or ""), r["place"]):
         k, _, v = f.partition(":")
+        if k == "town":                                 # 1.0.7: the town on the receipt against the place it belongs to
+            a, _, b = v.partition("|")
+            out.append(t["ph_town"].format(x=a, y=b))
+            warn = True
+            continue
         if k == "same":
             o = get(cfg, int(v))
             v = (f'{_name(cfg, o["who"], P)}, {_dt(o["ts"])}, {t["st"].get(o["state"], "")}' if o else "")
