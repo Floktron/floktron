@@ -27,6 +27,9 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   💤 later (tomorrow, 3 days, a week — it comes back by itself) and 📌 pin. A decided line leaves the page whole; «undo»
   is offered for 8 seconds, and «📅 Day journal» in «Needs your attention» shows what was decided on each of the last
   14 days, with «bring back». Only the page changes — the sheets, the mail and the news sources are not touched.
+- **Systems in blocks (1.0.5)** — the rows of «🩺 Systems» stand in blocks by meaning: «Mail and tasks», «News and
+  channels», «Your sites», «The program itself». The blocks fill the width of the page. With rows of one kind only (a
+  fresh install) the list stays plain, as before.
 - **System lines (0.99.70)** — a yellow or red line of «🩺 Systems» has the same ✅ / ⛔ / 💤. A marked line stays in
   the list, grey, with «✅ noted — waiting for the next check», and leaves «Needs your attention» and the counters. It
   turns green by itself when the check passes again; a new state shows as a new warning.

@@ -197,3 +197,20 @@ def test_a_mark_on_a_failing_job_holds_for_the_day():
     a = dict(name="News slice", st="bad", note="12-07 07:10")
     assert db.sys_key(a) == db.sys_key(dict(a, note="12-07 07:40")) != db.sys_key(dict(a, note="12-08 07:10"))
     assert db.sys_key(a) != db.sys_key(dict(a, st="warn"))
+
+
+def test_systems_stand_in_blocks(tmp_path):
+    """1.0.5: «🩺 Systems» — rows grouped into blocks (mail and tasks, news and channels, …); one group → the plain list."""
+    filled(tmp_path)
+    D = db.collect({}, str(tmp_path))
+    g = {p["name"]: p.get("g") for p in D["pulse"]}
+    assert g["Replies"] == "mail" and g["News slice"] == "news"
+    assert db.main(["--config", str(tmp_path / "none.yaml"), "--data", str(tmp_path)]) == 0
+    page = (tmp_path / "dashboard.html").read_text(encoding="utf-8")
+    assert '<div class="sysg" data-g="mail"><h4>Mail and tasks</h4>' in page
+    assert '<div class="sysg" data-g="news"><h4>News and channels</h4>' in page
+    assert page.index('data-g="mail"') < page.index('data-g="news"')
+    with open(tmp_path / "run.log", "w", encoding="utf-8") as f:       # one group only → no blocks
+        f.write(f"\n=== {datetime.datetime.now():%Y-%m-%d %H:%M} collect\nok\n--- exit 0\n")
+    assert db.main(["--config", str(tmp_path / "none.yaml"), "--data", str(tmp_path)]) == 0
+    assert 'class="sysg"' not in (tmp_path / "dashboard.html").read_text(encoding="utf-8")
