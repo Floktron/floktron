@@ -27,6 +27,15 @@ STOP = {"SIA", "AS", "LTD", "THE", "UAB", "OU", "GMBH", "SHOP", "STORE", "KARTE"
 FN_RX = re.compile(r"^(\d{4}-\d{2}-\d{2})_(.*?)_?(\d{1,6})[.,](\d\d)(EUR|USD|GBP)?", re.I)
 
 
+# 1.0.7 — what says «a payment from the bank» and what says «an invoice or a shop's receipt»; months in words
+RX_BANK = (r"(maks[āa]juma uzdevum|payment order|konta izdruka|beneficiary|sa[ņn][ēe]m[ēe]j|maks[āa]t[āa]j|\bpayer\b|izpildes datums|"
+           r"kartes maks[āa]jum|card payment|darījuma|darijuma|transaction|плательщик|получатель|платёжное поручение)")
+RX_INVOICE = (r"(\binvoice\b|r[ēe][ķk]ins|r[ēe][ķk]ina nr|pavadz[īi]me|fakt[ūu]ra|сч[её]т №|сч[её]т-фактура|[čc]eka numurs|kases [čc]eks|"
+              r"\bkase nr|receipt (?:no|nr|number))")
+MONTHS = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "mai": 5, "jun": 6, "jul": 7, "aug": 8, "sep": 9, "oct": 10, "okt": 10, "nov": 11, "dec": 12}
+OCR = None                             # scripts/receipts.py may give a reader of pictures: OCR(data, mime) → text
+
+
 def nfc(s):
     return unicodedata.normalize("NFC", s or "")
 
@@ -45,10 +54,23 @@ def _dates(t):
             continue
         if 2015 <= d.year <= 2035:
             out.append((m.start(), d))
-    return out
+    for m in re.finditer(r"\b(\d{1,2})\.? ([A-Za-z]{3})[a-z]*\.? (\d{4})\b", t):          # «30 Nov 2026»
+        mo = MONTHS.get(m.group(2).lower())
+        try:
+            d = datetime.date(int(m.group(3)), mo, int(m.group(1))) if mo else None
+        except ValueError:
+            d = None
+        if d and 2015 <= d.year <= 2035:
+            out.append((m.start(), d))
+    return sorted(out)
 
 
 def text_of(data, mime):
+    if mime in ("image/jpeg", "image/png"):           # 1.0.7: a screenshot from the bank — read on this computer, if it can
+        try:
+            return nfc(OCR(data, mime) or "")[:40000] if OCR else ""
+        except Exception:  # noqa: BLE001
+            return ""
     if mime != "application/pdf":
         return ""
     try:
@@ -63,12 +85,14 @@ def parse(data, mime):
     """→ {"amount", "date" (ISO), "payee", "statement", "n_lines", "read"}. Nothing is guessed: what is not there is None."""
     t = text_of(data, mime)
     low = t.lower()
-    r = {"amount": None, "date": None, "payee": "", "statement": False, "n_lines": 0, "read": bool(t.strip())}
+    r = {"amount": None, "date": None, "payee": "", "statement": False, "n_lines": 0, "read": bool(t.strip()), "doc": ""}
     if not t.strip():
         return r
     dl = [ln for ln in t.split("\n") if _dates(ln) and re.search(AMT, ln)]
     r["n_lines"] = len(dl)
     r["statement"] = bool(re.search(STATEMENT, low[:3000])) or len(dl) >= 4
+    if re.search(RX_INVOICE, low) and not re.search(RX_BANK, low):
+        r["doc"] = "invoice"                           # 1.0.7: an invoice or a shop's receipt handed in instead of the payment
     m = re.search(LBL_SUM + r"[^\n\d-]{0,30}" + AMT, low)
     if m:
         r["amount"] = money(m.group(2), m.group(3))
@@ -87,6 +111,8 @@ def parse(data, mime):
     for m in re.finditer(LBL_PAYEE + r"\s*[:\-]?\s*([^\n]{2,80})", t, re.I):
         p = re.sub(r"\b[A-Z]{2}\d{2}[A-Z0-9 ]{10,34}\b", "", m.group(2))
         p = " ".join(re.sub(r"\b\d{4,}\b", "", p).split()).strip(" :-,;")[:60]
+        if re.search(r"address|adrese|country|postal|\bname\b|nosaukums|\(", p, re.I):
+            continue                                   # a line of the form, not the payee
         if len(p) >= 2:
             r["payee"] = p
             break

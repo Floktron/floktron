@@ -85,19 +85,20 @@ TEXT = {
         ph_same="the same receipt is already in the system: {x}", ph_abroad="the receipt is from another country: {x}", ph_town="the town on the receipt is {x}, and the receipt belongs to: {y}",
         e_big="The file is larger than {n} MB", e_right="This step is not yours", e_state="The receipt is already at another step — reload the page",
         e_why="Write the reason in one line", e_part="A part is less than the whole amount and above 0", e_own="Nobody confirms their own receipt",
-        bank_cb="🏦 Receipt lost — I hand in the bank's confirmation of this ONE payment (PDF)",
-        bank_hint="From your bank's payment history: one payment, as a PDF. Not the whole statement.",
-        bank_tag="🏦 without a receipt",
+        bank_cb="🏦 Receipt lost — I hand in the bank's confirmation of this ONE payment",
+        bank_hint="From your bank's payment history: one payment, saved as a PDF. Not the whole statement. The day is taken from the payment.",
+        bank_tag="🏦 payment from the bank, no paper receipt",
+        ph_over='{a} is handed in — more than the total of the receipt, {b}', ph_kind='handed in as «{c}», but the receipt is from {k} ({w}) — look at the lines of the receipt', ph_mixed='besides fuel there are other purchases on the receipt: fuel {a}, the rest {b}', ph_mixed_over=' — more is handed in than the fuel costs', kinds={'grocery': 'a grocery shop', 'cafe': 'a café', 'pharmacy': 'a pharmacy', 'station': 'a fuel station', 'building': 'a building-materials shop'}, e_over='The total on the receipt is {b}, and you wrote {a} — more than on the receipt. Correct the amount and send again. If the amount is right after all, send it again the same way: the receipt goes on with a note.', e_not_pay="This looks like an invoice or a shop's receipt, not a payment from the bank. Hand in the bank's confirmation of the payment. If it is the payment after all, send it again the same way: it goes on with a note.", e_bank_day='The date of the payment could not be read — choose the day and send again.', locked='The sign-in has closed: the page was open too long. The sign-in opens now — confirm and send again.', s1b='1 · Payment from the bank', bk_doc="the file looks like an invoice or a shop's receipt, not a payment from the bank", bk_kind='handed in as «{c}», but the payee is {k} ({w})',
         e_bank_pdf="«Receipt lost»: the bank's confirmation as a PDF",
         e_stmt="This looks like a whole statement — it shows other payments. Hand in the confirmation of this ONE payment.",
-        bk_line="🏦 without a receipt — the bank's confirmation of one payment",
-        bk_read="the PDF: {x}",
-        bk_unread="the PDF could not be read — look at it yourself",
+        bk_line="🏦 payment from the bank, no paper receipt",
+        bk_read="the payment: {x}",
+        bk_unread="the file could not be read — look at it yourself",
         bk_sum="the bank shows {a}, handed in {b}",
         bk_dup="the same amount is already handed in: {x}",
         bk_card="the company's own card paid {a} that day — look whether it is the same purchase",
         bk_found="the receipt itself may be in the company's documents: {x}",
-        m_pdf="a PDF from the bank"),
+        m_pdf="the payment from the bank"),
     "ru": dict(
         arch="отключён", arch_since="отключён {d}",
         title="Чеки", card="🧾 Чеки", card_wait="ждут вас: {n}", card_sub="подать чек", back="← Сегодня", push="🧾 Чеки: есть новое",
@@ -130,19 +131,20 @@ TEXT = {
         ph_same="такой же чек уже есть в системе: {x}", ph_abroad="чек из другой страны: {x}", ph_town="город на чеке — {x}, а чек отнесён к: {y}",
         e_big="Файл больше {n} МБ", e_right="Этот шаг не ваш", e_state="Чек уже на другом шаге — обновите страницу",
         e_why="Напишите причину одной строкой", e_part="Часть — меньше всей суммы и больше 0", e_own="Свой чек никто не подтверждает сам",
-        bank_cb="🏦 Чек потерян — подаю подтверждение банка об этом ОДНОМ платеже (PDF)",
-        bank_hint="Из истории платежей вашего банка: один платёж, в PDF. Не всю выписку.",
-        bank_tag="🏦 без чека",
+        bank_cb="🏦 Чек потерян — подаю подтверждение банка об этом ОДНОМ платеже",
+        bank_hint="Из истории платежей вашего банка: один платёж, сохранённый в PDF. Не всю выписку. День берётся из платежа.",
+        bank_tag="🏦 платёж из банка, бумажного чека нет",
+        ph_over='вписано {a} — больше итога чека {b}', ph_kind='подан как «{c}», а чек — {k} ({w}): посмотрите строки чека', ph_mixed='на чеке кроме топлива есть другие покупки: топливо {a}, остальное {b}', ph_mixed_over=' — вписано больше, чем стоит топливо', kinds={'grocery': 'из продуктового магазина', 'cafe': 'из кафе', 'pharmacy': 'из аптеки', 'station': 'с заправки', 'building': 'из строительного магазина'}, e_over='На чеке итог {b}, а вписано {a} — больше, чем на чеке. Исправьте сумму и подайте ещё раз. Если сумма всё же верная, подайте ещё раз так же: чек уйдёт на проверку с пометкой.', e_not_pay='Это похоже на счёт или чек продавца, а не на платёж из банка. Подайте подтверждение платежа из банка. Если это всё же платёж, подайте ещё раз так же: уйдёт на проверку с пометкой.', e_bank_day='Дата платежа не прочиталась — выберите день и подайте ещё раз.', locked='Вход закрылся: страница была открыта слишком долго. Сейчас откроется вход — подтвердите и подайте ещё раз.', s1b='1 · Платёж из банка', bk_doc='файл похож на счёт или чек продавца, а не на платёж из банка', bk_kind='подан как «{c}», а получатель платежа — {k} ({w})',
         e_bank_pdf="«Чек потерян»: подтверждение банка — в PDF",
         e_stmt="Похоже на всю выписку — в ней видны другие платежи. Подайте подтверждение этого ОДНОГО платежа.",
-        bk_line="🏦 без чека — подтверждение банка об одном платеже",
-        bk_read="в PDF: {x}",
-        bk_unread="PDF не читается — посмотрите сами",
+        bk_line="🏦 платёж из банка, бумажного чека нет",
+        bk_read="платёж: {x}",
+        bk_unread="файл не читается — посмотрите сами",
         bk_sum="в банке {a}, подано {b}",
         bk_dup="такая же сумма уже подана: {x}",
         bk_card="в тот день карта фирмы заплатила {a} — проверьте, не та же ли это покупка",
         bk_found="сам чек, возможно, есть в документах фирмы: {x}",
-        m_pdf="PDF из банка"),
+        m_pdf="платёж из банка"),
     "lv": dict(
         arch="atslēgts", arch_since="atslēgts {d}",
         title="Čeki", card="🧾 Čeki", card_wait="gaida jūs: {n}", card_sub="iesniegt čeku", back="← Šodien", push="🧾 Čeki: ir jaunumi",
@@ -175,19 +177,20 @@ TEXT = {
         ph_same="tāds pats čeks jau ir sistēmā: {x}", ph_abroad="čeks ir no citas valsts: {x}", ph_town="pilsēta čekā — {x}, bet čeks attiecināts uz: {y}",
         e_big="Fails ir lielāks par {n} MB", e_right="Šis solis nav jūsu", e_state="Čeks jau ir citā solī — pārlādējiet lapu",
         e_why="Uzrakstiet iemeslu vienā rindā", e_part="Daļa — mazāka par visu summu un lielāka par 0", e_own="Savu čeku neviens neapstiprina pats",
-        bank_cb="🏦 Čeks pazaudēts — iesniedzu bankas apstiprinājumu par šo VIENU maksājumu (PDF)",
-        bank_hint="No jūsu bankas maksājumu vēstures: viens maksājums, PDF formātā. Ne viss konta izraksts.",
-        bank_tag="🏦 bez čeka",
+        bank_cb="🏦 Čeks pazaudēts — iesniedzu bankas apstiprinājumu par šo VIENU maksājumu",
+        bank_hint="No jūsu bankas maksājumu vēstures: viens maksājums, saglabāts PDF. Ne viss konta izraksts. Diena tiek ņemta no maksājuma.",
+        bank_tag="🏦 maksājums no bankas, papīra čeka nav",
+        ph_over='ierakstīts {a} — vairāk nekā čeka kopsumma {b}', ph_kind='iesniegts kā «{c}», bet čeks ir {k} ({w}) — apskatiet čeka rindas', ph_mixed='čekā bez degvielas ir citi pirkumi: degviela {a}, pārējais {b}', ph_mixed_over=' — ierakstīts vairāk, nekā maksā degviela', kinds={'grocery': 'no pārtikas veikala', 'cafe': 'no kafejnīcas', 'pharmacy': 'no aptiekas', 'station': 'no degvielas uzpildes stacijas', 'building': 'no būvmateriālu veikala'}, e_over='Čekā kopsumma ir {b}, bet ierakstīts {a} — vairāk nekā čekā. Izlabojiet summu un iesniedziet vēlreiz. Ja summa tomēr ir pareiza, iesniedziet vēlreiz tāpat: čeks aizies pārbaudei ar piezīmi.', e_not_pay='Tas izskatās pēc rēķina vai pārdevēja čeka, nevis bankas maksājuma. Iesniedziet bankas maksājuma apstiprinājumu. Ja tas tomēr ir maksājums, iesniedziet vēlreiz tāpat: aizies pārbaudei ar piezīmi.', e_bank_day='Maksājuma datumu neizdevās nolasīt — izvēlieties dienu un iesniedziet vēlreiz.', locked='Pieteikšanās ir aizvērusies: lapa bija atvērta pārāk ilgi. Tūlīt atvērsies pieteikšanās — apstipriniet un iesniedziet vēlreiz.', s1b='1 · Maksājums no bankas', bk_doc='fails izskatās pēc rēķina vai pārdevēja čeka, nevis bankas maksājuma', bk_kind='iesniegts kā «{c}», bet maksājuma saņēmējs ir {k} ({w})',
         e_bank_pdf="«Čeks pazaudēts»: bankas apstiprinājums PDF formātā",
         e_stmt="Izskatās pēc visa konta izraksta — tajā redzami citi maksājumi. Iesniedziet šī VIENA maksājuma apstiprinājumu.",
-        bk_line="🏦 bez čeka — bankas apstiprinājums par vienu maksājumu",
-        bk_read="PDF: {x}",
-        bk_unread="PDF neizdevās nolasīt — apskatiet paši",
+        bk_line="🏦 maksājums no bankas, papīra čeka nav",
+        bk_read="maksājums: {x}",
+        bk_unread="failu neizdevās nolasīt — apskatiet paši",
         bk_sum="bankā {a}, iesniegts {b}",
         bk_dup="tāda pati summa jau iesniegta: {x}",
         bk_card="tajā dienā uzņēmuma karte samaksāja {a} — pārbaudiet, vai tas nav tas pats pirkums",
         bk_found="pats čeks, iespējams, ir uzņēmuma dokumentos: {x}",
-        m_pdf="PDF no bankas"),
+        m_pdf="maksājums no bankas"),
 }
 
 
@@ -207,7 +210,9 @@ def scfg(cfg):
     return {"enabled": r.get("enabled") is True, "categories": cats or list(CATS), "currency": str(r.get("currency") or "€")[:4],
             "per_hour": per if 0 <= per <= 1000 else PER_HOUR, "photo_check": r.get("photo_check") is not False,
             "acc_new": r.get("acc_new") is not False,
-            "towns": [str(x)[:40] for x in (r.get("towns") or []) if isinstance(x, str)][:200]}        # 1.0.5: the accountant hears about a receipt when it is handed in
+            "towns": [str(x)[:40] for x in (r.get("towns") or []) if isinstance(x, str)][:200],
+            "shops": {k: [str(x)[:40] for x in v if isinstance(x, str)][:200] for k, v in (r.get("shops") or {}).items()
+                      if k in RP.KINDS and isinstance(v, list)} if isinstance(r.get("shops"), dict) else {}}        # 1.0.5: the accountant hears about a receipt when it is handed in
 
 
 def enabled(cfg):
@@ -294,6 +299,26 @@ def _notify(cfg, pid, text, g="mine"):
         threading.Thread(target=C.push, args=(cfg, u, "", None, "", tx(cfg)["push"]), daemon=True).start()
 
 
+def _own_lists(cfg):
+    """1.0.7: the company's own towns and shops (channels.receipts.towns, .shops) for the reading of photos."""
+    sc = scfg(cfg)
+    RP.EXTRA_TOWNS, RP.EXTRA_SHOPS = sc["towns"], sc["shops"]
+
+
+def _reader_dir(cfg):
+    return os.path.join(home(cfg), "reader")
+
+
+def _ocr(cfg):
+    """A reader of pictures for «🏦 Receipt lost» (a screenshot from the bank), or None — no reader, or reading is off."""
+    if not scfg(cfg)["photo_check"] or not RP.reader():
+        return None
+    return lambda data, mime: "\n".join(t for cf, y, t in (RP.read_now(data, mime, _reader_dir(cfg)) or []) if cf >= 0.3)
+
+
+_AGAIN = {}                            # 1.0.7: who was already told «above the total» / «not a payment» → what they sent
+
+
 def _pkey(r):
     return f'{r["fid"] or ""}|{r["amount"]}'
 
@@ -303,7 +328,7 @@ def _read_photo(cfg, r):
     if r["mime"] == "application/pdf":
         res = {"st": "unread", "v": RP.VERSION}
     else:
-        RP.EXTRA_TOWNS = scfg(cfg)["towns"]                  # 1.0.7: the company's own towns (channels.receipts.towns)
+        _own_lists(cfg)
         res = RP.check(os.path.join(files_dir(cfg), r["fid"]), r["amount"], os.path.join(home(cfg), "reader"))
     if res is not None:
         _q(cfg, "INSERT OR REPLACE INTO photo(rc, k, v, data) VALUES(?,?,?,?)", (r["id"], _pkey(r), RP.VERSION, json.dumps(res, ensure_ascii=False)))
@@ -347,11 +372,24 @@ def photo_line(cfg, r, P=None):
     elif res["st"] == "part":
         out.append(t["ph_part"].format(a=fmt(cfg, r["amount"]), b=fmt(cfg, res["tot"][0])))
         warn = True
+    elif (RP.sure_total(res) or 0) + 0.004 < r["amount"] and RP.sure_total(res):
+        warn = True                                     # 1.0.7: «above the total» below says it in one line
     else:
         out.append(t["ph_no"].format(a=fmt(cfg, r["amount"]), s=" · ".join(fmt(cfg, v) for v in res["sums"][:4])))
         warn = True
-    for f in RP.flags(res, r["cat"], r["day"], others, str((cfg.get("company") or {}).get("country") or ""), r["place"]):
+    for f in RP.flags(res, r["cat"], r["day"], others, str((cfg.get("company") or {}).get("country") or ""), r["place"], r["amount"]):
         k, _, v = f.partition(":")
+        if k in ("over", "kind", "mixed"):              # 1.0.7: the total, the kind of the shop, fuel and other purchases
+            a, _, b = v.partition("|")
+            if k == "over":
+                out.append(t["ph_over"].format(a=fmt(cfg, r["amount"]), b=fmt(cfg, float(a))))
+            elif k == "kind":
+                out.append(t["ph_kind"].format(c=_cat(cfg, r), k=t["kinds"].get(a, a), w=b))
+            else:
+                b, _, more = b.partition("|")
+                out.append(t["ph_mixed"].format(a=fmt(cfg, float(a)), b=fmt(cfg, float(b))) + (t["ph_mixed_over"] if more == "1" else ""))
+            warn = True
+            continue
         if k == "town":                                 # 1.0.7: the town on the receipt against the place it belongs to
             a, _, b = v.partition("|")
             out.append(t["ph_town"].format(x=a, y=b))
@@ -507,7 +545,7 @@ def add(cfg, pid, d):
     _q(cfg, "DELETE FROM rc WHERE state='draft' AND ts<?", (time.time() - DRAFT_HOURS * 3600,))
     rid = _q(cfg, "INSERT INTO rc(who,day,cat,cat_txt,place,amount,note,state,ts,bank) VALUES(?,?,?,?,?,?,?,?,?,?)",
              (pid, day, cat, cat_txt if cat == "other" else "", place, amount, _one(d.get("note"), 200), "draft", time.time(),
-              "{}" if d.get("bank") is True else None))
+              ('{"day": 1}' if d.get("day") else "{}") if d.get("bank") is True else None))
     return rid, ""
 
 
@@ -521,13 +559,29 @@ def attach(cfg, pid, rid, data):
     mime = TC.sniff(data)
     if mime not in ("image/jpeg", "image/png", "application/pdf"):
         return t["e_type"]
-    bank = None
-    if r.get("bank"):                                          # «🏦 Receipt lost»: the bank's PDF of ONE payment
-        if mime != "application/pdf":
+    bank, me = None, (home(cfg), pid)
+    if r.get("bank"):                                          # «🏦 Receipt lost»: the bank's confirmation of ONE payment
+        if mime != "application/pdf" and not _ocr(cfg):
             return t["e_bank_pdf"]
-        bank = bank_check(cfg, r, data)
+        bank = bank_check(cfg, r, data, mime)
+        if mime != "application/pdf" and not bank["read"]:     # a picture nothing could be read from is not a confirmation
+            return t["e_bank_pdf"]
         if bank.get("statement"):
             return t["e_stmt"]
+        if bank.get("doc") == "invoice" and _AGAIN.get(me) != ("doc", r["amount"]):
+            _AGAIN[me] = ("doc", r["amount"])                  # 1.0.7: said once; the same again goes on with a note
+            return t["e_not_pay"]
+        if '"day"' not in (r.get("bank") or ""):               # the day is the day of the payment
+            if not bank.get("date"):
+                return t["e_bank_day"]
+            _q(cfg, "UPDATE rc SET day=? WHERE id=? AND state='draft'", (bank["date"], r["id"]))
+    elif mime != "application/pdf" and scfg(cfg)["photo_check"]:
+        _own_lists(cfg)
+        tot = None if _AGAIN.get(me) == ("over", r["amount"]) else RP.over(data, mime, r["amount"], _reader_dir(cfg))
+        if tot:                                                # 1.0.7: above the total of the receipt — the person sees it at once
+            _AGAIN[me] = ("over", r["amount"])
+            return t["e_over"].format(a=fmt(cfg, r["amount"]), b=fmt(cfg, tot))
+    _AGAIN.pop(me, None)
     if mime == "image/jpeg":
         data = TC.strip_jpeg(data)
     elif mime == "image/png":
@@ -564,10 +618,13 @@ def docs_folder(cfg):
     return os.path.abspath((cfg.get("invoices") or {}).get("folder") or os.path.join(C.data_dir(cfg), "invoices", "inbox"))
 
 
-def bank_check(cfg, r, data):
+def bank_check(cfg, r, data, mime="application/pdf"):
     """«🏦 Receipt lost»: what the bank's PDF says and the checks against paying twice — computed once, when it is handed in.
     Only the fields are kept, never the text of the PDF (it is data, not instructions)."""
-    b = LR.parse(data, "application/pdf")
+    LR.OCR = _ocr(cfg)
+    b = LR.parse(data, mime)
+    _own_lists(cfg)
+    kind, word = RP.shop_kind([(1.0, 0.5, b["payee"])]) if b["payee"] else ("", "")
     amount, day = b["amount"] or r["amount"], b["date"] or r["day"]
     others = [{"id": o["id"], "sum": o["amount"], "date": o["day"]}
               for o in _q(cfg, "SELECT id, amount, day FROM rc WHERE id<>? AND state<>'draft'", (r["id"],))]
@@ -575,6 +632,7 @@ def bank_check(cfg, r, data):
     S = LR.search(amount, day, b["payee"], others, LR.docs_in(docs_folder(cfg)),
                   LR.card_payments(inv.get("statements") or os.path.join(C.data_dir(cfg), "invoices", "statements"), str(inv.get("our_iban") or "")))
     return {"read": b["read"], "statement": b["statement"], "amount": b["amount"], "date": b["date"], "payee": b["payee"],
+            "doc": b.get("doc") or "", "kind": kind, "word": word,
             "dup": S["dup"][:5], "card": [x["sum"] for x in S["company"]][:3],
             "found": [os.path.basename(x["path"])[:80] for x in S["found"]][:3]}
 
@@ -595,6 +653,12 @@ def bank_line(cfg, r, P=None):
             warn = True
     else:
         out.append(t["bk_unread"])
+    if b.get("doc") == "invoice":                              # 1.0.7
+        out.append(t["bk_doc"])
+        warn = True
+    if b.get("kind") in RP.NOT_FOR.get(r["cat"], ()):
+        out.append(t["bk_kind"].format(c=_cat(cfg, r), k=t["kinds"].get(b["kind"], b["kind"]), w=b.get("word") or ""))
+        warn = True
     dups = [o for o in (get(cfg, i) for i in b.get("dup") or []) if o]
     if dups:
         out.append(t["bk_dup"].format(x="; ".join(f'{_name(cfg, o["who"], P)}, {_dt(o["ts"])}, {t["st"].get(o["state"], "")}' for o in dups)))
@@ -778,7 +842,8 @@ details.h summary{margin:6px 0 2px;font-size:13px}details.h div{font-size:13px;c
 
 JS = """(function(){var K=%s,T=%s,m=document.getElementById('msg');
 function say(x){if(!m){alert(x);return}m.textContent=x;m.style.display='flex';setTimeout(function(){m.style.display='none'},4000)}
-function post(u,b,raw){return fetch(u,{method:'POST',headers:raw?{'X-Floktron-Key':K}:{'X-Floktron-Key':K,'Content-Type':'application/json'},body:raw?b:JSON.stringify(b)}).then(function(r){return r.json()})}
+function post(u,b,raw){return fetch(u,{method:'POST',headers:raw?{'X-Floktron-Key':K}:{'X-Floktron-Key':K,'Content-Type':'application/json'},body:raw?b:JSON.stringify(b)}).then(function(r){
+if(r.status===403){say(T.locked);setTimeout(function(){location.reload()},3500);return {ok:false,err:T.locked}}return r.json()})}
 document.querySelectorAll('.rc [data-op]').forEach(function(b){b.addEventListener('click',function(){var c=b.closest('.rc'),id=c.getAttribute('data-id'),need=b.getAttribute('data-need');
 if(need){c.querySelectorAll('form').forEach(function(f){f.classList.toggle('on',f.getAttribute('data-for')===b.getAttribute('data-op')+(b.getAttribute('data-part')?'p':'')&&!f.classList.contains('on'))});return}
 b.disabled=true;post('/m/receipts/api',{op:b.getAttribute('data-op'),id:id}).then(function(r){if(r.ok)location.reload();else{b.disabled=false;say(r.err||T.fail)}}).catch(function(){b.disabled=false;say(T.offline)})})});
@@ -786,8 +851,10 @@ document.querySelectorAll('.rc form').forEach(function(f){f.addEventListener('su
 f.querySelectorAll('input').forEach(function(i){d[i.name]=i.value});var s=f.querySelector('button');s.disabled=true;
 post('/m/receipts/api',d).then(function(r){if(r.ok)location.reload();else{s.disabled=false;say(r.err||T.fail)}}).catch(function(){s.disabled=false;say(T.offline)})})});
 var N=document.getElementById('nw');if(!N)return;var F=N.querySelector('#f'),A=N.querySelector('#am'),P=N.querySelector('#pl'),O=N.querySelector('#ot'),M=N.querySelector('#miss'),S=N.querySelector('#go'),cat='';
-var B=N.querySelector('#bk');B.addEventListener('change',function(){N.querySelector('#bkh').style.display=B.checked?'block':'none';chk()});
-function chk(){var x=[];if(!F.files.length)x.push(B.checked?T.m_pdf:T.m_photo);else if(B.checked&&!/pdf$/i.test(F.files[0].type||F.files[0].name))x.push(T.m_pdf);if(!/^\\s*\\d{1,6}([.,]\\d{1,2})?\\s*$/.test(A.value)||!(parseFloat(A.value.replace(',','.'))>0))x.push(T.m_sum);
+var B=N.querySelector('#bk'),W=N.querySelector('#dw'),H=N.querySelector('#h1'),NT=N.querySelector('#nt'),dayOn=false;
+function bk(){N.querySelector('#bkh').style.display=B.checked?'block':'none';W.style.display=B.checked&&!dayOn?'none':'block';NT.style.display=B.checked?'none':'block';H.textContent=B.checked?T.s1b:T.s1}
+B.addEventListener('change',function(){bk();chk()});
+function chk(){var x=[];if(!F.files.length)x.push(B.checked?T.m_pdf:T.m_photo);if(!/^\\s*\\d{1,6}([.,]\\d{1,2})?\\s*$/.test(A.value)||!(parseFloat(A.value.replace(',','.'))>0))x.push(T.m_sum);
 if(!cat||(cat==='other'&&O.value.trim().length<2))x.push(T.m_cat);if(P.value.trim().length<2)x.push(T.m_place);
 M.textContent=x.length?T.miss.replace('{x}',x.join(', ')):'';S.disabled=!!x.length;S.style.opacity=x.length?'.5':'1';return !x.length}
 N.querySelectorAll('.cg button').forEach(function(b){b.addEventListener('click',function(){cat=b.getAttribute('data-c');N.querySelectorAll('.cg button').forEach(function(z){z.classList.toggle('on',z===b)});
@@ -795,8 +862,8 @@ O.style.display=cat==='other'?'block':'none';chk()})});
 F.addEventListener('change',function(){var p=N.querySelector('#prev'),x=F.files[0];if(x&&/^image\\//.test(x.type)){p.src=URL.createObjectURL(x);p.style.display='block'}else p.style.display='none';chk()});
 [A,P,O].forEach(function(i){i.addEventListener('input',chk)});chk();
 S.addEventListener('click',function(){if(!chk())return;S.disabled=true;S.textContent=T.sending;
-function bad(x){S.disabled=false;S.textContent=T.send;say(x)}
-post('/m/receipts/api',{op:'add',amount:A.value,cat:cat,cat_txt:O.value,place:P.value,day:N.querySelector('#dy').value,note:N.querySelector('#nt').value,bank:B.checked}).then(function(r){
+function bad(x){S.disabled=false;S.textContent=T.send;say(x);if(x===T.e_bank_day){dayOn=true;bk()}}
+post('/m/receipts/api',{op:'add',amount:A.value,cat:cat,cat_txt:O.value,place:P.value,day:B.checked&&!dayOn?'':N.querySelector('#dy').value,note:B.checked?'':NT.value,bank:B.checked}).then(function(r){
 if(!r.ok)return bad(r.err||T.fail);return post('/m/receipts/up?id='+r.id,F.files[0],true).then(function(u){if(u.ok)location.href='/m/receipts?g=mine';else bad(u.err||T.fail)})}).catch(function(){bad(T.offline)})})})();"""
 
 
@@ -985,12 +1052,12 @@ def page_new(cfg, u):
     opts = "".join(f'<option value="{escape(p, True)}">' for p in places(cfg, u["id"]))
     today = datetime.date.today().isoformat()
     return (f'<div class="muted"><a href="/m/receipts">← {t["title"]}</a></div><div class="card nw" id="nw">'
-            f'<h3>{t["s1"]}</h3><input type="file" id="f" accept="image/jpeg,image/png,application/pdf" aria-label="{escape(t["pick"], True)}"><img id="prev" alt="">'
+            f'<h3 id="h1">{t["s1"]}</h3><input type="file" id="f" accept="image/jpeg,image/png,application/pdf" aria-label="{escape(t["pick"], True)}"><img id="prev" alt="">'
             f'<label><input type="checkbox" id="bk"> {escape(t["bank_cb"])}</label><div class="muted" id="bkh" style="display:none">{escape(t["bank_hint"])}</div>'
             f'<h3>{t["s2"]}</h3><input id="am" inputmode="decimal" maxlength="10" placeholder="0{"." if C.lang_of(cfg) == "en" else ","}00 {escape(sc["currency"])}">'
             f'<h3>{t["s3"]}</h3><div class="cg">{cats}</div><input id="ot" maxlength="60" placeholder="{escape(t["other_ph"], True)}" style="display:none;margin-top:8px">'
             f'<h3>{t["s4"]}</h3><input id="pl" list="pls" maxlength="80" placeholder="{escape(t["place_ph"], True)}"><datalist id="pls">{opts}</datalist>'
-            f'<div class="muted" style="margin-top:12px">{t["day"]}</div><input id="dy" type="date" value="{today}" max="{today}">'
+            f'<div id="dw"><div class="muted" style="margin-top:12px">{t["day"]}</div><input id="dy" type="date" value="{today}" max="{today}"></div>'
             f'<input id="nt" maxlength="200" placeholder="{escape(t["note"], True)}" style="margin-top:8px">'
             f'<div id="miss"></div><button class="b y" id="go" style="width:100%">{t["send"]}</button></div>')
 
@@ -998,7 +1065,7 @@ def page_new(cfg, u):
 def _send_page(h, cfg, u, shell, inner):
     t = tx(cfg)
     nonce = secrets.token_urlsafe(12)
-    keys = ("fail", "offline", "miss", "m_photo", "m_pdf", "m_sum", "m_cat", "m_place", "sending", "send")
+    keys = ("fail", "offline", "miss", "m_photo", "m_pdf", "m_sum", "m_cat", "m_place", "sending", "send", "locked", "e_bank_day", "s1", "s1b")
     js = JS % (TC._js(u["key"]), TC._js({k: t[k] for k in keys}))
     csp = f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'self'"
     return h._send(200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}</style>"), extra={"Content-Security-Policy": csp})

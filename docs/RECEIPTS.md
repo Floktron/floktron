@@ -77,6 +77,14 @@ The one who confirms or refunds a receipt sees one more line on its card — wha
 - handed in as fuel, but no fuel is seen; the receipt is older than 30 days; the date on the receipt is later than the
   day of the purchase; the receipt is from another country (compared with `company.country`);
 - «the same receipt is already in the system» with who handed it in and when — also against refunded receipts;
+- **the total without the word «total» (1.0.7)** — on a crumpled receipt the total is found by what confirms it: net +
+  tax, «EUR» after the amount, received − change, the amount standing twice. Only a total two things confirm is used;
+- **above the total (1.0.7)** — «8.00 € is handed in — more than the total of the receipt, 6.94 €». The person who hands
+  the receipt in sees it at once and corrects the amount; the same amount sent again goes on with this note;
+- **the kind of the shop (1.0.7)** — «handed in as «Workwear», but the receipt is from a grocery shop»: workwear, tools
+  or materials from a grocery shop, a café or a pharmacy. Known shops are built in; your own:
+  `channels.receipts.shops: {building: ["your shop"], grocery: [...], station: [...], cafe: [...], pharmacy: [...]}`;
+- **fuel and other purchases (1.0.7)** — on a fuel receipt with other purchases: how much the fuel cost and the rest;
 - **the town (1.0.7)** — «the town on the receipt is Rīga, and the receipt belongs to: Liepāja»: the town in the head of
   the receipt against the town named in the place the receipt belongs to. Only when both are named and none is the
   same; a street named after a town and the shop's legal address do not count. The towns of Latvia are built in; a
@@ -96,15 +104,18 @@ page. What it does not do: it does not read handwriting reliably, does not compa
 ## A lost receipt — the bank's confirmation of one payment
 
 The receipt is lost, but the payment is in the person's bank. At step 1 the person ticks
-**«🏦 Receipt lost»** and hands in the bank's PDF of that **one** payment instead of the photo — from the payment
-history of their bank; a card payment or a transfer, the same. A whole statement is refused: it shows other people's
-and other payments.
+**«🏦 Receipt lost»** and hands in the bank's confirmation of that **one** payment instead of the photo — from the
+payment history of their bank, saved as a PDF; a card payment or a transfer, the same. A whole statement is refused: it
+shows other people's and other payments. Since 1.0.7: the day is taken from the payment (the field of the day appears
+only when it could not be read); a screenshot from the bank is taken when this computer can read it; an invoice or a
+shop's receipt handed in instead of the payment is said at once — sent again the same way, it goes on with a note.
 
 The receipt then goes the usual way (confirm → refund → «Money arrived»). The one who confirms and the accountant see
-the tag «🏦 without a receipt» and one line:
+the tag «🏦 payment from the bank, no paper receipt» and one line:
 
 - what the PDF says — the amount, the day, the payee (without account numbers); a PDF that cannot be read is said so;
 - ⚠ the bank's amount differs from the amount typed;
+- ⚠ the payee is a grocery shop, a café or a pharmacy, and the receipt is handed in as workwear, tools or materials (1.0.7);
 - ⚠ the same amount on the same day (± 1) is already handed in — by anyone, with a photo or without;
 - ⚠ the company's own card paid the same amount that day (the company's statements, `invoices.statements`);
 - ⚠ the receipt itself may lie among the company's documents (`invoices.folder`: documents named
