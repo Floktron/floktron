@@ -30,6 +30,9 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
 - **Systems in blocks (1.0.5)** — the rows of «🩺 Systems» stand in blocks by meaning: «Mail and tasks», «News and
   channels», «Your sites», «The program itself». The blocks fill the width of the page. With rows of one kind only (a
   fresh install) the list stays plain, as before.
+- **«🔧 How to fix» (1.0.5)** — a yellow or red row of «🩺 Systems» opens in place: what happened, what to do, and the
+  text of the error to copy for the one who helps you (a click selects it whole). A green row has none; the row goes
+  away by itself when the next check passes.
 - **System lines (0.99.70)** — a yellow or red line of «🩺 Systems» has the same ✅ / ⛔ / 💤. A marked line stays in
   the list, grey, with «✅ noted — waiting for the next check», and leaves «Needs your attention» and the counters. It
   turns green by itself when the check passes again; a new state shows as a new warning.

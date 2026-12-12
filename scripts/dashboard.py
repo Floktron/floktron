@@ -57,7 +57,7 @@ T = {
                att="Needs your attention", next="Coming up", rays="Rays — who confirmed today's tasks", tasks="Open tasks",
                answers="People's answers, 14 days", ok_l="confirmed / report", bad_l="question / no answer",
                voice="Voice reports", posts="Posts today", radar="Radar: news and signals", chain="Supply chain",
-               sys="Systems", sysg=dict(mail="Mail and tasks", news="News and channels", web="Your sites", self="The program itself"), audio="Audio summary", audio_none="appears after the first morning summary",
+               sys="Systems", how=("🔧 How to fix", "What happened", "What to do", "The line goes away by itself when the next check passes.", "The error, to copy and send to the one who helps you:"), sysg=dict(mail="Mail and tasks", news="News and channels", web="Your sites", self="The program itself"), audio="Audio summary", audio_none="appears after the first morning summary",
                k_open="open tasks", k_done="accepted / done", k_sig="signals in 7 days", k_leads="Telegram leads",
                none_att="✅ All quiet — get on with the work.", none_next="No deadlines ahead", none_tasks="No open tasks",
                none_voice="None yet. A team member sends a voice message to your bot — the text appears here.",
@@ -70,7 +70,7 @@ T = {
                calm="Ничего не требует вашего внимания", att="Требует внимания", next="Ближайшее",
                rays="Лучи — кто подтвердил задачи", tasks="Открытые задачи", answers="Ответы людей за 14 дней",
                ok_l="подтвердили / отчёт", bad_l="вопрос / нет ответа", voice="Голосовые отчёты", posts="Соцсети сегодня",
-               radar="Радар: новости и сигналы", chain="Цепочка поставок", sys="Системы", sysg=dict(mail="Почта и задачи", news="Новости и каналы", web="Свои сайты", self="Сама программа"), audio="Аудио-сводка",
+               radar="Радар: новости и сигналы", chain="Цепочка поставок", sys="Системы", how=("🔧 Как решить", "Что случилось", "Что сделать", "Строка уйдёт сама, когда следующая проверка пройдёт.", "Текст ошибки, чтобы скопировать и отправить тому, кто помогает:"), sysg=dict(mail="Почта и задачи", news="Новости и каналы", web="Свои сайты", self="Сама программа"), audio="Аудио-сводка",
                audio_none="появится после первой утренней сводки", k_open="задач в работе", k_done="принято / готово",
                k_sig="сигналов за 7 дн.", k_leads="лидов из Telegram", none_att="✅ Всё спокойно — можно заниматься делом.",
                none_next="Сроков впереди нет", none_tasks="Открытых задач нет",
@@ -84,7 +84,7 @@ T = {
                calm="Nekas neprasa jūsu uzmanību", att="Prasa uzmanību", next="Tuvākais", rays="Virzieni — kas apstiprināja",
                tasks="Atvērtie uzdevumi", answers="Atbildes 14 dienās", ok_l="apstiprināja / atskaite", bad_l="jautājums / nav atbildes",
                voice="Balss atskaites", posts="Ieraksti šodien", radar="Radars: ziņas un signāli", chain="Piegādes ķēde",
-               sys="Sistēmas", sysg=dict(mail="Pasts un uzdevumi", news="Ziņas un kanāli", web="Savas vietnes", self="Pati programma"), audio="Audio kopsavilkums", audio_none="parādīsies pēc pirmā rīta kopsavilkuma",
+               sys="Sistēmas", how=("🔧 Kā atrisināt", "Kas notika", "Ko darīt", "Rinda pazudīs pati, kad nākamā pārbaude būs veiksmīga.", "Kļūdas teksts, ko nokopēt un nosūtīt palīgam:"), sysg=dict(mail="Pasts un uzdevumi", news="Ziņas un kanāli", web="Savas vietnes", self="Pati programma"), audio="Audio kopsavilkums", audio_none="parādīsies pēc pirmā rīta kopsavilkuma",
                k_open="atvērti uzdevumi", k_done="pieņemti / gatavi", k_sig="signāli 7 dienās", k_leads="Telegram pieteikumi",
                none_att="✅ Viss mierīgi.", none_next="Termiņu nav", none_tasks="Atvērtu uzdevumu nav",
                none_voice="Vēl nav. Darbinieks sūta balss ziņu botam — šeit parādīsies teksts.", none_posts="Šodien ierakstu nav",
@@ -770,7 +770,7 @@ main{max-width:1180px;margin:-40px auto 40px;padding:0 14px}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(12,1fr);margin-top:14px}
 .card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(16,32,64,.07);grid-column:span 6;min-width:0}.w12{grid-column:span 12}.w4{grid-column:span 4}.w8{grid-column:span 8}
 @media (max-width:860px){.card,.w4,.w8{grid-column:span 12}.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.chips{justify-content:center}}
-.card h3{margin:0 0 12px;font-size:15.5px}.sysgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-items:start}.sysg{background:var(--bg);border-radius:14px;padding:12px 16px 6px}.sysg h4{margin:0 0 4px;font-size:15px}.sysg .list li:first-child{border-top:0}.list{list-style:none;margin:0;padding:0}.list li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.card h3{margin:0 0 12px;font-size:15.5px}.sysgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-items:start}.sysg{background:var(--bg);border-radius:14px;padding:12px 16px 6px}.sysg h4{margin:0 0 4px;font-size:15px}.sysg .list li:first-child{border-top:0}details.how{display:block;margin:6px 0 0}details.how summary{cursor:pointer;font-weight:600;color:var(--acc);list-style:none}details.how summary::-webkit-details-marker{display:none}details.how p{margin:6px 0 0;color:var(--ink)}code.howc{display:block;margin:6px 0 2px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:12.5px ui-monospace,Menlo,monospace;user-select:all;-webkit-user-select:all;white-space:pre-wrap;word-break:break-word}.list{list-style:none;margin:0;padding:0}.list li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
 .list li:first-child{border-top:0;padding-top:2px}.dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:none}
 .dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}.dot.wait{background:var(--wait)}.dot.idle{background:#717171}
 .t{flex:1;min-width:0}.t b{font-weight:600}.sub{display:block;font-size:12.5px;color:var(--mut)}.act{font-size:12px;color:var(--mut)}
@@ -934,8 +934,20 @@ def render(D, colors=None):
     def lst(items, empty):
         return f'<ul class="list">{"".join(items) or f"<li class=empty>{esc(empty)}</li>"}</ul>'
 
+    def sys_how(p):
+        """1.0.5 «🔧 How to fix» — under a yellow or red row: what happened, what to do, and the text of the error to copy
+        (for the one who helps you; a click selects it whole). No script, nothing is sent anywhere; the row goes away when the next check passes."""
+        if p["st"] in ("ok", "idle") or p.get("ack"):
+            return ""
+        H = L["how"]
+        err = f'{p["name"]}: {p["note"]}' + (f' ({p["fix"]})' if p["fix"] else "")
+        return (f'<details class="how"><summary>{esc(H[0])}</summary><p><b>{esc(H[1])}.</b> {esc(p["name"])}: {esc(p["note"])}</p>'
+                + (f'<p><b>{esc(H[2])}.</b> {esc(p["fix"])}</p>' if p["fix"] else "") + f'<p>{esc(H[3])}</p>'
+                f'<p>{esc(H[4])}</p><code class="howc">{esc(err)}</code></details>')
+
     def sys_row(p):
-        return li('idle' if p.get('ack') else p['st'], esc(p['name']), esc(p['note']) + (' · ' + esc(L['s_ack']) if p.get('ack') else ''), f'<span class=act>{esc(p["fix"])}</span>' if p['fix'] and not p.get('ack') else '', '' if p.get('ack') else p.get('k', ''))
+        return li('idle' if p.get('ack') else p['st'], esc(p['name']), esc(p['note']) + (' · ' + esc(L['s_ack']) if p.get('ack') else '') + sys_how(p),
+                  '', '' if p.get('ack') else p.get('k', ''))
 
     # 1.0.5: «🩺 Systems» in blocks — mail and tasks, news and channels, your sites, the program itself. One block only
     # (a fresh install) → the plain list, as before.

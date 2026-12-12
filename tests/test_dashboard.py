@@ -214,3 +214,16 @@ def test_systems_stand_in_blocks(tmp_path):
         f.write(f"\n=== {datetime.datetime.now():%Y-%m-%d %H:%M} collect\nok\n--- exit 0\n")
     assert db.main(["--config", str(tmp_path / "none.yaml"), "--data", str(tmp_path)]) == 0
     assert 'class="sysg"' not in (tmp_path / "dashboard.html").read_text(encoding="utf-8")
+
+
+def test_how_to_fix_under_a_red_row(tmp_path):
+    """1.0.5: a yellow or red row of «🩺 Systems» has «🔧 How to fix»: what happened, what to do, the error to copy.
+    A green row has none."""
+    filled(tmp_path)
+    assert db.main(["--config", str(tmp_path / "none.yaml"), "--data", str(tmp_path)]) == 0
+    page = (tmp_path / "dashboard.html").read_text(encoding="utf-8")
+    assert page.count('<details class="how">') == 1                      # «News slice» failed, «Replies» is green
+    how = page[page.index('<details class="how">'):]
+    how = how[:how.index("</details>")]
+    assert "🔧 How to fix" in how and "What happened" in how and "see data/run.log" in how
+    assert '<code class="howc">News slice: ' in how and "<script" not in page
