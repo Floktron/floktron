@@ -232,19 +232,19 @@ a.chip.go{color:var(--ink);text-decoration:none;font-weight:600}
 
 
 W2 = {   # 0.41: swipe and the manager's block
-    'en': dict(swipe='Swipe a task right — done ✅, left — not needed ⛔. The buttons work too.', undo_b='Undo', back='Undone — the task is back',
+    'en': dict(undo_b='Undo', back='Undone — the task is back',
                s_y='✅ done', s_n='⛔ not needed', boss='For the manager', b_work='⏱ At work', b_of='of', b_today='today', b_nomarks='No marks today.',
                b_meet='🎥 Next meeting', b_nomeet='No online meetings with a link in the next 7 days.', b_att='⚠ Needs attention',
                b_calm='Nothing urgent 👍', b_at='as of', b_more='a kind with › opens where it is solved; the details — on the dashboard on the office computer', b_desk='solved on the dashboard on the office computer', b_live='Now',
                b_today_at='Today {t}', b_tom_at='Tomorrow {t}',
                cats={'systems': 'Systems', 'tasks': 'Rays and tasks', 'bills': 'Invoices', 'mail': 'Mail', 'due': 'Deadlines', 'worktime': 'Work time', 'cameras': 'Cameras', 'meetings': 'Meetings', 'chat': 'Team chat', 'sites': 'Sites', 'content': 'Posts', 'other': 'Other'}),
-    'lv': dict(swipe='Pavelciet uzdevumu pa labi — izdarīts ✅, pa kreisi — nav vajadzīgs ⛔. Pogas arī darbojas.', undo_b='Atcelt',
+    'lv': dict(undo_b='Atcelt',
                back='Atcelts — uzdevums ir atpakaļ', s_y='✅ izdarīts', s_n='⛔ nav vajadzīgs', boss='Vadītājam', b_work='⏱ Darbā', b_of='no',
                b_today='šodien', b_nomarks='Šodien atzīmju nav.', b_meet='🎥 Tuvākā tikšanās',
                b_nomeet='Tuvākajās 7 dienās tiešsaistes tikšanos ar saiti nav.', b_att='⚠ Jāpievērš uzmanība', b_calm='Nekā steidzama 👍', b_at='uz',
                b_more='veids ar › atver vietu, kur to risina; sīkāk — panelī biroja datorā', b_desk='risina panelī biroja datorā', b_live='Tagad', b_today_at='Šodien {t}', b_tom_at='Rīt {t}',
                cats={'systems': 'Sistēmas', 'tasks': 'Stari un uzdevumi', 'bills': 'Rēķini', 'mail': 'Pasts', 'due': 'Termiņi', 'worktime': 'Darba laiks', 'cameras': 'Kameras', 'meetings': 'Tikšanās', 'chat': 'Komandas čats', 'sites': 'Objekti', 'content': 'Ieraksti', 'other': 'Cits'}),
-    'ru': dict(swipe='Смахните дело вправо — решено ✅, влево — не нужно ⛔. Кнопки тоже работают.', undo_b='Отменить',
+    'ru': dict(undo_b='Отменить',
                back='Отменено — дело вернулось', s_y='✅ решено', s_n='⛔ не нужно', boss='Для управляющего', b_work='⏱ На работе', b_of='из',
                b_today='сегодня', b_nomarks='Сегодня отметок нет.', b_meet='🎥 Ближайшая встреча', b_nomeet='Онлайн-встреч со ссылкой на 7 дней нет.',
                b_att='⚠ Требует внимания', b_calm='Ничего срочного 👍', b_at='на', b_more='вид со › открывает место, где это решается; подробно — на дашборде на компьютере офиса', b_desk='решается на дашборде на компьютере офиса',
@@ -1004,7 +1004,6 @@ def page(cfg, u, protect=""):
              + tile("i", len(info[:10]), "💬 " + t["tg"]["i"]) + (tile("z", len(later_), "💤 " + t["tg"]["z"]) if later_ else "")
              + (tile("c", len(done), "✅ " + t["tg"]["c"]) if done else "") + tile("s", "⚙", t["tg"]["s"]) + "</div>")
     wait = (f'<details id="zhd" open><summary style="font-size:17px;font-weight:700;color:var(--ink)">{t["waiting"]} · <span id="fkwz">{len(open_)}</span></summary>'
-            + (f'<div class="muted" style="margin:-2px 0 8px">{t["swipe"]}</div>' if open_ else "")
             + ("".join(card(cfg, i, chat, zz) for i in open_) or f'<div class="card muted">{t["none"]}</div>') + "</details>")
     put_off = (f'<section class="tgs" data-g="z"><details open><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details></section>" if later_ else "")
     inner = (act_card(cfg, u)                        # a question that waits for «Allow / No» stands on top of the page, above everything

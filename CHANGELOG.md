@@ -4,15 +4,27 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 1.0.2 — the photo of a receipt is read and compared (not released yet)
+## 1.0.2 — 12.12.2026 · the photo of a receipt is compared; pages in tiles
 - **Why** — the one who confirms a receipt compared the typed amount with the photo by eye, receipt after receipt; a
-  receipt handed in twice or a wrong amount was easy to miss.
-- **What** — `scripts/receipt_photo.py`, [docs/RECEIPTS.md](docs/RECEIPTS.md): the photo is read on the company's
-  computer by its own text recognition (macOS, Windows; on Linux — `tesseract` if installed) and the card shows one
-  line to the one who confirms or refunds: the amount against the total, fuel without fuel, an old receipt, a receipt
-  from another country, the same receipt handed in again. A hint only — nothing is blocked.
-- **What it does not do** — no handwriting, no check of goods, street or town; without a reader the line is absent.
-- **Tests** — `tests/test_receipt_photo.py` (invented lines; the reader itself is not started).
+  receipt handed in twice or a wrong amount was easy to miss. And the pages looked different: a list on the phone, a
+  row of links on the desk, a line of explanations above them.
+- **What**
+  - **The photo of a receipt** (`scripts/receipt_photo.py`, [docs/RECEIPTS.md](docs/RECEIPTS.md)) — the photo is read on
+    the company's computer by its own text recognition (macOS, Windows; on Linux — `tesseract` if installed) and the
+    card shows one line to the one who confirms or refunds: the amount against the total, fuel without fuel, an old
+    receipt, a receipt from another country, the same receipt handed in again. A hint only — nothing is blocked.
+    `channels.receipts.photo_check: false` turns it off.
+  - **The phone page in tiles** ([docs/CHANNELS.md](docs/CHANNELS.md)) — under the name a row of tiles, each with its
+    number: «🔔 Needs you», «💬 Messages», «💤 Put off», «✅ Closed», «⚙ Settings». A tap shows that list and nothing else.
+  - **The desk in tiles** ([docs/DASHBOARD.md](docs/DASHBOARD.md)) — the sections are tiles with the waiting number in
+    the corner, readable in the dark theme too.
+  - **No lines of explanation on the pages** — the desk no longer explains its marks under the header (the links
+    stay) nor how the waiting number is counted, and the phone page no longer explains the swipe. The swipe and the
+    marks work as before and are described in the docs.
+- **What it does not do** — the photo check reads no handwriting and checks no goods, street or town; without a reader
+  on the computer the line is absent. The tiles change how the lists are shown, not what is in them.
+- **Tests** — `tests/test_receipt_photo.py` (invented lines; the reader itself is not started), `tests/test_receipts.py`,
+  `tests/test_desk.py`.
 
 ## 1.0.1 — 12.12.2026 · sign-in terms, Outlook, many receipts at once
 - **Why** — a person who opens their page once in two weeks had to add the phone again every time, while the link of

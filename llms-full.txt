@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.0.1. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.0.2. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.0.1 · last update 12.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.0.2 · last update 12.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3439,7 +3439,7 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   this phone only (`fk_th`, for /m) and comes back to the same page. In dark mode every page meets WCAG AA contrast.
 - **🛠 Work (0.99.57).** For the manager and the people who may ask for a place, a tab of its own: «At work now» and
   «📍 Confirm place». The tasks page keeps only the tasks.
-- **The page in tiles (1.0).** Under the name there is a row of tiles, each with its number: «🔔 Needs you»,
+- **The page in tiles (1.0.2).** Under the name there is a row of tiles, each with its number: «🔔 Needs you»,
   «💬 Messages», «💤 Put off» and «✅ Closed» (only when there is something), «⚙ Settings». A tap shows that list and
   nothing else; the phone remembers the tile until the page is closed. What is new still comes in by itself.
 - **«Needs your attention» leads to its page (0.99.57).** Each kind in the manager's three lines is a link where the
@@ -5000,7 +5000,10 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   «last letter N days ago» (0.99.85), so the current rays stand out.
 - **Own order** — drag a block by its title; **📌** — pin any item into the block on top. Kept in `data/desk_layout.json`;
   «↺ as it was» resets.
-- **Sections as tiles (1.0)** — the row of sections is a row of tiles, as on the phone: the mark, the name and, in the
+- **No hint line (1.0.2)** — the line under the header no longer explains the marks (✅ done, ⛔ not needed, 📌 pin on top;
+  on a block 📌 shows it on Home too, ⋯ hides or moves it; a block is dragged by its title). They are described here; the
+  line keeps only its links — «↺ as it was», «collapse all», «expand all».
+- **Sections as tiles (1.0.2)** — the row of sections is a row of tiles, as on the phone: the mark, the name and, in the
   corner, the number that waits. On a narrow window the tiles stand three in a row.
 - **Sections (0.61)** — the blocks are grouped into tabs, so you do not look through one long page:
   🏠 Home (needs attention, coming up, numbers, your pins) · 🏗 Sites and people (team chat, sites, cameras, work time,

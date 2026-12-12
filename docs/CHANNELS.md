@@ -109,7 +109,7 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   this phone only (`fk_th`, for /m) and comes back to the same page. In dark mode every page meets WCAG AA contrast.
 - **🛠 Work (0.99.57).** For the manager and the people who may ask for a place, a tab of its own: «At work now» and
   «📍 Confirm place». The tasks page keeps only the tasks.
-- **The page in tiles (1.0).** Under the name there is a row of tiles, each with its number: «🔔 Needs you»,
+- **The page in tiles (1.0.2).** Under the name there is a row of tiles, each with its number: «🔔 Needs you»,
   «💬 Messages», «💤 Put off» and «✅ Closed» (only when there is something), «⚙ Settings». A tap shows that list and
   nothing else; the phone remembers the tile until the page is closed. What is new still comes in by itself.
 - **«Needs your attention» leads to its page (0.99.57).** Each kind in the manager's three lines is a link where the
