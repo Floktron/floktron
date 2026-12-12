@@ -4,6 +4,12 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## Unreleased
+- **Docs** — [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) §1b «Your own server — in your office»: the minimum and the
+  recommended computer for FLOKTRON (cores, memory, SSD, a system with security updates, Python 3.11+, never sleeps),
+  what we run it on ourselves and the load test of 250 people (a test result, not a guarantee), voice and one-to-one
+  video calls, and what the manager's computer or phone needs. No code changes.
+
 ## 1.0.2 — 12.12.2026 · the photo of a receipt is compared; pages in tiles
 - **Why** — the one who confirms a receipt compared the typed amount with the photo by eye, receipt after receipt; a
   receipt handed in twice or a wrong amount was easy to miss. And the pages looked different: a list on the phone, a
