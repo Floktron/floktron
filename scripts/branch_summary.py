@@ -61,7 +61,7 @@ def key():
 
 def _rid(k, rid):
     """A receipt's number in this installation → 16 hex signs that say nothing about it (the same receipt — the same signs)."""
-    return hashlib.sha256(f"{k}:{rid}".encode("utf-8")).hexdigest()[:16]
+    return hmac.new(str(k).encode("utf-8"), str(rid).encode("utf-8"), hashlib.sha256).hexdigest()[:16]   # a keyed digest (HMAC), not a bare hash of the key
 
 
 def summary(cfg, now=None):
