@@ -137,6 +137,13 @@ def test_sections_tabs_and_their_layout(tmp_path):
         srv.shutdown()
 
 
+def test_sections_are_tiles():
+    import sections
+    css = sections.CSS                                                  # 1.0: the mark on top, the name under it, the number in the corner
+    assert ".sectabs{display:grid;" in css and ".sectab{position:relative;flex-direction:column;" in css
+    assert ".sectab .bd{position:absolute;" in css and "grid-template-columns:repeat(3,1fr)" in css
+
+
 def test_old_layout_file_is_still_read(tmp_path):
     f = tmp_path / "desk_layout.json"
     f.write_text(json.dumps({"order": ["tasks"], "pins": ["task:T1"]}), encoding="utf-8")

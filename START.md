@@ -5007,6 +5007,8 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   «last letter N days ago» (0.99.85), so the current rays stand out.
 - **Own order** — drag a block by its title; **📌** — pin any item into the block on top. Kept in `data/desk_layout.json`;
   «↺ as it was» resets.
+- **Sections as tiles (1.0)** — the row of sections is a row of tiles, as on the phone: the mark, the name and, in the
+  corner, the number that waits. On a narrow window the tiles stand three in a row.
 - **Sections (0.61)** — the blocks are grouped into tabs, so you do not look through one long page:
   🏠 Home (needs attention, coming up, numbers, your pins) · 🏗 Sites and people (team chat, sites, cameras, work time,
   rays, tasks, voice) · 💶 Money and clients (invoices, new clients, connections, partners) · ✉️ Mail and channels
