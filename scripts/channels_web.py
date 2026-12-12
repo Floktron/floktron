@@ -959,7 +959,7 @@ def extra_cards(cfg, u):
 
 TILES_CSS = (".tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}"
              ".tg a{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;font-size:14px;font-weight:600}"
-             ".tg a b{display:block;font-size:20px}.tg a.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.tg a.hot b{color:#C53030}"
+             ".tg a b{display:block;font-size:20px}.tg a.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.tg a.hot b{color:#C53030}@media (prefers-color-scheme:dark){.tg a.hot b{color:#FC8181}}"
              "body[data-g] .tgs{display:none}body[data-g=w] .tgs[data-g=w],body[data-g=i] .tgs[data-g=i],body[data-g=z] .tgs[data-g=z],body[data-g=c] .tgs[data-g=c],body[data-g=s] .tgs[data-g=s]{display:block}"
              "body[data-g] .tgs>details>summary{display:none}body:not([data-g]) .tge{display:none}")
 TILES_JS = ("(function(){var G=document.getElementById('fktg');if(!G)return;function set(g){document.body.setAttribute('data-g',g);"
