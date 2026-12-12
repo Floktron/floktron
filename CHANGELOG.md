@@ -4,6 +4,33 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.0.7 — 12.12.2026 · crumpled receipts: the total, the shop, the town
+- **Why** — on a crumpled receipt the word «total» is often not read, so the typed amount could not be compared with
+  anything; a receipt for workwear from a grocery shop, fuel with a coffee on the same receipt, a shop in another town
+  — the one who confirms saw none of it without reading the small print. And «Receipt lost» asked for more than it
+  needed.
+- **What** — hints on the card of a receipt ([docs/RECEIPTS.md](docs/RECEIPTS.md)):
+  - **the total without the word «total»** — found by what confirms it: net + tax, «EUR» after the amount, received −
+    change, the amount standing twice. Only a total two things confirm is used;
+  - **above the total** — the person who hands the receipt in sees «more than on the receipt» at once and corrects the
+    amount; the same amount again goes on, with a note for the one who confirms;
+  - **the kind of the shop** — workwear, tools or materials on a receipt from a grocery shop, a café or a pharmacy;
+    your own shops — `channels.receipts.shops`;
+  - **fuel and other purchases** on one receipt — how much the fuel cost and how much the rest;
+  - **the town** on the receipt against the town of the place it belongs to; your own towns — `channels.receipts.towns`.
+- **«🏦 Receipt lost»** — the day is taken from the payment (the field appears only when it could not be read), the note
+  is asked only for «Other»; a screenshot from the bank is taken when this computer can read it; an invoice or a shop's
+  receipt handed in instead of the payment is said at once; the payee is compared with what the receipt was handed in
+  for. The tag for the one who confirms reads «📎 no receipt — a file is attached instead, nobody has
+  checked it»: it does not say «from the bank», because any file can be attached.
+- **When the sign-in has closed** while the form was open, the page says so and opens the sign-in — instead of «did not
+  work».
+- **What it does not do** — nothing is blocked and nothing is declined by a hint: the person decides. A total one thing
+  confirms is not used; a photo that cannot be read says nothing. It does not tell a forged receipt from a real one.
+  The reading of photos was tried on macOS only; on Windows and Linux it was not tried in this release. Receipts read
+  before this release are not compared anew.
+- **Tests** — `tests/test_receipt_photo.py`, `tests/test_receipts_lost.py`.
+
 ## 1.0.6 — 12.12.2026 · the path of a document and whom to ask
 - **Why** — the accountant saw an invoice and its status, but not how the document got there and whom to turn to when
   something is missing: the supplier, or the manager who paid.

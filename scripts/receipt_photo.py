@@ -18,6 +18,7 @@ of expense (except fuel), does not check the street or the town, and a wrong rea
 truth, the line only says where to look.
 The result is kept next to the receipts (table «photo» in receipts.db), read once in the background."""
 import datetime
+import itertools
 import json
 import os
 import re
@@ -25,6 +26,8 @@ import subprocess  # nosec B404 — only the system's own text recognition is st
 import sys
 import tempfile
 import threading
+import time
+import unicodedata
 
 VERSION = 1
 MAX_AGE_DAYS = 30
@@ -85,6 +88,231 @@ foreach ($ln in $res.Lines) {
   if ($n -gt 0 -and $h -gt 0) { $y = 1.0 - ($y / $n) / $h }
   Write-Output ("1.00`t{0:F4}`t{1}" -f $y, $ln.Text)
 }"""
+
+
+# 1.0.7 — the town on the receipt against the place the receipt belongs to. Towns of Latvia (as written · as written in
+# Russian) and parts of Riga are built in; a company in another country lists its own in channels.receipts.towns.
+TOWNS = [("Rīga", "рига"), ("Jūrmala", "юрмала"), ("Liepāja", "лиепая"), ("Daugavpils", "даугавпилс"), ("Jelgava", "елгава"),
+         ("Ventspils", "вентспилс"), ("Rēzekne", "резекне"), ("Valmiera", "валмиера"), ("Jēkabpils", "екабпилс"), ("Ogre", "огре"),
+         ("Tukums", "тукумс"), ("Cēsis", "цесис"), ("Salaspils", "саласпилс"), ("Kuldīga", "кулдига"), ("Sigulda", "сигулда"),
+         ("Olaine", "олайне"), ("Saldus", "салдус"), ("Talsi", "талси"), ("Dobele", "добеле"), ("Bauska", "бауска"), ("Ādaži", "адажи"),
+         ("Mārupe", "марупе"), ("Ķekava", "кекава"), ("Aizkraukle", "айзкраукле"), ("Madona", "мадона"), ("Limbaži", "лимбажи"),
+         ("Alūksne", "алуксне"), ("Gulbene", "гулбене"), ("Līvāni", "ливаны"), ("Krāslava", "краслава"), ("Ludza", "лудза"),
+         ("Preiļi", "прейли"), ("Balvi", "балви"), ("Smiltene", "смилтене"), ("Valka", "валка"), ("Carnikava", "царникава"),
+         ("Ikšķile", "икшкиле"), ("Lielvārde", "лиелварде"), ("Kandava", "кандава"), ("Grobiņa", "гробиня"), ("Aizpute", "айзпуте"),
+         ("Saulkrasti", "саулкрасты"), ("Baldone", "балдоне"), ("Iecava", "иецава")]
+RIGA_PARTS = ["teika", "тейк", "plavnieki", "плявниек", "purvciems", "пурвциемс", "imanta", "имант", "ziepniekkalns", "kengarags",
+              "кенгарагс", "mezciems", "межциемс", "zolitude", "золитуд", "agenskalns", "агенскалнс", "jugla", "югл", "bolderaja",
+              "болдера", "mezaparks", "межапарк"]
+EXTRA_TOWNS = []                       # set by scripts/receipts.py from channels.receipts.towns before a photo is read
+RX_STREET = r"(?!\s+(?:iela|ie\b|gatve|soseja|sos\b|prospekts|bulvaris|laukums|dambis|street|str\b|strasse|tänav|gatvė))"
+
+
+def _fold(t):
+    return "".join(c for c in unicodedata.normalize("NFKD", str(t or "").lower()) if not unicodedata.combining(c))
+
+
+def _town_names(extra=None):
+    ex = [str(x).strip()[:40] for x in (EXTRA_TOWNS if extra is None else extra) if str(x).strip()]
+    return [(a, b) for a, b in TOWNS] + [(x, "") for x in ex if _fold(x) not in {_fold(a) for a, _ in TOWNS}]
+
+
+def towns(L, extra=None):
+    """Towns in the head of the receipt (top down, no repeats). A town that is a street name («Rīgas iela», «Riga street»)
+    and the line of the legal address with its continuation do not count: the shop stands somewhere else."""
+    out, skip = [], False
+    rx = [(a, re.compile(r"(?<![^\W\d_])" + re.escape(_fold(a)) + r"(?![^\W\d_])" + RX_STREET)) for a, _ in _town_names(extra)]
+    for cf, y, t in L[:14]:
+        f = _fold(t)
+        legal = bool(re.search(r"jur\.?\s?adr|juridisk|legal address|registered office", f))
+        if legal or skip:
+            skip = legal and f.rstrip().endswith((",", ":")) and not any(r.search(f) for _, r in rx)
+            continue
+        for a, r in rx:
+            if r.search(f) and a not in out:
+                out.append(a)
+    return out
+
+
+def place_towns(place, extra=None):
+    """Towns named in the place a receipt belongs to («Teika, house 12», «Rīga–Liepāja», «Kuldīga, Ganību 22»)."""
+    f, out = _fold(place), []
+
+    def stem(x):
+        return re.escape(x[:-1] if len(x) > 4 and x[-1] in "aeiаеияы" else x)
+    for a, b in _town_names(extra):
+        alt = "|".join(stem(_fold(x)) for x in (a, b) if x)
+        if re.search(r"(?<![^\W\d_])(?:" + alt + r")[^\W\d_]{0,2}(?![^\W\d_])", f):
+            out.append(a)
+    if "Rīga" not in out and any(x in f for x in RIGA_PARTS):
+        out.append("Rīga")
+    return out
+
+
+# 1.0.7 — the total of a crumpled receipt, the kind of the shop, fuel apart from other purchases.
+CYR = str.maketrans("АВЕКМНОРСТХаеорсух", "ABEKMHOPCTXaeopcyx")          # look-alike letters a reader mixes up
+RX_AMT = re.compile(r"(?<![\d.,])(\d{1,5})[.,] ?(\d{2})(?![\d])")
+VAT_RATES = (0.21, 0.12, 0.05, 0.10, 0.04)     # the rates the check was tried on; channels.receipts.vat_rates gives your own
+KINDS = ("station", "building", "grocery", "pharmacy", "cafe")           # the order of looking
+SHOPS = {"station": ["circle k", "neste", "virsi", "viada", "gotika", "latvijas nafta", "astarte", "kool", "degvielas uzpildes",
+                     "fuel station", "petrol station", "tankstelle", "tankla", "degaline"],
+         "grocery": ["maxima", "rimi", "lidl", "top!", "minitop", "lpb", "mego", "elvi", "citro", "aibe", "vesko", "narvesen", "stockmann", "partikas veikals",
+                     "supermarket", "grocery", "toidupood"],
+         "building": ["depo", "k senukai", "ksenukai", "senukai", "kursi", "cenuklubs", "buvniecibas abc", "buvmaterial", "celtniec",
+                      "onninen", "wurth", "stokker", "ramirent", "optimera", "krasu", "santehnik", "instrument", "bauhaus", "ehituse abc"],
+         "cafe": ["lido", "hesburger", "mcdonald", "kafejnica", "restoran", "picerija", "bistro", "kohvik", "kavine"],
+         "pharmacy": ["benu", "apotheka", "meness aptieka", "aptieka", "euroaptieka", "pharmacy", "apteek", "vaistine", "apotheke"]}
+EXTRA_SHOPS = {}                       # set by scripts/receipts.py from channels.receipts.shops: {kind: [words]}
+NOT_FOR = {"workwear": ("grocery", "cafe", "pharmacy"), "tools": ("grocery", "cafe", "pharmacy"), "materials": ("grocery", "cafe", "pharmacy")}
+
+
+def _nrm(s):
+    return "".join(c for c in unicodedata.normalize("NFKD", str(s or "").translate(CYR)) if not unicodedata.combining(c))
+
+
+def total2(L):
+    """(the total, [what confirms it]) — from the whole text of the receipt, with no hope for even lines. What confirms:
+    repeat (the amount stands twice) · eur (it is followed by EUR / €) · vat (net + tax of a known rate give it) ·
+    cash (received − change). A total with fewer than two confirmations is a guess — the caller treats it so."""
+    T = [_nrm(t) for cf, y, t in L if cf >= 0.3]
+    txt, cnt, eur = " | ".join(T), {}, set()
+    for t in T:
+        for m in RX_AMT.finditer(t):
+            v, pre, post = float(m.group(1) + "." + m.group(2)), t[:m.start()], t[m.end():]
+            if re.match(r" ?(EUR|€)? ?/", post) or re.search(r"[xX*] ?$", pre) or pre.rstrip().endswith("-") or re.match(r" ?%", post):
+                continue                               # a price per unit, a multiplier, a discount, a rate
+            cnt[v] = cnt.get(v, 0) + 1
+            if re.match(r" ?(EUR\b|€)", post):
+                eur.add(v)
+    vals = sorted(v for v in cnt if v > 0)[-60:]
+
+    def eq(a, b):
+        return abs(a - b) <= 0.011
+    grp = set()
+    for a in vals:
+        for b in vals:
+            if b >= a:
+                continue
+            for k in VAT_RATES:
+                if eq(b, round(a * k, 2)):
+                    grp.add(round(a + b, 2))
+                if eq(b, round(a * k / (1 + k), 2)):
+                    grp.add(a)
+    G, vat = sorted(grp)[-12:], set()
+    for n in (1, 2, 3):
+        for c in itertools.combinations(G, n):
+            x = round(sum(c), 2)
+            vat.add(x)
+            for e in vals:
+                if e <= 1.0 and e not in c:
+                    vat.add(round(x + e, 2))           # a deposit for a bottle carries no tax
+    cash = set()
+    if re.search(r"skaidr|sk\.? ?nauda|\bcash\b", txt, re.I):
+        for a in vals:
+            for b in vals:
+                if b < a:
+                    cash.add(round(a - b, 2))
+    best = None
+    for v in vals:
+        ev = []
+        if cnt[v] >= 2:
+            ev.append("repeat")
+        if v in eur:
+            ev.append("eur")
+        if any(eq(v, x) for x in vat):
+            ev.append("vat")
+        if any(eq(v, x) for x in cash):
+            ev.append("cash")
+        key = (len(ev), "vat" in ev, v)
+        if ev and (best is None or key > best[0]):
+            best = (key, v, ev)
+    return (best[1], best[2]) if best else (None, [])
+
+
+def shops(extra=None):
+    ex = EXTRA_SHOPS if extra is None else extra
+    return {k: SHOPS[k] + [_nrm(x).lower()[:40] for x in (ex.get(k) or []) if isinstance(x, str) and len(x.strip()) >= 3] for k in KINDS}
+
+
+def shop_kind(L, extra=None):
+    """(the kind of the shop, the word it was known by) — first by the head of the receipt, then by the whole text;
+    ("", "") — the shop is not known. Kinds: station | building | grocery | pharmacy | cafe."""
+    M = shops(extra)
+    T = [_nrm(t).lower() for cf, y, t in L if cf >= 0.3]
+    for part in (" | ".join(T[:12]), " | ".join(T)):
+        part = re.sub(r"[-_]", " ", part)
+        for k in KINDS:
+            for w in M[k]:
+                if re.search(r"(?<![a-z0-9])" + re.escape(w) + r"(?![a-z0-9])", part):
+                    return k, w
+    return "", ""
+
+
+def fuel_sum(L):
+    """What the fuel cost = litres × price per litre, when that very number stands on the receipt; else None."""
+    T = [_nrm(t) for cf, y, t in L if cf >= 0.3]
+    txt = " | ".join(T)
+    P = [float(m.group(1).replace(",", ".")) for m in re.finditer(r"(?<![\d.,])(\d[.,]\d{3}) ?(?:EUR|€) ?/ ?[lL1]\b", txt)]
+    Lt = [float(m.group(1).replace(",", ".")) for m in re.finditer(r"(?<![\d.,])(\d{1,3}[.,]\d{2}) ?[lL1](?![\w.,])(?! ?(?:EUR|€))", txt)]
+    A = {float(m.group(1) + "." + m.group(2)) for t in T for m in RX_AMT.finditer(t)}
+    for p in P:
+        for lt in Lt:
+            f = round(p * lt, 2)
+            if 1 <= lt <= 400 and any(abs(f - a) <= 0.011 for a in A):
+                return f
+    return None
+
+
+def sure_total(r):
+    """The total two things confirm, or None."""
+    return r.get("tot2") if r and len(r.get("ev") or []) >= 2 else None
+
+
+def _tmp(data, mime, folder):
+    d = os.path.join(folder or os.path.join(tempfile.gettempdir(), "floktron-receipt-photo"), "tmp")
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    p = os.path.join(d, f"q_{os.getpid()}_{threading.get_ident()}_{int(time.time() * 1000)}" + (".jpg" if mime == "image/jpeg" else ".png"))
+    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+    return p
+
+
+def read_now(data, mime, folder=None, wait=12):
+    """The lines of a picture that is not kept yet — read at once, waiting no longer than `wait` seconds. None — no reader,
+    not a picture, or it took too long. The temporary file is removed by the reading itself."""
+    if mime not in ("image/jpeg", "image/png") or not reader():
+        return None
+    box = {}
+
+    def job():
+        p = ""
+        try:
+            p = _tmp(data, mime, folder)
+            box["L"] = lines(p, folder)
+        except Exception:  # noqa: BLE001 — a hint, never a stop
+            pass
+        finally:
+            try:
+                if p:
+                    os.remove(p)
+            except OSError:
+                pass
+    th = threading.Thread(target=job, daemon=True)
+    th.start()
+    th.join(wait)
+    return box.get("L")
+
+
+def over(data, mime, amount, folder=None, wait=12):
+    """At the moment of handing in: the confirmed total of the receipt when the typed amount is ABOVE it; else None
+    (all is well, or the photo could not be read with confidence — then nothing is said)."""
+    try:
+        L = read_now(data, mime, folder, wait)
+        t, ev = total2(L) if L else (None, [])
+        return t if t and len(ev) >= 2 and float(amount) > t + 0.004 else None
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _which(name):
@@ -206,7 +434,18 @@ def parse(L):
     return {"sums": sorted(cnt, reverse=True)[:40], "tot": tot[:6], "date": date,
             "time": next((m.group(0) for cf, y, t in L for m in [RX_TIME.search(t)] if m), ""),
             "nr": next((m.group(1) for cf, y, t in L for m in [RX_NR.search(t)] if m), ""),
-            "fuel": any(RX_FUEL.search(t) for cf, y, t in L), "shop": shop[:40], "country": country(L), "n": len(L), "v": VERSION}
+            "fuel": any(RX_FUEL.search(t) for cf, y, t in L), "shop": shop[:40], "country": country(L), "towns": towns(L),
+            "n": len(L), "v": VERSION, **_more(L)}
+
+
+def _more(L):
+    """1.0.7: the confirmed total, the kind of the shop, the cost of the fuel — never a reason for the reading to fail."""
+    try:
+        t, ev = total2(L)
+        k, w = shop_kind(L)
+        return {"tot2": t, "ev": ev, "kind": k, "word": w, "fuel_sum": fuel_sum(L)}
+    except Exception:  # noqa: BLE001
+        return {}
 
 
 def check(path, amount, folder=None):
@@ -220,6 +459,11 @@ def check(path, amount, folder=None):
     if not r["sums"]:
         return dict(r, st="unread")
     v = round(float(amount or 0), 2)
+    t2 = sure_total(r)                                 # 1.0.7: the total of a crumpled receipt, confirmed by two things
+    if t2 and abs(v - t2) <= 0.004:
+        return dict(r, st="ok", tot=r["tot"] or [t2])
+    if t2 and not r["tot"]:
+        r = dict(r, tot=[t2])
     if r["tot"]:
         return dict(r, st="ok" if v in r["tot"] else ("part" if v in r["sums"] else "no"))
     return dict(r, st="ok" if v in r["sums"] else "no")
@@ -236,8 +480,11 @@ def same(a, b):
     return bool(set(a.get("tot") or a.get("sums") or []) & set(b.get("tot") or b.get("sums") or []))
 
 
-def flags(r, cat, day, others=(), home=""):
-    """What else does not fit, as keys: fuel | old:<date> | later:<date> | same:<id> | abroad:<country>."""
+def flags(r, cat, day, others=(), home="", place="", amount=None):
+    """What else does not fit, as keys: fuel | old:<date> | later:<date> | same:<id> | abroad:<country> |
+    town:<towns on the receipt>|<towns of the place> (1.0.7 — only when both are named and none is the same) |
+    over:<total> (the amount is above the confirmed total) | kind:<kind>|<word> (workwear, tools or materials from a
+    grocery, a café or a pharmacy) | mixed:<fuel>|<the rest>|<1 — more is handed in than the fuel costs>."""
     out = []
     if not r or r.get("st") == "unread":
         return out
@@ -257,6 +504,22 @@ def flags(r, cat, day, others=(), home=""):
         out.append(f"same:{dup[0]}")
     if home and r.get("country") and r["country"] != home.upper():
         out.append("abroad:" + r["country"])
+    t2 = sure_total(r)
+    try:
+        a = float(amount) if amount is not None else None
+    except (TypeError, ValueError):
+        a = None
+    if t2 and a and a > t2 + 0.004:
+        out.append(f"over:{t2:.2f}")
+    if r.get("kind") in NOT_FOR.get(cat, ()):
+        out.append(f'kind:{r["kind"]}|{r.get("word") or ""}')
+    fs = r.get("fuel_sum")
+    if cat == "fuel" and fs and t2 and t2 - fs > 0.5:
+        out.append(f"mixed:{fs:.2f}|{t2 - fs:.2f}|{1 if a and a > fs + 0.004 else 0}")
+    here = r.get("towns") or []
+    there = place_towns(place) if here and place else []
+    if here and there and not set(here) & set(there):
+        out.append("town:" + ", ".join(here) + "|" + ", ".join(there))
     return out
 
 
