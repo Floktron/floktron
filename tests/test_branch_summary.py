@@ -113,4 +113,6 @@ def test_new_key_file(tmp_path):
     k = BS.new_key(str(p))
     txt = p.read_text()
     assert txt.count(BS.KEY_NAME + "=") == 1 and f"{BS.KEY_NAME}={k}" in txt and "FLOKTRON_TG_TOKEN=TEST" in txt
-    assert len(k) >= 40 and oct(os.stat(p).st_mode)[-3:] == "600"
+    assert len(k) >= 40
+    if os.name != "nt":                                                       # Windows has no such file modes
+        assert oct(os.stat(p).st_mode)[-3:] == "600"

@@ -258,7 +258,8 @@ def test_journal_hides_keys_and_reads_every_source(cfg):  # noqa: F811
     assert by["team"][3] == "Pēteris TEST (fictional)" and by["team"][4] == "bot and page linked"
     assert by["week"][3] == "Jānis TEST (fictional)" and by["week"][4] == "week 2026-12-07 approved of Pēteris TEST (fictional)"
     assert JN.rows(cfg, T - datetime.timedelta(days=9), T - datetime.timedelta(days=8)) == []
-    assert oct(os.stat(JN.path(cfg)).st_mode)[-3:] == "600"
+    if os.name != "nt":                                                       # Windows has no such file modes
+        assert oct(os.stat(JN.path(cfg)).st_mode)[-3:] == "600"
     for lang in ("ru", "lv"):
         assert set(JN.TX[lang]) == set(JN.TX["en"]) and set(JN.TX[lang]["k"]) == set(JN.KINDS) and set(JN.TX[lang]["wk"]) == set(JN.TX["en"]["wk"])
     assert JN.period({"p": "7"}, T) == ("7", T - datetime.timedelta(days=6), T) and JN.period({"p": "s", "ot": "x"}, T) is None
