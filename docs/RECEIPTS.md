@@ -99,7 +99,8 @@ Windows the system's own text recognition, on Linux the program `tesseract` if i
 PDF, or with a photo that cannot be read, the line is simply absent or says «look at it yourself». The first reading
 takes up to half a minute and runs in the background, one photo at a time; the line appears at the next opening of the
 page. What it does not do: it does not read handwriting reliably, does not compare the goods with the kind of expense
-(except fuel), does not check the street or the town. `photo_check: false` turns it off.
+(except fuel), does not check the street (the town — see above, since 1.0.7). So far the reading of photos was tried
+on macOS only; on Windows and Linux it was not tried yet. `photo_check: false` turns it off.
 
 ## A lost receipt — the bank's confirmation of one payment
 
