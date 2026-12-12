@@ -57,7 +57,7 @@ T = {
                att="Needs your attention", next="Coming up", rays="Rays — who confirmed today's tasks", tasks="Open tasks",
                answers="People's answers, 14 days", ok_l="confirmed / report", bad_l="question / no answer",
                voice="Voice reports", posts="Posts today", radar="Radar: news and signals", chain="Supply chain",
-               sys="Systems", audio="Audio summary", audio_none="appears after the first morning summary",
+               sys="Systems", how=("🔧 How to fix", "What happened", "What to do", "The line goes away by itself when the next check passes.", "The error, to copy and send to the one who helps you:"), sysg=dict(mail="Mail and tasks", news="News and channels", web="Your sites", self="The program itself"), audio="Audio summary", audio_none="appears after the first morning summary",
                k_open="open tasks", k_done="accepted / done", k_sig="signals in 7 days", k_leads="Telegram leads",
                none_att="✅ All quiet — get on with the work.", none_next="No deadlines ahead", none_tasks="No open tasks",
                none_voice="None yet. A team member sends a voice message to your bot — the text appears here.",
@@ -70,7 +70,7 @@ T = {
                calm="Ничего не требует вашего внимания", att="Требует внимания", next="Ближайшее",
                rays="Лучи — кто подтвердил задачи", tasks="Открытые задачи", answers="Ответы людей за 14 дней",
                ok_l="подтвердили / отчёт", bad_l="вопрос / нет ответа", voice="Голосовые отчёты", posts="Соцсети сегодня",
-               radar="Радар: новости и сигналы", chain="Цепочка поставок", sys="Системы", audio="Аудио-сводка",
+               radar="Радар: новости и сигналы", chain="Цепочка поставок", sys="Системы", how=("🔧 Как решить", "Что случилось", "Что сделать", "Строка уйдёт сама, когда следующая проверка пройдёт.", "Текст ошибки, чтобы скопировать и отправить тому, кто помогает:"), sysg=dict(mail="Почта и задачи", news="Новости и каналы", web="Свои сайты", self="Сама программа"), audio="Аудио-сводка",
                audio_none="появится после первой утренней сводки", k_open="задач в работе", k_done="принято / готово",
                k_sig="сигналов за 7 дн.", k_leads="лидов из Telegram", none_att="✅ Всё спокойно — можно заниматься делом.",
                none_next="Сроков впереди нет", none_tasks="Открытых задач нет",
@@ -84,7 +84,7 @@ T = {
                calm="Nekas neprasa jūsu uzmanību", att="Prasa uzmanību", next="Tuvākais", rays="Virzieni — kas apstiprināja",
                tasks="Atvērtie uzdevumi", answers="Atbildes 14 dienās", ok_l="apstiprināja / atskaite", bad_l="jautājums / nav atbildes",
                voice="Balss atskaites", posts="Ieraksti šodien", radar="Radars: ziņas un signāli", chain="Piegādes ķēde",
-               sys="Sistēmas", audio="Audio kopsavilkums", audio_none="parādīsies pēc pirmā rīta kopsavilkuma",
+               sys="Sistēmas", how=("🔧 Kā atrisināt", "Kas notika", "Ko darīt", "Rinda pazudīs pati, kad nākamā pārbaude būs veiksmīga.", "Kļūdas teksts, ko nokopēt un nosūtīt palīgam:"), sysg=dict(mail="Pasts un uzdevumi", news="Ziņas un kanāli", web="Savas vietnes", self="Pati programma"), audio="Audio kopsavilkums", audio_none="parādīsies pēc pirmā rīta kopsavilkuma",
                k_open="atvērti uzdevumi", k_done="pieņemti / gatavi", k_sig="signāli 7 dienās", k_leads="Telegram pieteikumi",
                none_att="✅ Viss mierīgi.", none_next="Termiņu nav", none_tasks="Atvērtu uzdevumu nav",
                none_voice="Vēl nav. Darbinieks sūta balss ziņu botam — šeit parādīsies teksts.", none_posts="Šodien ierakstu nav",
@@ -388,19 +388,19 @@ def collect(cfg, data=DATA, now=None):
     def age_h(ts):
         return (now - datetime.datetime.strptime(ts, "%Y-%m-%d %H:%M")).total_seconds() / 3600
 
-    def job(name, label, max_h, fix):
+    def job(name, label, max_h, fix, grp="self"):       # 1.0.5: grp — the block of «🩺 Systems» the row stands in
         if name not in runs:
             return
         when, code = runs[name]
         st = "bad" if code else ("ok" if age_h(when) <= max_h else "warn")
-        D["pulse"].append(dict(name=label, st=st, note=when[5:], fix=fix if st != "ok" else ""))
+        D["pulse"].append(dict(name=label, st=st, note=when[5:], fix=fix if st != "ok" else "", g=grp))
 
     J = L["jobs"]
-    job("collect", J[0], 2, L["fixmail"])
-    job("morning", J[1], 80, L["fixlog"])
-    job("news", J[2], 30, L["fixlog"])
-    job("supply", J[3], 30, L["fixlog"])
-    job("content", J[4], 30, L["fixlog"])
+    job("collect", J[0], 2, L["fixmail"], "mail")
+    job("morning", J[1], 80, L["fixlog"], "mail")
+    job("news", J[2], 30, L["fixlog"], "news")
+    job("supply", J[3], 30, L["fixlog"], "news")
+    job("content", J[4], 30, L["fixlog"], "news")
     job("backup", J[5], 24 * 8, L["fixbackup"])      # weekly archive of the whole setup (docs/MOVE.md)
     tg = sheet(os.path.join(data, "tg_signals.xlsx"), "Runs")
     if tg:
@@ -414,7 +414,7 @@ def collect(cfg, data=DATA, now=None):
         failed = g(r, "Failed")
         ok = fresh and not failed
         D["pulse"].append(dict(name="Telegram", st="ok" if ok else "warn", note=str(g(r, "Run"))[5:16],
-                               fix="" if ok else L["fixchan"] if fresh and failed else L["fixbot"]))
+                               fix="" if ok else L["fixchan"] if fresh and failed else L["fixbot"], g="news"))
     D["update"] = update_info(cfg, data, today, L, D["pulse"])
     try:        # 0.75: the daily check of the program itself (scripts/health.py) — read from data/health.json, nothing is checked here
         import health
@@ -424,7 +424,7 @@ def collect(cfg, data=DATA, now=None):
         D["core"] = None
     try:        # your own website up? — read from data/site_check.json (scripts/site_check.py), nothing is checked here
         import site_check
-        D["pulse"].extend(site_check.for_dashboard(cfg, data, now))
+        D["pulse"].extend(dict(x, g="web") for x in site_check.for_dashboard(cfg, data, now))
     except Exception:  # noqa: BLE001 — the dashboard is built even when this file is broken
         pass
     if D["update"] and D["update"]["kind"] in ("important", "critical"):
@@ -770,7 +770,7 @@ main{max-width:1180px;margin:-40px auto 40px;padding:0 14px}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(12,1fr);margin-top:14px}
 .card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(16,32,64,.07);grid-column:span 6;min-width:0}.w12{grid-column:span 12}.w4{grid-column:span 4}.w8{grid-column:span 8}
 @media (max-width:860px){.card,.w4,.w8{grid-column:span 12}.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.chips{justify-content:center}}
-.card h3{margin:0 0 12px;font-size:15.5px}.list{list-style:none;margin:0;padding:0}.list li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.card h3{margin:0 0 12px;font-size:15.5px}.sysgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-items:start}.sysg{background:var(--bg);border-radius:14px;padding:12px 16px 6px}.sysg h4{margin:0 0 4px;font-size:15px}.sysg .list li:first-child{border-top:0}details.how{display:block;margin:6px 0 0}details.how summary{cursor:pointer;font-weight:600;color:var(--acc);list-style:none}details.how summary::-webkit-details-marker{display:none}details.how p{margin:6px 0 0;color:var(--ink)}code.howc{display:block;margin:6px 0 2px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:12.5px ui-monospace,Menlo,monospace;user-select:all;-webkit-user-select:all;white-space:pre-wrap;word-break:break-word}.list{list-style:none;margin:0;padding:0}.list li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
 .list li:first-child{border-top:0;padding-top:2px}.dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:none}
 .dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}.dot.wait{background:var(--wait)}.dot.idle{background:#717171}
 .t{flex:1;min-width:0}.t b{font-weight:600}.sub{display:block;font-size:12.5px;color:var(--mut)}.act{font-size:12px;color:var(--mut)}
@@ -933,6 +933,33 @@ def render(D, colors=None):
 
     def lst(items, empty):
         return f'<ul class="list">{"".join(items) or f"<li class=empty>{esc(empty)}</li>"}</ul>'
+
+    def sys_how(p):
+        """1.0.5 «🔧 How to fix» — under a yellow or red row: what happened, what to do, and the text of the error to copy
+        (for the one who helps you; a click selects it whole). No script, nothing is sent anywhere; the row goes away when the next check passes."""
+        if p["st"] in ("ok", "idle") or p.get("ack"):
+            return ""
+        H = L["how"]
+        err = f'{p["name"]}: {p["note"]}' + (f' ({p["fix"]})' if p["fix"] else "")
+        return (f'<details class="how"><summary>{esc(H[0])}</summary><p><b>{esc(H[1])}.</b> {esc(p["name"])}: {esc(p["note"])}</p>'
+                + (f'<p><b>{esc(H[2])}.</b> {esc(p["fix"])}</p>' if p["fix"] else "") + f'<p>{esc(H[3])}</p>'
+                f'<p>{esc(H[4])}</p><code class="howc">{esc(err)}</code></details>')
+
+    def sys_row(p):
+        return li('idle' if p.get('ack') else p['st'], esc(p['name']), esc(p['note']) + (' · ' + esc(L['s_ack']) if p.get('ack') else '') + sys_how(p),
+                  '', '' if p.get('ack') else p.get('k', ''))
+
+    # 1.0.5: «🩺 Systems» in blocks — mail and tasks, news and channels, your sites, the program itself. One block only
+    # (a fresh install) → the plain list, as before.
+    sys_by = {}
+    for p in D["pulse"]:
+        sys_by.setdefault(p.get("g") if p.get("g") in L["sysg"] else "self", []).append(p)
+    if len(sys_by) > 1:
+        sys_blocks = '<div class="sysgs">' + "".join(
+            f'<div class="sysg" data-g="{k}"><h4>{esc(L["sysg"][k])}</h4>{lst([sys_row(p) for p in sys_by[k]], "—")}</div>'
+            for k in L["sysg"] if k in sys_by) + "</div>"
+    else:
+        sys_blocks = lst([sys_row(p) for p in D["pulse"]], "—")
 
     rids = {r["id"] for r in D["rays"]}
 
@@ -1178,7 +1205,7 @@ def render(D, colors=None):
 <div data-c="chain" class="card"><h3>🚚 {L['chain']}</h3>{chain}</div>
 {notes.card_html(D["lang"])}
 {addons_html(D, li, lst)}
-<div data-c="sys" class="card w12"><h3>🩺 {L['sys']}</h3>{lst([li('idle' if p.get('ack') else p['st'], esc(p['name']), esc(p['note']) + (' · ' + esc(L['s_ack']) if p.get('ack') else ''), f'<span class=act>{esc(p["fix"])}</span>' if p['fix'] and not p.get('ack') else '', '' if p.get('ack') else p.get('k', '')) for p in D['pulse']], '—')}</div>
+<div data-c="sys" class="card w12"><h3>🩺 {L['sys']}</h3>{sys_blocks}</div>
 </div><footer>FLOKTRON · {L['foot']}</footer></main></body></html>""")
 
 

@@ -109,7 +109,8 @@ def test_no_receipt_without_amount_place_kind_or_photo(cfg):
 def test_the_whole_path_and_who_may_press(cfg):
     t = RC.TEXT["en"]
     rid = hand_in(cfg)
-    assert any("handed in a receipt" in x for x in feed(cfg, "lead1")) and not feed(cfg, "acc")
+    assert any("handed in a receipt" in x for x in feed(cfg, "lead1"))
+    assert any("waits for confirmation" in x for x in feed(cfg, "acc"))        # 1.0.5: the accountant hears at once
     assert "18" not in " ".join(feed(cfg, "lead1"))                           # no amount in a notification
     assert [r["id"] for r in RC.to_confirm(cfg, "lead1")] == [rid] == [r["id"] for r in RC.to_confirm(cfg, "boss")]
     assert RC.to_confirm(cfg, "w1") == [] and RC.to_confirm(cfg, "w2") == [] and RC.to_confirm(cfg, "acc") == []
@@ -262,7 +263,7 @@ def test_a_notification_carries_only_a_fixed_link(cfg):
     hand_in(cfg)
     with open(C.paths(cfg)["feed"], encoding="utf-8") as f:
         go = [json.loads(x).get("go") for x in f if x.strip()]
-    assert go == ["/m/receipts?g=team"] and all(RC.GO_RX.match(g) for g in go)
+    assert go == ["/m/receipts?g=team", "/m/receipts?g=acc"] and all(RC.GO_RX.match(g) for g in go)
     for bad in ("/m/receipts?g=x", "//evil.example/m/receipts?g=acc", "/m/receipts?g=acc&x=1", "javascript:alert(1)", ""):
         assert not RC.GO_RX.match(bad)
 
@@ -280,3 +281,12 @@ def test_home_page_in_tiles(cfg, monkeypatch):
         assert body.index('data-g="i"><div id="fkinf">') < body.index("handed in a receipt")
     finally:
         srv.shutdown()
+
+
+def test_accountant_hears_about_a_new_receipt_unless_switched_off(cfg):
+    """1.0.5: channels.receipts.acc_new (on by default) — a line to the accountant when a receipt is handed in;
+    false → as in 1.0: only when it is confirmed and waits for a refund."""
+    cfg["channels"]["receipts"]["acc_new"] = False
+    rid = hand_in(cfg)
+    assert not feed(cfg, "acc") and any("handed in a receipt" in x for x in feed(cfg, "lead1"))
+    assert RC.act(cfg, "lead1", rid, "ok") == "" and any("waits for a refund" in x for x in feed(cfg, "acc"))
