@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import channels as C  # noqa: E402
 import invoices_page as IP  # noqa: E402
 import receipts as RC  # noqa: E402
+import books_pack as BP  # noqa: E402  (1.0.9: the export for the accountant)
 
 TX = {
     "en": dict(title="📒 Accounting", back="← Today", inv="Supplier invoices", inv_s="open", rc="Receipts to refund", rc_s="total {s}",
@@ -69,7 +70,7 @@ def _shift(ym, k):
 
 def summary(cfg, u, data):
     """→ {"inv": open supplier invoices, "rc": counters of receipts or None}."""
-    inv = sum(1 for d in IP.rows(IP.paths(cfg, data)[1]) if IP._open(d))
+    inv = sum(1 for d in IP.for_user(u, IP.rows(IP.paths(cfg, data)[1])) if IP._open(d))
     return {"inv": inv, "rc": RC.summary(cfg, u["id"]) if RC.enabled(cfg) else None}
 
 
@@ -77,6 +78,9 @@ def page(cfg, u, data, ym="", today=None):
     t, s = tx(cfg), summary(cfg, u, data)
     today = today or datetime.date.today()
     ym = _ym(ym, today)
+    chief = IP.level(u) == 2                               # 1.0.9: an assistant sees two months and downloads nothing
+    first = "" if chief else _shift(today.strftime("%Y-%m"), -1)
+    ym = max(ym, first)
 
     def tile(href, num, label, sub="", hot=False):
         cls = ' class="hot"' if hot and num else ""
@@ -89,20 +93,23 @@ def page(cfg, u, data, ym="", today=None):
                   + tile("/m/receipts?g=acc", rc["before"], "⏳ " + t["before"]) + tile("/m/receipts?g=acc", rc["claim"], "❓ " + t["claim"], hot=True))
         m = RC.month(cfg, u["id"], ym) or {"cats": [], "n": 0, "amount": 0, "refunded": 0}
         nxt = _shift(ym, 1)
-        nav = (f'<div class="bkm"><a href="/m/books?m={_shift(ym, -1)}">{t["prev"]}</a><b>{ym[5:7]}.{ym[:4]}</b>'
+        nav = ('<div class="bkm">' + (f'<a href="/m/books?m={_shift(ym, -1)}">{t["prev"]}</a>' if _shift(ym, -1) >= first else "<span></span>") + f'<b>{ym[5:7]}.{ym[:4]}</b>'
                + (f'<a href="/m/books?m={nxt}">{t["next"]}</a>' if nxt <= today.strftime("%Y-%m") else "<span></span>") + "</div>")
         if m["n"]:
             rows = "".join(f'<tr><td>{escape(lab)}</td><td>{n}</td><td>{RC.fmt(cfg, a)}</td><td>{RC.fmt(cfg, p)}</td></tr>' for _, lab, n, a, p in m["cats"])
             tbl = (f'<table class="bkt"><thead><tr><th>{t["cat"]}</th><th>{t["n"]}</th><th>{t["amount"]}</th><th>{t["refunded"]}</th></tr></thead><tbody>{rows}</tbody>'
                    f'<tfoot><tr><td>{t["total"]}</td><td>{m["n"]}</td><td>{RC.fmt(cfg, m["amount"])}</td><td>{RC.fmt(cfg, m["refunded"])}</td></tr></tfoot></table>'
-                   f'<div style="margin-top:12px"><a class="b p" style="display:block;text-align:center;text-decoration:none" href="/m/books/month.csv?m={ym}">{t["csv"]}</a></div>')
+                   + (f'<div style="margin-top:12px"><a class="b p" style="display:block;text-align:center;text-decoration:none" href="/m/books/month.csv?m={ym}">{t["csv"]}</a></div>' if chief else ""))
         else:
             tbl = f'<div class="muted">{t["none"]}</div>'
         body = f'<h2>{t["month"]}</h2><div class="card">{nav}{tbl}<div class="muted" style="margin-top:10px">{t["rule"]}</div></div>'
     else:
         body = f'<div class="card muted">{t["off"]}</div>'
+    bt = BP.ui(cfg)
+    more = "".join(f'<a class="card" href="{href}" style="display:block;text-decoration:none;color:inherit;margin-top:10px"><b>{escape(lab)}</b></a>'
+                   for ok, href, lab in ((chief, "/m/books/export", bt["link"]), (bool(u.get("manager")), "/m/journal", bt["jr"])) if ok)
     return (f'<style>{CSS}</style><div class="muted"><a href="/m">{t["back"]}</a> · {escape(u["name"])} · {datetime.datetime.now():%H:%M}</div>'
-            f'<div class="bk">{tiles}</div>{body}')
+            f'<div class="bk">{tiles}</div>{body}{more}')
 
 
 def handle(h, cfg, u, method, path, shell, data):
@@ -114,7 +121,9 @@ def handle(h, cfg, u, method, path, shell, data):
     q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query).items()}
     if path == "/m/books":
         return 200, shell(cfg, tx(cfg)["title"], page(cfg, u, data, q.get("m") or "")), "text/html; charset=utf-8", {}
-    if path == "/m/books/month.csv" and RC.enabled(cfg) and RC.MONTH_RX.match(q.get("m") or ""):
+    if path in ("/m/books/export", "/m/books/export.xlsx", "/m/books/pack.zip"):
+        return BP.handle(h, cfg, u, method, path, shell, data)
+    if path == "/m/books/month.csv" and IP.level(u) == 2 and RC.enabled(cfg) and RC.MONTH_RX.match(q.get("m") or ""):
         b = RC.month_csv(cfg, u["id"], q["m"])
         if b is not None:
             return 200, b, "text/csv; charset=utf-8", {"Content-Disposition": f'attachment; filename="receipts-{q["m"]}.csv"'}

@@ -235,7 +235,7 @@ def _people_load(cfg):
             out[pid] = {"id": pid, "name": b.get("name") or pid, "channel": ch if ch in CHANNELS else "telegram",
                         "backup": [x for x in (b.get("backup") or ["web", "email"]) if x in CHANNELS],
                         "email": b.get("email") or "", "push": bool(s.get("push", b.get("push", False))),
-                        "tasks": b.get("tasks", True) is not False, "time": bool(b.get("time")), "manager": b.get("manager") is True, "accountant": b.get("accountant") is True, "audio": b.get("audio") is True,
+                        "tasks": b.get("tasks", True) is not False, "time": bool(b.get("time")), "manager": b.get("manager") is True, "accountant": b.get("accountant") is True, "acc_level": 1 if (b.get("accountant") is True and str(b.get("acc_level")) == "1") else 2, "audio": b.get("audio") is True,
                         "role": b.get("role") if b.get("role") in ("boss", "head", "lead", "worker") else "worker",      # 0.99.36: for the «later» limit
                         "worktime_who": str(b.get("worktime_who") or pid), "tg_chat": str(b.get("tg_chat") or ""), "key": s["key"], "key_at": int(s["key_at"]), "topic": s["topic"]}
         if changed:

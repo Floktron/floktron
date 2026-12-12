@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.0.8. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.0.9. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -198,7 +198,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.0.8 · last update 12.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.0.9 · last update 13.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -4509,7 +4509,7 @@ to the person's own browser — it is not kept and is sent nowhere.
 People added on the desk with «👥 Team» (0.65, [TEAM.md](TEAM.md)) are in `data/team.json` (mode 0600): name, role,
 team, reports to, phone, e-mail, the @username for the bot, a note, work time yes / no, the invite code and its date; the
 previous version is `data/team.json.bak`. `data/team.log` has one line per change with the person's id only — never a
-phone, an e-mail or a name. Since 0.91 `team.json` and `debuggers.json` are sealed: `data/rights_journal.jsonl`
+phone, an e-mail or a name. Since 1.0.9 `data/journal.jsonl` (mode 0600) has one line for each accounting action — a document opened, a table or a month pack downloaded, an assistant refused an old document — with the person's id and the id of the document, never an amount; the manager reads it on «📜 Journal of actions» ([JOURNAL.md](JOURNAL.md)). Since 0.91 `team.json` and `debuggers.json` are sealed: `data/rights_journal.jsonl`
 (file, fingerprint, ids and field names of what changed — no names, no contacts) and `data/rights_backups/` (the last
 30 sealed contents of each, mode 0600) — [CORE_GUARD.md](CORE_GUARD.md). «Switch off (to the archive)» (0.98) moves the person's record inside the same sealed `team.json` from `people` to `archive` (name, role,
 team, contacts, note, the date — without the invite, the bot link and the unfinished confirmations), and removes them from work time and the unused invite;

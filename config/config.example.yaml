@@ -117,6 +117,8 @@ invoices:                  # optional: supplier invoices → accounting (docs/IN
   our_vat: ""              # your VAT number; its country is "home" for the VAT check
   ray: L7                  # who gets the tasks (finance)
   # statements: data/invoices/statements   # where your downloaded statements are (also read by connections.py)
+  vat_cards: []            # 1.0.9: the accountant's own rule per supplier for the VAT draft in «Month pack» (docs/BOOKS.md), e.g.
+                           #   - {name: "Example Ltd", country: IE, vat_no: "1234567AB", rule: rc, match: ["example"]}   rc = EU service, reverse charge; lv = purchase in Latvia
   whitelist: true          # 0.58: invoices of suppliers you never paid wait for the manager: ✅ expected / ⛔ not ordered (docs/INVOICES.md)
 
 snapshot:                  # optional: company snapshot → PDF + JSON (docs/SNAPSHOT.md, prompts/51_snapshot.md)
@@ -305,6 +307,10 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
     tts_engine: auto            # auto = system voice; or elevenlabs
     tts_lang: en
     say_as: {}                  # your own names said right, per language: {ru: {"Demo-Mix": "Демо-Микс"}}
+
+branch_summary:             # another FLOKTRON (e.g. the crew's server) gives your desk its numbers — docs/BRANCH_SUMMARY.md
+  old_days: 7                # a receipt with no decision this long shows as an exception
+  max_alerts: 30             # the key is FLOKTRON_SUMMARY_KEY in the environment or the system store — never here
 
 worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the bot, hours on the dashboard (docs/WORKTIME.md)
   enabled: false
