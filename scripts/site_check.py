@@ -159,6 +159,7 @@ def cert_days(host, t):
     """→ (days until the certificate ends, '') or (None, why)."""
     try:
         ctx = ssl.create_default_context()
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2   # no TLS 1.0 / 1.1
         with socket.create_connection((host, 443), timeout=10) as s, ctx.wrap_socket(s, server_hostname=host) as ss:
             na = ss.getpeercert().get("notAfter")
         return int((ssl.cert_time_to_seconds(na) - time.time()) // 86400), ""
