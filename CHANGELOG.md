@@ -4,6 +4,19 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.0.3 — 12.12.2026 · is your own website up?
+- **Why** — a company's site can stop opening and nobody notices for days: the hosting had a problem, the certificate
+  ran out, a publish left an empty page. The first one to tell you is a client.
+- **What** — **site check** (`scripts/site_check.py`, [docs/SITE_CHECK.md](docs/SITE_CHECK.md)): about every 30 minutes,
+  with the collect run, FLOKTRON opens the home page and the pages you list, looks for your word on them, measures the
+  home page and reads how many days the HTTPS certificate has left. One line per site in «🩺 Systems»; a message in
+  Telegram when the site goes down and when it is back. Before blaming the site it checks the internet of the computer
+  itself. Off by default: `site_check.enabled`, `site_check.sites`.
+- **What it does not do** — it opens only the addresses you list, https only; it does not log in, does not test forms
+  or payments, and sees the site from your computer, not from other countries. With the computer asleep nothing is
+  checked.
+- **Tests** — `tests/test_site_check.py`.
+
 ## 1.0.2 — 12.12.2026 · the photo of a receipt is compared; pages in tiles
 - **Why** — the one who confirms a receipt compared the typed amount with the photo by eye, receipt after receipt; a
   receipt handed in twice or a wrong amount was easy to miss. And the pages looked different: a list on the phone, a
