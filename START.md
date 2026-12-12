@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.0.5. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.0.6. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -198,7 +198,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.0.5 · last update 12.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.0.6 · last update 12.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -2071,6 +2071,10 @@ list, but the reg. no. differs — check before you answer». An account known f
 reg. no. stays on hold too («the account belongs to «…» (another reg. no.)»). `--trust "<name>"` without a number trusts
 only documents that carry an account you already paid to; use `--trust <reg. no.>`.
 Switch the white list off: `invoices: {whitelist: false}`.
+
+**Path of the document (1.0.6).** On the accountant's page every invoice opens «Path of the document»: when it was
+added, that it was read and checked, what it is linked to, the payment found in the statement and the result; and
+«Whom to ask»: the supplier, or the manager who paid. Only what the base holds is shown — the mail is not read.
 
 **The accountant's page (0.58).** A person with `accountant: true` in `channels.people` gets a card «🧾 Supplier
 invoices» on their own page (`/m/invoices`): the invoices the manager let through, with amounts, dates, status, the
