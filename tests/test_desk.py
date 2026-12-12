@@ -137,6 +137,13 @@ def test_sections_tabs_and_their_layout(tmp_path):
         srv.shutdown()
 
 
+def test_sections_are_tiles():
+    import sections
+    css = sections.CSS                                                  # 1.0: the mark on top, the name under it, the number in the corner
+    assert ".sectabs{display:grid;" in css and ".sectab{position:relative;flex-direction:column;" in css
+    assert ".sectab .bd{position:absolute;" in css and "grid-template-columns:repeat(3,1fr)" in css
+
+
 def test_old_layout_file_is_still_read(tmp_path):
     f = tmp_path / "desk_layout.json"
     f.write_text(json.dumps({"order": ["tasks"], "pins": ["task:T1"]}), encoding="utf-8")
@@ -350,7 +357,7 @@ def test_tab_numbers_follow_one_rule_and_match_the_icon():
     assert ".dot.bad,.dot.warn" in js and "key(c)==='att'" in js and "has(L.hidden,key(c))" in js
     assert "setAppBadge(tot)" in js and "'('+tot+') '" in js and "MutationObserver" in js and "innerHTML" not in js
     for lang in ("en", "ru", "lv"):
-        assert all(sections.TX[lang].get(k) for k in ("wait", "wait0", "rule"))
+        assert all(sections.TX[lang].get(k) for k in ("wait", "wait0")) and "rule" not in sections.TX[lang]   # 1.0.2: the rule lives in the docs
 
 
 def test_day_journal_is_read_only_and_needs_the_token(tmp_path):
@@ -391,3 +398,13 @@ def test_a_marked_system_line_stays_grey_in_its_list():
     js = desk.JS
     assert "function sysli(li)" in js and "function ack(li)" in js and "d.className='dot idle'" in js
     assert "k.indexOf('row:sys-')===0" in js and "if(sysli(x))ack(x);else x.remove()" in js
+
+
+def test_no_hint_line_above_the_sections():
+    """1.0.2 — the page says nothing that the manual already says: the line under the header keeps only its links."""
+    import desk as D
+    src = open(D.__file__, encoding="utf-8").read()
+    assert "var bar=el('p','desk-bar','');" in src and "Drag a block by its title." not in src and "X.bar" not in src
+    assert "X.reset" in src                                       # «as it was» stays
+    import sections as S
+    assert "T.rule" not in open(S.__file__, encoding="utf-8").read()   # the same for the line under «Waiting for you»

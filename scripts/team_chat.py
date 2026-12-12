@@ -3046,7 +3046,7 @@ def dash(cfg):
             "rows": [_dash_row(x) for x in lst[:8]],
             # 0.99.18: the dashboard folds the crews' conversations into one line «Crews and offices (N)»
             "groups": [_dash_row(x) for x in lst if x["kind"] == "team"], "rest": [_dash_row(x) for x in lst if x["kind"] != "team"][:8],
-            "groups_title": DASH_GROUPS.get(C.lang_of(cfg), DASH_GROUPS["en"])}
+            "groups_title": DASH_GROUPS.get(C.lang_of(cfg) if C.lang_of(cfg) in ("en", "lv", "ru") else "en", DASH_GROUPS["en"])}   # 1.0.2: as on the pages
 
 
 DASH_GROUPS = {"en": "🏢 Crews and offices", "ru": "🏢 Офисы и группы", "lv": "🏢 Biroji un grupas", "de": "🏢 Büros und Gruppen", "lt": "🏢 Biurai ir grupės",

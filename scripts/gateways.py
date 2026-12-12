@@ -642,7 +642,8 @@ def run(cfg, a):
     icfg = cfg.get("invoices") or {}
     dcfg = cfg.get("documents") or {}
     company = cfg.get("company") or {}
-    lang = company.get("language", "en")
+    from task_notice import ui_lang
+    lang = ui_lang(company.get("language"))                  # 1.0.2: one language on the page — the notice follows it
     tz = ZoneInfo(company.get("timezone") or "Europe/Riga")
     now = dt.datetime.now(tz)
     today = dt.date.fromisoformat(a.today) if a.today else now.date()

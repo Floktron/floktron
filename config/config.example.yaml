@@ -2,7 +2,7 @@
 company:
   name: "Example SIA"
   timezone: "Europe/Riga"
-  language: "en"          # en | lv | ru | lt | et | de
+  language: "en"          # en | lv | ru — pages and notices in it; lt | et | de — pages and notices in English (1.0.2), letters to people in their own language
   country: "LV"           # public holidays: LV | LT | EE (other = weekends only)
   holidays: []            # extra days off, e.g. ["2026-12-30"]
 
@@ -421,6 +421,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
     categories: []              # empty = all: fuel, materials, tools, workwear, transport, food, office, other
     currency: "€"
     per_hour: 20                # 1.0.1 — receipts one person may hand in within an hour; 0 = no limit
+    photo_check: true           # 1.0.2 — the photo is read on this computer and compared with the typed amount (docs/RECEIPTS.md)
   sites:                        # 0.49 — sites: the archive of a site's conversation and its passport (docs/SITES.md)
     enabled: false              # needs chat.enabled; a site = the crew conversation with the same name
     warranty_months: 12         # the default warranty; set per site at the handover

@@ -313,7 +313,8 @@ def attention(cfg, base, today):
     if not scfg.get("enabled") or not os.path.exists(base):
         return []
     import openpyxl
-    T = TX.get((cfg.get("company") or {}).get("language") or "en", TX["en"])
+    from task_notice import ui_lang
+    T = TX[ui_lang((cfg.get("company") or {}).get("language"))]
     try:
         wb = openpyxl.load_workbook(base, read_only=True, data_only=True)
     except Exception:  # noqa: BLE001
@@ -362,7 +363,8 @@ def run(cfg, a):
     from zoneinfo import ZoneInfo
     scfg = scfg_of(cfg)
     company = cfg.get("company") or {}
-    lang = company.get("language", "en")
+    from task_notice import ui_lang
+    lang = ui_lang(company.get("language"))                  # 1.0.2: one language on the page — the notice follows it
     T = TX.get(lang, TX["en"])
     tz = ZoneInfo(company.get("timezone") or "Europe/Riga")
     now = dt.datetime.now(tz)

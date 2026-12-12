@@ -61,7 +61,7 @@ KIND_RX = re.compile(r"^[a-z]{1,10}$")
 BRAND = os.path.join(ROOT, "assets", "brand")
 
 W = {
-    "en": dict(w_top="Needs you", z1="tomorrow", z3="in 3 days", z7="in a week", z_tom="💤 until tomorrow", z_no="💤 It cannot be put off any more — decide: ✅ or ⛔", z_until="💤 Put off until", z_back="bring back now", z_list="💤 Put off", z_ok="💤 Put off until",
+    "en": dict(w_top="Needs you", tg=dict(w="Needs you", i="Messages", z="Put off", c="Closed", s="Settings"), z1="tomorrow", z3="in 3 days", z7="in a week", z_tom="💤 until tomorrow", z_no="💤 It cannot be put off any more — decide: ✅ or ⛔", z_until="💤 Put off until", z_back="bring back now", z_list="💤 Put off", z_ok="💤 Put off until",
                waiting="Waiting for you", none="All done 👍", msgs="Messages · 3 days", closed="Closed recently", where="Where tasks come",
                push="Push to the phone (a ring without the task text)", push_how="Push: ntfy app → «+» → address {u}. Only «new task» comes, no names or amounts.",
                home="To the phone screen: iPhone — Share → Add to Home Screen; Android — menu ⋮ → Add to Home screen.",
@@ -70,7 +70,7 @@ W = {
                no="This page opens only with your private link. If you opened FLOKTRON from its home-screen icon and see this, the icon was made without the key: open your private link again (in Chrome or Safari, not inside a messenger) and add the icon again — Android: ⋮ → «Install app», iPhone: Share → «Add to Home Screen». Still stuck — ask your manager for a new link.", samsung="⚠️ <b>You are in the Samsung browser.</b> To put FLOKTRON on the phone as an icon, open this same link in <b>Chrome</b> and tap ⋮ → <b>«Install app»</b> there. The Samsung browser builds an app that Google Play Protect may block as «built for an older version of Android».", inapp="⚠️ <b>This page is open inside another app</b> (for example, a messenger). Notifications, the home-screen icon and installing do not work here. Tap ⋮ at the top right → <b>«Open in browser»</b> (Chrome), and there — ⋮ → <b>«Install app»</b>.", inapp_ios="⚠️ <b>This page is open inside another app</b> (for example, WhatsApp or Telegram). On iPhone, notifications and the home-screen icon work only in <b>Safari</b>. Tap <b>···</b> or the compass icon → <b>«Open in Safari»</b>, and there — Share → <b>«Add to Home Screen»</b>.", home_ios="📲 <b>Put FLOKTRON on the Home Screen</b> — without it the iPhone does not show notifications about urgent tasks. Share (the square with the arrow) → <b>«Add to Home Screen»</b>, then open FLOKTRON from the icon.", hide="Hide", confirm="Confirm", yes="✅ Yes, close", not_needed="⛔ Not needed",
                done="Done — you can close this page.", bad="The button is old or the link was changed. Open your FLOKTRON page.",
                by={"telegram": "in Telegram", "web": "here", "email": "from mail"}, updated="updated", channel="Channel: "),
-    "lv": dict(w_top="Gaida jūsu uzmanību", z1="rīt", z3="pēc 3 dienām", z7="pēc nedēļas", z_tom="💤 līdz rītam", z_no="💤 Vairs atlikt nevar — izlemiet: ✅ vai ⛔", z_until="💤 Atlikts līdz", z_back="atgriezt tagad", z_list="💤 Atlikts", z_ok="💤 Atlikts līdz",
+    "lv": dict(w_top="Gaida jūsu uzmanību", tg=dict(w="Jāizlemj", i="Ziņas", z="Atlikts", c="Aizvērts", s="Iestatījumi"), z1="rīt", z3="pēc 3 dienām", z7="pēc nedēļas", z_tom="💤 līdz rītam", z_no="💤 Vairs atlikt nevar — izlemiet: ✅ vai ⛔", z_until="💤 Atlikts līdz", z_back="atgriezt tagad", z_list="💤 Atlikts", z_ok="💤 Atlikts līdz",
                waiting="Gaida jūs", none="Viss izdarīts 👍", msgs="Ziņas · 3 dienas", closed="Nesen aizvērti", where="Kur sūtīt uzdevumus",
                push="Push uz tālruni (signāls bez uzdevuma teksta)", push_how="Push: lietotne ntfy → «+» → adrese {u}. Nāk tikai «jauns uzdevums», bez vārdiem un summām.",
                home="Uz tālruņa ekrāna: iPhone — Kopīgot → Pievienot sākuma ekrānam; Android — izvēlne ⋮ → Pievienot sākuma ekrānam.",
@@ -79,7 +79,7 @@ W = {
                no="Šī lapa atveras tikai ar jūsu personīgo saiti. Ja atvērāt FLOKTRON no ikonas sākuma ekrānā un redzat šo, ikona izveidota bez atslēgas: atveriet savu personīgo saiti vēlreiz (Chrome vai Safari, nevis ziņapmaiņas lietotnē) un pievienojiet ikonu no jauna — Android: ⋮ → «Instalēt lietotni», iPhone: Kopīgot → «Pievienot sākuma ekrānam». Neizdodas — palūdziet vadītājam jaunu saiti.", samsung="⚠️ <b>Jūs esat Samsung pārlūkā.</b> Lai FLOKTRON ieliktu tālrunī kā ikonu, atveriet šo pašu saiti <b>Chrome</b> un tur pieskarieties ⋮ → <b>«Instalēt lietotni»</b>. Samsung pārlūks izveido lietotni, ko Google Play Protect var bloķēt kā «paredzētu vecākai Android versijai».", inapp="⚠️ <b>Lapa atvērta citas lietotnes iekšienē</b> (piemēram, ziņapmaiņā). Šeit nedarbojas paziņojumi, ikona sākuma ekrānā un instalēšana. Pieskarieties ⋮ augšā pa labi → <b>«Atvērt pārlūkā»</b> (Chrome), un tur — ⋮ → <b>«Instalēt lietotni»</b>.", inapp_ios="⚠️ <b>Lapa atvērta citas lietotnes iekšienē</b> (piemēram, WhatsApp vai Telegram). iPhone tālrunī paziņojumi un ikona sākuma ekrānā darbojas tikai <b>Safari</b>. Pieskarieties <b>···</b> vai kompasa ikonai → <b>«Atvērt Safari»</b>, un tur — Kopīgot → <b>«Pievienot sākuma ekrānam»</b>.", home_ios="📲 <b>Pievienojiet FLOKTRON sākuma ekrānam</b> — bez tā iPhone nerāda paziņojumus par steidzamiem uzdevumiem. Kopīgot (kvadrāts ar bultu) → <b>«Pievienot sākuma ekrānam»</b>, pēc tam atveriet FLOKTRON no ikonas.", hide="Paslēpt", confirm="Apstiprināt", yes="✅ Jā, aizvērt", not_needed="⛔ Nav vajadzīgs",
                done="Gatavs — lapu var aizvērt.", bad="Poga ir veca vai saite mainīta. Atveriet savu FLOKTRON lapu.",
                by={"telegram": "Telegram", "web": "šeit", "email": "no e-pasta"}, updated="atjaunots", channel="Kanāls: "),
-    "ru": dict(w_top="Ждёт внимания", z1="завтра", z3="через 3 дня", z7="через неделю", z_tom="💤 на завтра", z_no="💤 Откладывать больше нельзя — решите: ✅ или ⛔", z_until="💤 Отложено до", z_back="вернуть сейчас", z_list="💤 Отложено", z_ok="💤 Отложено до",
+    "ru": dict(w_top="Ждёт внимания", tg=dict(w="Нужно решить", i="Сообщения", z="Отложено", c="Закрыто", s="Настройки"), z1="завтра", z3="через 3 дня", z7="через неделю", z_tom="💤 на завтра", z_no="💤 Откладывать больше нельзя — решите: ✅ или ⛔", z_until="💤 Отложено до", z_back="вернуть сейчас", z_list="💤 Отложено", z_ok="💤 Отложено до",
                waiting="Ждут ответа", none="Всё решено 👍", msgs="Сообщения за 3 дня", closed="Закрыто недавно", where="Куда присылать дела",
                push="Push на телефон (звонок без текста дела)", push_how="Push: приложение ntfy → «+» → адрес {u}. Приходит только «новое дело», без имён и сумм.",
                home="На экран телефона: iPhone — «Поделиться» → «На экран Домой»; Android — меню ⋮ → «Добавить на главный экран».",
@@ -232,19 +232,19 @@ a.chip.go{color:var(--ink);text-decoration:none;font-weight:600}
 
 
 W2 = {   # 0.41: swipe and the manager's block
-    'en': dict(swipe='Swipe a task right — done ✅, left — not needed ⛔. The buttons work too.', undo_b='Undo', back='Undone — the task is back',
+    'en': dict(undo_b='Undo', back='Undone — the task is back',
                s_y='✅ done', s_n='⛔ not needed', boss='For the manager', b_work='⏱ At work', b_of='of', b_today='today', b_nomarks='No marks today.',
                b_meet='🎥 Next meeting', b_nomeet='No online meetings with a link in the next 7 days.', b_att='⚠ Needs attention',
                b_calm='Nothing urgent 👍', b_at='as of', b_more='a kind with › opens where it is solved; the details — on the dashboard on the office computer', b_desk='solved on the dashboard on the office computer', b_live='Now',
                b_today_at='Today {t}', b_tom_at='Tomorrow {t}',
                cats={'systems': 'Systems', 'tasks': 'Rays and tasks', 'bills': 'Invoices', 'mail': 'Mail', 'due': 'Deadlines', 'worktime': 'Work time', 'cameras': 'Cameras', 'meetings': 'Meetings', 'chat': 'Team chat', 'sites': 'Sites', 'content': 'Posts', 'other': 'Other'}),
-    'lv': dict(swipe='Pavelciet uzdevumu pa labi — izdarīts ✅, pa kreisi — nav vajadzīgs ⛔. Pogas arī darbojas.', undo_b='Atcelt',
+    'lv': dict(undo_b='Atcelt',
                back='Atcelts — uzdevums ir atpakaļ', s_y='✅ izdarīts', s_n='⛔ nav vajadzīgs', boss='Vadītājam', b_work='⏱ Darbā', b_of='no',
                b_today='šodien', b_nomarks='Šodien atzīmju nav.', b_meet='🎥 Tuvākā tikšanās',
                b_nomeet='Tuvākajās 7 dienās tiešsaistes tikšanos ar saiti nav.', b_att='⚠ Jāpievērš uzmanība', b_calm='Nekā steidzama 👍', b_at='uz',
                b_more='veids ar › atver vietu, kur to risina; sīkāk — panelī biroja datorā', b_desk='risina panelī biroja datorā', b_live='Tagad', b_today_at='Šodien {t}', b_tom_at='Rīt {t}',
                cats={'systems': 'Sistēmas', 'tasks': 'Stari un uzdevumi', 'bills': 'Rēķini', 'mail': 'Pasts', 'due': 'Termiņi', 'worktime': 'Darba laiks', 'cameras': 'Kameras', 'meetings': 'Tikšanās', 'chat': 'Komandas čats', 'sites': 'Objekti', 'content': 'Ieraksti', 'other': 'Cits'}),
-    'ru': dict(swipe='Смахните дело вправо — решено ✅, влево — не нужно ⛔. Кнопки тоже работают.', undo_b='Отменить',
+    'ru': dict(undo_b='Отменить',
                back='Отменено — дело вернулось', s_y='✅ решено', s_n='⛔ не нужно', boss='Для управляющего', b_work='⏱ На работе', b_of='из',
                b_today='сегодня', b_nomarks='Сегодня отметок нет.', b_meet='🎥 Ближайшая встреча', b_nomeet='Онлайн-встреч со ссылкой на 7 дней нет.',
                b_att='⚠ Требует внимания', b_calm='Ничего срочного 👍', b_at='на', b_more='вид со › открывает место, где это решается; подробно — на дашборде на компьютере офиса', b_desk='решается на дашборде на компьютере офиса',
@@ -957,6 +957,17 @@ def extra_cards(cfg, u):
     return out
 
 
+TILES_CSS = (".tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}"
+             ".tg a{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;font-size:14px;font-weight:600}"
+             ".tg a b{display:block;font-size:20px}.tg a.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.tg a.hot b{color:#C53030}@media (prefers-color-scheme:dark){.tg a.hot b{color:#FC8181}}"
+             "body[data-g] .tgs{display:none}body[data-g=w] .tgs[data-g=w],body[data-g=i] .tgs[data-g=i],body[data-g=z] .tgs[data-g=z],body[data-g=c] .tgs[data-g=c],body[data-g=s] .tgs[data-g=s]{display:block}"
+             "body[data-g] .tgs>details>summary{display:none}body:not([data-g]) .tge{display:none}")
+TILES_JS = ("(function(){var G=document.getElementById('fktg');if(!G)return;function set(g){document.body.setAttribute('data-g',g);"
+            "G.querySelectorAll('a').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-g')===g)});try{sessionStorage.setItem('fkg',g)}catch(e){}}"
+            "var g='w';try{g=sessionStorage.getItem('fkg')||'w'}catch(e){}if(!G.querySelector('a[data-g=\"'+g+'\"]'))g='w';set(g);"
+            "G.querySelectorAll('a').forEach(function(a){a.onclick=function(e){e.preventDefault();set(a.getAttribute('data-g'));window.scrollTo(0,0)}})})();")
+
+
 def page(cfg, u, protect=""):
     t = L(cfg)
     items = C.feed(cfg, u["id"])
@@ -985,21 +996,30 @@ def page(cfg, u, protect=""):
         tm = (f'<h2>{t["time"]}</h2><div class="card"><div class="row" style="margin-top:0"><button class="b y" data-t="start">{t["start"]}</button>'
               f'<button class="b p" data-t="pause">{t["pause"]}</button><button class="b w" data-t="end">{t["end"]}</button></div>'
               f'<div class="muted" id="tmsg" style="margin-top:8px">{t["geo"]}</div></div>')
-    wait = (f'<div class="card" id="fkw" data-d="{len(open_)}" style="border-left:4px solid #8B5CF6"><b>🔔 {t["w_top"]}: <span id="fkwn">{len(open_)}</span></b>' + (f'<span class="muted"> · {t["z_list"]}: {len(later_)}</span>' if later_ else "") + '</div>'
-            + f'<details id="zhd" data-keep="1"{" open" if len(open_) <= 3 else ""}><summary style="font-size:17px;font-weight:700;color:var(--ink)">{t["waiting"]} · <span id="fkwz">{len(open_)}</span></summary>'
-            + (f'<div class="muted" style="margin:-2px 0 8px">{t["swipe"]}</div>' if open_ else "")
-            + ("".join(card(cfg, i, chat, zz) for i in open_) or f'<div class="card muted">{t["none"]}</div>') + "</details>"
-            + (f'<details><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details>" if later_ else ""))
+    # 1.0: the page in tiles — a number on each tile, a tap shows only that list (the lists stay in the page: what is new
+    # still comes in by itself, and without scripts everything is shown one under another)
+    def tile(g, num, label, hot=False, ident=""):
+        hot_cls = ' class="hot"' if hot and num else ""           # 1.0.2: kept outside the f-string — Python 3.11
+        num_id = ' id="fkwn"' if g == "w" else ""
+        return f'<a href="#{g}" data-g="{g}"{ident}{hot_cls}><b{num_id}>{num}</b>{escape(label)}</a>'
+    tiles = ('<div class="tg" id="fktg">' + tile("w", len(open_), "🔔 " + t["tg"]["w"], True, f' id="fkw" data-d="{len(open_)}"')
+             + tile("i", len(info[:10]), "💬 " + t["tg"]["i"]) + (tile("z", len(later_), "💤 " + t["tg"]["z"]) if later_ else "")
+             + (tile("c", len(done), "✅ " + t["tg"]["c"]) if done else "") + tile("s", "⚙", t["tg"]["s"]) + "</div>")
+    wait = (f'<details id="zhd" open><summary style="font-size:17px;font-weight:700;color:var(--ink)">{t["waiting"]} · <span id="fkwz">{len(open_)}</span></summary>'
+            + ("".join(card(cfg, i, chat, zz) for i in open_) or f'<div class="card muted">{t["none"]}</div>') + "</details>")
+    put_off = (f'<section class="tgs" data-g="z"><details open><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details></section>" if later_ else "")
     inner = (act_card(cfg, u)                        # a question that waits for «Allow / No» stands on top of the page, above everything
-             + '<style>#fkdm>.card{border-left:5px solid #8B5CF6;background:rgba(139,92,246,.14)}</style><div id="fkdm">' + "".join(card(cfg, i, later=zz) for i in dm_) + '</div>'
-             + f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + f'<div id="fkban">{TC.banners(cfg, u["id"]) if chat else ""}</div>' + wait + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
-             + (boss_block(cfg, u=u) if u.get("manager") else "") + ("" if work_on(cfg, u) else PP.cards(cfg, u, True)) + (TC.card_link(cfg, u, banner=False) if chat else "") + extra_cards(cfg, u)
-             + '<div id="fkinf">' + (f'<h2>{t["msgs"]}</h2><div class="muted" style="margin:-2px 0 8px">{t["i_hint"]}</div>' + "".join(card(cfg, i, later=zz) for i in info[:10]) if info else "") + '</div>'
-             + (f'<details><summary>{t["closed"]} · {len(done)}</summary>' + "".join(card(cfg, i) for i in done) + "</details>" if done else "")
-             + protect + f'<details id="dkd" data-keep="1"><summary>{t["where"]}</summary><div class="card"><div class="seg" id="seg">{seg}</div>'
+             + '<style>#fkdm>.card{border-left:5px solid #8B5CF6;background:rgba(139,92,246,.14)}' + TILES_CSS + '</style><div id="fkdm">' + "".join(card(cfg, i, later=zz) for i in dm_) + '</div>'
+             + f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + tiles + f'<div id="fkban">{TC.banners(cfg, u["id"]) if chat else ""}</div>'
+             + '<section class="tgs" data-g="w">' + wait + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
+             + (boss_block(cfg, u=u) if u.get("manager") else "") + ("" if work_on(cfg, u) else PP.cards(cfg, u, True)) + (TC.card_link(cfg, u, banner=False) if chat else "") + extra_cards(cfg, u) + "</section>" + put_off
+             + '<section class="tgs" data-g="i"><div id="fkinf">' + (f'<h2>{t["msgs"]}</h2><div class="muted" style="margin:-2px 0 8px">{t["i_hint"]}</div>' + "".join(card(cfg, i, later=zz) for i in info[:10]) if info else "") + '</div>'
+             + ("" if info else f'<div class="card muted tge">{t["none"]}</div>') + "</section>"
+             + (f'<section class="tgs" data-g="c"><details open><summary>{t["closed"]} · {len(done)}</summary>' + "".join(card(cfg, i) for i in done) + "</details></section>" if done else "")
+             + '<section class="tgs" data-g="s">' + protect + f'<details id="dkd" open><summary>{t["where"]}</summary><div class="card"><div class="seg" id="seg">{seg}</div>'
              f'<label><input type="checkbox" id="push" {"checked" if u["push"] else ""}> {t["push"]}</label>'
              f'<div class="muted" style="margin-top:8px">{t["push_how"].format(u="<code>" + escape(ntfy) + "</code>")}</div>'
-             f'<div class="muted" style="margin-top:8px">{t["home"]}</div></div></details>')
+             f'<div class="muted" style="margin-top:8px">{t["home"]}</div></div></details></section>')
     js = ("<script>(function(){var K=%s,T=%s,RZ=%s;var mt=0;function msg(s,undo,ms){var m=document.getElementById('msg');m.textContent=s;if(undo){var b=document.createElement('button');b.textContent=T.undo_b;b.onclick=undo;m.appendChild(b)}"
           "m.style.display='flex';clearTimeout(mt);mt=setTimeout(function(){m.style.display='none'},ms||2500)}"
           "function post(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){return r.json()})}"
@@ -1094,6 +1114,7 @@ def page(cfg, u, protect=""):
     js += AUDIO_JS % json.dumps(t["au"], ensure_ascii=False).replace("<", "\\u003c")
     if chat:
         js += TCL.js(cfg, u)                          # 0.90: «you are being called» is seen on the page of tasks too (off by default)
+    js += TILES_JS
     js += "</script>"
     head = (f'<link rel="manifest" href="/m/manifest.webmanifest?k={escape(u["key"], True)}"><meta name="theme-color" content="#1A365D">'
             '<meta name="apple-mobile-web-app-capable" content="yes">')
