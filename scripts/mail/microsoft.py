@@ -57,9 +57,11 @@ def client_id(mail_cfg=None):
 
 def _post(url, data):
     """One HTTPS form POST to Microsoft; certificates are checked. Returns the JSON answer (also for an error answer)."""
+    if not url.startswith(AUTH + "/"):
+        raise MicrosoftError("The sign-in address is not Microsoft's.")
     req = urllib.request.Request(url, data=urllib.parse.urlencode(data).encode(), method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urllib.request.urlopen(req, timeout=30) as r:  # nosec B310 - fixed https:// address, checked above
             return json.load(r)
     except urllib.error.HTTPError as e:
         try:
