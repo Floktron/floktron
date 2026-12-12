@@ -160,6 +160,10 @@ followups:                 # optional: polite reminders after an offer, only aft
   imap_folders: []         # folders with sent AND received mail (empty = provider default "All Mail")
   free_mail_domains: []    # more domains that are not one company (gmail.com etc. are built in)
 
+site_check:                # optional: is your own website up? one line per site in «🩺 Systems» + Telegram when it is down (docs/SITE_CHECK.md)
+  enabled: false
+  notify: telegram         # telegram (bot below → manager_chat_ids) | none
+  sites: []                # e.g. [{url: "https://example.com", word: "Example", pages: ["/en/", "/de/"]}] — https only
 mail_watch:                # optional: the whole mailbox in one sheet + a nudge when someone waits for you (docs/MAIL_WATCH.md)
   enabled: false
   notify: telegram         # telegram (bot below → manager_chat_ids) | mail (to mail.manager_address) | none
