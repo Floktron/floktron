@@ -54,6 +54,7 @@ _L = threading.RLock()
 
 TEXT = {
     "en": dict(
+        arch="switched off", arch_since="switched off {d}",
         title="Receipts", card="🧾 Receipts", card_wait="waiting for you: {n}", card_sub="hand in a receipt", back="← Today", push="🧾 Receipts: there is news",
         t_new="＋ New receipt", t_mine="My receipts", t_team="To confirm", t_acc="For the accountant",
         h_mine="My receipts", h_team="Receipts of my people", h_acc="Receipts for the accountant", none="Nothing here yet.",
@@ -98,6 +99,7 @@ TEXT = {
         bk_found="the receipt itself may be in the company's documents: {x}",
         m_pdf="a PDF from the bank"),
     "ru": dict(
+        arch="отключён", arch_since="отключён {d}",
         title="Чеки", card="🧾 Чеки", card_wait="ждут вас: {n}", card_sub="подать чек", back="← Сегодня", push="🧾 Чеки: есть новое",
         t_new="＋ Новый чек", t_mine="Мои чеки", t_team="Подтвердить", t_acc="Для бухгалтера",
         h_mine="Мои чеки", h_team="Чеки моих людей", h_acc="Чеки для бухгалтера", none="Здесь пока пусто.",
@@ -142,6 +144,7 @@ TEXT = {
         bk_found="сам чек, возможно, есть в документах фирмы: {x}",
         m_pdf="PDF из банка"),
     "lv": dict(
+        arch="atslēgts", arch_since="atslēgts {d}",
         title="Čeki", card="🧾 Čeki", card_wait="gaida jūs: {n}", card_sub="iesniegt čeku", back="← Šodien", push="🧾 Čeki: ir jaunumi",
         t_new="＋ Jauns čeks", t_mine="Mani čeki", t_team="Apstiprināt", t_acc="Grāmatvedim",
         h_mine="Mani čeki", h_team="Manu cilvēku čeki", h_acc="Čeki grāmatvedim", none="Šeit vēl nekā nav.",
@@ -423,7 +426,19 @@ def sees_all(cfg, pid, P=None):
 
 def _name(cfg, pid, P=None):
     P = P if P is not None else TC.people(cfg)
-    return str((P.get(pid) or {}).get("name") or pid)[:60]
+    if pid in P:
+        return str((P.get(pid) or {}).get("name") or pid)[:60]
+    try:                                                  # 1.0.3: switched off — the name stays, with «in the archive since»
+        import team
+        a = [(k, v) for k, v in team.archive_load(cfg).items() if k.rstrip("_") == str(pid)]
+        if a:
+            k, v = sorted(a, key=lambda x: str(x[1].get("archived") or ""))[-1]
+            d = str(v.get("archived") or "")
+            d = ".".join(reversed(d.split("-"))) if d else ""
+            return f'{str(v.get("name") or pid)[:60]} ({tx(cfg)["arch_since"].format(d=d) if d else tx(cfg)["arch"]})'
+    except Exception:  # noqa: BLE001
+        pass
+    return str(pid)[:60]
 
 
 # ---------------------------------------------------------------- the receipt

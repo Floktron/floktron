@@ -121,13 +121,14 @@ def idle_days(cfg):
     return v if 0 <= v <= 365 else float(IDLE_DAYS)
 
 
-MEMBER_DAYS = 60
+MEMBER_DAYS = 30          # 1.0.3: was 60
+REMIND_DAYS = 14          # 1.0.3: the manager is asked «still works with you?»
 
 
 def member_days(cfg):
-    """1.0.1 — channels.web.passkey.member_days (60): a person who is not a manager keeps a device this long without a
-    sign-in; after that the device stops signing in and the person's link is replaced. 0 — off: everyone follows
-    idle_days. Anything unreadable — 60."""
+    """1.0.1 — channels.web.passkey.member_days (30 since 1.0.3, was 60): a person who is not a manager keeps a device
+    this long without a sign-in; after that the device stops signing in and the person's link is replaced. 0 — off:
+    everyone follows idle_days. Anything unreadable — 30."""
     v = (((cfg.get("channels") or {}).get("web") or {}).get("passkey") or {}).get("member_days")
     if v is None:
         return float(MEMBER_DAYS)
@@ -136,6 +137,19 @@ def member_days(cfg):
     except (TypeError, ValueError):
         return float(MEMBER_DAYS)
     return v if 0 <= v <= 365 else float(MEMBER_DAYS)
+
+
+def remind_days(cfg):
+    """1.0.3 — channels.web.passkey.remind_days (14): a person who is not a manager and has not signed in for this many
+    days → one line to the manager in Telegram: «still works with you?». 0 — off. Anything unreadable — 14."""
+    v = (((cfg.get("channels") or {}).get("web") or {}).get("passkey") or {}).get("remind_days")
+    if v is None:
+        return float(REMIND_DAYS)
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return float(REMIND_DAYS)
+    return v if 0 <= v <= 365 else float(REMIND_DAYS)
 
 
 def _when(s, now):

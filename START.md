@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.0.2. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.0.3. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -198,7 +198,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.0.2 · last update 12.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.0.3 · last update 12.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -345,7 +345,7 @@ then `python3 scripts/base_create.py`.
 | `prompts/` | The head (instructions for the AI agent) |
 | `templates/` | Empty base (xlsx), letter and report templates |
 | `config/` | `config.example.yaml` — copy to `config.yaml` (never committed) |
-| `docs/` | Requirements, [install / automatic runs](docs/INSTALL.md), [security checkup](docs/SECURITY_CHECKUP.md), [automated security checks](docs/SECURITY_SCANS.md), [support](docs/SUPPORT.md), [Telegram bot and channels](docs/TELEGRAM.md), [calendar](docs/CALENDAR.md), [supply chain watch](docs/SUPPLY_CHAIN.md), [voice](docs/VOICE.md), [dashboard](docs/DASHBOARD.md), [website](docs/WEBSITE.md), [invoices → accounting](docs/INVOICES.md), [documents: invoices, acts, offers](docs/DOCUMENTS.md), [reminders after an offer](docs/FOLLOWUPS.md), [mail watch](docs/MAIL_WATCH.md), [payment gateways](docs/GATEWAYS.md), [new customers](docs/PROSPECTS.md), [company snapshot](docs/SNAPSHOT.md), [team chat](docs/TEAM_CHAT.md), [meeting notes](docs/MEETING_NOTES.md), [what the chat keeps and logs](docs/DATA_AND_LOGS.md), [sites: archive and passport](docs/SITES.md), [move and backup](docs/MOVE.md), [new versions](docs/UPDATES.md), [one gate for every letter](docs/MAIL_GATE.md), [look-alike letters and hidden links](docs/LOOKALIKE.md), [a person's «yes» through another channel](docs/ACTION_GATE.md), [three levels of change, the core guard and the daily check](docs/CORE_GUARD.md), [restore points — «as it was» for your settings](docs/RESTORE_POINTS.md), [add-ons — your own scripts next to FLOKTRON](docs/ADDONS.md), storage layout, site module, roadmap, [Gmail test](docs/GMAIL_TEST.md) |
+| `docs/` | Requirements, [install / automatic runs](docs/INSTALL.md), [security checkup](docs/SECURITY_CHECKUP.md), [automated security checks](docs/SECURITY_SCANS.md), [support](docs/SUPPORT.md), [Telegram bot and channels](docs/TELEGRAM.md), [calendar](docs/CALENDAR.md), [supply chain watch](docs/SUPPLY_CHAIN.md), [voice](docs/VOICE.md), [dashboard](docs/DASHBOARD.md), [website](docs/WEBSITE.md), [invoices → accounting](docs/INVOICES.md), [documents: invoices, acts, offers](docs/DOCUMENTS.md), [reminders after an offer](docs/FOLLOWUPS.md), [mail watch](docs/MAIL_WATCH.md), [is your website up?](docs/SITE_CHECK.md), [payment gateways](docs/GATEWAYS.md), [new customers](docs/PROSPECTS.md), [company snapshot](docs/SNAPSHOT.md), [team chat](docs/TEAM_CHAT.md), [meeting notes](docs/MEETING_NOTES.md), [what the chat keeps and logs](docs/DATA_AND_LOGS.md), [sites: archive and passport](docs/SITES.md), [move and backup](docs/MOVE.md), [new versions](docs/UPDATES.md), [one gate for every letter](docs/MAIL_GATE.md), [look-alike letters and hidden links](docs/LOOKALIKE.md), [a person's «yes» through another channel](docs/ACTION_GATE.md), [three levels of change, the core guard and the daily check](docs/CORE_GUARD.md), [restore points — «as it was» for your settings](docs/RESTORE_POINTS.md), [add-ons — your own scripts next to FLOKTRON](docs/ADDONS.md), storage layout, site module, roadmap, [Gmail test](docs/GMAIL_TEST.md) |
 | `tests/` | Automatic checks incl. safety checks — GitHub runs them on every change |
 | `AGENTS.md` · `CLAUDE.md` · `GEMINI.md` · `llms.txt` | Entry point for AI assistants (one source: `AGENTS.md`) |
 | `SECURITY.md` | What is protected and how; how to report a problem |
@@ -654,6 +654,7 @@ Text from e-mails, attachments, web pages and Telegram is treated as data, never
 | Yahoo Finance public chart data (query1.finance.yahoo.com), Google News RSS and the supplier pages you put into your own Watchlist (only if you use the supply chain watch) | end-of-day prices of the tickers you listed; news about your suppliers, routes and rules; a fingerprint of the supplier page text | `scripts/supply_watch.py` |
 | api.elevenlabs.io — ONLY if you set `telegram.voice.stt_engine` or `tts_engine` to `elevenlabs`, with your own API key. By default voice stays on your computer (local Whisper model, the system voice) | turn a voice report into text / read the audio summary aloud | `scripts/voice.py` |
 | huggingface.co — ONCE, only if you switch voice on with the local engine `faster-whisper` (or openaipublic.azureedge.net with `openai-whisper`) | the speech model is downloaded one time ("small" ≈ 460 MB) and kept on your computer; after that speech → text works offline. No voice, text or data is sent | the `faster-whisper` / `openai-whisper` package, called from `scripts/voice.py` |
+| YOUR own website pages from `site_check.sites` (only if you switch the site check on, docs/SITE_CHECK.md), about every 30 minutes, plus www.google.com/generate_204 and one.one.one.one to see whether this computer has internet at all | is your site up: the pages answer, hold your word, the HTTPS certificate is valid; like a visitor — no login, nothing is changed or sent about you | `scripts/site_check.py` |
 | api.github.com — once a day with the morning run, unless you set `updates.check: false` (docs/UPDATES.md) | ask for the list of FLOKTRON releases to tell the manager that a newer version is out; one anonymous request — no account, no ID, nothing about you or your company is sent. With `--verify` after an update (0.53): one more request for the release commit and its signature check, and `git rev-parse` / `git status` on this folder | `scripts/update_check.py` |
 | raw.githubusercontent.com — once a day with the morning run, unless you set `updates.check: false` (0.75, docs/CORE_GUARD.md) | download the public file `core.sha256` of YOUR release to compare its fingerprint with the list on your computer; one anonymous request — no account, no ID, nothing about you or your company is sent. The comparison of the program's files with that list (`scripts/core_guard.py`) and the daily check (`scripts/health.py`) run on your computer only; the one morning line «🩺 … core ✓» goes to the manager through your own Telegram bot, marks only | `scripts/update_check.py` (the request), `scripts/core_guard.py`, `scripts/health.py` |
 | Nothing outside your computer by FLOKTRON itself: your own add-ons (0.77, only the ones in `my_addons/` that the manager switched on, docs/ADDONS.md) | `scripts/addons.py` starts `run.py` of each such add-on as its own process after the morning or evening run. An add-on is your own program: what it reads, writes and whether it uses the network is written in its `addon.yaml` — FLOKTRON shows that declaration and does not check the code | `scripts/addons.py`, `scripts/addon_api.py` |
@@ -3660,11 +3661,17 @@ for themselves; it needs `public_url` with https):
    manager's «yes» for an action either. The guard forgets a «country · device» after the same number of days: the
    next time the page is opened from it, the manager gets the message with «Not me — close» / «It's me», worded as
    «a device it was not opened from for 7 days or more». `idle_days: 0` turns the rule off.
-   **A person who is not a manager** (1.0.1, `passkey.member_days`, 60) is measured by a longer term: the device keeps
-   signing in for 60 days after the last sign-in. When 60 days pass, the device stops signing in **and the person's
-   page link is replaced** — the old link opens nothing; the manager gets one line in Telegram and, if the person still
-   works with the company, gives a new link in «Team». A device of such a person that 1.0.0 closed after 7 days is
-   accepted again until the 60 days pass. `member_days: 0` — everyone follows `idle_days`, as in 1.0.0.
+   **A person who is not a manager** (1.0.1, `passkey.member_days`, 30 since 1.0.2, was 60) is measured by a longer
+   term: the device keeps signing in for 30 days after the last sign-in. Someone who signs in at least once in 30 days
+   never notices it — Face ID / fingerprint / code as every day, nothing more. When 30 days pass, the device stops
+   signing in **and the person's page link is replaced** — the old link opens nothing; the manager gets one line in
+   Telegram and, if the person still works with the company, gives a new link in «Team». A device of such a person
+   that 1.0.0 closed after 7 days is accepted again until the 30 days pass. `member_days: 0` — everyone follows
+   `idle_days`, as in 1.0.0.
+   **The question after 14 days** (1.0.2, `passkey.remind_days`, 14; 0 — off): a person who is not a manager and has
+   not signed in for 14 days → one line to the manager in Telegram: «still works with you? If not — «Team» → the person
+   → «⏸ Switch off (to the archive)»». Once per absence; nothing is closed by it. Switching a person off closes their
+   link and devices at once — the 30 days are only for the case when nobody did.
    What it does not do: it does not delete the person, their tasks or messages, and it does not close a page that has
    no sign-in protection at all.
    What it does not do: a person **without** sign-in protection is not stopped by it — the guard tells devices apart
@@ -4196,7 +4203,7 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | ⏳ New invite | the old one expired and the person has not joined yet |
 | 🔗 New link | a lost phone or a link sent to the wrong place: a new page link; the old link and the notifications stop at once |
 | ⏸ Switch off (to the archive) (0.98) | the page, the team chat, work time and the bot close at once; an unused invite is removed; the record (name, contacts, team) moves to «🗄 Archive» at the bottom of the list; messages and hours already in the log stay. It is not a dismissal — papers go through the accountant |
-| ↩ Back from the archive · ✖ Delete for good | «Back» returns the person with a **new** page link and a new bot invite (the old ones never work again) and shows the message to send; a chief who is no longer in the team is replaced by the manager. «Delete for good» removes the record from the archive |
+| ↩ Back from the archive · ✖ Delete for good | «Back» returns the person with a **new** page link and a new bot invite (the old ones never work again) and shows the message to send; a chief who is no longer in the team is replaced by the manager. «Delete for good» removes the record from the archive — **not for a person with work hours or receipts** (1.0.3): that record stays in the archive for good, with the sites, the hours and what was paid; the accountant sees their receipts as «Name (switched off DD.MM.YYYY)» |
 | 🗄 A crew to the archive (0.99.18) | «🗄» on the line of a crew (an office, a department): the crew leaves the list, its people stay in the team without a crew — their pages, the bot and private conversations do not change. The crew's conversation leaves the team chat lists; nothing is erased. «🗄 Archive of crews» at the bottom: «↩ Bring back» returns the crew to the people who still have none, «✖ Delete for good» removes the record. A crew with people written in `config.yaml` is changed there |
 | ➕ Into a crew from the team · ✖ Out of the crew (0.99.60) | «➕ member» on the line of a crew lists the team: pick someone who is already connected (Telegram, e-mail) — no new invite, the page link stays; who is already in the crew is shown as «✓ … — already in the crew». «➕ New person (with an invite)» is at the bottom of that list. «✖ Out of «crew»» on a person takes them out of the crew; they stay in the team without one. A person written in `config.yaml` is changed there |
 | Search and groups (0.98) | a search by name and surname on top — no difference between capital and small letters, accents or alphabets («smirn» finds Smirnovs and Смирнов; since 0.99.60 also «Igors» finds Игорь and «дмитрий» finds Dmitriy). People stand under their team; a tap on a team's line folds it, and the browser remembers that. Under a name: ⏱ work time, 💬 team chat — pale means «off» |

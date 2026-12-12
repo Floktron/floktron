@@ -422,6 +422,11 @@ def collect(cfg, data=DATA, now=None):
         D["pulse"].extend(hrows)
     except Exception:  # noqa: BLE001 — the dashboard is built even when this file is broken
         D["core"] = None
+    try:        # your own website up? — read from data/site_check.json (scripts/site_check.py), nothing is checked here
+        import site_check
+        D["pulse"].extend(site_check.for_dashboard(cfg, data, now))
+    except Exception:  # noqa: BLE001 — the dashboard is built even when this file is broken
+        pass
     if D["update"] and D["update"]["kind"] in ("important", "critical"):
         D["attention"].insert(0, dict(cat="systems", lvl="bad" if D["update"]["kind"] == "critical" else "warn",
                                       text=D["update"]["text"], act=L["u_how"]))
