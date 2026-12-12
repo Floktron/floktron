@@ -35,16 +35,13 @@ MAP = {
 TX = {
     "ru": dict(all="Всё", hide="Скрыть блок", show="вернуть на место", hidden="Скрыто", pin="Показывать и на «Главном»",
                unpin="Убрать с «Главного»", move="Перенести в раздел", back="Вернуть в свой раздел", more="Блок: скрыть, перенести",
-               empty="В этом разделе сейчас ничего нет.", wait="Ждёт внимания", wait0="Ничего не ждёт внимания",
-               rule="Это же число — на значке приложения. На вкладке считаются строки с жёлтой или красной точкой, на «Главном» — ещё и все пункты «Требует внимания». После ✅, ⛔ или 💤 число сразу меньше."),
+               empty="В этом разделе сейчас ничего нет.", wait="Ждёт внимания", wait0="Ничего не ждёт внимания"),
     "lv": dict(all="Viss", hide="Paslēpt bloku", show="atgriezt", hidden="Paslēpts", pin="Rādīt arī «Galvenajā»",
                unpin="Noņemt no «Galvenā»", move="Pārnest uz sadaļu", back="Atgriezt savā sadaļā", more="Bloks: paslēpt, pārnest",
-               empty="Šajā sadaļā pašlaik nekā nav.", wait="Gaida uzmanību", wait0="Nekas negaida uzmanību",
-               rule="Tas pats skaitlis ir uz lietotnes ikonas. Cilnē skaita rindas ar dzeltenu vai sarkanu punktu, «Galvenajā» — arī visus «Jāpievērš uzmanība» punktus. Pēc ✅, ⛔ vai 💤 skaitlis uzreiz samazinās."),
+               empty="Šajā sadaļā pašlaik nekā nav.", wait="Gaida uzmanību", wait0="Nekas negaida uzmanību"),
     "en": dict(all="Everything", hide="Hide the block", show="bring it back", hidden="Hidden", pin="Show on «Home» too",
                unpin="Remove from «Home»", move="Move to section", back="Back to its own section", more="Block: hide, move",
-               empty="Nothing in this section right now.", wait="Waiting for you", wait0="Nothing is waiting for you",
-               rule="The app icon shows the same number. A tab counts the lines with a yellow or red dot; Home also counts every line of «Needs your attention». After ✅, ⛔ or 💤 the number goes down at once."),
+               empty="Nothing in this section right now.", wait="Waiting for you", wait0="Nothing is waiting for you"),
 }
 BLOCK_NAMES = {"ru": {"kpis": "Цифры дня"}, "lv": {"kpis": "Dienas skaitļi"}, "en": {"kpis": "Today in numbers"}}
 
@@ -114,7 +111,7 @@ function badges(){var per={},tot=0;C.secs.forEach(function(s){per[s.id]=counted(
  var b=bar.querySelector('[data-s="'+s.id+'"] .bd');b.textContent=n?String(n):'';b.style.display=n?'':'none'});
  wait.textContent='';wait.classList.toggle('zero',!tot);var top=el('div','sw-top');top.appendChild(el('b',null,tot?'🔔 '+(T.wait||'Waiting')+': '+tot:'🔔 '+(T.wait0||'')));
  C.secs.forEach(function(s){var n=per[s.id].length;if(!n)return;var b=el('button','sw-chip'+(s.id===cur?' on':''),s.ic+' '+s.name+' — '+n);b.type='button';b.onclick=function(){go(s.id,true)};top.appendChild(b)});
- wait.appendChild(top);if(tot)wait.appendChild(el('div','sw-sub',T.rule||''));
+ wait.appendChild(top);
  var lst=per[cur]||[];if(cur!==HOME&&lst.length){var ol=el('ol');lst.forEach(function(z){var li=el('li'),tb=z[0].querySelector('.t b'),sm=z[0].querySelector('summary');
   li.appendChild(el('b',null,(tb?tb.textContent:z[0].textContent).replace(/\s+/g,' ').trim().slice(0,120)));
   li.appendChild(el('span',null,(sm?' — '+sm.textContent.replace(/\s+/g,' ').trim().slice(0,90):'')+' · '+name(z[1])));li.onclick=function(){lead(z[0])};ol.appendChild(li)});wait.appendChild(ol)}
@@ -165,7 +162,7 @@ var h0=location.hash.slice(1);if(h0&&!/^s=/.test(h0))follow(h0);
 """
 
 CSS = """
-/* sections: tabs over the blocks */
+/* sections: tiles over the blocks */
 h3 .n~.wbtn{margin-left:4px}
 .sec-off{display:none!important}
 .sectabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px;padding:2px;position:sticky;top:0;z-index:5}
@@ -190,7 +187,12 @@ h3 .n~.wbtn{margin-left:4px}
 .wmenu{position:absolute;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;min-width:220px;display:flex;flex-direction:column}
 .wmenu button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;font-family:inherit;font-size:14px;color:inherit;cursor:pointer}.wmenu button:hover{background:var(--bg)}
 .wml{font-size:11.5px;color:var(--mut);padding:8px 10px 2px;border-top:1px solid var(--line);margin-top:4px}
-@media (max-width:520px){.sectab{padding:7px 10px;font-size:13.5px}.sectab .sn{max-width:120px;overflow:hidden;text-overflow:ellipsis}}
+/* 1.0: the sections are tiles — the mark on top, the name under it, the number that waits in the corner (as on the phone) */
+.sectabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;overflow:visible;background:var(--bg);border-radius:14px}
+.sectab{position:relative;flex-direction:column;justify-content:center;gap:5px;min-height:66px;padding:10px 8px;white-space:normal;text-align:center;line-height:1.2}
+.sectab .si{font-size:21px;line-height:1}
+.sectab .bd{position:absolute;top:6px;right:8px;font-size:13px;min-width:22px;padding:3px 7px;border-radius:11px}
+@media (max-width:700px){.sectabs{position:static;grid-template-columns:repeat(3,1fr)}.sectab{min-height:58px;font-size:13.5px}}
 """
 
 

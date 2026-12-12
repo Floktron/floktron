@@ -76,13 +76,13 @@ LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; c
             "media-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'")
 
 TX = {
-    "en": dict(bar="✅ done, ⛔ not needed, 📌 pin on top. On a block: 📌 also on Home, ⋯ hide or move. Drag a block by its title.", reset="↺ as it was", pins="Pinned",
+    "en": dict(reset="↺ as it was", pins="Pinned",
                pins_sub="what you keep in sight — always on top", done="done", no="not needed", undo="undo", pin="pin on top",
                unpin="unpin", err="not saved — is the desk running?", j_btn="📅 Day journal", j_none="Nothing was decided that day.", j_y="✅ Done", j_n="⛔ Not needed", j_s="💤 Put off", j_until="until", j_back="↩ bring back", j_err="The desk did not answer.", later="later — it comes back by itself", l1="tomorrow", l3="in 3 days", l7="in a week", t_done="✅ Done — removed from the dashboard.", t_no="⛔ Not needed — removed from the dashboard.", t_later="💤 Put off until", all_done="✅ All decided", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min", desk="🔄 Restart the desk", desk_q="Restart the desk? The page reloads by itself in about 10–30 seconds.", desk_ok="⏳ Desk ~30 s"),
-    "ru": dict(bar="✅ — решено, ⛔ — не нужно, 📌 — закрепить наверху. У блока: 📌 — и на «Главном», ⋯ — скрыть или перенести. Блок двигается за заголовок.", reset="↺ как было",
+    "ru": dict(reset="↺ как было",
                pins="Закреплено", pins_sub="важное для вас — всегда сверху", done="решено", no="не нужно", undo="отменить",
                pin="закрепить наверху", unpin="открепить", err="не сохранилось — пульт запущен?", j_btn="📅 Журнал дня", j_none="В этот день ничего не решали.", j_y="✅ Решено", j_n="⛔ Не нужно", j_s="💤 Отложено", j_until="до", j_back="↩ вернуть", j_err="Пульт не ответил.", later="отложить — вернётся само", l1="завтра", l3="через 3 дня", l7="через неделю", t_done="✅ Решено — убрано с дашборда.", t_no="⛔ Не нужно — убрано с дашборда.", t_later="💤 Отложено до", all_done="✅ Всё решено", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин", desk="🔄 Перезапустить пульт", desk_q="Перезапустить пульт? Страница обновится сама примерно через 10–30 секунд.", desk_ok="⏳ Пульт ~30 сек"),
-    "lv": dict(bar="✅ — izdarīts, ⛔ — nav vajadzīgs, 📌 — piespraust augšā. Blokam: 📌 — arī «Galvenajā», ⋯ — paslēpt vai pārnest. Bloku velk aiz virsraksta.", reset="↺ kā bija",
+    "lv": dict(reset="↺ kā bija",
                pins="Piesprausts", pins_sub="svarīgais — vienmēr augšā", done="izdarīts", no="nav vajadzīgs", undo="atsaukt",
                pin="piespraust augšā", unpin="atspraust", err="nav saglabāts — vai pults strādā?", j_btn="📅 Dienas žurnāls", j_none="Šajā dienā nekas netika izlemts.", j_y="✅ Izdarīts", j_n="⛔ Nav vajadzīgs", j_s="💤 Atlikts", j_until="līdz", j_back="↩ atgriezt", j_err="Pults neatbildēja.", later="atlikt — atgriezīsies pats", l1="rīt", l3="pēc 3 dienām", l7="pēc nedēļas", t_done="✅ Izdarīts — noņemts no paneļa.", t_no="⛔ Nav vajadzīgs — noņemts no paneļa.", t_later="💤 Atlikts līdz", all_done="✅ Viss izlemts", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min", desk="🔄 Pārstartēt pulti", desk_q="Pārstartēt pulti? Lapa atjaunosies pati apmēram pēc 10–30 sekundēm.", desk_ok="⏳ Pults ~30 s"),
 }
@@ -162,7 +162,7 @@ cards().forEach(function(c){if(c===pc)return;var hh=c.querySelector('h3')||c;hh.
   L.order=cards().filter(function(x){return x!==pc}).map(function(x){return x.getAttribute('data-c')});reset();savePins()});
  c.addEventListener('dragend',reset)});
 ['mouseup','blur'].forEach(function(ev){window.addEventListener(ev,function(){if(drag)reset();else cards().forEach(function(c){c.removeAttribute('draggable')})})});
-var bar=el('p','desk-bar',X.bar||'');var rs=el('a',null,X.reset);rs.onclick=function(){L={order:[],pins:[]};post('/layout',L).then(function(){location.reload()})};bar.appendChild(rs);
+var bar=el('p','desk-bar','');var rs=el('a',null,X.reset);rs.onclick=function(){L={order:[],pins:[]};post('/layout',L).then(function(){location.reload()})};bar.appendChild(rs);
 /* 0.68.3: «Restart the bot» — a white button in the header next to «updated»: seen at once, not blue on dark blue */
 var top=document.querySelector('header .top'),upd=document.querySelector('header .upd');
 if(b.getAttribute('data-bot')==='1'&&top){var rb=el('button','desk-bot',X.bot||'🔄');rb.type='button';rb.setAttribute('data-hk','bot');

@@ -34,6 +34,7 @@ from html import escape
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import channels as C  # noqa: E402
+import receipt_photo as RP  # noqa: E402
 import team_chat as TC  # noqa: E402
 
 MAX_MB = 15
@@ -72,6 +73,9 @@ TEXT = {
         e_cat_txt="«Other»: write in a few words what it was for", e_day="The day does not look right", e_type="Only a photo (JPEG, PNG) or a PDF",
         e_boss="Only the manager declines a confirmed receipt — the accountant sends it back with «❓ Question»", e_limit="{n} receipts from you within the last hour — that is the limit. The next one can be handed in after {t}. If there really are more, tell the manager.",
         n_more="🧾 {n} more new receipts — «Receipts».", n_no_ok="🧾 A receipt of {n} that you confirmed was declined by the manager — «Receipts».", why_opt="the reason — optional",
+        ph_total="✓ the amount matches the total of the receipt", ph_ok="✓ the amount is on the photo", ph_part="{a} is on the photo, but it is not the total of the receipt: the total is {b}", ph_no="the amount {a} is not on the photo · the photo shows {s} — look at it yourself",
+        ph_unread="the photo could not be read — look at it yourself", ph_fuel="handed in as fuel, but no fuel is seen on the receipt", ph_old="the receipt is of {x} — older than 30 days", ph_later="the date on the receipt, {x}, is later than the day of the purchase",
+        ph_same="the same receipt is already in the system: {x}", ph_abroad="the receipt is from another country: {x}",
         e_big="The file is larger than {n} MB", e_right="This step is not yours", e_state="The receipt is already at another step — reload the page",
         e_why="Write the reason in one line", e_part="A part is less than the whole amount and above 0", e_own="Nobody confirms their own receipt"),
     "ru": dict(
@@ -100,6 +104,9 @@ TEXT = {
         e_cat_txt="«Другое»: напишите в двух словах, на что", e_day="День указан неверно", e_type="Только фото (JPEG, PNG) или PDF",
         e_boss="Подтверждённый чек отклоняет только управляющий — бухгалтер возвращает его кнопкой «❓ Вопрос»", e_limit="За последний час от вас принято {n} чеков — это предел. Следующий можно подать после {t}. Если чеков на деле больше, скажите управляющему.",
         n_more="🧾 Ещё новых чеков: {n} — «Чеки».", n_no_ok="🧾 Чек ({n}), который вы подтвердили, отклонён управляющим — «Чеки».", why_opt="причина — по желанию",
+        ph_total="✓ сумма совпала с итогом чека", ph_ok="✓ сумма есть на фото", ph_part="{a} на фото есть, но это не итог чека: итог {b}", ph_no="суммы {a} на фото нет · на фото: {s} — посмотрите сами",
+        ph_unread="фото не читается — посмотрите сами", ph_fuel="подан как топливо, а топлива на чеке не видно", ph_old="чек от {x} — старше 30 дней", ph_later="дата на чеке, {x}, позже дня покупки",
+        ph_same="такой же чек уже есть в системе: {x}", ph_abroad="чек из другой страны: {x}",
         e_big="Файл больше {n} МБ", e_right="Этот шаг не ваш", e_state="Чек уже на другом шаге — обновите страницу",
         e_why="Напишите причину одной строкой", e_part="Часть — меньше всей суммы и больше 0", e_own="Свой чек никто не подтверждает сам"),
     "lv": dict(
@@ -128,6 +135,9 @@ TEXT = {
         e_cat_txt="«Cits»: uzrakstiet dažos vārdos, par ko", e_day="Diena neizskatās pareiza", e_type="Tikai foto (JPEG, PNG) vai PDF",
         e_boss="Apstiprinātu čeku noraida tikai vadītājs — grāmatvedis to atgriež ar «❓ Jautājums»", e_limit="Pēdējā stundā no jums pieņemti {n} čeki — tā ir robeža. Nākamo var iesniegt pēc {t}. Ja čeku tiešām ir vairāk, pasakiet vadītājam.",
         n_more="🧾 Vēl jauni čeki: {n} — «Čeki».", n_no_ok="🧾 Čeku ({n}), ko jūs apstiprinājāt, vadītājs ir noraidījis — «Čeki».", why_opt="iemesls — pēc izvēles",
+        ph_total="✓ summa sakrīt ar čeka kopsummu", ph_ok="✓ summa ir redzama fotoattēlā", ph_part="{a} fotoattēlā ir, bet tā nav čeka kopsumma: kopsumma ir {b}", ph_no="summas {a} fotoattēlā nav · fotoattēlā: {s} — apskatiet paši",
+        ph_unread="fotoattēlu neizdevās nolasīt — apskatiet paši", ph_fuel="iesniegts kā degviela, bet degviela čekā nav redzama", ph_old="čeks ir no {x} — vecāks par 30 dienām", ph_later="datums čekā, {x}, ir vēlāks par pirkuma dienu",
+        ph_same="tāds pats čeks jau ir sistēmā: {x}", ph_abroad="čeks ir no citas valsts: {x}",
         e_big="Fails ir lielāks par {n} MB", e_right="Šis solis nav jūsu", e_state="Čeks jau ir citā solī — pārlādējiet lapu",
         e_why="Uzrakstiet iemeslu vienā rindā", e_part="Daļa — mazāka par visu summu un lielāka par 0", e_own="Savu čeku neviens neapstiprina pats"),
 }
@@ -147,7 +157,7 @@ def scfg(cfg):
     except (TypeError, ValueError):
         per = PER_HOUR
     return {"enabled": r.get("enabled") is True, "categories": cats or list(CATS), "currency": str(r.get("currency") or "€")[:4],
-            "per_hour": per if 0 <= per <= 1000 else PER_HOUR}
+            "per_hour": per if 0 <= per <= 1000 else PER_HOUR, "photo_check": r.get("photo_check") is not False}
 
 
 def enabled(cfg):
@@ -176,6 +186,7 @@ def _db(cfg):
             amount REAL, note TEXT, fid TEXT, mime TEXT, state TEXT, back TEXT, ts REAL, ok_by TEXT, ok_ts REAL, paid_by TEXT,
             paid_ts REAL, paid REAL, got_ts REAL, claim_ts REAL);
         CREATE TABLE IF NOT EXISTS rlog(id INTEGER PRIMARY KEY AUTOINCREMENT, rc INTEGER, ts REAL, by TEXT, what TEXT, text TEXT);
+        CREATE TABLE IF NOT EXISTS photo(rc INTEGER PRIMARY KEY, k TEXT, v INTEGER, data TEXT);
         CREATE TABLE IF NOT EXISTS quiet(pid TEXT PRIMARY KEY, ts REAL, n INTEGER, g TEXT);
         CREATE INDEX IF NOT EXISTS rc_who ON rc(who, ts);
         CREATE INDEX IF NOT EXISTS rlog_rc ON rlog(rc, id);
@@ -229,6 +240,71 @@ def _notify(cfg, pid, text, g="mine"):
         C.push(cfg, u, "", out, text=tx(cfg)["push"])
     else:
         threading.Thread(target=C.push, args=(cfg, u, "", None, "", tx(cfg)["push"]), daemon=True).start()
+
+
+def _pkey(r):
+    return f'{r["fid"] or ""}|{r["amount"]}'
+
+
+def _read_photo(cfg, r):
+    """Read the photo of one receipt on this computer and keep the result (1.0.2, scripts/receipt_photo.py)."""
+    if r["mime"] == "application/pdf":
+        res = {"st": "unread", "v": RP.VERSION}
+    else:
+        res = RP.check(os.path.join(files_dir(cfg), r["fid"]), r["amount"], os.path.join(home(cfg), "reader"))
+    if res is not None:
+        _q(cfg, "INSERT OR REPLACE INTO photo(rc, k, v, data) VALUES(?,?,?,?)", (r["id"], _pkey(r), RP.VERSION, json.dumps(res, ensure_ascii=False)))
+
+
+def photo(cfg, r, wait=False):
+    """What was read from the photo of this receipt, or None. Not read yet → read in the background, for the next opening."""
+    if not scfg(cfg)["photo_check"] or not r["fid"] or not RP.reader():
+        return None
+    q = _q(cfg, "SELECT * FROM photo WHERE rc=?", (r["id"],), one=True)
+    if q and q["k"] == _pkey(r) and q["v"] == RP.VERSION:
+        try:
+            return json.loads(q["data"])
+        except ValueError:
+            return None
+    if wait:
+        _read_photo(cfg, r)
+        return photo(cfg, r) if _q(cfg, "SELECT 1 x FROM photo WHERE rc=? AND k=?", (r["id"], _pkey(r)), one=True) else None
+    RP.start((home(cfg), r["id"]), lambda: _read_photo(cfg, r))
+    return None
+
+
+def photo_line(cfg, r, P=None):
+    """(text, warning?) — one line for the one who confirms or refunds; ("", False) — nothing to say."""
+    res = photo(cfg, r)
+    if not res:
+        return "", False
+    t, P = tx(cfg), P if P is not None else TC.people(cfg)
+    if res["st"] == "unread":
+        return t["ph_unread"], False
+    others = []
+    for q in _q(cfg, "SELECT rc, data FROM photo WHERE rc<>? AND v=?", (r["id"], RP.VERSION)):
+        try:
+            others.append((q["rc"], json.loads(q["data"])))
+        except ValueError:
+            pass
+    out, warn = [], False
+    where = " · ".join(x for x in (res.get("shop") or "", res.get("date") or "") if x)
+    if res["st"] == "ok":
+        out.append((t["ph_total"] if res.get("tot") else t["ph_ok"]) + (f" ({where})" if where else ""))
+    elif res["st"] == "part":
+        out.append(t["ph_part"].format(a=fmt(cfg, r["amount"]), b=fmt(cfg, res["tot"][0])))
+        warn = True
+    else:
+        out.append(t["ph_no"].format(a=fmt(cfg, r["amount"]), s=" · ".join(fmt(cfg, v) for v in res["sums"][:4])))
+        warn = True
+    for f in RP.flags(res, r["cat"], r["day"], others, str((cfg.get("company") or {}).get("country") or "")):
+        k, _, v = f.partition(":")
+        if k == "same":
+            o = get(cfg, int(v))
+            v = (f'{_name(cfg, o["who"], P)}, {_dt(o["ts"])}, {t["st"].get(o["state"], "")}' if o else "")
+        out.append(t["ph_" + k].format(x=v))
+        warn = warn or k != "old"                       # an old receipt is a calm note: most often it was simply forgotten
+    return " · ".join(out), warn
 
 
 def _ring(cfg, pid, text, g):
@@ -387,6 +463,7 @@ def attach(cfg, pid, rid, data):
     state = "new" if up else "ok"
     _q(cfg, "UPDATE rc SET fid=?, mime=?, state=?, ts=? WHERE id=? AND state='draft'", (fid, mime, state, time.time(), r["id"]))
     _log(cfg, r["id"], pid, "add")
+    photo(cfg, get(cfg, r["id"]))                             # 1.0.2: the photo is read in the background right away
     n = _name(cfg, pid, P)
     _tail(cfg)
     if up:
@@ -555,7 +632,7 @@ CSS = """.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px
 .tl a b{display:block;font-size:20px}.tl a.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.tl a.hot b{color:#C53030}@media (prefers-color-scheme:dark){.tl a.hot b{color:#FC8181}}
 .rc .top{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}.rc .top b{font-size:17px}
 .tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;background:rgba(113,113,113,.15)}
-.tag.w{background:rgba(214,158,46,.2)}.tag.g{background:rgba(74,153,40,.18)}.tag.r{background:rgba(197,48,48,.15)}
+.ph.w{color:#B7791F;font-weight:600}.tag.w{background:rgba(214,158,46,.2)}.tag.g{background:rgba(74,153,40,.18)}.tag.r{background:rgba(197,48,48,.15)}
 .rc .row .b{min-width:0;font-size:15px;padding:10px 8px}.rc .full{flex-basis:100%}
 .rc form{display:none;gap:8px;margin-top:8px;flex-wrap:wrap}.rc form.on{display:flex}
 .rc input,.nw input,.nw select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-width:0}
@@ -693,6 +770,10 @@ def row_html(cfg, r, pid, P, view):
             + (f' <span class="tag r">{escape(t["claim"])}</span>' if r["claim_ts"] and not r["got_ts"] else "")
             + (f' <span class="muted">{escape(t["by_ok"].format(n=_name(cfg, r["ok_by"], P)))}</span>' if r["ok_by"] and r["state"] in ("ok", "paid") else "")
             + (f' <a href="/m/receipts/f/{r["fid"]}" target="_blank" rel="noopener">{t["open"]}</a>' if r["fid"] else "") + "</div>")
+    if view in ("team", "acc") and r["state"] != "draft":       # 1.0.2: what the photo says — for the one who confirms or refunds
+        pl, warn = photo_line(cfg, r, P)
+        if pl:
+            head += f'<div class="muted ph{" w" if warn else ""}" style="margin:2px 0 6px">{"⚠ " if warn else ""}{escape(pl)}</div>'
     btn, forms = "", ""
     why = ("text", t["why_ph"], "", 300, "")
     if view == "team" and r["state"] == "new" and can_confirm(cfg, pid, r, P):

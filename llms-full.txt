@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.0.1. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.0.2. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.0.1 · last update 12.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.0.2 · last update 12.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -661,6 +661,7 @@ Text from e-mails, attachments, web pages and Telegram is treated as data, never
 | api-free.deepl.com / api.deepl.com — ONLY if you set `notes.translate: deepl` with your own key (`FLOKTRON_DEEPL` in the system store) AND press «Translate» on a note (0.62). Off by default: «Translate» then only copies the text for your AI assistant | the text of that one note and the target language; the answer becomes a new note | `scripts/notes.py` |
 | the same translation service — ONLY with `notes.translate: deepl` AND «🌐 Translate» pressed on a meeting card (0.73, after a question) | the transcript lines of that one meeting and the target language | `scripts/meeting_notes.py` |
 | Nothing outside your computer: the desk (0.56, only if you start `scripts/desk.py`) listens on 127.0.0.1 only — not your network, not the phone. It shows your own `data/dashboard.html` with ✅ / ⛔, own order and 📌; a press writes one line to `data/task_actions.jsonl`, the order to `data/desk_layout.json`, the header (0.69: which buttons are pinned; 0.71: your own https links — the desk never opens them itself, your browser does when you press) to `data/desk_header.json`; it opens your browser only with `--open`. 0.76: «⚙ → ↩ As it was» keeps copies of your settings (`config/`, `my_addons/`, the header and layout of the desk) in `data/restore_points/` on this computer and writes one back when you press «Return» (`scripts/restore_point.py`, docs/RESTORE_POINTS.md). The desktop icon asks it «are you running?» on 127.0.0.1 | act on the dashboard on the office computer | `scripts/desk.py` |
+| Nothing outside your computer: the photo of a receipt is read by the computer's own text recognition (macOS: Vision through `osascript`; Windows: Windows.Media.Ocr through PowerShell; Linux: `tesseract` if installed). The photo and the text stay on the computer | the one who confirms a receipt sees whether the typed amount is on the photo | `scripts/receipt_photo.py` |
 | Nothing outside your computer: the channels page (only if you start `scripts/channels.py serve`) listens on 127.0.0.1 — on your own network only with `channels.web.lan: true`, and from outside only through a tunnel YOU set up (docs/CHANNELS.md). It serves only the people's own task pages, each with its private key. Its guard and the sign-in by Face ID add no new address: their messages go through your own Telegram bot, the face check runs in the phone and on your computer | each person sees and closes their own tasks, marks work time | `scripts/channels_web.py`, `scripts/page_guard.py`, `scripts/passkey.py` |
 | Latvian open data portal data.gov.lv (only if you switch the registry on) | new companies by words in the name | `scripts/registry_lv.py` |
 | data.gov.lv public procurement results (EIS) and the register (only if you switch prospects on) | who has just signed a contract of the kind you serve; form, town, registration date of those companies | `scripts/registry_lv.py` (used by `scripts/prospects.py`) |
@@ -3438,6 +3439,9 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   this phone only (`fk_th`, for /m) and comes back to the same page. In dark mode every page meets WCAG AA contrast.
 - **🛠 Work (0.99.57).** For the manager and the people who may ask for a place, a tab of its own: «At work now» and
   «📍 Confirm place». The tasks page keeps only the tasks.
+- **The page in tiles (1.0.2).** Under the name there is a row of tiles, each with its number: «🔔 Needs you»,
+  «💬 Messages», «💤 Put off» and «✅ Closed» (only when there is something), «⚙ Settings». A tap shows that list and
+  nothing else; the phone remembers the tile until the page is closed. What is new still comes in by itself.
 - **«Needs your attention» leads to its page (0.99.57).** Each kind in the manager's three lines is a link where the
   phone has that page (sites, work time, invoices, team chat); the rest says «decided on the desk».
 - Messages are shown as blocks: title, sections, news cards with the source and a short link button instead of a long
@@ -4996,6 +5000,11 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   «last letter N days ago» (0.99.85), so the current rays stand out.
 - **Own order** — drag a block by its title; **📌** — pin any item into the block on top. Kept in `data/desk_layout.json`;
   «↺ as it was» resets.
+- **No hint line (1.0.2)** — the line under the header no longer explains the marks (✅ done, ⛔ not needed, 📌 pin on top;
+  on a block 📌 shows it on Home too, ⋯ hides or moves it; a block is dragged by its title). They are described here; the
+  line keeps only its links — «↺ as it was», «collapse all», «expand all».
+- **Sections as tiles (1.0.2)** — the row of sections is a row of tiles, as on the phone: the mark, the name and, in the
+  corner, the number that waits. On a narrow window the tiles stand three in a row.
 - **Sections (0.61)** — the blocks are grouped into tabs, so you do not look through one long page:
   🏠 Home (needs attention, coming up, numbers, your pins) · 🏗 Sites and people (team chat, sites, cameras, work time,
   rays, tasks, voice) · 💶 Money and clients (invoices, new clients, connections, partners) · ✉️ Mail and channels

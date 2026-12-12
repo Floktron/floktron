@@ -27,6 +27,17 @@ import re
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
+UI_LANGS = ("en", "lv", "ru")          # 1.0.2: the languages every page and every notice is written in
+
+
+def ui_lang(lang):
+    """The one language of the pages and the notices: company.language when everything is translated into it,
+    English otherwise — never a page in one language with buttons in another. (A letter to a person in the language
+    chosen for that person is a different thing and keeps its own language.)"""
+    lang = str(lang or "en").lower()
+    return lang if lang in UI_LANGS else "en"
+
+
 LABELS = {  # kind → (✅, ⛔) per company.language
     "en": {"mail": ("✅ Answered", "⛔ Not needed"), "prospect": ("✅ Add to book", "⛔ Not a fit"), "gw": ("✅ Found", "⛔ Not needed"), "sub": ("✅ Keep", "⛔ Already cancelled")},
     "lv": {"mail": ("✅ Atbildēju", "⛔ Nav vajadzīgs"), "prospect": ("✅ Uz grāmatu", "⛔ Neder"), "gw": ("✅ Atradu", "⛔ Nav vajadzīgs"), "sub": ("✅ Paturēt", "⛔ Jau atcēlu")},
@@ -72,7 +83,7 @@ def key_of(s):
 
 def buttons(kind, key, lang="en"):
     key = re.sub(r"[^A-Za-z0-9_\-]", "", str(key))[:40]
-    yes, no = (LABELS.get(lang) or LABELS["en"]).get(kind) or ("✅", "⛔")
+    yes, no = LABELS[ui_lang(lang)].get(kind) or ("✅", "⛔")
     return [[{"text": yes, "callback_data": f"fk:{kind}:{key}:y"}, {"text": no, "callback_data": f"fk:{kind}:{key}:n"}]]
 
 
