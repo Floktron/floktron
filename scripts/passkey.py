@@ -33,7 +33,7 @@ import urllib.parse
 from html import escape
 
 import channels as C
-from page_guard import idle, idle_days, safe_id, tunnel
+from page_guard import idle, idle_days, member_days, safe_id, tunnel
 
 # ---------------------------------------------------------------- P-256 / ECDSA (signature check)
 _P = 2**256 - 2**224 + 2**192 + 2**96 - 1
@@ -191,6 +191,8 @@ TEXT = {
                     "If the page stops opening — «Turn off protection».",
            "idle": "Sign-in from this device is closed: it was not used for {d} days. Tap «➕ Add this device» below — the confirmation comes to the manager in Telegram.",
            "idle_dev": "sign-in closed: not used", "idle_note": " A device nobody signed in from for {d} days stops signing in and is added again.",
+           "tg_burn": "🔐 FLOKTRON: «{name}» has not signed in for {d} days (last sign-in {last}). Sign-in from the device «{dev}» is closed "
+                      "and the person's link no longer works.\nIf the person still works with you: «Team» → the person → «new link», and send it to them.",
            "tg_idle": "🔐 FLOKTRON: sign-in to the page of «{name}» from the device «{dev}» is closed — it was not used for {d} days (last sign-in {last}).\n"
                       "To bring it back: «➕ Add this device» on that device, the confirmation comes here.",
            "close_now": "🔐 Close sign-ins now", "turn_off": "🔓 Turn off protection",
@@ -239,6 +241,8 @@ TEXT = {
                     "Ja lapa vairs neatveras — «Izslēgt aizsardzību».",
            "idle": "Ieeja no šīs ierīces ir slēgta: tā nav lietota {d} dienas. Nospiediet «➕ Pievienot šo ierīci» zemāk — apstiprinājums atnāks vadītājam Telegram.",
            "idle_dev": "ieeja slēgta: nav lietota", "idle_note": " Ierīce, no kuras neviens nav ienācis {d} dienas, vairs neienāk, un to pievieno no jauna.",
+           "tg_burn": "🔐 FLOKTRON: «{name}» nav ienācis {d} dienas (pēdējā ieeja {last}). Ieeja no ierīces «{dev}» ir slēgta, "
+                      "un cilvēka saite vairs nedarbojas.\nJa cilvēks strādā tālāk: «Komanda» → cilvēks → «jauna saite», un nosūtiet to viņam.",
            "tg_idle": "🔐 FLOKTRON: ieeja lapā «{name}» no ierīces «{dev}» ir slēgta — tā nav lietota {d} dienas (pēdējā ieeja {last}).\n"
                       "Lai atgrieztu: šajā ierīcē «➕ Pievienot šo ierīci», apstiprinājums atnāks šeit.",
            "close_now": "🔐 Aizvērt ieejas tagad", "turn_off": "🔓 Izslēgt aizsardzību",
@@ -287,6 +291,8 @@ TEXT = {
                     "Если страница перестанет открываться — «Отключить защиту».",
            "idle": "Вход с этого устройства закрыт: им не пользовались {d} дн. Нажмите «➕ Добавить это устройство» ниже — подтверждение придёт управляющему в Telegram.",
            "idle_dev": "вход закрыт: не пользовались", "idle_note": " Устройство, с которого не входили {d} дн., входить перестаёт, и его добавляют заново.",
+           "tg_burn": "🔐 FLOKTRON: «{name}» не входил {d} дн. (последний вход {last}). Вход с устройства «{dev}» закрыт, "
+                      "ссылка человека больше не работает.\nЕсли человек работает дальше: «Команда» → человек → «новая ссылка», и отправьте её ему.",
            "tg_idle": "🔐 FLOKTRON: вход на страницу «{name}» с устройства «{dev}» закрыт — им не пользовались {d} дн. (последний вход {last}).\n"
                       "Вернуть: на этом устройстве «➕ Добавить это устройство», подтверждение придёт сюда.",
            "close_now": "🔐 Закрыть входы сейчас", "turn_off": "🔓 Отключить защиту",
@@ -424,6 +430,7 @@ class Passkeys:
         self.noted = {}          # pid → the time of the last «the phone refused» line
         self.mgr_tg = pk.get("manager_telegram") is True   # 0.99.26: True — a manager's protection is decided by Telegram buttons, as before
         self.days = idle_days(cfg)   # 0.85.4: a device not used for that many days stops signing in (0 — off)
+        self.mdays = member_days(cfg)   # 1.0.1: a person who is not a manager — this many days, then the link is replaced too (0 — as idle_days)
         self.swept = 0
         self.one = pk.get("one_device") is not False   # 0.99.51: a person's link that has a device adds no other one (a manager's — as before)
         self.ask_hour = int(pk.get("ask_hour") or 3)    # 0.99.51: requests from one link in an hour; a new one replaces the waiting one
@@ -515,33 +522,53 @@ class Passkeys:
 
     def sweep(self, force=False, now=None):
         """A key nobody signed in with for idle_days → marked «exp» (not accepted any more) and one line to the manager
-        in Telegram. Once in 10 minutes at most, unless force. → [(pid, device, last sign-in)]."""
-        if not self.days:
+        in Telegram. Once in 10 minutes at most, unless force. → [(pid, device, last sign-in)].
+        1.0.1: a person who is not a manager is measured by member_days (60) instead; when that passes, the key is
+        closed and the person's page link is replaced, so the old link opens nothing. A key of such a person that the
+        former 7-day rule had closed is accepted again until member_days pass."""
+        if not self.days and not self.mdays:
             return []
         now = now or time.time()
         if not force and now - self.swept < 600:
             return []
-        self.swept, out = now, []
+        self.swept, out, burn = now, [], set()
+        people = C.people(self.cfg)
         with self.lock:
             st = self.load()
             changed = not st.get("idle_since")
             st.setdefault("idle_since", int(now))
             for pid, lst in st["creds"].items():
+                member = bool(self.mdays) and not (people.get(pid) or {}).get("manager")
+                days = self.mdays if member else self.days
                 for x in lst:
-                    if not x.get("exp") and idle(x, self.days, now, st["idle_since"]):
+                    if not x.get("exp") and idle(x, days, now, st["idle_since"]):
                         x["exp"] = int(now)
                         changed = True
+                        if member:
+                            x["burn"] = int(now)
+                            burn.add(pid)
                         out.append((pid, x.get("dev") or "", x.get("last") or x.get("at") or "—"))
+                    elif member and x.get("exp") and not x.get("burn") and not idle(x, days, now, st["idle_since"]):
+                        x.pop("exp", None)              # closed by the former 7-day rule: a person's device holds for member_days
+                        changed = True
             if changed:
                 self.save(st)
+        for pid in sorted(burn):
+            try:
+                C.new_key(self.cfg, pid)                # the old link opens nothing; the manager gives a new one
+            except Exception:
+                burn.discard(pid)
         if out:
-            t, people = self.t(), C.people(self.cfg)
+            t = self.t()
             for pid, dev, last in out:
+                if pid in burn:
+                    self.say(t["tg_burn"].format(name=(people.get(pid) or {}).get("name") or pid, dev=dev or t["device"], d=f"{self.mdays:g}", last=last))
+                    continue
                 gate = ""
                 if (people.get(pid) or {}).get("manager") and not self.mgr_tg and not any(
                         live(v) for k, v in st["creds"].items() if (people.get(k) or {}).get("manager")):
                     gate = self.m()["gate"]             # 0.99.26: say it — the confirmation of actions now waits for a device
-                self.say(t["tg_idle"].format(name=(people.get(pid) or {}).get("name") or pid, dev=dev or t["device"], d=f"{self.days:g}", last=last) + gate)
+                self.say(t["tg_idle"].format(name=(people.get(pid) or {}).get("name") or pid, dev=dev or t["device"], d=f"{(self.mdays if self.mdays and not (people.get(pid) or {}).get('manager') else self.days):g}", last=last) + gate)
         return out
 
     def rp(self):
