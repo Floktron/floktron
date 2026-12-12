@@ -12,6 +12,7 @@ Never from a file. FLOKTRON writes no secret to config.yaml, logs, backups or gi
     get(service, account="floktron", env=None)   → the secret or ""
     put(service, secret, account="floktron")     → "" when saved, else what went wrong (never the secret itself)
     where(service, account="floktron")           → name of the store that holds it ("" = none)
+    forget(service, account="floktron")        → True when the secret is gone from every store
     redact(text, *secrets)                        → the text with Telegram tokens and the given secrets hidden
 
 Command line (the value is typed hidden, never shown, never stored in shell history):
@@ -118,6 +119,23 @@ def put(service, secret, account=DEFAULT_ACCOUNT):
             return ""
         err = "secret-tool did not save it"
     return (err + " — install the package `keyring` (pip install keyring) or use an environment variable")
+
+
+def forget(service, account=DEFAULT_ACCOUNT):
+    """Remove the secret from every store that holds it. True when nothing is left."""
+    if not service:
+        return True
+    if sys.platform == "darwin" and shutil.which("security"):
+        _run(["security", "delete-generic-password", "-s", service])
+    kr = _keyring()
+    if kr:
+        try:
+            kr.delete_password(service, account)
+        except Exception:  # noqa: BLE001 — nothing stored there
+            pass
+    if sys.platform.startswith("linux") and shutil.which("secret-tool"):
+        _run(["secret-tool", "clear", "service", service, "account", account])
+    return not get(service, account)
 
 
 def redact(text, *secrets):

@@ -4,7 +4,7 @@
 Providers (config.yaml → mail.provider), same names as mail/send.py:
     proton_bridge  127.0.0.1:1143, STARTTLS, folders "All Mail", "Spam"
     gmail          imap.gmail.com:993, SSL, folders INBOX + the spam folder — needs an app password
-    outlook        outlook.office365.com:993, SSL, folders INBOX, Junk — not working yet (see mail/send.py)
+    outlook        outlook.office365.com:993, SSL, folders INBOX, Junk — Microsoft sign-in, no password (mail/microsoft.py)
     smtp           any server: set imap_host / imap_port yourself
 A folder written as \\Junk (or \\All, \\Sent …) is found by its special-use flag (RFC 6154), not by its name: Gmail
 names its spam folder in the account's language ("[Gmail]/Spam", "[Gmail]/Surogātpasts", …).
@@ -40,7 +40,11 @@ def _open(mail_cfg, p, host, port):
         else:
             M = imaplib.IMAP4(host, port)
             M.starttls(ssl_context=ctx)
-        M.login(mail_cfg.get("user") or "", _password(mail_cfg))
+        if mail_cfg.get("provider") == "outlook":            # Microsoft takes no password: OAuth2 token, XOAUTH2
+            from mail import microsoft
+            microsoft.imap_auth(M, mail_cfg)
+        else:
+            M.login(mail_cfg.get("user") or "", _password(mail_cfg))
     except Exception as e:
         raise MailError(with_hint(f"Cannot open mailbox {host}:{port} — {e}", mail_cfg)) from e
     return M

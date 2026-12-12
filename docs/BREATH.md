@@ -42,7 +42,7 @@ It reads the system, processor cores, memory, free disk and the Python version �
 
 | Item | ✅ | ⚠️ | ❌ |
 |---|---|---|---|
-| Python | 3.10 or newer | — | older |
+| Python | 3.11 or newer | — | older |
 | Processor cores | 4 or more | fewer than 4 | — |
 | Memory | 8 GB or more | 4–8 GB | under 4 GB |
 | Free disk | 5 GB or more | 1–5 GB | under 1 GB |

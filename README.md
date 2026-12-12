@@ -1,7 +1,7 @@
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.0.0 · last update 11.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.0.1 · last update 12.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -80,7 +80,7 @@ FLOKTRON works with your mail and your files, so try it safely first. Each point
 | **A separate mailbox** | Make a mailbox only for FLOKTRON, with an app password — not your main work account. For the first look, the [15-minute Gmail test](docs/GMAIL_TEST.md) |
 | **A separate place for the first run** | Your AI assistant downloads and runs code from this repository and asks before each step. For the first run use a separate user account on your computer or a virtual machine, with test data only |
 | **Every connection is listed** | What FLOKTRON connects to — and the one-time download of the voice model, if you switch voice on — is in [TRANSPARENCY](docs/TRANSPARENCY.md); a test fails if network code appears anywhere else |
-| **Tested on Windows and Linux** | On every change GitHub runs all automated tests and the safe first test (18 steps on a fictional company, no mailbox, no internet) on clean Windows (Windows Server 2025, Python 3.12) and Linux (Ubuntu, Python 3.10 and 3.12) — [tests.yml](.github/workflows/tests.yml), [first_run_smoke.py](tests/first_run_smoke.py). macOS: runs every day in a real company; no automatic macOS test yet. A hand test on a Windows 10/11 desktop is not done yet |
+| **Tested on Windows and Linux** | On every change GitHub runs all automated tests and the safe first test (18 steps on a fictional company, no mailbox, no internet) on clean Windows (Windows Server 2025, Python 3.12) and Linux (Ubuntu, Python 3.11 and 3.12) — [tests.yml](.github/workflows/tests.yml), [first_run_smoke.py](tests/first_run_smoke.py). macOS: runs every day in a real company; no automatic macOS test yet. A hand test on a Windows 10/11 desktop is not done yet |
 | **Latvia first** | The new-customer search uses Latvia's open data. In other countries bring the same columns as your own CSV ([PROSPECTS](docs/PROSPECTS.md)); everything else works anywhere |
 
 ## How it works — two layers

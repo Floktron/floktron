@@ -48,6 +48,20 @@ The month by kind of expense and the table to download are on «📒 Accounting�
 - The photo of a receipt opens for its owner, the people above them and the accountant — for nobody else.
 - FLOKTRON does not pay anybody and does not count wages. «Refunded» is the accountant's own mark.
 
+## When there are many receipts (1.0.1)
+
+- **A limit per person.** One person hands in at most 20 receipts within an hour (`channels.receipts.per_hour`; 0 — no
+  limit). The next one is not taken: the page says how many were taken, the time after which the next one can be
+  handed in, and to tell the manager if there really are more. Nothing is stored for a refused one.
+- **Two lines instead of many.** The one who confirms (or the accountant) gets the first «new receipt» line at once. For
+  the next 10 minutes further receipts are only counted, and then one line follows — «N more new receipts». What it
+  does not do: the second line is not sent by a timer — it goes when somebody opens «Receipts» or hands in a receipt
+  after those 10 minutes; lines about a confirmation, a question or a refund are not joined.
+- **A confirmed receipt is declined by the manager only.** In «For the accountant» the manager has «⛔ Decline» on a
+  receipt that waits for a refund; the reason is optional. The accountant does not decline — they refund it or send it
+  back with «❓ Question». A declined receipt stays in «For the accountant» with its photo and history; the person and
+  the one who confirmed it each get a line. A refunded receipt cannot be declined.
+
 ## Switch on
 
 ```yaml

@@ -194,6 +194,7 @@ def test_idle_key_stops_signing_in_and_comes_back(env):
 
 def test_every_key_idle_keeps_the_page_closed(env):
     cfg, pks, sent, later = env
+    pks.mdays = 0                                                                    # 1.0.1: here everyone follows idle_days; a person's own term — tests/test_member_days.py
     b = Phone(pks, cfg, ANDROID, "site1")
     m = Phone(pks, cfg, IPHONE)
     assert b.register() and b.login()[0] == 200 and m.register()
