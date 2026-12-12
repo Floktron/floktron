@@ -357,7 +357,7 @@ def route(a, rids):
     if cat == "tasks":
         return ("rays", "ray-" + first) if first in rids else ("tasks", "")
     return {"systems": ("sys", ""), "bills": ("bills", ""), "mail": ("inbox", ""), "due": ("next", ""), "content": ("posts", ""),
-            "chat": ("chat", ""), "connections": ("connections", ""), "sites": ("sites", ""), "worktime": ("work", ""),
+            "chat": ("chat", ""), "connections": ("connections", ""), "sites": ("sites", ""), "worktime": ("work", ""), "week": ("week", ""),
             "cameras": ("cameras", "")}.get(cat, ("", ""))
 
 
@@ -688,6 +688,12 @@ def collect(cfg, data=DATA, now=None):
         D["sites"] = sites.dash(cfg)
     except Exception:  # noqa: BLE001 — the dashboard never falls because of the sites
         D["sites"] = None
+    D["week"] = None       # «🗓 My week» (scripts/week.py): names, hours and statuses of the weeks — never amounts
+    try:
+        import week
+        D["week"] = week.dash(cfg)
+    except Exception:  # noqa: BLE001 — the dashboard never falls because of it
+        D["week"] = None
     # 0.51 — partners and the company profile (scripts/partners.py): names of linked companies and counters, never keys
     D["partners"] = None
     try:
@@ -718,6 +724,10 @@ def collect(cfg, data=DATA, now=None):
                                        + ' — python3 scripts/connections.py quarantine'))
     if D["sites"] and D["sites"]["wait"]:
         D["attention"].append(dict(cat="sites", lvl="wait", text=f'{D["sites"]["L"]["title"]}: {D["sites"]["L"]["wait"]} — {D["sites"]["wait"]}', act=""))
+    if D["week"] and D["week"]["wait"]:
+        wkd = D["week"]
+        D["attention"].append(dict(cat="week", lvl="wait", act="", text=f'{wkd["L"]["title"]}: ' + " · ".join(
+            f'{wkd["L"][k]} — {wkd["n"][k]}' for k in ("sub",) if wkd["n"][k])))
     # site cameras (config cameras:, frames from scripts/cameras.py snap — docs/CAMERAS.md)
     D["cameras"] = None
     if (cfg.get("cameras") or {}).get("enabled"):
@@ -1035,6 +1045,13 @@ def render(D, colors=None):
                               f'<span class="act"><b>{x["n"]}</b> {esc(SL["entries"])}' + (f' · {x["wait"]} {esc(SL["wait"])}' if x["wait"] else "") + '</span>')
                            for x in sd["rows"][:12]], "—")
                       + f'<p class="sub"><a href="http://localhost:{sd["port"]}/m/local?p=sites" target="floktron-sites">{esc(SL["open"])}</a></p>')
+    wkd, week_html = D.get("week"), ""
+    if wkd:                                              # «🗓 My week»: who has which week and what waits — hours and statuses, never amounts
+        WL = wkd["L"]
+        cnt = " · ".join(f'{esc(WL[k])}: <b>{wkd["n"][k]}</b>' for k in ("sub", "pay") if wkd["n"][k])
+        week_html = ((f'<p style="margin:0 0 8px">{cnt}</p>' if cnt else "")
+                     + lst([li(x["lvl"], esc(x["name"]), esc(x["wk"] + " · " + x["st"]), f'<span class="act"><b>{esc(x["h"])}</b></span>') for x in wkd["rows"][:24]], "—")
+                     + f'<p class="sub"><a href="http://localhost:{wkd["port"]}/m/local?p=week" target="floktron-week">{esc(WL["open"])}</a> · {esc(WL["note"])}</p>')
     pd, partners_html = D.get("partners"), ""
     if pd:                                               # 0.51: partners — linked companies, investor links, our open-data facts
         PL, PT_ = pd["L"], pd["T"]
@@ -1140,6 +1157,7 @@ def render(D, colors=None):
 {f'<div data-c="cameras" class="card w12" id="cameras"><h3>📹 {cameras.texts(D["lang"])["title"]}</h3>{cams_html}</div>' if cams_html else ''}
 {f'<div data-c="chat" class="card w12" id="chat"><h3>{esc(tch["L"]["title"])}</h3>{chat_html}</div>' if chat_html else ''}
 {f'<div data-c="work" class="card w12"><h3>⏱ {worktime.texts(D["lang"])["title"]}</h3>{work}</div>' if work else ''}
+{f'<div data-c="week" class="card w12"><h3>🗓 {esc(wkd["L"]["title"])}</h3>{week_html}</div>' if week_html else ''}
 {f'<div data-c="sites" class="card w12" id="sites"><h3>🏗 {esc(sd["L"]["title"])}</h3>{sites_html}</div>' if sites_html else ''}
 {f'<div data-c="connections" class="card w12" id="connections"><h3>🔌 {esc(cx["L"]["title"])}</h3>{conn_html}</div>' if conn_html else ''}
 {f'<div data-c="partners" class="card w12" id="partners"><h3>🤝 {esc(pd["L"]["title"])}</h3>{partners_html}</div>' if partners_html else ''}

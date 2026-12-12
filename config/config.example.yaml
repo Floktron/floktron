@@ -305,6 +305,9 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
 worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the bot, hours on the dashboard (docs/WORKTIME.md)
   enabled: false
   geo: false                    # true = one location point at «Start» (the phone asks); never during the day
+  week: false                   # true = «🗓 My week» on the page /m: approval, extra hours, pay status (docs/WORKTIME.md)
+  lunch_min: 0                  # with week: lunch taken off a shift longer than lunch_after_h without an own pause (0 = off)
+  lunch_after_h: 6
   people: {}                    # chat id: "Name" — who marks work time (write /id to the bot)
   invites: {}                   # a code written by hand: "wt-7f3a91c2": "Anna" — works 24 hours from the moment the bot first sees it (0.99.89; docs/WORKTIME.md)
   sites: []                     # e.g. - {name: "Site Park 12", lat: 56.951, lon: 24.113, radius_m: 250}

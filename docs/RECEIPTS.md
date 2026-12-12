@@ -83,6 +83,29 @@ takes up to half a minute and runs in the background, one photo at a time; the l
 page. What it does not do: it does not read handwriting reliably, does not compare the goods with the kind of expense
 (except fuel), does not check the street or the town. `photo_check: false` turns it off.
 
+## A lost receipt — the bank's confirmation of one payment
+
+The receipt is lost, but the payment is in the person's bank. At step 1 the person ticks
+**«🏦 Receipt lost»** and hands in the bank's PDF of that **one** payment instead of the photo — from the payment
+history of their bank; a card payment or a transfer, the same. A whole statement is refused: it shows other people's
+and other payments.
+
+The receipt then goes the usual way (confirm → refund → «Money arrived»). The one who confirms and the accountant see
+the tag «🏦 without a receipt» and one line:
+
+- what the PDF says — the amount, the day, the payee (without account numbers); a PDF that cannot be read is said so;
+- ⚠ the bank's amount differs from the amount typed;
+- ⚠ the same amount on the same day (± 1) is already handed in — by anyone, with a photo or without;
+- ⚠ the company's own card paid the same amount that day (the company's statements, `invoices.statements`);
+- ⚠ the receipt itself may lie among the company's documents (`invoices.folder`: documents named
+  `YYYY-MM-DD_<Seller>_<Amount>.pdf`, the amount and the day ± 3).
+
+The checks are made once, when the PDF is handed in, on this computer; only the fields are kept, never the text of
+the PDF. Reading the PDF needs the optional `pypdf`; without it the line says the PDF could not be read and the
+amount typed by the person is used. Material is refunded; things a person bought for themselves at the till are not:
+the accountant uses «✂ Part of the amount» with a reason. Whether a payment without a receipt is accepted in the books
+at all is the accountant's decision — FLOKTRON only shows the path.
+
 ## Switch on
 
 ```yaml
