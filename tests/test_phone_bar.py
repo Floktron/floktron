@@ -36,7 +36,7 @@ def test_urgent_goes_first_and_red(cfg, monkeypatch):  # noqa: F811
     srv, req = serve(cfg, monkeypatch)
     try:
         links = bar(req("GET", "/m")[1].decode())
-        assert links[0] == ("/m/chat/c", "u", "🔴 Urgent · 1")
+        assert links[0] == ("/m/chat/c", "u", "🔴 Jānis")                    # 1.0.8: who sent it, not a number
         assert bar(req("GET", "/m", who="w2")[1].decode())[0][2] == "📋 Tasks"     # not for someone else
     finally:
         srv.shutdown()

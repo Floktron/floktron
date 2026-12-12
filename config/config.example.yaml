@@ -401,13 +401,14 @@ channels:                  # each person chooses where tasks come: Telegram, the
     private: all                # 0.98 — all: everyone writes privately to everyone · near: only the manager, one's own chain and crew
     keep_days: 30               # work messages; file_days: 90 — with photos / pdf; dm_days: 7 — private (end-to-end encrypted)
     log_days: 365               # the deletion journal: who / when / how many — never the text
-    urgent: {enabled: true, ping_min: 5, up_min: 5, per_day: 3}   # 0.46 — 🔴 an urgent message for one person: «Seen», a reminder, then the person above
+    urgent: {enabled: true, ping_min: 5, up_min: 5, per_day: 3, sender_in_push: true}   # 0.46 — 🔴 an urgent message for one person: «Seen», a reminder, then the person above;
+                                # 1.0.8 sender_in_push — the device notification names the sender (never the text) and opens the conversation
     questions: {enabled: true, wait_min: 30, from_hour: 7, to_hour: 19, days: [0, 1, 2, 3, 4, 5], per_day: 10}
     opened_wait_min: 120        # 0.57 — a task from the chat not opened in this many minutes of working time → the dashboard says so
                                 # 0.48 — ❓ «needs an answer» in a work conversation: no answer for wait_min WORKING minutes
                                 #   (from_hour–to_hour, days: 0 = Monday) → it goes up one level by itself
     device_push: true           # 0.48 — a system notification on a person's own device (each person turns it on themselves):
-                                #   a sealed signal with no text and no names through the delivery service of the device's
+                                #   a sealed signal with no text (and no names, except the sender of an urgent message) through the delivery service of the device's
                                 #   browser; false — never (docs/TEAM_CHAT.md, docs/DATA_AND_LOGS.md)
     push_title: ""              # 0.99.77 — the first line of a device notification; empty = «FLOKTRON». Two installations
                                 #   reaching one phone sign their own, e.g. "FLOKTRON · server" (docs/TEAM_CHAT.md)

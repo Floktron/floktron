@@ -109,7 +109,7 @@ TEXT = {
         lock="🔐 From outside the team chat opens only with sign-in protection. Turn on «Sign-in protection» at the bottom of the tasks page "
         "(Face ID, fingerprint or the phone code) — and come back here.",
         d_open="Open the team chat →", d_none="No new messages", d_note="titles and counters only — the text stays in the chat", card="💬 Team chat", new="new", card_sub="· the team's conversation", write_task="💬 Write about this task", own="own", by_boss="manager", cleared="cleared",
-        urg_off="urgent messages are turned off", urg_old="only a new message can be made urgent", urg_who="an urgent message cannot be sent to this person", urg_dup="already urgent", urg_limit="no more than {n} urgent messages a day", urg_none="no such urgent message", urg_wait="waiting", urg_seen="✓ seen {t}", urg_pinged="not seen · reminded", urg_up="not seen · passed to: {n}", urg_push="🔴 Urgent — open the team chat",
+        urg_off="urgent messages are turned off", urg_old="only a new message can be made urgent", urg_who="an urgent message cannot be sent to this person", urg_dup="already urgent", urg_limit="no more than {n} urgent messages a day", urg_none="no such urgent message", urg_wait="waiting", urg_seen="✓ seen {t}", urg_pinged="not seen · reminded", urg_up="not seen · passed to: {n}", urg_push="🔴 Urgent — open the team chat", urg_push_from="🔴 Urgent from {n} — open the conversation",
         urg_ping="🔴 Urgent: {n} has been waiting for you in the team chat since {t}. Open the conversation and press «Seen».", urg_raise="🔴 {w} has not seen an urgent message from {n} ({t}).", urg_raise_conv=" Conversation «{c}» in the team chat.", urg_raise_dm=" Contact them yourself.",
         urg_banner="🔴 Urgent from {n} · {t} — open", urgent="Urgent", you="You —",
         js=dict(pw="⏳ {n} has not opened the app yet. Your message is kept on this phone and will be sent by itself as soon as they open FLOKTRON. A reminder has been sent to them.", pw_file="This person has not opened the app yet — a file can be sent after they open FLOKTRON. A reminder has been sent to them.", pw_sent="✓ Sent: the messages that were waiting", st_on="🛡 Strict mode — turn on (blur and signature)", st_off="🛡 Strict mode — turn off", urg="🔴 Urgent → ", urg_btn="Seen", tk_btn="👁 Seen", tk_ok="Marked: seen", urg_arm=". Write and send.", urg_whom="Urgent — to whom", urg_ok="Urgent message sent 🔴", urg_fail="The message went out, but the «urgent» mark was not set", react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
@@ -153,7 +153,7 @@ TEXT = {
         lock="🔐 No ārpuses sarakste atveras tikai ar ieejas aizsardzību. Ieslēdziet «Ieejas aizsardzība» uzdevumu lapas apakšā "
         "(Face ID, pirksta nospiedums vai tālruņa kods) — un atgriezieties šeit.",
         d_open="Atvērt komandas saraksti →", d_none="Jaunu ziņu nav", d_note="tikai nosaukumi un skaitītāji — teksts paliek sarakstē", card="💬 Komandas sarakste", new="jaunas", card_sub="· komandas saruna", write_task="💬 Rakstīt par šo uzdevumu", own="savs", by_boss="vadītājs", cleared="notīrīts",
-        urg_off="steidzamās ziņas ir izslēgtas", urg_old="par steidzamu var padarīt tikai jaunu ziņu", urg_who="šim cilvēkam steidzamu ziņu nosūtīt nevar", urg_dup="jau steidzama", urg_limit="ne vairāk kā {n} steidzamas ziņas diennaktī", urg_none="tādas steidzamas ziņas nav", urg_wait="gaida", urg_seen="✓ redzēja {t}", urg_pinged="nav redzējis · atgādināts", urg_up="nav redzējis · nodots: {n}", urg_push="🔴 Steidzami — atveriet saraksti",
+        urg_off="steidzamās ziņas ir izslēgtas", urg_old="par steidzamu var padarīt tikai jaunu ziņu", urg_who="šim cilvēkam steidzamu ziņu nosūtīt nevar", urg_dup="jau steidzama", urg_limit="ne vairāk kā {n} steidzamas ziņas diennaktī", urg_none="tādas steidzamas ziņas nav", urg_wait="gaida", urg_seen="✓ redzēja {t}", urg_pinged="nav redzējis · atgādināts", urg_up="nav redzējis · nodots: {n}", urg_push="🔴 Steidzami — atveriet saraksti", urg_push_from="🔴 Steidzami no {n} — atveriet sarunu",
         urg_ping="🔴 Steidzami: {n} jūs gaida sarakstē kopš {t}. Atveriet sarunu un nospiediet «Redzēju».", urg_raise="🔴 {w} nav redzējis steidzamu ziņu no {n} ({t}).", urg_raise_conv=" Saruna «{c}» sarakstē.", urg_raise_dm=" Sazinieties ar viņu paši.",
         urg_banner="🔴 Steidzami no {n} · {t} — atvērt", urgent="Steidzami", you="Jūs —",
         js=dict(pw="⏳ {n} vēl nav atvēris lietotni. Jūsu ziņa glabājas šajā tālrunī un tiks nosūtīta pati, tiklīdz viņš atvērs FLOKTRON. Atgādinājums viņam nosūtīts.", pw_file="Šis cilvēks vēl nav atvēris lietotni — failu varēs nosūtīt, kad viņš atvērs FLOKTRON. Atgādinājums nosūtīts.", pw_sent="✓ Nosūtīts: ziņas, kas gaidīja", st_on="🛡 Stingrais režīms — ieslēgt (izpludinājums un paraksts)", st_off="🛡 Stingrais režīms — izslēgt", urg="🔴 Steidzami → ", urg_btn="Redzēju", tk_btn="👁 Redzēju", tk_ok="Atzīmēts: redzēju", urg_arm=". Uzrakstiet un nosūtiet.", urg_whom="Steidzami — kam", urg_ok="Steidzamā ziņa nosūtīta 🔴", urg_fail="Ziņa aizgāja, bet atzīme «steidzami» netika uzlikta", react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
@@ -197,7 +197,7 @@ TEXT = {
         lock="🔐 Переписка через интернет открывается только с защитой входа. Включите «Защита входа» внизу страницы дел "
         "(Face ID, отпечаток или код телефона) — и вернитесь сюда.",
         d_open="Открыть переписку →", d_none="Новых сообщений нет", d_note="только названия и счётчики — текст остаётся в переписке", card="💬 Переписка", new="нов.", card_sub="· переписка команды", write_task="💬 Написать по делу", own="своё", by_boss="управляющий", cleared="очистка",
-        urg_off="срочные сообщения выключены", urg_old="срочным можно сделать только новое сообщение", urg_who="этому человеку срочно написать нельзя", urg_dup="уже срочное", urg_limit="не больше {n} срочных в сутки", urg_none="нет такого срочного", urg_wait="ждёт", urg_seen="✓ видел {t}", urg_pinged="не увидел · напомнили", urg_up="не увидел · передано: {n}", urg_push="🔴 Срочно — откройте переписку",
+        urg_off="срочные сообщения выключены", urg_old="срочным можно сделать только новое сообщение", urg_who="этому человеку срочно написать нельзя", urg_dup="уже срочное", urg_limit="не больше {n} срочных в сутки", urg_none="нет такого срочного", urg_wait="ждёт", urg_seen="✓ видел {t}", urg_pinged="не увидел · напомнили", urg_up="не увидел · передано: {n}", urg_push="🔴 Срочно — откройте переписку", urg_push_from="🔴 Срочно от {n} — откройте разговор",
         urg_ping="🔴 Срочно: {n} ждёт вас в переписке с {t}. Откройте разговор и нажмите «Видел».", urg_raise="🔴 {w} не увидел срочное сообщение от {n} ({t}).", urg_raise_conv=" Разговор «{c}» в переписке.", urg_raise_dm=" Свяжитесь с ним сами.",
         urg_banner="🔴 Срочно от {n} · {t} — открыть", urgent="Срочно", you="Вы —",
         js=dict(pw="⏳ {n} ещё не открывал приложение. Ваше сообщение хранится на этом телефоне и отправится само, как только он откроет FLOKTRON. Напоминание ему отправлено.", pw_file="Этот человек ещё не открывал приложение — файл можно будет отправить, когда он откроет FLOKTRON. Напоминание ему отправлено.", pw_sent="✓ Отправлено: сообщения, которые ждали", st_on="🛡 Строгий режим — включить (размытие и подпись)", st_off="🛡 Строгий режим — выключить", urg="🔴 Срочно → ", urg_btn="Видел", tk_btn="👁 Увидел", tk_ok="Отмечено: увидел", urg_arm=". Напишите и отправьте.", urg_whom="Срочно — кому", urg_ok="Срочное отправлено 🔴", urg_fail="Сообщение ушло, но пометка «срочно» не поставилась", react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
@@ -415,7 +415,7 @@ def ucfg(cfg):
         except (TypeError, ValueError):
             return d
     return {"on": s.get("enabled") is not False, "ping": num("ping_min", 5), "up": num("up_min", 5), "per_day": num("per_day", 3),
-            "to_day": num("to_day", 15)}
+            "to_day": num("to_day", 15), "name": s.get("sender_in_push") is not False}   # 1.0.8: the device signal names the sender (never the text)
 
 
 def enabled(cfg):
@@ -1777,9 +1777,10 @@ def urgent(cfg, pid, mid, who):
             if k >= u["to_day"]:                                  # 0.55.2: a limit per receiver too (50 × 3 = 150 a day to the manager)
                 return t["urg_full"].format(n=_name(cfg, who), k=k)
             con.execute("INSERT INTO urgent(msg,who,by,ts,step,next,seen,up) VALUES(?,?,?,?,0,?,NULL,'')", (int(mid), who, pid, now, now + u["ping"] * 60))
+            cid = r["conv"]
         finally:
             con.close()
-    _push_urgent(cfg, who)
+    _push_urgent(cfg, who, *_urg_line(cfg, pid, cid))
     return ""
 
 
@@ -1889,9 +1890,19 @@ def _banner(cfg, pid):
             + "".join(a(x, "#b45309", "q_banner") for x in question_open(cfg, pid)))             # 0.48: questions waiting for my answer
 
 
-def _push_urgent(cfg, pid):
-    """A push «Urgent» — no name, no text, high priority; not held back by the pause of ordinary pushes."""
-    if _wpush(cfg, pid, "u"):                                 # 0.48: the person's own device — through «quiet» too
+def _urg_line(cfg, by, cid, line=None):
+    """1.0.8: the device signal of an urgent message names who sent it and opens that conversation — never the message text.
+    channels.chat.urgent.sender_in_push: false keeps the one fixed line. → (body or None, link or None)."""
+    to = "/m/chat/c?id=" + urllib.parse.quote(str(cid)) if cid else None
+    if not ucfg(cfg)["name"]:
+        return None, to
+    return (line or tx(cfg)["urg_push_from"].format(n=_name(cfg, by)))[:120], to
+
+
+def _push_urgent(cfg, pid, body=None, to=None):
+    """A push «Urgent» — high priority; not held back by the pause of ordinary pushes. On the person's own device (an encrypted
+    Web Push) the line may name the sender and opens the conversation; the ntfy line stays fixed — no name, no text."""
+    if _wpush(cfg, pid, "u", body=body, to=to):               # 0.48: the person's own device — through «quiet» too
         return
     u = C.person(cfg, pid)
     if not u or not u["push"]:
@@ -1923,7 +1934,7 @@ def _tg_batch(who, text, now=None):
 GO_RX = re.compile(r"^/m/chat/c\?id=d-[0-9a-f]{1,40}$")
 
 
-def _notify(cfg, who, text, kind="u", go=""):
+def _notify(cfg, who, text, kind="u", go="", push=(None, None)):
     """One line without buttons to the person's feed and channel (a summary letter, or Telegram for the manager) plus a push:
     urgent (kind u) or, for a question (kind v), an ordinary one that respects the person's «quiet».
     go — a link to a conversation of this chat: the person's page then shows the line on top, marked, with a button."""
@@ -1945,7 +1956,7 @@ def _notify(cfg, who, text, kind="u", go=""):
                 task_notice._telegram(cfg, line, [])
             threading.Thread(target=go, daemon=True).start()
     if kind == "u":
-        _push_urgent(cfg, who)
+        _push_urgent(cfg, who, *push)
     elif kind == "v":
         _signal(cfg, who, tx(cfg)["q_push"])
 
@@ -1972,15 +1983,17 @@ def tick(cfg, now=None):
                     continue
                 step, up = r["step"], r["up"]
                 if step == 0:
-                    _notify(cfg, who, t["urg_ping"].format(n=_name(cfg, by), t=_hm(r["ts"])))
+                    _notify(cfg, who, t["urg_ping"].format(n=_name(cfg, by), t=_hm(r["ts"])), push=_urg_line(cfg, by, r["conv"]))
                     step = 1
                 else:
                     done = [i for i in up.split(",") if i]
                     left = [i for i in chain(cfg, who, P) if i != by and i not in done]
                     if left and len(done) < 3:
                         cv = dict(con.execute("SELECT * FROM conv WHERE id=?", (r["conv"],)).fetchone())
+                        seen_ = can_see(cfg, left[0], cv, P)
+                        b_, to_ = _urg_line(cfg, by, r["conv"] if seen_ else "", t["urg_raise"].format(w=_name(cfg, who), n=_name(cfg, by), t=_hm(r["ts"])))
                         _notify(cfg, left[0], t["urg_raise"].format(w=_name(cfg, who), n=_name(cfg, by), t=_hm(r["ts"]))
-                                + (t["urg_raise_conv"].format(c=title_for(cfg, cv, left[0])) if can_see(cfg, left[0], cv, P) else t["urg_raise_dm"]))
+                                + (t["urg_raise_conv"].format(c=title_for(cfg, cv, left[0])) if seen_ else t["urg_raise_dm"]), push=(b_, to_))
                         up, step = ",".join(done + [left[0]]), step + 1
                     else:
                         step = 99
@@ -2682,7 +2695,7 @@ def push_count(cfg, pid):
 
 def _wpush(cfg, pid, kind, wait=False, body=None, to=None):
     """A signal to the person's devices: the kind (m — a message, v — a question, u — urgent, t — a test), the number for the
-    app icon and one fixed line. Never a name, never message text. Ordinary ones — at most one a minute per person. → how many devices."""
+    app icon and one fixed line — for urgent, the sender's first name (1.0.8). Never message text. Ordinary ones — at most one a minute per person. → how many devices."""
     if kind in ("m", "v", "u"):
         tg_call(cfg, pid, kind)          # 0.57: the same moment and the same quiet rules as the device signal
     if not push_on(cfg):
