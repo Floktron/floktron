@@ -74,3 +74,24 @@ def test_name_opens_private_chat_and_call_button(tmp_path):
     assert 'class="lpn" data-dm="dg"' in h and 'data-dm="dg" data-zv="1"' in h      # name → private chat; 📞 when both may call
     assert 'class="lpn" data-dm="ig"' in h and 'data-dm="ig" data-zv' not in h       # Igor may not call → only ✉️
     assert 'data-dm="wrk"' not in h                                                    # not in the chat → name only
+
+
+def test_tile_shows_who_approved(tmp_path):
+    cfg = _cfg(tmp_path)
+    P = C.people(cfg)
+    h = WK.page_team(cfg, P["boss"], MON)
+    assert "✅ Одобрил(а)" not in h and "✉️" not in h                          # nothing approved yet; 💬 instead of ✉️
+    assert WK.act(cfg, P["boss"], {"op": "approve", "pid": "dg", "wk": MON.isoformat()})[0] == ""
+    r = WK.week(cfg, "dg", MON)
+    assert r["by"] == "boss" and r["by_at"]
+    h = WK.page_team(cfg, P["boss"], MON)
+    assert '<div class="lpby">✅ Одобрил(а): Boss (TEST) · ' in h
+
+
+def test_own_tile_even_without_hours(tmp_path):
+    cfg = _cfg(tmp_path)
+    P = C.people(cfg)
+    h = WK.page_team(cfg, P["boss"], MON)
+    me = h.split('data-k="pme"')[1].split("</details>")[0]
+    assert h.count('data-k="pme"') == 1 and '<span class="sn">Я</span>' in h and "Boss (TEST)" in me
+    assert "без учёта часов" in me and "Одобрить" not in me                      # the manager without hours: view only
