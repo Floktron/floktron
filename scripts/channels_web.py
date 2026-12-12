@@ -999,7 +999,9 @@ def page(cfg, u, protect=""):
     # 1.0: the page in tiles — a number on each tile, a tap shows only that list (the lists stay in the page: what is new
     # still comes in by itself, and without scripts everything is shown one under another)
     def tile(g, num, label, hot=False, ident=""):
-        return f'<a href="#{g}" data-g="{g}"{ident}{' class="hot"' if hot and num else ""}><b{' id="fkwn"' if g == "w" else ""}>{num}</b>{escape(label)}</a>'
+        hot_cls = ' class="hot"' if hot and num else ""           # 1.0.2: kept outside the f-string — Python 3.11
+        num_id = ' id="fkwn"' if g == "w" else ""
+        return f'<a href="#{g}" data-g="{g}"{ident}{hot_cls}><b{num_id}>{num}</b>{escape(label)}</a>'
     tiles = ('<div class="tg" id="fktg">' + tile("w", len(open_), "🔔 " + t["tg"]["w"], True, f' id="fkw" data-d="{len(open_)}"')
              + tile("i", len(info[:10]), "💬 " + t["tg"]["i"]) + (tile("z", len(later_), "💤 " + t["tg"]["z"]) if later_ else "")
              + (tile("c", len(done), "✅ " + t["tg"]["c"]) if done else "") + tile("s", "⚙", t["tg"]["s"]) + "</div>")
