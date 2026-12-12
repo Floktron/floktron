@@ -281,7 +281,21 @@ mixed into the worked hours).
 | ✅ Approve / ↩ Return (with a reason), ✏️ correct a day, ➕ extra hours | the lead above (reports_to) or the manager — never for themselves |
 | 💶 Paid (a week) | the accountant or the manager |
 
-A week changed after approval goes back to «waiting for a check». FLOKTRON keeps no amounts of pay, rates or taxes:
+The approval closes the week: the member hands the week in once, and after the approval neither the member nor the
+lead reopens it. Only the manager changes a closed week (✏️ correct a day, ➕ extra hours); the week stays approved,
+now in the manager's name, and every change stays in the log. A question about a day is the member's «💬 Explain a
+day» or a private message — it does not reopen the week. The tile shows who approved it and when.
+
+Hours a day by the contract (overtime counts from them, five days a week) and the lunch by the contract are set in
+«👥 Team» → questionnaire, next to «Work time»: 4–12 hours or «no norm — self-employed» (no overtime), lunch 30, 45,
+60 minutes taken off or paid (not taken off). Empty — as for the company (`worktime.week_hours`, `worktime.lunch_min`).
+
+«👷 Team week» (/m/week/team) is built for 150–200 people: a search that finds a name typed in Latin or Cyrillic
+letters, a numbered tile for each person (closed; ▼ opens it), 💬 a private message and 📞 a call by the team chat's
+rules, the days of the week folded. On top is the viewer's own tile «Me»: their own hours (if work time is kept)
+and their own receipts of the week, even without hours — to view only.
+
+FLOKTRON keeps no amounts of pay, rates or taxes:
 «paid» is a tick a person sets, the pay itself is the accountant's work. The bot's /hours adds one line about the
 week. Every step is a line in data/week.jsonl (append-only). Money a person paid for the company — receipts, and a
 lost receipt with the bank's confirmation of the payment — goes through «🧾 Receipts» ([RECEIPTS.md](RECEIPTS.md)).

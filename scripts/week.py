@@ -53,21 +53,21 @@ TX = {
                open="⏱ still on", total="Worked {w} · extra {b} · total {t}", over="over the norm {o} (norm {n})", nothing="No marks this week.",
                bonus_l="➕ {h} · {d} · {why} ({by})", who_ret="↩ returned: {why}",
                note="The record is kept for pay: marks, corrections with a reason. It is kept on the company's computer. Something wrong — «↩» is not needed: write to your lead in the chat.",
-               e_self="Your own hours are corrected and approved by your lead or the manager.", e_right="Not yours to change.", e_bad="Not understood.", e_min="From 15 minutes to 8 hours, in steps of 15 minutes.", e_why="Write the reason.", e_time="Time as HH:MM.", e_done="Done already.",
+               e_closed="The week is approved and closed — only the manager changes it.", e_self="Your own hours are corrected and approved by your lead or the manager.", e_right="Not yours to change.", e_bad="Not understood.", e_min="From 15 minutes to 8 hours, in steps of 15 minutes.", e_why="Write the reason.", e_time="Time as HH:MM.", e_done="Done already.",
                people="People", w_sub="waiting for a check", w_pay="waiting for pay", start="start", end="end", tg="🗓 Week {a}–{b}: {w} worked{bo} · {st}{pay}", tg_bo=" + {b} extra", tg_more="More: {u}"),
     "ru": dict(title="Моя неделя", note_b="💬 Пояснить день", note_ph="напр.: ездил между тремя объектами, 2 ч в дороге", note_send="Сохранить пояснение", note_ok="Пояснение сохранено ✓", note_l="💬 {x}", yr="📚 Мой год", yr_h="📚 Год {y}",
                yr_tot="Часов {t} · недель ждут проверки {a} · ждут оплаты {p}", yr_none="В этом году недель с отметками нет.", yr_keep="Твои недели остаются здесь — к любой неделе года можно вернуться.",
                team="Неделя бригады", back="← Дела", prev="← пред.", next="след. →", me="🗓 Моя неделя", tm="👷 Неделя бригады",
-               sub="📤 Подать неделю", sub_ok="Неделя подана ✓", appr="✅ Принять", ret="↩ Вернуть", ret_ask="Что не так? (участник увидит)",
+               sub="📤 Подать неделю", sub_ok="Неделя подана ✓", appr="✅ Утвердить неделю", ret="↩ Вернуть", ret_ask="Что не так? (участник увидит)",
                paid="💶 Выплачено", unpaid="↺ Не выплачено", paid_ok="Отмечено: выплачено", fix="✏️ Исправить день", fix_why="Причина (участник увидит)",
                bonus="➕ Доп. часы", bonus_why="За что (участник увидит)", rm="✖ убрать", rm_ask="Почему убрать?",
-               st=dict(draft="не подана", sub="⏳ подана — ждёт проверки", ok="✅ принята", ret="↩ возвращена", chg="✏️ изменена после принятия — ждёт проверки"),
+               st=dict(draft="не подана", sub="⏳ подана — ждёт проверки", ok="✅ утверждена", ret="↩ возвращена", chg="✏️ изменена после утверждения"),
                pay=dict(none="", wait="⏳ ждёт оплаты", paid="💶 выплачено {d}"),
                day=["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"], worked="отработано", lunch="🍽 обед −{m}", fixed="✏️ исправлено: {why}", noend="⚠️ нет отметки ухода — исправит бригадир",
                open="⏱ идёт", total="Отработано {w} · доп. часы {b} · к учёту {t}", over="сверх нормы {o} (норма {n})", nothing="Отметок за эту неделю нет.",
                bonus_l="➕ {h} · {d} · {why} ({by})", who_ret="↩ возвращена: {why}",
                note="Учёт ведётся для оплаты: отметки, правки с причиной. Хранится на компьютере фирмы. Что-то не так — напиши бригадиру в «Связи».",
-               e_self="Свои часы исправляет и принимает бригадир или управляющий.", e_right="Это не в твоих правах.", e_bad="Не понял запрос.", e_min="От 15 минут до 8 часов, шаг 15 минут.", e_why="Напиши причину.", e_time="Время в виде ЧЧ:ММ.", e_done="Уже сделано.",
+               e_closed="Неделя утверждена и закрыта — изменить её может только управляющий.", e_self="Свои часы исправляет и утверждает бригадир или управляющий.", e_right="Это не в твоих правах.", e_bad="Не понял запрос.", e_min="От 15 минут до 8 часов, шаг 15 минут.", e_why="Напиши причину.", e_time="Время в виде ЧЧ:ММ.", e_done="Уже сделано.",
                people="Люди", w_sub="ждут проверки", w_pay="ждут оплаты", start="начало", end="конец", tg="🗓 Неделя {a}–{b}: отработано {w}{bo} · {st}{pay}", tg_bo=" + доп. {b}", tg_more="Подробно: {u}"),
     "lv": dict(title="Mana nedēļa", note_b="💬 Paskaidrot dienu", note_ph="piem.: braucu starp trim objektiem, 2 st. ceļā", note_send="Saglabāt paskaidrojumu", note_ok="Paskaidrojums saglabāts ✓", note_l="💬 {x}", yr="📚 Mans gads", yr_h="📚 Gads {y}",
                yr_tot="Stundas {t} · nedēļas gaida pārbaudi {a} · gaida izmaksu {p}", yr_none="Šajā gadā nedēļu ar atzīmēm nav.", yr_keep="Tavas nedēļas paliek šeit — pie jebkuras gada nedēļas var atgriezties.",
@@ -81,7 +81,7 @@ TX = {
                open="⏱ notiek", total="Nostrādāts {w} · papildu {b} · kopā {t}", over="virs normas {o} (norma {n})", nothing="Šajā nedēļā atzīmju nav.",
                bonus_l="➕ {h} · {d} · {why} ({by})", who_ret="↩ atgriezta: {why}",
                note="Uzskaite tiek veikta samaksai: atzīmes, labojumi ar iemeslu. Glabājas uzņēmuma datorā. Kaut kas nav pareizi — raksti brigadierim čatā.",
-               e_self="Savas stundas labo un apstiprina brigadieris vai vadītājs.", e_right="Tas nav tavās tiesībās.", e_bad="Pieprasījums nav saprasts.", e_min="No 15 minūtēm līdz 8 stundām, solis 15 minūtes.", e_why="Uzraksti iemeslu.", e_time="Laiks formā HH:MM.", e_done="Jau izdarīts.",
+               e_closed="Nedēļa apstiprināta un slēgta — mainīt to var tikai vadītājs.", e_self="Savas stundas labo un apstiprina brigadieris vai vadītājs.", e_right="Tas nav tavās tiesībās.", e_bad="Pieprasījums nav saprasts.", e_min="No 15 minūtēm līdz 8 stundām, solis 15 minūtes.", e_why="Uzraksti iemeslu.", e_time="Laiks formā HH:MM.", e_done="Jau izdarīts.",
                people="Cilvēki", w_sub="gaida pārbaudi", w_pay="gaida izmaksu", start="sākums", end="beigas", tg="🗓 Nedēļa {a}–{b}: nostrādāts {w}{bo} · {st}{pay}", tg_bo=" + papildu {b}", tg_more="Sīkāk: {u}"),
 }
 
@@ -89,15 +89,15 @@ TX = {
 TX2 = {   # what changed after an approval
     "en": dict(d_new="✏️ new after the approval — not checked yet", d_edit="✏️ changed after the approval — not checked yet",
                chg_l="✏️ after the approval: {d} — waiting for a check", chg_more="extra hours changed"),
-    "ru": dict(d_new="✏️ новый день после принятия — ещё не проверен", d_edit="✏️ изменён после принятия — ещё не проверен",
-               chg_l="✏️ после принятия: {d} — ждёт проверки", chg_more="изменены доп. часы"),
+    "ru": dict(d_new="✏️ новый день после утверждения", d_edit="✏️ изменён после утверждения",
+               chg_l="✏️ после утверждения: {d}", chg_more="изменены доп. часы"),
     "lv": dict(d_new="✏️ jauna diena pēc apstiprināšanas — vēl nav pārbaudīta", d_edit="✏️ mainīta pēc apstiprināšanas — vēl nav pārbaudīta",
                chg_l="✏️ pēc apstiprināšanas: {d} — gaida pārbaudi", chg_more="mainītas papildu stundas"),
 }
 NT = {    # one fixed line to the person who acts next — no names, hours or amounts
     "en": dict(sub="🗓 A week waits for your check — «Team week».", appr="🗓 Your week is approved.", ret="🗓 Your week was returned — see why in «My week».",
                paid="💶 Your week is marked paid."),
-    "ru": dict(sub="🗓 Неделя ждёт твоей проверки — «Неделя бригады».", appr="🗓 Твоя неделя принята.", ret="🗓 Твою неделю вернули — причина в «Моей неделе».",
+    "ru": dict(sub="🗓 Неделя ждёт твоей проверки — «Неделя бригады».", appr="🗓 Твоя неделя утверждена и закрыта.", ret="🗓 Твою неделю вернули — причина в «Моей неделе».",
                paid="💶 Твоя неделя отмечена как выплаченная."),
     "lv": dict(sub="🗓 Nedēļa gaida tavu pārbaudi — «Brigādes nedēļa».", appr="🗓 Tava nedēļa apstiprināta.", ret="🗓 Tava nedēļa atgriezta — iemesls «Manā nedēļā».",
                paid="💶 Tava nedēļa atzīmēta kā izmaksāta."),
@@ -310,7 +310,8 @@ def week(cfg, pid, wk, now=None, L=None, D=None):
     payst = "paid" if paid else ("wait" if status == "ok" else "none")
     worked = sum(r["net"] for r in rows)
     extra = sum(x["min"] for x in bonus)
-    norm = int(w.get("week_hours", 40) * 60)
+    dh = (raw_people(cfg).get(pid) or {}).get("day_hours")   # 1.0.8: the contract in «Team» → questionnaire: hours a day, or «no norm»
+    norm = 10 ** 9 if dh == "free" else int(float(dh) * 5 * 60) if isinstance(dh, (int, float)) and 1 <= dh <= 12 else int(w.get("week_hours", 40) * 60)
     return dict(pid=pid, name=u.get("name") or pid, wk=a, end=b, rows=rows, bonus=bonus,
                 worked=worked, extra=extra, total=worked + extra, over=max(0, worked + extra - norm), norm=norm,
                 status=status, why=why, sig=sig, chg_more=chg_more, pay=payst, paid_at=(paid or {}).get("ts", "")[:10],
@@ -350,6 +351,13 @@ def _txt(v, n=200):
     return re.sub(r"\s+", " ", str(v or "")).strip()[:n]
 
 
+def _reclose(cfg, viewer, pid, wk, now=None):
+    """1.0.8: the manager changed a closed week — it stays approved (by them) with the new totals; nobody else reopens it."""
+    r = week(cfg, pid, wk, now)
+    if r["status"] == "chg" and is_mgr(viewer):
+        append(cfg, {"op": "approve", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"], "sig": r["sig"], "snap": _snap(r["rows"], r["bonus"])})
+
+
 def act(cfg, viewer, d, now=None):
     """One button of /m/week → ('', message) or (error, '')."""
     t = tx(cfg)
@@ -362,6 +370,8 @@ def act(cfg, viewer, d, now=None):
     if op == "submit":
         if pid != viewer["id"]:
             return t["e_right"], ""
+        if week(cfg, pid, wk, now)["status"] in ("ok", "chg"):      # 1.0.8: an approved week is closed — handed in once
+            return t["e_closed"], ""
         append(cfg, {"op": "submit", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"]})
         for x in leads_of(cfg, pid):
             tell(cfg, x, "sub")
@@ -379,6 +389,8 @@ def act(cfg, viewer, d, now=None):
             return t["e_self"], ""
         if not can_lead(cfg, viewer, pid):
             return t["e_right"], ""
+        if not is_mgr(viewer) and week(cfg, pid, wk, now)["status"] in ("ok", "chg"):   # 1.0.8: the approval is final; only the manager changes it
+            return t["e_closed"], ""
     if op == "approve":
         r = week(cfg, pid, wk, now)
         append(cfg, {"op": "approve", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"], "sig": r["sig"], "snap": _snap(r["rows"], r["bonus"])})
@@ -401,6 +413,7 @@ def act(cfg, viewer, d, now=None):
         who = str(P[pid].get("worktime_who") or pid)
         extra = {k: v for k, v in (("date", date), ("start", s), ("end", e), ("why", why)) if v}
         W.add(W.events_path(cfg), who, P[pid].get("name") or pid, "fix", by=f"page:{viewer['id']}", **extra)
+        _reclose(cfg, viewer, pid, wk_of(date), now)
         return "", "✏️"
     if op == "bonus":
         m, why, date = _min(d.get("min")), _txt(d.get("why")), str(d.get("date") or "")
@@ -411,6 +424,7 @@ def act(cfg, viewer, d, now=None):
         if not RX_WK.match(date):
             date = wk.isoformat()
         append(cfg, {"op": "bonus", "id": secrets.token_hex(8), "pid": pid, "date": date, "min": m, "why": why, "by": viewer["id"]})
+        _reclose(cfg, viewer, pid, wk_of(date), now)
         return "", "➕"
     if op == "bonus_rm":
         ref, why = str(d.get("id") or ""), _txt(d.get("why"))
@@ -419,6 +433,7 @@ def act(cfg, viewer, d, now=None):
         if not any(x["op"] == "bonus" and x.get("id") == ref and x.get("pid") == pid for x in read(cfg)):
             return t["e_bad"], ""
         append(cfg, {"op": "bonus_rm", "ref": ref, "pid": pid, "why": why, "by": viewer["id"]})
+        _reclose(cfg, viewer, pid, wk, now)
         return "", "✖"
     if op in ("paid", "unpaid"):
         if not can_pay(viewer) or pid == viewer["id"]:
@@ -577,6 +592,7 @@ def page_team(cfg, u, wk):
         r = week(cfg, pid, wk, L=L, D=D)
         lead = can_lead(cfg, u, pid)
         b = ""
+        lead = lead and (r["status"] not in ("ok", "chg") or is_mgr(u))      # 1.0.8: an approved week is closed — only the manager changes it
         if lead and r["status"] in ("sub", "chg", "draft", "ret") and r["rows"]:
             b += _op({"op": "approve", "pid": pid, "wk": r["wk"]}, t["appr"]) + _op({"op": "return", "pid": pid, "wk": r["wk"]}, t["ret"], ask=t["ret_ask"])
         if pay and r["status"] == "ok":
@@ -600,13 +616,13 @@ def page_team(cfg, u, wk):
 # ---------------------------------------------------------------- the team page for 150–200 people: search, numbered tiles, write / call
 LP_T = {"en": dict(ppl="👷 People: {n}", find="🔎 Find: first or last name", find_h="Latin or Cyrillic letters, or a part of the name: «gul».",
                    none="Nobody found. Try a part of the last name.", dn="days {n}", found="· found {n}", days="📅 Days of the week · marked {n} of 7",
-                   write="Write privately", call="Call", wait="🗓 waits for your check", opening="Opening the conversation…", call_q="Call: ", by="✅ Approved: {n} · {d}", by0="✅ Approved · {d}", me="Me", no_time="no work time kept", no_rc="No receipts of yours this week.", my="🗓 My week", self="nobody approves their own hours or receipts"),
+                   write="Write privately", call="Call", wait="🗓 waits for your check", opening="Opening the conversation…", call_q="Call: ", by="✅ Approved: {n} · {d} · 🔒 week closed", by0="✅ Approved · {d} · 🔒 week closed", me="Me", no_time="no work time kept", no_rc="No receipts of yours this week.", my="🗓 My week", self="nobody approves their own hours or receipts"),
         "ru": dict(ppl="👷 Людей: {n}", find="🔎 Найти: имя или фамилия", find_h="Можно латиницей или кириллицей, можно часть: «гул», «gul».",
                    none="Никого не нашли. Попробуйте часть фамилии.", dn="дней {n}", found="· найдено {n}", days="📅 Дни недели · отмечено {n} из 7",
-                   write="Написать лично", call="Позвонить", wait="🗓 ждёт проверки", opening="Открываю переписку…", call_q="Позвонить: ", by="✅ Одобрил(а): {n} · {d}", by0="✅ Одобрено · {d}", me="Я", no_time="без учёта часов", no_rc="Своих чеков за эту неделю нет.", my="🗓 Моя неделя", self="себе никто ничего не подтверждает"),
+                   write="Написать лично", call="Позвонить", wait="🗓 ждёт проверки", opening="Открываю переписку…", call_q="Позвонить: ", by="✅ Утвердил(а): {n} · {d} · 🔒 неделя закрыта", by0="✅ Утверждено · {d} · 🔒 неделя закрыта", me="Я", no_time="без учёта часов", no_rc="Своих чеков за эту неделю нет.", my="🗓 Моя неделя", self="себе никто ничего не подтверждает"),
         "lv": dict(ppl="👷 Cilvēki: {n}", find="🔎 Meklēt: vārds vai uzvārds", find_h="Var latīņu vai kirilicas burtiem, var daļu: «gul».",
                    none="Neviens nav atrasts. Pamēģiniet daļu no uzvārda.", dn="dienas {n}", found="· atrasti {n}", days="📅 Nedēļas dienas · atzīmētas {n} no 7",
-                   write="Rakstīt privāti", call="Zvanīt", wait="🗓 gaida pārbaudi", opening="Atveru saraksti…", call_q="Zvanīt: ", by="✅ Apstiprināja: {n} · {d}", by0="✅ Apstiprināts · {d}", me="Es", no_time="darba laiks netiek uzskaitīts", no_rc="Šonedēļ jūsu čeku nav.", my="🗓 Mana nedēļa", self="sev neviens neko neapstiprina")}
+                   write="Rakstīt privāti", call="Zvanīt", wait="🗓 gaida pārbaudi", opening="Atveru saraksti…", call_q="Zvanīt: ", by="✅ Apstiprināja: {n} · {d} · 🔒 nedēļa slēgta", by0="✅ Apstiprināts · {d} · 🔒 nedēļa slēgta", me="Es", no_time="darba laiks netiek uzskaitīts", no_rc="Šonedēļ jūsu čeku nav.", my="🗓 Mana nedēļa", self="sev neviens neko neapstiprina")}
 
 
 def _me_tile(cfg, u, wk, lt, L=None, D=None, opn=False):
@@ -632,7 +648,7 @@ def _me_tile(cfg, u, wk, lt, L=None, D=None, opn=False):
     inner += f'<div class="muted" style="margin-top:8px"><a href="/m/week?w={wk.isoformat()}">{esc(lt["my"])}</a> · {esc(lt["self"])}</div>'
     nm = esc(u.get("name") or pid)
     return (f'<details class="lp lpme" data-k="pme" data-q="{esc(_search_key(u.get("name") or pid))}"{" open" if opn else ""}><summary><span class="sn">{esc(lt["me"])}</span>'
-            f'<span class="lpm"><span class="lpn0">{nm}</span><span class="lps">{ln}</span></span><span class="lpx"><span class="lpa"></span></span></summary>'
+            f'<span class="lpm"><span class="lpn0">{nm}</span><span class="lps">{ln}</span></span><span class="lpx"><span class="lpa" aria-hidden="true"></span></span></summary>'
             f'<div class="lpi">{inner}</div></details>')
 
 
@@ -677,7 +693,7 @@ def _tile(cfg, u, nr, pid, p, r, lead, lt, inner):
     q = esc(_search_key(p.get("name") or pid) + " " + str(nr))
     return (f'<details class="lp" data-k="p{esc(pid)}" data-q="{q}"><summary><span class="sn">{nr}</span>'
             f'<span class="lpm">{name}<span class="lps"><b>{_hm(r["total"], cfg)}</b> · {esc(lt["dn"].format(n=len({x["date"] for x in r["rows"]})))} {status_html(cfg, r)}{badge}</span></span>'
-            f'<span class="lpx">{acts}<span class="lpa"></span></span></summary><div class="lpi">{inner}</div></details>')
+            f'<span class="lpx">{acts}<span class="lpa" aria-hidden="true"></span></span></summary><div class="lpi">{inner}</div></details>')
 
 
 LP_CSS = (".lph{display:flex;align-items:baseline;gap:8px;margin:10px 2px 6px;font-size:17px}"
@@ -693,7 +709,8 @@ LP_CSS = (".lph{display:flex;align-items:baseline;gap:8px;margin:10px 2px 6px;fo
           ".lpb1{font-size:20px;line-height:1;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--card,#fff);color:var(--ink,#1A365D);cursor:pointer}"
           "details.lp.lpme{border-color:#4A9928}.lpme .sn{background:#4A9928}"
           ".lpby{margin:8px 0 4px;font-size:14px;font-weight:600;color:#4A9928}"
-          ".lpa{font-size:20px;opacity:.6;padding:0 2px;font-variant-emoji:text}.lpa::after{content:'▸'}details.lp[open]>summary .lpa::after{content:'▾'}"
+          ".lpa{display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:38px;box-sizing:border-box;border:2px solid var(--ink,#1A365D);border-radius:12px;background:var(--card,#fff);color:var(--ink,#1A365D);font-size:18px;font-weight:700;font-variant-emoji:text}"
+          ".lpa::after{content:'▼'}details.lp[open]>summary .lpa::after{content:'▲'}details.lp[open]>summary .lpa{background:var(--ink,#1A365D);color:var(--card,#fff)}"
           "details.lp[open]>summary{border-bottom:1px solid var(--line,#ddd)}.lpi{padding:4px 12px 12px}details.lpd>summary{margin:10px 0 4px;font-weight:600;cursor:pointer}"
           "@media(max-width:420px){.lpb1{padding:7px 8px;font-size:18px}.lpn,.lpn0{font-size:17px}}")
 
