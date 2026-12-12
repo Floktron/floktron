@@ -324,4 +324,6 @@ def test_video_call_frees_the_face():
     assert "L.peer_nocam" in js
     for k in ("en", "ru", "lv"):
         assert TL.TEXT[k]["js"]["peer_nocam"]
-    assert "HID=0;hid();box.style.background='rgba(26,54,93,.97)'" in js   # the end of the call brings the usual look back
+    assert "HID=0;clearTimeout(HT);HT=0;hid();box.style.background='rgba(26,54,93,.97)'" in js   # the end of the call brings the usual look back
+    assert "function hide4()" in js and "4000" in js                # the panel goes away by itself after 4 s of video
+    assert "pc.onconnectionstatechange=function(){" in js           # a second sign of «connected»: the screen never stays on «Waiting…»
