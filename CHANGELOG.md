@@ -24,6 +24,9 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     everyone (since 0.98).
   - **A record is kept** — a person with work hours or receipts cannot be deleted for good, only switched off to the
     archive. The accountant sees their receipts as «Name (switched off DD.MM.YYYY)».
+  - **Docs** — [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) §1b «Your own server — in your office»: the minimum and the
+    recommended computer for FLOKTRON, what we run it on ourselves and the load test of 250 people (a test result, not
+    a guarantee), voice and one-to-one video calls, and what the manager's computer or phone needs.
 - **What it does not do** — the site check opens only the addresses you list, https only; it does not log in, does not
   test forms or payments, and sees the site from your computer, not from other countries; with the computer asleep
   nothing is checked. Switching a person off still closes the link and devices at once; the 30 days do not delete the
