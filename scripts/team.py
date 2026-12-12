@@ -839,7 +839,7 @@ def _boss(raw):
 
 
 def has_work(cfg, pid, rec=None):
-    """1.0.2: the person left a trace the company keeps — work hours or receipts. Such a person is never deleted for good,
+    """1.0.3: the person left a trace the company keeps — work hours or receipts. Such a person is never deleted for good,
     only switched off to the archive: the record lives on with the sites, the hours and what was paid."""
     pid = str(pid).rstrip("_")
     who = {pid, str((rec or {}).get("worktime_who") or "")} - {""}
@@ -988,7 +988,7 @@ def op(cfg, d, lang="lv"):
             if not isinstance(rec, dict):
                 return 404, {"ok": False, "error": "no_person"}
             if o == "purge":
-                if has_work(cfg, key, rec):                  # 1.0.2: hours or receipts — the record stays in the archive
+                if has_work(cfg, key, rec):                  # 1.0.3: hours or receipts — the record stays in the archive
                     return 400, {"ok": False, "error": "has_work"}
                 arch.pop(key)
                 save(cfg, mine, "archive record deleted", arch)
@@ -1076,7 +1076,7 @@ def op(cfg, d, lang="lv"):
             elif o == "remove":
                 if any(str((x or {}).get("reports_to") or "") == pid for k, x in raw.items() if str(k) != pid):
                     return 400, {"ok": False, "error": "has_reports"}
-                if has_work(cfg, pid, u):                    # 1.0.2: hours or receipts — only «⏸ Switch off (to the archive)»
+                if has_work(cfg, pid, u):                    # 1.0.3: hours or receipts — only «⏸ Switch off (to the archive)»
                     return 400, {"ok": False, "error": "has_work"}
                 mine.pop(pid)
                 save(cfg, mine)

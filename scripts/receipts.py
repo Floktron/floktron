@@ -381,7 +381,7 @@ def _name(cfg, pid, P=None):
     P = P if P is not None else TC.people(cfg)
     if pid in P:
         return str((P.get(pid) or {}).get("name") or pid)[:60]
-    try:                                                  # 1.0.2: switched off — the name stays, with «in the archive since»
+    try:                                                  # 1.0.3: switched off — the name stays, with «in the archive since»
         import team
         a = [(k, v) for k, v in team.archive_load(cfg).items() if k.rstrip("_") == str(pid)]
         if a:
