@@ -838,6 +838,26 @@ def _boss(raw):
     return next((str(k) for k, u in raw.items() if (u or {}).get("manager") is True or (u or {}).get("role") == "boss"), "")
 
 
+def has_work(cfg, pid, rec=None):
+    """1.0.2: the person left a trace the company keeps — work hours or receipts. Such a person is never deleted for good,
+    only switched off to the archive: the record lives on with the sites, the hours and what was paid."""
+    pid = str(pid).rstrip("_")
+    who = {pid, str((rec or {}).get("worktime_who") or "")} - {""}
+    try:
+        import worktime
+        if any(str(e.get("who")) in who for e in worktime.read(worktime.events_path(cfg))):
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import receipts
+        if os.path.exists(os.path.join(receipts.home(cfg), "receipts.db")) and receipts._q(cfg, "SELECT 1 FROM rc WHERE who=? LIMIT 1", (pid,), one=True):
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    return False
+
+
 def _chat_forget(cfg, pid, wipe=False):
     """0.99.45: a person switched off or taken out — the team chat forgets their devices (scripts/team_chat.py forget)."""
     try:
@@ -968,6 +988,8 @@ def op(cfg, d, lang="lv"):
             if not isinstance(rec, dict):
                 return 404, {"ok": False, "error": "no_person"}
             if o == "purge":
+                if has_work(cfg, key, rec):                  # 1.0.2: hours or receipts — the record stays in the archive
+                    return 400, {"ok": False, "error": "has_work"}
                 arch.pop(key)
                 save(cfg, mine, "archive record deleted", arch)
                 _chat_forget(cfg, key.rstrip("_"), wipe=True)    # 0.99.45: deleted for good — their private conversations too
@@ -1054,6 +1076,8 @@ def op(cfg, d, lang="lv"):
             elif o == "remove":
                 if any(str((x or {}).get("reports_to") or "") == pid for k, x in raw.items() if str(k) != pid):
                     return 400, {"ok": False, "error": "has_reports"}
+                if has_work(cfg, pid, u):                    # 1.0.2: hours or receipts — only «⏸ Switch off (to the archive)»
+                    return 400, {"ok": False, "error": "has_work"}
                 mine.pop(pid)
                 save(cfg, mine)
                 _unlink(cfg, u)
@@ -1340,7 +1364,7 @@ TX = {
                     "circle": "That makes a circle: this person is above them", "phone": "Phone: digits only, + allowed (7–15 digits)",
                     "email": "The e-mail does not look right", "plang": "Language: LV, RU or EN", "tg": "Telegram @username is optional — leave it empty if there is none (the invite link connects the person). Username: latin letters, digits, _ (5–32)",
                     "no_crew": "No such crew", "in_crew": "Already in this crew", "boss_crew": "The manager sees every crew anyway", "crew_in_config": "Some people of this crew are written in config.yaml — change their team there first", "in_config": "This person is written in config.yaml — change them there", "joined": "Already joined the bot — no invite needed",
-                    "no_bot": "telegram.bot_username is empty in config.yaml", "has_reports": "People report to this person — give them another head first",
+                    "no_bot": "telegram.bot_username is empty in config.yaml", "has_reports": "People report to this person — give them another head first", "has_work": "This person has work hours or receipts — the record cannot be deleted, it stays in the archive",
                     "pages_off": "Personal pages are off", "no_person": "No such person", "bad": "Not saved", "net": "Not saved — is the desk running?",
                     "locked": "The sign-in has closed (the phone was idle for a while). Nothing was saved. The page now opens the sign-in again — then open «👥 Team»: your unsaved changes are kept, press «Continue»."}),
     "ru": dict(crew_add="➕ участник", crew_pick="➕ В группу «{n}»", crew_pick_s="Выберите из команды: человек уже подключён (Telegram, почта), нового приглашения не нужно.", crew_in="✓ {n} — уже в группе", crew_from="сейчас: {t}", crew_new="➕ Новый человек (с приглашением)", crew_cancel="Отмена", crew_out="✖ Из группы «{t}»", ask_crew_out="Убрать «{n}» из группы «{t}»? Человек останется в команде, без группы.", crew_none="Никого с таким именем в команде. Новый человек — кнопкой ниже.", crew_arch="В архив: группа скрывается, её люди остаются в команде без группы. Вернуть можно внизу списка.", ask_crew="Убрать группу «{n}» в архив? Её люди останутся в команде без группы; страницы, бот и личные разговоры не меняются. Вернуть можно в «Архив групп» внизу списка.", crews_h="🗄 Архив групп", crew_on="в архиве с {d} · людей: {n}", crew_back="↩ Вернуть", crew_del="✖ Удалить совсем", ask_crew_del="Удалить группу «{n}» из архива совсем? Её люди останутся в команде без группы.", search="🔎 Поиск по имени и фамилии", none_found="Никого не нашлось. Поиск идёт по имени и фамилии.", g_boss="👔 Руководство", g_none="Без группы", arch="⏸ Отключить (в архив)", ask_arch="Отключить «{n}»? Страница, «Связь» и бот закроются сразу. Запись, переписка и часы останутся; «Вернуть из архива» — внизу списка.", arch_h="🗄 Архив", arch_on="отключён(а) {d}", restore="↩ Вернуть из архива", ask_restore="Вернуть «{n}» в команду? Будет новая личная ссылка и новое приглашение в бот.", m_restore="Возвращён(а). Отправьте человеку новые ссылки:", purge="✖ Удалить совсем", ask_purge="Удалить запись «{n}» совсем? Вернуть будет нельзя. Часы и переписка в журналах останутся.", where="Где состоит", w_team="Группа", w_convs="Разговоры «Связи»", w_chat_off="«Связь» для этого участника выключена", w_dm="Может писать лично", w_nobody="никому", w_note="Разговор группы идёт за группой: сменили группу ниже — сменился разговор.", i_chat="«Связь»",
@@ -1369,7 +1393,7 @@ TX = {
                     "circle": "Получается круг: этот руководитель подчиняется ему(ей)", "phone": "Телефон: только цифры, можно с + (7–15 цифр)",
                     "email": "E-mail выглядит неверно", "plang": "Язык: LV, RU или EN", "tg": "Telegram @ник не обязателен — если ника нет, оставьте поле пустым (связь идёт по ссылке-приглашению). Ник: латиница, цифры, _ (5–32 знака)",
                     "no_crew": "Нет такой группы", "in_crew": "Уже в этой группе", "boss_crew": "Управляющий и так видит все группы", "crew_in_config": "Часть людей этой группы записана в config.yaml — сначала смените им группу там", "in_config": "Этот человек записан в config.yaml — меняется там", "joined": "Уже вошёл(ла) в бот — приглашение не нужно",
-                    "no_bot": "В config.yaml пустой telegram.bot_username", "has_reports": "Ему(ей) подчиняются люди — сначала смените им руководителя",
+                    "no_bot": "В config.yaml пустой telegram.bot_username", "has_work": "У человека есть часы или чеки — запись удалить нельзя, она остаётся в архиве", "has_reports": "Ему(ей) подчиняются люди — сначала смените им руководителя",
                     "pages_off": "Личные страницы выключены", "no_person": "Нет такого человека", "bad": "Не сохранилось", "net": "Не сохранилось — пульт запущен?",
                     "locked": "Вход закрылся (телефоном какое-то время не пользовались). Ничего не сохранено. Страница сейчас снова откроет вход — потом откройте «👥 Команда»: несохранённое сохранено, нажмите «Продолжить»."}),
     "lv": dict(crew_add="➕ dalībnieks", crew_pick="➕ Grupā «{n}»", crew_pick_s="Izvēlieties no komandas: cilvēks jau ir pieslēgts (Telegram, e-pasts), jauns ielūgums nav vajadzīgs.", crew_in="✓ {n} — jau grupā", crew_from="tagad: {t}", crew_new="➕ Jauns cilvēks (ar ielūgumu)", crew_cancel="Atcelt", crew_out="✖ No grupas «{t}»", ask_crew_out="Izņemt «{n}» no grupas «{t}»? Cilvēks paliek komandā, bez grupas.", crew_none="Komandā nav neviena ar šādu vārdu. Jauns cilvēks — ar pogu zemāk.", crew_arch="Uz arhīvu: grupa tiek paslēpta, tās cilvēki paliek komandā bez grupas. Atgriezt var saraksta apakšā.", ask_crew="Pārvietot grupu «{n}» uz arhīvu? Tās cilvēki paliek komandā bez grupas; lapas, bots un privātās sarunas nemainās. Atgriezt var sadaļā «Grupu arhīvs» saraksta apakšā.", crews_h="🗄 Grupu arhīvs", crew_on="arhīvā kopš {d} · cilvēki: {n}", crew_back="↩ Atgriezt", crew_del="✖ Dzēst pavisam", ask_crew_del="Dzēst grupu «{n}» no arhīva pavisam? Tās cilvēki paliek komandā bez grupas.", search="🔎 Meklēt pēc vārda un uzvārda", none_found="Neviens nav atrasts. Meklēšana notiek pēc vārda un uzvārda.", g_boss="👔 Vadība", g_none="Bez grupas", arch="⏸ Atslēgt (uz arhīvu)", ask_arch="Atslēgt «{n}»? Lapa, sarakste un bots aizvērsies uzreiz. Ieraksts, ziņas un stundas paliks; «Atgriezt no arhīva» — saraksta apakšā.", arch_h="🗄 Arhīvs", arch_on="atslēgts(-a) {d}", restore="↩ Atgriezt no arhīva", ask_restore="Atgriezt «{n}» komandā? Tiks izveidota jauna personīgā saite un jauns ielūgums botā.", m_restore="Atgriezts(-a). Nosūtiet cilvēkam jaunās saites:", purge="✖ Dzēst pavisam", ask_purge="Dzēst ierakstu «{n}» pavisam? Atgriezt nevarēs. Stundas un ziņas žurnālos paliks.", where="Kur ir", w_team="Grupa", w_convs="Sarakstes sarunas", w_chat_off="sarakste šim dalībniekam ir izslēgta", w_dm="Var rakstīt personīgi", w_nobody="nevienam", w_note="Grupas saruna seko grupai: nomainiet grupu zemāk — mainās saruna.", i_chat="Sarakste",
@@ -1398,7 +1422,7 @@ TX = {
                     "circle": "Sanāk aplis: šis vadītājs ir pakļauts viņam", "phone": "Telefons: tikai cipari, var ar + (7–15 cipari)",
                     "email": "E-pasts izskatās nepareizs", "plang": "Valoda: LV, RU vai EN", "tg": "Telegram @lietotājvārds nav obligāts — ja tāda nav, atstājiet tukšu (saista uzaicinājuma saite). Vārds: latīņu burti, cipari, _ (5–32)",
                     "no_crew": "Šādas grupas nav", "in_crew": "Jau šajā grupā", "boss_crew": "Vadītājs tāpat redz visas grupas", "crew_in_config": "Daļa šīs grupas cilvēku ir config.yaml — vispirms nomainiet grupu tur", "in_config": "Šis cilvēks ir config.yaml — labo tur", "joined": "Jau pievienojies botam — ielūgums nav vajadzīgs",
-                    "no_bot": "config.yaml tukšs telegram.bot_username", "has_reports": "Viņam ir pakļauti cilvēki — vispirms nomainiet viņiem vadītāju",
+                    "no_bot": "config.yaml tukšs telegram.bot_username", "has_work": "Cilvēkam ir darba stundas vai čeki — ierakstu dzēst nevar, tas paliek arhīvā", "has_reports": "Viņam ir pakļauti cilvēki — vispirms nomainiet viņiem vadītāju",
                     "pages_off": "Personīgās lapas izslēgtas", "no_person": "Nav tāda cilvēka", "bad": "Nesaglabājās", "net": "Nesaglabājās — vai pults darbojas?",
                     "locked": "Ieeja aizvērās (telefons kādu laiku netika lietots). Nekas nav saglabāts. Lapa tagad atkal atvērs ieeju — pēc tam atveriet «👥 Komanda»: nesaglabātais ir paturēts, nospiediet «Turpināt»."}),
 }

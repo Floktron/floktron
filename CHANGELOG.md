@@ -4,6 +4,24 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## Unreleased — test build (PR 206), number at release
+- **Why** — reviews of 1.0 asked why a person's link lives 60 days: someone who left keeps a working link if nobody
+  switched them off. And the manager's form in «Team» was a cramped table row, while «About me» is pleasant to fill in.
+- **What**
+  - **A person's device holds 30 days** (`channels.web.passkey.member_days`, was 60) after the last sign-in. Who signs
+    in at least once a month never notices it. The manager's device — 7 days, as before.
+  - **The question after 14 days** (`channels.web.passkey.remind_days`, 14; 0 — off) — one line to the manager in
+    Telegram: «has not signed in for 14 days — still works with you?», once per absence. Nothing is closed by it.
+  - **One questionnaire in «Team»** — the manager's form opens in the side panel, one column, by sections (who,
+    contacts and invite, place in the team, access), large fields; on top, read-only, what the person wrote in
+    «👤 About me». The line «may write privately» is gone: everyone in the company writes to everyone (since 0.98).
+  - **A record is kept** — a person with work hours or receipts cannot be deleted for good, only switched off to the
+    archive. The accountant sees their receipts as «Name (switched off DD.MM.YYYY)».
+- **What it does not do** — switching off still closes the link and devices at once; the 30 days do not delete the
+  person, their tasks, hours or receipts.
+- **Tests** — `tests/test_member_days.py` (30 days, the question after 14), `tests/test_team_questionnaire.py`,
+  `tests/test_keep_record.py`.
+
 ## 1.0.1 — 12.12.2026 · sign-in terms, Outlook, many receipts at once
 - **Why** — a person who opens their page once in two weeks had to add the phone again every time, while the link of
   someone who left months ago kept working. A company with mail in Microsoft 365 could not connect it. And a hundred

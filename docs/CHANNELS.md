@@ -288,11 +288,17 @@ for themselves; it needs `public_url` with https):
    manager's «yes» for an action either. The guard forgets a «country · device» after the same number of days: the
    next time the page is opened from it, the manager gets the message with «Not me — close» / «It's me», worded as
    «a device it was not opened from for 7 days or more». `idle_days: 0` turns the rule off.
-   **A person who is not a manager** (1.0.1, `passkey.member_days`, 60) is measured by a longer term: the device keeps
-   signing in for 60 days after the last sign-in. When 60 days pass, the device stops signing in **and the person's
-   page link is replaced** — the old link opens nothing; the manager gets one line in Telegram and, if the person still
-   works with the company, gives a new link in «Team». A device of such a person that 1.0.0 closed after 7 days is
-   accepted again until the 60 days pass. `member_days: 0` — everyone follows `idle_days`, as in 1.0.0.
+   **A person who is not a manager** (1.0.1, `passkey.member_days`, 30 since 1.0.2, was 60) is measured by a longer
+   term: the device keeps signing in for 30 days after the last sign-in. Someone who signs in at least once in 30 days
+   never notices it — Face ID / fingerprint / code as every day, nothing more. When 30 days pass, the device stops
+   signing in **and the person's page link is replaced** — the old link opens nothing; the manager gets one line in
+   Telegram and, if the person still works with the company, gives a new link in «Team». A device of such a person
+   that 1.0.0 closed after 7 days is accepted again until the 30 days pass. `member_days: 0` — everyone follows
+   `idle_days`, as in 1.0.0.
+   **The question after 14 days** (1.0.2, `passkey.remind_days`, 14; 0 — off): a person who is not a manager and has
+   not signed in for 14 days → one line to the manager in Telegram: «still works with you? If not — «Team» → the person
+   → «⏸ Switch off (to the archive)»». Once per absence; nothing is closed by it. Switching a person off closes their
+   link and devices at once — the 30 days are only for the case when nobody did.
    What it does not do: it does not delete the person, their tasks or messages, and it does not close a page that has
    no sign-in protection at all.
    What it does not do: a person **without** sign-in protection is not stopped by it — the guard tells devices apart
