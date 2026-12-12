@@ -20,6 +20,11 @@ pocket, then in a chat, and at the end of the month nobody remembers what was co
 4. **The person closes it** — «✅ Money arrived» or «❓ Not arrived yet». The second one is seen by the accountant
    until the money arrives.
 
+**The accountant follows from the first step (1.0.5).** When a receipt is handed in, the accountant gets one line too:
+who handed it in and that it waits for confirmation — no amount in the line. In «🧾 Receipts» the accountant sees the
+path of the receipt: handed in, confirmed or declined and by whom, refunded. `acc_new: false` returns the 1.0 way: a
+line to the accountant only when the receipt is confirmed.
+
 A question goes back to the person; their answer (they may correct the amount) returns the receipt to the step the
 question came from, not to the start.
 

@@ -4,15 +4,20 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 1.0.5 — 12.12.2026 · «🩺 Systems» in blocks; «🔧 How to fix»
+## 1.0.5 — 12.12.2026 · «🩺 Systems» in blocks; «🔧 How to fix»; the accountant hears about a new receipt
 - **Why** — «🩺 Systems» was one long list: a row about mail next to a row about the backup, and half of a wide screen
   stayed empty. It was hard to see at a glance what belongs to what.
 - **What** — the rows stand in blocks by meaning ([docs/DASHBOARD.md](docs/DASHBOARD.md)): «Mail and tasks», «News and
   channels», «Your sites», «The program itself». The blocks fill the width of the page. With rows of one kind only the
   list stays plain. A yellow or red row has **«🔧 How to fix»**: it opens in place and says what happened, what to do,
   and gives the text of the error to copy for the one who helps you.
+- **Receipts** ([docs/RECEIPTS.md](docs/RECEIPTS.md)) — the accountant gets a line when a receipt is handed in, not
+  only when it is confirmed, and follows its path in «🧾 Receipts»: handed in, confirmed or declined and by whom,
+  refunded. No amount in the line; many receipts in a row are still folded into «N more». `channels.receipts.acc_new:
+  false` returns the old way.
 - **What it does not do** — no check is added or removed; «How to fix» repairs nothing by itself and sends nothing; the marks ✅ / ⛔ / 💤 on a row work as before.
-- **Tests** — `tests/test_dashboard.py` (blocks and their order; one kind → the plain list; «How to fix» under a red row only).
+- **Tests** — `tests/test_dashboard.py` (blocks and their order; one kind → the plain list; «How to fix» under a red row only), `tests/test_receipts.py`
+  (the line to the accountant, and the switch).
 
 ## 1.0.4 — 12.12.2026 · «🗓 Week» for every member; «🏦 Receipt lost» in «🧾 Receipts»
 - **Why** — a member saw their hours only by asking the lead, and nobody saw whether a week was checked or paid. A

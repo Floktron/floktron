@@ -71,7 +71,7 @@ TEXT = {
         wait_pay="refunded {d} · arrival not confirmed", g_wait="Waiting for a decision", g_ok="To refund", g_before="Not confirmed yet",
         g_paid="Refunded in the last 2 months", g_no="Declined", total="total",
         l_add="handed in", l_ok="confirmed", l_no="declined", l_q="question", l_a="answer", l_paid="refunded", l_got="money arrived", l_claim="money not arrived",
-        n_new="🧾 {n} handed in a receipt — open «Receipts» to confirm.", n_acc="🧾 A confirmed receipt of {n} waits for a refund — «Receipts».",
+        n_acc_new="🧾 {n} handed in a receipt — it waits for confirmation. You see its path in «Receipts».", n_new="🧾 {n} handed in a receipt — open «Receipts» to confirm.", n_acc="🧾 A confirmed receipt of {n} waits for a refund — «Receipts».",
         n_no="🧾 Your receipt was declined — the reason is in «Receipts».", n_q="🧾 A question about your receipt — answer in «Receipts».",
         n_a="🧾 {n} answered the question about a receipt — «Receipts».", n_paid="🧾 Your receipt is marked refunded — confirm in «Receipts» when the money arrives.",
         n_claim="🧾 {n}: the refund has not arrived — «Receipts».",
@@ -116,7 +116,7 @@ TEXT = {
         wait_pay="возмещено {d} · приход не подтверждён", g_wait="Ждут решения", g_ok="К возмещению", g_before="Ещё не подтверждены",
         g_paid="Возмещено за 2 месяца", g_no="Отклонены", total="итого",
         l_add="подан", l_ok="подтверждён", l_no="отклонён", l_q="вопрос", l_a="ответ", l_paid="возмещён", l_got="деньги пришли", l_claim="деньги не пришли",
-        n_new="🧾 {n} подал(а) чек — откройте «Чеки», чтобы подтвердить.", n_acc="🧾 Подтверждённый чек ({n}) ждёт возмещения — «Чеки».",
+        n_acc_new="🧾 {n} подал(а) чек — он ждёт подтверждения. Его путь виден в «Чеках».", n_new="🧾 {n} подал(а) чек — откройте «Чеки», чтобы подтвердить.", n_acc="🧾 Подтверждённый чек ({n}) ждёт возмещения — «Чеки».",
         n_no="🧾 Ваш чек отклонён — причина в «Чеках».", n_q="🧾 Вопрос по вашему чеку — ответьте в «Чеках».",
         n_a="🧾 {n} ответил(а) на вопрос по чеку — «Чеки».", n_paid="🧾 Ваш чек отмечен как возмещённый — подтвердите в «Чеках», когда деньги придут.",
         n_claim="🧾 {n}: возмещение не пришло — «Чеки».",
@@ -161,7 +161,7 @@ TEXT = {
         wait_pay="atmaksāts {d} · saņemšana nav apstiprināta", g_wait="Gaida lēmumu", g_ok="Atmaksājami", g_before="Vēl nav apstiprināti",
         g_paid="Atmaksāts pēdējos 2 mēnešos", g_no="Noraidīti", total="kopā",
         l_add="iesniegts", l_ok="apstiprināts", l_no="noraidīts", l_q="jautājums", l_a="atbilde", l_paid="atmaksāts", l_got="nauda saņemta", l_claim="nauda nav saņemta",
-        n_new="🧾 {n} iesniedza čeku — atveriet «Čeki», lai apstiprinātu.", n_acc="🧾 Apstiprināts čeks ({n}) gaida atmaksu — «Čeki».",
+        n_acc_new="🧾 {n} iesniedza čeku — tas gaida apstiprinājumu. Tā ceļš redzams sadaļā «Čeki».", n_new="🧾 {n} iesniedza čeku — atveriet «Čeki», lai apstiprinātu.", n_acc="🧾 Apstiprināts čeks ({n}) gaida atmaksu — «Čeki».",
         n_no="🧾 Jūsu čeks ir noraidīts — iemesls ir sadaļā «Čeki».", n_q="🧾 Jautājums par jūsu čeku — atbildiet sadaļā «Čeki».",
         n_a="🧾 {n} atbildēja uz jautājumu par čeku — «Čeki».", n_paid="🧾 Jūsu čeks atzīmēts kā atmaksāts — apstipriniet sadaļā «Čeki», kad nauda būs saņemta.",
         n_claim="🧾 {n}: atmaksa nav saņemta — «Čeki».",
@@ -205,7 +205,8 @@ def scfg(cfg):
     except (TypeError, ValueError):
         per = PER_HOUR
     return {"enabled": r.get("enabled") is True, "categories": cats or list(CATS), "currency": str(r.get("currency") or "€")[:4],
-            "per_hour": per if 0 <= per <= 1000 else PER_HOUR, "photo_check": r.get("photo_check") is not False}
+            "per_hour": per if 0 <= per <= 1000 else PER_HOUR, "photo_check": r.get("photo_check") is not False,
+            "acc_new": r.get("acc_new") is not False}        # 1.0.5: the accountant hears about a receipt when it is handed in
 
 
 def enabled(cfg):
@@ -540,6 +541,10 @@ def attach(cfg, pid, rid, data):
     _tail(cfg)
     if up:
         _ring(cfg, up[0], t["n_new"].format(n=n), "team")     # the nearest one above; the others see it on their page
+        if scfg(cfg)["acc_new"]:                              # 1.0.5: the accountant hears at once and follows the path
+            for a in accountants(cfg, P):
+                if a not in (pid, up[0]):
+                    _ring(cfg, a, t["n_acc_new"].format(n=n), "acc")
     else:
         for a in accountants(cfg, P):
             if a != pid:
