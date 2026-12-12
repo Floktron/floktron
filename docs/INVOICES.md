@@ -66,6 +66,10 @@ reg. no. stays on hold too («the account belongs to «…» (another reg. no.)�
 only documents that carry an account you already paid to; use `--trust <reg. no.>`.
 Switch the white list off: `invoices: {whitelist: false}`.
 
+**Path of the document (1.0.6).** On the accountant's page every invoice opens «Path of the document»: when it was
+added, that it was read and checked, what it is linked to, the payment found in the statement and the result; and
+«Whom to ask»: the supplier, or the manager who paid. Only what the base holds is shown — the mail is not read.
+
 **The accountant's page (0.58).** A person with `accountant: true` in `channels.people` gets a card «🧾 Supplier
 invoices» on their own page (`/m/invoices`): the invoices the manager let through, with amounts, dates, status, the
 payment found in the statement and the document itself. Not the mailbox, not the team chat — whether the accountant
