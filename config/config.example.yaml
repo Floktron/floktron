@@ -160,6 +160,10 @@ followups:                 # optional: polite reminders after an offer, only aft
   imap_folders: []         # folders with sent AND received mail (empty = provider default "All Mail")
   free_mail_domains: []    # more domains that are not one company (gmail.com etc. are built in)
 
+site_check:                # optional: is your own website up? one line per site in «🩺 Systems» + Telegram when it is down (docs/SITE_CHECK.md)
+  enabled: false
+  notify: telegram         # telegram (bot below → manager_chat_ids) | none
+  sites: []                # e.g. [{url: "https://example.com", word: "Example", pages: ["/en/", "/de/"]}] — https only
 mail_watch:                # optional: the whole mailbox in one sheet + a nudge when someone waits for you (docs/MAIL_WATCH.md)
   enabled: false
   notify: telegram         # telegram (bot below → manager_chat_ids) | mail (to mail.manager_address) | none
@@ -380,8 +384,9 @@ channels:                  # each person chooses where tasks come: Telegram, the
                                 #   {idle_min: 10, hours: 12}: phone put away 10 min → asks again; never longer than 12 h
                                 #   0.85.4: idle_days: 7 — a device nobody signed in from for 7 days stops signing in and is
                                 #   added again with «Allow» in Telegram; 0 = off (docs/CHANNELS.md)
-                                #   1.0.1: member_days: 60 — a person who is not a manager keeps a device 60 days without a sign-in;
+                                #   1.0.1: member_days: 30 (1.0.2, was 60) — a person who is not a manager keeps a device 30 days without a sign-in;
                                 #   then the device stops signing in and the person's link is replaced; 0 = everyone follows idle_days
+                                #   1.0.2: remind_days: 14 — no sign-in 14 days → «still works with you?» to the manager; 0 = off
                                 #   0.44: required from outside for everyone by default; required: false — each person decides
                                 #   0.99.26: a manager who has a device — a new device and «turn off» are not Telegram buttons:
                                 #   a device already added signs, or `python3 scripts/passkey.py allow | off <id>` on this

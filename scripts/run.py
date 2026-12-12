@@ -210,6 +210,13 @@ def main():
                     f.write(f"--- exit {mm.returncode}\n")
                 except subprocess.TimeoutExpired:
                     f.write("--- meetings: timeout\n")
+                f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} site check\n")   # your own website up? (nothing while site_check.enabled is false)
+                f.flush()
+                try:
+                    sc = logged([sys.executable, os.path.join(HERE, "site_check.py")], f, timeout=180)
+                    f.write(f"--- exit {sc.returncode}\n")
+                except subprocess.TimeoutExpired:
+                    f.write("--- site check: timeout\n")
                 f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} channels\n")   # e-mail channel: queued letters out, reply presses in (nothing while channels.enabled is false)
                 f.flush()
                 try:
