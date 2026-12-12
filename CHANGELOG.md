@@ -21,7 +21,8 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 - **«🏦 Receipt lost»** — the day is taken from the payment (the field appears only when it could not be read), the note
   is asked only for «Other»; a screenshot from the bank is taken when this computer can read it; an invoice or a shop's
   receipt handed in instead of the payment is said at once; the payee is compared with what the receipt was handed in
-  for. The tag reads «🏦 payment from the bank, no paper receipt».
+  for. The tag for the one who confirms reads «📎 no receipt — a file is attached instead, nobody has
+  checked it»: it does not say «from the bank», because any file can be attached.
 - **When the sign-in has closed** while the form was open, the page says so and opens the sign-in — instead of «did not
   work».
 - **What it does not do** — nothing is blocked and nothing is declined by a hint: the person decides. A total one thing

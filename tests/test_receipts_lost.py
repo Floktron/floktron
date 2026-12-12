@@ -36,12 +36,12 @@ def test_bank_pdf_one_payment_goes_the_usual_way(cfg, monkeypatch):
     r = RC.get(cfg, rid)
     assert r["state"] == "new" and r["mime"] == "application/pdf"
     line, warn = RC.bank_line(cfg, r)
-    assert line.startswith("🏦 payment from the bank, no paper receipt") and "18.84" in line and "02.12.2026" in line and "BŪVMATERIĀLI TEST" in line
+    assert line.startswith("📎 no receipt — a file is attached instead") and "18.84" in line and "02.12.2026" in line and "BŪVMATERIĀLI TEST" in line
     assert "LV00TEST" not in line and not warn                                     # no IBAN kept, nothing to warn about
     P = TC.people(cfg)
     html = RC.row_html(cfg, r, "lead1", P, "team")
-    assert "🏦 payment from the bank, no paper receipt" in html and "✅ Confirm" in html
-    assert "🏦 payment from the bank, no paper receipt" in RC.row_html(cfg, r, "w1", P, "mine")
+    assert "📎 no receipt — a file is attached instead" in html and "✅ Confirm" in html
+    assert "📎 no receipt — a file is attached instead" in RC.row_html(cfg, r, "w1", P, "mine")
     assert RC.act(cfg, "lead1", rid, "ok") == ""
     assert RC.act(cfg, "acc", rid, "paid", {"part": "12,00", "text": "water and chocolate at the till — not refunded (TEST)"}) == ""
     r = RC.get(cfg, rid)
@@ -133,7 +133,7 @@ def test_a_screenshot_from_the_bank_and_the_payee_against_the_kind(cfg, monkeypa
     r = RC.get(cfg, rid)
     assert r["mime"] == "image/jpeg" and r["day"] == "2026-12-02"
     line, warn = RC.bank_line(cfg, r)
-    assert warn and "handed in as «🧤 Workwear», but the payee is a grocery shop (rimi)" in line
+    assert warn and "handed in as «🧤 Workwear», but the payee in the file is a grocery shop (rimi)" in line
     monkeypatch.setattr(RC, "_ocr", lambda c: (lambda data, mime: ""))           # nothing could be read from the picture
     rid, _ = RC.add(cfg, "w1", dict(GOOD, bank=True, day="2026-12-02"))
     assert "PDF" in RC.attach(cfg, "w1", rid, JPEG)
@@ -147,4 +147,4 @@ def test_the_form_hides_the_day_and_says_when_the_sign_in_closed(cfg):
     assert "r.status===403" in RC.JS and "T.locked" in RC.JS and "T.e_bank_day" in RC.JS
     for lang in ("en", "ru", "lv"):
         assert RC.TEXT[lang]["locked"] and RC.TEXT[lang]["s1b"] and set(RC.TEXT[lang]["kinds"]) == set(RC.TEXT["en"]["kinds"])
-    assert RC.TEXT["ru"]["bank_tag"] == "🏦 платёж из банка, бумажного чека нет"
+    assert "банк" not in RC.TEXT["ru"]["bank_tag"] + RC.TEXT["ru"]["bk_line"] and "bank" not in RC.TEXT["en"]["bank_tag"] + RC.TEXT["en"]["bk_line"]

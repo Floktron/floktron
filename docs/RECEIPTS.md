@@ -112,9 +112,10 @@ only when it could not be read); a screenshot from the bank is taken when this c
 shop's receipt handed in instead of the payment is said at once — sent again the same way, it goes on with a note.
 
 The receipt then goes the usual way (confirm → refund → «Money arrived»). The one who confirms and the accountant see
-the tag «🏦 payment from the bank, no paper receipt» and one line:
+the tag «📎 no receipt — a file is attached instead» and one line. The words do not say «from the bank»: any file or
+screenshot can be attached, and FLOKTRON does not tell a real confirmation from a made one:
 
-- what the PDF says — the amount, the day, the payee (without account numbers); a PDF that cannot be read is said so;
+- what the file says — the amount, the day, the payee (without account numbers); a PDF that cannot be read is said so;
 - ⚠ the bank's amount differs from the amount typed;
 - ⚠ the payee is a grocery shop, a café or a pharmacy, and the receipt is handed in as workwear, tools or materials (1.0.7);
 - ⚠ the same amount on the same day (± 1) is already handed in — by anyone, with a photo or without;
