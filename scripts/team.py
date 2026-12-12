@@ -250,6 +250,10 @@ def as_channel_people(cfg):
                     "team": u.get("team") or "", "reports_to": u.get("reports_to") or "", "accountant": u.get("role") == "accountant"}
         if memberships(u)[1:]:                                         # nodes: one person in several nodes
             out[pid]["also"] = memberships(u)[1:]
+        if isinstance(u.get("lunch_min"), int):                        # 1.0.8: the contract — lunch and hours a day (scripts/week.py)
+            out[pid]["lunch_min"] = u["lunch_min"]
+        if u.get("day_hours") == "free" or isinstance(u.get("day_hours"), (int, float)):
+            out[pid]["day_hours"] = u["day_hours"]
         if isinstance(u.get("guest"), list):                           # 0.87: a guest of a vehicle (scripts/sites.py)
             out[pid]["guest"] = list(u["guest"])
         cid = str(u.get("worktime_who") or "") or chat_of(cfg, u)     # Start pressed → the same person at once,
@@ -352,7 +356,9 @@ def view(cfg, today=None):
         out.append({"id": pid, "name": b.get("name") or pid, "book": b.get("name_book") or "", "role": role, "team": b.get("team") or "", "also": memberships(b)[1:],
                     "reports_to": b.get("reports_to") or "", "email": (m or b).get("email") or "",
                     "phone": (m or {}).get("phone") or "", "tg": (m or {}).get("tg") or "", "note": (m or {}).get("note") or "",
-                    "lang": (m or {}).get("lang") or "", "time": bool((m or b).get("time")), "chat_only": bool((m or {}).get("chat_only")), "desk": bool(m), "status": st, "until": _inv_until(cfg, m) if m else "",
+                    "lang": (m or {}).get("lang") or "", "time": bool((m or b).get("time")), "chat_only": bool((m or {}).get("chat_only")),
+                    "dog_h": ("free" if (m or {}).get("day_hours") == "free" else ("%g" % m["day_hours"]) if isinstance((m or {}).get("day_hours"), (int, float)) else ""),
+                    "obed": str(m["lunch_min"]) if isinstance((m or {}).get("lunch_min"), int) else "", "desk": bool(m), "status": st, "until": _inv_until(cfg, m) if m else "",
                     "until_txt": worktime.invite_until_text(_inv_until(cfg, m), year=False) if m else "",
                     "mail_st": ms, "mail_on": _ddmm((m or {}).get("email_ok") or ((m or {}).get("email_chk") or {}).get("sent")),
                     "phone_st": pst, "phone_on": _ddmm(((m or {}).get("phone_ask") or {}).get("sent") if pst in ("asked", "perr")
@@ -824,8 +830,18 @@ def _check(d, raw, self_pid=None):
     hours = bool(d.get("time")) and not only
     if hours and len(name.split()) < 2:                   # hours go to the accountant: a name and a surname
         return "full_name", None
+    dh, lm = str(d.get("dog_h") or "").strip(), str(d.get("obed") if d.get("obed") is not None else "").strip()   # 1.0.8: the contract
+    if dh not in DOG_H or lm not in DOG_OBED:
+        return "bad", None
+    dh = ("free" if dh == "free" else float(dh)) if hours and dh else ""
+    lm = int(lm) if hours and lm else ""
     return None, {"name": name, "role": role, "reports_to": rep, "phone": phone, "email": email, "tg": "@" + tg if tg else "", "lang": plang,
-                  "team": _txt(d.get("team"), 40), "note": _txt(d.get("note"), 80), "time": hours, "chat_only": only or ""}
+                  "team": _txt(d.get("team"), 40), "note": _txt(d.get("note"), 80), "time": hours, "chat_only": only or "",
+                  "day_hours": dh, "lunch_min": lm}
+
+
+DOG_H = ("", "8", "7", "6", "4", "9", "10", "12", "free")
+DOG_OBED = ("", "30", "45", "60", "0")
 
 
 def _invite(cfg, u, days=None):
@@ -1351,7 +1367,7 @@ TX = {
                sub="Only on this computer. Contacts stay in data/team.json. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.",
                h=["Member", "Role · team", "Contacts", "Connected", ""], f_name="Name and surname *", f_role="Role", f_team="Team / department",
                f_rep="Reports to", f_phone="Phone", f_email="E-mail", f_tg="Telegram @username — optional", f_lang="Language", lang_top="— as chosen at the top —", f_note="Note (what they do)", q_kick="Questionnaire", q_new="New person", s_who="Who", s_contact="Contacts and invite", s_place="Place in the team", s_access="Access", own_h="👤 About me — the person writes it", own_title="Position", own_call="How to address", own_about="About", own_skills="Trades and skills", own_lic="Licences and permits", own_none="Not filled in yet.", own_s="The person fills this in on their phone in «👤 About me»; here it is only to read. No personal data — only work.",
-               f_time="Work time", f_only="Team chat only, without the bot", only_yes="yes — one link to the page, a nickname is fine", only_tag="team chat only", f_days="The bot invite works", no="no", yes="yes", days="{n} days",
+               f_time="Work time", f_dog="Hours a day by the contract (overtime counts from them)", f_obed="Lunch by the contract", dog_def="as for the company", dog_free="no norm — self-employed", obed_n="{n} min, taken off", obed_0="paid — not taken off",  f_only="Team chat only, without the bot", only_yes="yes — one link to the page, a nickname is fine", only_tag="team chat only", f_days="The bot invite works", no="no", yes="yes", days="{n} days",
                roles={"boss": "manager", "worker": "worker", "lead": "team lead", "head": "head", "accountant": "accountant"},
                st={"linked": "🔗 joined the bot, linked", "invited": "📨 invite until {d}", "expired": "⌛ invite expired", "none": "no invite",
                    "config": "from config.yaml"},
@@ -1380,7 +1396,7 @@ TX = {
                sub="Только на этом компьютере. Контакты — только в data/team.json. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.",
                h=["Участник", "Роль · бригада", "Контакты", "Подключение", ""], f_name="Имя и фамилия *", f_role="Роль", f_team="Бригада / отдел",
                f_rep="Кому подчиняется", f_phone="Телефон", f_email="E-mail", f_tg="Telegram @ник — не обязательно", f_lang="Язык", lang_top="— как выбрано вверху окна —", f_note="Заметка (что делает)", q_kick="Анкета", q_new="Новый участник", s_who="Кто", s_contact="Контакты и приглашение", s_place="Место в команде", s_access="Доступ", own_h="👤 О себе — пишет сам участник", own_title="Должность", own_call="Как обращаться", own_about="О себе", own_skills="Специальности и навыки", own_lic="Лицензии и допуски", own_none="Пока не заполнено.", own_s="Это участник заполняет сам на телефоне в «👤 О себе»; здесь только читать. Персональных данных нет — только работа.",
-               f_time="Учёт рабочего времени", f_only="Только связь, без бота", only_yes="да — одна ссылка на страницу, можно никнейм", only_tag="только связь", f_days="Приглашение в бот действует", no="нет", yes="да", days="{n} дн.",
+               f_time="Учёт рабочего времени", f_dog="Часов в день по договору (от них — сверхурочные)", f_obed="Обед по договору", dog_def="как в фирме", dog_free="без нормы — самозанятый", obed_n="{n} мин, вычитается", obed_0="оплачивается — не вычитается",  f_only="Только связь, без бота", only_yes="да — одна ссылка на страницу, можно никнейм", only_tag="только связь", f_days="Приглашение в бот действует", no="нет", yes="да", days="{n} дн.",
                roles={"boss": "управляющий", "worker": "работник", "lead": "бригадир", "head": "руководитель", "accountant": "бухгалтер"},
                st={"linked": "🔗 вошёл(ла) в бот, связано", "invited": "📨 приглашение до {d}", "expired": "⌛ приглашение истекло", "none": "без приглашения",
                    "config": "из config.yaml"},
@@ -1409,7 +1425,7 @@ TX = {
                sub="Tikai šajā datorā. Kontakti — tikai data/team.json. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.",
                h=["Dalībnieks", "Loma · brigāde", "Kontakti", "Pieslēgums", ""], f_name="Vārds un uzvārds *", f_role="Loma", f_team="Brigāde / nodaļa",
                f_rep="Kam pakļauts", f_phone="Telefons", f_email="E-pasts", f_tg="Telegram @lietotājvārds — nav obligāts", f_lang="Valoda", lang_top="— kā izvēlēts augšā —", f_note="Piezīme (ko dara)", q_kick="Anketa", q_new="Jauns dalībnieks", s_who="Kas", s_contact="Kontakti un ielūgums", s_place="Vieta komandā", s_access="Piekļuve", own_h="👤 Par mani — raksta pats dalībnieks", own_title="Amats", own_call="Kā uzrunāt", own_about="Par sevi", own_skills="Specialitātes un prasmes", own_lic="Licences un atļaujas", own_none="Vēl nav aizpildīts.", own_s="To dalībnieks aizpilda pats savā telefonā sadaļā «👤 Par mani»; šeit tikai lasīt. Personas datu nav — tikai darbs.",
-               f_time="Darba laika uzskaite", f_only="Tikai saziņa, bez bota", only_yes="jā — viena saite uz lapu, var segvārdu", only_tag="tikai saziņa", f_days="Ielūgums botā derīgs", no="nē", yes="jā", days="{n} d.",
+               f_time="Darba laika uzskaite", f_dog="Stundas dienā pēc līguma (no tām — virsstundas)", f_obed="Pusdienas pēc līguma", dog_def="kā uzņēmumā", dog_free="bez normas — pašnodarbinātais", obed_n="{n} min, atskaita", obed_0="apmaksātas — neatskaita",  f_only="Tikai saziņa, bez bota", only_yes="jā — viena saite uz lapu, var segvārdu", only_tag="tikai saziņa", f_days="Ielūgums botā derīgs", no="nē", yes="jā", days="{n} d.",
                roles={"boss": "vadītājs", "worker": "darbinieks", "lead": "brigadieris", "head": "vadītājs (nodaļa)", "accountant": "grāmatvedis"},
                st={"linked": "🔗 pievienojies botam, sasaistīts", "invited": "📨 ielūgums līdz {d}", "expired": "⌛ ielūgums beidzies", "none": "bez ielūguma",
                    "config": "no config.yaml"},
@@ -1767,9 +1783,9 @@ function form(P,host,DV){var old=bx.querySelector('.tm-f');if(old)old.remove();v
  sec(X.s_contact);inp('phone',X.f_phone,{maxlength:'20',inputmode:'tel',type:'tel',placeholder:'+371…'});inp('email',X.f_email,{maxlength:'120',type:'email'});inp('tg',X.f_tg,{maxlength:'33',placeholder:'@'});sel('plang',X.f_lang,[['',X.lang_top],['lv','LV · latviešu'],['ru','RU · русский'],['en','EN · English']],'');
  sec(X.s_place);sel('role',X.f_role,['worker','lead','head','accountant'].map(function(k){return[k,X.roles[k]]}),'worker');inp('team',X.f_team,{maxlength:'40'});
  sel('reports_to',X.f_rep,D0.people.filter(function(p){return(!P||p.id!==P.id)&&(p.on||(P&&P.reports_to===p.id))}).map(function(p){return[p.id,p.name]}),(D0.people.filter(function(p){return p.role==='boss'})[0]||{}).id);
- sec(X.s_access);sel('chat_only',X.f_only,[['0',X.no],['1',X.only_yes]],'0');sel('time',X.f_time,[['0',X.no],['1',X.yes]],'0');sel('confirm',P?X.f_confirm_e:X.f_confirm,[['1',X.send],['0',X.nosend]],'1');
- if(P){['name','team','phone','email','tg','note'].forEach(function(k){F[k].value=P[k]||''});F.role.value=P.role;if(P.reports_to)F.reports_to.value=P.reports_to;F.time.value=P.time?'1':'0';F.plang.value=P.lang||'';F.chat_only.value=P.chat_only?'1':'0'}
- function onl(){var y=F.chat_only.value==='1';if(y)F.time.value='0';F.time.disabled=y}F.chat_only.addEventListener('change',onl);
+ sec(X.s_access);sel('chat_only',X.f_only,[['0',X.no],['1',X.only_yes]],'0');sel('time',X.f_time,[['0',X.no],['1',X.yes]],'0');sel('dog_h',X.f_dog,[['',X.dog_def],['8','8'],['7','7'],['6','6'],['4','4'],['9','9'],['10','10'],['12','12'],['free',X.dog_free]],'');sel('obed',X.f_obed,[['',X.dog_def],['30',X.obed_n.replace('{n}','30')],['45',X.obed_n.replace('{n}','45')],['60',X.obed_n.replace('{n}','60')],['0',X.obed_0]],'');sel('confirm',P?X.f_confirm_e:X.f_confirm,[['1',X.send],['0',X.nosend]],'1');
+ if(P){['name','team','phone','email','tg','note'].forEach(function(k){F[k].value=P[k]||''});F.role.value=P.role;if(P.reports_to)F.reports_to.value=P.reports_to;F.time.value=P.time?'1':'0';F.dog_h.value=P.dog_h||'';F.obed.value=P.obed||'';F.plang.value=P.lang||'';F.chat_only.value=P.chat_only?'1':'0'}
+ function onl(){var y=F.chat_only.value==='1';if(y)F.time.value='0';F.time.disabled=y;var h=F.time.value!=='1';F.dog_h.disabled=h;F.obed.disabled=h}F.chat_only.addEventListener('change',onl);F.time.addEventListener('change',onl);
  var go=el('button',{type:'button','class':'tm-k p tm-big'},P?X.save:X.save_add),no=el('button',{type:'button','class':'tm-k'},X.cancel);no.onclick=function(){if(!drop())return;f.remove();if(inP){closeP();PDIM.onclick=closeP}else if(host)host.parentNode.remove()};
  function snap(){var o={};for(var k in F)o[k]=F[k].value;return o}var S0=JSON.stringify(snap()),mk=el('span',{'class':'tm-s tm-w',style:'margin-left:8px'});
  if(DV){for(var k in DV)if(F[k])F[k].value=DV[k]}onl();
