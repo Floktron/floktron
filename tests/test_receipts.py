@@ -47,7 +47,7 @@ def cfg(tmp_path):
          "channels": {"enabled": True, "people": people,
                       "web": {"port": 0, "public_url": "https://" + HOST, "guard": {"per_ip_min": 100000}, "passkey": {"required": False}},
                       "chat": {"enabled": True, "dir": str(tmp_path / "chat"), "per_min": 1000},
-                      "receipts": {"enabled": True, "dir": str(tmp_path / "receipts")}}}
+                      "receipts": {"enabled": True, "dir": str(tmp_path / "receipts"), "photo_check": False}}}
     TC.sync(c)
     return c
 

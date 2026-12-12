@@ -62,6 +62,27 @@ The month by kind of expense and the table to download are on «📒 Accounting�
   back with «❓ Question». A declined receipt stays in «For the accountant» with its photo and history; the person and
   the one who confirmed it each get a line. A refunded receipt cannot be declined.
 
+## What the photo says (1.0.2)
+
+The one who confirms or refunds a receipt sees one more line on its card — what the computer read from the photo
+(`scripts/receipt_photo.py`):
+
+- «✓ the amount matches the total of the receipt», or «⚠ the amount is on the photo, but it is not the total», or
+  «⚠ the amount is not on the photo» with the amounts that are there;
+- handed in as fuel, but no fuel is seen; the receipt is older than 30 days; the date on the receipt is later than the
+  day of the purchase; the receipt is from another country (compared with `company.country`);
+- «the same receipt is already in the system» with who handed it in and when — also against refunded receipts.
+
+It is a hint for a person: nothing is blocked and nothing is declined by it. The person who handed the receipt in does
+not see the line.
+
+The photo is read by what the computer already has — nothing is installed and nothing is sent anywhere: on macOS and on
+Windows the system's own text recognition, on Linux the program `tesseract` if it is installed. With no reader, with a
+PDF, or with a photo that cannot be read, the line is simply absent or says «look at it yourself». The first reading
+takes up to half a minute and runs in the background, one photo at a time; the line appears at the next opening of the
+page. What it does not do: it does not read handwriting reliably, does not compare the goods with the kind of expense
+(except fuel), does not check the street or the town. `photo_check: false` turns it off.
+
 ## Switch on
 
 ```yaml

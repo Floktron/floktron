@@ -4,6 +4,16 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.0.2 — the photo of a receipt is read and compared (not released yet)
+- **Why** — the one who confirms a receipt compared the typed amount with the photo by eye, receipt after receipt; a
+  receipt handed in twice or a wrong amount was easy to miss.
+- **What** — `scripts/receipt_photo.py`, [docs/RECEIPTS.md](docs/RECEIPTS.md): the photo is read on the company's
+  computer by its own text recognition (macOS, Windows; on Linux — `tesseract` if installed) and the card shows one
+  line to the one who confirms or refunds: the amount against the total, fuel without fuel, an old receipt, a receipt
+  from another country, the same receipt handed in again. A hint only — nothing is blocked.
+- **What it does not do** — no handwriting, no check of goods, street or town; without a reader the line is absent.
+- **Tests** — `tests/test_receipt_photo.py` (invented lines; the reader itself is not started).
+
 ## 1.0.1 — 12.12.2026 · sign-in terms, Outlook, many receipts at once
 - **Why** — a person who opens their page once in two weeks had to add the phone again every time, while the link of
   someone who left months ago kept working. A company with mail in Microsoft 365 could not connect it. And a hundred
