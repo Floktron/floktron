@@ -880,7 +880,7 @@ def info_card(cfg, it, txt, later=None):
                 f'<button class="undo" data-zu="1">{t["z_back"]}</button></div>')
     btns = f'<button class="b y" data-a="y" style="background:#1A365D">{escape(t["i_rm"])}</button>'
     go = str(it.get("go") or "")
-    if TC.GO_RX.match(go):                         # a line of the team chat about a private message — straight to that conversation
+    if TC.GO_ANY.match(go):                        # a line of the team chat (a private message, an urgent one, a question) — straight to that conversation
         btns = f'<a class="b" href="{escape(go, True)}" style="background:#8B5CF6;text-decoration:none;text-align:center">{escape(TC.tx(cfg)["wake_open"])}</a>' + btns
     elif RC.GO_RX.match(go) and RC.enabled(cfg):   # 1.0: a line about a receipt opens the list where the person can react
         btns = f'<a class="b" href="{escape(go, True)}" style="background:#8B5CF6;text-decoration:none;text-align:center">{escape(RC.tx(cfg)["go_open"])}</a>' + btns
