@@ -813,7 +813,7 @@ table.ct .num{text-align:right;white-space:nowrap}table.ct a{color:var(--main)}
 /* 0.56: the desk (scripts/desk.py) — buttons, pins, own order; nothing of it shows in the plain file */
 .desk-btns{display:none;gap:4px;flex:none;margin-left:6px}body.live .desk-btns{display:inline-flex}
 .desk-btns button{border:1px solid var(--line);background:var(--card);border-radius:9px;font-size:15px;line-height:1;padding:6px 8px;cursor:pointer}
-.desk-btns button:hover{background:var(--bg)}.desk-pin{opacity:.35}.desk-pin.on,.desk-pin:hover{opacity:1}
+.desk-btns button:hover{background:var(--bg)}.desk-pin{opacity:.35}.desk-pin.on,.desk-pin:hover{opacity:1}.desk-pinall{border:0;border-radius:8px;background:var(--bg);color:inherit;font:inherit;cursor:pointer;padding:2px 8px;margin-right:4px}.desk-pinall.ask{background:#C53030;color:#fff;font-size:12.5px;font-weight:600}
 .desk-btns{position:relative}.desk-zmenu{position:absolute;right:0;top:100%;z-index:50;display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .desk-zmenu button{white-space:nowrap;font-size:13px;padding:5px 10px;text-align:left}
 .dj-btn{display:none;margin-left:10px;border:1px solid var(--line);background:var(--card);border-radius:9px;font:600 12.5px/1 inherit;font-family:inherit;padding:6px 10px;cursor:pointer;color:inherit}body.live .dj-btn{display:inline-block}
