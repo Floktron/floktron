@@ -195,3 +195,17 @@ def test_dashboard_block_hours_and_statuses_no_amounts(env, monkeypatch):
     html = dashboard.render(D)
     assert 'data-c="week"' in html and "Anna (TEST)" in html and "/m/local?p=week" in html and "41,50" not in html and "SECRET-NOTE" not in html
     assert dashboard.route({"cat": "week", "text": "x"}, set()) == ("week", "")
+
+
+def test_line_leads_to_the_week(env):
+    """1.1.0: the line on the page of the one who acts next leads to the place — «Team week» for the lead,
+    «My week» for the member; only the two week paths are accepted, nothing when the week is off."""
+    assert env["act"]("wrk", {"op": "submit"})[0] == ""
+    feed = [json.loads(x) for x in open(C.paths(env["cfg"])["feed"], encoding="utf-8")]
+    it = [x for x in feed if x["person"] == "lead"][-1]
+    assert it["go"] == "/m/week/team"
+    card = CW.info_card(env["cfg"], it, "x")
+    assert 'href="/m/week/team"' in card and "Open the week" in card
+    assert 'href="/evil"' not in CW.info_card(env["cfg"], dict(it, go="/evil"), "x")
+    env["cfg"]["worktime"]["week"] = False
+    assert "Open the week" not in CW.info_card(env["cfg"], it, "x")

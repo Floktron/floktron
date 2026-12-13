@@ -103,6 +103,8 @@ NT = {    # one fixed line to the person who acts next — no names, hours or am
                paid="💶 Tava nedēļa atzīmēta kā izmaksāta."),
 }
 TELL_TO = {"sub": "/m/week/team", "appr": "/m/week", "ret": "/m/week", "paid": "/m/week"}   # the signal opens the place where the thing waits
+GO_RX = re.compile(r"^/m/week(/team)?$")   # 1.1.0: the line on the person's page leads to the same place (only these two paths)
+GO_T = {"en": "🗓 Open the week", "ru": "🗓 Открыть неделю", "lv": "🗓 Atvērt nedēļu"}
 
 
 def tx(cfg):
@@ -119,7 +121,7 @@ def tell(cfg, pid, key):
     text = (NT.get(C.lang_of(cfg)) or NT["en"])[key]
     try:
         C._append(C.paths(cfg)["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-                                         "person": pid, "text": text, "buttons": []})
+                                         "person": pid, "text": text, "buttons": [], "go": TELL_TO.get(key, "/m/week")})
     except OSError:
         pass
     try:
