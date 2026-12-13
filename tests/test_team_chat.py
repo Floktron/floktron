@@ -1116,3 +1116,10 @@ def test_old_messages_are_not_new_for_a_person_just_added(cfg):
     assert un("w9")["all"] == 1 and un("w1")["all"] == 5                      # counted from the moment of adding; the others as before
     assert con.execute("SELECT COUNT(*) FROM seen WHERE uid='w9'").fetchone()[0] == 0   # no «seen» mark is made up
     assert TC.fresh(cfg, "nobody") == 0
+
+
+def test_narrow_phone_keeps_the_input_in_one_line():
+    """1.1.0: on ≤420 px the 🙂 button goes (the keyboard has emoji) and the rest packs tighter."""
+    import re as _re
+    m = _re.search(r"@media \(max-width:420px\)\{([^@\n]*)\}", TC.CSS)
+    assert m and "#em{display:none}" in m.group(1) and "#tx{min-width:0}" in m.group(1)

@@ -3154,7 +3154,11 @@ CSS = """.cv{display:block;text-decoration:none;color:var(--ink)}.cv .u{float:ri
 .ns label{display:block;padding:7px 0}.ns .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.ns .row button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font-weight:600}.ns select{font-size:16px;padding:6px;border-radius:8px}
 .m .vo{margin:4px 0}.m .vo audio{display:block;width:240px;max-width:100%;height:40px}.m .vo span{font-size:12px;opacity:.75}
 #rcl{display:none;align-items:center;gap:10px;font-weight:700;color:#dc2626;margin-bottom:6px}#bar.rc #rcl{display:flex}#bar.rc #tx,#bar.rc #at,#bar.rc #em,#bar.rc #ug,#bar.rc #vq{display:none}#bar.rc .r{justify-content:flex-end}#bar.rc #sd{min-height:44px;padding:0 26px;font-size:18px}
-#rcx{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;margin-left:auto}"""
+#rcx{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;margin-left:auto}
+@media (max-width:420px){#em{display:none}#bar .r{gap:4px}#at,#ug,#vq{width:auto;padding:0 6px}#sd{padding:0 12px}#tx{min-width:0}}"""
+
+# 1.1.0: a narrow phone (iPhone SE, ≤420 px) drops 🙂 from the input bar (the keyboard has emoji) and packs 📎🔴❓➤
+# tighter, so the text field no longer folds into a column.
 
 # The curtain: in a private conversation the messages are hidden while the page is in the background or out of focus,
 # so the list of open apps shows a lock, not the text. It does NOT prevent a screenshot of an open conversation —
