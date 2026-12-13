@@ -131,6 +131,12 @@ def test_the_whole_path_and_who_may_press(cfg):
     assert r["got_ts"] and r["claim_ts"] is None and RC.act(cfg, "w1", rid, "claim") == t["e_state"]
     assert [h["what"] for h in RC.history(cfg, rid)] == ["add", "ok", "paid", "claim", "got"]
     assert RC.waiting(cfg, "w1") == 0 and RC.waiting(cfg, "acc") == 0
+    # 1.1.0: a closed receipt leaves the open list and waits folded in «🗄 Closed receipts»
+    page = RC.page_list(cfg, C.person(cfg, "w1"), "mine")
+    assert RC.closed(r) and "🗄 Closed receipts · 1" in page and page.index("<details") < page.index(f'id="r{rid}"')
+    rid2 = hand_in(cfg)
+    page = RC.page_list(cfg, C.person(cfg, "w1"), "mine")
+    assert page.index(f'id="r{rid2}"') < page.index("<details") < page.index(f'id="r{rid}"')
 
 
 def test_question_answer_decline_and_part(cfg):
@@ -239,7 +245,8 @@ def test_pages_and_api(cfg, monkeypatch):
         st, body, _ = req("GET", "/m/receipts", "acc")
         assert st == 200 and b"To refund \xc2\xb7 1 \xc2\xb7 total 18.84" in body and b"Refunded" in body
         assert req("POST", "/m/receipts/api", "acc", {"op": "paid", "id": rid})[0] == 200
-        assert b"Money arrived" in req("GET", "/m/receipts?g=mine", "w1")[1]
+        mine_ = req("GET", "/m/receipts?g=mine", "w1")[1]                  # 1.1.0: refunded in full — the end of the path, folded
+        assert b"Money arrived" not in mine_ and "🗄 Closed receipts · 1".encode() in mine_
         home = req("GET", "/m", "acc")[1].decode()                        # a notification leads to the list where one can react
         assert 'href="/m/receipts?g=acc"' in home and "Open receipts" in home
         assert 'href="/m/receipts?g=team"' in req("GET", "/m", "lead1")[1].decode() and 'href="/m/receipts?g=mine"' in req("GET", "/m", "w1")[1].decode()

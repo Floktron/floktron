@@ -17,8 +17,9 @@ pocket, then in a chat, and at the end of the month nobody remembers what was co
 3. **The accountant refunds** — «💶 Refunded» for the whole amount, «✂ Part of the amount» with a reason, or
    «❓ Question». The accountant is a person with `accountant: true`; with none, the manager does this step.
    An accountant does not refund their own receipt — the manager does.
-4. **The person closes it** — «✅ Money arrived» or «❓ Not arrived yet». The second one is seen by the accountant
-   until the money arrives.
+4. **A full refund ends the path (1.1.0).** The receipt folds into «🗄 Closed receipts» on «My receipts» (kept there
+   60 days; a declined receipt goes there too). Only a part refunded still asks «✅ Money arrived» or «❓ Not arrived
+   yet»; the second one is seen by the accountant until the money arrives.
 
 **The accountant follows from the first step (1.0.5).** When a receipt is handed in, the accountant gets one line too:
 who handed it in and that it waits for confirmation — no amount in the line. In «🧾 Receipts» the accountant sees the

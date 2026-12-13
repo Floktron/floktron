@@ -9,7 +9,8 @@ The path of one receipt:
      Nobody confirms their own receipt; the manager's own receipt goes straight to the accountant.
   3. The accountant (a person with `accountant: true`; none — the manager) marks «Refunded» — the whole amount or a
      part with a reason — or asks a question.
-  4. The person marks «Money arrived» or «Not arrived yet».
+  4. 1.1.0: a full refund is the end of the path — the receipt folds into «🗄 Closed receipts» (60 days). Only a part refunded
+     still asks the person «Money arrived» or «Not arrived yet».
 A lost receipt: at step 1 the person ticks «🏦 Receipt lost» and hands in the bank's PDF of that ONE payment instead of the
 photo (scripts/lost_receipt.py). A whole statement is refused. The one who confirms and the accountant see «🏦 without a
 receipt», what the PDF says, and three checks against paying twice: the same payment already handed in, the same amount
@@ -58,7 +59,7 @@ TEXT = {
         arch="switched off", arch_since="switched off {d}",
         title="Receipts", card="🧾 Receipts", card_wait="waiting for you: {n}", card_sub="hand in a receipt", back="← Today", push="🧾 Receipts: there is news",
         t_new="＋ New receipt", t_mine="My receipts", t_team="To confirm", t_acc="For the accountant",
-        h_mine="My receipts", h_team="Receipts of my people", h_acc="Receipts for the accountant", none="Nothing here yet.",
+        h_mine="My receipts", h_closed="🗄 Closed receipts",  h_team="Receipts of my people", h_acc="Receipts for the accountant", none="Nothing here yet.",
         s1="1 · Photo of the receipt", s2="2 · Amount", s3="3 · What it was for", s4="4 · Where it belongs", pick="Take a photo or choose a file",
         day="Day of the purchase", note="A note (optional)", place_ph="site, address or place", other_ph="in your own words", send="Send the receipt",
         miss="Missing: {x}", m_photo="the photo", m_sum="the amount", m_cat="what it was for", m_place="where it belongs", sending="Sending…",
@@ -74,7 +75,7 @@ TEXT = {
         l_add="handed in", l_ok="confirmed", l_no="declined", l_q="question", l_a="answer", l_paid="refunded", l_got="money arrived", l_claim="money not arrived",
         n_acc_new="🧾 {n} handed in a receipt — it waits for confirmation. You see its path in «Receipts».", n_new="🧾 {n} handed in a receipt — open «Receipts» to confirm.", n_acc="🧾 A confirmed receipt of {n} waits for a refund — «Receipts».",
         n_no="🧾 Your receipt was declined — the reason is in «Receipts».", n_q="🧾 A question about your receipt — answer in «Receipts».",
-        n_a="🧾 {n} answered the question about a receipt — «Receipts».", n_paid="🧾 Your receipt is marked refunded — confirm in «Receipts» when the money arrives.",
+        n_a="🧾 {n} answered the question about a receipt — «Receipts».", n_paid="🧾 Your receipt is marked refunded — «Receipts».",
         n_claim="🧾 {n}: the refund has not arrived — «Receipts».",
         ok="Done", fail="Did not work — try again", offline="No connection — try again",
         e_sum="The amount: a number above 0", e_place="Write where it belongs: a site, an address or a place", e_cat="Choose what it was for",
@@ -104,7 +105,7 @@ TEXT = {
         arch="отключён", arch_since="отключён {d}",
         title="Чеки", card="🧾 Чеки", card_wait="ждут вас: {n}", card_sub="подать чек", back="← Сегодня", push="🧾 Чеки: есть новое",
         t_new="＋ Новый чек", t_mine="Мои чеки", t_team="Подтвердить", t_acc="Для бухгалтера",
-        h_mine="Мои чеки", h_team="Чеки моих людей", h_acc="Чеки для бухгалтера", none="Здесь пока пусто.",
+        h_mine="Мои чеки", h_closed="🗄 Закрытые чеки",  h_team="Чеки моих людей", h_acc="Чеки для бухгалтера", none="Здесь пока пусто.",
         s1="1 · Фото чека", s2="2 · Сумма", s3="3 · На что", s4="4 · Куда отнести", pick="Сфотографировать или выбрать файл",
         day="День покупки", note="Пометка (необязательно)", place_ph="объект, адрес или место", other_ph="своими словами", send="Отправить чек",
         miss="Не хватает: {x}", m_photo="фото", m_sum="суммы", m_cat="на что", m_place="куда отнести", sending="Отправляю…",
@@ -120,7 +121,7 @@ TEXT = {
         l_add="подан", l_ok="подтверждён", l_no="отклонён", l_q="вопрос", l_a="ответ", l_paid="возмещён", l_got="деньги пришли", l_claim="деньги не пришли",
         n_acc_new="🧾 {n} подал(а) чек — он ждёт подтверждения. Его путь виден в «Чеках».", n_new="🧾 {n} подал(а) чек — откройте «Чеки», чтобы подтвердить.", n_acc="🧾 Подтверждённый чек ({n}) ждёт возмещения — «Чеки».",
         n_no="🧾 Ваш чек отклонён — причина в «Чеках».", n_q="🧾 Вопрос по вашему чеку — ответьте в «Чеках».",
-        n_a="🧾 {n} ответил(а) на вопрос по чеку — «Чеки».", n_paid="🧾 Ваш чек отмечен как возмещённый — подтвердите в «Чеках», когда деньги придут.",
+        n_a="🧾 {n} ответил(а) на вопрос по чеку — «Чеки».", n_paid="🧾 Ваш чек отмечен как возмещённый — «Чеки».",
         n_claim="🧾 {n}: возмещение не пришло — «Чеки».",
         ok="Готово", fail="Не вышло — попробуйте ещё раз", offline="Нет связи — попробуйте ещё раз",
         e_sum="Сумма: число больше 0", e_place="Напишите, куда отнести: объект, адрес или место", e_cat="Выберите, на что",
@@ -150,7 +151,7 @@ TEXT = {
         arch="atslēgts", arch_since="atslēgts {d}",
         title="Čeki", card="🧾 Čeki", card_wait="gaida jūs: {n}", card_sub="iesniegt čeku", back="← Šodien", push="🧾 Čeki: ir jaunumi",
         t_new="＋ Jauns čeks", t_mine="Mani čeki", t_team="Apstiprināt", t_acc="Grāmatvedim",
-        h_mine="Mani čeki", h_team="Manu cilvēku čeki", h_acc="Čeki grāmatvedim", none="Šeit vēl nekā nav.",
+        h_mine="Mani čeki", h_closed="🗄 Slēgtie čeki",  h_team="Manu cilvēku čeki", h_acc="Čeki grāmatvedim", none="Šeit vēl nekā nav.",
         s1="1 · Čeka foto", s2="2 · Summa", s3="3 · Par ko", s4="4 · Uz ko attiecas", pick="Nofotografēt vai izvēlēties failu",
         day="Pirkuma diena", note="Piezīme (nav obligāta)", place_ph="objekts, adrese vai vieta", other_ph="saviem vārdiem", send="Nosūtīt čeku",
         miss="Trūkst: {x}", m_photo="foto", m_sum="summas", m_cat="par ko", m_place="uz ko attiecas", sending="Sūtu…",
@@ -166,7 +167,7 @@ TEXT = {
         l_add="iesniegts", l_ok="apstiprināts", l_no="noraidīts", l_q="jautājums", l_a="atbilde", l_paid="atmaksāts", l_got="nauda saņemta", l_claim="nauda nav saņemta",
         n_acc_new="🧾 {n} iesniedza čeku — tas gaida apstiprinājumu. Tā ceļš redzams sadaļā «Čeki».", n_new="🧾 {n} iesniedza čeku — atveriet «Čeki», lai apstiprinātu.", n_acc="🧾 Apstiprināts čeks ({n}) gaida atmaksu — «Čeki».",
         n_no="🧾 Jūsu čeks ir noraidīts — iemesls ir sadaļā «Čeki».", n_q="🧾 Jautājums par jūsu čeku — atbildiet sadaļā «Čeki».",
-        n_a="🧾 {n} atbildēja uz jautājumu par čeku — «Čeki».", n_paid="🧾 Jūsu čeks atzīmēts kā atmaksāts — apstipriniet sadaļā «Čeki», kad nauda būs saņemta.",
+        n_a="🧾 {n} atbildēja uz jautājumu par čeku — «Čeki».", n_paid="🧾 Jūsu čeks atzīmēts kā atmaksāts — «Čeki».",
         n_claim="🧾 {n}: atmaksa nav saņemta — «Čeki».",
         ok="Gatavs", fail="Neizdevās — mēģiniet vēlreiz", offline="Nav savienojuma — mēģiniet vēlreiz",
         e_sum="Summa: skaitlis, lielāks par 0", e_place="Uzrakstiet, uz ko attiecas: objekts, adrese vai vieta", e_cat="Izvēlieties, par ko",
@@ -818,7 +819,7 @@ def waiting(cfg, pid, P=None):
     """How many receipts wait for this person's own press."""
     P = P if P is not None else TC.people(cfg)
     n = len(to_confirm(cfg, pid, P))
-    n += sum(1 for r in mine(cfg, pid) if r["state"] == "q" or (r["state"] == "paid" and not r["got_ts"] and not r["claim_ts"]))
+    n += sum(1 for r in mine(cfg, pid) if r["state"] == "q" or (r["state"] == "paid" and not r["got_ts"] and not r["claim_ts"] and not closed(r)))
     if sees_all(cfg, pid, P):
         n += sum(1 for r in _q(cfg, "SELECT * FROM rc WHERE state='ok'") if can_refund(cfg, pid, r, P))
     return n
@@ -969,6 +970,16 @@ def _form(op, fields, t, part=False):
     return f'<form data-op="{op}" data-for="{op}{"p" if part else ""}">{ins}<button class="b p" style="flex:0 0 auto">{t["b_send"]}</button></form>'
 
 
+CLOSED_DAYS = 60    # 1.1.0: closed receipts stay in «🗄 Closed receipts» this long, folded
+
+
+def closed(r):
+    """1.1.0: nothing is left to do — refunded in full (the end of the path: the person is not asked «did the money arrive?»), or declined."""
+    if r["state"] == "no":
+        return True
+    return r["state"] == "paid" and not (r["paid"] is not None and r["paid"] + 0.004 < r["amount"])
+
+
 def row_html(cfg, r, pid, P, view):
     """One receipt as a card. view: mine | team | acc — which buttons are offered."""
     t = tx(cfg)
@@ -1007,7 +1018,7 @@ def row_html(cfg, r, pid, P, view):
         if r["state"] == "q":
             btn = f'<button class="b p full" data-op="answer" data-need="1">{t["b_answer"]}</button>'
             forms = _form("answer", [("text", t["a_ph"], "", 300, ""), ("amount", t["sum_ph"], "s", 10, ' inputmode="decimal"')], t)
-        elif r["state"] == "paid" and not r["got_ts"]:
+        elif r["state"] == "paid" and not r["got_ts"] and not closed(r):     # 1.1.0: only a part refunded still asks
             btn = f'<button class="b y" data-op="got">{t["b_got"]}</button>' + ("" if r["claim_ts"] else f'<button class="b n" data-op="claim">{t["b_claim"]}</button>')
     return (f'<div class="card rc" data-id="{r["id"]}" id="r{r["id"]}">{head}{_hist_html(cfg, r, P)}'
             + (f'<div class="row">{btn}</div>' if btn else "") + forms + "</div>")
@@ -1019,7 +1030,7 @@ def page_list(cfg, u, g=""):
     M, Tm, A = mine(cfg, pid), to_confirm(cfg, pid, P), for_accountant(cfg, pid, P)
     is_up = bool(Tm) or P[pid]["role"] in ("boss", "head", "lead")
     all_ = sees_all(cfg, pid, P)
-    n_m = sum(1 for r in M if r["state"] == "q" or (r["state"] == "paid" and not r["got_ts"] and not r["claim_ts"]))
+    n_m = sum(1 for r in M if r["state"] == "q" or (r["state"] == "paid" and not r["got_ts"] and not r["claim_ts"] and not closed(r)))
     n_a = sum(1 for r in A if r["state"] == "ok" and can_refund(cfg, pid, r, P))
     if g not in ("mine", "team", "acc") or (g == "team" and not is_up) or (g == "acc" and not all_):
         g = "team" if Tm else ("acc" if n_a else "mine")
@@ -1043,7 +1054,12 @@ def page_list(cfg, u, g=""):
                 body += (f'<div class="muted" style="margin:14px 0 6px;font-weight:600">{t[key]} · {len(rs)}{tot}</div>'
                          + ("".join(row_html(cfg, r, pid, P, "acc") for r in rs) or f'<div class="card muted">{t["none"]}</div>'))
     else:
-        body = f'<h2>{t["h_mine"]}</h2>' + ("".join(row_html(cfg, r, pid, P, "mine") for r in M) or f'<div class="card muted">{t["none"]}</div>')
+        edge = time.time() - CLOSED_DAYS * 86400               # 1.1.0: open receipts on top, the closed ones folded below
+        op, cl = [r for r in M if not closed(r)], [r for r in M if closed(r) and (r["paid_ts"] or r["ts"] or 0) >= edge]
+        body = f'<h2>{t["h_mine"]}</h2>' + ("".join(row_html(cfg, r, pid, P, "mine") for r in op) or f'<div class="card muted">{t["none"]}</div>')
+        if cl:
+            body += (f'<details class="rcz" style="margin-top:14px"><summary class="muted" style="font-weight:600;cursor:pointer">{t["h_closed"]} · {len(cl)}</summary>'
+                     + "".join(row_html(cfg, r, pid, P, "mine") for r in cl) + "</details>")
     return f'<div class="muted"><a href="/m">{t["back"]}</a></div><div class="tl">{tiles}</div>{body}'
 
 
