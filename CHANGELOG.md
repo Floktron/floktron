@@ -4,6 +4,31 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.0 — 14.12.2026 · from the live installation: decisions in their place, a week that moves, receipts that end
+- **Why** — FLOKTRON runs every day in an operating company. What was tried there for weeks comes back here, so the
+  product and the live installation stay one code: the best of both, nothing written twice.
+- **What**
+  - **A payment not found is decided** ([docs/INVOICES.md](docs/INVOICES.md)) — `invoices.personal_statements`: a
+    document found in the owner's own card statement is «personal», no task «check the payment», not in the company's
+    export; a 0.00 invoice is not an expense. On «🧾 Supplier invoices» the chief accountant or the manager presses
+    «✓ The company's», «👤 Personal» or «✕ Not accepted» (and «↩ Undo»); the base follows at the next run of the
+    tasks, «check the payment» closes, the export says «the manager's decision».
+  - **The week moves by itself** (`worktime.week_auto`, off by default, [docs/WORKTIME.md](docs/WORKTIME.md)) — not
+    approved by Tuesday 00:00 after it → «accepted — the deadline passed», a week without marks too; a closed week
+    takes only a «➕ Correction» (±, with a reason) in the open week. The manager's own week is approved when handed in.
+  - **Receipts** ([docs/RECEIPTS.md](docs/RECEIPTS.md)) — «My receipts» shows the open ones; refunded in full and
+    declined fold into «🗄 Closed receipts» (60 days); a full refund ends the path, «did the money arrive?» only for a
+    part. `receipts.explain` (off by default): a receipt with a mismatch goes back to the person to explain (up to
+    150 characters), then the accountant decides; the same paper receipt declined after it is not taken again.
+  - **Every line leads to its place** — a line about the week opens the week; urgent, «❓ question» and «question
+    passed on» of the team chat open the conversation.
+  - **The desk** — 📌 of «Pinned» unpins the whole block (a second press within 4 s), every pinned line has ✕; an
+    open «How to fix» takes the whole width of «Systems».
+  - **«Chat» on a narrow phone** (≤420 px, iPhone SE) — no 🙂 in the input bar (the keyboard has emoji), the buttons
+    packed tighter: the text field no longer folds into a column.
+- **Not here, on purpose** — the internal guards of the live installation and its rule «up to 30 € without the
+  company's details» (a rule of one company) stay there.
+
 ## 1.0.9 — 13.12.2026 · the accountant's set: two levels, the export in three languages, the month pack, the journal of actions
 - **Why** — an accountant who works outside the company does not want one more page to sign in to: they want a file
   in their own language. A trainee or a helper should not see the whole archive and the account numbers. And the
