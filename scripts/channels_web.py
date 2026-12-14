@@ -1311,6 +1311,8 @@ def make_handler(cfg):
                                   extra={"Set-Cookie": f"fk_k={boss['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict"})
             if path == "/m/ok":                           # 0.89: «confirm your e-mail address» — the token of the letter, not a page key
                 return self._ok(method)
+            if path == "/m/reply":                        # 1.1.1: a button of the morning message — signed link, not a page key (scripts/reply_buttons.py)
+                return self._reply(method)
             if path == BS.PATH:                           # 1.0.9: the head office's desk asks for the numbers of this installation (scripts/branch_summary.py)
                 return BS.handle(self, cfg, method, bad=lambda: guard.bad_key(self))
             u = self._who()
@@ -1654,6 +1656,16 @@ def make_handler(cfg):
             else:
                 inner = f'<p class="big">{escape({"ok": L[2], "expired": L[4]}.get(st, L[3]))}</p>'
             return self._send(200, shell(cfg, "FLOKTRON", inner), extra={"X-Robots-Tag": "noindex"})
+
+        def _reply(self, method):
+            import reply_buttons as RB
+            if method not in ("GET", "POST"):
+                return self._send(404, "not found", "text/plain")
+            f = self._q() if method == "GET" else {k: v[0] for k, v in urllib.parse.parse_qs(self._body(16000)).items()}
+            code, title, inner, why = RB.page(cfg, method, f)
+            if why in ("format", "sig"):
+                guard.bad_key(self)
+            return self._send(code, shell(cfg, title, inner), extra={"X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"})
 
         def _a(self, method, t):
             f = self._q() if method == "GET" else {k: v[0] for k, v in urllib.parse.parse_qs(self._body(2000)).items()}
