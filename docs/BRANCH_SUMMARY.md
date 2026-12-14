@@ -18,7 +18,7 @@ and nothing else.
 
 * `week` — `sub` weeks to check, `pay` approved weeks waiting for pay, `exp` receipts waiting for a confirmation or
   an answer, `reimb` confirmed receipts waiting for the refund (the manager's view).
-* `lost` — «Receipt lost» lines not decided yet (since 1.1.0 no new ones are handed in; the old ones are still counted).
+* `lost` — «Receipt lost» lines not decided yet.
 * `alerts` — only what the manager should look at: `claim` — a member says a refund has not come;
   `old` — a receipt with no decision for `branch_summary.old_days` days (default 7). Each has an id and its age in
   days. The oldest first, at most `max_alerts`; `more` counts the rest.
