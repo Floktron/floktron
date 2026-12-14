@@ -103,6 +103,14 @@ page. What it does not do: it does not read handwriting reliably, does not compa
 (except fuel), does not check the street (the town — see above, since 1.0.7). So far the reading of photos was tried
 on macOS only; on Windows and Linux it was not tried yet. `photo_check: false` turns it off.
 
+**A mismatch waits for an explanation (1.1.0, `explain: true`, off by default).** With it on, the photo is read the
+moment it is handed in. When the computer finds a mismatch (the amount is not the total, the kind of the shop, the town,
+the same receipt twice…), the receipt does not go to the people above or to the accountant: it comes back to the person
+as «needs your explanation». One explanation, up to 150 characters; then the receipt goes to the accountant (with none —
+the manager) under «With an explanation — your decision»: approve or decline. A crew leader does not decide it. The same
+paper receipt, declined after an explanation, handed in again by the same person is declined at once: it cannot go
+through the system again; the person contacts support. With `explain: false` the line stays a hint, as before.
+
 ## A lost receipt — the bank's confirmation of one payment
 
 The receipt is lost, but the payment is in the person's bank. At step 1 the person ticks

@@ -157,3 +157,39 @@ def test_above_the_total_is_said_at_the_moment_of_handing_in(cfg, monkeypatch):
     monkeypatch.setattr(RP, "lines", lambda path, folder=None: None)                  # could not be read — never in the way
     assert hand_in(cfg, "w2", amount="99,00", cat="food")
     assert not [f for f in os.listdir(os.path.join(RC.home(cfg), "reader", "tmp"))]   # no temporary picture is left
+
+
+def test_a_mismatch_waits_for_an_explanation_and_the_accountant_decides(cfg, monkeypatch):
+    """1.1.0 (receipts.explain, off by default): a receipt with a mismatch goes back to the person, not up; after one
+    explanation the accountant decides; declined after it — the same paper receipt is not taken again."""
+    from test_receipts import feed
+    t = RC.TEXT["en"]
+    cfg["channels"]["receipts"].update(photo_check=True, explain=True)
+    cfg["company"]["country"] = "LV"
+    monkeypatch.setattr(RP, "reader", lambda: "test")
+    monkeypatch.setattr(RP, "lines", lambda path, folder=None: FUEL)
+    monkeypatch.setattr(RP, "start", lambda key, job: job() or True)
+    good = hand_in(cfg, "w1", day="2026-12-09")                                     # all fits — the usual way, up
+    assert RC.get(cfg, good)["state"] == "new"
+    rid = hand_in(cfg, "w2", amount="3,27", cat="food", day="2026-12-09")           # not the total, and the same receipt
+    r = RC.get(cfg, rid)
+    assert r["state"] == "x" and [x["id"] for x in RC.to_confirm(cfg, "boss")] == [good]
+    assert any("explain it" in x for x in feed(cfg, "w2")) and not any("Olga" in x for x in feed(cfg, "boss") + feed(cfg, "acc"))
+    mine = RC.page_list(cfg, {"id": "w2"}, "mine")
+    assert "needs your explanation" in mine and "is not the total of the receipt" in mine and 'data-op="explain"' in mine
+    assert RC.waiting(cfg, "w2") == 1
+    assert RC.act(cfg, "boss", rid, "ok") == t["e_state"] and RC.act(cfg, "acc", rid, "explain", {"text": "mine"}) == t["e_right"]
+    assert RC.act(cfg, "w2", rid, "explain", {"text": "x" * 400}) == "" and len(RC.history(cfg, rid)[-1]["text"]) == 150
+    assert RC.get(cfg, rid)["state"] == "xa" and any("explained a receipt" in x for x in feed(cfg, "acc"))
+    assert RC.act(cfg, "lead1", rid, "ok") == t["e_right"]                          # a crew leader does not decide it
+    page = RC.page_list(cfg, {"id": "acc"}, "acc")
+    assert "With an explanation — your decision · 1" in page and RC.waiting(cfg, "acc") >= 1
+    assert RC.act(cfg, "acc", rid, "no", {"text": ""}) == "" and RC.get(cfg, rid)["state"] == "no"
+    again = hand_in(cfg, "w2", amount="3,27", cat="food", day="2026-12-09")         # the same paper receipt once more
+    assert RC.get(cfg, again)["state"] == "no" and "cannot be handed in again" in RC.history(cfg, again)[-1]["text"]
+    third = hand_in(cfg, "w1", amount="3,27", cat="food", day="2026-12-09")         # another person — explains and is approved
+    assert RC.get(cfg, third)["state"] == "x" and RC.act(cfg, "w1", third, "explain", {"text": "two receipts in one"}) == ""
+    assert RC.act(cfg, "acc", third, "ok") == "" and RC.get(cfg, third)["state"] == "ok"
+    assert RC.history(cfg, third)[-1]["text"] == "approved with an explanation" and RC.act(cfg, "acc", third, "paid") == ""
+    cfg["channels"]["receipts"]["explain"] = False                                  # off — a hint only, as before
+    assert RC.get(cfg, hand_in(cfg, "w2", amount="2,00", cat="food", day="2026-12-09"))["state"] == "new"

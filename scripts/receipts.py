@@ -65,14 +65,14 @@ TEXT = {
         miss="Missing: {x}", m_photo="the photo", m_sum="the amount", m_cat="what it was for", m_place="where it belongs", sending="Sending…",
         cats=dict(fuel="⛽ Fuel", materials="🧱 Materials", tools="🛠 Tools", workwear="🧤 Workwear", transport="🚌 Transport, parking",
                   food="🍽 Food", office="🖇 Office", other="… Other"),
-        st=dict(new="waits for confirmation", q="question", ok="with the accountant", no="declined", paid="refunded"),
+        st=dict(new="waits for confirmation", q="question", ok="with the accountant", no="declined", paid="refunded", x="needs your explanation", xa="explained · the accountant decides"),
         by_ok="confirmed by {n}", open="receipt", csv_head=("Day", "Person", "For what", "Where it belongs", "Amount", "Refunded", "State", "Confirmed by", "Note"), go_open="🧾 Open receipts", hist="history · {n}", you="you",
         b_ok="✅ Confirm", b_no="⛔ Decline", b_q="❓ Question", b_paid="💶 Refunded", b_part="✂ Part of the amount", b_send="Send",
         b_got="✅ Money arrived", b_claim="❓ Not arrived yet", b_answer="✏ Answer", why_ph="the reason — one line", q_ph="your question",
         a_ph="your answer", sum_ph="amount", part_of="refunded {a} of {b} · not refunded {c}", got="money arrived {d}", claim="the person: money has not arrived",
         wait_pay="refunded {d} · arrival not confirmed", g_wait="Waiting for a decision", g_ok="To refund", g_before="Not confirmed yet",
         g_paid="Refunded in the last 2 months", g_no="Declined", total="total",
-        l_add="handed in", l_ok="confirmed", l_no="declined", l_q="question", l_a="answer", l_paid="refunded", l_got="money arrived", l_claim="money not arrived",
+        b_explain="✏ Explain", x_ph="your explanation — up to 150 characters", g_x="With an explanation — your decision", l_x="explanation", l_hold="held by the computer", ok_x="approved with an explanation", n_x="🧾 The computer found a mismatch in your receipt — explain it in «Receipts».", n_xa="🧾 {n} explained a receipt — your decision in «Receipts».", e_no_again="This receipt was declined after an explanation — it cannot be handed in again through the system; contact support.", l_add="handed in", l_ok="confirmed", l_no="declined", l_q="question", l_a="answer", l_paid="refunded", l_got="money arrived", l_claim="money not arrived",
         n_acc_new="🧾 {n} handed in a receipt — it waits for confirmation. You see its path in «Receipts».", n_new="🧾 {n} handed in a receipt — open «Receipts» to confirm.", n_acc="🧾 A confirmed receipt of {n} waits for a refund — «Receipts».",
         n_no="🧾 Your receipt was declined — the reason is in «Receipts».", n_q="🧾 A question about your receipt — answer in «Receipts».",
         n_a="🧾 {n} answered the question about a receipt — «Receipts».", n_paid="🧾 Your receipt is marked refunded — «Receipts».",
@@ -111,14 +111,14 @@ TEXT = {
         miss="Не хватает: {x}", m_photo="фото", m_sum="суммы", m_cat="на что", m_place="куда отнести", sending="Отправляю…",
         cats=dict(fuel="⛽ Топливо", materials="🧱 Материалы", tools="🛠 Инструмент", workwear="🧤 Перчатки и спецодежда", transport="🚌 Транспорт, парковка",
                   food="🍽 Питание", office="🖇 Офис", other="… Другое"),
-        st=dict(new="ждёт подтверждения", q="вопрос", ok="у бухгалтера", no="отклонён", paid="возмещён"),
+        st=dict(new="ждёт подтверждения", q="вопрос", ok="у бухгалтера", no="отклонён", paid="возмещён", x="требует пояснения", xa="пояснён · решает бухгалтер"),
         by_ok="подтвердил(а) {n}", open="чек", csv_head=("День", "Кто", "На что", "Куда отнести", "Сумма", "Возмещено", "Состояние", "Подтвердил", "Пометка"), go_open="🧾 Открыть чеки", hist="история · {n}", you="вы",
         b_ok="✅ Подтвердить", b_no="⛔ Отклонить", b_q="❓ Вопрос", b_paid="💶 Возмещено", b_part="✂ Часть суммы", b_send="Отправить",
         b_got="✅ Деньги пришли", b_claim="❓ Ещё не пришли", b_answer="✏ Ответить", why_ph="причина — одной строкой", q_ph="ваш вопрос",
         a_ph="ваш ответ", sum_ph="сумма", part_of="возмещено {a} из {b} · не возмещено {c}", got="деньги пришли {d}", claim="участник: деньги не пришли",
         wait_pay="возмещено {d} · приход не подтверждён", g_wait="Ждут решения", g_ok="К возмещению", g_before="Ещё не подтверждены",
         g_paid="Возмещено за 2 месяца", g_no="Отклонены", total="итого",
-        l_add="подан", l_ok="подтверждён", l_no="отклонён", l_q="вопрос", l_a="ответ", l_paid="возмещён", l_got="деньги пришли", l_claim="деньги не пришли",
+        b_explain="✏ Пояснить", x_ph="ваше пояснение — до 150 знаков", g_x="Чеки с пояснением — решение за вами", l_x="пояснение", l_hold="задержан компьютером", ok_x="одобрен с пояснением", n_x="🧾 В вашем чеке компьютер нашёл расхождение — поясните в «Чеках».", n_xa="🧾 {n} пояснил(а) чек — решение за вами в «Чеках».", e_no_again="Этот чек не одобрен после пояснения — повторно подать через систему нельзя, обратитесь в службу поддержки.", l_add="подан", l_ok="подтверждён", l_no="отклонён", l_q="вопрос", l_a="ответ", l_paid="возмещён", l_got="деньги пришли", l_claim="деньги не пришли",
         n_acc_new="🧾 {n} подал(а) чек — он ждёт подтверждения. Его путь виден в «Чеках».", n_new="🧾 {n} подал(а) чек — откройте «Чеки», чтобы подтвердить.", n_acc="🧾 Подтверждённый чек ({n}) ждёт возмещения — «Чеки».",
         n_no="🧾 Ваш чек отклонён — причина в «Чеках».", n_q="🧾 Вопрос по вашему чеку — ответьте в «Чеках».",
         n_a="🧾 {n} ответил(а) на вопрос по чеку — «Чеки».", n_paid="🧾 Ваш чек отмечен как возмещённый — «Чеки».",
@@ -157,14 +157,14 @@ TEXT = {
         miss="Trūkst: {x}", m_photo="foto", m_sum="summas", m_cat="par ko", m_place="uz ko attiecas", sending="Sūtu…",
         cats=dict(fuel="⛽ Degviela", materials="🧱 Materiāli", tools="🛠 Instrumenti", workwear="🧤 Cimdi un darba apģērbs", transport="🚌 Transports, stāvvieta",
                   food="🍽 Ēdināšana", office="🖇 Birojs", other="… Cits"),
-        st=dict(new="gaida apstiprinājumu", q="jautājums", ok="pie grāmatveža", no="noraidīts", paid="atmaksāts"),
+        st=dict(new="gaida apstiprinājumu", q="jautājums", ok="pie grāmatveža", no="noraidīts", paid="atmaksāts", x="vajag jūsu paskaidrojumu", xa="paskaidrots · lemj grāmatvedis"),
         by_ok="apstiprināja {n}", open="čeks", csv_head=("Diena", "Kas", "Par ko", "Kur attiecināt", "Summa", "Atmaksāts", "Stāvoklis", "Apstiprināja", "Piezīme"), go_open="🧾 Atvērt čekus", hist="vēsture · {n}", you="jūs",
         b_ok="✅ Apstiprināt", b_no="⛔ Noraidīt", b_q="❓ Jautājums", b_paid="💶 Atmaksāts", b_part="✂ Daļa summas", b_send="Nosūtīt",
         b_got="✅ Nauda saņemta", b_claim="❓ Vēl nav saņemta", b_answer="✏ Atbildēt", why_ph="iemesls — vienā rindā", q_ph="jūsu jautājums",
         a_ph="jūsu atbilde", sum_ph="summa", part_of="atmaksāts {a} no {b} · nav atmaksāts {c}", got="nauda saņemta {d}", claim="dalībnieks: nauda nav saņemta",
         wait_pay="atmaksāts {d} · saņemšana nav apstiprināta", g_wait="Gaida lēmumu", g_ok="Atmaksājami", g_before="Vēl nav apstiprināti",
         g_paid="Atmaksāts pēdējos 2 mēnešos", g_no="Noraidīti", total="kopā",
-        l_add="iesniegts", l_ok="apstiprināts", l_no="noraidīts", l_q="jautājums", l_a="atbilde", l_paid="atmaksāts", l_got="nauda saņemta", l_claim="nauda nav saņemta",
+        b_explain="✏ Paskaidrot", x_ph="jūsu paskaidrojums — līdz 150 zīmēm", g_x="Čeki ar paskaidrojumu — lēmums jūsu", l_x="paskaidrojums", l_hold="aizturēts ar datoru", ok_x="apstiprināts ar paskaidrojumu", n_x="🧾 Dators jūsu čekā atrada neatbilstību — paskaidrojiet sadaļā «Čeki».", n_xa="🧾 {n} paskaidroja čeku — lēmums jūsu sadaļā «Čeki».", e_no_again="Šis čeks nav apstiprināts pēc paskaidrojuma — atkārtoti iesniegt sistēmā nevar; sazinieties ar atbalsta dienestu.", l_add="iesniegts", l_ok="apstiprināts", l_no="noraidīts", l_q="jautājums", l_a="atbilde", l_paid="atmaksāts", l_got="nauda saņemta", l_claim="nauda nav saņemta",
         n_acc_new="🧾 {n} iesniedza čeku — tas gaida apstiprinājumu. Tā ceļš redzams sadaļā «Čeki».", n_new="🧾 {n} iesniedza čeku — atveriet «Čeki», lai apstiprinātu.", n_acc="🧾 Apstiprināts čeks ({n}) gaida atmaksu — «Čeki».",
         n_no="🧾 Jūsu čeks ir noraidīts — iemesls ir sadaļā «Čeki».", n_q="🧾 Jautājums par jūsu čeku — atbildiet sadaļā «Čeki».",
         n_a="🧾 {n} atbildēja uz jautājumu par čeku — «Čeki».", n_paid="🧾 Jūsu čeks atzīmēts kā atmaksāts — «Čeki».",
@@ -212,6 +212,7 @@ def scfg(cfg):
     return {"enabled": r.get("enabled") is True, "categories": cats or list(CATS), "currency": str(r.get("currency") or "€")[:4],
             "per_hour": per if 0 <= per <= 1000 else PER_HOUR, "photo_check": r.get("photo_check") is not False,
             "acc_new": r.get("acc_new") is not False,
+            "explain": r.get("explain") is True,                 # 1.1.0: a mismatch found by the computer → the person explains → the accountant decides
             "towns": [str(x)[:40] for x in (r.get("towns") or []) if isinstance(x, str)][:200],
             "shops": {k: [str(x)[:40] for x in v if isinstance(x, str)][:200] for k, v in (r.get("shops") or {}).items()
                       if k in RP.KINDS and isinstance(v, list)} if isinstance(r.get("shops"), dict) else {}}        # 1.0.5: the accountant hears about a receipt when it is handed in
@@ -353,6 +354,16 @@ def photo(cfg, r, wait=False):
     return None
 
 
+def _flags(cfg, r, res):
+    others = []
+    for q in _q(cfg, "SELECT rc, data FROM photo WHERE rc<>? AND v=?", (r["id"], RP.VERSION)):
+        try:
+            others.append((q["rc"], json.loads(q["data"])))
+        except ValueError:
+            pass
+    return RP.flags(res, r["cat"], r["day"], others, str((cfg.get("company") or {}).get("country") or ""), r["place"], r["amount"])
+
+
 def photo_line(cfg, r, P=None):
     """(text, warning?) — one line for the one who confirms or refunds; ("", False) — nothing to say."""
     res = photo(cfg, r)
@@ -361,12 +372,6 @@ def photo_line(cfg, r, P=None):
     t, P = tx(cfg), P if P is not None else TC.people(cfg)
     if res["st"] == "unread":
         return t["ph_unread"], False
-    others = []
-    for q in _q(cfg, "SELECT rc, data FROM photo WHERE rc<>? AND v=?", (r["id"], RP.VERSION)):
-        try:
-            others.append((q["rc"], json.loads(q["data"])))
-        except ValueError:
-            pass
     out, warn = [], False
     where = " · ".join(x for x in (res.get("shop") or "", res.get("date") or "") if x)
     if res["st"] == "ok":
@@ -379,7 +384,7 @@ def photo_line(cfg, r, P=None):
     else:
         out.append(t["ph_no"].format(a=fmt(cfg, r["amount"]), s=" · ".join(fmt(cfg, v) for v in res["sums"][:4])))
         warn = True
-    for f in RP.flags(res, r["cat"], r["day"], others, str((cfg.get("company") or {}).get("country") or ""), r["place"], r["amount"]):
+    for f in _flags(cfg, r, res):
         k, _, v = f.partition(":")
         if k in ("over", "kind", "mixed"):              # 1.0.7: the total, the kind of the shop, fuel and other purchases
             a, _, b = v.partition("|")
@@ -603,11 +608,16 @@ def attach(cfg, pid, rid, data):
         f.write(data)
     up = above(cfg, pid, P)
     state = "new" if up else "ok"
+    hold = False
     _q(cfg, "UPDATE rc SET fid=?, mime=?, state=?, ts=?, bank=? WHERE id=? AND state='draft'",
        (fid, mime, state, time.time(), json.dumps(bank, ensure_ascii=False) if bank is not None else None, r["id"]))
     _log(cfg, r["id"], pid, "add", t["bank_tag"] if bank is not None else "")
-    if bank is None:
+    if bank is None and scfg(cfg)["explain"] and mime != "application/pdf":
+        hold = _hold(cfg, get(cfg, r["id"]), pid, P)          # 1.1.0: read now — a mismatch goes back to the person first
+    elif bank is None:
         photo(cfg, get(cfg, r["id"]))                         # 1.0.2: the photo is read in the background right away
+    if hold:
+        return ""
     n = _name(cfg, pid, P)
     _tail(cfg)
     if up:
@@ -680,6 +690,32 @@ def bank_line(cfg, r, P=None):
         out.append(t["bk_found"].format(x=", ".join(b["found"])))
         warn = True
     return " · ".join(out), warn
+
+
+def _hold(cfg, r, pid, P):
+    """1.1.0 (receipts.explain): the photo is read at once; a mismatch (amount, kind, town, the same receipt twice…)
+    keeps the receipt with the person — «needs your explanation». Nobody above and no accountant is disturbed by it."""
+    res = photo(cfg, r, wait=True)
+    line, warn = photo_line(cfg, r, P)
+    if not warn:
+        return False
+    if res and res.get("st") != "unread":                     # the same paper receipt, already declined after an explanation
+        gone = []
+        for q in _q(cfg, "SELECT p.rc, p.data FROM photo p JOIN rc ON rc.id=p.rc WHERE rc.who=? AND rc.state='no' AND rc.back='xa' AND p.v=?",
+                    (pid, RP.VERSION)):
+            try:
+                gone.append((q["rc"], json.loads(q["data"])))
+            except ValueError:
+                pass
+        if gone and any(f.startswith("same:") for f in RP.flags(res, r["cat"], r["day"], gone)):
+            if _step(cfg, r, "no", ", back=?", ("xa",)):
+                _log(cfg, r["id"], "⚙", "no", tx(cfg)["e_no_again"])
+                return True
+    if not _step(cfg, r, "x", ", back=?", (r["state"],)):
+        return False
+    _log(cfg, r["id"], "⚙", "hold", line[:300])
+    _notify(cfg, pid, tx(cfg)["n_x"])
+    return True
 
 
 def _step(cfg, r, state, sets="", args=()):
@@ -773,6 +809,32 @@ def act(cfg, pid, rid, op, d=None):
             if a != pid:
                 _notify(cfg, a, t["n_a"].format(n=_name(cfg, who, P)), "team" if back == "new" else "acc")
         return ""
+    if op == "explain" and r["state"] == "x":                  # 1.1.0: one explanation; then the accountant decides
+        if pid != who:
+            return t["e_right"]
+        text = _one(d.get("text"), 150)
+        if len(text) < 2:
+            return t["e_why"]
+        if not _step(cfg, r, "xa"):
+            return t["e_state"]
+        _log(cfg, r["id"], pid, "x", text)
+        for a in accountants(cfg, P):
+            if a != pid:
+                _notify(cfg, a, t["n_xa"].format(n=_name(cfg, who, P)), "acc")
+        return ""
+    if op in ("ok", "no") and r["state"] == "xa":
+        if not can_refund(cfg, pid, r, P):                     # the accountant (never their own) — or the manager
+            return t["e_right"]
+        if op == "ok":
+            if not _step(cfg, r, "ok", ", ok_by=?, ok_ts=?", (pid, now)):
+                return t["e_state"]
+            _log(cfg, r["id"], pid, "ok", t["ok_x"])
+            return ""
+        if not _step(cfg, r, "no", ", back=?", ("xa",)):
+            return t["e_state"]
+        _log(cfg, r["id"], pid, "no", text)
+        _notify(cfg, who, t["n_no"])
+        return ""
     if op in ("got", "claim") and r["state"] == "paid":
         if pid != who:
             return t["e_right"]
@@ -819,9 +881,9 @@ def waiting(cfg, pid, P=None):
     """How many receipts wait for this person's own press."""
     P = P if P is not None else TC.people(cfg)
     n = len(to_confirm(cfg, pid, P))
-    n += sum(1 for r in mine(cfg, pid) if r["state"] == "q" or (r["state"] == "paid" and not r["got_ts"] and not r["claim_ts"] and not closed(r)))
+    n += sum(1 for r in mine(cfg, pid) if r["state"] in ("q", "x") or (r["state"] == "paid" and not r["got_ts"] and not r["claim_ts"] and not closed(r)))
     if sees_all(cfg, pid, P):
-        n += sum(1 for r in _q(cfg, "SELECT * FROM rc WHERE state='ok'") if can_refund(cfg, pid, r, P))
+        n += sum(1 for r in _q(cfg, "SELECT * FROM rc WHERE state IN ('ok', 'xa')") if can_refund(cfg, pid, r, P))
     return n
 
 
@@ -983,7 +1045,7 @@ def closed(r):
 def row_html(cfg, r, pid, P, view):
     """One receipt as a card. view: mine | team | acc — which buttons are offered."""
     t = tx(cfg)
-    cls = {"new": "w", "q": "w", "ok": "", "no": "r", "paid": "g"}[r["state"]]
+    cls = {"new": "w", "q": "w", "ok": "", "no": "r", "paid": "g", "x": "r", "xa": "w"}[r["state"]]
     tag = t["st"][r["state"]]
     if r["state"] == "paid":
         if r["paid"] is not None and r["paid"] + 0.004 < r["amount"]:
@@ -996,7 +1058,7 @@ def row_html(cfg, r, pid, P, view):
             + (f' <span class="tag r">{escape(t["claim"])}</span>' if r["claim_ts"] and not r["got_ts"] else "")
             + (f' <span class="muted">{escape(t["by_ok"].format(n=_name(cfg, r["ok_by"], P)))}</span>' if r["ok_by"] and r["state"] in ("ok", "paid") else "")
             + (f' <a href="/m/receipts/f/{r["fid"]}" target="_blank" rel="noopener">{t["open"]}</a>' if r["fid"] else "") + "</div>")
-    if view in ("team", "acc") and r["state"] != "draft":       # 1.0.2: what the photo says — for the one who confirms or refunds
+    if view in ("team", "acc") and r["state"] != "draft" or view == "mine" and r["state"] == "x":   # 1.1.0: and what to explain
         pl, warn = bank_line(cfg, r, P) if r.get("bank") else photo_line(cfg, r, P)
         if pl:
             head += f'<div class="muted ph{" w" if warn else ""}" style="margin:2px 0 6px">{"⚠ " if warn else ""}{escape(pl)}</div>'
@@ -1006,6 +1068,10 @@ def row_html(cfg, r, pid, P, view):
         btn = (f'<button class="b y" data-op="ok">{t["b_ok"]}</button><button class="b p" data-op="q" data-need="1">{t["b_q"]}</button>'
                f'<button class="b n" data-op="no" data-need="1">{t["b_no"]}</button>')
         forms = _form("q", [("text", t["q_ph"], "", 300, "")], t) + _form("no", [why], t)
+    elif view == "acc" and r["state"] == "xa" and can_refund(cfg, pid, r, P):    # 1.1.0: the decision after an explanation
+        btn = (f'<button class="b y" data-op="ok">{t["b_ok"]}</button>'
+               f'<button class="b n" data-op="no" data-need="1">{t["b_no"]}</button>')
+        forms = _form("no", [("text", t["why_opt"], "", 300, "")], t)
     elif view == "acc" and r["state"] == "ok" and can_refund(cfg, pid, r, P):
         btn = (f'<button class="b y" data-op="paid">{t["b_paid"]}</button><button class="b p" data-op="q" data-need="1">{t["b_q"]}</button>'
                f'<button class="b n" data-op="paid" data-part="1" data-need="1">{t["b_part"]}</button>')
@@ -1015,7 +1081,10 @@ def row_html(cfg, r, pid, P, view):
             btn += f'<button class="b n" data-op="no" data-need="1">{t["b_no"]}</button>'
             forms += _form("no", [("text", t["why_opt"], "", 300, "")], t)
     elif view == "mine" and r["who"] == pid:
-        if r["state"] == "q":
+        if r["state"] == "x":
+            btn = f'<button class="b p full" data-op="explain" data-need="1">{t["b_explain"]}</button>'
+            forms = _form("explain", [("text", t["x_ph"], "", 150, "")], t)
+        elif r["state"] == "q":
             btn = f'<button class="b p full" data-op="answer" data-need="1">{t["b_answer"]}</button>'
             forms = _form("answer", [("text", t["a_ph"], "", 300, ""), ("amount", t["sum_ph"], "s", 10, ' inputmode="decimal"')], t)
         elif r["state"] == "paid" and not r["got_ts"] and not closed(r):     # 1.1.0: only a part refunded still asks
@@ -1030,8 +1099,8 @@ def page_list(cfg, u, g=""):
     M, Tm, A = mine(cfg, pid), to_confirm(cfg, pid, P), for_accountant(cfg, pid, P)
     is_up = bool(Tm) or P[pid]["role"] in ("boss", "head", "lead")
     all_ = sees_all(cfg, pid, P)
-    n_m = sum(1 for r in M if r["state"] == "q" or (r["state"] == "paid" and not r["got_ts"] and not r["claim_ts"] and not closed(r)))
-    n_a = sum(1 for r in A if r["state"] == "ok" and can_refund(cfg, pid, r, P))
+    n_m = sum(1 for r in M if r["state"] in ("q", "x") or (r["state"] == "paid" and not r["got_ts"] and not r["claim_ts"] and not closed(r)))
+    n_a = sum(1 for r in A if r["state"] in ("ok", "xa") and can_refund(cfg, pid, r, P))
     if g not in ("mine", "team", "acc") or (g == "team" and not is_up) or (g == "acc" and not all_):
         g = "team" if Tm else ("acc" if n_a else "mine")
 
@@ -1046,10 +1115,10 @@ def page_list(cfg, u, g=""):
         body = f'<h2>{t["h_team"]}</h2>' + ("".join(row_html(cfg, r, pid, P, "team") for r in Tm) or f'<div class="card muted">{t["none"]}</div>')
     elif g == "acc":
         body = f'<h2>{t["h_acc"]}</h2>'
-        for key, pick in (("g_ok", lambda r: r["state"] == "ok"), ("g_before", lambda r: r["state"] in ("new", "q")),
+        for key, pick in (("g_x", lambda r: r["state"] == "xa"), ("g_ok", lambda r: r["state"] == "ok"), ("g_before", lambda r: r["state"] in ("new", "q", "x")),
                           ("g_paid", lambda r: r["state"] == "paid"), ("g_no", lambda r: r["state"] == "no")):
             rs = [r for r in A if pick(r)]
-            if rs or key == "g_ok":
+            if rs or key == "g_ok":                            # 1.1.0: «with an explanation» shows only when there is one
                 tot = f' · {t["total"]} {fmt(cfg, sum(r["amount"] for r in rs))}' if rs and key in ("g_ok", "g_paid") else ""
                 body += (f'<div class="muted" style="margin:14px 0 6px;font-weight:600">{t[key]} · {len(rs)}{tot}</div>'
                          + ("".join(row_html(cfg, r, pid, P, "acc") for r in rs) or f'<div class="card muted">{t["none"]}</div>'))
@@ -1146,7 +1215,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
     if op == "add":
         rid, err = add(cfg, pid, d)
         return J(200 if not err else 400, {"ok": not err, "err": err, "id": rid})
-    if op not in ("ok", "no", "q", "paid", "answer", "got", "claim"):
+    if op not in ("ok", "no", "q", "paid", "answer", "got", "claim", "explain"):
         return J(400, {"ok": False, "err": t["fail"]})
     err = act(cfg, pid, d.get("id"), op, d)
     return J(200 if not err else 400, {"ok": not err, "err": err, "msg": t["ok"]})
