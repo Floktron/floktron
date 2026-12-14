@@ -10,6 +10,9 @@ Reply subjects (made by send_morning.py buttons):
         A table pasted from a spreadsheet works too (number, sign and comment in different cells).
         + ✅ * → Done · - − ❌ → Not done. A report that matches no task is flagged «report not recognised».
     ... TEST ...                         → only recorded, tasks are not touched
+1.1.1: a press on the page of a button (scripts/reply_buttons.py, when the page has a public https address) is a
+letter file in data/web_replies/<date>/ — read together with the mailbox; its sender check is the signature of the
+link instead of the «From» line.
 Every reply is also saved as a file: data/replies/<date>/<message>_<code>_<HHMM>.eml
 Running twice is safe: replies are recognised by their Message-ID.
 
@@ -223,6 +226,10 @@ def main():
         except MailError as e:
             sys.exit(f"MAIL ERROR: {e}")
 
+    import reply_buttons
+    web_raws = reply_buttons.read_recent(cfg, a.days)   # 1.1.1: presses on the page of a button
+    raws += web_raws
+
     wb = openpyxl.load_workbook(a.base)
     wk, wr, wt = wb["Receipts"], wb["Evening_reports"], wb["Tasks"]
     seen = {r[6] for r in wk.iter_rows(min_row=2, values_only=True)} | \
@@ -242,6 +249,8 @@ def main():
         0.68: the «From» must hold exactly one address (a forged sender is refused before this, 0.67)."""
         if r.get("forged"):
             return False
+        if r.get("web"):        # 1.1.1: written by the page of a signed button — the signature is the check
+            return True
         if any_sender:
             return True
         return bool(r.get("addr")) and r["addr"] in ray_addresses(ray)
@@ -257,6 +266,11 @@ def main():
         r = parse(raw, own, marker)
         if not r:
             continue
+        if raw in web_raws:
+            if not reply_buttons.verified(cfg, raw):
+                print(f"{r['ray']}: a page reply file without a right signature — ignored")
+                continue
+            r["web"] = True
         save_eml(r)
         if r["mid"] in seen:
             continue

@@ -43,7 +43,7 @@ NAMES = {
 MEDIA = (".jpg", ".jpeg", ".png", ".heic", ".webp", ".gif", ".mp4", ".mov", ".avi")
 AUDIO = (".m4a", ".mp3", ".wav", ".ogg", ".oga", ".opus")
 BY_DIR = {"notes": "notes", "context": "notes", "audio": "voice", "voice": "voice", "voice_reports": "voice",
-          "letters": "mail", "replies": "mail", "mail": "mail", "channels_out": "mail", "channels_mail_queue": "mail",
+          "letters": "mail", "replies": "mail", "web_replies": "mail", "mail": "mail", "channels_out": "mail", "channels_mail_queue": "mail",
           "partner_mail": "mail", "invoices": "documents", "documents": "documents", "library": "documents",
           "meetings": "meetings", "worktime": "worktime"}
 BY_BASE = {"sites": "objects", "team_chat": "chat", "partners": "partners"}

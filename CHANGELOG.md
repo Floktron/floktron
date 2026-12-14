@@ -4,6 +4,22 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.1 — 14.12.2026 · the buttons of the morning message open a page
+- **Why** — in the live installation people pressed «✅ Accept» in the morning message and nothing happened: the
+  buttons were «mailto:» links, and many mail apps (Gmail on a phone among them) do nothing on such a link.
+- **What**
+  - **A button opens a short page** ([docs/CHANNELS.md](docs/CHANNELS.md)) — when `channels.web.public_url` is an
+    `https://` address, every button of the morning message (✅ Accept, ❓ Question, ⛔ Not today, + Done,
+    − Did not work out) is a link to `/m/reply` (`scripts/reply_buttons.py`): the task, an optional comment, one
+    button. It works in any mail app, on any phone and computer, without signing in.
+  - **The same answer, the same route** — the press is written as a letter file in `data/web_replies/<date>/` with the
+    subject the old button made; `collect_replies.py` reads it together with the mailbox, so statuses, escalation and
+    next tasks do not change.
+  - **Safe by design** — opening the page changes nothing (mail scanners open links by themselves), only a press on
+    the page counts; the link is signed with the secret of the channels and lives 3 days after its message; another
+    task, message or answer is another signature; the same press twice within a minute is written once. Without
+    `public_url` the buttons stay «mailto:», as before.
+
 ## 1.1.0 — 14.12.2026 · from the live installation: decisions in their place, a week that moves, receipts that end
 - **Why** — FLOKTRON runs every day in an operating company. What was tried there for weeks comes back here, so the
   product and the live installation stay one code: the best of both, nothing written twice.

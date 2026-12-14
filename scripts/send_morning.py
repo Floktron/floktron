@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """FLOKTRON · send_morning.py — builds and sends the morning message to every active ray.
 
-Every task gets its own "+ Done" / "− Did not work out" buttons. A button opens a ready reply:
+Every task gets its own "+ Done" / "− Did not work out" buttons. A button opens a ready reply
+(1.1.1: when channels.web.public_url is an https address, a button opens a short page instead — scripts/reply_buttons.py;
+many mail apps do nothing on a «mailto:» link):
 subject  FLOKTRON#<message-id> T:<task-id> + · <short task name>
 body     the task line on top, the answer goes at the very end after ✍️
 The reply collector (collect_replies.py, next step) reads these subjects.
@@ -66,8 +68,9 @@ def short(t, n=60):
     return re.sub(r"\s+", " ", str(t)).strip()[:n]
 
 
-def button(label, color, to, subject, body, small=False):
-    href = "mailto:%s?subject=%s&body=%s" % (to, quote(subject), quote(body))
+def button(label, color, to, subject, body, small=False, web=None):
+    """web: the https link of scripts/reply_buttons.py (1.1.1) — opens a page; None → a mailto link as before."""
+    href = html.escape(web, True) if web else "mailto:%s?subject=%s&body=%s" % (to, quote(subject), quote(body))
     pad, size = ("6px 12px", "13px") if small else ("10px 16px", "14px")
     return (f'<a href="{href}" style="display:inline-block;padding:{pad};margin:6px 6px 0 0;'
             f'background:{color};color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;'
@@ -75,7 +78,7 @@ def button(label, color, to, subject, body, small=False):
 
 
 def build_message(company, ray_name, owner, lang, lid, rows, reply_to, today, test=False, marker="FLOKTRON#", colors=None,
-                  evening=False, agenda=None, due_file=False):
+                  evening=False, agenda=None, due_file=False, web=None):
     L = dict(texts(lang))
     if evening:  # same buttons, evening words
         L["hello"], L["subject"] = L["e_hello"], L["e_subject"]
@@ -83,6 +86,7 @@ def build_message(company, ray_name, owner, lang, lid, rows, reply_to, today, te
     C_BLUE, C_GREEN, C_GREY, C_LIGHT = col["main"], col["ok"], col["neutral"], col["background"]
     M = marker
     tag = " TEST" if test else ""
+    web = web or (lambda code, tid="": None)   # 1.1.1: (code, task id) → https link of the page, or None
     ctx_all = L["ctx_all"] + " " + "; ".join(f"{i+1}. {short(r['task'])}" for i, r in enumerate(rows)) + NL + NL
     items = ""
     for i, r in enumerate(rows):
@@ -92,12 +96,12 @@ def build_message(company, ray_name, owner, lang, lid, rows, reply_to, today, te
             "<td style='padding:8px 10px;border-bottom:1px solid #ddd'>%s<br><small style='color:%s'>%s %s</small><br>%s%s</td></tr>"
             % (C_GREY, i + 1, html.escape(str(r["task"])), C_GREY, L["due"], r["due"].strftime("%d.%m"),
                button(L["plus"], C_GREEN, reply_to, f"{M}{lid}{tag} T:{r['id']} + · {short(r['task'], 40)}",
-                      head + L["plus_body"], small=True),
+                      head + L["plus_body"], small=True, web=web("T+", r["id"])),
                button(L["minus"], C_GREY, reply_to, f"{M}{lid}{tag} T:{r['id']} - · {short(r['task'], 40)}",
-                      head + L["minus_body"], small=True)))
-    confirm = (button(L["ok"], C_GREEN, reply_to, f"{M}{lid}{tag} OK", ctx_all + L["ok_body"])
-               + button(L["q"], C_BLUE, reply_to, f"{M}{lid}{tag} Q", ctx_all + L["q_body"])
-               + button(L["no"], C_GREY, reply_to, f"{M}{lid}{tag} NO", ctx_all + L["no_body"]))
+                      head + L["minus_body"], small=True, web=web("T-", r["id"]))))
+    confirm = (button(L["ok"], C_GREEN, reply_to, f"{M}{lid}{tag} OK", ctx_all + L["ok_body"], web=web("OK"))
+               + button(L["q"], C_BLUE, reply_to, f"{M}{lid}{tag} Q", ctx_all + L["q_body"], web=web("Q"))
+               + button(L["no"], C_GREY, reply_to, f"{M}{lid}{tag} NO", ctx_all + L["no_body"], web=web("NO")))
     confirm_block = "" if evening else "<p style='margin-top:14px'><b>%s</b><br>%s</p>" % (L["confirm"], confirm)
     evening_title = "" if evening else L["evening"]
     cal_block = ""
@@ -111,7 +115,7 @@ def build_message(company, ray_name, owner, lang, lid, rows, reply_to, today, te
 {cal_block}<table style="border-collapse:collapse;width:100%;background:#fff">{items}</table>
 {confirm_block}{due_note}
 <p><b>{evening_title}</b><br><span style="font-size:13px">{html.escape(L['task_note'])}</span></p>
-<p style="color:{C_GREY};font-size:12px">{html.escape(L['note'])}</p></div></div>"""
+<p style="color:{C_GREY};font-size:12px">{html.escape(L['note_web'] if web("OK") else L['note'])}</p></div></div>"""
     cal_plain = f"{L['cal_title']} " + "; ".join(agenda) + "\n" if agenda else ""
     plain = f"{company} · {ray_name} · {today:%d.%m.%Y}\n" + cal_plain + "\n".join(
         f"{i+1}. {r['task']}" for i, r in enumerate(rows))
@@ -179,6 +183,7 @@ def main():
             print(f"calendar: not read — {str(e)[:120]} (letters go without it)")
     attach_due = bool(cal.get("enabled") and cal.get("attach_due", True)) and not a.evening
 
+    import reply_buttons
     outdir = os.path.join(ROOT, "data", "letters", today.isoformat())
     os.makedirs(outdir, exist_ok=True)
     jobs = []
@@ -197,9 +202,14 @@ def main():
             due_ics = ics.make_calendar([ics.event(f"{short(d['task'], 80)} · {name}", d["due"],
                                                    uid=f"{d['id']}-{d['due']:%Y%m%d}@floktron")
                                          for d in data], name=f"{company} · {name}")
+        def web(code, tid="", _lid=lid, _lang=lang):   # 1.1.1: buttons open a page when the page has a public https address
+            try:
+                return reply_buttons.link(cfg, _lid, code, tid, bool(a.test), _lang)
+            except Exception:  # noqa: BLE001 — a link problem never stops the letters; the mailto button stays
+                return None
         subject, body, plain = build_message(company, name, owner, lang, lid, data, reply_to, today, bool(a.test),
                                              mail.get("marker") or "FLOKTRON#", cfg.get("colors"), a.evening,
-                                             agenda_lines if rid in cal_rays else None, bool(due_ics))
+                                             agenda_lines if rid in cal_rays else None, bool(due_ics), web)
         fname = f"{lid}{'-evening' if a.evening else ''}{'-TEST' if a.test else ''}.html"
         with open(os.path.join(outdir, fname), "w", encoding="utf-8") as f:
             f.write(body)
