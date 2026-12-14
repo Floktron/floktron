@@ -3356,6 +3356,14 @@ lead reopens it. Only the manager changes a closed week (✏️ correct a day, �
 now in the manager's name, and every change stays in the log. A question about a day is the member's «💬 Explain a
 day» or a private message — it does not reopen the week. The tile shows who approved it and when.
 
+The manager's own week (nobody above them) is approved the moment it is handed in (1.1.0).
+
+**The week moves by itself (1.1.0, `worktime.week_auto: true`, off by default).** A week not approved by Tuesday
+00:00 after it — not handed in, handed in, or returned — is accepted: «✅ accepted — the deadline passed». A week with
+no marks closes the same way and does not wait for pay. With it on, nobody changes a closed week in place, the manager
+neither: the manager adds a «➕ Correction» (±15 minutes to 8 hours, with the reason) — a signed line in the next open
+week, so it goes into the month that is still open and the closed, maybe paid week stays as it was.
+
 Hours a day by the contract (overtime counts from them, five days a week) and the lunch by the contract are set in
 «👥 Team» → questionnaire, next to «Work time»: 4–12 hours or «no norm — self-employed» (no overtime), lunch 30, 45,
 60 minutes taken off or paid (not taken off). Empty — as for the company (`worktime.week_hours`, `worktime.lunch_min`).

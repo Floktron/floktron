@@ -209,3 +209,36 @@ def test_line_leads_to_the_week(env):
     assert 'href="/evil"' not in CW.info_card(env["cfg"], dict(it, go="/evil"), "x")
     env["cfg"]["worktime"]["week"] = False
     assert "Open the week" not in CW.info_card(env["cfg"], it, "x")
+
+
+def test_the_week_moves_by_itself_and_closed_weeks_take_a_correction(env):
+    """1.1.0 worktime.week_auto (off by default): not approved by Tuesday 00:00 → accepted, the deadline passed; a zero
+    week too, without «waiting for pay»; a closed week is changed only by a «➕ Correction» in the open week."""
+    cfg, P, a = env["cfg"], env["P"], env["act"]
+    tue = datetime.datetime(2026, 12, 8, 0, 0)
+    assert WK.week(cfg, "wrk", MON, tue)["status"] == "draft"                     # off — nothing moves
+    cfg["worktime"]["week_auto"] = True
+    assert WK.week(cfg, "wrk", MON, NOW)["status"] == "draft"                     # Monday: still the lead's time
+    r = WK.week(cfg, "wrk", MON, tue)
+    assert r["status"] == "ok" and r["how"] == "auto" and r["pay"] == "wait" and "the deadline passed" in WK.status_html(cfg, r)
+    z = WK.week(cfg, "tg", MON, tue)
+    assert z["status"] == "ok" and z["total"] == 0 and z["pay"] == "none"         # a zero week closes too, nothing to pay
+    assert WK.act(cfg, P["lead"], {"op": "fix", "pid": "wrk", "wk": MON.isoformat(), "date": "2026-12-02", "end": "13:00", "why": "x"}, tue)[0]
+    e = WK.act(cfg, P["boss"], {"op": "fix", "pid": "wrk", "wk": MON.isoformat(), "date": "2026-12-02", "end": "13:00", "why": "x"}, tue)[0]
+    assert e == WK.tx(cfg)["e_corr"]                                               # the manager too — a correction, not in place
+    c = lambda by, d: WK.act(cfg, P[by], dict(d, op="corr", pid="wrk", wk=MON.isoformat()), tue)  # noqa: E731
+    assert c("lead", {"min": 60, "why": "x"})[0] and c("boss", {"min": 7, "why": "x"})[0] and c("boss", {"min": -60})[0]
+    assert c("boss", {"min": -60, "why": "Tuesday was 1 h shorter"})[0] == ""
+    assert WK.week(cfg, "wrk", MON, tue)["total"] == r["total"]                   # the closed week stays as it was
+    nxt = WK.week(cfg, "wrk", MON + datetime.timedelta(days=7), tue)
+    assert nxt["extra"] == -60 and "correction for the week of 30.11: −1 h 00 min · Tuesday was 1 h shorter (Boss (TEST))" in WK.week_html(cfg, nxt, P["boss"])
+    assert "➕ Correction" in WK.page_team(cfg, P["boss"], MON)
+
+
+def test_the_managers_own_week_is_approved_at_once(env):
+    cfg = env["cfg"]
+    cfg["channels"]["people"]["boss"]["time"] = True
+    P = C.people(cfg)
+    ok, msg = WK.act(cfg, P["boss"], {"op": "submit", "wk": MON.isoformat()}, NOW)
+    r = WK.week(cfg, "boss", MON, NOW)
+    assert ok == "" and r["status"] == "ok" and r["how"] == "self" and msg == WK.tx(cfg)["st_self"]

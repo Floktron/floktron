@@ -316,6 +316,7 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
   enabled: false
   geo: false                    # true = one location point at «Start» (the phone asks); never during the day
   week: false                   # true = «🗓 My week» on the page /m: approval, extra hours, pay status (docs/WORKTIME.md)
+  week_auto: false              # 1.1.0 — true: not approved by Tuesday 00:00 → accepted; a closed week takes only a «➕ Correction»
   lunch_min: 0                  # with week: lunch taken off a shift longer than lunch_after_h without an own pause (0 = off)
   lunch_after_h: 6
   people: {}                    # chat id: "Name" — who marks work time (write /id to the bot)
