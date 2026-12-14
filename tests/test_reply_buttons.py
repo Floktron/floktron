@@ -92,7 +92,7 @@ def test_the_morning_message_and_the_collector(tmp_path):
     data = tmp_path / "data"
     cfg_file = tmp_path / "config.yaml"
     cfg_file.write_text('company: {name: "Test SIA"}\nmail: {provider: smtp, user: me@t.lv, reply_to: floktron@t.lv, '
-                        f'manager_address: boss@t.lv}}\ntelegram: {{data_dir: "{data}"}}\n'
+                        f'manager_address: boss@t.lv}}\ntelegram: {{data_dir: "{data.as_posix()}"}}\n'
                         f'channels: {{web: {{public_url: "{PUB}"}}}}\n', encoding="utf-8")
     out = tmp_path / "base.xlsx"
     run(os.path.join(S, "base_create.py"), "--config", str(cfg_file), "--out", str(out))
