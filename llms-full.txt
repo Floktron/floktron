@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.0.9. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.1.0. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -191,7 +191,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.0.9 · last update 13.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.1.0 · last update 14.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -2078,6 +2078,21 @@ by its row ID, never by a path from the request.
 **Invoices nobody has read yet** (saved from mail, no record in the extraction file) are listed on the dashboard card
 as «waiting to be read» until your AI assistant reads them (`prompts/50_invoices.md`).
 
+## A payment not found — decided by a person, not left hanging (1.1.0)
+
+- **Personal statements** (`invoices.personal_statements`, off when empty): the statements of the owner's own cards.
+  A document not found in the company statement but found there (the same matching: amount, date, number or name) is
+  «Closed · personal: paid from a personal account DD.MM.YYYY — not a company cost»: no task «check the payment», not
+  held as a new supplier, not in the company's export (the notes count it). A file named «privat…» is read there.
+- **0.00** — an invoice with a total of 0.00 (free, a discount, a trial) is «Closed · 0.00 — not an expense».
+- **The decision.** For a document still «Not found in statement» the chief accountant or the manager presses on
+  «🧾 Supplier invoices»: «✓ The company's» (accepted by hand, payment not confirmed: in the export with the basis «the
+  manager's decision», not in the totals), «👤 Personal» (out of the export) or «✕ Not accepted» (off the page, as «not
+  ordered»); «↩ Undo the decision» takes it back. A decision is a press (kind `invq` in data/task_actions.jsonl) — sent
+  only from the page itself (the browser's Sec-Fetch-Site / Origin), at most 120 an hour, a line in the journal of
+  actions. The base follows at the next run of `scripts/tasks_tidy.py`, which also closes the task «check the payment».
+  An assistant accountant (`acc_level: 1`) sees, but does not decide. FLOKTRON pays nothing.
+
 ## E-invoices (XML) — read without AI (0.60)
 
 More and more suppliers send an invoice as XML (European standard EN 16931: UBL 2.1 *Invoice* / *CreditNote* or
@@ -3348,6 +3363,14 @@ The approval closes the week: the member hands the week in once, and after the a
 lead reopens it. Only the manager changes a closed week (✏️ correct a day, ➕ extra hours); the week stays approved,
 now in the manager's name, and every change stays in the log. A question about a day is the member's «💬 Explain a
 day» or a private message — it does not reopen the week. The tile shows who approved it and when.
+
+The manager's own week (nobody above them) is approved the moment it is handed in (1.1.0).
+
+**The week moves by itself (1.1.0, `worktime.week_auto: true`, off by default).** A week not approved by Tuesday
+00:00 after it — not handed in, handed in, or returned — is accepted: «✅ accepted — the deadline passed». A week with
+no marks closes the same way and does not wait for pay. With it on, nobody changes a closed week in place, the manager
+neither: the manager adds a «➕ Correction» (±15 minutes to 8 hours, with the reason) — a signed line in the next open
+week, so it goes into the month that is still open and the closed, maybe paid week stays as it was.
 
 Hours a day by the contract (overtime counts from them, five days a week) and the lunch by the contract are set in
 «👥 Team» → questionnaire, next to «Work time»: 4–12 hours or «no norm — self-employed» (no overtime), lunch 30, 45,

@@ -1932,6 +1932,7 @@ def _tg_batch(who, text, now=None):
 
 
 GO_RX = re.compile(r"^/m/chat/c\?id=d-[0-9a-f]{1,40}$")
+GO_ANY = re.compile(r"^/m/chat/c\?id=(all|[tdk]-[0-9a-f]{12}|d-[0-9a-f]{1,40})$")   # 1.1.0: any conversation — the line leads to where to answer
 
 
 def _notify(cfg, who, text, kind="u", go="", push=(None, None)):
@@ -1943,7 +1944,7 @@ def _notify(cfg, who, text, kind="u", go="", push=(None, None)):
         return
     p = C.paths(cfg)
     it = {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": who, "text": text[:3900], "buttons": []}
-    if GO_RX.match(str(go or "")):
+    if GO_ANY.match(str(go or "")):
         it["go"] = go
     C._append(p["feed"], it)
     if u["channel"] == "email" and u["email"]:
@@ -1983,7 +1984,7 @@ def tick(cfg, now=None):
                     continue
                 step, up = r["step"], r["up"]
                 if step == 0:
-                    _notify(cfg, who, t["urg_ping"].format(n=_name(cfg, by), t=_hm(r["ts"])), push=_urg_line(cfg, by, r["conv"]))
+                    _notify(cfg, who, t["urg_ping"].format(n=_name(cfg, by), t=_hm(r["ts"])), go="/m/chat/c?id=" + r["conv"], push=_urg_line(cfg, by, r["conv"]))
                     step = 1
                 else:
                     done = [i for i in up.split(",") if i]
@@ -1993,7 +1994,8 @@ def tick(cfg, now=None):
                         seen_ = can_see(cfg, left[0], cv, P)
                         b_, to_ = _urg_line(cfg, by, r["conv"] if seen_ else "", t["urg_raise"].format(w=_name(cfg, who), n=_name(cfg, by), t=_hm(r["ts"])))
                         _notify(cfg, left[0], t["urg_raise"].format(w=_name(cfg, who), n=_name(cfg, by), t=_hm(r["ts"]))
-                                + (t["urg_raise_conv"].format(c=title_for(cfg, cv, left[0])) if seen_ else t["urg_raise_dm"]), push=(b_, to_))
+                                + (t["urg_raise_conv"].format(c=title_for(cfg, cv, left[0])) if seen_ else t["urg_raise_dm"]),
+                                go=("/m/chat/c?id=" + r["conv"]) if seen_ else "", push=(b_, to_))
                         up, step = ",".join(done + [left[0]]), step + 1
                     else:
                         step = 99
@@ -2389,7 +2391,8 @@ def ask(cfg, pid, mid):
             con.execute("INSERT INTO question(msg,by,who,ts,next,up,done,done_by) VALUES(?,?,?,?,?,'',NULL,'')", (int(mid), pid, who, now, _due(now, v)))
         finally:
             con.close()
-    _notify(cfg, who, t["q_note"].format(n=_name(cfg, pid), c=title_for(cfg, cv, who)), "v")
+    _notify(cfg, who, t["q_note"].format(n=_name(cfg, pid), c=title_for(cfg, cv, who)), "v",
+            go=("/m/chat/c?id=" + cv["id"]) if can_see(cfg, who, cv) else "")
     return ""
 
 
@@ -2438,7 +2441,7 @@ def _raise(cfg, con, r, now, auto):
     con.execute("UPDATE question SET who=?, up=?, next=? WHERE msg=?", (nxt, ",".join(done + [r["who"]]), _due(now, qcfg(cfg)), r["msg"]))
     line = (t["q_auto"].format(n=_name(cfg, r["by"]), m=int((now - r["ts"]) / 60), w=_name(cfg, r["who"])) if auto
             else t["q_passed"].format(w=_name(cfg, r["who"]), n=_name(cfg, r["by"])))
-    _notify(cfg, nxt, line + t["q_conv"].format(c=title_for(cfg, cv, nxt)), "v")
+    _notify(cfg, nxt, line + t["q_conv"].format(c=title_for(cfg, cv, nxt)), "v", go=("/m/chat/c?id=" + cv["id"]) if can_see(cfg, nxt, cv) else "")
     return nxt
 
 
@@ -3151,7 +3154,11 @@ CSS = """.cv{display:block;text-decoration:none;color:var(--ink)}.cv .u{float:ri
 .ns label{display:block;padding:7px 0}.ns .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.ns .row button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font-weight:600}.ns select{font-size:16px;padding:6px;border-radius:8px}
 .m .vo{margin:4px 0}.m .vo audio{display:block;width:240px;max-width:100%;height:40px}.m .vo span{font-size:12px;opacity:.75}
 #rcl{display:none;align-items:center;gap:10px;font-weight:700;color:#dc2626;margin-bottom:6px}#bar.rc #rcl{display:flex}#bar.rc #tx,#bar.rc #at,#bar.rc #em,#bar.rc #ug,#bar.rc #vq{display:none}#bar.rc .r{justify-content:flex-end}#bar.rc #sd{min-height:44px;padding:0 26px;font-size:18px}
-#rcx{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;margin-left:auto}"""
+#rcx{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;margin-left:auto}
+@media (max-width:420px){#em{display:none}#bar .r{gap:4px}#at,#ug,#vq{width:auto;padding:0 6px}#sd{padding:0 12px}#tx{min-width:0}}"""
+
+# 1.1.0: a narrow phone (iPhone SE, ≤420 px) drops 🙂 from the input bar (the keyboard has emoji) and packs 📎🔴❓➤
+# tighter, so the text field no longer folds into a column.
 
 # The curtain: in a private conversation the messages are hidden while the page is in the background or out of focus,
 # so the list of open apps shows a lock, not the text. It does NOT prevent a screenshot of an open conversation —

@@ -87,11 +87,23 @@ TX = {
 
 
 TX2 = {   # what changed after an approval
-    "en": dict(d_new="✏️ new after the approval — not checked yet", d_edit="✏️ changed after the approval — not checked yet",
+    "en": dict(
+               st_auto="✅ accepted — the deadline passed", st_self="✅ approved at once — the manager's own week", corr="➕ Correction", corr_why="What is corrected (the member sees it)",
+               corr_l="✏️ correction for the week of {w}: {h} · {why} ({by})", e_corr="The week is closed — add a «➕ Correction»: it goes into the open week.",
+               corr_h="The week is closed. A correction is a line in the open week — it goes into this month.",
+               d_new="✏️ new after the approval — not checked yet", d_edit="✏️ changed after the approval — not checked yet",
                chg_l="✏️ after the approval: {d} — waiting for a check", chg_more="extra hours changed"),
-    "ru": dict(d_new="✏️ новый день после утверждения", d_edit="✏️ изменён после утверждения",
+    "ru": dict(
+               st_auto="✅ принята — срок вышел", st_self="✅ утверждена сразу — неделя управляющего", corr="➕ Поправка", corr_why="Что исправляется (человек видит)",
+               corr_l="✏️ поправка к неделе {w}: {h} · {why} ({by})", e_corr="Неделя закрыта — внесите «➕ Поправку»: она пойдёт в открытую неделю.",
+               corr_h="Неделя закрыта. Поправка — строка в открытой неделе, идёт в этот месяц.",
+               d_new="✏️ новый день после утверждения", d_edit="✏️ изменён после утверждения",
                chg_l="✏️ после утверждения: {d}", chg_more="изменены доп. часы"),
-    "lv": dict(d_new="✏️ jauna diena pēc apstiprināšanas — vēl nav pārbaudīta", d_edit="✏️ mainīta pēc apstiprināšanas — vēl nav pārbaudīta",
+    "lv": dict(
+               st_auto="✅ pieņemta — termiņš beidzies", st_self="✅ apstiprināta uzreiz — vadītāja nedēļa", corr="➕ Labojums", corr_why="Kas tiek labots (cilvēks redz)",
+               corr_l="✏️ labojums nedēļai {w}: {h} · {why} ({by})", e_corr="Nedēļa slēgta — pievienojiet «➕ Labojumu»: tas ies atvērtajā nedēļā.",
+               corr_h="Nedēļa slēgta. Labojums ir rinda atvērtajā nedēļā — tas iet šajā mēnesī.",
+               d_new="✏️ jauna diena pēc apstiprināšanas — vēl nav pārbaudīta", d_edit="✏️ mainīta pēc apstiprināšanas — vēl nav pārbaudīta",
                chg_l="✏️ pēc apstiprināšanas: {d} — gaida pārbaudi", chg_more="mainītas papildu stundas"),
 }
 NT = {    # one fixed line to the person who acts next — no names, hours or amounts
@@ -103,6 +115,8 @@ NT = {    # one fixed line to the person who acts next — no names, hours or am
                paid="💶 Tava nedēļa atzīmēta kā izmaksāta."),
 }
 TELL_TO = {"sub": "/m/week/team", "appr": "/m/week", "ret": "/m/week", "paid": "/m/week"}   # the signal opens the place where the thing waits
+GO_RX = re.compile(r"^/m/week(/team)?$")   # 1.1.0: the line on the person's page leads to the same place (only these two paths)
+GO_T = {"en": "🗓 Open the week", "ru": "🗓 Открыть неделю", "lv": "🗓 Atvērt nedēļu"}
 
 
 def tx(cfg):
@@ -119,7 +133,7 @@ def tell(cfg, pid, key):
     text = (NT.get(C.lang_of(cfg)) or NT["en"])[key]
     try:
         C._append(C.paths(cfg)["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-                                         "person": pid, "text": text, "buttons": []})
+                                         "person": pid, "text": text, "buttons": [], "go": TELL_TO.get(key, "/m/week")})
     except OSError:
         pass
     try:
@@ -148,6 +162,16 @@ def payers(cfg, but=""):
 def enabled(cfg):
     w = cfg.get("worktime") or {}
     return bool(w.get("enabled") and w.get("week") is True)
+
+
+def auto(cfg):
+    """1.1.0 worktime.week_auto (off by default): the week moves by itself — what is not approved by Tuesday 00:00
+    after it is accepted («the deadline passed»); a closed week is changed only by a «➕ Correction» in the open week."""
+    return bool((cfg.get("worktime") or {}).get("week_auto") is True)
+
+
+def deadline(wk):
+    return wk + datetime.timedelta(days=8)          # Tuesday 00:00 after the week
 
 
 def data_dir(cfg):
@@ -287,7 +311,7 @@ def week(cfg, pid, wk, now=None, L=None, D=None):
     for r in rows:
         r["note"] = notes.get(r["date"], "")
     gone = {x["ref"] for x in L if x["op"] == "bonus_rm"}
-    bonus = [x for x in L if x["op"] == "bonus" and x.get("pid") == pid and a <= x.get("date", "") <= b and x["id"] not in gone]
+    bonus = [x for x in L if x["op"] in ("bonus", "corr") and x.get("pid") == pid and a <= x.get("date", "") <= b and x["id"] not in gone]
     st = [x for x in L if x.get("pid") == pid and x.get("wk") == a and x["op"] in ("submit", "approve", "return")]
     pay = [x for x in L if x.get("pid") == pid and x.get("wk") == a and x["op"] in ("paid", "unpaid")]
     sig = _sig(rows, bonus)
@@ -306,15 +330,18 @@ def week(cfg, pid, wk, now=None, L=None, D=None):
                 else:                                     # approved before this mark was kept: the days from the approval on
                     r["after"] = "new" if r["date"] >= last.get("ts", "")[:10] else ""
             chg_more = bool(sn) and sn.get("b") != _snap(rows, bonus)["b"]
-    paid = pay[-1] if pay and pay[-1]["op"] == "paid" else None
-    payst = "paid" if paid else ("wait" if status == "ok" else "none")
     worked = sum(r["net"] for r in rows)
     extra = sum(x["min"] for x in bonus)
+    how = "self" if st and st[-1]["op"] == "approve" and st[-1].get("by") == "⚙" else ""
+    if status in ("draft", "sub", "ret") and auto(cfg) and now.date() >= deadline(wk):   # 1.1.0: silence is consent
+        status, why, how = "ok", "", "auto"
+    paid = pay[-1] if pay and pay[-1]["op"] == "paid" else None
+    payst = "paid" if paid else ("wait" if status == "ok" and (worked + extra or how != "auto") else "none")
     dh = (raw_people(cfg).get(pid) or {}).get("day_hours")   # 1.0.8: the contract in «Team» → questionnaire: hours a day, or «no norm»
     norm = 10 ** 9 if dh == "free" else int(float(dh) * 5 * 60) if isinstance(dh, (int, float)) and 1 <= dh <= 12 else int(w.get("week_hours", 40) * 60)
     return dict(pid=pid, name=u.get("name") or pid, wk=a, end=b, rows=rows, bonus=bonus,
                 worked=worked, extra=extra, total=worked + extra, over=max(0, worked + extra - norm), norm=norm,
-                status=status, why=why, sig=sig, chg_more=chg_more, pay=payst, paid_at=(paid or {}).get("ts", "")[:10],
+                status=status, why=why, sig=sig, how=how, chg_more=chg_more, pay=payst, paid_at=(paid or {}).get("ts", "")[:10],
                 by=(st[-1].get("by") or "") if st and st[-1]["op"] == "approve" else "",
                 by_at=st[-1].get("ts", "") if st and st[-1]["op"] == "approve" else "")
 
@@ -373,7 +400,12 @@ def act(cfg, viewer, d, now=None):
         if week(cfg, pid, wk, now)["status"] in ("ok", "chg"):      # 1.0.8: an approved week is closed — handed in once
             return t["e_closed"], ""
         append(cfg, {"op": "submit", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"]})
-        for x in leads_of(cfg, pid):
+        up = leads_of(cfg, pid)
+        if not up:                                     # 1.1.0: nobody above (the manager's own week) — approved at once
+            r = week(cfg, pid, wk, now)
+            append(cfg, {"op": "approve", "pid": pid, "wk": wk.isoformat(), "by": "⚙", "sig": r["sig"], "snap": _snap(r["rows"], r["bonus"])})
+            return "", t["st_self"]
+        for x in up:
             tell(cfg, x, "sub")
         return "", t["sub_ok"]
     if op == "note":                                   # the member explains their own day (the road between sites, why 10 h)
@@ -384,13 +416,37 @@ def act(cfg, viewer, d, now=None):
             return t["e_bad"], ""
         append(cfg, {"op": "note", "pid": pid, "date": date, "text": _txt(d.get("text"), 300), "by": pid})
         return "", t["note_ok"]
-    if op in ("approve", "return", "fix", "bonus", "bonus_rm"):
+    if op in ("approve", "return", "fix", "bonus", "bonus_rm", "corr"):
         if pid == viewer["id"]:
             return t["e_self"], ""
         if not can_lead(cfg, viewer, pid):
             return t["e_right"], ""
-        if not is_mgr(viewer) and week(cfg, pid, wk, now)["status"] in ("ok", "chg"):   # 1.0.8: the approval is final; only the manager changes it
+        if op == "fix":
+            wk = wk_of(str(d.get("date") or ""), wk)
+        closed = week(cfg, pid, wk, now)["status"] in ("ok", "chg")
+        if not is_mgr(viewer) and closed:              # 1.0.8: the approval is final; only the manager changes it
             return t["e_closed"], ""
+        if auto(cfg) and closed and op != "corr":      # 1.1.0: with the moving week nobody changes a closed week in place
+            return t["e_corr"], ""
+    if op == "corr":
+        if not auto(cfg) or not is_mgr(viewer) or not closed:
+            return t["e_right"], ""
+        why = _txt(d.get("why"))
+        try:
+            m = int(d.get("min"))
+        except (TypeError, ValueError):
+            m = 0
+        if not m or abs(m) > 480 or m % 15:
+            return t["e_min"], ""
+        if not why:
+            return t["e_why"], ""
+        n = (now or datetime.datetime.now()).date()
+        into = monday(n)
+        while week(cfg, pid, into, now)["status"] in ("ok", "chg"):
+            into += datetime.timedelta(days=7)
+        append(cfg, {"op": "corr", "id": secrets.token_hex(8), "pid": pid, "date": max(into, n).isoformat() if into == monday(n) else into.isoformat(),
+                     "corr": wk.isoformat(), "min": m, "why": why, "by": viewer["id"]})
+        return "", "✏️"
     if op == "approve":
         r = week(cfg, pid, wk, now)
         append(cfg, {"op": "approve", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"], "sig": r["sig"], "snap": _snap(r["rows"], r["bonus"])})
@@ -481,6 +537,11 @@ def week_html(cfg, r, viewer, lead=False, fold=False):
     if not out:
         out.append(f'<div class="muted">{t["nothing"]}</div>')
     for b in r["bonus"]:
+        if b["op"] == "corr":                          # 1.1.0: a line for a closed week, signed
+            h = ("−" if b["min"] < 0 else "+") + _hm(abs(b["min"]), cfg)
+            w = datetime.date.fromisoformat(b["corr"])
+            out.append(f'<div class="wr bo">{esc(t["corr_l"].format(w=f"{w:%d.%m}", h=h, why=b["why"], by=names.get(b["by"], b["by"])))}</div>')
+            continue
         rm = _op({"op": "bonus_rm", "pid": r["pid"], "id": b["id"]}, t["rm"], ask=t["rm_ask"]) if lead else ""
         out.append(f'<div class="wr bo">{esc(t["bonus_l"].format(h=_hm(b["min"], cfg), d=b["date"][8:10] + "." + b["date"][5:7], why=b["why"], by=names.get(b["by"], b["by"])))} {rm}</div>')
     tot = t["total"].format(w=_hm(r["worked"], cfg), b=_hm(r["extra"], cfg), t=_hm(r["total"], cfg))
@@ -496,6 +557,8 @@ def week_html(cfg, r, viewer, lead=False, fold=False):
 def status_html(cfg, r):
     t = tx(cfg)
     s = t["st"][r["status"]] + ((": " + r["why"]) if r["status"] == "ret" and r["why"] else "")
+    if r.get("how"):
+        s = t["st_" + r["how"]]
     if r["status"] == "chg":
         ds = [f'{t["day"][datetime.date.fromisoformat(x["date"]).weekday()]} {x["date"][8:10]}.{x["date"][5:7]}' for x in r["rows"] if x.get("after")]
         if r.get("chg_more"):
@@ -598,7 +661,13 @@ def page_team(cfg, u, wk):
         if pay and r["status"] == "ok":
             b += _op({"op": "unpaid" if r["pay"] == "paid" else "paid", "pid": pid, "wk": r["wk"]}, t["unpaid"] if r["pay"] == "paid" else t["paid"])
         tools = ""
-        if lead:
+        if lead and auto(cfg) and r["status"] in ("ok", "chg"):     # 1.1.0: a closed week — only a correction, into the open week
+            cid = f"cr{pid}"
+            tools = (f'<details><summary>{t["corr"]}</summary><div class="fm" id="{esc(cid)}"><div class="muted">{esc(t["corr_h"])}</div>'
+                     f'<select name="min">' + "".join(f'<option value="{m}"{" selected" if m == 60 else ""}>{"−" if m < 0 else "+"}{_hm(abs(m), cfg)}</option>'
+                                                       for m in list(range(-480, 0, 15)) + list(range(15, 481, 15))) + "</select>"
+                     f'<input name="why" placeholder="{esc(t["corr_why"])}">' + _op({"op": "corr", "pid": pid, "wk": r["wk"]}, t["corr"], form=cid) + "</div></details>")
+        elif lead:
             fid, bid = f"fx{pid}", f"bn{pid}"
             tools = (f'<details><summary>{t["fix"]}</summary><div class="fm" id="{esc(fid)}"><input type="date" name="date" value="{r["wk"]}">'
                      f'<div class="two"><input name="start" placeholder="{t["start"]} 08:00"><input name="end" placeholder="{t["end"]} 17:00"></div>'

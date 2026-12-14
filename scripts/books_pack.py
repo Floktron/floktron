@@ -42,6 +42,14 @@ W = {
     "paid": ("Paid", "Apmaksāts", "Оплачен"), "due": ("Unpaid", "Nav apmaksāts", "Не оплачен"),
     "own": ("Paid in cash", "Apmaksāts skaidrā naudā", "Оплачен наличными"),
     "credit": ("Credit note", "Kredītrēķins", "Кредит-нота"), "cancel": ("Not payable", "Nav apmaksājams", "Не к оплате"),
+    "acc": ("Accepted by the manager, payment not confirmed", "Vadītājs pieņēmis, apmaksa nav apstiprināta", "Принят управляющим, оплата не подтверждена"),
+    "b_man": ("The manager's decision (by hand)", "Vadītāja lēmums (manuāli)", "Решение управляющего (вручную)"),
+    "x_acc": ("the payment was not found; the manager or the chief accountant accepted the document as the company's by hand. Not in the totals.",
+              "maksājums nav atrasts; vadītājs vai galvenais grāmatvedis dokumentu manuāli pieņēma kā uzņēmuma. Kopsummās nav.",
+              "платёж не найден; управляющий или главный бухгалтер вручную принял документ как расход фирмы. В итоги не входит."),
+    "n_pers": ("Not in the table: {n} documents paid from a personal account or marked personal — not company costs.",
+               "Nav tabulā: {n} dokumenti, apmaksāti no personīgā konta vai atzīmēti kā personīgi — nav uzņēmuma izdevumi.",
+               "Вне таблицы: {n} документов оплачены с личного счёта или отмечены как личные — не расходы фирмы."),
     "ch_ok": ("Confirmed, to be refunded", "Apstiprināts, jāatmaksā", "Подтверждён, к возмещению"),
     "ch_paid": ("Refunded", "Atmaksāts", "Возмещён"),
     "b_bank": ("Bank statement", "Bankas izraksts", "Банковская выписка"), "b_doc": ("Marked as paid on the document", "Atzīme par apmaksu dokumentā", "Отметка об оплате в документе"),
@@ -99,7 +107,7 @@ W = {
                "Pakete grāmatvedim · {name}\r\n\r\nPaketē:\r\n• {xl} — tabula: dokumenti, avansa norēķini, kopsavilkums, PVN, skaidrojumi.\r\n• {xml} — PVN deklarācijas MELNRAKSTS EDS (augšupielāde: «Augšupielādēt dokumentu XML formātā», pārbaudīt, tad iesniegt).\r\n\r\nTikai dati, bez failiem un fotoattēliem. Sagatavoja FLOKTRON {t}.\r\n",
                "Пакет для бухгалтера · {name}\r\n\r\nВ пакете:\r\n• {xl} — таблица: документы, авансовые отчёты, сводка, PVN, пояснения.\r\n• {xml} — ЧЕРНОВИК декларации PVN для EDS (загрузить: «Augšupielādēt dokumentu XML formātā», проверить, затем подать).\r\n\r\nТолько данные, без файлов и фото. Собрано FLOKTRON {t}.\r\n"),
 }
-NOTES = ("paid", "due", "own", "credit", "cancel", "ch_ok", "ch_paid")
+NOTES = ("paid", "due", "own", "credit", "cancel", "acc", "ch_ok", "ch_paid")
 UI = {
     "en": dict(title="📤 Export for the accountant", back="← Accounting", lang="Language of the table", pm="Last month", h="Last 6 months", ytd="Since January", py="Last year",
                month="Month", own="Own period", xl="📊 Excel", pack="📦 Month pack", limit="Too many downloads within an hour — try later.", link="📤 Export for the accountant",
@@ -180,7 +188,7 @@ def rows(cfg, data, a, b):
     A, B = a.isoformat(), b.isoformat()
     base = IP.paths(cfg, data)[1]
     inside = lambda d: A <= str(d.get("Date") or "")[:10] <= B  # noqa: E731
-    out = {"held": sum(1 for d in IP.rows(base, held=True) if inside(d)), "notinv": 0, "rc": 0}
+    out = {"held": sum(1 for d in IP.rows(base, held=True) if inside(d)), "notinv": 0, "rc": 0, "pers": 0}
     docs = []
     for d in IP.rows(base):
         if not inside(d):
@@ -188,6 +196,9 @@ def rows(cfg, data, a, b):
         typ, st, how = str(d.get("Type") or ""), str(d.get("Status") or ""), str(d.get("Payment method") or "")
         if typ.startswith(("Order", "Delivery note")):
             out["notinv"] += 1
+            continue
+        if st.startswith("Closed · personal"):                 # 1.1.0: not a company cost — not in the company's export
+            out["pers"] += 1
             continue
         tot = _num(d.get("Total"))
         if tot is None:
@@ -197,8 +208,10 @@ def rows(cfg, data, a, b):
         pay = str(d.get("Payment in statement") or "")
         if typ == "Credit note":
             k, tot, net, vat = "credit", -abs(tot), (-abs(net) if net is not None else None), (-abs(vat) if vat is not None else None)
-        elif st.startswith("Closed by invoice"):
+        elif st.startswith(("Closed by invoice", "Closed · 0.00")):
             k = "cancel"
+        elif st.startswith("Closed · accepted by the manager"):   # 1.1.0: accepted by hand, the payment not confirmed
+            k, basis = "acc", "b_man"
         elif st.startswith("Paid"):
             k = "own" if how == "cash" else "paid"
             basis = "b_bank" if pay else ("b_adv" if st.startswith("Paid by advance") else ("b_card" if how == "card" else "b_doc"))
@@ -249,7 +262,7 @@ def _purpose(r, L):
 def _notes(name, out, a, b, L):
     N = [[w("s_notes", L)], [f'{w("period", L)}: {a:%d.%m.%Y} – {b:%d.%m.%Y}. {w("made", L)} {datetime.datetime.now():%d.%m.%Y %H:%M}.'], [w("n_only", L)], [], [w("n_st", L)]]
     N += [[f'{w(k, L)} — {w("x_" + k, L)}'] for k in NOTES]
-    N += [[], [w("n_out", L).format(n=out["held"], m=out["notinv"], c=out["rc"])], [w("n_read", L)]]
+    N += [[], [w("n_out", L).format(n=out["held"], m=out["notinv"], c=out["rc"])]] + ([[w("n_pers", L).format(n=out["pers"])]] if out.get("pers") else []) + [[w("n_read", L)]]
     return N
 
 

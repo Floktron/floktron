@@ -408,3 +408,10 @@ def test_no_hint_line_above_the_sections():
     assert "X.reset" in src                                       # «as it was» stays
     import sections as S
     assert "T.rule" not in open(S.__file__, encoding="utf-8").read()   # the same for the line under «Waiting for you»
+
+
+def test_the_pinned_block_unpins_whole_or_line_by_line():
+    """1.1.0: the 📌 of «Pinned» is a button — asks first, a second press within 4 s unpins all; every pinned line has ✕."""
+    js = desk.JS
+    assert "desk-pinall" in js and "L.pins=[]" in js and "4000" in js and "desk-unpin" in js
+    assert all(desk.TX[lg]["unpin_all"].startswith("✕") for lg in ("en", "ru", "lv"))

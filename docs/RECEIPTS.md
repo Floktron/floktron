@@ -17,8 +17,9 @@ pocket, then in a chat, and at the end of the month nobody remembers what was co
 3. **The accountant refunds** — «💶 Refunded» for the whole amount, «✂ Part of the amount» with a reason, or
    «❓ Question». The accountant is a person with `accountant: true`; with none, the manager does this step.
    An accountant does not refund their own receipt — the manager does.
-4. **The person closes it** — «✅ Money arrived» or «❓ Not arrived yet». The second one is seen by the accountant
-   until the money arrives.
+4. **A full refund ends the path (1.1.0).** The receipt folds into «🗄 Closed receipts» on «My receipts» (kept there
+   60 days; a declined receipt goes there too). Only a part refunded still asks «✅ Money arrived» or «❓ Not arrived
+   yet»; the second one is seen by the accountant until the money arrives.
 
 **The accountant follows from the first step (1.0.5).** When a receipt is handed in, the accountant gets one line too:
 who handed it in and that it waits for confirmation — no amount in the line. In «🧾 Receipts» the accountant sees the
@@ -101,6 +102,14 @@ takes up to half a minute and runs in the background, one photo at a time; the l
 page. What it does not do: it does not read handwriting reliably, does not compare the goods with the kind of expense
 (except fuel), does not check the street (the town — see above, since 1.0.7). So far the reading of photos was tried
 on macOS only; on Windows and Linux it was not tried yet. `photo_check: false` turns it off.
+
+**A mismatch waits for an explanation (1.1.0, `explain: true`, off by default).** With it on, the photo is read the
+moment it is handed in. When the computer finds a mismatch (the amount is not the total, the kind of the shop, the town,
+the same receipt twice…), the receipt does not go to the people above or to the accountant: it comes back to the person
+as «needs your explanation». One explanation, up to 150 characters; then the receipt goes to the accountant (with none —
+the manager) under «With an explanation — your decision»: approve or decline. A crew leader does not decide it. The same
+paper receipt, declined after an explanation, handed in again by the same person is declined at once: it cannot go
+through the system again; the person contacts support. With `explain: false` the line stays a hint, as before.
 
 ## A lost receipt — the bank's confirmation of one payment
 

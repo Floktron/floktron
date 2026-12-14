@@ -286,7 +286,8 @@ def read_pdf(path, our_iban):
     return out
 
 
-def read_statements(folder, our_iban="", gaps=None):
+def read_statements(folder, our_iban="", gaps=None, private=False):
+    """private=True (1.1.0): the folder of personal statements — a «privat» file is not skipped there."""
     txns, used = {}, []
     if not folder or not os.path.isdir(folder):
         return [], used
@@ -294,7 +295,7 @@ def read_statements(folder, our_iban="", gaps=None):
         for fn in sorted(files):
             p = os.path.join(root, fn)
             low = fn.lower()
-            if "privat" in low:
+            if "privat" in low and not private:
                 continue
             got = read_csv(p) if low.endswith(".csv") else read_pdf(p, our_iban) if low.endswith(".pdf") else []
             if got is None:
@@ -512,7 +513,7 @@ def whitelist(docs, tasks, payees):
     Strict: trusted by reg. no. or a known account only (trusted_payee); a similar name is only a hint."""
     held = []
     for x in docs:
-        if x["type"] in ("delivery", "credit") or x.get("pay_method") == "card":
+        if x["type"] in ("delivery", "credit") or x.get("pay_method") == "card" or x.get("own_pay") or x.get("status") == ST_ZERO:
             continue
         if x.get("pay"):                       # we paid it — the supplier is real (its own reg. no. / name, never a look-alike)
             k = payee_key(x)
@@ -604,6 +605,61 @@ def check_payees(docs, tasks, payees, today):
     return first
 
 
+ST_PERS = "Closed · personal: paid from a personal account"     # 1.1.0 — not in the company's export
+ST_ZERO = "Closed · 0.00 — not an expense"
+CHECK = ("Not found in statement", "Check the payment")             # what a person decides by hand (1.1.0)
+DEC = {"c": "Closed · accepted by the manager (company, payment not confirmed)", "p": "Closed · personal — the manager's decision",
+       "n": "Closed · not accepted"}
+
+
+def personal_payments(docs, folder, gaps=None):
+    """1.1.0 (invoices.personal_statements): a document not paid from the company account but found in a personal
+    statement (a card of the owner) — «personal», not «check the payment». The same matching as for the company."""
+    if not folder:
+        return 0
+    txns, _ = read_statements(folder, "", gaps, private=True)
+    rest = [x for x in docs if not x.get("pay")]
+    match_payments(rest, txns)
+    n = 0
+    for x in rest:
+        if x.get("pay"):
+            x.pop("similar", None)
+            x["own_pay"] = x.pop("pay")
+            n += 1
+    return n
+
+
+def answer_check(wb, inv_id, ans, today, by="the manager"):
+    """1.1.0: a person's decision on a document whose payment was not found: c — the company's (accepted by hand),
+    p — personal (not a company cost), n — not accepted, u — undo the decision. Its task «check the payment» is closed.
+    → a short line for the log, or '' if there is nothing to do."""
+    if "Invoices" not in wb.sheetnames or ans not in ("c", "p", "n", "u"):
+        return ""
+    ws = wb["Invoices"]
+    h = {str(c.value): i for i, c in enumerate(ws[1]) if c.value}
+    for r in ws.iter_rows(min_row=2):
+        if str(r[h["ID"]].value) != str(inv_id):
+            continue
+        st = str(r[h["Status"]].value or "")
+        if ans == "u":
+            if not st.startswith(tuple(DEC.values())):
+                return ""
+            r[h["Status"]].value = f"Not found in statement · decision undone ({by} {today:%d.%m})"
+            return f"{inv_id} ↩ undone"
+        if not st.startswith(CHECK):
+            return ""
+        r[h["Status"]].value = f"{DEC[ans]} ({by} {today:%d.%m})"
+        tids = {x.strip() for x in str(r[h["Tasks"]].value or "").split(",") if x.strip()} if "Tasks" in h else set()
+        if tids and "Tasks" in wb.sheetnames:
+            wt = wb["Tasks"]
+            th = {str(c.value): i for i, c in enumerate(wt[1]) if c.value}
+            for tr in wt.iter_rows(min_row=2):
+                if str(tr[th["Task ID"]].value) in tids and str(tr[th["Status"]].value or "") == "New" and "check the payment" in str(tr[th["Task"]].value or "").lower():
+                    tr[th["Status"]].value = "Done"
+        return f"{inv_id} {ans}"
+    return ""
+
+
 def decide(docs, today, home="LV"):
     by_num = {(x["reg"], x["number"]): x for x in docs}
     tasks, foreign, rc, final = [], [], [], {}
@@ -613,6 +669,12 @@ def decide(docs, today, home="LV"):
             by_num[(x["reg"], x["settles"])]["closed_by"] = x["number"]
     for x in docs:
         pay = x.get("pay")
+        if x.get("own_pay") and x["type"] not in ("delivery", "credit"):   # 1.1.0: found in a personal statement, not the company's
+            x["status"] = f"{ST_PERS} {fmt(x['own_pay']['date'])} — not a company cost"
+            continue
+        if x["type"] in ("invoice", "receipt") and not x.get("settles") and abs(x["total"]) < 0.005:   # 1.1.0: free, a discount, a trial
+            x["status"] = ST_ZERO
+            continue
         if x["type"] == "delivery":
             x["status"] = "Not a payment document"
             x["link"] = f"invoice {x['ref']}" if x.get("ref") else ""
@@ -851,6 +913,7 @@ def run(a):
     gaps = []
     txns, used = read_statements(statements, our_iban, gaps)
     match_payments(new, txns)
+    personal_payments(new, cfg.get("personal_statements") or "", gaps)   # 1.1.0
     tasks = decide(new, today, home)
     payees_path = cfg.get("payees") or os.path.join(os.path.dirname(os.path.abspath(base)), "invoices", "payees.json")
     payees = load_payees(payees_path)

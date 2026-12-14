@@ -564,6 +564,8 @@ def test_question_goes_to_the_person_above_and_up(tmp_path):
     assert TC.pass_up(c, "head", mid) != "" and TC.pass_up(c, "lead1", mid) == ""     # only the person it is with
     assert TC.question_open(c, "lead1") == [] and TC.question_open(c, "head")[0]["mid"] == mid
     assert "Jānis passed a question from Pēteris on to you" in _feed(c, "head")[-1]["text"]
+    assert _feed(c, "lead1")[0]["go"] == _feed(c, "head")[-1]["go"] == "/m/chat/c?id=" + tid   # 1.1.0: to the conversation
+    assert TC.GO_ANY.match("/m/chat/c?id=" + tid) and not TC.GO_ANY.match("/m/chat/c?id=t-1\" onclick=")
     assert TC.qtick(c, time.time() + 60) == 0 and TC.qtick(c, time.time() + 31 * 60) == 1      # 30 working minutes → up by itself
     assert TC.question_open(c, "boss")[0]["mid"] == mid and "Marta did not answer" in _feed(c, "boss")[-1]["text"]
     assert TC.qtick(c, time.time() + 3 * 3600) == 0 and TC.pass_up(c, "boss", mid) != ""       # no one above the manager
@@ -813,6 +815,7 @@ def test_urgent_ladder_reminder_then_up_the_chain(cfg):
     assert TC.tick(cfg, now=t0 + 305) == 1
     f = _feed(cfg, "w1")
     assert len(f) == 1 and "Urgent: Jānis" in f[0]["text"] and MARK not in f[0]["text"] and f[0]["buttons"] == []
+    assert f[0]["go"] == "/m/chat/c?id=" + tid                             # 1.1.0: the line leads to the conversation
     assert len(_pushes(cfg)) == 2 and TC.urgent_state(cfg, "lead1", tid)[str(mid)]["st"] == "not seen · reminded"
     assert TC.tick(cfg, now=t0 + 400) == 0
     assert TC.tick(cfg, now=t0 + 610) == 1                                 # up: head (above w1, not the sender)
@@ -1113,3 +1116,10 @@ def test_old_messages_are_not_new_for_a_person_just_added(cfg):
     assert un("w9")["all"] == 1 and un("w1")["all"] == 5                      # counted from the moment of adding; the others as before
     assert con.execute("SELECT COUNT(*) FROM seen WHERE uid='w9'").fetchone()[0] == 0   # no «seen» mark is made up
     assert TC.fresh(cfg, "nobody") == 0
+
+
+def test_narrow_phone_keeps_the_input_in_one_line():
+    """1.1.0: on ≤420 px the 🙂 button goes (the keyboard has emoji) and the rest packs tighter."""
+    import re as _re
+    m = _re.search(r"@media \(max-width:420px\)\{([^@\n]*)\}", TC.CSS)
+    assert m and "#em{display:none}" in m.group(1) and "#tx{min-width:0}" in m.group(1)

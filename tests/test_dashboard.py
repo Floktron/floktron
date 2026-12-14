@@ -227,3 +227,5 @@ def test_how_to_fix_under_a_red_row(tmp_path):
     how = how[:how.index("</details>")]
     assert "🔧 How to fix" in how and "What happened" in how and "see data/run.log" in how
     assert '<code class="howc">News slice: ' in how and "<script" not in page
+    # 1.1.0: an open «How to fix» takes the whole width of «Systems» (the text was squeezed into one narrow column) — CSS only
+    assert ".sysg:has(.how[open]){grid-column:1/-1}" in page
