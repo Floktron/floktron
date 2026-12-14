@@ -26,8 +26,8 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     open «How to fix» takes the whole width of «Systems».
   - **«Chat» on a narrow phone** (≤420 px, iPhone SE) — no 🙂 in the input bar (the keyboard has emoji), the buttons
     packed tighter: the text field no longer folds into a column.
-- **Not here, on purpose** — the internal guards of the live installation and its rule «up to 30 € without the
-  company's details» (a rule of one company) stay there.
+- **Not here, on purpose** — the rule «up to 30 € without the company's details» of the live installation (a rule
+  of one company) stays there.
 
 ## 1.0.9 — 13.12.2026 · the accountant's set: two levels, the export in three languages, the month pack, the journal of actions
 - **Why** — an accountant who works outside the company does not want one more page to sign in to: they want a file
