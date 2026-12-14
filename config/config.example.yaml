@@ -117,6 +117,7 @@ invoices:                  # optional: supplier invoices → accounting (docs/IN
   our_vat: ""              # your VAT number; its country is "home" for the VAT check
   ray: L7                  # who gets the tasks (finance)
   # statements: data/invoices/statements   # where your downloaded statements are (also read by connections.py)
+  # personal_statements: data/invoices/personal   # 1.1.0: statements of the owner's own cards — a document paid there is «personal», not «check the payment»
   vat_cards: []            # 1.0.9: the accountant's own rule per supplier for the VAT draft in «Month pack» (docs/BOOKS.md), e.g.
                            #   - {name: "Example Ltd", country: IE, vat_no: "1234567AB", rule: rc, match: ["example"]}   rc = EU service, reverse charge; lv = purchase in Latvia
   whitelist: true          # 0.58: invoices of suppliers you never paid wait for the manager: ✅ expected / ⛔ not ordered (docs/INVOICES.md)

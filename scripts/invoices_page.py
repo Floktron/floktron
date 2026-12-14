@@ -7,8 +7,12 @@ Who sees it: a person with `accountant: true` in channels.people (a card on thei
 What is shown: rows of the sheet "Invoices" that the manager does not hold back — no «On hold» (new supplier, the
 manager answers first), no «Closed · not ordered», no test rows. Supplier, document, dates, amounts, status, payment
 found in the statement, and the document itself (looked up by the row ID — a path from the request is never used).
-Read-only: nothing on this page changes the base. Every opened document is a line in the page server's log."""
+Read-only: nothing on this page changes the base. Every opened document is a line in the page server's log.
+1.1.0: a document whose payment was not found waits for a decision of the chief accountant or the manager —
+«✓ The company's», «👤 Personal», «✕ Not accepted» (and «↩ Undo»). A decision is a press (kind «invq»); the base
+follows at the next run of scripts/tasks_tidy.py, as with every press."""
 import datetime
+import json
 import os
 import re
 import unicodedata
@@ -17,9 +21,17 @@ from html import escape
 
 import journal as JN  # 1.0.9: an opened document and a refusal are lines of the journal of actions
 
-HIDE = ("On hold", "Closed · not ordered")
+HIDE = ("On hold", "Closed · not ordered", "Closed · not accepted")   # 1.1.0: a document the manager did not accept
+CHECK = ("Not found in statement", "Check the payment")
+DECIDED = ("Closed · accepted by the manager", "Closed · personal — the manager's decision")
+PER_HOUR = 120
 TX = {
-    "en": dict(card="🧾 Supplier invoices", card_sub="open: {n} · invoices only, no mail", h="🧾 Supplier invoices · open {n}",
+    "en": dict(
+               q_h="The payment is not found — your decision", b_c="✓ The company's", b_p="👤 Personal", b_n="✕ Not accepted", b_u="↩ Undo the decision",
+               pend="Decision recorded: {x}. It goes into the base at the next run of the tasks.", ans=dict(c="the company's", p="personal", n="not accepted", u="undone"),
+               e_right="Only the chief accountant or the manager decides.", e_state="This document does not wait for a decision.", e_many="Too many decisions in an hour — try later.",
+               e_site="The decision was not recorded: it was not sent from the FLOKTRON page. Go back and refresh the page.", fail="Did not work", offline="No connection",
+               card="🧾 Supplier invoices", card_sub="open: {n} · invoices only, no mail", h="🧾 Supplier invoices · open {n}",
                intro="Only invoices the manager has let through. New suppliers wait for the manager first. Mail and chats never come here.",
                none="No invoices yet.", lvl1="Assistant accountant: the documents of the last {n} days.", back="← back", open_doc="📄 Open the invoice", net="net", vat="VAT", due="due", of="of",
                stmt="statement", p_h="Path of the document", p_added="Added to FLOKTRON {d}", p_file="file {f}",
@@ -27,7 +39,12 @@ TX = {
                p_link="Linked to {x}", p_pay="Payment found in the statement: {x}", p_nopay="No payment found in the statements you gave",
                p_res="Result: {x}", a_h="Whom to ask", a_sup="the supplier — {n}", a_final="the supplier — {n}: ask for the final invoice",
                a_find="the manager (who paid): find the payment or add the bank statement of that month", a_pay="the manager: decides when it is paid"),
-    "ru": dict(card="🧾 Счета поставщиков", card_sub="открытых: {n} · только счета, без почты", h="🧾 Счета поставщиков · открытых {n}",
+    "ru": dict(
+               q_h="Платёж не найден — решение за вами", b_c="✓ Фирма", b_p="👤 Личное", b_n="✕ Не принято", b_u="↩ Вернуть решение",
+               pend="Решение записано: {x}. В базу оно попадёт при следующем разборе задач.", ans=dict(c="фирма", p="личное", n="не принято", u="снято"),
+               e_right="Решает только главный бухгалтер или управляющий.", e_state="Этот документ не ждёт решения.", e_many="Слишком много решений за час — попробуйте позже.",
+               e_site="Решение не записано: оно отправлено не со страницы FLOKTRON. Вернитесь и обновите страницу.", fail="Не получилось", offline="Нет связи",
+               card="🧾 Счета поставщиков", card_sub="открытых: {n} · только счета, без почты", h="🧾 Счета поставщиков · открытых {n}",
                intro="Здесь только счета, которые управляющий пропустил. Новые поставщики сначала ждут его решения. Почта и переписка сюда не попадают.",
                none="Счетов пока нет.", lvl1="Помощник бухгалтера: документы за последние {n} дней.", back="← назад", open_doc="📄 Открыть счёт", net="без НДС", vat="НДС", due="срок", of="от",
                stmt="выписка", p_h="Путь документа", p_added="Добавлен в FLOKTRON {d}", p_file="файл {f}",
@@ -35,7 +52,12 @@ TX = {
                p_link="Связан с {x}", p_pay="Платёж найден в выписке: {x}", p_nopay="В загруженных выписках платёж не найден",
                p_res="Итог: {x}", a_h="К кому обратиться", a_sup="поставщик — {n}", a_final="поставщик — {n}: попросить итоговый счёт",
                a_find="управляющий (кто платил): найти платёж или добавить выписку за этот месяц", a_pay="управляющий: решает, когда платить"),
-    "lv": dict(card="🧾 Piegādātāju rēķini", card_sub="atvērti: {n} · tikai rēķini, bez pasta", h="🧾 Piegādātāju rēķini · atvērti {n}",
+    "lv": dict(
+               q_h="Maksājums nav atrasts — lēmums jūsu", b_c="✓ Uzņēmuma", b_p="👤 Personīgs", b_n="✕ Nav pieņemts", b_u="↩ Atsaukt lēmumu",
+               pend="Lēmums ierakstīts: {x}. Bāzē tas nonāks nākamajā uzdevumu apstrādē.", ans=dict(c="uzņēmuma", p="personīgs", n="nav pieņemts", u="atsaukts"),
+               e_right="Lemj tikai galvenais grāmatvedis vai vadītājs.", e_state="Šis dokuments negaida lēmumu.", e_many="Pārāk daudz lēmumu stundā — mēģiniet vēlāk.",
+               e_site="Lēmums nav ierakstīts: tas nav sūtīts no FLOKTRON lapas. Atgriezieties un atsvaidziniet lapu.", fail="Neizdevās", offline="Nav savienojuma",
+               card="🧾 Piegādātāju rēķini", card_sub="atvērti: {n} · tikai rēķini, bez pasta", h="🧾 Piegādātāju rēķini · atvērti {n}",
                intro="Šeit tikai rēķini, ko vadītājs ir palaidis cauri. Jauni piegādātāji vispirms gaida vadītāja lēmumu. Pasts un sarakste šeit nenonāk.",
                none="Rēķinu vēl nav.", lvl1="Grāmatveža palīgs: pēdējo {n} dienu dokumenti.", back="← atpakaļ", open_doc="📄 Atvērt rēķinu", net="bez PVN", vat="PVN", due="termiņš", of="no",
                stmt="izraksts", p_h="Dokumenta ceļš", p_added="Pievienots FLOKTRON {d}", p_file="fails {f}",
@@ -156,13 +178,77 @@ def path_of(d, t, seen=None):
     return steps, ask
 
 
+def _pressed(cfg):
+    """{invoice ID: (ans, ts)} — the last decision recorded from this page (1.1.0)."""
+    import channels as C
+    out = {}
+    try:
+        path = C.paths(cfg)["actions"]
+    except Exception:  # noqa: BLE001 — the page never breaks because of the settings
+        return out
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    a = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(a, dict) and a.get("kind") == "invq":
+                    out[str(a.get("key"))] = (a.get("ans"), str(a.get("ts") or ""), str(a.get("person") or ""))
+    except OSError:
+        pass
+    return out
+
+
+def decide(h, cfg, u, base, d):
+    """1.1.0 POST /m/invoices/decide {id, ans}: the chief accountant or the manager decides about a document whose
+    payment was not found. Written as a press (kind «invq»); tasks_tidy puts it into the base. → (code, json)."""
+    import channels as C
+    import team_chat as TC
+    t = tx(cfg)
+    sfs = str(h.headers.get("Sec-Fetch-Site") or "").lower()       # written by the browser itself; another site cannot fake it
+    if sfs in ("cross-site", "same-site") or not TC._origin_ok(h):
+        JN.write(cfg, u["id"], "level", "invoice decision refused: not sent from the FLOKTRON page")
+        return 403, {"ok": False, "err": t["e_site"]}
+    if level(u) != 2:
+        JN.write(cfg, u["id"], "level", "invoice decision refused: not the chief accountant or the manager")
+        return 403, {"ok": False, "err": t["e_right"]}
+    rid, ans = str(d.get("id") or "")[:20], d.get("ans")
+    if ans not in ("c", "p", "n", "u"):
+        return 400, {"ok": False, "err": t["e_state"]}
+    row = next((x for x in rows(base) if str(x.get("ID")) == rid), None)
+    st = str((row or {}).get("Status") or "")
+    if not row or not (st.startswith(DECIDED) if ans == "u" else st.startswith(CHECK)):
+        return 400, {"ok": False, "err": t["e_state"]}
+    hour = (datetime.datetime.now() - datetime.timedelta(hours=1)).strftime("%Y-%m-%d %H:%M")
+    if sum(1 for a, ts, who in _pressed(cfg).values() if who == u["id"] and ts >= hour) >= PER_HOUR:
+        return 429, {"ok": False, "err": t["e_many"]}
+    C.record(cfg, "invq", rid, ans, "web", u["id"], name=str(u.get("name") or u["id"])[:40])
+    JN.write(cfg, u["id"], "level", f"invoice {rid}: {TX['en']['ans'][ans]}")
+    return 200, {"ok": True, "msg": t["pend"].format(x=t["ans"][ans])}
+
+
+JS = """(function(K,T){document.querySelectorAll('[data-inv]').forEach(function(b){b.addEventListener('click',function(){b.disabled=true;
+fetch('/m/invoices/decide',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify({id:b.getAttribute('data-inv'),ans:b.getAttribute('data-ans')})})
+.then(function(r){return r.json()}).then(function(r){if(r.ok)location.reload();else{b.disabled=false;alert(r.err||T.fail)}}).catch(function(){b.disabled=false;alert(T.offline)})})})})(%s,%s);"""
+
+
 def handle(h, cfg, u, method, path, shell, data, log):
     """→ (code, body, ctype, extra)."""
     if not can(u):
         return 403, "forbidden", "text/plain", {}
+    folder, base = paths(cfg, data)
+    if path == "/m/invoices/decide":
+        if method != "POST" or not h.headers.get("X-Floktron-Key"):
+            return 403, "forbidden", "text/plain", {}
+        try:
+            d = json.loads(h._body(2000) or "{}")
+        except ValueError:
+            d = None
+        code, out = decide(h, cfg, u, base, d) if isinstance(d, dict) else (400, {"ok": False})
+        return code, json.dumps(out, ensure_ascii=False), "application/json; charset=utf-8", {}
     if method != "GET":
         return 405, "method not allowed", "text/plain", {}
-    folder, base = paths(cfg, data)
     if path == "/m/invoices/doc":
         rid = (urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query).get("id") or [""])[0]
         d = next((x for x in rows(base) if str(x.get("ID")) == rid), None)
@@ -184,6 +270,24 @@ def handle(h, cfg, u, method, path, shell, data, log):
     rs = sorted(for_user(u, rows(base)), key=lambda d: (not _open(d), str(d.get("Due") or "9")))
 
     seen = {str(x.get(k)) for x in rs for k in ("ID", "Document no.") if x.get(k)}
+    can_dec, pressed = level(u) == 2, _pressed(cfg)
+
+    def dec(d):
+        """1.1.0: the decision about a document whose payment was not found — the chief accountant or the manager."""
+        if not can_dec:
+            return ""
+        st, rid = str(d.get("Status") or ""), str(d.get("ID"))
+        b = lambda a, lab: f'<button type="button" class="b" data-inv="{escape(rid, True)}" data-ans="{a}" style="margin:6px 6px 0 0">{escape(lab)}</button>'  # noqa: E731
+        p = pressed.get(rid)
+        if st.startswith(CHECK):
+            if p and p[0] in ("c", "p", "n"):
+                return f'<div class="muted" style="margin-top:6px">{escape(t["pend"].format(x=t["ans"][p[0]]))}</div>'
+            return f'<div style="margin-top:6px"><b>{escape(t["q_h"])}</b><div>{b("c", t["b_c"])}{b("p", t["b_p"])}{b("n", t["b_n"])}</div></div>'
+        if st.startswith(DECIDED):
+            if p and p[0] == "u":
+                return f'<div class="muted" style="margin-top:6px">{escape(t["pend"].format(x=t["ans"]["u"]))}</div>'
+            return f'<div>{b("u", t["b_u"])}</div>'
+        return ""
 
     def one(d):
         dim = "" if _open(d) else ' style="opacity:.65"'
@@ -199,9 +303,17 @@ def handle(h, cfg, u, method, path, shell, data, log):
                 f'<span class="muted">({t["net"]} {_m(d.get("Net"))}, {t["vat"]} {_m(d.get("VAT"))})</span></div>'
                 f'<div class="muted">{escape(str(d.get("Status")))}' + (f' · {t["stmt"]}: {escape(pay)}' if pay else "") + "</div>"
                 + (f'<div style="margin-top:6px"><a href="/m/invoices/doc?id={urllib.parse.quote(str(d.get("ID")))}">{t["open_doc"]}</a></div>'
-                   if d.get("File") else "") + put + "</div>")
+                   if d.get("File") else "") + dec(d) + put + "</div>")
     n = sum(1 for d in rs if _open(d))
     inner = (f'<div class="muted"><a href="/m">{t["back"]}</a> · {escape(u["name"])} · {datetime.datetime.now():%H:%M}</div>'
              f'<h2>{escape(t["h"].format(n=n))}</h2><div class="muted" style="margin:-2px 0 8px">{t["lvl1"].format(n=ASSIST_DAYS) if level(u) == 1 else t["intro"]}</div>'
              + ("".join(one(d) for d in rs) or f'<div class="card muted">{t["none"]}</div>'))
-    return 200, shell(cfg, t["card"], inner), "text/html; charset=utf-8", {}
+    if not can_dec:
+        return 200, shell(cfg, t["card"], inner), "text/html; charset=utf-8", {}
+    import secrets
+    import team_chat as TC
+    nonce = secrets.token_urlsafe(12)
+    js = JS % (TC._js(u.get("key") or ""), TC._js({k: t[k] for k in ("fail", "offline")}))
+    csp = f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    return (200, shell(cfg, t["card"], inner + f'<script nonce="{nonce}">{js}</script>'), "text/html; charset=utf-8",
+            {"Content-Security-Policy": csp})

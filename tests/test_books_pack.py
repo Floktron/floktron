@@ -120,7 +120,7 @@ def test_rows_statuses_and_what_stays_out(cfg):  # noqa: F811
     assert {r["num"]: r["k"] for r in docs} == {"W-1": "paid", "W-2": "due", "C-1": "paid", "K-1": "own", "CR-1": "credit", "A-1": "cancel"}
     by = {r["num"]: r for r in docs}
     assert by["W-1"]["basis"] == "b_bank" and by["W-1"]["pd"] == (M0 + datetime.timedelta(days=5)).isoformat() and by["C-1"]["basis"] == "b_card" and by["CR-1"]["sum"] == -20.0
-    assert out == {"held": 1, "notinv": 1, "rc": 1}
+    assert out == {"held": 1, "notinv": 1, "rc": 1, "pers": 0}
     assert [(r["k"], r["sum"], r["paid"]) for r in claims] == [("ch_paid", 18.84, 10.0), ("ch_ok", 6.0, None)]
     assert BP.summary(docs, claims) == [(M0.strftime("%Y-%m"), {"n": 5, "paid": 342.0, "due": 12.1, "own": 30.0, "credit": -20.0, "chn": 2, "ch": 24.84})]
 
@@ -264,3 +264,24 @@ def test_journal_hides_keys_and_reads_every_source(cfg):  # noqa: F811
         assert set(JN.TX[lang]) == set(JN.TX["en"]) and set(JN.TX[lang]["k"]) == set(JN.KINDS) and set(JN.TX[lang]["wk"]) == set(JN.TX["en"]["wk"])
     assert JN.period({"p": "7"}, T) == ("7", T - datetime.timedelta(days=6), T) and JN.period({"p": "s", "ot": "x"}, T) is None
     assert re.match(r"^\d\d\.\d\d\.\d{4}$", JN.table(cfg, R)[1][0])
+
+
+def test_decided_by_hand_and_personal_documents(cfg):  # noqa: F811
+    """1.1.0: «accepted by the manager» — its own status, basis «the manager's decision», not in the totals;
+    «personal» — not in the company's export at all, only counted in the notes."""
+    ROWS.extend([inv(**{"Supplier": "FICTIONAL Taxi TEST", "Document no.": "P-1", "Total": 14.0, "Status": "Closed · personal: paid from a personal account 03.11.2026 — not a company cost"}),
+                 inv(**{"Supplier": "FICTIONAL Tools TEST", "Document no.": "M-1", "Net": 40.0, "VAT": 8.4, "Total": 48.4,
+                        "Status": "Closed · accepted by the manager (company, payment not confirmed) (Anna 14.12)"}),
+                 inv(**{"Supplier": "FICTIONAL Free TEST", "Document no.": "Z-1", "Total": 0.0, "Status": "Closed · 0.00 — not an expense"})])
+    try:
+        data = base(cfg)
+        _, name, A, B = BP.period({"p": "pm"})
+        docs, claims, out = BP.rows(cfg, data, A, B)
+        by = {r["num"]: r for r in docs}
+        assert "P-1" not in by and out["pers"] == 1
+        assert by["M-1"]["k"] == "acc" and by["M-1"]["basis"] == "b_man" and by["Z-1"]["k"] == "cancel"
+        assert BP.summary(docs, claims)[0][1]["n"] == 5                     # neither is in the totals
+        notes = " ".join(str(x) for row in BP._notes(name, out, A, B, "en") for x in row)
+        assert "1 documents paid from a personal account" in notes and "accepted the document as the company's by hand" in notes
+    finally:
+        del ROWS[-3:]

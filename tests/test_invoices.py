@@ -165,3 +165,25 @@ def test_account_with_wrong_check_digits_is_flagged(tmp_path, capsys):
     assert inv.main(args(tmp_path, "statements_csv", with_ibans(tmp_path, {"Д-0042": bad}))) == 0
     assert "fails the IBAN check digits" in capsys.readouterr().out
     assert inv.main(["--config", str(tmp_path / "none.yaml"), "--base", str(tmp_path / "floktron_base.xlsx"), "--iban-ok", "LV40000000002", bad]) == 1
+
+
+def test_a_personal_statement_makes_a_document_personal(tmp_path, capsys):
+    """1.1.0 invoices.personal_statements: a document not in the company statement but paid from the owner's own card
+    is «personal» — no «check the payment», not held, not in the company's export."""
+    base(tmp_path)
+    own = tmp_path / "own"
+    own.mkdir()
+    (own / "privat_2026-10.csv").write_text("Date;Counterparty;Details;Amount;Currency;D/K\n"
+                                           "26.10.2026;MUSTERCHEMIE GMBH;Rechnung 2026-0457;-95,20;EUR;D\n", encoding="utf-8")
+    (tmp_path / "none.yaml").write_text(f"invoices: {{whitelist: false, personal_statements: '{own}'}}\n", encoding="utf-8")
+    assert inv.main(args(tmp_path, "statements_csv", None, "--apply", "--test")) == 0
+    got = {r["Document no."]: r for r in rows(tmp_path, "Invoices")}
+    assert got["2026-0457"]["Status"] == "Closed · personal: paid from a personal account 26.10.2026 — not a company cost"
+    assert got["PR-2026/118"]["Status"].startswith("Paid 12.11.2026")                 # the company's payments as before
+    assert not any("RIMI" in t["Task"] for t in rows(tmp_path, "Tasks"))
+
+
+def test_a_zero_invoice_is_not_an_expense():
+    x = dict(supplier="Free TEST", reg="LV1", number="Z-1", date="2026-11-01", type="invoice", total=0.0, net=0.0, vat=0.0)
+    tasks = inv.decide([x], inv.to_date("2026-11-22"))
+    assert x["status"] == inv.ST_ZERO and tasks == []

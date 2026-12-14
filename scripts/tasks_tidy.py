@@ -187,6 +187,32 @@ def invoice_presses(path):
     return {k: v for k, v in last.items() if v in ("y", "n")}
 
 
+def check_presses(path):
+    """1.1.0: the last decision per invoice whose payment was not found (kind «invq»: c company / p personal /
+    n not accepted / u undo) — from the page «🧾 Supplier invoices» (the chief accountant or the manager)."""
+    import json
+    last = {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    a = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(a, dict) and a.get("kind") == "invq" and a.get("ans") in ("c", "p", "n", "u"):
+                    last[str(a.get("key"))] = (a["ans"], str(a.get("name") or "the manager")[:40])
+    except OSError:
+        pass
+    return last
+
+
+def apply_check_presses(wb, presses, day):
+    if not presses or "Invoices" not in wb.sheetnames:
+        return []
+    import invoices
+    return [m for m in (invoices.answer_check(wb, k, v[0], day, v[1]) for k, v in presses.items()) if m]
+
+
 def apply_invoice_presses(wb, cfg, base, presses, day):
     """0.58: answers to invoices on hold → invoices.answer_hold (the sheet, a task to pay, the white list)."""
     if not presses or "Invoices" not in wb.sheetnames:
@@ -269,6 +295,7 @@ def main(argv=None):
     actions = os.path.join(os.path.dirname(os.path.abspath(a.base)), os.path.basename(task_notice.actions_path(cfg)))
     res = run(wb, cfg, day, presses=desk_presses(actions))
     res["inv"] = [] if a.dry else apply_invoice_presses(wb, cfg, a.base, invoice_presses(actions), day)   # 0.58
+    res["inv"] += [] if a.dry else apply_check_presses(wb, check_presses(actions), day)                   # 1.1.0
     for m in res["inv"]:
         print(f"  🧾 {m}")
     for tid, why in res["done"]:

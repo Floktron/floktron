@@ -79,6 +79,21 @@ by its row ID, never by a path from the request.
 **Invoices nobody has read yet** (saved from mail, no record in the extraction file) are listed on the dashboard card
 as «waiting to be read» until your AI assistant reads them (`prompts/50_invoices.md`).
 
+## A payment not found — decided by a person, not left hanging (1.1.0)
+
+- **Personal statements** (`invoices.personal_statements`, off when empty): the statements of the owner's own cards.
+  A document not found in the company statement but found there (the same matching: amount, date, number or name) is
+  «Closed · personal: paid from a personal account DD.MM.YYYY — not a company cost»: no task «check the payment», not
+  held as a new supplier, not in the company's export (the notes count it). A file named «privat…» is read there.
+- **0.00** — an invoice with a total of 0.00 (free, a discount, a trial) is «Closed · 0.00 — not an expense».
+- **The decision.** For a document still «Not found in statement» the chief accountant or the manager presses on
+  «🧾 Supplier invoices»: «✓ The company's» (accepted by hand, payment not confirmed: in the export with the basis «the
+  manager's decision», not in the totals), «👤 Personal» (out of the export) or «✕ Not accepted» (off the page, as «not
+  ordered»); «↩ Undo the decision» takes it back. A decision is a press (kind `invq` in data/task_actions.jsonl) — sent
+  only from the page itself (the browser's Sec-Fetch-Site / Origin), at most 120 an hour, a line in the journal of
+  actions. The base follows at the next run of `scripts/tasks_tidy.py`, which also closes the task «check the payment».
+  An assistant accountant (`acc_level: 1`) sees, but does not decide. FLOKTRON pays nothing.
+
 ## E-invoices (XML) — read without AI (0.60)
 
 More and more suppliers send an invoice as XML (European standard EN 16931: UBL 2.1 *Invoice* / *CreditNote* or
