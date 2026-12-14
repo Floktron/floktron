@@ -20,6 +20,10 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     declined fold into «🗄 Closed receipts» (60 days); a full refund ends the path, «did the money arrive?» only for a
     part. `receipts.explain` (off by default): a receipt with a mismatch goes back to the person to explain (up to
     150 characters), then the accountant decides; the same paper receipt declined after it is not taken again.
+  - **«🏦 Receipt lost» is taken away** ([docs/RECEIPTS.md](docs/RECEIPTS.md)) — any picture with an amount passed it,
+    and a bank's PDF has none of the checks a photo of a receipt has: it only brought confusion into the books. One way
+    of handing in — a receipt; the form says «Receipt lost? Write to the company's support». Receipts handed in that
+    way before stay and are shown as they were. `scripts/lost_receipt.py` is removed.
   - **Every line leads to its place** — a line about the week opens the week; urgent, «❓ question» and «question
     passed on» of the team chat open the conversation.
   - **The desk** — 📌 of «Pinned» unpins the whole block (a second press within 4 s), every pinned line has ✕; an

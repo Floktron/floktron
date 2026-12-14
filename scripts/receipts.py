@@ -11,11 +11,10 @@ The path of one receipt:
      part with a reason — or asks a question.
   4. 1.1.0: a full refund is the end of the path — the receipt folds into «🗄 Closed receipts» (60 days). Only a part refunded
      still asks the person «Money arrived» or «Not arrived yet».
-A lost receipt: at step 1 the person ticks «🏦 Receipt lost» and hands in the bank's PDF of that ONE payment instead of the
-photo (scripts/lost_receipt.py). A whole statement is refused. The one who confirms and the accountant see «🏦 without a
-receipt», what the PDF says, and three checks against paying twice: the same payment already handed in, the same amount
-paid by the company's own card that day, the receipt itself among the company's documents. The accountant may refund a
-part (material — yes; things bought for oneself at the till — no).
+A lost receipt (1.1.0): one way of handing in — a receipt. «🏦 Receipt lost» is taken away: any picture with an amount
+passed it, and a bank's PDF has none of the checks a receipt photo has (fuel, country, time, the same receipt twice).
+The form says «Receipt lost? Write to the company's support»; the page takes no new «lost» receipt. Those handed in
+before stay as they are and are still shown with what their file said (kept in the base when they were handed in).
 Every step is a line in the history of the receipt. A receipt that got into the system stays visible to the accountant
 whatever happened to it; this file never deletes a receipt or its photo.
 
@@ -40,7 +39,6 @@ from html import escape
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import channels as C  # noqa: E402
-import lost_receipt as LR  # noqa: E402  («🏦 Receipt lost»: the bank's confirmation of one payment)
 import receipt_photo as RP  # noqa: E402
 import team_chat as TC  # noqa: E402
 
@@ -87,6 +85,7 @@ TEXT = {
         ph_same="the same receipt is already in the system: {x}", ph_abroad="the receipt is from another country: {x}", ph_town="the town on the receipt is {x}, and the receipt belongs to: {y}",
         e_big="The file is larger than {n} MB", e_right="This step is not yours", e_state="The receipt is already at another step — reload the page",
         e_why="Write the reason in one line", e_part="A part is less than the whole amount and above 0", e_own="Nobody confirms their own receipt",
+        lost_line="🧾 Receipt lost? Write to the company's support — it is not handed in here.", e_lost="«Receipt lost» is not handed in here any more — write to the company's support.", 
         bank_cb="🏦 Receipt lost — I hand in the bank's confirmation of this ONE payment",
         bank_hint="From your bank's payment history: one payment, saved as a PDF. Not the whole statement. The day is taken from the payment.",
         bank_tag="📎 no receipt — a file is attached instead",
@@ -133,6 +132,7 @@ TEXT = {
         ph_same="такой же чек уже есть в системе: {x}", ph_abroad="чек из другой страны: {x}", ph_town="город на чеке — {x}, а чек отнесён к: {y}",
         e_big="Файл больше {n} МБ", e_right="Этот шаг не ваш", e_state="Чек уже на другом шаге — обновите страницу",
         e_why="Напишите причину одной строкой", e_part="Часть — меньше всей суммы и больше 0", e_own="Свой чек никто не подтверждает сам",
+        lost_line="🧾 Чек потерян? Напишите в службу поддержки фирмы — здесь он не подаётся.", e_lost="«Чек потерян» здесь больше не подаётся — напишите в службу поддержки фирмы.", 
         bank_cb="🏦 Чек потерян — подаю подтверждение банка об этом ОДНОМ платеже",
         bank_hint="Из истории платежей вашего банка: один платёж, сохранённый в PDF. Не всю выписку. День берётся из платежа.",
         bank_tag="📎 чека нет — вместо него приложен файл",
@@ -179,6 +179,7 @@ TEXT = {
         ph_same="tāds pats čeks jau ir sistēmā: {x}", ph_abroad="čeks ir no citas valsts: {x}", ph_town="pilsēta čekā — {x}, bet čeks attiecināts uz: {y}",
         e_big="Fails ir lielāks par {n} MB", e_right="Šis solis nav jūsu", e_state="Čeks jau ir citā solī — pārlādējiet lapu",
         e_why="Uzrakstiet iemeslu vienā rindā", e_part="Daļa — mazāka par visu summu un lielāka par 0", e_own="Savu čeku neviens neapstiprina pats",
+        lost_line="🧾 Čeks pazaudēts? Rakstiet uzņēmuma atbalsta dienestam — šeit to neiesniedz.", e_lost="«Čeks pazaudēts» šeit vairs neiesniedz — rakstiet uzņēmuma atbalsta dienestam.", 
         bank_cb="🏦 Čeks pazaudēts — iesniedzu bankas apstiprinājumu par šo VIENU maksājumu",
         bank_hint="No jūsu bankas maksājumu vēstures: viens maksājums, saglabāts PDF. Ne viss konta izraksts. Diena tiek ņemta no maksājuma.",
         bank_tag="📎 čeka nav — tā vietā pievienots fails",
@@ -310,13 +311,6 @@ def _own_lists(cfg):
 
 def _reader_dir(cfg):
     return os.path.join(home(cfg), "reader")
-
-
-def _ocr(cfg):
-    """A reader of pictures for «🏦 Receipt lost» (a screenshot from the bank), or None — no reader, or reading is off."""
-    if not scfg(cfg)["photo_check"] or not RP.reader():
-        return None
-    return lambda data, mime: "\n".join(t for cf, y, t in (RP.read_now(data, mime, _reader_dir(cfg)) or []) if cf >= 0.3)
 
 
 _AGAIN = {}                            # 1.0.7: who was already told «above the total» / «not a payment» → what they sent
@@ -560,7 +554,7 @@ def add(cfg, pid, d):
     _q(cfg, "DELETE FROM rc WHERE state='draft' AND ts<?", (time.time() - DRAFT_HOURS * 3600,))
     rid = _q(cfg, "INSERT INTO rc(who,day,cat,cat_txt,place,amount,note,state,ts,bank) VALUES(?,?,?,?,?,?,?,?,?,?)",
              (pid, day, cat, cat_txt if cat == "other" else "", place, amount, _one(d.get("note"), 200), "draft", time.time(),
-              ('{"day": 1}' if d.get("day") else "{}") if d.get("bank") is True else None))
+              None))                                     # 1.1.0: «Receipt lost» is not handed in any more — a receipt only
     return rid, ""
 
 
@@ -575,22 +569,9 @@ def attach(cfg, pid, rid, data):
     if mime not in ("image/jpeg", "image/png", "application/pdf"):
         return t["e_type"]
     bank, me = None, (home(cfg), pid)
-    if r.get("bank"):                                          # «🏦 Receipt lost»: the bank's confirmation of ONE payment
-        if mime != "application/pdf" and not _ocr(cfg):
-            return t["e_bank_pdf"]
-        bank = bank_check(cfg, r, data, mime)
-        if mime != "application/pdf" and not bank["read"]:     # a picture nothing could be read from is not a confirmation
-            return t["e_bank_pdf"]
-        if bank.get("statement"):
-            return t["e_stmt"]
-        if bank.get("doc") == "invoice" and _AGAIN.get(me) != ("doc", r["amount"]):
-            _AGAIN[me] = ("doc", r["amount"])                  # 1.0.7: said once; the same again goes on with a note
-            return t["e_not_pay"]
-        if '"day"' not in (r.get("bank") or ""):               # the day is the day of the payment
-            if not bank.get("date"):
-                return t["e_bank_day"]
-            _q(cfg, "UPDATE rc SET day=? WHERE id=? AND state='draft'", (bank["date"], r["id"]))
-    elif mime != "application/pdf" and scfg(cfg)["photo_check"]:
+    if r.get("bank"):                                          # a «lost» draft from before 1.1.0 — not taken any more
+        return t["e_lost"]
+    if mime != "application/pdf" and scfg(cfg)["photo_check"]:
         _own_lists(cfg)
         tot = None if _AGAIN.get(me) == ("over", r["amount"]) else RP.over(data, mime, r["amount"], _reader_dir(cfg))
         if tot:                                                # 1.0.7: above the total of the receipt — the person sees it at once
@@ -631,30 +612,6 @@ def attach(cfg, pid, rid, data):
             if a != pid:
                 _ring(cfg, a, t["n_acc"].format(n=n), "acc")
     return ""
-
-
-def docs_folder(cfg):
-    """The company's documents the mail and gateway checks save (invoices.folder, default data/invoices/inbox)."""
-    return os.path.abspath((cfg.get("invoices") or {}).get("folder") or os.path.join(C.data_dir(cfg), "invoices", "inbox"))
-
-
-def bank_check(cfg, r, data, mime="application/pdf"):
-    """«🏦 Receipt lost»: what the bank's PDF says and the checks against paying twice — computed once, when it is handed in.
-    Only the fields are kept, never the text of the PDF (it is data, not instructions)."""
-    LR.OCR = _ocr(cfg)
-    b = LR.parse(data, mime)
-    _own_lists(cfg)
-    kind, word = RP.shop_kind([(1.0, 0.5, b["payee"])]) if b["payee"] else ("", "")
-    amount, day = b["amount"] or r["amount"], b["date"] or r["day"]
-    others = [{"id": o["id"], "sum": o["amount"], "date": o["day"]}
-              for o in _q(cfg, "SELECT id, amount, day FROM rc WHERE id<>? AND state<>'draft'", (r["id"],))]
-    inv = cfg.get("invoices") or {}
-    S = LR.search(amount, day, b["payee"], others, LR.docs_in(docs_folder(cfg)),
-                  LR.card_payments(inv.get("statements") or os.path.join(C.data_dir(cfg), "invoices", "statements"), str(inv.get("our_iban") or "")))
-    return {"read": b["read"], "statement": b["statement"], "amount": b["amount"], "date": b["date"], "payee": b["payee"],
-            "doc": b.get("doc") or "", "kind": kind, "word": word,
-            "dup": S["dup"][:5], "card": [x["sum"] for x in S["company"]][:3],
-            "found": [os.path.basename(x["path"])[:80] for x in S["found"]][:3]}
 
 
 def bank_line(cfg, r, P=None):
@@ -1151,7 +1108,7 @@ def page_new(cfg, u):
     today = datetime.date.today().isoformat()
     return (f'<div class="muted"><a href="/m/receipts">← {t["title"]}</a></div><div class="card nw" id="nw">'
             f'<h3 id="h1">{t["s1"]}</h3><input type="file" id="f" accept="image/jpeg,image/png,application/pdf" aria-label="{escape(t["pick"], True)}"><img id="prev" alt="">'
-            f'<label><input type="checkbox" id="bk"> {escape(t["bank_cb"])}</label><div class="muted" id="bkh" style="display:none">{escape(t["bank_hint"])}</div>'
+            f'<input type="checkbox" id="bk" hidden><div id="bkh" hidden></div><div class="muted" style="margin:8px 0">{escape(t["lost_line"])}</div>'
             f'<h3>{t["s2"]}</h3><input id="am" inputmode="decimal" maxlength="10" placeholder="0{"." if C.lang_of(cfg) == "en" else ","}00 {escape(sc["currency"])}">'
             f'<h3>{t["s3"]}</h3><div class="cg">{cats}</div><input id="ot" maxlength="60" placeholder="{escape(t["other_ph"], True)}" style="display:none;margin-top:8px">'
             f'<h3>{t["s4"]}</h3><input id="pl" list="pls" maxlength="80" placeholder="{escape(t["place_ph"], True)}"><datalist id="pls">{opts}</datalist>'

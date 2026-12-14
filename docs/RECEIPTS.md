@@ -111,32 +111,14 @@ the manager) under «With an explanation — your decision»: approve or decline
 paper receipt, declined after an explanation, handed in again by the same person is declined at once: it cannot go
 through the system again; the person contacts support. With `explain: false` the line stays a hint, as before.
 
-## A lost receipt — the bank's confirmation of one payment
+## A lost receipt — write to support (1.1.0)
 
-The receipt is lost, but the payment is in the person's bank. At step 1 the person ticks
-**«🏦 Receipt lost»** and hands in the bank's confirmation of that **one** payment instead of the photo — from the
-payment history of their bank, saved as a PDF; a card payment or a transfer, the same. A whole statement is refused: it
-shows other people's and other payments. Since 1.0.7: the day is taken from the payment (the field of the day appears
-only when it could not be read); a screenshot from the bank is taken when this computer can read it; an invoice or a
-shop's receipt handed in instead of the payment is said at once — sent again the same way, it goes on with a note.
-
-The receipt then goes the usual way (confirm → refund → «Money arrived»). The one who confirms and the accountant see
-the tag «📎 no receipt — a file is attached instead» and one line. The words do not say «from the bank»: any file or
-screenshot can be attached, and FLOKTRON does not tell a real confirmation from a made one:
-
-- what the file says — the amount, the day, the payee (without account numbers); a PDF that cannot be read is said so;
-- ⚠ the bank's amount differs from the amount typed;
-- ⚠ the payee is a grocery shop, a café or a pharmacy, and the receipt is handed in as workwear, tools or materials (1.0.7);
-- ⚠ the same amount on the same day (± 1) is already handed in — by anyone, with a photo or without;
-- ⚠ the company's own card paid the same amount that day (the company's statements, `invoices.statements`);
-- ⚠ the receipt itself may lie among the company's documents (`invoices.folder`: documents named
-  `YYYY-MM-DD_<Seller>_<Amount>.pdf`, the amount and the day ± 3).
-
-The checks are made once, when the PDF is handed in, on this computer; only the fields are kept, never the text of
-the PDF. Reading the PDF needs the optional `pypdf`; without it the line says the PDF could not be read and the
-amount typed by the person is used. Material is refunded; things a person bought for themselves at the till are not:
-the accountant uses «✂ Part of the amount» with a reason. Whether a payment without a receipt is accepted in the books
-at all is the accountant's decision — FLOKTRON only shows the path.
+One way of handing in: a receipt. «🏦 Receipt lost» (a file instead of the receipt, 1.0.2–1.0.9) is taken away: any
+picture with an amount passed it, and a bank's PDF has none of the checks a photo of a receipt has (fuel, the country,
+the time, the same receipt twice) — it could only bring confusion into the books. The form says «🧾 Receipt lost?
+Write to the company's support»; the page takes no new «lost» receipt, a draft started before 1.1.0 is refused with
+the same line. Receipts handed in that way before stay as they were: the tag «📎 no receipt — a file is attached
+instead» and the line of what their file said, for the one who confirms and the accountant.
 
 ## Switch on
 
