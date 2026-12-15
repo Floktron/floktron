@@ -4,6 +4,15 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.3 — 15.12.2026 · the button of the morning message answers at once
+- **Why** — in the live installation a person pressed «✅ Accept» on the page of the morning message, saw nothing
+  change and pressed again: the answer had gone with the first press, but the page said nothing until it was done.
+- **What**
+  - **«Sending…» at once** — after the press the button of `/m/reply` (`scripts/reply_buttons.py`) says «Sending…»
+    and cannot be pressed a second time; the page then shows a green «✅ Received. Thank you».
+  - **A repeated press is clear too** — the same press again within a minute shows «✅ Your answer is already
+    received» instead of «Already sent a minute ago»; the answer is still written once.
+
 ## 1.1.1 — 14.12.2026 · the buttons of the morning message open a page
 - **Why** — in the live installation people pressed «✅ Accept» in the morning message and nothing happened: the
   buttons were «mailto:» links, and many mail apps (Gmail on a phone among them) do nothing on such a link.

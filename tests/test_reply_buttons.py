@@ -150,3 +150,24 @@ def test_the_page_answers_on_the_web_server(cfg):
         assert req("GET", path.replace("c=OK", "c=NO"))[0] == 403    # another answer, same signature
     finally:
         srv.shutdown()
+
+
+def test_the_press_is_seen_at_once(cfg):
+    """1.1.3: in the live installation a person pressed, saw nothing change and pressed again. Now the button says
+    «Sending…» and cannot be pressed twice, and both the answer and a repeated press end on a green «✅ Received»."""
+    f = fields(RB.link(cfg, f"{D}-L1", "OK", lang="ru"))
+    inner = RB.page(cfg, "GET", f)[2]
+    assert 'data-w="Отправляю…"' in inner and "<script>" in inner and "b.disabled=true" in inner
+    ok = RB.page(cfg, "POST", f)
+    assert ok[3] == "ok" and "✅ Принято" in ok[2]
+    again = RB.page(cfg, "POST", f)
+    assert again[3] == "again" and "✅ Ответ уже принят" in again[2] and "минуту" not in again[2]
+    assert len(RB.read_recent(cfg)) == 1
+
+
+def test_the_page_script_gets_a_nonce():
+    """The waiting script is our own: the page policy gives it a nonce, so it runs under the strict policy."""
+    import channels_web as CW
+    b, csp = CW.page_csp(f"<form></form><script>{RB.WAIT_JS}</script>".encode())
+    n = re.search(r"nonce-([A-Za-z0-9_\-]+)", csp).group(1)
+    assert f'<script nonce="{n}">'.encode() in b
