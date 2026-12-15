@@ -194,7 +194,7 @@ def test_signal_to_a_closed_page(cfg, monkeypatch):
     cid = dm(cfg)
     r, _ = TL.start(cfg, "w1", cid, A)
     assert r["online"] is False and r["quiet"] is False
-    assert sent == [("lead1", "c", {"body": "📞 You are being called in the team chat — open", "to": "/m/chat"})] and tg == [("lead1", "c")]
+    assert sent == [("lead1", "c", {"body": "📞 You are being called in the team chat — open", "to": "/m/chat?call=1"})] and tg == [("lead1", "c")]
     assert "Pēteris" not in sent[0][2]["body"]
     TL.sig(cfg, "w1", r["call"], "end", A, None)
     sent.clear()

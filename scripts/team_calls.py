@@ -321,7 +321,7 @@ def _notify(cfg, b):
     try:
         if TC.quiet(cfg, b):
             return "quiet"
-        TC._wpush(cfg, b, "c", body=tx(cfg)["wp"], to="/m/chat")
+        TC._wpush(cfg, b, "c", body=tx(cfg)["wp"], to="/m/chat?call=1")   # 1.1.4: the tap opens the page that has «Answer»
         TC.tg_call(cfg, b, "c")
     except Exception:  # noqa: BLE001  # nosec B110 — the invitation on an open page does not depend on the signal
         pass
