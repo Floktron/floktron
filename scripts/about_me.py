@@ -29,17 +29,17 @@ MAIL_RX = re.compile(r"^[^@\s<>\"]{1,64}@[^@\s<>\"]{1,190}\.[A-Za-z]{2,24}$")
 
 TX = {
     "ru": dict(take="📤 Забрать карточку", take_h="Забрать карточку с собой", take_s="Файл сохраняется у вас. Вы сами решаете, кому его отдать: в другой фирме на FLOKTRON его заносят кнопкой «📥 Занести из файла» в «О себе». Часы, оплаты, переписка и роль в файл не попадают.", take_what="Что взять в файл, кроме имени, должности, навыков и лицензий", t_contacts="телефон и e-mail", t_photo="фото", t_hobby="хобби", take_json="⬇️ Файл FLOKTRON", take_vcf="⬇️ Визитка (vCard) для телефона и почты", imp="📥 Занести из файла", imp_s="Файл карточки FLOKTRON из другой фирмы. Поля заполнятся — проверьте и нажмите «Сохранить».", imp_ok="✓ Поля заполнены из файла — проверьте и нажмите «Сохранить»", skills="Специальности и навыки — что умеете", lic="Лицензии и допуски", hobby="Хобби и интересы", hobby_show="показывать хобби другим", photo="Фото или аватар", photo_pick="📷 Выбрать фото", photo_del="Убрать фото", photo_ok="✓ Фото сохранено", edit="✏️ Изменить", card_h="Ваша карточка — так её видят другие", card_empty="Карточка пока пустая. Нажмите «✏️ Изменить» и расскажите о себе.", other_h="Карточка участника", f_title="Должность", f_contacts="Контакты", f_about="О себе", f_skills="Специальности и навыки", f_lic="Лицензии и допуски", f_hobby="Хобби", write="✉️ Написать лично", title="👤 О себе", sub="Это видят люди, которые могут вам писать в «Связи», и управляющий в «Команде». Заполните только то, что хотите показать. Роль в команде меняет управляющий.",
-               name="Имя и фамилия — так вас видят все", call="Как к вам обращаться", title_f="Должность или чем занимаетесь", phone="Телефон для работы", email="E-mail для работы",
+               name="Рабочее имя — так вас видят коллеги", name_h="Можно никнейм. Имя и фамилию из договора видят только управляющий и бухгалтер.", nick_warn="Рабочее имя похоже на ваше настоящее — по нему вас легко узнать. Можно оставить или сменить.", call="Как к вам обращаться", title_f="Должность или чем занимаетесь", phone="Телефон для работы", email="E-mail для работы",
                about="Пара строк о себе", save="Сохранить", saved="✓ Сохранено", back="← Сегодня", role="Роль в команде",
-               err={"name": "Имя: от 2 знаков, и такое имя не должно быть у другого человека", "phone": "Телефон: только цифры, пробелы, + - ( )", "email": "E-mail выглядит неверно", "photo": "Фото не подошло — выберите снимок JPG или PNG", "file": "Это не файл карточки FLOKTRON", "bad": "Не сохранилось — обновите страницу", "locked": "Вход заперт — обновите страницу и подтвердите Face ID"}),
+               err={"name": "Имя: от 2 знаков, и такое (или похожее на вид) имя не должно быть у другого человека", "reserved": "Такое имя нельзя: оно похоже на должность или систему (управляющий, бухгалтер, FLOKTRON)", "mixed": "В одном слове смешаны латинские и русские буквы — напишите одним алфавитом", "phone": "Телефон: только цифры, пробелы, + - ( )", "email": "E-mail выглядит неверно", "photo": "Фото не подошло — выберите снимок JPG или PNG", "file": "Это не файл карточки FLOKTRON", "bad": "Не сохранилось — обновите страницу", "locked": "Вход заперт — обновите страницу и подтвердите Face ID"}),
     "en": dict(take="📤 Take my card", take_h="Take the card with you", take_s="The file is saved with you. You decide whom to give it to: in another company on FLOKTRON it is put in with «📥 Fill in from a file» in «About me». Hours, pay, messages and the role never go into the file.", take_what="What to put in the file besides the name, position, trades and licences", t_contacts="phone and e-mail", t_photo="photo", t_hobby="hobbies", take_json="⬇️ FLOKTRON file", take_vcf="⬇️ Contact card (vCard) for the phone and mail", imp="📥 Fill in from a file", imp_s="A FLOKTRON card file from another company. The fields are filled in — check them and press «Save».", imp_ok="✓ The fields are filled in from the file — check them and press «Save»", skills="Trades and skills — what you can do", lic="Licences and permits", hobby="Hobbies and interests", hobby_show="show my hobbies to the others", photo="Photo or avatar", photo_pick="📷 Choose a photo", photo_del="Remove the photo", photo_ok="✓ Photo saved", edit="✏️ Change", card_h="Your card — the others see it so", card_empty="The card is empty yet. Press «✏️ Change» and tell about yourself.", other_h="Member card", f_title="Position", f_contacts="Contacts", f_about="About", f_skills="Trades and skills", f_lic="Licences and permits", f_hobby="Hobbies", write="✉️ Write privately", title="👤 About me", sub="The people who may write to you in the team chat and the manager in «Team» see this. Fill in only what you want to show. The role in the team is changed by the manager.",
-               name="Name and surname — everyone sees you so", call="How to address you", title_f="Position or what you do", phone="Work phone", email="Work e-mail",
+               name="Work name — your colleagues see you so", name_h="A nickname is fine. The name and surname from the contract are seen only by the manager and the accountant.", nick_warn="The work name looks like your real name — it is easy to recognise you by it. You may keep it or change it.", call="How to address you", title_f="Position or what you do", phone="Work phone", email="Work e-mail",
                about="A few lines about yourself", save="Save", saved="✓ Saved", back="← Today", role="Role in the team",
-               err={"name": "Name: 2 characters or more, and not the name of another person", "phone": "Phone: digits, spaces, + - ( ) only", "email": "The e-mail does not look right", "photo": "The photo did not fit — choose a JPG or PNG picture", "file": "This is not a FLOKTRON card file", "bad": "Not saved — reload the page", "locked": "Sign-in locked — reload the page and confirm"}),
+               err={"name": "Name: 2 characters or more, and not the name (or a look-alike) of another person", "reserved": "This name is not allowed: it looks like a position or the system (manager, accountant, FLOKTRON)", "mixed": "One word mixes Latin and Cyrillic letters — write it in one alphabet", "phone": "Phone: digits, spaces, + - ( ) only", "email": "The e-mail does not look right", "photo": "The photo did not fit — choose a JPG or PNG picture", "file": "This is not a FLOKTRON card file", "bad": "Not saved — reload the page", "locked": "Sign-in locked — reload the page and confirm"}),
     "lv": dict(take="📤 Paņemt kartīti", take_h="Paņemt kartīti līdzi", take_s="Fails tiek saglabāts pie jums. Jūs pats izlemjat, kam to dot: citā uzņēmumā ar FLOKTRON to ievada ar «📥 Ievadīt no faila» sadaļā «Par mani». Stundas, maksājumi, sarakste un loma failā nenonāk.", take_what="Ko ielikt failā bez vārda, amata, prasmēm un licencēm", t_contacts="tālrunis un e-pasts", t_photo="foto", t_hobby="hobiji", take_json="⬇️ FLOKTRON fails", take_vcf="⬇️ Vizītkarte (vCard) tālrunim un pastam", imp="📥 Ievadīt no faila", imp_s="FLOKTRON kartītes fails no cita uzņēmuma. Lauki tiks aizpildīti — pārbaudiet un nospiediet «Saglabāt».", imp_ok="✓ Lauki aizpildīti no faila — pārbaudiet un nospiediet «Saglabāt»", skills="Specialitātes un prasmes — ko protat", lic="Licences un atļaujas", hobby="Hobiji un intereses", hobby_show="rādīt hobijus citiem", photo="Foto vai avatārs", photo_pick="📷 Izvēlēties foto", photo_del="Noņemt foto", photo_ok="✓ Foto saglabāts", edit="✏️ Mainīt", card_h="Jūsu kartīte — tā to redz citi", card_empty="Kartīte vēl tukša. Nospiediet «✏️ Mainīt» un pastāstiet par sevi.", other_h="Dalībnieka kartīte", f_title="Amats", f_contacts="Kontakti", f_about="Par sevi", f_skills="Specialitātes un prasmes", f_lic="Licences un atļaujas", f_hobby="Hobiji", write="✉️ Rakstīt personīgi", title="👤 Par mani", sub="To redz cilvēki, kas var jums rakstīt čatā, un vadītājs «Komandā». Aizpildiet tikai to, ko vēlaties rādīt. Lomu komandā maina vadītājs.",
-               name="Vārds un uzvārds — tā jūs redz visi", call="Kā jūs uzrunāt", title_f="Amats vai ar ko nodarbojaties", phone="Darba tālrunis", email="Darba e-pasts",
+               name="Darba vārds — tā jūs redz kolēģi", name_h="Var būt segvārds. Vārdu un uzvārdu no līguma redz tikai vadītājs un grāmatvedis.", nick_warn="Darba vārds līdzinās jūsu īstajam — pēc tā jūs viegli atpazīt. Varat atstāt vai mainīt.", call="Kā jūs uzrunāt", title_f="Amats vai ar ko nodarbojaties", phone="Darba tālrunis", email="Darba e-pasts",
                about="Pāris rindas par sevi", save="Saglabāt", saved="✓ Saglabāts", back="← Šodien", role="Loma komandā",
-               err={"name": "Vārds: no 2 zīmēm, un tas nedrīkst būt cita cilvēka vārds", "phone": "Tālrunis: tikai cipari, atstarpes, + - ( )", "email": "E-pasts neizskatās pareizs", "photo": "Foto neder — izvēlieties JPG vai PNG attēlu", "file": "Tas nav FLOKTRON kartītes fails", "bad": "Nesaglabājās — atjaunojiet lapu", "locked": "Ieeja slēgta — atjaunojiet lapu un apstipriniet"}),
+               err={"name": "Vārds: no 2 zīmēm, un tas nedrīkst būt (vai izskatīties pēc) cita cilvēka vārda", "reserved": "Šāds vārds nav atļauts: tas līdzinās amatam vai sistēmai (vadītājs, grāmatvedis, FLOKTRON)", "mixed": "Vienā vārdā sajauktas latīņu un kirilicas burti — rakstiet vienā alfabētā", "phone": "Tālrunis: tikai cipari, atstarpes, + - ( )", "email": "E-pasts neizskatās pareizs", "photo": "Foto neder — izvēlieties JPG vai PNG attēlu", "file": "Tas nav FLOKTRON kartītes fails", "bad": "Nesaglabājās — atjaunojiet lapu", "locked": "Ieeja slēgta — atjaunojiet lapu un apstipriniet"}),
 }
 
 
@@ -144,6 +144,48 @@ def all_(cfg):
     return {k: get(cfg, k) for k in _read(cfg)}
 
 
+# 1.1.5: a work name must not pass for a position or the system (in RU / LV / EN, compared «by eye»)
+RESERVED = ("admin", "manager", "boss", "floktron", "system", "support", "accountant", "moderator", "owner",
+            "управляющ", "админ", "руководител", "начальник", "бухгалтер", "систем", "поддержк", "модератор", "директор",
+            "vaditaj", "administr", "gramatved", "sistem", "atbalst", "director", "direktor")
+
+
+def _plain(s):
+    import lookalike
+    return lookalike._plain(s)
+
+
+def _book(cfg, pid):
+    """The name in the books — what the manager wrote when the person was added (config.yaml / team.json)."""
+    u = (C.ccfg(cfg)["people"] or {}).get(str(pid)) or {}
+    return str(u.get("name_book") or u.get("name") or "")
+
+
+def nick_error(name, others=(), book=""):
+    """'' or the error key for a work name: a position/system word, two alphabets in one word, a look-alike of another
+    person's name. The person's own name in the books is always allowed."""
+    import lookalike
+    if book and _plain(name) == _plain(book):
+        return ""
+    if lookalike.mixed(name):
+        return "mixed"
+    sk = lookalike.skeleton(name)
+    if any(lookalike.skeleton(w) in sk for w in RESERVED):
+        return "reserved"
+    if lookalike.looks_like(name, [o for o in others if o]):
+        return "name"
+    return ""
+
+
+def resembles_book(name, book):
+    """The work name gives the person away: a word of the real name (3+ letters) is inside it, compared «by eye»."""
+    import lookalike
+    if not name or not book or _plain(name) == _plain(book):
+        return False
+    sk = lookalike.skeleton(name)
+    return any(len(w) >= 3 and lookalike.skeleton(w) in sk for w in str(book).split())
+
+
 def save(cfg, pid, d):
     """The person's own lines → (status, dict). Only the fields above; an empty field is removed."""
     if not isinstance(d, dict):
@@ -160,6 +202,9 @@ def save(cfg, pid, d):
                 others |= {str((v or {}).get("name") or "").strip().lower(), str((v or {}).get("name_book") or "").strip().lower()}
         if len(rec["name"]) < 2 or rec["name"].lower() in others:
             return 400, {"ok": False, "error": "name"}
+        err = nick_error(rec["name"], others, book=_book(cfg, pid))      # 1.1.5: work names — no posts, no mixed alphabets, no twins
+        if err:
+            return 400, {"ok": False, "error": err}
     if rec["phone"] and not PHONE_RX.match(rec["phone"]):
         return 400, {"ok": False, "error": "phone"}
     if rec["email"] and not MAIL_RX.match(rec["email"]):
@@ -373,7 +418,9 @@ def page(cfg, u, role="", edit=False):
     t, p = tx(cfg), get(cfg, u["id"])
     if not edit:
         inner = (f'<div class="top"><a href="/m">{escape(t["back"])}</a></div><h2>{escape(t["title"])}</h2>'
-                 f'<p class="muted">{escape(t["card_h"])}</p>' + card(cfg, u["id"], role, own=True))
+                 f'<p class="muted">{escape(t["card_h"])}</p>'
+                 + (f'<p class="muted" style="color:#b45309">⚠️ {escape(t["nick_warn"])}</p>' if resembles_book(p["name"], _book(cfg, u["id"])) else "")
+                 + card(cfg, u["id"], role, own=True))
         return inner, f"<style>{CSS}</style>"
     p["name"] = p["name"] or str(u.get("name") or "")
     conf = json.dumps({"tok": u["key"], "saved": t["saved"], "photo_ok": t["photo_ok"], "imp_ok": t["imp_ok"], "err": t["err"], "name": p["name"]},
@@ -396,7 +443,7 @@ def page(cfg, u, role="", edit=False):
              f'<div><button type="button" class="imp" id="pfib">{escape(t["imp"])}</button> <span id="pfis"></span>'
              f'<input id="pfi" type="file" accept=".json,application/json" style="display:none">'
              f'<div class="muted" style="font-size:13px;margin-top:4px">{escape(t["imp_s"])}</div></div>'
-             + ph + inp("name", t["name"]) + inp("call", t["call"]) + inp("title", t["title_f"])
+             + ph + inp("name", t["name"]) + f'<div class="muted" style="font-size:13px">{escape(t["name_h"])}</div>' + inp("call", t["call"]) + inp("title", t["title_f"])
              + inp("phone", t["phone"], "tel") + inp("email", t["email"], "email") + area("about", t["about"]) + area("skills", t["skills"])
              + area("lic", t["lic"]) + area("hobby", t["hobby"])
              + f'<label class="ck"><input type="checkbox" name="hobby_show"{" checked" if p["hobby_show"] else ""}> {escape(t["hobby_show"])}</label>'

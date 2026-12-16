@@ -1305,7 +1305,8 @@ def entry_html(cfg, e, pid, s, P, printing=False, hl=False, compact=False):
               + (f' · <a class="lk np" href="{escape(link, True)}" rel="noopener noreferrer" target="_blank">{t["map"]}</a>' if link and not printing else "") + '</div>')
     who = TC.tx(cfg)["roles"].get(e["by_role"], "") + (escape(t["crew"].format(t=e["by_team"])) if e["by_team"] else "")
     if scfg(cfg)["names"]:
-        who = escape((C.people(cfg).get(e["by_pid"]) or {}).get("name") or "") + " · " + who
+        bu = C.people(cfg).get(e["by_pid"]) or {}
+        who = escape((C.full_name(bu) if C.sees_book(C.person(cfg, pid)) else bu.get("name")) or "") + " · " + who   # 1.1.5: both names only to the manager/accountant
     act = ""
     if not printing:
         if e["state"] == "prop" and can_write(cfg, pid, s, P) and not e["arch"]:
