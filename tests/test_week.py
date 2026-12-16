@@ -242,3 +242,22 @@ def test_the_managers_own_week_is_approved_at_once(env):
     ok, msg = WK.act(cfg, P["boss"], {"op": "submit", "wk": MON.isoformat()}, NOW)
     r = WK.week(cfg, "boss", MON, NOW)
     assert ok == "" and r["status"] == "ok" and r["how"] == "self" and msg == WK.tx(cfg)["st_self"]
+
+
+def test_work_name_manager_sees_both_lead_only_work_name(env):
+    """1.1.5: a member chose a work name in «👤 About me» — the manager and the accountant see «work name (name in the
+    books)» in the team week; the crew leader sees only the work name; a correction writes the name in the books."""
+    import about_me
+    cfg = env["cfg"]
+    assert about_me.save(cfg, "wrk", {"name": "Plitka-7"})[0] == 200
+    P = C.people(cfg)
+    boss = WK.page_team(cfg, P["boss"], MON)
+    assert "Plitka-7 (Anna (TEST))" in boss
+    acc = WK.page_team(cfg, P["acc"], MON)
+    assert "Plitka-7 (Anna (TEST))" in acc
+    lead = WK.page_team(cfg, P["lead"], MON)
+    assert "Plitka-7" in lead and "Anna (TEST)" not in lead
+    WK.act(cfg, P["lead"], {"op": "fix", "pid": "wrk", "wk": MON.isoformat(), "date": "2026-12-02", "end": "13:00", "why": "forgot"}, NOW)
+    rows = [json.loads(x) for x in open(W.events_path(cfg), encoding="utf-8") if x.strip()]
+    fixes = [r for r in rows if r.get("op") == "fix" or r.get("kind") == "fix" or "fix" in json.dumps(r)]
+    assert fixes and all("Plitka" not in json.dumps(r) for r in rows)      # the hours journal keeps the name in the books

@@ -488,7 +488,7 @@ def assistant(cfg, pid, P=None):
 def _name(cfg, pid, P=None):
     P = P if P is not None else TC.people(cfg)
     if pid in P:
-        return str((P.get(pid) or {}).get("name") or pid)[:60]
+        return str(C.full_name(P.get(pid)) or pid)[:90]     # 1.1.5: a receipt is a paper for the books — work name (name in the books)
     try:                                                  # 1.0.3: switched off — the name stays, with «in the archive since»
         import team
         a = [(k, v) for k, v in team.archive_load(cfg).items() if k.rstrip("_") == str(pid)]
