@@ -4,6 +4,28 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.7 — 17.12.2026 · a call goes through the relay only
+- **Why** — two phones that connect directly learn each other's network address: a person who is called from the
+  office learns the address of the office network, and the other way round. A relay was already there for networks
+  where phones cannot reach each other, but the browsers still tried the direct way first and exchanged their
+  addresses while doing so.
+- **What**
+  - **Through the relay only** ([docs/TEAM_CHAT.md](docs/TEAM_CHAT.md) → Calls) — with a relay set (`turn: cloudflare`
+    and the key in the system store) the browser is told to use the relay alone, and the company's computer does not
+    pass on connection data that carries a direct address. Each phone sees the relay's address; the relay carries the
+    sealed stream and cannot open it. `relay: false` — as before.
+  - **Both people see which way the call goes** — «🛡 Protected connection» in green or «Ordinary connection» in
+    yellow: a frame and a line while the call is being set up (the one who is called sees it before answering), a
+    small line at the bottom during the call.
+  - **Seen before the call** — a green or yellow ring on 📞 and 📹; with yellow the caller is asked before the call
+    starts. The pages learn it from the request they already make — no new requests from a phone.
+  - **People still reach each other** — when the relay does not answer, the call goes directly and is shown as
+    ordinary. `direct_ok: false` — no call without the relay. The way is chosen when the call starts and does not
+    change during it: a call shown as protected never becomes a direct one.
+  - Nothing new is kept: no table of calls, no log line — as before, one service line in the conversation.
+- **To do after the update** — nothing when a relay is already set. Without a relay calls work as before and are
+  shown as an ordinary connection; to protect them, set a relay (docs/TEAM_CHAT.md → Calls → The network).
+
 ## 1.1.6 — 17.12.2026 · the button of the morning message answers at once
 - **Why** — in the live installation a person pressed «✅ Accept» on the page of the morning message, saw nothing
   change and pressed again: the answer had gone with the first press, but the page said nothing until it was done.
