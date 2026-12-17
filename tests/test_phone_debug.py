@@ -25,7 +25,7 @@ def shots(tmp_path, **cfg):
     def download(file_id, dest):
         api.got.append(file_id)
         with open(dest, "wb") as f:
-            f.write(api.blobs.get(file_id, b"IMG"))
+            f.write(api.blobs.get(file_id, b"\xff\xd8\xff\xd9IMG"))
         return dest
     api.download = download
     return b, api, tmp_path / "debug_shots"
@@ -68,9 +68,27 @@ def test_image_file_name_is_never_used_as_a_path(tmp_path):
     b.handle(msg(999, document={"file_id": "doc", "mime_type": "image/png", "file_name": "../../x.PNG", "file_size": 5}))
     names = [f for f in os.listdir(d) if f != "shots.jsonl"]
     assert len(names) == 1 and names[0].endswith("_1.png") and not os.path.exists(tmp_path / "x.PNG")
+    api.blobs["odd"] = b"MZ\x90\x00 TEST not a picture"
     b.handle(msg(999, document={"file_id": "odd", "mime_type": "image/x-unknown", "file_name": "a.exe", "file_size": 5}))
     assert not any(f.endswith((".img", ".exe")) for f in os.listdir(d))   # 0.89.1: not a plain picture — not kept
-    assert "as a photo" in api.to(999)[-1]["text"]
+    assert "not a picture" in api.to(999)[-1]["text"]
+
+
+def test_a_page_or_a_drawing_of_text_called_a_picture_never_reaches_a_converter(tmp_path, monkeypatch):
+    """1.1.8: SVG / HTML can ask another computer for a file when something opens them. The type the sender declared and
+    the name do not matter: the first bytes are not a picture → the file is removed before anything opens it."""
+    b, api, d = shots(tmp_path)
+    opened = []
+    monkeypatch.setattr(type(b), "shot_shrink", staticmethod(lambda src, dst, px: opened.append(src) or False))
+    api.blobs["svg"] = b'<svg xmlns="http://www.w3.org/2000/svg"><image href="https://tracker.fictional.example/p.gif"/></svg>'
+    api.blobs["html"] = b'<!DOCTYPE html><img src="https://tracker.fictional.example/p.gif">'
+    for fid, mime, name in (("svg", "image/svg+xml", "plan.svg"), ("svg", "image/png", "plan.png"), ("html", "image/jpeg", "photo.jpg")):
+        b.handle(msg(999, document={"file_id": fid, "mime_type": mime, "file_name": name, "file_size": 90}))
+        assert "not a picture" in api.to(999)[-1]["text"]
+    assert not opened and [f for f in os.listdir(d) if f != "shots.jsonl"] == []
+    for head, yes in ((b"GIF89a", True), (b"RIFF\x00\x00\x00\x00WEBPVP8 ", True), (b"\x00\x00\x00\x18ftypheic", True),
+                      (b"<?xml version", False), (b"#EXTM3U\n", False), (b"", False)):
+        assert sys.modules[type(b).__module__].looks_like("picture", head) is yes
 
 
 def test_not_a_picture_and_too_big_are_not_saved(tmp_path):

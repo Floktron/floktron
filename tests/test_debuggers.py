@@ -24,7 +24,7 @@ def bot(tmp_path, **cfg):
 
     def download(file_id, dest):
         with open(dest, "wb") as f:
-            f.write(b"IMG")
+            f.write(b"\xff\xd8\xff\xd9IMG")
         return dest
     api.download = download
     return b, api

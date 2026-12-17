@@ -165,6 +165,13 @@ def main():
         with open(LOG, "a", encoding="utf-8") as f:
             f.write(f"\n=== {datetime.datetime.now():%Y-%m-%d %H:%M} {job}\n")
             f.flush()
+            if job == "morning":        # 1.1.8: records still plain on disk are encrypted (checked; nothing to do → no line)
+                try:
+                    import at_rest
+                    import channels as C
+                    at_rest.start(C.load_cfg())
+                except Exception as e:  # noqa: BLE001 — never stops the run
+                    f.write(f"at_rest: {type(e).__name__}\n")
             if job in MAIL_JOBS:        # 0.99.11: Proton Mail Bridge closed → start it once, tell the manager once
                 try:
                     import bridge_watch

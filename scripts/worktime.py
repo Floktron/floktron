@@ -34,6 +34,7 @@ import re
 import sys
 import threading
 import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
+import at_rest  # noqa: E402  (1.1.8: each line on disk in the encrypted form)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -191,7 +192,7 @@ def add(path, who, name, ev, ts=None, lat=None, lon=None, site="", dist=None, by
             rec[k] = clean(v, 200) if isinstance(v, str) else v
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "a", encoding="utf-8") as f:
-        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        f.write(at_rest.line_out(json.dumps(rec, ensure_ascii=False)) + "\n")
     return rec
 
 
@@ -217,6 +218,9 @@ def read(path):
                     end = raw.rfind(b"\n") + 1
                     new = []
                     for line in raw[:end].decode("utf-8", "replace").splitlines():
+                        line = at_rest.line_in(line)
+                        if not line:
+                            continue
                         try:
                             r = json.loads(line)
                             _t(r["ts"])

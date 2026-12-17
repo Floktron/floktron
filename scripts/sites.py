@@ -47,6 +47,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import channels as C  # noqa: E402
 import team_chat as TC  # noqa: E402
+import at_rest  # noqa: E402
 
 TAGS = ("sewer", "storm", "drain", "water", "heat", "electric", "shaft", "gas", "hatch", "found", "seal", "other")   # the kinds before 0.84 — old entries keep them
 PACKS = os.path.join(os.path.dirname(HERE), "templates", "industry")
@@ -430,7 +431,7 @@ CREATE TABLE IF NOT EXISTS due(id INTEGER PRIMARY KEY AUTOINCREMENT, site INTEGE
             os.chmod(path, 0o600)
         except OSError:
             pass
-    return con
+    return at_rest.attach(con, at_rest.SITES)               # 1.1.8: record texts on disk only in the encrypted form
 
 
 def _q(cfg, sql, args=(), one=False):
@@ -812,9 +813,7 @@ def _save_file(cfg, eid, data, name):
         data = TC.strip_png(data)
     fid = secrets.token_hex(16)
     os.makedirs(files_dir(cfg), mode=0o700, exist_ok=True)
-    fd = os.open(os.path.join(files_dir(cfg), fid), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
-    with os.fdopen(fd, "wb") as f:
-        f.write(data)
+    at_rest.write_new(os.path.join(files_dir(cfg), fid), data)     # 1.1.8: encrypted on disk
     _q(cfg, "INSERT INTO efile(fid,entry,name,mime,size) VALUES(?,?,?,?,?)", (fid, eid, re.sub(r"[^\w.\- ]", "_", str(name or "photo"))[:60], mime, len(data)))
     return ""
 
@@ -910,8 +909,9 @@ def pin(cfg, pid, sid, mid, tag, ref):
         fp = os.path.join(TC.files_dir(cfg), a["fid"])
         if a["mime"].startswith("audio/") or not TC.FID_RX.match(a["fid"]) or not os.path.isfile(fp):
             continue
-        with open(fp, "rb") as f:
-            _save_file(cfg, eid, f.read(), a["name"])
+        data = at_rest.read_file(fp)                      # 1.1.8: the chat's file is encrypted on disk
+        if data is not None:
+            _save_file(cfg, eid, data, a["name"])
     return eid, ""
 
 
@@ -1749,8 +1749,10 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
             r = entry_file(cfg, pid, m.group(1))
             if not r:
                 return h._send(404, "not found", "text/plain")
-            with open(r[0], "rb") as f:
-                return h._send(200, f.read(), r[1], {"Content-Disposition": "inline", "Content-Security-Policy": "default-src 'none'; img-src 'self'; sandbox"})
+            data = at_rest.read_file(r[0])
+            if data is None:
+                return h._send(404, "not found", "text/plain")
+            return h._send(200, data, r[1], {"Content-Disposition": "inline", "Content-Security-Policy": "default-src 'none'; img-src 'self'; sandbox"})
         return h._send(404, "not found", "text/plain")
     if method != "POST" or not h.headers.get("X-Floktron-Key") or not TC._origin_ok(h):
         return h._send(403, "forbidden", "text/plain")

@@ -1750,6 +1750,8 @@ def serve(cfg):
     note = private_files.protect(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     if note:
         print(note)
+    import at_rest                                   # 1.1.8: what is still plain on disk is encrypted (checked, once)
+    at_rest.start(cfg)
     srv = server(cfg)
     srv.RequestHandlerClass.guard.start_watch()      # 0.43: presses from Telegram every 10 s, link age once an hour
     ext = external_server(cfg, srv.RequestHandlerClass)   # 0.52: same guard and sign-in state, the outside door

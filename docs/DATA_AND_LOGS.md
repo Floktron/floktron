@@ -29,6 +29,9 @@ this page is written so it can be handed to them as it is.
 
 ## 1. What is kept and for how long
 
+Since 1.1.8 the text of work messages, the files, receipts, site records and hour marks are written to the disk
+encrypted — what exactly, where the key is and what this does not do: [DATA_AT_REST.md](DATA_AT_REST.md).
+
 | What | Where | How long | Who can read it | In the code |
 |---|---|---|---|---|
 | Work messages (whole team, a crew or department, about a task): text, author, time | one SQLite base on the company's computer, outside any synced cloud folder, file mode 0600 | 30 days (`keep_days`) | the people of the conversation; the manager | table `msg`, `purge()` |

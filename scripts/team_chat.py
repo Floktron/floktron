@@ -56,6 +56,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import channels as C  # noqa: E402
 import web_push as WP  # noqa: E402
+import at_rest  # noqa: E402 — 1.1.8: message text and files on disk only in the encrypted form
 
 ROLES = ("boss", "head", "lead", "worker")
 FID_RX = re.compile(r"^[0-9a-f]{32}$")
@@ -112,7 +113,7 @@ TEXT = {
         urg_off="urgent messages are turned off", urg_old="only a new message can be made urgent", urg_who="an urgent message cannot be sent to this person", urg_dup="already urgent", urg_limit="no more than {n} urgent messages a day", urg_none="no such urgent message", urg_wait="waiting", urg_seen="✓ seen {t}", urg_pinged="not seen · reminded", urg_up="not seen · passed to: {n}", urg_push="🔴 Urgent — open the team chat", urg_push_from="🔴 Urgent from {n} — open the conversation",
         urg_ping="🔴 Urgent: {n} has been waiting for you in the team chat since {t}. Open the conversation and press «Seen».", urg_raise="🔴 {w} has not seen an urgent message from {n} ({t}).", urg_raise_conv=" Conversation «{c}» in the team chat.", urg_raise_dm=" Contact them yourself.",
         urg_banner="🔴 Urgent from {n} · {t} — open", urgent="Urgent", you="You —",
-        js=dict(pw="⏳ {n} has not opened the app yet. Your message is kept on this phone and will be sent by itself as soon as they open FLOKTRON. A reminder has been sent to them.", pw_file="This person has not opened the app yet — a file can be sent after they open FLOKTRON. A reminder has been sent to them.", pw_sent="✓ Sent: the messages that were waiting", st_on="🛡 Strict mode — turn on (blur and signature)", st_off="🛡 Strict mode — turn off", urg="🔴 Urgent → ", urg_btn="Seen", tk_btn="👁 Seen", tk_ok="Marked: seen", urg_arm=". Write and send.", urg_whom="Urgent — to whom", urg_ok="Urgent message sent 🔴", urg_fail="The message went out, but the «urgent» mark was not set", react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
+        js=dict(pw="⏳ {n} has not opened the app yet. Your message is kept on this phone and will be sent by itself as soon as they open FLOKTRON. A reminder has been sent to them.", pw_file="This person has not opened the app yet — a file can be sent after they open FLOKTRON. A reminder has been sent to them.", pw_sent="✓ Sent: the messages that were waiting", pw_mem="The message was not written to this phone — keep this page open, it will be sent by itself", st_on="🛡 Strict mode — turn on (blur and signature)", st_off="🛡 Strict mode — turn off", urg="🔴 Urgent → ", urg_btn="Seen", tk_btn="👁 Seen", tk_ok="Marked: seen", urg_arm=". Write and send.", urg_whom="Urgent — to whom", urg_ok="Urgent message sent 🔴", urg_fail="The message went out, but the «urgent» mark was not set", react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
                 priv_enc="Privately (will be encrypted)", fwd_ok="Forwarded ✅", encing="Encrypting…", fail="It did not work", fwd_to="Forward to…",
                 assign_to="Give the task to", due_for="Due date for ", today="Today", tomorrow="Tomorrow", no_due="No due date", task_ok="Task sent ✅",
                 make_task="Make it a task", fwd="↪ forwarded: ", hidden=" (an unknown file is hidden)",
@@ -156,7 +157,7 @@ TEXT = {
         urg_off="steidzamās ziņas ir izslēgtas", urg_old="par steidzamu var padarīt tikai jaunu ziņu", urg_who="šim cilvēkam steidzamu ziņu nosūtīt nevar", urg_dup="jau steidzama", urg_limit="ne vairāk kā {n} steidzamas ziņas diennaktī", urg_none="tādas steidzamas ziņas nav", urg_wait="gaida", urg_seen="✓ redzēja {t}", urg_pinged="nav redzējis · atgādināts", urg_up="nav redzējis · nodots: {n}", urg_push="🔴 Steidzami — atveriet saraksti", urg_push_from="🔴 Steidzami no {n} — atveriet sarunu",
         urg_ping="🔴 Steidzami: {n} jūs gaida sarakstē kopš {t}. Atveriet sarunu un nospiediet «Redzēju».", urg_raise="🔴 {w} nav redzējis steidzamu ziņu no {n} ({t}).", urg_raise_conv=" Saruna «{c}» sarakstē.", urg_raise_dm=" Sazinieties ar viņu paši.",
         urg_banner="🔴 Steidzami no {n} · {t} — atvērt", urgent="Steidzami", you="Jūs —",
-        js=dict(pw="⏳ {n} vēl nav atvēris lietotni. Jūsu ziņa glabājas šajā tālrunī un tiks nosūtīta pati, tiklīdz viņš atvērs FLOKTRON. Atgādinājums viņam nosūtīts.", pw_file="Šis cilvēks vēl nav atvēris lietotni — failu varēs nosūtīt, kad viņš atvērs FLOKTRON. Atgādinājums nosūtīts.", pw_sent="✓ Nosūtīts: ziņas, kas gaidīja", st_on="🛡 Stingrais režīms — ieslēgt (izpludinājums un paraksts)", st_off="🛡 Stingrais režīms — izslēgt", urg="🔴 Steidzami → ", urg_btn="Redzēju", tk_btn="👁 Redzēju", tk_ok="Atzīmēts: redzēju", urg_arm=". Uzrakstiet un nosūtiet.", urg_whom="Steidzami — kam", urg_ok="Steidzamā ziņa nosūtīta 🔴", urg_fail="Ziņa aizgāja, bet atzīme «steidzami» netika uzlikta", react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
+        js=dict(pw="⏳ {n} vēl nav atvēris lietotni. Jūsu ziņa glabājas šajā tālrunī un tiks nosūtīta pati, tiklīdz viņš atvērs FLOKTRON. Atgādinājums viņam nosūtīts.", pw_file="Šis cilvēks vēl nav atvēris lietotni — failu varēs nosūtīt, kad viņš atvērs FLOKTRON. Atgādinājums nosūtīts.", pw_sent="✓ Nosūtīts: ziņas, kas gaidīja", pw_mem="Ziņa netika ierakstīta šajā tālrunī — neaizveriet šo lapu, tā tiks nosūtīta pati", st_on="🛡 Stingrais režīms — ieslēgt (izpludinājums un paraksts)", st_off="🛡 Stingrais režīms — izslēgt", urg="🔴 Steidzami → ", urg_btn="Redzēju", tk_btn="👁 Redzēju", tk_ok="Atzīmēts: redzēju", urg_arm=". Uzrakstiet un nosūtiet.", urg_whom="Steidzami — kam", urg_ok="Steidzamā ziņa nosūtīta 🔴", urg_fail="Ziņa aizgāja, bet atzīme «steidzami» netika uzlikta", react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
                 priv_enc="Privāti (tiks šifrēts)", fwd_ok="Pārsūtīts ✅", encing="Šifrēju…", fail="Neizdevās", fwd_to="Pārsūtīt uz…",
                 assign_to="Kam uzdot", due_for="Termiņš: ", today="Šodien", tomorrow="Rīt", no_due="Bez termiņa", task_ok="Uzdevums nosūtīts ✅",
                 make_task="Izveidot uzdevumu", fwd="↪ pārsūtīts: ", hidden=" (nezināms fails paslēpts)",
@@ -200,7 +201,7 @@ TEXT = {
         urg_off="срочные сообщения выключены", urg_old="срочным можно сделать только новое сообщение", urg_who="этому человеку срочно написать нельзя", urg_dup="уже срочное", urg_limit="не больше {n} срочных в сутки", urg_none="нет такого срочного", urg_wait="ждёт", urg_seen="✓ видел {t}", urg_pinged="не увидел · напомнили", urg_up="не увидел · передано: {n}", urg_push="🔴 Срочно — откройте переписку", urg_push_from="🔴 Срочно от {n} — откройте разговор",
         urg_ping="🔴 Срочно: {n} ждёт вас в переписке с {t}. Откройте разговор и нажмите «Видел».", urg_raise="🔴 {w} не увидел срочное сообщение от {n} ({t}).", urg_raise_conv=" Разговор «{c}» в переписке.", urg_raise_dm=" Свяжитесь с ним сами.",
         urg_banner="🔴 Срочно от {n} · {t} — открыть", urgent="Срочно", you="Вы —",
-        js=dict(pw="⏳ {n} ещё не открывал приложение. Ваше сообщение хранится на этом телефоне и отправится само, как только он откроет FLOKTRON. Напоминание ему отправлено.", pw_file="Этот человек ещё не открывал приложение — файл можно будет отправить, когда он откроет FLOKTRON. Напоминание ему отправлено.", pw_sent="✓ Отправлено: сообщения, которые ждали", st_on="🛡 Строгий режим — включить (размытие и подпись)", st_off="🛡 Строгий режим — выключить", urg="🔴 Срочно → ", urg_btn="Видел", tk_btn="👁 Увидел", tk_ok="Отмечено: увидел", urg_arm=". Напишите и отправьте.", urg_whom="Срочно — кому", urg_ok="Срочное отправлено 🔴", urg_fail="Сообщение ушло, но пометка «срочно» не поставилась", react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
+        js=dict(pw="⏳ {n} ещё не открывал приложение. Ваше сообщение хранится на этом телефоне и отправится само, как только он откроет FLOKTRON. Напоминание ему отправлено.", pw_file="Этот человек ещё не открывал приложение — файл можно будет отправить, когда он откроет FLOKTRON. Напоминание ему отправлено.", pw_sent="✓ Отправлено: сообщения, которые ждали", pw_mem="Сообщение не записалось в телефон — не закрывайте страницу, оно уйдёт само", st_on="🛡 Строгий режим — включить (размытие и подпись)", st_off="🛡 Строгий режим — выключить", urg="🔴 Срочно → ", urg_btn="Видел", tk_btn="👁 Увидел", tk_ok="Отмечено: увидел", urg_arm=". Напишите и отправьте.", urg_whom="Срочно — кому", urg_ok="Срочное отправлено 🔴", urg_fail="Сообщение ушло, но пометка «срочно» не поставилась", react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
                 priv_enc="Лично (зашифруется)", fwd_ok="Переслано ✅", encing="Шифрую…", fail="Не получилось", fwd_to="Переслать в…",
                 assign_to="Кому поручить", due_for="Срок для ", today="Сегодня", tomorrow="Завтра", no_due="Без срока", task_ok="Дело отправлено ✅",
                 make_task="Сделать делом", fwd="↪ переслано: ", hidden=" (неизвестный файл скрыт)",
@@ -470,7 +471,7 @@ def _open(d, path):
     except OSError:
         ino = None
     if ino is not None and _READY.get(path) == ino:           # 0.69.2: the tables are made once per base, not on every open
-        return con
+        return at_rest.attach(con, at_rest.CHAT)
     con.executescript("""
 CREATE TABLE IF NOT EXISTS conv(id TEXT PRIMARY KEY, kind TEXT, title TEXT, team TEXT, a TEXT, b TEXT, task TEXT, created REAL, ttl INTEGER, strict INTEGER);
 CREATE TABLE IF NOT EXISTS msg(id INTEGER PRIMARY KEY AUTOINCREMENT, conv TEXT REFERENCES conv(id) ON DELETE CASCADE,
@@ -512,7 +513,7 @@ CREATE TABLE IF NOT EXISTS rvmeta(k TEXT PRIMARY KEY, v TEXT);
         _READY[path] = os.stat(path).st_ino
     except OSError:
         pass
-    return con
+    return at_rest.attach(con, at_rest.CHAT)
 
 
 def _h(s):
@@ -545,9 +546,7 @@ def _drop(cfg, con, ids):
 def _write_file(cfg, data):
     fid = secrets.token_hex(16)
     os.makedirs(files_dir(cfg), mode=0o700, exist_ok=True)
-    fd = os.open(os.path.join(files_dir(cfg), fid), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
-    with os.fdopen(fd, "wb") as f:
-        f.write(data)
+    at_rest.write_new(os.path.join(files_dir(cfg), fid), data)   # 1.1.8: encrypted on disk
     return fid
 
 
@@ -1214,8 +1213,10 @@ def forward(cfg, pid, mid, to_cid):
             nid = con.execute("INSERT INTO msg(conv,uid,ts,text,kind,fwd) VALUES(?,?,?,?,?,?)", (to_cid, pid, time.time(), r["text"], r["kind"], fwd)).lastrowid
             for a in con.execute("SELECT * FROM att WHERE msg=?", (int(mid),)).fetchall():
                 try:
-                    with open(os.path.join(files_dir(cfg), a["fid"]), "rb") as g:
-                        fid = _write_file(cfg, g.read())
+                    data = at_rest.read_file(os.path.join(files_dir(cfg), a["fid"]))
+                    if data is None:
+                        continue
+                    fid = _write_file(cfg, data)
                 except OSError:
                     continue
                 con.execute("INSERT INTO att VALUES(?,?,?,?,?)", (fid, nid, a["name"], a["mime"], a["size"]))
@@ -1521,12 +1522,12 @@ def key_js(u):
     phone for the other person's first key go from here too (on opening and every 30 s), not only from «Chat»."""
     return ("(function(){var UID=" + _js(u["id"]) + ",KU=" + _js(u["key"]) + ";function post(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':KU},"
             "body:JSON.stringify(d)}).then(function(r){return r.json()})}" + E2E_JS + "function fw(){try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('fk-wait-')===0)ks.push(k)}"
-            "if(!ks.length)return false;ks.forEach(function(k){var c=k.slice(8),a=[];try{a=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}"
-            "if(!Array.isArray(a)||!a.length){localStorage.removeItem(k);return}var lk='fk-wl-'+c;if(Date.now()-(+localStorage.getItem(lk)||0)<60000)return;"
+            "if(!ks.length)return false;ks.forEach(function(k){var c=k.slice(8);E2E.pwLoad(k).then(function(a){"
+            "if(!a.length){localStorage.removeItem(k);return}var lk='fk-wl-'+c;if(Date.now()-(+localStorage.getItem(lk)||0)<60000)return;"
             "fetch('/m/chat/keys?id='+encodeURIComponent(c),{headers:{'X-Floktron-Key':KU}}).then(function(r){return r.json()}).then(function(r){"
             "if(!r.ok||!r.keys.some(function(x){return x.u!==UID}))return;localStorage.setItem(lk,String(Date.now()));var q=Promise.resolve();"
             "a.forEach(function(x){q=q.then(function(){return E2E.seal(r.keys,{t:x},null).then(function(s){return post('/m/chat/send',{id:c,e2e:s.env})}).then(function(z){if(!z.ok)throw 0})})});"
-            "return q.then(function(){localStorage.removeItem(k);localStorage.removeItem(lk)},function(){localStorage.removeItem(lk)})}).catch(function(){})});"
+            "return q.then(function(){localStorage.removeItem(k);localStorage.removeItem(lk)},function(){localStorage.removeItem(lk)})}).catch(function(){})}).catch(function(){})});"
             "return true}catch(e){return false}}"
             "if(E2E.ok)E2E.ensure().then(function(){if(fw())var t=setInterval(function(){if(!fw())clearInterval(t)},30000)}).catch(function(){})})();")
 
@@ -3234,7 +3235,11 @@ function open(env){return mine().then(function(m){var id=UID+'/'+m.dev,w=env.k[i
 return kek(m.priv,w.e,id).then(function(kk){return S.decrypt({name:'AES-GCM',iv:ub(w.i)},kk,ub(w.w))}).then(function(raw){return S.importKey('raw',raw,'AES-GCM',false,['decrypt'])})
 .then(function(K){return S.decrypt({name:'AES-GCM',iv:ub(env.iv)},K,ub(env.ct)).then(function(pt){return {o:JSON.parse(de.decode(pt)),K:K}})})})}
 function openFile(env,K,buf){return S.decrypt({name:'AES-GCM',iv:ub(env.fi)},K,buf)}
-return {ensure:ensure,seal:seal,open:open,openFile:openFile,b64:b64,ok:!!(window.crypto&&crypto.subtle&&window.indexedDB)}})();"""
+/*1.1.8: a message that waits on this phone is kept only encrypted; the key of this device cannot be exported by a script*/function pwKey(){return get('pw-key').then(function(x){if(x)return x;return S.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']).then(function(n){return put('pw-key',n).then(function(){return n})})})}
+function pwSave(k,a){if(!a||!a.length){try{localStorage.removeItem(k)}catch(e){}return Promise.resolve()}var iv=crypto.getRandomValues(new Uint8Array(12));return pwKey().then(function(K){return S.encrypt({name:'AES-GCM',iv:iv},K,en.encode(JSON.stringify(a.slice(-20))))}).then(function(ct){localStorage.setItem(k,JSON.stringify({v:2,iv:b64(iv),ct:b64(ct)}))})}
+function pwDrop(k){try{localStorage.removeItem(k)}catch(e){}return []}
+function pwLoad(k){var s=null,o=null;try{s=localStorage.getItem(k)}catch(e){}if(!s)return Promise.resolve([]);try{o=JSON.parse(s)}catch(e){}if(Array.isArray(o)){o=o.filter(function(x){return typeof x==='string'}).slice(-20);return pwSave(k,o).then(function(){return o},function(){return o})}if(!o||o.v!==2||!o.iv||!o.ct)return Promise.resolve(pwDrop(k));return get('pw-key').then(function(K){if(!K)throw 0;return S.decrypt({name:'AES-GCM',iv:ub(o.iv)},K,ub(o.ct))}).then(function(pt){var a=JSON.parse(de.decode(pt));return Array.isArray(a)?a:pwDrop(k)},function(){return pwDrop(k)})}
+return {ensure:ensure,seal:seal,open:open,openFile:openFile,b64:b64,pwLoad:pwLoad,pwSave:pwSave,ok:!!(window.crypto&&crypto.subtle&&window.indexedDB)}})();"""
 
 # 0.48: the counter on the app icon (a phone's home screen, a computer's dock or taskbar) and in the page title
 BADGE_JS = r"""window.fkBadge=function(n){try{document.title=(n?'('+n+') ':'')+document.title.replace(/^\(\d+\) /,'');if(navigator.setAppBadge){if(n)navigator.setAppBadge(n).catch(function(){});else navigator.clearAppBadge().catch(function(){})}}catch(e){}};
@@ -3304,9 +3309,9 @@ FZ_JS = ("var FZM=" + json.dumps(FZ_CY, ensure_ascii=False) + ";"
          "var g=f.replace(/([a-z]{4,})s(?=$| )/g,'$1');return g!==f&&d.indexOf(g)>=0}")
 
 
-LIST_JS = """if(E2E.ok)E2E.ensure().then(function(){try{for(var i=0;i<localStorage.length;i++){(function(k){if(k.indexOf('fk-wait-')!==0)return;var c=k.slice(8),a=[];try{a=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}if(!a.length)return;
+LIST_JS = """if(E2E.ok)E2E.ensure().then(function(){try{for(var i=0;i<localStorage.length;i++){(function(k){if(k.indexOf('fk-wait-')!==0)return;var c=k.slice(8);E2E.pwLoad(k).then(function(a){if(!a.length)return;
 fetch('/m/chat/keys?id='+c,{headers:{'X-Floktron-Key':U}}).then(function(r){return r.json()}).then(function(r){if(!r.ok||!r.keys.some(function(x){return x.u!==UID}))return;var q=Promise.resolve();
-a.forEach(function(x){q=q.then(function(){return E2E.seal(r.keys,{t:x},null).then(function(s){return post('/m/chat/send',{id:c,e2e:s.env})}).then(function(z){if(!z.ok)throw 0})})});return q.then(function(){localStorage.removeItem(k);msg(T.pw_sent);setTimeout(function(){location.reload()},1500)})}).catch(function(){})})(localStorage.key(i))}}catch(e){}}).catch(function(){});
+a.forEach(function(x){q=q.then(function(){return E2E.seal(r.keys,{t:x},null).then(function(s){return post('/m/chat/send',{id:c,e2e:s.env})}).then(function(z){if(!z.ok)throw 0})})});return q.then(function(){localStorage.removeItem(k);msg(T.pw_sent);setTimeout(function(){location.reload()},1500)})}).catch(function(){})}).catch(function(){})})(localStorage.key(i))}}catch(e){}}).catch(function(){});
 """ + FZ_JS + """
 var pq=document.getElementById('pq');if(pq)pq.oninput=function(){var q=pq.value.toLowerCase().trim(),np=0,nm=0,m=document.getElementById('cvm'),pp=document.getElementById('ppl');
 document.querySelectorAll('a.cvr').forEach(function(a){var ok=!q||fkHit(a.getAttribute('data-q'),q);a.style.display=ok?'':'none';if(ok&&m&&m.contains(a))nm++});
@@ -3408,13 +3413,13 @@ function sent(r){var b=document.getElementById('sd');b.disabled=false;if(r.ok){t
 after(r,'')}else msg(r.err)}
 function send(){var t=tx.value.trim();if(!t)return;var b=document.getElementById('sd');b.disabled=true;
 (DM?sealSend(C,{t:t},null,rep):post('/m/chat/send',{id:C,text:t,reply:rep})).then(sent).catch(function(e){b.disabled=false;if(e&&e.peer&&e.message==='PEER'){pwAdd(t);tx.value='';tx.style.height='';return}msg((e&&e.message)||T.offline)})}
-var PWK='fk-wait-'+C;function pwGet(){try{var a=JSON.parse(localStorage.getItem(PWK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
-function pwSet(a){try{if(a.length)localStorage.setItem(PWK,JSON.stringify(a.slice(-20)));else localStorage.removeItem(PWK)}catch(e){}}
+var PWK='fk-wait-'+C,PWA=[];function pwGet(){return PWA.slice()}
+function pwSet(a){PWA=(a||[]).slice(-20);E2E.pwSave(PWK,PWA).catch(function(){msg(T.pw_mem)})}
 function pwShow(){var a=pwGet(),w=document.getElementById('pw');if(!a.length){if(w)w.remove();return}if(!w){w=document.createElement('div');w.id='pw';w.className='card';w.style.cssText='border:1px solid #b45309;margin:8px 0';var m=document.getElementById('ms');m.parentNode.insertBefore(w,m.nextSibling)}w.textContent='';var h=document.createElement('div');h.style.cssText='font-weight:600;color:#b45309';h.textContent=T.pw.replace('{n}',TITLE.replace(/^\S+\s/,''));w.appendChild(h);a.forEach(function(x){var d=document.createElement('div');d.className='muted';d.style.marginTop='4px';d.textContent='· '+x;w.appendChild(d)})}
 function pwAdd(t){var a=pwGet();a.push(String(t).slice(0,2000));pwSet(a);pwShow();pwPoll()}
 var pwT=null;function pwTry(){var a=pwGet();if(!a.length){clearInterval(pwT);pwT=null;return}keys(C).then(function(ks){if(!ks.some(function(k){return k.u!==UID}))return;clearInterval(pwT);pwT=null;var q=Promise.resolve();a.forEach(function(x){q=q.then(function(){return E2E.seal(ks,{t:x},null).then(function(s){return post('/m/chat/send',{id:C,e2e:s.env})}).then(function(r){if(!r.ok)throw new Error(r.err)})})});return q.then(function(){pwSet([]);pwShow();msg(T.pw_sent);load(false)})}).catch(function(){})}
 function pwPoll(){if(!pwT)pwT=setInterval(pwTry,20000)}
-if(DM&&E2E.ok&&pwGet().length){pwShow();E2E.ensure().then(pwTry).catch(function(){});pwPoll()}
+if(DM&&E2E.ok)E2E.pwLoad(PWK).then(function(a){if(a.length)PWA=a.concat(PWA).slice(-20);if(!PWA.length)return;pwShow();E2E.ensure().then(pwTry).catch(function(){});pwPoll()}).catch(function(){})
 var sd=document.getElementById('sd'),bar=document.getElementById('bar'),rec=null,rch=[],rst=null,rt0=0,rti=null,rsec=0,rdrop=false;
 function rmime(){var T=MediaRecorder.isTypeSupported&&function(x){return MediaRecorder.isTypeSupported(x)};if(!T)return '';if(T('audio/mp4;codecs=mp4a.40.2'))return 'audio/mp4;codecs=mp4a.40.2';if(!/Chrome|CriOS|FxiOS|Firefox|Android|SamsungBrowser/.test(navigator.userAgent)&&T('audio/mp4'))return 'audio/mp4';return ''}
 function rtick(){rsec=Math.floor((Date.now()-rt0)/1000);document.getElementById('rct').textContent=T.rec+Math.floor(rsec/60)+':'+('0'+rsec%60).slice(-2)+(rsec>=100?T.rec_max:'');if(rsec>=120)recStop(false)}
@@ -3685,8 +3690,9 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
             if not r:
                 return h._send(404, "not found", "text/plain")
             fp, mime, name = r
-            with open(fp, "rb") as f:
-                data = f.read()
+            data = at_rest.read_file(fp)
+            if data is None:                                      # 1.1.8: encrypted with a key that is not here
+                return h._send(404, "not found", "text/plain")
             if mime == "application/octet-stream":                # a sealed file of a private conversation — the phone opens it
                 return h._send(200, data, mime, {"Content-Disposition": "attachment; filename=floktron.bin", "Content-Security-Policy": "default-src 'none'; sandbox"})
             return h._send(200, data, mime, {"Content-Disposition": "inline; filename*=UTF-8''" + urllib.parse.quote(name),

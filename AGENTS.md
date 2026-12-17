@@ -156,7 +156,7 @@ confirm with `--keep`.
 
 | Path | What |
 |---|---|
-| `scripts/` | The hands — Python, standard library + `openpyxl`, `PyYAML` |
+| `scripts/` | The hands — Python, standard library + `openpyxl`, `PyYAML`, `cryptography` (records on disk encrypted, docs/DATA_AT_REST.md) |
 | `prompts/` | The head — instructions for the AI agent (setup wizard, monitoring, news, content) |
 | `agents/` | Ready AI roles (secretary, operations director): which parts, which steps, what never without a person |
 | `templates/documents/` | Empty document templates for the company library (`scripts/library.py`, `docs/LIBRARY.md`) |
