@@ -346,7 +346,7 @@ def test_the_way_of_a_call_does_not_change(cfg, monkeypatch):
 def test_before_the_call(cfg, monkeypatch):
     assert TL.relay_now(cfg) is None and TL.poll(cfg, "w1", -1, A)["rel"] is None       # no relay is set — nothing to show
     relay_cfg(cfg, monkeypatch)
-    assert TL.relay_now(cfg) is None                                                    # not known yet; asked in the background
+    assert TL.relay_now(cfg) in (None, True)                                            # asked in the background: not known yet, or just answered
     for _ in range(100):
         if not TL._st(cfg)["rel"]["busy"] and TL._st(cfg)["rel"]["t"]:
             break
