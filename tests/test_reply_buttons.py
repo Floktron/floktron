@@ -153,7 +153,7 @@ def test_the_page_answers_on_the_web_server(cfg):
 
 
 def test_the_press_is_seen_at_once(cfg):
-    """1.1.3: in the live installation a person pressed, saw nothing change and pressed again. Now the button says
+    """1.1.6: in the live installation a person pressed, saw nothing change and pressed again. Now the button says
     «Sending…» and cannot be pressed twice, and both the answer and a repeated press end on a green «✅ Received»."""
     f = fields(RB.link(cfg, f"{D}-L1", "OK", lang="ru"))
     inner = RB.page(cfg, "GET", f)[2]

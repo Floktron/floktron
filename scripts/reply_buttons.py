@@ -37,7 +37,7 @@ DAYS = 3
 PATH = "/m/reply"
 HEADER = "X-Floktron-Web-Reply"
 _last, _lock = {}, threading.Lock()
-# 1.1.3: the button answers at once — «Sending…» and no second press; the page then says «✅ Received».
+# 1.1.6: the button answers at once — «Sending…» and no second press; the page then says «✅ Received».
 WAIT_JS = ("document.querySelector('form').addEventListener('submit',function(e){var b=this.querySelector('button');"
            "if(b.disabled){e.preventDefault();return}b.disabled=true;b.style.opacity='.7';b.textContent=b.getAttribute('data-w')})")
 OK_P = '<p class="big" style="color:#4A9928;font-weight:600">✅ {t}</p>'
