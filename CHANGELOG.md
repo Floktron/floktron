@@ -4,6 +4,15 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## Unreleased · the button of the morning message answers at once
+- **Why** — in the live installation a person pressed «✅ Accept» on the page of the morning message, saw nothing
+  change and pressed again: the answer had gone with the first press, but the page said nothing until it was done.
+- **What**
+  - **«Sending…» at once** — after the press the button of `/m/reply` (`scripts/reply_buttons.py`) says «Sending…»
+    and cannot be pressed a second time; the page then shows a green «✅ Received. Thank you».
+  - **A repeated press is clear too** — the same press again within a minute shows «✅ Your answer is already
+    received» instead of «Already sent a minute ago»; the answer is still written once.
+
 ## 1.1.7 — 17.12.2026 · a call goes through the relay only
 - **Why** — two phones that connect directly learn each other's network address: a person who is called from the
   office learns the address of the office network, and the other way round. A relay was already there for networks
@@ -25,15 +34,6 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   - Nothing new is kept: no table of calls, no log line — as before, one service line in the conversation.
 - **To do after the update** — nothing when a relay is already set. Without a relay calls work as before and are
   shown as an ordinary connection; to protect them, set a relay (docs/TEAM_CHAT.md → Calls → The network).
-
-## 1.1.6 — 17.12.2026 · the button of the morning message answers at once
-- **Why** — in the live installation a person pressed «✅ Accept» on the page of the morning message, saw nothing
-  change and pressed again: the answer had gone with the first press, but the page said nothing until it was done.
-- **What**
-  - **«Sending…» at once** — after the press the button of `/m/reply` (`scripts/reply_buttons.py`) says «Sending…»
-    and cannot be pressed a second time; the page then shows a green «✅ Received. Thank you».
-  - **A repeated press is clear too** — the same press again within a minute shows «✅ Your answer is already
-    received» instead of «Already sent a minute ago»; the answer is still written once.
 
 ## 1.1.4 — 15.12.2026 · a call reaches the person wherever the app is open
 - **Why** — on a rented server people on Android saw the call notification but could not answer: the window with
