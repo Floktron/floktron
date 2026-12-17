@@ -1164,7 +1164,7 @@ def _send_page(h, cfg, u, shell, inner):
     t = tx(cfg)
     nonce = secrets.token_urlsafe(12)
     keys = ("fail", "offline", "miss", "m_photo", "m_pdf", "m_sum", "m_cat", "m_place", "sending", "send", "locked", "e_bank_day", "s1", "s1b")
-    js = JS % (TC._js(u["key"]), TC._js({k: t[k] for k in keys}))
+    js = JS % (TC._js(u["key"]), TC._js({k: t[k] for k in keys})) + TC._calls().js(cfg, u)   # 1.1.4: a call is answered here too
     csp = f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'self'"
     return h._send(200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}</style>"), extra={"Content-Security-Policy": csp})
 
