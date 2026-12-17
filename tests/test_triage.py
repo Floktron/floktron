@@ -20,7 +20,7 @@ def bot(tmp_path):
 
     def download(file_id, dest):
         with open(dest, "wb") as f:
-            f.write(b"IMG " + file_id.encode())
+            f.write(b"\xff\xd8\xff\xd9IMG " + file_id.encode())
         return dest
     api.download = download
     return b, api, b.dbg_dir()
@@ -88,7 +88,7 @@ def test_a_new_item_starts_the_assistant_once_and_the_text_never_reaches_the_com
     mark = tmp_path / "ran.txt"
     code = ("import os, sys; open(sys.argv[1], 'a').write(os.environ['FLOKTRON_TRIAGE_DATA'] + '|' + '|'.join(sys.argv[2:]) + chr(10))")
     b, api = make(tmp_path, **ON, triage={"run": [sys.executable, "-c", code, str(mark)], "delay_s": 0})
-    api.download = lambda file_id, dest: open(dest, "wb").write(b"IMG") and dest
+    api.download = lambda file_id, dest: open(dest, "wb").write(b"\xff\xd8\xff\xd9IMG") and dest
     d = b.dbg_dir()
     b.handle(msg(999, "", photo=[{"file_id": "a", "file_size": 900}], caption="; rm -rf / $(evil) (TEST)", media_group_id="1"))
     b.handle(msg(999, "", photo=[{"file_id": "b", "file_size": 900}], media_group_id="1"))
@@ -106,7 +106,7 @@ def test_the_hourly_ceiling_and_a_stuck_run(tmp_path):
     import time
     b, api = make(tmp_path, **ON, triage={"run": [sys.executable, "-c", "import time; time.sleep(60)"], "delay_s": 0,
                                          "max_per_hour": 1, "timeout_s": 5})
-    api.download = lambda file_id, dest: open(dest, "wb").write(b"IMG") and dest
+    api.download = lambda file_id, dest: open(dest, "wb").write(b"\xff\xd8\xff\xd9IMG") and dest
     b.handle(msg(999, "", photo=[{"file_id": "a", "file_size": 900}], caption="one (TEST)"))
     t0 = time.time() + 1
     b.triage_due(now=t0)

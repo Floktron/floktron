@@ -25,7 +25,7 @@ def setup(tmp_path, monkeypatch, text="Купить плёнку для объе
         return text
     monkeypatch.setattr(voice, "stt", fake_stt)
     b, api = make(tmp_path, voice={"enabled": True, "users": {}, **vc})
-    api.download = lambda fid, dest: open(dest, "wb").write(b"x") and dest
+    api.download = lambda fid, dest: open(dest, "wb").write(b"OggS") and dest
     return b, api, got
 
 
@@ -98,3 +98,18 @@ def test_empty_transcript_no_note(tmp_path, monkeypatch):
     b, api, got = setup(tmp_path, monkeypatch, text="", notes_dir=nd)
     b.handle(msg(999, "", document=M4A))
     assert not notes_of(nd)
+
+
+def test_a_text_file_called_audio_never_reaches_the_speech_program(tmp_path, monkeypatch):
+    """1.1.8: a playlist or a page named .m4a can make a media program ask another computer for a file. By the first bytes
+    it is not a recording → removed before the speech program opens it."""
+    b, api, got = setup(tmp_path, monkeypatch)
+    api.download = lambda fid, dest: open(dest, "wb").write(b"#EXTM3U\nhttps://tracker.fictional.example/a.ts\n") and dest
+    b.handle(msg(999, document=M4A))
+    assert "path" not in got and "not an audio recording" in api.to(999)[-1]["text"]
+    vdir = os.path.join(os.path.dirname(b.store.state_path), "voice")
+    assert not os.path.isdir(vdir) or os.listdir(vdir) == []
+    L = sys.modules[type(b).__module__].looks_like
+    for head, yes in ((b"OggS", True), (b"ID3\x04", True), (b"\xff\xfb\x90\x00", True), (b"\x00\x00\x00\x1cftypM4A ", True), (b"fLaC", True),
+                      (b"RIFF\x00\x00\x00\x00WAVE", True), (b"<svg", False), (b"<!DOCTYPE html>", False), (b"\xff\xd8\xff\xe0", False), (b"", False)):
+        assert L("audio", head) is yes

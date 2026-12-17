@@ -14,6 +14,7 @@ import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import at_rest  # noqa: E402
 import channels as C  # noqa: E402
 import channels_web as CW  # noqa: E402
 import dashboard  # noqa: E402
@@ -167,8 +168,10 @@ def test_file_type_from_content_and_hidden_fields_cut(cfg):
     a = TC.messages(cfg, "lead1", tid)[-1]["att"][0]
     assert a["mime"] == "image/jpeg" and a["name"] == "site photo.JPG" and re.match(r"^[0-9a-f]{32}$", a["f"])
     fp, mime, _ = TC.file_get(cfg, "lead1", a["f"])
-    with open(fp, "rb") as f:
-        stored = f.read()
+    stored = at_rest.read_file(fp)                                          # on disk the file is encrypted
+    if at_rest.on():
+        with open(fp, "rb") as f:
+            assert f.read(4) == at_rest.FMAGIC
     assert b"GPS-TEST" not in stored and b"TEST-NOTE" not in stored and b"JFIF" in stored and stored.endswith(b"\x11\x22\x33\xff\xd9")
     assert TC.file_get(cfg, "w2", a["f"]) is None and TC.file_get(cfg, "w1", "../chat.db") is None
     if os.name != "nt":
@@ -694,8 +697,7 @@ def test_voice_message(cfg):
     assert mid and not err
     a = TC.messages(cfg, "lead1", tid)[-1]["att"][0]
     assert a["mime"] == "audio/mp4" and a["name"] == "voice_0-07.m4a"
-    with open(TC.file_get(cfg, "lead1", a["f"])[0], "rb") as f:
-        assert f.read() == M4A
+    assert at_rest.read_file(TC.file_get(cfg, "lead1", a["f"])[0]) == M4A
     assert TC.file_get(cfg, "w2", a["f"]) is None                           # only who sees the conversation
     big = M4A + b"\x00" * (TC.VOICE_MB * 1048576)
     assert TC.upload(cfg, "w1", tid, big, "voice_9-59.m4a", "") == (None, "the voice message is too long — up to 2 minutes")

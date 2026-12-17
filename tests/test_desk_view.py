@@ -26,6 +26,13 @@ from test_desk import built  # noqa: E402
 from test_site_ping import NOW, TEAM, make_cfg  # noqa: E402
 
 
+def _lines(p):
+    """The lines of a log as records see them: on disk they are encrypted (scripts/at_rest.py)."""
+    import at_rest
+    with open(p, encoding="utf-8") as f:
+        return [at_rest.line_in(x.rstrip("\n")) for x in f if x.strip()]
+
+
 def setup(tmp_path, monkeypatch):
     built(tmp_path)
     cfg = make_cfg(tmp_path)
@@ -71,7 +78,7 @@ def test_view_layer_and_people_on_sites(tmp_path, monkeypatch):
         assert req(port, "POST", "/sites/ask", "x" * 400, H)[0] == 400
         st, d = req(port, "POST", "/sites/ask", {"who": "w1", "sid": sid, "urgent": True}, H)
         assert st == 200 and json.loads(d)["ok"], d
-        rec = [json.loads(x) for x in open(PP.log_path(cfg), encoding="utf-8") if '"ask"' in x][-1]
+        rec = [json.loads(x) for x in _lines(PP.log_path(cfg)) if '"ask"' in x][-1]
         assert rec["who"] == "w1" and rec["by_web"] == "boss" and rec["sid"] == sid and rec["urgent"]
     finally:
         srv.shutdown()

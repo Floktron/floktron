@@ -14,18 +14,24 @@ from importlib import metadata
 PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==([^\s;\\]+)\s*(?:;\s*([^\\]+?))?\s*\\?\s*$")
 
 
-def marker_ok(marker, platform=None):
-    """Only the one marker the lock files use: sys_platform == "…" / != "…". Unknown → applies (safer: checked)."""
+def marker_ok(marker, platform=None, machine=None):
+    """The markers the lock files use: sys_platform == "…" / != "…", and (1.1.8) the same joined by «or» with
+    platform_machine == "…". Unknown → applies (safer: checked)."""
     if not marker:
         return True
-    m = re.match(r"""sys_platform\s*(==|!=)\s*["']([^"']+)["']$""", marker.strip())
-    if not m:
-        return True
-    same = (platform or sys.platform) == m.group(2)
-    return same if m.group(1) == "==" else not same
+    import platform as _pf
+    val = {"sys_platform": platform or sys.platform, "platform_machine": machine or _pf.machine()}
+    res = []
+    for part in marker.split(" or "):
+        m = re.match(r"""(sys_platform|platform_machine)\s*(==|!=)\s*["']([^"']+)["']$""", part.strip())
+        if not m:
+            return True
+        same = val[m.group(1)] == m.group(3)
+        res.append(same if m.group(2) == "==" else not same)
+    return any(res)
 
 
-def pins(text, platform=None):
+def pins(text, platform=None, machine=None):
     """[(name, version)] of every «name==version» line of a lock file that applies to this platform."""
     out = []
     for line in text.splitlines():
@@ -33,7 +39,7 @@ def pins(text, platform=None):
         if not line or line.startswith(("#", "--")):
             continue
         m = PIN.match(line)
-        if m and marker_ok(m.group(3), platform):
+        if m and marker_ok(m.group(3), platform, machine):
             out.append((m.group(1), m.group(2)))
     return out
 

@@ -40,6 +40,7 @@ from html import escape
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import channels as C  # noqa: E402
+import at_rest  # noqa: E402
 import lost_receipt as LR  # noqa: E402  («🏦 Receipt lost»: the bank's confirmation of one payment)
 import receipt_photo as RP  # noqa: E402
 import team_chat as TC  # noqa: E402
@@ -256,7 +257,7 @@ def _db(cfg):
             os.chmod(path, 0o600)
         except OSError:
             pass
-    return con
+    return at_rest.attach(con, at_rest.RECEIPTS)            # 1.1.8: notes, history and readings only in the encrypted form
 
 
 def _q(cfg, sql, args=(), one=False):
@@ -332,7 +333,8 @@ def _read_photo(cfg, r):
         res = {"st": "unread", "v": RP.VERSION}
     else:
         _own_lists(cfg)
-        res = RP.check(os.path.join(files_dir(cfg), r["fid"]), r["amount"], os.path.join(home(cfg), "reader"))
+        with at_rest.plain_copy(os.path.join(files_dir(cfg), r["fid"]), os.path.join(home(cfg), "reader", "open")) as fp:
+            res = RP.check(fp, r["amount"], os.path.join(home(cfg), "reader")) if fp else None   # 1.1.8: a plain copy only while it is read
     if res is not None:
         _q(cfg, "INSERT OR REPLACE INTO photo(rc, k, v, data) VALUES(?,?,?,?)", (r["id"], _pkey(r), RP.VERSION, json.dumps(res, ensure_ascii=False)))
 
@@ -603,9 +605,7 @@ def attach(cfg, pid, rid, data):
         data = TC.strip_png(data)
     fid = secrets.token_hex(16)
     os.makedirs(files_dir(cfg), mode=0o700, exist_ok=True)
-    fd = os.open(os.path.join(files_dir(cfg), fid), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
-    with os.fdopen(fd, "wb") as f:
-        f.write(data)
+    at_rest.write_new(os.path.join(files_dir(cfg), fid), data)     # 1.1.8: the photo is encrypted on disk
     up = above(cfg, pid, P)
     state = "new" if up else "ok"
     hold = False
@@ -1190,8 +1190,10 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         r = file_of(cfg, pid, m.group(1)) if m else None
         if not r:
             return h._send(404, "not found", "text/plain")
-        with open(r[0], "rb") as f:
-            return h._send(200, f.read(), r[1], {"Content-Disposition": "inline", "Content-Security-Policy": "default-src 'none'; img-src 'self'; sandbox"})
+        data = at_rest.read_file(r[0])
+        if data is None:
+            return h._send(404, "not found", "text/plain")
+        return h._send(200, data, r[1], {"Content-Disposition": "inline", "Content-Security-Policy": "default-src 'none'; img-src 'self'; sandbox"})
     if method != "POST" or not h.headers.get("X-Floktron-Key") or not TC._origin_ok(h):
         return h._send(403, "forbidden", "text/plain")
     if path == "/m/receipts/up":

@@ -143,7 +143,7 @@ def test_five_debuggers_the_desk_and_a_background_run_at_once(tmp_path):
 
     def download(file_id, dest):
         with open(dest, "wb") as f:
-            f.write(("IMG " + file_id).encode())
+            f.write(b"\xff\xd8\xff\xd9IMG " + file_id.encode())
         return dest
     api.download = download
     data = str(tmp_path)
@@ -214,7 +214,7 @@ def test_five_debuggers_the_desk_and_a_background_run_at_once(tmp_path):
     for r in idx:                                         # no picture landed under someone else's name
         who = int(r["caption"].split(" of ")[1].split(" ")[0])
         assert r["from"] == f"Debugger {who} (TEST)"
-        assert open(os.path.join(shots, r["file"]), "rb").read().startswith(f"IMG d{who}-p".encode())
+        assert open(os.path.join(shots, r["file"]), "rb").read().startswith(b"\xff\xd8\xff\xd9" + f"IMG d{who}-p".encode())
 
     # every file the bot and the desk keep is whole; nothing half-written is left
     for f in ("bot_state.json", dg.FILE, "desk_layout.json"):
