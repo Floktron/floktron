@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.1.1. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.1.4. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -198,7 +198,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.1.1 · last update 14.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.1.4 · last update 15.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3980,7 +3980,9 @@ icon — a question, never an order, with no date and no name. Tests: `tests/tes
 you. The manager's dashboard shows how many urgent messages and questions are still open — numbers only.
 
 **Notifications on the device.** Without them a closed app stays silent. On the settings page press «Turn on
-notifications on this device» and allow them; «Test» sends a signal to this very device. On a phone the page must be
+notifications on this device» and allow them; «Test» sends a signal to this very device and waits for the answer of the phone's delivery service (1.1.4): when the
+service refuses, the answer is shown (for example 403) and the device turns notifications off and on by itself once and
+tries again. On a phone the page must be
 opened from its icon on the home screen. What is worth knowing:
 
 - The signal has to pass through the delivery service of the device's own browser — there is no other way to wake a
@@ -4054,7 +4056,9 @@ An optional module: off by default, and nothing else in the chat depends on it. 
 and a restart of the page — the buttons 📞 and 📹 appear on the top line of every private conversation.
 
 - **How a call goes.** The caller presses 📞 or 📹. The other person sees «Call from …» with «Answer» / «Decline» on any
-  open page of the chat or the page of tasks (a video call: «Answer with video» / «Voice only»). During the call:
+  open page of the chat, the page of tasks, «🗓 Week» or «🧾 Receipts» (1.1.4) (a video call: «Answer with video» /
+  «Voice only»). A tap on the call notification opens the page with «Answer», also when the app is already open on
+  another page; the call notification stays until tapped or swiped away and is not delivered later than a minute. During the call:
   microphone on / off, «👂 To the ear» / «🔊 Loud», camera on / off, «🔄 Camera» (front / back), «End».
 - **A closed page.** The person's devices get the signal «📞 You are being called in the team chat — open» — no names —
   and, if they switched «Call in Telegram» on, one line there. In their quiet time neither goes out and the caller is

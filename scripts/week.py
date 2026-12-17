@@ -933,6 +933,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
             js = JS % (TC._js(u["key"]), TC._js(JS_T.get(C.lang_of(cfg)) or JS_T["en"]), TC._js(ver))
             if path == "/m/week/team":                          # 1.0.8: search, tiles, write / call from the team page
                 js += TC.FZ_JS + LP_JS % (TC._js(u["key"]), TC._js(LP_T.get(C.lang_of(cfg)) or LP_T["en"]))
+            js += TC._calls().js(cfg, u)                        # 1.1.4: «you are being called» with «Answer» is seen on the week too
             csp = f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'"
             return h._send(200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}{LP_CSS if path == '/m/week/team' else ''}</style>"), extra={"Content-Security-Policy": csp})
         return h._send(404, "not found", "text/plain")

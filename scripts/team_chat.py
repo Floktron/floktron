@@ -229,7 +229,7 @@ TEXT_48 = {
         q_push="❓ Your answer is awaited in the team chat", wp_m="💬 New in the team chat", wp_t="🔔 Test: notifications work on this device",
         dev_hint="🔔 Notifications are off on this device — a closed app stays silent.", wp_s="🧾 A new invoice is waiting to be read", wp_d="📌 A new task is waiting for your answer", wp_p="📣 No posts for a while — anything to share?",
         wp_off="notifications on the device are not available", wp_browser="this browser cannot receive notifications",
-        wp_key="the device key was not accepted", wp_none="notifications are not turned on on this device yet",
+        wp_key="the device key was not accepted", wp_none="notifications are not turned on on this device yet", wp_refused="the notification service did not take the signal (answer {c}). Turn notifications off and on again on this device",
         ask="Needs an answer", notif="🔔 Notifications", quiet="Quiet", quiet_on="On now", quiet_off="Off now", sil_1h="For 1 hour",
         sil_day="Until the end of the day", sil_on="Until I turn it off", sil_off="Turn quiet off",
         quiet_note="While quiet is on, no notifications come and the counter does not grow. 🔴 Urgent always comes through.",
@@ -269,7 +269,7 @@ TEXT_48 = {
         q_push="❓ Sarakstē gaida jūsu atbildi", wp_m="💬 Jaunums sarakstē", wp_t="🔔 Pārbaude: paziņojumi šajā ierīcē darbojas",
         dev_hint="🔔 Šajā ierīcē paziņojumi ir izslēgti — aizvērta lietotne klusē.", wp_s="🧾 Jauns rēķins gaida izlasīšanu", wp_d="📌 Jauns uzdevums gaida jūsu atbildi", wp_p="📣 Sen nav bijis ierakstu — ir ar ko padalīties?",
         wp_off="paziņojumi ierīcē nav pieejami", wp_browser="šī pārlūkprogramma paziņojumus nesaņem",
-        wp_key="ierīces atslēga netika pieņemta", wp_none="šajā ierīcē paziņojumi vēl nav ieslēgti",
+        wp_key="ierīces atslēga netika pieņemta", wp_none="šajā ierīcē paziņojumi vēl nav ieslēgti", wp_refused="paziņojumu dienests signālu nepieņēma (atbilde {c}). Izslēdziet un atkal ieslēdziet paziņojumus šajā ierīcē",
         ask="Vajadzīga atbilde", notif="🔔 Paziņojumi", quiet="Klusums", quiet_on="Tagad ieslēgts", quiet_off="Tagad izslēgts", sil_1h="Uz 1 stundu",
         sil_day="Līdz dienas beigām", sil_on="Kamēr neizslēgšu", sil_off="Izslēgt klusumu",
         quiet_note="Klusumā paziņojumi nenāk un skaitītājs neaug. 🔴 Steidzami pienāk vienmēr.",
@@ -309,7 +309,7 @@ TEXT_48 = {
         q_push="❓ Ждут вашего ответа в переписке", wp_m="💬 Новое в переписке", wp_t="🔔 Проверка: уведомления на этом устройстве работают",
         dev_hint="🔔 На этом устройстве уведомления выключены — закрытое приложение молчит.", wp_s="🧾 Новый счёт ждёт чтения", wp_d="📌 Новое дело — ждёт ответа", wp_p="📣 Давно не было постов — есть чем поделиться?",
         wp_off="уведомления на устройство недоступны", wp_browser="этот браузер не подходит для уведомлений",
-        wp_key="ключ устройства не принят", wp_none="на этом устройстве уведомления ещё не включены",
+        wp_key="ключ устройства не принят", wp_none="на этом устройстве уведомления ещё не включены", wp_refused="служба уведомлений не приняла сигнал (ответ {c}). Выключите и снова включите уведомления на этом устройстве",
         ask="Нужен ответ", notif="🔔 Уведомления", quiet="Тишина", quiet_on="Сейчас включена", quiet_off="Сейчас выключена", sil_1h="На 1 час",
         sil_day="До конца дня", sil_on="Пока не выключу", sil_off="Выключить тишину",
         quiet_note="В тишине не приходят уведомления и не растёт счётчик. 🔴 Срочно приходит всегда.",
@@ -2687,6 +2687,18 @@ def push_unsub(cfg, pid, ep):
     return ""
 
 
+def push_test(cfg, pid):
+    """1.1.4: «Check» — a test signal to each device of the person, waiting for the delivery service's answer. "" when at
+    least one device's service accepted it (201); otherwise a line with the answers, so a silent phone is no longer «sent»."""
+    t = tx(cfg)
+    codes = _wpush(cfg, pid, "t", wait=True)
+    if not codes:
+        return t["wp_none"]
+    if any(200 <= c < 300 for c in codes):
+        return ""
+    return t["wp_refused"].format(c=", ".join(str(c) if c else "—" for c in codes))
+
+
 def push_count(cfg, pid):
     with _L:
         con = _db(cfg)
@@ -2733,19 +2745,23 @@ def _wpush(cfg, pid, kind, wait=False, body=None, to=None):
     if out:
         for x in subs:
             C._append(os.path.join(out, "web_push.jsonl"), {"url": x["ep"], "urgency": urg, "payload": pl})
-        return len(subs)
+        return [201] * len(subs) if wait else len(subs)
     key = _wkey(cfg)
+    codes = []
 
     def go():
         for x in subs:
+            code = 0
             try:
-                code = WP.send(x["ep"], x["p"], x["a"], pl, key[0], pub, urg, 3600 if kind != "t" else 120)
+                code = WP.send(x["ep"], x["p"], x["a"], pl, key[0], pub, urg, {"t": 120, "c": 60}.get(kind, 3600))   # 1.1.4: a call is not delivered late
                 if code in (404, 410):                            # the device unsubscribed
                     push_unsub(cfg, pid, x["ep"])
             except Exception:  # noqa: BLE001  # nosec B110 — a signal that did not go is not retried and nothing about it is logged
                 pass
-    if wait:
+            codes.append(code)
+    if wait:                                                  # 1.1.4: «Check» waits and says what the delivery service answered
         go()
+        return codes
     else:
         threading.Thread(target=go, daemon=True).start()
     return len(subs)
@@ -3230,8 +3246,10 @@ BADGE_POLL = "fkPoll();setInterval(fkPoll,30000);"
 PUSH_JS = """function fkPush(ask){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!window.Notification)return Promise.resolve('no');
 function ub(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var r=atob(s),b=new Uint8Array(r.length);for(var i=0;i<r.length;i++)b[i]=r.charCodeAt(i);return b}
 function go(){if(Notification.permission!=='granted')return 'denied';
-return navigator.serviceWorker.register('/m/sw.js?v=2',{scope:'/m'}).catch(function(){}).then(function(){return navigator.serviceWorker.ready}).then(function(reg){try{reg.update().catch(function(){})}catch(e){}return reg.pushManager.getSubscription().then(function(s){if(s)return s;
-return fetch('/m/chat/push/key',{cache:'no-store',headers:{'X-Floktron-Key':U}}).then(function(r){return r.json()}).then(function(k){if(!k.ok)throw 0;return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub(k.key)})})})})
+return navigator.serviceWorker.register('/m/sw.js?v=2',{scope:'/m'}).catch(function(){}).then(function(){return navigator.serviceWorker.ready}).then(function(reg){try{reg.update().catch(function(){})}catch(e){}return Promise.all([reg.pushManager.getSubscription(),fetch('/m/chat/push/key',{cache:'no-store',headers:{'X-Floktron-Key':U}}).then(function(r){return r.json()})]).then(function(a){var s=a[0],k=a[1];if(!k.ok)throw 0;var nk=ub(k.key);
+function same(s){try{var o=new Uint8Array(s.options.applicationServerKey);if(o.length!==nk.length)return false;for(var i=0;i<o.length;i++)if(o[i]!==nk[i])return false;return true}catch(e){return true}}
+function sub(){return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:nk})}
+if(s&&same(s))return s;return s?s.unsubscribe().catch(function(){}).then(sub):sub()})})
 .then(function(s){var j=s.toJSON();return post('/m/chat/push/sub',{ep:j.endpoint,p:j.keys.p256dh,a:j.keys.auth})}).then(function(r){return r.ok?'ok':(r.err||'err')})}
 return (ask?Notification.requestPermission().then(go):Promise.resolve().then(go)).catch(function(e){return 'err'})}
 """
@@ -3250,7 +3268,8 @@ if(r==='ok'){bs.textContent=T.dev_ok;bon.style.display='none';bts.style.display=
 if(Notification.permission==='denied'){bs.textContent=T.dev_denied;return}
 bs.textContent=r&&r!=='denied'?(T.dev_fail+(r==='err'?'':': '+r)+T.dev_retry):T.dev_hint}
 if(bs){bon.onclick=function(){bs.textContent=T.dev_wait;fkPush(true).then(function(r){bst(r);fkPoll()})};
-bts.onclick=function(){post('/m/chat/push/test',{}).then(function(r){msg(r.ok?T.test_sent:r.err)}).catch(function(){msg(T.offline)})};
+bts.onclick=function(){var once=0;function tst(){post('/m/chat/push/test',{}).then(function(r){if(r.ok){msg(T.test_sent);return}if(once++){msg(r.err);return}msg(T.dev_wait);
+navigator.serviceWorker.ready.then(function(g){return g.pushManager.getSubscription()}).then(function(s){return s&&s.unsubscribe()}).catch(function(){}).then(function(){return fkPush(false)}).then(function(x){if(x==='ok')tst();else msg(r.err)})}).catch(function(){msg(T.offline)})}tst()};
 bst();if(window.Notification&&Notification.permission==='granted')fkPush(false).then(bst)}"""
 
 # ---------------------------------------------------------------- search in any alphabet (0.99.80)
@@ -3788,7 +3807,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         elif path.endswith("/unsub"):
             err = push_unsub(cfg, pid, d.get("ep"))
         else:
-            err = "" if _wpush(cfg, pid, "t") else t["wp_none"]
+            err = push_test(cfg, pid)
         return J(200 if not err else 400, {"ok": not err, "err": err})
     if path == "/m/chat/prefs":                                       # 0.48: the person's own notification settings
         err = set_prefs(cfg, pid, d)
