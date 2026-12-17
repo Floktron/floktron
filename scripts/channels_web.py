@@ -570,9 +570,10 @@ SW_JS = ("self.addEventListener('fetch',function(){});self.addEventListener('ins
          "self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});"
          "self.addEventListener('push',function(e){var d={};try{d=e.data?e.data.json():{}}catch(x){}var nt=d.notification||{},b=nt.body||d.b||'',n=+d.n||0;"
          "try{if(navigator.setAppBadge){(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(function(){})}}catch(x){}"
-         "e.waitUntil(self.registration.showNotification(nt.title||d.ti||'FLOKTRON',{body:b,tag:'fk-'+(d.k||'m'),data:d.to||'/m/chat'}))});"
+         "var o={body:b,tag:'fk-'+(d.k||'m'),data:d.to||'/m/chat'};if(d.k==='c'){o.requireInteraction=true;o.renotify=true;o.vibrate=[500,200,500,200,500]}"
+         "e.waitUntil(self.registration.showNotification(nt.title||d.ti||'FLOKTRON',o))});"
          "self.addEventListener('notificationclick',function(e){e.notification.close();var to=e.notification.data||'/m/chat',ab=new URL(to,self.location.origin).href,"
-         "go=/\\/c\\?id=/.test(to);e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
+         "go=/\\/c\\?id=|[?&]call=1/.test(to);e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
          ".then(function(cs){for(var i=0;i<cs.length;i++){var w=cs[i];if('focus' in w){if(go&&w.navigate&&w.url!==ab)return w.navigate(ab).then(function(x){return (x||w).focus()})"
          ".catch(function(){return w.focus()});return w.focus()}}return self.clients.openWindow(ab)}))});")
 

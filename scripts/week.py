@@ -339,7 +339,7 @@ def week(cfg, pid, wk, now=None, L=None, D=None):
     payst = "paid" if paid else ("wait" if status == "ok" and (worked + extra or how != "auto") else "none")
     dh = (raw_people(cfg).get(pid) or {}).get("day_hours")   # 1.0.8: the contract in «Team» → questionnaire: hours a day, or «no norm»
     norm = 10 ** 9 if dh == "free" else int(float(dh) * 5 * 60) if isinstance(dh, (int, float)) and 1 <= dh <= 12 else int(w.get("week_hours", 40) * 60)
-    return dict(pid=pid, name=u.get("name") or pid, wk=a, end=b, rows=rows, bonus=bonus,
+    return dict(pid=pid, name=u.get("name") or pid, full=C.full_name(u) or pid, wk=a, end=b, rows=rows, bonus=bonus,
                 worked=worked, extra=extra, total=worked + extra, over=max(0, worked + extra - norm), norm=norm,
                 status=status, why=why, sig=sig, how=how, chg_more=chg_more, pay=payst, paid_at=(paid or {}).get("ts", "")[:10],
                 by=(st[-1].get("by") or "") if st and st[-1]["op"] == "approve" else "",
@@ -468,7 +468,7 @@ def act(cfg, viewer, d, now=None):
             return t["e_time"], ""
         who = str(P[pid].get("worktime_who") or pid)
         extra = {k: v for k, v in (("date", date), ("start", s), ("end", e), ("why", why)) if v}
-        W.add(W.events_path(cfg), who, P[pid].get("name") or pid, "fix", by=f"page:{viewer['id']}", **extra)
+        W.add(W.events_path(cfg), who, C.book_name(P[pid]) or pid, "fix", by=f"page:{viewer['id']}", **extra)
         _reclose(cfg, viewer, pid, wk_of(date), now)
         return "", "✏️"
     if op == "bonus":
@@ -617,7 +617,8 @@ def page_me(cfg, u, wk):
 def page_year(cfg, u, pid, y):
     t = tx(cfg)
     W_ = year(cfg, pid, y)
-    name = (C.people(cfg).get(pid) or {}).get("name") or pid
+    pu = C.people(cfg).get(pid) or {}
+    name = (C.full_name(pu) if C.sees_book(u) else pu.get("name")) or pid      # 1.1.5: work name (name in the books)
     own = pid == u["id"]
     q = "" if own else "&pid=" + urllib.parse.quote(pid)
     out = [f'<div class="nav2"><a href="/m/week">{t["me"]}</a></div><h2>{t["yr_h"].format(y=y)}{"" if own else " · " + esc(name)}</h2>'
@@ -754,12 +755,12 @@ def _links(cfg, u, pid):
 def _tile(cfg, u, nr, pid, p, r, lead, lt, inner):
     """One person: a rounded tile with a number, closed; the name opens the private conversation."""
     dm, zv = _links(cfg, u, pid)
-    nm = esc(p.get("name") or pid)
+    nm = esc((C.full_name(p) if C.sees_book(u) else p.get("name")) or pid)      # 1.1.5: the manager sees both names
     name = (f'<button type="button" class="lpn" data-dm="{esc(pid)}" title="{esc(lt["write"])}">{nm}</button>' if dm else f'<span class="lpn0">{nm}</span>')
     acts = ((f'<button type="button" class="lpb1" data-dm="{esc(pid)}" title="{esc(lt["write"])}">💬</button>' if dm else "")
             + (f'<button type="button" class="lpb1" data-dm="{esc(pid)}" data-zv="1" title="{esc(lt["call"])}">📞</button>' if zv else ""))
     badge = f' <span class="st sub">{esc(lt["wait"])}</span>' if lead and r["status"] in ("sub", "chg") else ""
-    q = esc(_search_key(p.get("name") or pid) + " " + str(nr))
+    q = esc(_search_key((C.full_name(p) if C.sees_book(u) else p.get("name")) or pid) + " " + str(nr))
     return (f'<details class="lp" data-k="p{esc(pid)}" data-q="{q}"><summary><span class="sn">{nr}</span>'
             f'<span class="lpm">{name}<span class="lps"><b>{_hm(r["total"], cfg)}</b> · {esc(lt["dn"].format(n=len({x["date"] for x in r["rows"]})))} {status_html(cfg, r)}{badge}</span></span>'
             f'<span class="lpx">{acts}<span class="lpa" aria-hidden="true"></span></span></summary><div class="lpi">{inner}</div></details>')
@@ -843,7 +844,7 @@ def dash(cfg, today=None):
             if k and r["status"] == "draft" and not r["total"]:
                 continue
             bits = [t["st"][r["status"]]] + ([t["pay"][r["pay"]].format(d=".".join(reversed(r["paid_at"][5:10].split("-"))))] if r["pay"] != "none" else [])
-            rows.append({"name": r["name"], "wk": lab, "h": _hm(r["total"], cfg), "st": " · ".join(b for b in bits if b),
+            rows.append({"name": r["full"], "wk": lab, "h": _hm(r["total"], cfg), "st": " · ".join(b for b in bits if b),
                          "lvl": "wait" if r["status"] in ("sub", "chg") or r["pay"] == "wait" else "ok" if r["status"] == "ok" else "idle"})
     n = counts(cfg, mgr, today)
     return {"n": n, "rows": rows, "port": int(C.ccfg(cfg)["web"]["port"]), "L": d, "wait": n["sub"]}
@@ -932,6 +933,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
             js = JS % (TC._js(u["key"]), TC._js(JS_T.get(C.lang_of(cfg)) or JS_T["en"]), TC._js(ver))
             if path == "/m/week/team":                          # 1.0.8: search, tiles, write / call from the team page
                 js += TC.FZ_JS + LP_JS % (TC._js(u["key"]), TC._js(LP_T.get(C.lang_of(cfg)) or LP_T["en"]))
+            js += TC._calls().js(cfg, u)                        # 1.1.4: «you are being called» with «Answer» is seen on the week too
             csp = f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'"
             return h._send(200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}{LP_CSS if path == '/m/week/team' else ''}</style>"), extra={"Content-Security-Policy": csp})
         return h._send(404, "not found", "text/plain")

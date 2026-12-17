@@ -143,3 +143,52 @@ def test_personal_conversations_show_the_photo(cfg, monkeypatch):
         assert "<b>" + row["title"][2:] + "</b>" in page and 'class="av avs"' in cut[:400]     # the circle, not «👤»
     finally:
         srv.shutdown()
+
+
+# ---------------------------------------------------------------- 1.1.5: the work name (a nickname) — colleagues see it,
+# the manager and the accountant see the name in the books next to it; the hours journal keeps the name in the books.
+def test_work_name_rules(cfg):
+    assert about_me.save(cfg, "w1", {"name": "Plitka-7"})[0] == 200
+    for bad, err in (("Manager TEST", "reserved"), ("Управляющий", "reserved"), ("FL0KTRON", "reserved"), ("Grāmatvedis", "reserved"),
+                     ("Plitkа", "mixed"),                     # a Cyrillic «а» inside a Latin word
+                     ("Olga TEST (fictionaI)", "name")):     # a capital I for «l»: another person's name by eye
+        assert about_me.save(cfg, "w1", {"name": bad})[1]["error"] == err, bad
+    assert about_me.save(cfg, "w1", {"name": "Pēteris TEST (fictional)"})[0] == 200          # the own name in the books — always fine
+
+
+def test_work_name_warns_when_it_gives_the_person_away(cfg):
+    assert about_me.resembles_book("TESTplitka", "Pēteris TEST (fictional)")
+    assert not about_me.resembles_book("Plitka-7", "Pēteris TEST (fictional)")
+    assert not about_me.resembles_book("Pēteris TEST (fictional)", "Pēteris TEST (fictional)")
+
+
+def test_manager_and_accountant_see_both_names_colleagues_only_the_work_name(cfg, monkeypatch):
+    import channels as C
+    from test_sites import serve
+    assert about_me.save(cfg, "w1", {"name": "Plitka-7"})[0] == 200
+    u = C.people(cfg)["w1"]
+    assert u["name"] == "Plitka-7" and C.book_name(u) == "Pēteris TEST (fictional)"
+    assert C.full_name(u) == "Plitka-7 (Pēteris TEST (fictional))"
+    assert C.sees_book(C.people(cfg)["boss"]) and C.sees_book(C.people(cfg)["acc"]) and not C.sees_book(C.people(cfg)["w2"])
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        for who in ("w2", "lead1"):                           # colleagues and the crew leader: never the real name
+            for path in ("/m", "/m/chat", "/m/me"):
+                st, body, _ = req("GET", path, who)
+                assert "Pēteris" not in body.decode(), (who, path)
+        w1 = [p for p in team.view(cfg)["people"] if p["id"] == "w1"][0]
+        assert w1["name"] == "Plitka-7" and w1["book"] == "Pēteris TEST (fictional)"   # «Team»: how the person is written down
+    finally:
+        srv.shutdown()
+
+
+def test_work_name_form_says_who_sees_the_real_name(cfg, monkeypatch):
+    from test_sites import serve
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        body = req("GET", "/m/me?edit=1", "w1")[1].decode()
+        assert "Work name" in body and "only by the manager and the accountant" in body
+        assert about_me.save(cfg, "w1", {"name": "TEST-plitka"})[0] == 200
+        assert "looks like your real name" in req("GET", "/m/me", "w1")[1].decode()
+    finally:
+        srv.shutdown()

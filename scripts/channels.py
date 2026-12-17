@@ -116,6 +116,25 @@ def ccfg(cfg):
     return c
 
 
+def full_name(u):
+    """1.1.5: «work name (name in the books)» — the person chose a work name in «👤 About me», the books keep the real one.
+    Only for the people who see both sides: the manager, the accountant (sees_book) and the person's own week/receipts."""
+    u = u or {}
+    n, b = str(u.get("name") or "").strip(), str(u.get("name_book") or "").strip()
+    return f"{n} ({b})" if b and n and b.casefold() != n.casefold() else (n or b)
+
+
+def sees_book(viewer):
+    """Who may see the name in the books next to the work name: the manager and the accountant. Colleagues never."""
+    return bool(viewer and (viewer.get("manager") or viewer.get("accountant")))
+
+
+def book_name(u):
+    """The name in the books (hours journal, accounting) — never the work name."""
+    u = u or {}
+    return str(u.get("name_book") or u.get("name") or "").strip()
+
+
 def enabled(cfg):
     return bool((cfg.get("channels") or {}).get("enabled"))
 
@@ -237,7 +256,7 @@ def _people_load(cfg):
                         "email": b.get("email") or "", "push": bool(s.get("push", b.get("push", False))),
                         "tasks": b.get("tasks", True) is not False, "time": bool(b.get("time")), "manager": b.get("manager") is True, "accountant": b.get("accountant") is True, "acc_level": 1 if (b.get("accountant") is True and str(b.get("acc_level")) == "1") else 2, "audio": b.get("audio") is True,
                         "role": b.get("role") if b.get("role") in ("boss", "head", "lead", "worker") else "worker",      # 0.99.36: for the «later» limit
-                        "worktime_who": str(b.get("worktime_who") or pid), "tg_chat": str(b.get("tg_chat") or ""), "key": s["key"], "key_at": int(s["key_at"]), "topic": s["topic"]}
+                        "name_book": str(b.get("name_book") or ""), "worktime_who": str(b.get("worktime_who") or pid), "tg_chat": str(b.get("tg_chat") or ""), "key": s["key"], "key_at": int(s["key_at"]), "topic": s["topic"]}
         if changed:
             _write_json(p["state"], st)
         _PEOPLE[p["state"]] = ((_stamp(p["state"]), fp[1]), out)
