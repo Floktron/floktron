@@ -4,6 +4,15 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## Unreleased · the button of the morning message answers at once
+- **Why** — in the live installation a person pressed «✅ Accept» on the page of the morning message, saw nothing
+  change and pressed again: the answer had gone with the first press, but the page said nothing until it was done.
+- **What**
+  - **«Sending…» at once** — after the press the button of `/m/reply` (`scripts/reply_buttons.py`) says «Sending…»
+    and cannot be pressed a second time; the page then shows a green «✅ Received. Thank you».
+  - **A repeated press is clear too** — the same press again within a minute shows «✅ Your answer is already
+    received» instead of «Already sent a minute ago»; the answer is still written once.
+
 ## 1.1.8 — 17.12.2026 · records on disk are encrypted
 Security: important — the text of work messages, the files of the team chat, receipts, site records and hour marks lay on the disk of the company's computer or server unencrypted: whoever got the disk, a copy of it, a server snapshot or a backup without a password could read them; a private message that waited on a phone for the other person was kept in the browser as plain text; the Telegram bot gave a file called a picture or an audio recording to a converter before looking at its first bytes; who: everyone who uses the team chat, receipts, sites or hours — first of all on a rented server or a shared computer; what to do: update, then `pip install -r requirements.txt` (one new package); on a server without a desktop — the key file from docs/DATA_AT_REST.md; affects 0.36.0–1.1.7
 - **Why** — private conversations were sealed on the phones, but everything else the company's computer keeps was
