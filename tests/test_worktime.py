@@ -25,6 +25,13 @@ CFG = {"company": {"language": "en"}, "worktime": {"enabled": True, "geo": True,
 T = datetime.datetime
 
 
+def _lines(p):
+    """The lines of a log as records see them: on disk they are encrypted (scripts/at_rest.py)."""
+    import at_rest
+    with open(p, encoding="utf-8") as f:
+        return [at_rest.line_in(x.rstrip("\n")) for x in f if x.strip()]
+
+
 def put(path, who, ev, ts, **x):
     wt.add(str(path), who, CFG["worktime"]["people"].get(who, who), ev, ts, **x)
 
@@ -73,7 +80,7 @@ def test_manager_fix_sets_the_end_and_is_shown(tmp_path):
     wt.add(str(p), "1", "Anna (TEST)", "fix", "2026-11-26 09:00", by="manager", date="2026-11-25", end="16:30", why="forgot (TEST)")
     r = wt.days(wt.read(str(p)), T(2026, 11, 27))[0]
     assert r["state"] == "done" and r["worked"] == 510 and r["flags"][0][0] == "fix"
-    lines = open(p, encoding="utf-8").read().splitlines()
+    lines = _lines(p)
     assert len(lines) == 2 and json.loads(lines[0])["ev"] == "start"   # append-only: the original mark is kept
 
 
@@ -86,7 +93,7 @@ def test_location_inside_and_far(tmp_path):
     assert "555 m from Site A (TEST)" in txt
     flags = [f for r in wt.days(wt.read(p), now) for f in r["flags"]]
     assert ("far", {"dist": 555, "site": "Site A (TEST)"}) in flags
-    rec = json.loads(open(p, encoding="utf-8").readline())
+    rec = json.loads(_lines(p)[0])
     assert set(rec) <= {"ts", "who", "name", "ev", "by", "lat", "lon", "site", "dist", "inside", "acc"}   # nothing more is kept
 
 
@@ -173,7 +180,7 @@ def test_bot_start_with_location_pause_end(bot):
     assert api.sent[-1][1]["reply_markup"]["keyboard"][1][0]["text"] == "▶ Продолжил"
     b.handle(msg(1, "⏹ Закончил"))
     assert "День закончен" in api.sent[-1][1]["text"]
-    evs = [json.loads(x)["ev"] for x in open(tmp / "worktime.jsonl", encoding="utf-8")]
+    evs = [json.loads(x)["ev"] for x in _lines(tmp / "worktime.jsonl")]
     assert evs == ["start", "pause", "back", "end"]
 
 
@@ -208,7 +215,7 @@ def test_invite_link_joins_the_team_once(tmp_path):
     assert any("Anna (TEST)" in t and "подключился" in t for t in texts)          # the manager is told
     assert api.sent[-1][1]["reply_markup"]["keyboard"][0][0]["text"] == "▶ Начал работу"
     b.handle(msg(4242, "▶ Начал работу"))
-    assert json.loads(open(tmp_path / "worktime.jsonl", encoding="utf-8").readline())["name"] == "Anna (TEST)"
+    assert json.loads(_lines(tmp_path / "worktime.jsonl")[0])["name"] == "Anna (TEST)"
     n = len(api.sent)
     b.handle(msg(4242, "/start wt-k3x9q2"))                # the same link again: no second notice
     assert not any("подключился" in p.get("text", "") for m, p in api.sent[n:])
@@ -280,14 +287,14 @@ def test_bot_records_the_message_time(bot):
     b, api, tmp = bot
     tapped = datetime.datetime.now().replace(second=0, microsecond=0) - datetime.timedelta(minutes=95)
     b.handle(msg(1, "▶ Начал работу", date=int(_time.mktime(tapped.timetuple()))))
-    e = json.loads(open(tmp / "worktime.jsonl", encoding="utf-8").read().splitlines()[-1])
+    e = json.loads(_lines(tmp / "worktime.jsonl")[-1])
     assert e["ts"] == tapped.strftime(wt.FMT) and 94 <= e["late"] <= 96 and e["got"] > e["ts"]
     assert "Нажато в " + tapped.strftime("%H:%M") in api.sent[-1][1]["text"]
     b.handle(msg(1, "⏸ Пауза", date=int(_time.time())))                                           # a fresh tap → no flag
-    e = json.loads(open(tmp / "worktime.jsonl", encoding="utf-8").read().splitlines()[-1])
+    e = json.loads(_lines(tmp / "worktime.jsonl")[-1])
     assert e["ev"] == "pause" and "late" not in e
     b.handle(msg(1, "▶ Продолжил"))                                                                # no date at all → now
-    assert "late" not in json.loads(open(tmp / "worktime.jsonl", encoding="utf-8").read().splitlines()[-1])
+    assert "late" not in json.loads(_lines(tmp / "worktime.jsonl")[-1])
 
 
 def test_late_mark_is_shown_to_the_manager(tmp_path):
@@ -319,14 +326,14 @@ def test_bot_words_ask_first_then_record_the_time_of_the_words(bot):
     m, p = api.sent[-1]
     assert m == "sendMessage" and p["text"].startswith("Закончить день в " + words_at.strftime("%H:%M"))
     assert p["reply_to_message_id"] == 50 and p["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == "wt:ok:end"
-    assert [json.loads(x)["ev"] for x in open(tmp / "worktime.jsonl", encoding="utf-8")] == ["start"]   # nothing yet
+    assert [json.loads(x)["ev"] for x in _lines(tmp / "worktime.jsonl")] == ["start"]   # nothing yet
     q = {"chat": {"id": 1}, "message_id": 51, "text": p["text"], "reply_to_message": {"message_id": 50, "date": int(words_at.timestamp())}}
     b.handle({"update_id": 4, "callback_query": {"id": "q", "data": "wt:no", "from": {"id": 1}, "message": q}})
     assert any(m == "editMessageText" and "Ничего не отмечено" in p["text"] for m, p in api.sent)
-    assert len(open(tmp / "worktime.jsonl", encoding="utf-8").readlines()) == 1
+    assert len(_lines(tmp / "worktime.jsonl")) == 1
     b.handle({"update_id": 5, "callback_query": {"id": "q2", "data": "wt:ok:end", "from": {"id": 1}, "message": q}})
     assert any(m == "editMessageText" and "День закончен" in p["text"] for m, p in api.sent)
-    last = json.loads(open(tmp / "worktime.jsonl", encoding="utf-8").readlines()[-1])
+    last = json.loads(_lines(tmp / "worktime.jsonl")[-1])
     assert last["ev"] == "end" and last["ts"] == words_at.strftime(wt.FMT)
     n = len(api.sent)
     b.handle(msg(1, "закончил", reply_to_message={"message_id": 9, "text": "a task"}))
@@ -485,7 +492,7 @@ def test_auto_end_asks_after_the_contract_end_then_closes_at_the_contract_end(tm
     assert [k for _, _, k in done] == ["closed"] and "9 h 30 min" in done[0][1]
     r = wt.days(wt.read(p), T(2026, 12, 4, 9))[0]
     assert (r["end"], r["state"], r["worked"]) == ("17:30", "done", 570) and ("auto", {"t": "17:30"}) in r["flags"]
-    last = json.loads(open(p, encoding="utf-8").read().splitlines()[-1])
+    last = json.loads(_lines(p)[-1])
     assert last["ev"] == "end" and last["by"] == "auto" and last["ts"] == "2026-12-03 17:30"   # a plain end mark
     assert wt.auto_end_due(cfg, p, T(2026, 12, 4, 9)) == []                    # never twice
     D = wt.collect(cfg, str(tmp_path), T(2026, 12, 4, 9))

@@ -4,6 +4,35 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.8 — 18.12.2026 · records on disk are encrypted
+Security: important — the text of work messages, the files of the team chat, receipts, site records and hour marks lay on the disk of the company's computer or server unencrypted: whoever got the disk, a copy of it, a server snapshot or a backup without a password could read them; a private message that waited on a phone for the other person was kept in the browser as plain text; the Telegram bot gave a file called a picture or an audio recording to a converter before looking at its first bytes; who: everyone who uses the team chat, receipts, sites or hours — first of all on a rented server or a shared computer; what to do: update, then `pip install -r requirements.txt` (one new package); on a server without a desktop — the key file from docs/DATA_AT_REST.md; affects 0.36.0–1.1.7
+- **Why** — private conversations were sealed on the phones, but everything else the company's computer keeps was
+  readable from the disk itself. A rented server makes this real: its disk and its snapshots are in someone else's
+  hands.
+- **What** ([docs/DATA_AT_REST.md](docs/DATA_AT_REST.md))
+  - **Encrypted on disk** — the text of work messages, chat files, receipts and their photos, site records and
+    passport files, hour marks, place marks and the week journal: AES-256-GCM, each value, line or file separately.
+    Names, times and sizes stay readable — the program sorts and counts by them.
+  - **The key** — one per installation, in the system store (macOS Keychain, Windows Credential Manager, Linux Secret
+    Service); on a server — a file only root reads, handed to the service by systemd. Never in a log, on the screen or
+    in an archive. A lost key cannot be replaced: FLOKTRON never makes a second one over encrypted data.
+  - **Old records** — converted on the first start, each base in one transaction, every value compared with the
+    original before the change is kept. `python3 scripts/at_rest.py decrypt` is the way back.
+  - **Backup and move** — an archive with a password holds the records opened inside its own AES-256 and is read with
+    the password alone; an archive without a password keeps them as on the disk.
+  - **On the phone** — a private message that waits until the other person opens the app is kept only encrypted, with
+    a key of this browser that a script cannot export. Messages already waiting are converted when the page opens.
+  - **Files that are not what they are called** — the Telegram bot now looks at the first bytes of a «picture» or an
+    «audio file» before anything opens it; HTML, SVG and playlists are removed at once.
+  - **What it does not do** — it does not hide the records from a program that runs under the same user account, and
+    it does not replace the disk encryption of the system. Not yet encrypted: what is taken from mail, notes, «About
+    me», partners, department files — next.
+  - One new required package: `cryptography`. For a Mac with an Intel processor it has no ready build — there
+    FLOKTRON works as before and the desk says so.
+- **To do after the update** — `pip install -r requirements.txt` (or the installer once more). A server without a
+  desktop: make the key file and add one line to the service (docs/DATA_AT_REST.md → The key). Then
+  `python3 scripts/at_rest.py status` shows `plain: 0`.
+
 ## 1.1.7 — 17.12.2026 · a call goes through the relay only
 - **Why** — two phones that connect directly learn each other's network address: a person who is called from the
   office learns the address of the office network, and the other way round. A relay was already there for networks

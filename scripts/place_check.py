@@ -49,6 +49,7 @@ import secrets
 import threading
 
 import durable  # a power cut never leaves an empty file
+import at_rest  # 1.1.8: each line on disk in the encrypted form
 
 FMT = "%Y-%m-%d %H:%M:%S"
 FILE = "place_checks.jsonl"
@@ -199,7 +200,7 @@ def _clean(s, n=60):
 def _append(path, rec):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with _LOCK, open(path, "a", encoding="utf-8") as f:
-        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        f.write(at_rest.line_out(json.dumps(rec, ensure_ascii=False)) + "\n")
     return rec
 
 
@@ -208,7 +209,7 @@ def load(path):
     try:
         with open(path, encoding="utf-8") as f:
             for line in f:
-                line = line.strip()
+                line = at_rest.line_in(line)
                 if not line:
                     continue
                 try:
@@ -392,7 +393,7 @@ def purge(path, now=None, keep_days=60):
     with _LOCK:
         with open(tmp, "w", encoding="utf-8") as f:
             for r in keep:
-                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+                f.write(at_rest.line_out(json.dumps(r, ensure_ascii=False)) + "\n")
         durable.replace(tmp, path)
     return len(old)
 

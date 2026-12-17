@@ -89,8 +89,10 @@ def _clean_chat(path):
         con.close()
 
 
-def collect(cfg, media=True, handover=False, off=()):
-    """→ ({arcname: bytes}, [(arcname, why skipped)]). Arcnames: bases/<name>/<name>.db and bases/<name>/files/<fid>."""
+def collect(cfg, media=True, handover=False, off=(), plain=False):
+    """→ ({arcname: bytes}, [(arcname, why skipped)]). Arcnames: bases/<name>/<name>.db and bases/<name>/files/<fid>.
+    plain (1.1.8, an archive with a password): records and files encrypted on this disk go in opened."""
+    import at_rest
     files, skipped = {}, []
     import backup_map
     for name, home in _homes(cfg):
@@ -112,8 +114,13 @@ def collect(cfg, media=True, handover=False, off=()):
             try:
                 _copy(db, cp)
                 keep = _clean_chat(cp) if name == "team_chat" else None
+                if plain:
+                    at_rest.archive_base(cp, name)
                 with open(cp, "rb") as f:
                     files[f"bases/{name}/{os.path.basename(db)}"] = f.read()
+            except at_rest.NoKey:
+                skipped.append((f"bases/{name}/", "encrypted here and the data key is not found (docs/DATA_AT_REST.md)"))
+                continue
             except (sqlite3.Error, OSError) as e:
                 skipped.append((f"bases/{name}/", f"could not copy the base ({type(e).__name__})"))
                 continue
@@ -131,7 +138,14 @@ def collect(cfg, media=True, handover=False, off=()):
                 skipped.append((rel, "media left out (--no-media)"))
                 continue
             with open(p, "rb") as f:
-                files[rel] = f.read()
+                raw = f.read()
+            if plain:
+                try:
+                    raw = at_rest.archive_bytes(fid, raw)
+                except at_rest.NoKey:
+                    skipped.append((rel, "encrypted here and the data key is not found"))
+                    continue
+            files[rel] = raw
     return files, skipped
 
 

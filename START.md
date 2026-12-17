@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.1.7. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.1.8. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -179,7 +179,7 @@ confirm with `--keep`.
 
 | Path | What |
 |---|---|
-| `scripts/` | The hands — Python, standard library + `openpyxl`, `PyYAML` |
+| `scripts/` | The hands — Python, standard library + `openpyxl`, `PyYAML`, `cryptography` (records on disk encrypted, docs/DATA_AT_REST.md) |
 | `prompts/` | The head — instructions for the AI agent (setup wizard, monitoring, news, content) |
 | `agents/` | Ready AI roles (secretary, operations director): which parts, which steps, what never without a person |
 | `templates/documents/` | Empty document templates for the company library (`scripts/library.py`, `docs/LIBRARY.md`) |
@@ -198,7 +198,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.1.7 · last update 17.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.1.8 · last update 18.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -414,8 +414,9 @@ We take every piece of data seriously: the company's, its team's and its custome
 | Topic | What to check | Where |
 |---|---|---|
 | Data we keep | Minimum by default: no customer form in the Telegram bot (opt-in only), nothing kept about strangers, contact and payment details hidden in Telegram tasks | [Personal data — the minimum](#personal-data--the-minimum), `config/config.example.yaml` |
-| Secrets | Bot token and passwords only in the system store (macOS Keychain, Windows Credential Manager, Linux Secret Service) or an environment variable — never in a file, log, backup or git | `scripts/secret_store.py`, `tests/test_bot_security.py` |
+| Secrets | Bot token and passwords only in the system store (macOS Keychain, Windows Credential Manager, Linux Secret Service) or an environment variable — never in a file, log, backup or git. One exception since 1.1.8: on a server without a system store the data key is a file only root reads (docs/DATA_AT_REST.md) | `scripts/secret_store.py`, `tests/test_bot_security.py` |
 | Telegram bot | Who it answers, how buttons and invite links are checked, what to do if the bot is taken over | [docs/TELEGRAM.md#security](docs/TELEGRAM.md#security) |
+| Records on disk (1.1.8) | The text of work messages, chat files, receipts, site records and hour marks are written encrypted (AES-256-GCM); where the key is, what stays readable, what it does not do | [docs/DATA_AT_REST.md](docs/DATA_AT_REST.md), `scripts/at_rest.py`, `tests/test_at_rest.py` |
 | Team chat | What is kept, what is logged (nothing about a message), time limits, end-to-end encryption of private conversations and its limit — each claim tied to code and a test | [docs/DATA_AND_LOGS.md](docs/DATA_AND_LOGS.md), `tests/test_team_chat.py` |
 | The page from outside | Through a tunnel where HTTPS ends at its operator, the operator can technically see tasks and work messages and could change the page code; the optional door (0.52, beta) lets HTTPS end on the company's computer, and on that port every request counts as from outside | [docs/CHANNELS.md](docs/CHANNELS.md), `scripts/channels_web.py`, `tests/test_tls_tunnel_door.py` |
 | Network | Every outside address FLOKTRON connects to; nothing goes to the authors | [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md), `tests/test_network.py` |
@@ -4440,6 +4441,9 @@ this page is written so it can be handed to them as it is.
 
 ## 1. What is kept and for how long
 
+Since 1.1.8 the text of work messages, the files, receipts, site records and hour marks are written to the disk
+encrypted — what exactly, where the key is and what this does not do: [DATA_AT_REST.md](DATA_AT_REST.md).
+
 | What | Where | How long | Who can read it | In the code |
 |---|---|---|---|---|
 | Work messages (whole team, a crew or department, about a task): text, author, time | one SQLite base on the company's computer, outside any synced cloud folder, file mode 0600 | 30 days (`keep_days`) | the people of the conversation; the manager | table `msg`, `purge()` |
@@ -4602,6 +4606,126 @@ The limits are defaults; change them in `config.yaml` → `channels.chat`.
   provider of essential or important services), set `log_days` to what those rules ask.
 - Accounting and personnel retention periods (years) are about accounting documents and personnel files, not about a
   work chat. A document that must be kept belongs in your document system, not in a conversation.
+
+
+===== FILE: docs/DATA_AT_REST.md =====
+
+# Records on disk are encrypted (1.1.8)
+
+*Deutsch / latviešu / русский — ask your AI assistant to read this page to you in your language.*
+
+Before 1.1.8 the base of the team chat, its files, receipts, site records and the hour marks lay on the disk of the
+company's computer as ordinary files. Private conversations were already sealed on the phones; everything else could be
+read by anyone who got the disk, a copy of it or a snapshot of a rented server.
+
+From 1.1.8 these records are written to the disk encrypted. This page says what exactly, where the key is, and what
+this does **not** do.
+
+## What is encrypted
+
+| Where | What | How |
+|---|---|---|
+| Team chat (`~/.floktron/team_chat/chat.db`) | the text of every work message | each value separately, AES-256-GCM |
+| Team chat files (`…/team_chat/files/`) | photos, PDF, voice messages | each file whole |
+| Receipts (`~/.floktron/receipts/`) | notes, the text read from a photo, the photos | values and files |
+| Sites (`~/.floktron/sites/`) | records, notes, the history of changes, passport files | values and files |
+| Hours (`data/worktime.jsonl`), place marks, the week journal | every line | each line separately |
+| The phone | a private message that waits until the other person opens the app | AES-256-GCM with a key of this browser that a script cannot export |
+
+Not encrypted in 1.1.8 (planned next): what is taken from mail into `data/`, notes, «About me», partners, department
+files, the workbook `floktron_base.xlsx`. Names of people and conversations, times, who wrote to whom and file sizes
+stay readable in the bases: the program needs them to sort and to count. For all of this — and in any case — turn on
+the disk encryption of the system (FileVault, BitLocker, LUKS); `python3 scripts/security_check.py` checks it.
+
+## What this does not do
+
+- It does not hide the records from a program that runs under the same user account while FLOKTRON works: that
+  program can ask the system store for the key the same way FLOKTRON does.
+- It does not replace disk encryption and does not replace a backup.
+- It is not end-to-end encryption: the company's computer opens the records to show them. Private conversations stay
+  sealed on the phones as before ([DATA_AND_LOGS.md](DATA_AND_LOGS.md)).
+
+What it changes: a copied or stolen disk, a snapshot of a server, a backup without a password, a file that got into
+a synced folder — without the key they hold ciphertext.
+
+## The key
+
+One key (32 random bytes) per installation, made on the first start. FLOKTRON looks for it in this order:
+
+1. the environment variable `FLOKTRON_DATA_KEY` (64 hex characters);
+2. a systemd credential named `floktron-data-key` (a server, see below);
+3. the system store: macOS Keychain, Windows Credential Manager, Linux Secret Service — item `FLOKTRON_DATA_KEY`.
+
+`~/.floktron/at_rest.json` keeps only the key's fingerprint (8 characters), never the key. The key is never printed,
+logged or put into an archive.
+
+**A server without a desktop** has no system store. There the key is a file that only root can read, and systemd hands
+it to the service:
+
+```
+sudo python3 scripts/at_rest.py new-key --file /etc/floktron/data.key
+```
+
+and in the unit of every FLOKTRON service (`[Service]`):
+
+```
+LoadCredential=floktron-data-key:/etc/floktron/data.key
+```
+
+then `sudo systemctl daemon-reload` and restart the services. The file is on the same disk as the data: this covers a
+copied base, a backup and a file that leaks, not a copy of the whole disk. For that the provider's disk encryption has
+to be on as well.
+
+**If the key is lost** the encrypted records cannot be opened by anyone, the authors of FLOKTRON included. FLOKTRON
+never makes a second key over encrypted data: the pages show 🔒 instead of the text, new messages, receipts and site
+records are refused, hour marks are written in plain text until the key is back, and the desk shows one red line.
+The way back is a backup with a password (below) or the key itself.
+
+## Backup and move
+
+- An archive **with a password** (`move.py pack`, `move.py backup`) holds the records opened inside the archive's own
+  AES-256: it is read with the archive password alone, on any computer. After unpacking, the new computer encrypts
+  them with its own key on the next start.
+- An archive **without a password** keeps the records as they are on the disk — encrypted with this computer's key.
+  It opens only where that key is.
+
+So the thing to keep safe is the backup password, as before.
+
+## The first start after the update
+
+Nothing to switch on. When the desk page starts, and once more with the morning run, FLOKTRON converts what is still
+plain: each base in one transaction, every value is opened again and compared with the original before the change is
+kept; each file is checked before it replaces the old one. A copy of each base is made first and removed after the
+check passes. A second start changes nothing. An interrupted conversion leaves the base as it was.
+
+```
+python3 scripts/at_rest.py status     # state, where the key is, how many records are plain / encrypted
+python3 scripts/at_rest.py convert    # the same conversion by hand
+python3 scripts/at_rest.py decrypt    # the way back: everything in plain text again, new records too
+python3 scripts/at_rest.py on         # switch it on again
+```
+
+## When it is not switched on
+
+- **The package `cryptography` is missing** (`pip install -r requirements.txt`). For a Mac with an Intel processor the
+  current versions of this package have no ready build — there FLOKTRON works as before 1.1.8 and the desk says so.
+- **No place for the key** (a Linux server without Secret Service and without the systemd credential).
+
+In both cases the desk shows one yellow line «data on disk», and nothing else changes.
+
+## Files that are not what they are called (1.1.8)
+
+A page or a drawing made of text (HTML, SVG, a playlist) can make the program that opens it ask another computer for
+a picture — and that computer then learns the network address. The team chat already took only JPEG, PNG, PDF and
+voice recordings, by the first bytes of the file. From 1.1.8 the Telegram bot does the same before anything opens the
+file: a «picture» sent as a file must start like a JPEG, PNG, GIF, WebP or HEIC; an «audio file» like a real
+recording. Anything else is removed at once and the sender gets one line.
+
+## Check it yourself
+
+`tests/test_at_rest.py` — the forms on disk, the conversion with its check, the way back, a lost key, a server key,
+archives with and without a password. `tests/test_phone_debug.py`, `tests/test_audio_notes.py` — files that are not
+what they are called.
 
 
 ===== FILE: docs/SITES.md =====

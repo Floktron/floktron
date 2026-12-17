@@ -22,7 +22,7 @@ def bot(tmp_path, **more):
 
     def download(file_id, dest):
         with open(dest, "wb") as f:
-            f.write(b"IMG " + file_id.encode())
+            f.write((b"OggS" if dest.endswith((".oga", ".ogg", ".m4a", ".mp3")) else b"\xff\xd8\xff\xd9IMG ") + file_id.encode())
         return dest
     api.download = download
     return b, api, b.dbg_dir()

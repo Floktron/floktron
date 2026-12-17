@@ -21,6 +21,13 @@ MON = datetime.date(2026, 11, 30)          # a past week: every shift is finishe
 NOW = datetime.datetime(2026, 12, 7, 9, 0)
 
 
+def _lines(p):
+    """The lines of a log as records see them: on disk they are encrypted (scripts/at_rest.py)."""
+    import at_rest
+    with open(p, encoding="utf-8") as f:
+        return [at_rest.line_in(x.rstrip("\n")) for x in f if x.strip()]
+
+
 def make_cfg(tmp_path, week=True):
     return {"_path": str(tmp_path / "config.yaml"), "company": {"language": "en"},
             "telegram": {"data_dir": str(tmp_path / "data")},
@@ -258,6 +265,6 @@ def test_work_name_manager_sees_both_lead_only_work_name(env):
     lead = WK.page_team(cfg, P["lead"], MON)
     assert "Plitka-7" in lead and "Anna (TEST)" not in lead
     WK.act(cfg, P["lead"], {"op": "fix", "pid": "wrk", "wk": MON.isoformat(), "date": "2026-12-02", "end": "13:00", "why": "forgot"}, NOW)
-    rows = [json.loads(x) for x in open(W.events_path(cfg), encoding="utf-8") if x.strip()]
+    rows = [json.loads(x) for x in _lines(W.events_path(cfg))]
     fixes = [r for r in rows if r.get("op") == "fix" or r.get("kind") == "fix" or "fix" in json.dumps(r)]
     assert fixes and all("Plitka" not in json.dumps(r) for r in rows)      # the hours journal keeps the name in the books

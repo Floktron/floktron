@@ -24,6 +24,17 @@ def test_pins_follow_the_platform_marker():
     assert ("tzdata", "2026.6") in deps_ok.pins(LOCK, "win32")
 
 
+def test_the_package_without_a_build_for_an_intel_mac_is_not_asked_for_there():
+    lock = LOCK + 'cryptography==50.0.2; sys_platform != "darwin" or platform_machine == "arm64" \\\n    --hash=sha256:dddd\n'
+    assert ("cryptography", "50.0.2") in deps_ok.pins(lock, "linux", "x86_64")
+    assert ("cryptography", "50.0.2") in deps_ok.pins(lock, "darwin", "arm64")
+    assert ("cryptography", "50.0.2") in deps_ok.pins(lock, "win32", "AMD64")
+    assert ("cryptography", "50.0.2") not in deps_ok.pins(lock, "darwin", "x86_64")
+    real = open(os.path.join(ROOT, "requirements-lock.txt"), encoding="utf-8").read()
+    assert {"cryptography", "cffi", "pycparser"} <= {n for n, _ in deps_ok.pins(real, "linux", "x86_64")}
+    assert not {"cryptography", "cffi", "pycparser"} & {n for n, _ in deps_ok.pins(real, "darwin", "x86_64")}
+
+
 def test_an_import_that_works_is_not_enough():
     wanted = deps_ok.pins(LOCK, "linux")
     have = {"openpyxl": "3.1.5", "PyYAML": "5.4.1"}

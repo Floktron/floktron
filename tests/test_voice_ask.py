@@ -24,7 +24,7 @@ def setup(tmp_path, monkeypatch, text, ask=True, dbg=True):
     nd = str(tmp_path / "Zametki")
     more = dict(ON) if dbg else {}
     b, api = make(tmp_path, voice={"enabled": True, "users": {}, "notes_dir": nd, "ask": ask}, **more)
-    api.download = lambda fid, dest: open(dest, "wb").write(b"x") and dest
+    api.download = lambda fid, dest: open(dest, "wb").write(b"OggS") and dest
     return b, api, nd
 
 

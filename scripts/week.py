@@ -35,6 +35,7 @@ import urllib.parse
 
 import channels as C
 import worktime as W
+import at_rest  # 1.1.8: each line on disk in the encrypted form
 
 RX_WK = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 RX_ID = re.compile(r"^[0-9a-f]{16}$")
@@ -205,7 +206,7 @@ def append(cfg, rec):
     with _L:
         fd = os.open(log_path(cfg), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
         with os.fdopen(fd, "a", encoding="utf-8") as f:
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            f.write(at_rest.line_out(json.dumps(rec, ensure_ascii=False)) + "\n")
     return rec
 
 
@@ -216,6 +217,9 @@ def read(cfg):
     out = []
     with open(p, encoding="utf-8") as f:
         for line in f:
+            line = at_rest.line_in(line)
+            if not line:
+                continue
             try:
                 r = json.loads(line)
             except ValueError:

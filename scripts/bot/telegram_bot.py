@@ -104,6 +104,7 @@ VOICE_TEXT = {  # replies to the person who sent a voice message (override in te
     "off": "Please write your message as text 🙂",
     "note": "📝 Saved to «Notes»:\n«{text}»",                          # 0.99.21: the manager's own voice / audio file
     "ask": "❓ It sounds like a question — №{n}. The answer comes here and into the note.",   # ask-v1
+    "not_audio": "⚠️ This file is not an audio recording — it was not kept. Please send a voice message.",
     "too_big": "⚠️ This audio file is bigger than 20 MB — Telegram does not give it to the bot. Please split it or send it as a voice message.",
 }
 # 0.99.21: an audio file sent «as a file» (Voice Memos .m4a, .mp3 …) is taken like a voice message
@@ -202,6 +203,21 @@ def update_check_affected(sec, cur):
 SHOT_WORKERS = 3          # 0.92: pictures fetched at once in the background (a picture is a download, not a calculation)
 SHOT_EXT = (".png", ".jpg", ".jpeg", ".heic", ".webp", ".gif")
 VIDEO_EXT = (".mp4", ".mov", ".webm")     # 0.99.81 — a short screen recording for troubleshooting (telegram.debug_shots.video)
+def looks_like(kind, head):
+    """1.1.8: is it a picture / an audio recording by its first bytes — never by the name or the type the sender declared.
+    A page or a drawing made of text (HTML, SVG, a playlist) is neither: it is not kept and never given to a converter."""
+    h = bytes(head[:16])
+    if kind == "picture":
+        return (h[:3] == b"\xff\xd8\xff" or h[:8] == b"\x89PNG\r\n\x1a\n" or h[:6] in (b"GIF87a", b"GIF89a")
+                or (h[:4] == b"RIFF" and h[8:12] == b"WEBP")
+                or (h[4:8] == b"ftyp" and h[8:12] in (b"heic", b"heix", b"hevc", b"heim", b"heis", b"mif1", b"msf1")))
+    if kind == "audio":
+        return (h[:4] in (b"OggS", b"fLaC", b"caff", b"\x1a\x45\xdf\xa3") or h[:3] == b"ID3" or h[4:8] == b"ftyp"
+                or (h[:4] == b"RIFF" and h[8:12] == b"WAVE") or h[:5] == b"#!AMR"
+                or (len(h) > 1 and h[0] == 0xFF and h[1] & 0xE0 == 0xE0))          # MP3 / AAC frames
+    return False
+
+
 SHOT_TEXT = {  # replies to the manager who sent a screenshot (override in telegram.debug_shots.texts)
     "saved": "✅ Screenshot saved: {file}",
     "failed": "⚠️ The screenshot was not saved — please send it again.",
@@ -209,6 +225,7 @@ SHOT_TEXT = {  # replies to the manager who sent a screenshot (override in teleg
     "queued": "\n№{n} — waits for the review.",
     "busy": "⏳ Too many pictures are waiting — please send this one a bit later.",
     "as_photo": "⚠️ This picture was not kept — please send it again as a photo, not as a file.",
+    "not_picture": "⚠️ This file is not a picture — it was not kept. Please send a photo or a screenshot.",
     "saved_video": "✅ Video saved: {file}",
     "as_video": "⚠️ This video was not kept — please send it again as a video, not as a file.",
 }
@@ -2096,6 +2113,16 @@ class Bot:
             print(f"{now_str()} shot: not saved ({type(e).__name__})")
             self._shot_drop(os.path.join(d, name))
             return self.send(chat_id, t["failed"])
+        if not video:                                    # 1.1.8: by the first bytes, before any converter opens the file
+            try:
+                with open(os.path.join(d, name), "rb") as f:
+                    head = f.read(16)
+            except OSError:
+                head = b""
+            if not looks_like("picture", head):
+                self._shot_drop(os.path.join(d, name))
+                print(f"{now_str()} shot: a file that is not a picture — not kept")
+                return self.send(chat_id, t["not_picture"])
         try:
             name, why = self.video_tidy(d, name) if video else self.shot_tidy(d, name, bool(msg.get("document")), c)
         except OSError as e:
@@ -2694,6 +2721,18 @@ class Bot:
         full = ""
         try:
             self.api.download(media["file_id"], path)
+            with open(path, "rb") as f:                  # 1.1.8: by the first bytes, before the speech program opens the file
+                head = f.read(16)
+        except Exception as e:  # noqa: BLE001
+            print(f"{now_str()} voice: not fetched ({type(e).__name__})")
+            head = None
+        if head is not None and not looks_like("audio", head):
+            self._shot_drop(path)
+            print(f"{now_str()} voice: a file that is not an audio recording — not kept")
+            return self.send(chat_id, self.vtext("not_audio"))
+        try:
+            if head is None:
+                self.api.download(media["file_id"], path)
             import voice
             full = voice.stt(path, lang=vc.get("stt_lang"), engine=vc.get("stt_engine", "auto"),
                              model=vc.get("stt_model", "small")) or ""

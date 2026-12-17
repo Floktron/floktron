@@ -48,7 +48,7 @@ DISK_MIN_GB = 1.0
 BACKUP_DAYS = 14
 
 T = {
-    "en": dict(copy="copy", copy_ok="every section with data is in the last copy", copy_bad="not in the last copy: {what}", fix_copy="python3 scripts/move.py map", place="place", signals="signals", place_bad="the data folder is in {c}: the cloud app syncs tables and journals while they are written", fix_place="docs/STORAGE.md", sig_ok="all {m} people of the team chat get a signal on the phone", sig_bad="{n} of {m} people of the team chat get no signal on the phone (no notifications, no «Call in Telegram»)", fix_sig="docs/TEAM.md — «Handing over a phone»", core="core", runs="runs", gate="actions", rights="rights", lock="lockdown", fix_rights="python3 scripts/rights_guard.py", disk="disk", backup="backup",
+    "en": dict(at_rest="data on disk", copy="copy", copy_ok="every section with data is in the last copy", copy_bad="not in the last copy: {what}", fix_copy="python3 scripts/move.py map", place="place", signals="signals", place_bad="the data folder is in {c}: the cloud app syncs tables and journals while they are written", fix_place="docs/STORAGE.md", sig_ok="all {m} people of the team chat get a signal on the phone", sig_bad="{n} of {m} people of the team chat get no signal on the phone (no notifications, no «Call in Telegram»)", fix_sig="docs/TEAM.md — «Handing over a phone»", core="core", runs="runs", gate="actions", rights="rights", lock="lockdown", fix_rights="python3 scripts/rights_guard.py", disk="disk", backup="backup",
                runs_ok="last run {when}, no errors in {d} days", runs_bad="{n} run(s) ended with an error in {d} days (last: {job} {when})",
                runs_quiet="no run for {h} hours — is the schedule on?", runs_blocked="macOS stopped a background run ({when}): the folder is in a protected place", fix_blocked="docs/ANTIVIRUS.md — «Where the folder lives»", next="next", runs_none="no run yet",
                gate_ok="journal of confirmed actions is whole", gate_bad="journal of confirmed actions: {msg}",
@@ -57,7 +57,7 @@ T = {
                fix_core="python3 scripts/core_guard.py", fix_runs="data/run.log", fix_gate="python3 scripts/action_gate.py --check",
                fix_disk="free some space", fix_backup="docs/RANSOMWARE.md",
                self="Health check", stale="the daily check of the program did not run for {d} days — is the morning run on?", never="the daily check of the program has not run yet", fix_self="python3 scripts/health.py"),
-    "ru": dict(copy="копия", copy_ok="все разделы с данными есть в последней копии", copy_bad="нет в последней копии: {what}", fix_copy="python3 scripts/move.py map", place="место", signals="сигналы", place_bad="папка данных лежит в {c}: облако синхронизирует таблицы и журналы, пока они пишутся", fix_place="docs/STORAGE.md", sig_ok="все {m} участников чата команды получают сигнал на телефон", sig_bad="{n} из {m} участников чата команды не получают сигнала на телефон (нет уведомлений и «Зова в Telegram»)", fix_sig="docs/TEAM.md — «Выдача телефона»", core="ядро", runs="прогоны", gate="действия", rights="права", lock="блокировка", fix_rights="python3 scripts/rights_guard.py", disk="диск", backup="копия",
+    "ru": dict(at_rest="данные на диске", copy="копия", copy_ok="все разделы с данными есть в последней копии", copy_bad="нет в последней копии: {what}", fix_copy="python3 scripts/move.py map", place="место", signals="сигналы", place_bad="папка данных лежит в {c}: облако синхронизирует таблицы и журналы, пока они пишутся", fix_place="docs/STORAGE.md", sig_ok="все {m} участников чата команды получают сигнал на телефон", sig_bad="{n} из {m} участников чата команды не получают сигнала на телефон (нет уведомлений и «Зова в Telegram»)", fix_sig="docs/TEAM.md — «Выдача телефона»", core="ядро", runs="прогоны", gate="действия", rights="права", lock="блокировка", fix_rights="python3 scripts/rights_guard.py", disk="диск", backup="копия",
                runs_ok="последний прогон {when}, без ошибок за {d} дн.", runs_bad="прогонов с ошибкой за {d} дн.: {n} (последний: {job} {when})",
                runs_quiet="прогонов нет {h} ч. — расписание включено?", runs_blocked="macOS остановила фоновый прогон ({when}): папка лежит в защищённом месте", fix_blocked="docs/ANTIVIRUS.md — «Where the folder lives»", next="следующая", runs_none="прогонов ещё не было",
                gate_ok="журнал подтверждённых действий цел", gate_bad="журнал подтверждённых действий: {msg}",
@@ -66,7 +66,7 @@ T = {
                fix_core="python3 scripts/core_guard.py", fix_runs="data/run.log", fix_gate="python3 scripts/action_gate.py --check",
                fix_disk="освободите место", fix_backup="docs/RANSOMWARE.md",
                self="Проверка здоровья", stale="ежедневная проверка программы не запускалась {d} дн. — утренний прогон включён?", never="ежедневная проверка программы ещё не запускалась", fix_self="python3 scripts/health.py"),
-    "lv": dict(copy="kopija", copy_ok="visas sadaļas ar datiem ir pēdējā kopijā", copy_bad="nav pēdējā kopijā: {what}", fix_copy="python3 scripts/move.py map", place="vieta", signals="signāli", place_bad="datu mape atrodas {c}: mākonis sinhronizē tabulas un žurnālus, kamēr tie tiek rakstīti", fix_place="docs/STORAGE.md", sig_ok="visi {m} komandas tērzēšanas dalībnieki saņem signālu tālrunī", sig_bad="{n} no {m} komandas tērzēšanas dalībniekiem nesaņem signālu tālrunī (nav paziņojumu, nav «Saukt Telegram»)", fix_sig="docs/TEAM.md — «Tālruņa izsniegšana»", core="kodols", runs="palaišanas", gate="darbības", rights="tiesības", lock="bloķēšana", fix_rights="python3 scripts/rights_guard.py", disk="disks", backup="kopija",
+    "lv": dict(at_rest="dati diskā", copy="kopija", copy_ok="visas sadaļas ar datiem ir pēdējā kopijā", copy_bad="nav pēdējā kopijā: {what}", fix_copy="python3 scripts/move.py map", place="vieta", signals="signāli", place_bad="datu mape atrodas {c}: mākonis sinhronizē tabulas un žurnālus, kamēr tie tiek rakstīti", fix_place="docs/STORAGE.md", sig_ok="visi {m} komandas tērzēšanas dalībnieki saņem signālu tālrunī", sig_bad="{n} no {m} komandas tērzēšanas dalībniekiem nesaņem signālu tālrunī (nav paziņojumu, nav «Saukt Telegram»)", fix_sig="docs/TEAM.md — «Tālruņa izsniegšana»", core="kodols", runs="palaišanas", gate="darbības", rights="tiesības", lock="bloķēšana", fix_rights="python3 scripts/rights_guard.py", disk="disks", backup="kopija",
                runs_ok="pēdējā palaišana {when}, bez kļūdām {d} dienās", runs_bad="palaišanas ar kļūdu {d} dienās: {n} (pēdējā: {job} {when})",
                runs_quiet="nav palaišanu {h} st. — vai grafiks ir ieslēgts?", runs_blocked="macOS apturēja fona palaišanu ({when}): mape atrodas aizsargātā vietā", fix_blocked="docs/ANTIVIRUS.md — «Where the folder lives»", next="nākamā", runs_none="palaišanu vēl nav bijis",
                gate_ok="apstiprināto darbību žurnāls ir vesels", gate_bad="apstiprināto darbību žurnāls: {msg}",
@@ -196,6 +196,16 @@ def check_backup(data, t, today):
         else row("backup", "warn", t["backup_old"].format(d=days), t["fix_backup"])
 
 
+def check_at_rest(cfg):
+    """1.1.8: a line only when records on disk are NOT encrypted here, or the data key is not found (scripts/at_rest.py)."""
+    try:
+        import at_rest
+        note = at_rest.health(cfg, lang_of(cfg))
+        return row("at_rest", "bad" if at_rest.state() == "lost" else "warn", note, "docs/DATA_AT_REST.md") if note else None
+    except Exception:  # noqa: BLE001 — the check never breaks the morning line
+        return None
+
+
 def check_place(cfg, data, t, root=ROOT):
     """0.99.33: the data folder inside a folder that a cloud app syncs → a warning (no line when it is on this disk)."""
     import neighbour
@@ -240,7 +250,7 @@ def collect(cfg=None, data=None, now=None, online=True, root=ROOT):
     t = T[lang_of(cfg)]
     rows = [r for r in (check_core(cfg, data, t, online, root), check_runs(data, t, now), check_gate(cfg, data, t), check_rights(cfg, data), check_lock(cfg, data),
                         check_disk(data, t), check_backup(data, t, now.date()), check_place(cfg, data, t, root),
-                        check_copy(cfg, data, t, root), check_signals(cfg, t)) if r]
+                        check_copy(cfg, data, t, root), check_signals(cfg, t), check_at_rest(cfg)) if r]
     for r in rows:
         r["name"] = t[r["key"]]
     ver = update_check.local_version(root) or "?"
