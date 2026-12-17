@@ -433,7 +433,7 @@ def attach(con, spec):
                 continue
             for ev, on_ in (("i", f"AFTER INSERT ON main.{tab}"), ("u", f"AFTER UPDATE OF {c} ON main.{tab}")):
                 sql.append(f"CREATE TEMP TRIGGER IF NOT EXISTS at_rest_{tab}_{c}_{ev} {on_} WHEN at_rest_need(NEW.{c}) BEGIN "   # nosec B608 — table and column names from the fixed specs above
-                           f"UPDATE main.{tab} SET {c}=at_rest_enc(NEW.{c}) WHERE {pk}=NEW.{pk}; END;")
+                           f"UPDATE {tab} SET {c}=at_rest_enc(NEW.{c}) WHERE {pk}=NEW.{pk}; END;")
     if sql:
         con.executescript("\n".join(sql))
     return con
