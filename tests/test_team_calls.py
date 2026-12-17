@@ -94,10 +94,10 @@ def test_a_whole_call(cfg):
     assert r and r["to"] == "Jānis" and r["v"] is False and r["ice"] == [{"urls": ["stun:stun.cloudflare.com:3478"]}]
     k = r["call"]
     p = TL.poll(cfg, "lead1", n0, B)
-    assert p["ring"] == {"call": k, "from": "Pēteris", "cid": cid, "v": False} and p["ev"][0]["t"] == "ring"
+    assert p["ring"] == {"call": k, "from": "Pēteris", "cid": cid, "v": False, "dir": True} and p["ev"][0]["t"] == "ring"
     assert TL.sig(cfg, "w1", k, "offer", A, {"type": "offer", "sdp": SDP})[1] == "not answered yet"
     assert TL.sig(cfg, "w1", k, "accept", A, None)[0] is None                           # the caller cannot answer for the other
-    assert TL.sig(cfg, "lead1", k, "accept", B, None)[0] == {"ice": r["ice"]}
+    assert TL.sig(cfg, "lead1", k, "accept", B, None)[0] == {"ice": r["ice"], "relay": False, "dir": True}
     assert [e["t"] for e in events(cfg, "w1", A)] == ["accept"]
     assert TL.sig(cfg, "w1", k, "offer", A, {"type": "offer", "sdp": SDP})[0] == {}
     assert TL.sig(cfg, "lead1", k, "ice", B, {"candidate": "candidate:1 1 udp 1 192.0.2.1 9 typ host", "sdpMid": "0", "sdpMLineIndex": 0})[0] == {}
@@ -250,6 +250,122 @@ def test_relay(cfg, monkeypatch):
     assert TL.ccfg(cfg)["stun"] == ["stun:stun.own.example:3478"]
 
 
+# ------------------------------------------------------------------ 1.1.7: with a relay set, a call goes through it only
+RELAY = {"iceServers": [{"urls": ["stun:stun.example:3478", "turn:turn.example:3478?transport=udp", "turns:turn.example:5349?transport=tcp"],
+                         "username": "u-TEST", "credential": "c-TEST"}]}
+HOST = "candidate:1 1 udp 2122260223 192.0.2.10 50000 typ host"
+SRFLX = "candidate:2 1 udp 1686052607 198.51.100.7 50001 typ srflx raddr 192.0.2.10 rport 50000"
+VIA = "candidate:3 1 udp 41885439 203.0.113.5 60000 typ relay raddr 0.0.0.0 rport 0"
+
+
+def relay_cfg(cfg, monkeypatch, answer=RELAY, **kw):
+    monkeypatch.setenv("FLOKTRON_TURN", "KEYID-TEST:TOKEN-TEST")
+    if answer is None:
+        monkeypatch.setattr(TL, "FETCH", lambda kt: (_ for _ in ()).throw(OSError("no network TEST")))
+    else:
+        monkeypatch.setattr(TL, "FETCH", lambda kt: answer)
+    cfg["channels"]["chat"]["calls"].update({"turn": "cloudflare"}, **kw)
+    TL.reset(cfg)
+
+
+def test_through_the_relay_only(cfg, monkeypatch):
+    relay_cfg(cfg, monkeypatch)
+    cid = dm(cfg)
+    n0 = TL.poll(cfg, "lead1", -1, B)["n"]
+    r, _ = TL.start(cfg, "w1", cid, A)
+    assert r["relay"] is True and r["dir"] is False
+    urls = [u for s in r["ice"] for u in s["urls"]]
+    assert urls and all(u.startswith(("turn:", "turns:")) for u in urls)                # the phone is given the relay alone
+    assert "TOKEN-TEST" not in json.dumps(r)
+    k = r["call"]
+    assert TL.poll(cfg, "lead1", n0, B)["ring"]["dir"] is False                         # the one who is called knows before answering
+    a, _ = TL.sig(cfg, "lead1", k, "accept", B, None)
+    assert a["relay"] is True and a["dir"] is False and a["ice"] == r["ice"]
+    n1 = TL._st(cfg)["seq"]
+    sdp = "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=" + HOST + "\r\na=" + SRFLX + "\r\na=" + VIA + "\r\na=end-of-candidates\r\n"
+    assert TL.sig(cfg, "w1", k, "offer", A, {"type": "offer", "sdp": sdp})[0] == {}
+    got = [e for e in events(cfg, "lead1", B, n1) if e["t"] == "offer"][0]["data"]["sdp"]
+    assert "typ relay" in got and "typ host" not in got and "typ srflx" not in got and "192.0.2.10 50000 typ" not in got
+    assert "a=end-of-candidates" in got and "m=audio" in got
+    n2 = TL._st(cfg)["seq"]
+    for c in (HOST, SRFLX):                                                             # a direct address is dropped on this computer
+        assert TL.sig(cfg, "lead1", k, "ice", B, {"candidate": c, "sdpMid": "0", "sdpMLineIndex": 0})[0] == {}
+    assert [e for e in events(cfg, "w1", A, n2) if e["t"] == "ice"] == []
+    assert TL.sig(cfg, "lead1", k, "ice", B, {"candidate": VIA, "sdpMid": "0", "sdpMLineIndex": 0})[0] == {}
+    assert TL.sig(cfg, "lead1", k, "ice", B, {"candidate": "", "sdpMid": "0", "sdpMLineIndex": 0})[0] == {}
+    assert [e["data"]["candidate"] for e in events(cfg, "w1", A, n2) if e["t"] == "ice"] == [VIA, ""]
+    assert TL.sig(cfg, "lead1", k, "ice", B, {"candidate": None})[0] is None
+    assert TL._cand_ok("") and TL._cand_ok(VIA) and not TL._cand_ok(HOST) and not TL._cand_ok("candidate:9 1 udp 1 192.0.2.1 9")
+    assert not TL._cand_ok("candidate:4 1 udp 1 192.0.2.1 9 typ prflx")
+
+
+def test_relay_off_as_before(cfg, monkeypatch):
+    relay_cfg(cfg, monkeypatch, relay=False)
+    assert TL.relay_now(cfg) is None                                                    # no ring on the button, no question
+    cid = dm(cfg)
+    r, _ = TL.start(cfg, "w1", cid, A)
+    assert r["relay"] is False and any(u.startswith("stun:") for s in r["ice"] for u in s["urls"])
+    k = r["call"]
+    TL.sig(cfg, "lead1", k, "accept", B, None)
+    n = TL._st(cfg)["seq"]
+    assert TL.sig(cfg, "lead1", k, "ice", B, {"candidate": HOST, "sdpMid": "0", "sdpMLineIndex": 0})[0] == {}
+    assert [e["data"]["candidate"] for e in events(cfg, "w1", A, n) if e["t"] == "ice"] == [HOST]
+
+
+def test_the_relay_does_not_answer(cfg, monkeypatch):
+    relay_cfg(cfg, monkeypatch, answer=None)
+    cid = dm(cfg)
+    n0 = TL.poll(cfg, "lead1", -1, B)["n"]
+    r, _ = TL.start(cfg, "w1", cid, A)                                                  # people must reach each other: the direct way, said openly
+    assert r and r["relay"] is False and r["dir"] is True and r["ice"] == [{"urls": ["stun:stun.cloudflare.com:3478"]}]
+    assert TL.poll(cfg, "lead1", n0, B)["ring"]["dir"] is True
+    relay_cfg(cfg, monkeypatch, answer=None, direct_ok=False)                           # the strict way: no call without the relay
+    r, err = TL.start(cfg, "w1", cid, A)
+    assert r is None and err == TL.TEXT["en"]["no_relay"]
+    assert not TL.busy(cfg, "w1") and TL.poll(cfg, "lead1", -1, B)["ring"] is None
+
+
+def test_the_way_of_a_call_does_not_change(cfg, monkeypatch):
+    relay_cfg(cfg, monkeypatch)
+    cid = dm(cfg)
+    r, _ = TL.start(cfg, "w1", cid, A)
+    k = r["call"]
+    monkeypatch.setattr(TL, "FETCH", lambda kt: (_ for _ in ()).throw(OSError("no network TEST")))
+    TL._st(cfg)["ice"] = (0, None)                                                      # the relay is gone before the answer
+    a, err = TL.sig(cfg, "lead1", k, "accept", B, None)
+    assert a is None and err == TL.TEXT["en"]["no_relay"] and not TL.busy(cfg, "w1")    # shown as protected — never quietly direct
+    TL.reset(cfg)
+    monkeypatch.setattr(TL, "FETCH", lambda kt: (_ for _ in ()).throw(OSError("no network TEST")))
+    r, _ = TL.start(cfg, "w1", cid, A)
+    k = r["call"]
+    monkeypatch.setattr(TL, "FETCH", lambda kt: RELAY)                                  # the relay is back before the answer
+    a, _ = TL.sig(cfg, "lead1", k, "accept", B, None)
+    assert a["relay"] is False and a["dir"] is True                                     # shown as ordinary — stays ordinary
+
+
+def test_before_the_call(cfg, monkeypatch):
+    assert TL.relay_now(cfg) is None and TL.poll(cfg, "w1", -1, A)["rel"] is None       # no relay is set — nothing to show
+    relay_cfg(cfg, monkeypatch)
+    assert TL.relay_now(cfg) in (None, True)                                            # asked in the background: not known yet, or just answered
+    for _ in range(100):
+        if not TL._st(cfg)["rel"]["busy"] and TL._st(cfg)["rel"]["t"]:
+            break
+        time.sleep(0.02)
+    assert TL.relay_now(cfg) is True and TL.poll(cfg, "w1", -1, A)["rel"] is True
+    monkeypatch.setattr(TL, "FETCH", lambda kt: (_ for _ in ()).throw(OSError("no network TEST")))
+    TL._st(cfg)["ice"] = (0, None)
+    TL._st(cfg)["rel"]["t"] = 0
+    TL.relay_now(cfg)
+    for _ in range(100):
+        if not TL._st(cfg)["rel"]["busy"] and TL._st(cfg)["rel"]["t"]:
+            break
+        time.sleep(0.02)
+    assert TL.relay_now(cfg) is False
+    js = TL._JS
+    assert "iceTransportPolicy:'relay'" in js and "REL===false&&!confirm(L.dir_q)" in js and "ver:'1.4'" in js
+    assert "fcd" in js
+
+
 # ------------------------------------------------------------------ the page and the server
 def test_on_the_page(cfg, monkeypatch):
     srv, req = serve(cfg, monkeypatch)
@@ -265,7 +381,7 @@ def test_on_the_page(cfg, monkeypatch):
         dev = "&dev=" + A
         assert req("GET", "/m/chat/call/poll?after=-1" + dev)[0] == 403                  # only the page's own request
         st, body, _ = req("GET", "/m/chat/call/poll?after=-1" + dev, headers={"X": "1"})
-        assert st == 200 and json.loads(body) == {"ok": True, "n": 0, "ev": [], "ring": None}
+        assert st == 200 and json.loads(body) == {"ok": True, "n": 0, "ev": [], "ring": None, "rel": None}
         assert req("GET", "/m/chat/call/poll?after=-1&dev=x", headers={"X": "1"})[0] == 400
         assert req("POST", "/m/chat/call/start", body={"id": cid, "dev": A}, headers={"Origin": "https://evil.example"})[0] == 403
         st, body, _ = req("POST", "/m/chat/call/start", body={"id": cid, "dev": A, "v": True})

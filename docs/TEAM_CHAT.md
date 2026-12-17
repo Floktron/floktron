@@ -276,6 +276,17 @@ and a restart of the page — the buttons 📞 and 📹 appear on the top line o
   at a relay provider, `turn: cloudflare`, and the key in the system store —
   `python3 scripts/secret_store.py set FLOKTRON_TURN`, typed as `<TURN key id>:<API token>`. A phone gets a login for
   six hours, never the key. A video call takes roughly 0.2–0.7 GB an hour each way (an estimate: 640×480, up to 600 kbit/s).
+- **Through the relay only (1.1.7).** Two phones connected directly learn each other's network address — for example
+  the address of the office network. With a relay set (`turn: cloudflare` and the key) a call goes through the relay
+  only: each phone sees the relay's address, the relay carries the sealed stream and cannot open it. The browser is
+  told to use the relay alone, and the company's computer does not pass on connection data that carries a direct
+  address. Both people see «🛡 Protected connection» — a green frame while the call is being set up, a small line at
+  the bottom during the call — and, before the call, a green ring on 📞. When the relay does not answer, people still
+  reach each other: the call goes directly, both see «Ordinary connection» in yellow (the one who is called — before
+  answering), and the caller is asked first. `direct_ok: false` — no call without the relay; `relay: false` — as
+  before 1.1.7, directly when possible. The way is chosen when the call starts and does not change during it. Without
+  a relay set every call is an ordinary connection and is shown so. Whether the relay answers is asked in the
+  background once in two minutes; the pages learn it from the request they already make.
 - **Limits.** 5 calls a minute from one person, 6 rings a minute to one person, 25 calls at once, 60 minutes per call
   (`max_min`). `video: false` leaves voice only. A page that is reloaded or closed ends its call; the page does not
   reload itself while a call is going on. Restarting the page server ends the calls in progress.
@@ -286,7 +297,7 @@ and a restart of the page — the buttons 📞 and 📹 appear on the top line o
 ```yaml
 channels:
   chat:
-    calls: {enabled: true}     # video: false · turn: cloudflare · stun: ["stun:…"] · max_min: 60 · only: [anna, janis]
+    calls: {enabled: true}     # video: false · turn: cloudflare · relay: true · direct_ok: true · stun: ["stun:…"] · max_min: 60 · only: [anna, janis]
 ```
 
 `python3 scripts/team_calls.py` prints whether calls are on and whether a relay key is in the system store.

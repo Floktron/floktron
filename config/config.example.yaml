@@ -427,6 +427,9 @@ channels:                  # each person chooses where tasks come: Telegram, the
                                 #   conversation, one to one; sound and picture go between the two phones (WebRTC), nothing is
                                 #   recorded. turn: cloudflare + your own key in the system store (FLOKTRON_TURN) — a relay for
                                 #   networks where phones cannot connect directly; only: [ids] (docs/TEAM_CHAT.md → Calls)
+                                #   1.1.7: with a relay set a call goes through it only — the two phones do not learn each
+                                #   other's network address (relay: false — as before). When the relay does not answer the
+                                #   call goes directly and both are told (direct_ok: false — no call without the relay)
     dir: ""                     # the base; default ~/.floktron/team_chat — keep it outside synced cloud folders
   receipts:                     # 1.0 — a receipt photographed on the phone: confirmed above, refunded by the accountant (docs/RECEIPTS.md)
     enabled: false              # needs chat.enabled (people, roles, «reports to»)
