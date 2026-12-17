@@ -15,11 +15,18 @@ Who may call:    the two people of a private conversation, both in the team chat
 A closed page:   a signal to the person's own devices («📞 You are being called…» — no names) and, when the person
                  switched «Call in Telegram» on, one line there. In the person's quiet time — neither; the caller is told.
 Outside:         each phone asks a public STUN server (channels.chat.calls.stun, default stun.cloudflare.com) for its own
-                 outside address — the server sees the address, nothing of the call. `turn: cloudflare` adds a relay for
-                 networks where two phones cannot reach each other directly: the sealed stream then goes through the
-                 relay, which cannot open it. The relay key is read from the system store (secret_store: FLOKTRON_TURN,
-                 «<TURN key id>:<API token>») or the environment variable FLOKTRON_TURN — never from a file; a phone
-                 gets a login for six hours, never the key.
+                 outside address — the server sees the address, nothing of the call. Two phones connected directly
+                 learn each other's network address. `turn: cloudflare` adds a relay: the sealed stream goes through
+                 the relay, which cannot open it, and each phone sees only the relay's address. The relay key is read
+                 from the system store (secret_store: FLOKTRON_TURN, «<TURN key id>:<API token>») or the environment
+                 variable FLOKTRON_TURN — never from a file; a phone gets a login for six hours, never the key.
+Through the relay only (1.1.7): with a relay set, a call goes through it only (`relay: false` — as before, directly
+                 when possible). The browser is told to use the relay alone, and this computer drops connection data
+                 that carries a direct address. Both people see «🛡 Protected connection» — in the call window and,
+                 before the call, as a green ring on 📞. When the relay does not answer, the call goes directly and
+                 both see «Ordinary connection» in yellow — the one who is called sees it before answering, the caller
+                 is asked first (`direct_ok: false` — no call without the relay). The way is chosen when the call
+                 starts and does not change during it.
 What is kept:    one service line in the conversation — «📞 Call · 2:15», «📞 Missed call from …» — it lives as long as
                  the conversation's messages. Nothing else: no table, no log line, no browser name, no address.
 Limits:          5 calls a minute from one person, 6 rings a minute to one person, 25 calls at once, 400 connection
@@ -62,6 +69,7 @@ TEXT = {
         taken="Answered on another device", sig_many="The call was cut: too many connection messages", not_yet="not answered yet", bad="wrong request",
         sys_ok="📞 Call · {d}", sys_ok_v="📹 Video call · {d}", sys_missed="📞 Missed call from {n}", sys_missed_v="📹 Missed video call from {n}",
         sys_declined="📞 Call declined", sys_declined_v="📹 Video call declined", sys_fail="📞 The call did not connect", sys_fail_v="📹 The video call did not connect",
+        no_relay="The call is not possible right now: the protected connection is unavailable. Tell the manager.",
         wp="📞 You are being called in the team chat — open", tg="📞 You are being called in the team chat", b_call="Call", b_video="Video call",
         js=dict(note="Sound and picture go between the two devices, sealed (WebRTC). FLOKTRON does not record or keep them.",
                 no_browser="This browser cannot make calls. Open the page in Safari or Chrome on the phone.",
@@ -78,7 +86,11 @@ TEXT = {
                 wait_off="Waiting for an answer… The person is not on the page now — a signal went to their phone", offline="No connection with FLOKTRON",
                 in_vcall="Video call from", in_call="Call from", ans_v="📹 Answer with video", ans_a="📞 Voice only", decline="Decline", ans="Answer",
                 over="The call has already ended", connecting="Connecting…", retry="🎤 Try again", declined="The call was declined", no_answer="No answer",
-                missed="Missed call", cancelled="The call was cancelled", not_conn="The call did not connect", other_dev="Answered on another device")),
+                missed="Missed call", cancelled="The call was cancelled", not_conn="The call did not connect", other_dev="Answered on another device",
+                rel="🛡 Protected connection", rel_s="🛡 Protected connection", rel_t="Protected connection",
+                dir="Ordinary connection. The other person may learn your network address.", dir_s="Ordinary connection", dir_t="Ordinary connection",
+                dir_q="Only an ordinary connection is available right now: the other person may learn your network address (for example, the office network). Call?",
+                no_relay_c="The call could not be connected. Check the internet and call again; if it repeats — tell the manager.")),
     "ru": dict(
         not_here="Звонок из этого разговора недоступен", you_busy="У вас уже идёт звонок", peer_busy="{n} сейчас разговаривает — попробуйте позже",
         too_many="Сейчас идёт слишком много звонков — попробуйте через минуту", too_fast="Слишком много звонков подряд — подождите минуту",
@@ -86,6 +98,7 @@ TEXT = {
         taken="Ответили на другом устройстве", sig_many="Звонок прерван: слишком много служебных сообщений", not_yet="ещё не ответили", bad="неверный запрос",
         sys_ok="📞 Звонок · {d}", sys_ok_v="📹 Видеозвонок · {d}", sys_missed="📞 Пропущенный звонок от {n}", sys_missed_v="📹 Пропущенный видеозвонок от {n}",
         sys_declined="📞 Звонок отклонён", sys_declined_v="📹 Видеозвонок отклонён", sys_fail="📞 Звонок не соединился", sys_fail_v="📹 Видеозвонок не соединился",
+        no_relay="Звонок сейчас невозможен: защищённое соединение недоступно. Сообщите управляющему.",
         wp="📞 Вам звонят в переписке — откройте", tg="📞 Вам звонят в переписке", b_call="Позвонить", b_video="Видеозвонок",
         js=dict(note="Звук и изображение идут между двумя устройствами в зашифрованном виде (WebRTC). FLOKTRON их не записывает и не хранит.",
                 no_browser="Этот браузер не умеет звонить. Откройте страницу в Safari или Chrome на телефоне.",
@@ -102,7 +115,11 @@ TEXT = {
                 wait_off="Ждём ответа… Человек сейчас не на странице — отправили сигнал на его телефон", offline="Нет связи с FLOKTRON",
                 in_vcall="Вам звонит по видео", in_call="Вам звонит", ans_v="📹 Ответить с видео", ans_a="📞 Только голос", decline="Отклонить", ans="Ответить",
                 over="Звонок уже закончился", connecting="Соединяем…", retry="🎤 Попробовать ещё раз", declined="Звонок отклонили", no_answer="Не ответили",
-                missed="Пропущенный звонок", cancelled="Звонок отменили", not_conn="Звонок не соединился", other_dev="Ответили на другом устройстве")),
+                missed="Пропущенный звонок", cancelled="Звонок отменили", not_conn="Звонок не соединился", other_dev="Ответили на другом устройстве",
+                rel="🛡 Защищённое соединение", rel_s="🛡 Защищённое соединение", rel_t="Защищённое соединение",
+                dir="Обычное соединение. Собеседник может узнать адрес вашей сети.", dir_s="Обычное соединение", dir_t="Обычное соединение",
+                dir_q="Сейчас доступно только обычное соединение: собеседник может узнать адрес вашей сети (например, сети офиса). Позвонить?",
+                no_relay_c="Соединить звонок не удалось. Проверьте интернет и позвоните ещё раз; повторится — сообщите управляющему.")),
     "lv": dict(
         not_here="Zvans no šīs sarunas nav pieejams", you_busy="Jums jau notiek zvans", peer_busy="{n} pašlaik runā — pamēģiniet vēlāk",
         too_many="Pašlaik notiek pārāk daudz zvanu — pamēģiniet pēc minūtes", too_fast="Pārāk daudz zvanu pēc kārtas — uzgaidiet minūti",
@@ -110,6 +127,7 @@ TEXT = {
         taken="Atbildēts citā ierīcē", sig_many="Zvans pārtraukts: pārāk daudz savienojuma ziņojumu", not_yet="vēl nav atbildēts", bad="nepareizs pieprasījums",
         sys_ok="📞 Zvans · {d}", sys_ok_v="📹 Videozvans · {d}", sys_missed="📞 Neatbildēts zvans no {n}", sys_missed_v="📹 Neatbildēts videozvans no {n}",
         sys_declined="📞 Zvans noraidīts", sys_declined_v="📹 Videozvans noraidīts", sys_fail="📞 Zvans nesavienojās", sys_fail_v="📹 Videozvans nesavienojās",
+        no_relay="Zvans pašlaik nav iespējams: aizsargātais savienojums nav pieejams. Pasakiet vadītājam.",
         wp="📞 Jums zvana sarakstē — atveriet", tg="📞 Jums zvana sarakstē", b_call="Zvanīt", b_video="Videozvans",
         js=dict(note="Skaņa un attēls iet starp abām ierīcēm šifrētā veidā (WebRTC). FLOKTRON tos neieraksta un neglabā.",
                 no_browser="Šī pārlūkprogramma neprot zvanīt. Atveriet lapu tālruņa Safari vai Chrome.",
@@ -126,7 +144,11 @@ TEXT = {
                 wait_off="Gaidām atbildi… Cilvēks pašlaik nav lapā — nosūtījām signālu uz viņa tālruni", offline="Nav savienojuma ar FLOKTRON",
                 in_vcall="Jums zvana ar video", in_call="Jums zvana", ans_v="📹 Atbildēt ar video", ans_a="📞 Tikai balss", decline="Noraidīt", ans="Atbildēt",
                 over="Zvans jau ir beidzies", connecting="Savienojam…", retry="🎤 Mēģināt vēlreiz", declined="Zvans noraidīts", no_answer="Neatbildēja",
-                missed="Neatbildēts zvans", cancelled="Zvans atcelts", not_conn="Zvans nesavienojās", other_dev="Atbildēts citā ierīcē")),
+                missed="Neatbildēts zvans", cancelled="Zvans atcelts", not_conn="Zvans nesavienojās", other_dev="Atbildēts citā ierīcē",
+                rel="🛡 Aizsargāts savienojums", rel_s="🛡 Aizsargāts savienojums", rel_t="Aizsargāts savienojums",
+                dir="Parasts savienojums. Sarunbiedrs var uzzināt jūsu tīkla adresi.", dir_s="Parasts savienojums", dir_t="Parasts savienojums",
+                dir_q="Pašlaik pieejams tikai parasts savienojums: sarunbiedrs var uzzināt jūsu tīkla adresi (piemēram, biroja tīkla). Zvanīt?",
+                no_relay_c="Zvanu neizdevās savienot. Pārbaudiet internetu un piezvaniet vēlreiz; ja atkārtojas — pasakiet vadītājam.")),
 }
 for _k, _v in TEXT.items():                       # «Call in Telegram» (team_chat.tg_call) takes its line from the chat's own texts
     if _k in TC.TEXT:
@@ -151,6 +173,7 @@ def ccfg(cfg):
             return d
     stun = [x for x in (s.get("stun") if isinstance(s.get("stun"), list) else ["stun:stun.cloudflare.com:3478"]) if isinstance(x, str) and x.startswith(("stun:", "stuns:"))][:4]
     return {"on": s.get("enabled") is True, "video": s.get("video") is not False, "turn": str(s.get("turn") or ""), "stun": stun,
+            "relay": s.get("relay") is not False, "direct_ok": s.get("direct_ok") is not False,
             "max_min": num("max_min", 60), "only": [str(x) for x in s["only"]] if isinstance(s.get("only"), list) else None}
 
 
@@ -162,7 +185,7 @@ def _st(cfg):
     k = TC.home(cfg)
     with _L:
         if k not in _ST:
-            _ST[k] = {"calls": {}, "ev": {}, "seq": 0, "seen": {}, "rate": {}, "ice": (0, None)}
+            _ST[k] = {"calls": {}, "ev": {}, "seq": 0, "seen": {}, "rate": {}, "ice": (0, None), "rel": {"t": 0, "v": None, "busy": False}}
         return _ST[k]
 
 
@@ -316,6 +339,69 @@ def ice(cfg):
         return base
 
 
+_TURN_RX = re.compile(r"^turns?:", re.I)
+_CAND_RX = re.compile(r"\btyp\s+(\S+)", re.I)
+RELAY_CHECK_S = 120    # «is the relay there» for the ring on 📞 is asked in the background, this often
+
+
+def _relay_set(cfg):
+    z = ccfg(cfg)
+    return z["turn"] == "cloudflare" and z["relay"]
+
+
+def _turn_only(v):
+    out = [dict(s, urls=[u for u in s["urls"] if _TURN_RX.match(u)]) for s in v if s.get("username") and s.get("credential")]
+    return [s for s in out if s["urls"]]
+
+
+def ice_pack(cfg):
+    """1.1.7 — (servers, through the relay only, error). With a relay set a call is given the relay alone; when the relay
+    does not answer — the direct way (both people are told), or, with `direct_ok: false`, no call: servers is None."""
+    v = ice(cfg)
+    if not _relay_set(cfg):
+        return v, False, ""
+    t = _turn_only(v)
+    if t:
+        return t, True, ""
+    if ccfg(cfg)["direct_ok"]:
+        return v, False, ""
+    return None, True, tx(cfg)["no_relay"]
+
+
+def _relay_refresh(cfg):
+    st = _st(cfg)
+    try:
+        st["rel"]["v"] = bool(_turn_only(ice(cfg)))
+    finally:
+        st["rel"].update(t=time.time(), busy=False)
+
+
+def relay_now(cfg):
+    """Before a call, for the ring on 📞: True — a call will go through the relay, False — the relay is set but does not
+    answer, None — no relay is set, or not known yet. The network is asked in the background only."""
+    if not _relay_set(cfg):
+        return None
+    r = _st(cfg)["rel"]
+    if time.time() - r["t"] > RELAY_CHECK_S and not r["busy"]:
+        r["busy"] = True
+        threading.Thread(target=_relay_refresh, args=(cfg,), daemon=True).start()
+    return r["v"]
+
+
+def _cand_ok(line):
+    """An ICE candidate that may be passed on in a call through the relay: the empty one (the end of gathering) or `typ relay`."""
+    line = (line or "").strip()
+    if not line:
+        return True
+    m = _CAND_RX.search(line)
+    return bool(m and m.group(1).lower() == "relay")
+
+
+def _strip_sdp(sdp):
+    """The SDP without the `a=candidate` lines that carry a direct address."""
+    return "\n".join(ln for ln in sdp.split("\n") if not (ln.lower().startswith("a=candidate:") and not _cand_ok(ln[2:])))
+
+
 # ---------------------------------------------------------------- «you are being called» for a closed page
 def _notify(cfg, b):
     try:
@@ -337,6 +423,9 @@ def start(cfg, pid, cid, dev, video=False):
         return None, t["not_here"]
     b, now, st = _other(pid, cv), time.time(), _st(cfg)
     video = bool(video) and ccfg(cfg)["video"]              # video: false — a video call goes as a voice call
+    srv, rel, err = ice_pack(cfg)                           # 1.1.7 — the way of the call is chosen here, once
+    if srv is None:
+        return None, err
     with _L:
         tick(cfg, now)
         if busy(cfg, pid):
@@ -350,13 +439,13 @@ def start(cfg, pid, cid, dev, video=False):
         if not _rate(st, "r", b, RING_PER_MIN, now):
             return None, t["peer_rate"].format(n=TC._name(cfg, b))
         k = secrets.token_hex(8)
-        st["calls"][k] = {"a": pid, "b": b, "cid": cv["id"], "st": "ring", "t0": now, "ta": 0, "up": 0, "adev": dev, "bdev": "", "pa": now, "pb": now, "v": video, "ns": 0}
-        _ev(st, b, {"t": "ring", "call": k, "from": TC._name(cfg, pid), "cid": cv["id"], "v": video})
+        st["calls"][k] = {"a": pid, "b": b, "cid": cv["id"], "st": "ring", "t0": now, "ta": 0, "up": 0, "adev": dev, "bdev": "", "pa": now, "pb": now, "v": video, "ns": 0, "rel": rel}
+        _ev(st, b, {"t": "ring", "call": k, "from": TC._name(cfg, pid), "cid": cv["id"], "v": video, "dir": not rel})
         online = now - st["seen"].get(b, 0) < 15
     q = bool(TC.quiet(cfg, b))
     if not online:
         _notify(cfg, b)
-    return {"call": k, "ice": ice(cfg), "to": TC._name(cfg, b), "online": online, "quiet": q, "v": video}, ""
+    return {"call": k, "ice": srv, "relay": rel, "dir": not rel, "to": TC._name(cfg, b), "online": online, "quiet": q, "v": video}, ""
 
 
 def sig(cfg, pid, k, kind, dev, data):
@@ -380,10 +469,18 @@ def sig(cfg, pid, k, kind, dev, data):
         if kind == "accept":
             if side != "b" or cl["st"] != "ring":
                 return None, t["over"]
+            rel = bool(cl.get("rel"))                        # the way was chosen at the start and shown to both — it stays
+            if rel:
+                srv = _turn_only(ice(cfg))
+                if not srv:
+                    _end(cfg, k, "fail", now)
+                    return None, t["no_relay"]
+            else:
+                srv = ice(cfg)
             cl.update(st="live", ta=now, bdev=dev, pb=now)
             _ev(_st(cfg), cl["a"], {"t": "accept", "call": k}, cl["adev"])
             _ev(_st(cfg), cl["b"], {"t": "taken", "call": k, "by": dev})
-            return {"ice": ice(cfg)}, ""
+            return {"ice": srv, "relay": rel, "dir": not rel}, ""
         if kind == "decline":
             if side != "b" or cl["st"] != "ring":
                 return None, t["over"]
@@ -403,6 +500,14 @@ def sig(cfg, pid, k, kind, dev, data):
                 return None, t["bad"]
             if kind in ("offer", "answer") and (data.get("type") != kind or not isinstance(data.get("sdp"), str)):
                 return None, t["bad"]
+            if cl.get("rel"):                                # 1.1.7 — a direct address is not passed to the other person
+                if kind == "ice":
+                    if not isinstance(data.get("candidate"), str):
+                        return None, t["bad"]
+                    if not _cand_ok(data["candidate"]):
+                        return {}, ""
+                else:
+                    data = dict(data, sdp=_strip_sdp(data["sdp"]))
             _ev(_st(cfg), peer, {"t": kind, "call": k, "data": data}, cl["bdev"] if peer == cl["b"] else cl["adev"])
             return {}, ""
     return None, t["bad"]
@@ -422,12 +527,13 @@ def poll(cfg, pid, after, dev):
                 if (pid == cl["a"] and dev == cl["adev"]) or (pid == cl["b"] and dev == cl["bdev"]):
                     _end(cfg, k, "end", now)
         tick(cfg, now)
-        ring = next(({"call": k, "from": TC._name(cfg, cl["a"]), "cid": cl["cid"], "v": bool(cl.get("v"))}
+        ring = next(({"call": k, "from": TC._name(cfg, cl["a"]), "cid": cl["cid"], "v": bool(cl.get("v")), "dir": not cl.get("rel")}
                      for k, cl in st["calls"].items() if cl["b"] == pid and cl["st"] == "ring"), None)
+        rl = relay_now(cfg)
         if after < 0:
-            return {"n": st["seq"], "ev": [], "ring": ring}
+            return {"n": st["seq"], "ev": [], "ring": ring, "rel": rl}
         ev = [{x: v for x, v in e.items() if x not in ("ts", "dev")} for e in st["ev"].get(pid, []) if e["n"] > after and (not e.get("dev") or e["dev"] == dev)]
-        return {"n": st["seq"], "ev": ev, "ring": ring}
+        return {"n": st["seq"], "ev": ev, "ring": ring, "rel": rl}
 
 
 def handle(h, cfg, u, method, path):
@@ -496,10 +602,12 @@ function sig(k,t,data){return post('/m/chat/call/sig',{call:k,t:t,data:data||nul
 var box=null;function $(i){return document.getElementById(i)}
 function mk(){if(box)return box;box=document.createElement('div');box.id='fc';
 box.setAttribute('style','position:fixed;left:0;top:0;right:0;bottom:0;z-index:999;background:rgba(26,54,93,.97);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;box-sizing:border-box');
-box.innerHTML='<div id="fci" style="font-size:56px;line-height:1">📞</div><div id="fcw" style="font-size:15px;opacity:.85"></div><div id="fcn" style="font-size:24px;font-weight:700"></div><div id="fcs" style="font-size:16px;opacity:.9;max-width:360px"></div><div id="fct" style="font-size:30px;font-weight:700;letter-spacing:.04em;min-height:36px"></div><div id="fcb2" style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:10px"></div><div id="fch" style="font-size:12px;opacity:.7;max-width:340px;margin-top:14px"></div><audio id="fca" autoplay playsinline></audio><video id="fcr" autoplay playsinline muted style="display:none;position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;z-index:-1;background:#000"></video><video id="fcl" autoplay playsinline muted style="display:none;position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));width:96px;height:128px;object-fit:cover;border-radius:12px;border:2px solid #fff;transform:scaleX(-1);background:#000"></video>';
+box.innerHTML='<div id="fci" style="font-size:56px;line-height:1">📞</div><div id="fcw" style="font-size:15px;opacity:.85"></div><div id="fcn" style="font-size:24px;font-weight:700"></div><div id="fcs" style="font-size:16px;opacity:.9;max-width:360px"></div><div id="fcd" role="status" style="display:none;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.35;max-width:360px;text-align:left"></div><div id="fct" style="font-size:30px;font-weight:700;letter-spacing:.04em;min-height:36px"></div><div id="fcb2" style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:10px"></div><div id="fch" style="font-size:12px;opacity:.7;max-width:340px;margin-top:14px"></div><audio id="fca" autoplay playsinline></audio><video id="fcr" autoplay playsinline muted style="display:none;position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;z-index:-1;background:#000"></video><video id="fcl" autoplay playsinline muted style="display:none;position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));width:96px;height:128px;object-fit:cover;border-radius:12px;border:2px solid #fff;transform:scaleX(-1);background:#000"></video>';
 document.body.appendChild(box);$('fch').textContent=L.note;['loadeddata','playing','resize'].forEach(function(ev){$('fcr').addEventListener(ev,function(){if(S)vOn(true)})});box.addEventListener('click',function(e){if(e.target!==box&&e.target.id!=='fcr')return;if(!S||S.st!=='live'||$('fcr').style.display!=='block')return;HID=HID?0:1;hid();if(!HID)hide4()});return box}
-function show(w,n,s){mk();$('fcw').textContent=w||'';$('fcn').textContent=n||'';$('fcs').textContent=s||'';box.style.display='flex'}
-function st(s){if(box)$('fcs').textContent=s}
+var REL=null;function mark(){['fcb','fcv'].forEach(function(i){var e=$(i);if(!e)return;e.style.boxShadow=REL===true?'0 0 0 3px #4A9928':REL===false?'0 0 0 3px #fbbf24':'';var t=e.getAttribute('data-t0');if(t===null){t=e.title||'';e.setAttribute('data-t0',t)}e.title=t+(REL===true?' · '+L.rel_t:REL===false?' · '+L.dir_t:'')})}
+function dirW(){var d=box&&$('fcd');if(!d)return;var m=S?(S.dir?'d':S.rel?'r':''):'',lv=!!(S&&S.st==='live');d.textContent=m==='d'?(lv?L.dir_s:L.dir):m==='r'?(lv?L.rel_s:L.rel):'';d.style.display=m?'block':'none';d.style.order=lv?'99':'';d.style.fontSize=lv?'12px':'14px';d.style.padding=lv?'4px 12px':'8px 12px';d.style.borderRadius=lv?'999px':'10px';d.style.opacity=lv?'.92':'1';d.style.marginTop=lv?'6px':'';d.style.background=m==='d'?'#fbbf24':'#4A9928';d.style.color=m==='d'?'#1f2937':'#fff';d.style.textShadow='none';box.style.boxShadow=m?'inset 0 0 0 '+(lv?2:4)+'px '+(m==='d'?'#fbbf24':'#4A9928'):''}
+function show(w,n,s){mk();dirW();$('fcw').textContent=w||'';$('fcn').textContent=n||'';$('fcs').textContent=s||'';box.style.display='flex'}
+function st(s){if(box){$('fcs').textContent=s;dirW()}}
 function bsz(e,sm){var c=$('fcb2').getAttribute('data-sm')==='1';e.style.border='0';e.style.borderRadius='999px';e.style.minWidth=(c?'64':sm?'96':'120')+'px';e.style.minHeight=(c?'40':sm?'48':'56')+'px';e.style.padding='0 '+(c?'10':sm?'14':'22')+'px';e.style.fontSize=(c?'13':sm?'15':'18')+'px';e.style.fontWeight='700';e.style.color='#fff'}
 function btns(L){mk();var b=$('fcb2');b.textContent='';L.forEach(function(x){var e=document.createElement('button');e.textContent=x[0];
 e.style.background=x[1];bsz(e,L.length>3||$('fcb2').getAttribute('data-sm')==='1');e.onclick=x[2];b.appendChild(e)})}
@@ -517,17 +625,17 @@ var MT=0,WL=null;function noAC(){if(S)S.noac=1;stopRing();try{AC&&AC.close()}cat
 var HID=0,HT=0;function hide4(){clearTimeout(HT);HT=setTimeout(function(){if(S&&S.st==='live'&&$('fcr').style.display==='block'){HID=1;hid()}},4000)}function hid(){var x=HID?'hidden':'';['fcn','fcs','fct','fcb2','fch'].forEach(function(k){var e=$(k);if(e)e.style.visibility=x})}
 var VC={facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:20,max:24}};
 function mic(v){try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}var t0=Date.now();return new Promise(function(ok,no){var done=0,to=setTimeout(function(){if(done)return;done=1;var e={name:'Timeout'};diag('mic'+MT,e,Date.now()-t0);no(e)},v?25000:12000);MT++;var AU=MT>1?true:{echoCancellation:true,noiseSuppression:true,autoGainControl:true};(v?navigator.mediaDevices.getUserMedia({audio:AU,video:VC}).catch(function(e){diag('cam',e,Date.now()-t0);if(S)S.nocam=1;return navigator.mediaDevices.getUserMedia({audio:AU,video:false})}):navigator.mediaDevices.getUserMedia({audio:AU,video:false})).then(function(ms){if(done){ms.getTracks().forEach(function(x){x.stop()});return}done=1;clearTimeout(to);if(Date.now()-t0>4000)diag('mic-slow','',Date.now()-t0);ok(ms)},function(e){if(done)return;done=1;clearTimeout(to);diag('mic'+MT,e,Date.now()-t0);no(e)})})}
-function fin(t,k){var s=S;S=null;MT=0;stopRing();clearInterval(ti);ti=0;if(s){if(k)DIS[k]=1;if(s.call)DIS[s.call]=1;try{s.pc&&s.pc.close()}catch(e){}try{s.ms&&s.ms.getTracks().forEach(function(x){x.stop()})}catch(e){}}
+function fin(t,k){var s=S;S=null;dirW();MT=0;stopRing();clearInterval(ti);ti=0;if(s){if(k)DIS[k]=1;if(s.call)DIS[s.call]=1;try{s.pc&&s.pc.close()}catch(e){}try{s.ms&&s.ms.getTracks().forEach(function(x){x.stop()})}catch(e){}}
 try{var a=$('fca');if(a){a.pause();a.srcObject=null;a.muted=false}}catch(e){}spOff();try{['fcr','fcl'].forEach(function(i){var x=$(i);if(x){x.pause();x.srcObject=null;x.style.display='none'}});if(box){HID=0;clearTimeout(HT);HT=0;hid();box.style.background='rgba(26,54,93,.97)';box.style.justifyContent='center';box.style.gap='12px';box.style.padding='24px';box.style.textShadow='';$('fcn').style.fontSize='24px';$('fcs').style.fontSize='16px';$('fct').style.fontSize='30px';$('fct').style.minHeight='36px';$('fcb2').style.marginTop='10px';$('fcb2').setAttribute('data-sm','');var bb=$('fcb2').children;for(var k=0;k<bb.length;k++)bsz(bb[k],bb.length>3);$('fci').style.display=$('fch').style.display=$('fcw').style.display='';$('fch').textContent=L.note}}catch(e){}try{WL&&WL.release()}catch(e){}WL=null;
 if(box){st(t||L.ended);$('fct').textContent='';btns([]);setTimeout(function(){if(!S&&box)box.style.display='none'},2600)}sched(5000)}
 function hang(){var s=S;if(!s)return;if(s.call)sig(s.call,s.role==='b'&&s.st==='ringing'?'decline':'end');fin(s.role==='b'&&s.st==='ringing'?L.you_declined:L.ended)}
-function newPc(){S.tc=Date.now();var pc=new RTCPeerConnection({iceServers:S.ice||[]}),k=S.call;
+function newPc(){S.tc=Date.now();var pc=new RTCPeerConnection(S.rel?{iceServers:S.ice||[],iceTransportPolicy:'relay'}:{iceServers:S.ice||[]}),k=S.call;
 pc.onicecandidate=function(e){if(e.candidate&&S&&S.call===k)sig(k,'ice',{candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex})};
 pc.ontrack=function(e){var a=$('fca');a.srcObject=(e.streams&&e.streams[0])||new MediaStream([e.track]);S.rs=a.srcObject;var p=a.play();if(SPK||S.v)spOn();if(e.track.kind==='video'){var r=$('fcr');r.srcObject=S.rs;var q=r.play();q&&q.catch&&q.catch(function(){});vOn(true);e.track.onunmute=function(){vOn(true)};e.track.onmute=function(){vOn(true)}}if(p&&p.catch)p.catch(function(){btns([[L.sound,'#4A9928',function(){a.play();live()}],[L.end,'#dc2626',hang]])})};
 pc.onconnectionstatechange=function(){if(S&&S.pc===pc&&pc.connectionState==='connected'&&S.st!=='live')up()};pc.oniceconnectionstatechange=function(){if(!S||S.pc!==pc)return;var x=pc.iceConnectionState;
 if(x==='connected'||x==='completed'){if(S.st!=='live')up()}
 else if(x==='disconnected'){if(S.st==='live')st(L.breaking)}
-else if(x==='failed'){diag('ice','failed',Date.now()-(S.tc||Date.now()));sig(k,'end');fin(L.no_direct)}};
+else if(x==='failed'){diag('ice','failed',Date.now()-(S.tc||Date.now()));var nr=S.rel;sig(k,'end');fin(nr?L.no_relay_c:L.no_direct)}};
 S.ms.getTracks().forEach(function(t){var sn=pc.addTrack(t,S.ms);if(t.kind==='video')try{var pr=sn.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings[0].maxBitrate=600000;sn.setParameters(pr).catch(function(){})}catch(e){}});return pc}
 function up(){S.st='live';S.t0=Date.now();stopRing();sig(S.call,'up');$('fcw').textContent=S.v?L.vcall:L.call_t;st(S.v&&S.nocam?L.talk_nocam:L.talk);live();if(S.v){vOn(true);try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(function(w){WL=w},function(){})}catch(e){}}clearInterval(ti);ti=setInterval(function(){if(S&&S.st==='live')$('fct').textContent=mm(Math.round((Date.now()-S.t0)/1000))},1000)}
 function spOn(){if(SP||!S||!S.rs)return;try{var C=window.AudioContext||window.webkitAudioContext;var x=new C(),src=x.createMediaStreamSource(S.rs);src.connect(x.destination);if(x.state==='suspended')x.resume();SP={x:x,s:src};$('fca').muted=true}catch(e){SP=null;diag('spk',e)}}
@@ -538,17 +646,17 @@ function live(){var m=S&&S.ms&&S.ms.getAudioTracks()[0],cam=S&&S.v&&S.ms&&S.ms.g
 function addIce(c){if(S.pc&&S.pc.remoteDescription&&S.pc.remoteDescription.type)S.pc.addIceCandidate(c).catch(function(){});else S.rq.push(c)}
 function flush(){var q=S.rq;S.rq=[];q.forEach(function(c){S.pc.addIceCandidate(c).catch(function(){})})}
 function onOffer(d){var pc=S.pc;pc.setRemoteDescription(d).then(function(){flush();return pc.createAnswer()}).then(function(a){return pc.setLocalDescription(a)}).then(function(){if(S&&S.pc===pc)sig(S.call,'answer',{type:'answer',sdp:pc.localDescription.sdp})}).catch(function(){if(S){sig(S.call,'end');fin(L.no_conn)}})}
-function call(cid,name,v){if(S){return}if(!OK){alert(L.no_browser);return}unlock();
+function call(cid,name,v){if(S){return}if(!OK){alert(L.no_browser);return}if(REL===false&&!confirm(L.dir_q))return;unlock();
 S={role:'a',st:'mic',cid:cid,name:name,rq:[],v:!!v};show(v?L.vcall:L.calling,name,v?L.cam_wait:L.mic_wait);btns([[L.cancel,'#dc2626',hang]]);
 mic(v).then(function(ms){if(!S){ms.getTracks().forEach(function(x){x.stop()});return null}S.ms=ms;if(v)vOn(true);return post('/m/chat/call/start',{id:cid,v:!!v})})
-.then(function(r){if(!r||!S)return;if(!r.ok){fin(r.err||L.failed);return}S.call=r.call;S.ice=r.ice;S.st='calling';
+.then(function(r){if(!r||!S)return;if(!r.ok){fin(r.err||L.failed);return}S.call=r.call;S.ice=r.ice;S.rel=!!r.relay;S.dir=!!r.dir;S.st='calling';
 st(r.quiet?L.wait_quiet:r.online?L.wait:L.wait_off);ring(false);sched(800)})
 .catch(function(e){fin(S&&!S.ms?micErr(e):L.offline)})}
-function incoming(x){if(S||DIS[x.call])return;S={role:'b',st:'ringing',call:x.call,cid:x.cid,name:x.from,rq:[],v:!!x.v};show(x.v?L.in_vcall:L.in_call,x.from,'');
+function incoming(x){if(S||DIS[x.call])return;S={role:'b',st:'ringing',call:x.call,cid:x.cid,name:x.from,rq:[],v:!!x.v,dir:!!x.dir,rel:x.dir===false};show(x.v?L.in_vcall:L.in_call,x.from,'');
 btns(x.v?[[L.ans_v,'#4A9928',function(){answer(true)}],[L.ans_a,'#1A365D',function(){answer(false)}],[L.decline,'#dc2626',hang]]:[[L.ans,'#4A9928',function(){answer(false)}],[L.decline,'#dc2626',hang]]);ring(true);sched(800)}
 function answer(wv){if(!S||S.st!=='ringing')return;wv=wv===true;S.wv=wv;noAC();S.st='mic';st(wv?L.cam_wait:L.mic_wait);btns([[L.end,'#dc2626',hang]]);var k=S.call;
 mic(wv).then(function(ms){if(!S||S.call!==k){ms.getTracks().forEach(function(x){x.stop()});return null}S.ms=ms;return sig(k,'accept')})
-.then(function(r){if(!r||!S||S.call!==k)return;if(!r.ok){fin(r.err||L.over);return}S.ice=r.ice;S.st='connecting';st(L.connecting);S.pc=newPc();if(S.po){var o=S.po;S.po=null;onOffer(o)}})
+.then(function(r){if(!r||!S||S.call!==k)return;if(!r.ok){fin(r.err||L.over);return}S.ice=r.ice;S.rel=!!r.relay;S.dir=!!r.dir;S.st='connecting';st(L.connecting);S.pc=newPc();if(S.po){var o=S.po;S.po=null;onOffer(o)}})
 .catch(function(e){var s=S;if(!s||s.call!==k)return;if(!s.ms){s.st='ringing';st(micErr(e));btns([[L.retry,'#4A9928',function(){answer(wv)}],[L.decline,'#dc2626',hang]]);return}sig(k,'end');fin(L.offline)})}
 function on(e){if(e.t==='ring'){incoming(e);return}if(!S||S.call!==e.call){return}
 if(e.t==='end'){fin(e.why==='declined'?L.declined:e.why==='missed'?(S.role==='a'?L.no_answer:L.missed):e.why==='ok'?L.ended:e.why==='cancel'?(S.role==='b'?L.cancelled:L.ended):L.not_conn);return}
@@ -561,10 +669,10 @@ if(e.t==='ice'){addIce(e.data)}}
 function sched(ms){clearTimeout(tm);tm=setTimeout(poll,ms)}
 function poll(){if(document.hidden&&!S){sched(6000);return}
 fetch('/m/chat/call/poll?after='+N+'&dev='+DEV,{cache:'no-store',credentials:'same-origin',headers:{'X-Floktron-Key':U}}).then(function(r){return r.ok?r.json():null}).then(function(r){
-if(r&&r.ok){if(N>=0)r.ev.forEach(function(e){try{on(e)}catch(x){}});N=r.n;if(r.ring&&!S)incoming(r.ring)}sched(S?(S.st==='live'?4000:1000):6000)}).catch(function(){sched(S?2000:10000)})}
+if(r&&r.ok){if(REL!==r.rel){REL=r.rel;mark()}if(N>=0)r.ev.forEach(function(e){try{on(e)}catch(x){}});N=r.n;if(r.ring&&!S)incoming(r.ring)}sched(S?(S.st==='live'?4000:1000):6000)}).catch(function(){sched(S?2000:10000)})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)sched(100)});
-window.fkCall={ver:'1.3',call:call,dev:DEV,busy:function(){return !!S}};sched(300);
-var b=CID&&document.getElementById('fcb');if(b){if(!OK)b.style.display='none';else{b.onclick=function(){call(CID,NAME,false)};if(VID){var b2=b.cloneNode(false);b2.id='fcv';b2.title=L.vcall;b2.textContent='📹';b2.style.marginLeft='6px';b.parentNode.insertBefore(b2,b.nextSibling);b2.onclick=function(){call(CID,NAME,true)}}}}
+window.fkCall={ver:'1.4',call:call,dev:DEV,busy:function(){return !!S}};sched(300);
+var b=CID&&document.getElementById('fcb');if(b){if(!OK)b.style.display='none';else{b.onclick=function(){call(CID,NAME,false)};if(VID){var b2=b.cloneNode(false);b2.id='fcv';b2.title=L.vcall;b2.textContent='📹';b2.style.marginLeft='6px';b.parentNode.insertBefore(b2,b.nextSibling);b2.onclick=function(){call(CID,NAME,true)}}mark()}}
 /* 1.0.8: came from the team week by 📞 — ask once, then call */if(b&&OK&&location.hash==='#call'){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}setTimeout(function(){if(confirm('📞 '+(L.call_t||'Call')+': '+NAME+'?'))call(CID,NAME,false)},300)}"""
 
 
@@ -572,7 +680,8 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     cfg = C.load_cfg(argv[argv.index("--config") + 1] if "--config" in argv else None)
     z = ccfg(cfg)
-    print(f"FLOKTRON calls · on: {enabled(cfg)} · video: {z['video']} · relay: {z['turn'] or 'none'} · relay key in the system store: {'yes' if _turn_key() else 'no'}")
+    print(f"FLOKTRON calls · on: {enabled(cfg)} · video: {z['video']} · relay: {z['turn'] or 'none'} · relay key in the system store: {'yes' if _turn_key() else 'no'}"
+          f" · through the relay only: {'yes' if _relay_set(cfg) else 'no'}")
     return 0
 
 
