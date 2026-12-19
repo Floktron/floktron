@@ -48,6 +48,8 @@ def test_start_after_a_shift_with_no_end_opens_a_new_one(tmp_path):
 
 
 def test_an_invite_carries_its_links_as_qr_codes():
+    import pytest
+    pytest.importorskip("reportlab")                                          # optional: without it — the message as before
     msg = ("Hi!\n\n1) https://t.me/fictional_test_bot?start=AbC123 (24 h)\n\n"
            "2) Your page: https://tasks.fictional.example/m?k=0REtTdJaMzrJTrgiHJQrbxu_NQNvA95j\n\nBye.")
     q = team.qr_links({}, msg)
