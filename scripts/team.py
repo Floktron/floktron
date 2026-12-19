@@ -1661,9 +1661,9 @@ ND_MST = {"ru": "почта на этой установке не подключ
 ND["ru"].update(pasp="Паспорт объекта", pasp_m="📌 паспорт", conv_w="разговор")
 ND["en"].update(pasp="Site passport", pasp_m="📌 passport", conv_w="conversation")
 ND["lv"].update(pasp="Objekta pase", pasp_m="📌 pase", conv_w="saruna")
-ND["ru"].update(done="Готово", done_s="Скопируйте сообщение и отправьте человеку лично. Окно закрывается кнопкой «Готово» — потом можно работать дальше.")
-ND["en"].update(done="Done", done_s="Copy the message and send it to the person personally. «Done» closes the window — then you can go on.")
-ND["lv"].update(done="Gatavs", done_s="Nokopējiet ziņu un nosūtiet cilvēkam personīgi. Logs aizveras ar «Gatavs» — pēc tam var strādāt tālāk.")
+ND["ru"].update(done="Готово", done_s="Скопируйте сообщение и отправьте человеку лично. После «Копировать» окно закроется само через 2 секунды.")
+ND["en"].update(done="Done", done_s="Copy the message and send it to the person personally. After «Copy» the window closes by itself in 2 seconds.")
+ND["lv"].update(done="Gatavs", done_s="Nokopējiet ziņu un nosūtiet cilvēkam personīgi. Pēc «Kopēt» logs aizvērsies pats pēc 2 sekundēm.")
 ND["ru"].update(lead_title="🧩 Мои группы", lead_sub="Здесь вы сами создаёте группы и объекты со своими людьми (кто у вас в подчинении) и меняете их состав. Без новых приглашений; общий чат группы появляется сам. Остальное — у управляющего.")
 ND["en"].update(lead_title="🧩 My groups", lead_sub="Here you make groups and sites with your own people (those who report to you) and change who is in them. No new invites; the group's shared chat appears by itself. Everything else is with the manager.")
 ND["lv"].update(lead_title="🧩 Manas grupas", lead_sub="Šeit jūs paši veidojat grupas un objektus ar saviem cilvēkiem (kas jums pakļauti) un maināt to sastāvu. Bez jauniem ielūgumiem; grupas kopējais čats parādās pats. Pārējais — pie vadītāja.")
@@ -1704,7 +1704,8 @@ window.addEventListener('beforeunload',function(e){if(!RELOG&&DIRTY&&DIRTY()){e.
 function shut(){if(!drop())return;if(W.page){location.href=W.back||'/m'}else ov.style.display='none'}if(W.page)ov.className+=' tm-pg';
 ov.addEventListener('click',function(e){if(e.target===ov&&!W.page)shut()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!W.page)shut()});
 function msgBox(text,title){var w=el('div',{'class':'tm-msg'});w.appendChild(el('div',{'class':'tm-b'},title||X.m_msg));var ta=el('textarea',{rows:'9'});ta.value=text;w.appendChild(ta);
- var c=el('button',{type:'button','class':'tm-k p'},X.copy);c.onclick=function(){ta.focus();ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok){c.textContent=X.copied;return}(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(function(){c.textContent=X.copied},function(){ta.focus();ta.select();c.textContent=X.copy_keys})};
+ var c=el('button',{type:'button','class':'tm-k p'},X.copy);function gone(){c.textContent=X.copied;c.disabled=true;setTimeout(function(){ta.value='';if(w.__close)w.__close();else if(w.parentNode)w.parentNode.removeChild(w)},2000)}/* 1.1.5: a copied link does not stay on the screen */
+ c.onclick=function(){ta.focus();ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok){gone();return}(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(gone,function(){ta.focus();ta.select();c.textContent=X.copy_keys})};
  w.appendChild(c);w.appendChild(el('div',{'class':'tm-s'},X.sent));return w}
 function stw(p){var s=(X.st||{})[p.status]||'';return s.replace('{d}',p.until_txt||(p.until||'').split('-').reverse().slice(0,2).join('.'))}
 function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'});h.appendChild(el('h2',null,W.lead?N.lead_title:X.title));
@@ -1863,7 +1864,7 @@ function wizard(k0){var Wz={kind:(typeof k0==='string'?k0:''),name:'',people:[]}
    var cr=KB('✓ '+N.create,function(){cr.disabled=true;api('POST',{op:'node_add',name:Wz.name,kind:Wz.kind,head:hd.value,people:Wz.people}).then(function(j){reload('✓ '+N.made.replace('{n}',Wz.name),j.name)}).catch(function(e){cr.disabled=false;alert(e.message)})},1);
    panel([el('div',{'class':'nd-k'},N.new_node+' · '+N.step.replace('{n}','3')),el('h2',null,N.check)],[stp(),el('div',{'class':'nd-row'},N.kind+': '+KI[Wz.kind]+' '+kw(Wz.kind)),el('div',{'class':'nd-row'},N.name+': '+Wz.name),el('div',{'class':'nd-row'},N.ppl.replace('{n}',Wz.people.length)),el('div',{'class':'nd-sec'},N.head_q),hd,el('p',{'class':'tm-s'},N.chat_note)],[KB('← '+N.back,function(){step=2;go()}),cr])}}
  go()}
-function doneP(text,title,name){var bx0=msgBox(text,title),ok=KB('✓ '+(N.done||'OK'),function(){PDIM.onclick=closeP;closeP()},1);panel([el('div',{'class':'nd-k'},N.person),el('h2',null,name||'')],[bx0,el('p',{'class':'tm-s'},N.done_s||'')],[ok]);PDIM.onclick=null;var x=PN.querySelector('.nd-x');if(x)x.style.display='none'}
+function doneP(text,title,name){var bx0=msgBox(text,title),ok=KB('✓ '+(N.done||'OK'),function(){PDIM.onclick=closeP;closeP()},1);bx0.__close=function(){PDIM.onclick=closeP;closeP()};panel([el('div',{'class':'nd-k'},N.person),el('h2',null,name||'')],[bx0,el('p',{'class':'tm-s'},N.done_s||'')],[ok]);PDIM.onclick=null;var x=PN.querySelector('.nd-x');if(x)x.style.display='none'}
 function load(extra){return api('GET').then(function(d){render(d,extra)}).catch(function(e){bx.textContent='';bx.appendChild(el('p',null,e.message))})}
 btn.onclick=function(){ov.style.display='block';return load()};if(W.page)btn.onclick().then(function(){if(D0&&!W.lead&&/[?&]new=site(&|$)/.test(location.search)){try{history.replaceState(null,'','/m/team')}catch(e){}wizard('site')}})})();"""
 
