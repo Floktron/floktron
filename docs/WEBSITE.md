@@ -18,7 +18,7 @@ several languages, forms, no cookie banner. Steps 3–5 and 7–10 build it; ste
 | **Price** | the free plan is enough for a small business site with forms | — check current limits on cloudflare.com/plans |
 
 ## First question: where is your domain, and do you already have hosting?
-Cloudflare is our recommendation, not a condition. The site files are plain HTML/CSS/JS and run on any hosting.
+Cloudflare is a suggestion, not a condition. The site files are plain HTML/CSS/JS and run on any hosting.
 The assistant asks this first and follows one of four paths:
 
 | Path | When | What you do |

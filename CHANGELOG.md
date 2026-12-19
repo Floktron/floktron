@@ -6,9 +6,6 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
 
 ## 1.1.8 — 17.12.2026 · records on disk are encrypted
 Security: important — the text of work messages, the files of the team chat, receipts, site records and hour marks lay on the disk of the company's computer or server unencrypted: whoever got the disk, a copy of it, a server snapshot or a backup without a password could read them; a private message that waited on a phone for the other person was kept in the browser as plain text; the Telegram bot gave a file called a picture or an audio recording to a converter before looking at its first bytes; who: everyone who uses the team chat, receipts, sites or hours — first of all on a rented server or a shared computer; what to do: update, then `pip install -r requirements.txt` (one new package); on a server without a desktop — the key file from docs/DATA_AT_REST.md; affects 0.36.0–1.1.7
-- **Why** — private conversations were sealed on the phones, but everything else the company's computer keeps was
-  readable from the disk itself. A rented server makes this real: its disk and its snapshots are in someone else's
-  hands.
 - **What** ([docs/DATA_AT_REST.md](docs/DATA_AT_REST.md))
   - **Encrypted on disk** — the text of work messages, chat files, receipts and their photos, site records and
     passport files, hour marks, place marks and the week journal: AES-256-GCM, each value, line or file separately.
@@ -34,10 +31,6 @@ Security: important — the text of work messages, the files of the team chat, r
   `python3 scripts/at_rest.py status` shows `plain: 0`.
 
 ## 1.1.7 — 17.12.2026 · a call goes through the relay only
-- **Why** — two phones that connect directly learn each other's network address: a person who is called from the
-  office learns the address of the office network, and the other way round. A relay was already there for networks
-  where phones cannot reach each other, but the browsers still tried the direct way first and exchanged their
-  addresses while doing so.
 - **What**
   - **Through the relay only** ([docs/TEAM_CHAT.md](docs/TEAM_CHAT.md) → Calls) — with a relay set (`turn: cloudflare`
     and the key in the system store) the browser is told to use the relay alone, and the company's computer does not
@@ -56,10 +49,6 @@ Security: important — the text of work messages, the files of the team chat, r
   shown as an ordinary connection; to protect them, set a relay (docs/TEAM_CHAT.md → Calls → The network).
 
 ## 1.1.4 — 15.12.2026 · a call reaches the person wherever the app is open
-- **Why** — on a rented server people on Android saw the call notification but could not answer: the window with
-  «Answer» was only in the team chat and on the page of tasks, and a tap on the notification only brought the open
-  app up on the page it was on (most often «🗓 Week»). «Check» for notifications always said «sent», even when the
-  phone's delivery service refused the signal, so a silent phone looked fine.
 - **What**
   - **«Answer» on every page people work on** ([docs/TEAM_CHAT.md](docs/TEAM_CHAT.md)) — the «you are being called»
     window is on «🗓 Week» and «🧾 Receipts» too.
@@ -72,8 +61,6 @@ Security: important — the text of work messages, the files of the team chat, r
     once and checks again; a device subscribed with another sender key subscribes anew.
 
 ## 1.1.1 — 14.12.2026 · the buttons of the morning message open a page
-- **Why** — in the live installation people pressed «✅ Accept» in the morning message and nothing happened: the
-  buttons were «mailto:» links, and many mail apps (Gmail on a phone among them) do nothing on such a link.
 - **What**
   - **A button opens a short page** ([docs/CHANNELS.md](docs/CHANNELS.md)) — when `channels.web.public_url` is an
     `https://` address, every button of the morning message (✅ Accept, ❓ Question, ⛔ Not today, + Done,
@@ -88,8 +75,6 @@ Security: important — the text of work messages, the files of the team chat, r
     `public_url` the buttons stay «mailto:», as before.
 
 ## 1.1.0 — 14.12.2026 · from the live installation: decisions in their place, a week that moves, receipts that end
-- **Why** — FLOKTRON runs every day in an operating company. What was tried there for weeks comes back here, so the
-  product and the live installation stay one code: the best of both, nothing written twice.
 - **What**
   - **A payment not found is decided** ([docs/INVOICES.md](docs/INVOICES.md)) — `invoices.personal_statements`: a
     document found in the owner's own card statement is «personal», no task «check the payment», not in the company's
@@ -113,9 +98,6 @@ Security: important — the text of work messages, the files of the team chat, r
   of one company) stays there.
 
 ## 1.0.9 — 13.12.2026 · the accountant's set: two levels, the export in three languages, the month pack, the journal of actions
-- **Why** — an accountant who works outside the company does not want one more page to sign in to: they want a file
-  in their own language. A trainee or a helper should not see the whole archive and the account numbers. And the
-  manager wants to see in one place who did what.
 - **What**
   - **Two levels of the accountant** ([docs/BOOKS.md](docs/BOOKS.md)) — «assistant accountant»: supplier documents
     and receipts of the last 60 days, account numbers hidden down to the last 4 signs, no refunds and no downloads;
@@ -144,9 +126,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_books_pack.py`, `tests/test_branch_summary.py`, `tests/test_team_calls.py`.
 
 ## 1.0.8 — 12.12.2026 · the team week for 150–200 people; the approval closes the week; urgent names the sender
-- **Why** — with a crew of 150–200 people the team week was a long page: hard to find a person, hard to see who waits
-  for a check, and from a week there was no way to write or call the person. A week could be reopened after it was
-  approved, so nobody knew when it was final. An urgent message said «Urgent» but not from whom.
 - **What** — «👷 Team week» (/m/week/team, [docs/WORKTIME.md](docs/WORKTIME.md)):
   - **search** by first or last name in Latin or Cyrillic letters, or a part of it («smi» finds «Smith» and
     «Смит»); «👷 People: N» on top;
@@ -169,10 +148,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_week_team_tiles.py`, `tests/test_urgent_sender_name.py`.
 
 ## 1.0.7 — 12.12.2026 · crumpled receipts: the total, the shop, the town
-- **Why** — on a crumpled receipt the word «total» is often not read, so the typed amount could not be compared with
-  anything; a receipt for workwear from a grocery shop, fuel with a coffee on the same receipt, a shop in another town
-  — the one who confirms saw none of it without reading the small print. And «Receipt lost» asked for more than it
-  needed.
 - **What** — hints on the card of a receipt ([docs/RECEIPTS.md](docs/RECEIPTS.md)):
   - **the total without the word «total»** — found by what confirms it: net + tax, «EUR» after the amount, received −
     change, the amount standing twice. Only a total two things confirm is used;
@@ -196,8 +171,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_receipt_photo.py`, `tests/test_receipts_lost.py`.
 
 ## 1.0.6 — 12.12.2026 · the path of a document and whom to ask
-- **Why** — the accountant saw an invoice and its status, but not how the document got there and whom to turn to when
-  something is missing: the supplier, or the manager who paid.
 - **What** — on «🧾 Supplier invoices» ([docs/INVOICES.md](docs/INVOICES.md)) every invoice opens **«Path of the
   document»**: when it was added, that it was read and checked, what it is linked to, the payment found in the
   statement, the result — and **«Whom to ask»**: the supplier (for the final invoice), or the manager (to find a
@@ -207,8 +180,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_invoices_path.py`.
 
 ## 1.0.5 — 12.12.2026 · «🩺 Systems» in blocks; «🔧 How to fix»; the accountant hears about a new receipt
-- **Why** — «🩺 Systems» was one long list: a row about mail next to a row about the backup, and half of a wide screen
-  stayed empty. It was hard to see at a glance what belongs to what.
 - **What** — the rows stand in blocks by meaning ([docs/DASHBOARD.md](docs/DASHBOARD.md)): «Mail and tasks», «News and
   channels», «Your sites», «The program itself». The blocks fill the width of the page. With rows of one kind only the
   list stays plain. A yellow or red row has **«🔧 How to fix»**: it opens in place and says what happened, what to do,
@@ -222,8 +193,6 @@ Security: important — the text of work messages, the files of the team chat, r
   (the line to the accountant, and the switch).
 
 ## 1.0.4 — 12.12.2026 · «🗓 Week» for every member; «🏦 Receipt lost» in «🧾 Receipts»
-- **Why** — a member saw their hours only by asking the lead, and nobody saw whether a week was checked or paid. A
-  person who lost a receipt but had the payment in the bank had no path to get the money back.
 - **What**
   - **«🗓 Week»** (`scripts/week.py`, [docs/WORKTIME.md](docs/WORKTIME.md)) — on /m/week each member sees their own
     week: shifts, a correction with its reason, the lunch taken off by the contract, extra hours as a line of their
@@ -245,9 +214,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_week.py`, `tests/test_receipts_lost.py`, `tests/test_channels.py` (the state under the buttons).
 
 ## 1.0.3 — 12.12.2026 · is your own website up; a person's link holds 30 days; one questionnaire in «Team»
-- **Why** — a company's site can stop opening and nobody notices for days: the first one to tell you is a client.
-  Reviews of 1.0 asked why a person's link lives 60 days: someone who left keeps a working link if nobody switched them
-  off. And the manager's form in «Team» was a cramped table row, while «About me» is pleasant to fill in.
 - **What**
   - **Site check** (`scripts/site_check.py`, [docs/SITE_CHECK.md](docs/SITE_CHECK.md)) — about every 30 minutes, with
     the collect run, FLOKTRON opens the home page and the pages you list, looks for your word on them, measures the
@@ -265,7 +231,7 @@ Security: important — the text of work messages, the files of the team chat, r
   - **A record is kept** — a person with work hours or receipts cannot be deleted for good, only switched off to the
     archive. The accountant sees their receipts as «Name (switched off DD.MM.YYYY)».
   - **Docs** — [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) §1b «Your own server — in your office»: the minimum and the
-    recommended computer for FLOKTRON, what we run it on ourselves and the load test of 250 people (a test result, not
+    recommended computer for FLOKTRON, the tested configurations and the load test of 250 people (a test result, not
     a guarantee), voice and one-to-one video calls, and what the manager's computer or phone needs.
 - **What it does not do** — the site check opens only the addresses you list, https only; it does not log in, does not
   test forms or payments, and sees the site from your computer, not from other countries; with the computer asleep
@@ -275,9 +241,6 @@ Security: important — the text of work messages, the files of the team chat, r
   `tests/test_team_questionnaire.py`, `tests/test_keep_record.py`.
 
 ## 1.0.2 — 12.12.2026 · the photo of a receipt is compared; pages in tiles
-- **Why** — the one who confirms a receipt compared the typed amount with the photo by eye, receipt after receipt; a
-  receipt handed in twice or a wrong amount was easy to miss. And the pages looked different: a list on the phone, a
-  row of links on the desk, a line of explanations above them.
 - **What**
   - **The photo of a receipt** (`scripts/receipt_photo.py`, [docs/RECEIPTS.md](docs/RECEIPTS.md)) — the photo is read on
     the company's computer by its own text recognition (macOS, Windows; on Linux — `tesseract` if installed) and the
@@ -300,9 +263,6 @@ Security: important — the text of work messages, the files of the team chat, r
   `tests/test_desk.py`, `tests/test_one_language.py`.
 
 ## 1.0.1 — 12.12.2026 · sign-in terms, Outlook, many receipts at once
-- **Why** — a person who opens their page once in two weeks had to add the phone again every time, while the link of
-  someone who left months ago kept working. A company with mail in Microsoft 365 could not connect it. And a hundred
-  receipts handed in at once meant a hundred messages.
 - **What**
   - **A person's device holds 60 days** (`channels.web.passkey.member_days`, [docs/CHANNELS.md](docs/CHANNELS.md)) — a
     person who is not a manager keeps signing in for 60 days after the last sign-in. Then the device stops signing in
@@ -320,9 +280,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_member_days.py`, `tests/test_receipts_flood.py`, `tests/test_mail_microsoft.py`.
 
 ## 1.0.0 — 11.12.2026 · receipts and «Accounting»
-- **Why** — a worker pays for fuel or screws with their own money, and the receipt lives in a pocket and then in a
-  chat: at the end of the month nobody remembers what was confirmed and what was paid back. And the accountant looked
-  for their work in several places.
 - **What**
   - **«🧾 Receipts»** (`scripts/receipts.py`, [docs/RECEIPTS.md](docs/RECEIPTS.md)) — a person photographs the receipt
     and fills in four steps on one screen: the photo, the amount, what it was for, where it belongs. The page says what
@@ -346,9 +303,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Checks** — `tests/test_receipts.py`, `tests/test_books.py`; a fictional company.
 
 ## 0.99.90 — 10.12.2026 · groups in «Team», «👤 About me» and the member card
-- **Why** — a person works in several places at once (an office, a site, a crew), and «Team» knew one team per person;
-  a second place meant a second invite. People in the chat saw a name and nothing else: who it is, how to address
-  them, what they do. And on an iPhone the page opened from the home screen could not be refreshed by pulling down.
 - **What**
   - **Groups (nodes) in «👥 Team»** — two tabs, «🧩 Nodes» and «👤 People». «＋ New node» in three steps: the kind
     (office, site, crew, department) and the name, the head, the people with their role on this node. One person can be
@@ -422,9 +376,6 @@ Security: important — the text of work messages, the files of the team chat, r
   `tests/test_phone_bar.py`.
 
 ## 0.99.89 — 10.12.2026 · every invitation link lives 24 hours
-- **Why** — a link that lets a new person in is the weakest moment of any system: it travels by Telegram, e-mail or
-  paper, and whoever holds it is let in. A bot invite lived 7 days (up to 30), a partner code 7 (up to 14), the
-  «confirm your address» letter 7, a debugger's link 48 hours. A forgotten link stayed a door for a week.
 - **What** — one rule for a worker, a team lead, a manager, a partner and a debugger: the link lives **24 hours**, a
   longer term cannot be set.
   - the bot invite (`worktime.py invite`, «➕ Add a person» and «📨 New invite» in «Team»): the term is a moment
@@ -444,9 +395,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_invite_24h.py` (9).
 
 ## 0.99.88 — 08.12.2026 · «Team» on the phone says when the sign-in has closed
-- **Why** — on the manager's phone page «👥 Team», a form filled in slowly (or the phone put down for a while) could
-  not be saved: the sign-in had closed after `channels.web.passkey.idle_min` (10) minutes without a request, the page
-  got «locked» and showed only «Not saved», again at every press. Nothing on the screen said why or what to do.
 - **What** — the answer «locked» now gets its own text: the sign-in has closed, nothing was saved. After that message
   the page opens the sign-in again (Face ID, fingerprint or code) without asking «close without saving?»; the form is
   kept as a draft, as before, and «👥 Team» offers it with «Continue».
@@ -455,9 +403,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_team_signin_closed.py` (4).
 
 ## 0.99.87 — 08.12.2026 · manager profile — working rules for any AI assistant
-- **Why** — a manager can spend weeks teaching an assistant how the company works: answer first or reasoning first, one
-  step or the whole plan, which numbers are facts, what never goes outside, what is never done without a «yes». The
-  rules were in nobody's file, so every new conversation started from zero.
 - **What** — `docs/MANAGER_PROFILE.md`: 12 questions (part A), a profile text to paste into any assistant (part B,
   25 rules), a rule journal the assistant keeps — it proposes «RULE (date): what · why» after a correction and adds it
   after «yes» (part C), and a 10-minute check with 8 requests (part D). Works in any assistant, also a chat in the
@@ -468,10 +413,6 @@ Security: important — the text of work messages, the files of the team chat, r
   «yes» is not followed. Nothing is sent anywhere — the profile stays in the company's folder.
 - **Tests** — `tests/test_manager_profile.py` (5).
 ## 0.99.85 — 08.12.2026 · old ray letters fade, the icon number follows the panel
-- **Why** — a ray tile showed its last letter with the same weight whether it came today or a month ago, so a ray
-  that had not had a letter for weeks looked as current as today's. And the app icon could keep «1» after everything
-  was decided: a device signal writes the number it had at the moment it was sent, and the panel corrected the icon
-  only when something on the page changed.
 - **What** — a ray whose last letter is more than 7 days old, with no open task and no «Cannot» / «Question», is
   faded and says «last letter N days ago». The open panel puts the current «needs your attention» number on the app
   icon every 30 seconds.
@@ -479,8 +420,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_ray_old_and_badge.py` (4).
 
 ## 0.99.83 — 08.12.2026 · a read message can be removed from the phone page
-- **Why** — the lines under «Messages · 3 days» on the page `/m` were plain text: nothing could be done with them.
-  A manager who had read a notice could not clear it, and the block only grew until each line turned three days old.
 - **What** — each message has «🗄 Remove»; a swipe to the right does the same. The manager also has «💤» — tomorrow,
   in 3 days or in a week — and the message comes back on that day. A removed message goes to «Closed recently» with
   «undo»; a put-off one — to «💤 Put off» with «bring back now». The press is one line in the answers journal (kind
@@ -490,8 +429,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_channels.py` (+1): remove, put off, bring back, someone else's message is refused.
 
 ## 0.99.82 — 07.12.2026 · only today's audio summary plays on its own
-- **Why** — Telegram plays the audio files of a chat one after another. A manager listening to the morning summary
-  in the car heard, after it ended, the summaries of earlier days start by themselves.
 - **What** — after sending a new summary the bot deletes its earlier summaries from that chat, so only the newest one
   stays (the message ids are kept in the bot state as `pulse_msgs`). Telegram lets a bot delete its own message for
   48 hours: an older one, or one the bot never recorded, stays and can be deleted by hand once. A week starts on
@@ -502,8 +439,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_pulse_week.py` (7); `tests/test_channels.py` now counts the week from Monday.
 
 ## 0.99.81 — 07.12.2026 · a short video for troubleshooting
-- **Why** — some faults cannot be shown on a still picture: a call that drops, a page that jumps. Until now the bot
-  kept pictures only, and a video sent to it was silently left out.
 - **What** — `telegram.debug_shots.video: true` (off by default): a video or a GIF-like animation from a manager or a
   trusted debugger is saved next to the screenshots — 20 MB at most, the same `keep_days` (30) and `max_mb` (300),
   one line in `shots.jsonl` and in the debuggers' journal. The bot checks by the first bytes that the file is a video
@@ -514,8 +449,6 @@ Security: important — the text of work messages, the files of the team chat, r
   end-to-end encryption, like photos: no screens with passwords, keys, bank data or other people's personal data.
 - **Tests** — `tests/test_debug_video.py` (6).
 ## 0.99.80 — 07.12.2026 · the search of the team chat finds a name in any alphabet
-- **Why** — a manager typed «Nikolaj» in Latin letters and the search did not find «Николай». In a team people write names
-  in Cyrillic, Latin and Latvian letters, and each way of writing should find the same person.
 - **What** — every line the search looks in (a conversation, a person, an archived conversation) also carries a search
   key: Cyrillic turned into Latin letters, Latvian and other marks dropped, sh/ch/zh/kh/ts and j/y folded
   (`scripts/team_chat.py`, `fz()`); the page makes the same key from what is typed (`FZ_JS`). «Nikolaj», «Nikolay» and
@@ -524,16 +457,11 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_search_alphabets.py` (16, fictional names; the page and the computer give the same key).
 
 ## 0.99.78 — 07.12.2026 · «👁 Seen» also on the task's card in «Tasks»
-- **Why** — the person a task is given to mostly sees it as a card on their «Tasks» page, not in the conversation; the
-  «👁 Seen» of 0.99.66 was only in the conversation.
 - **What** — the card of a task from the team chat has the same «👁 Seen» button next to «Write about this task», until it
   is pressed; then «👁 seen 10:20». Only the person it is given to can press it (`POST /m/chat/task_seen` with the task key;
   the same check as in the conversation). Whoever gave the task sees «👁 seen HH:MM» in the conversation, as before.
 - Tests: `tests/test_chat_task_seen.py` (+1).
 ## 0.99.77 — 07.12.2026 · which installation a notification is from, and why a device stays silent
-- **Why** — a manager ran a second installation on a rented server next to the office computer. Both reach the same
-  phones, and every notification said only «FLOKTRON», so it was not clear which one spoke. On the server the phones
-  stayed silent, and nothing showed why: a signal that does not go is, on purpose, not logged.
 - **What** — `channels.chat.push_title` (up to 40 characters, default «FLOKTRON») is the first line of the notification,
   in both forms of the signal (`scripts/team_chat.py`; the service worker in `scripts/channels_web.py` reads it too).
   `scripts/push_check.py` shows, on the sending computer, whether the signal is on, the public https address, the title,
@@ -545,10 +473,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_push_title.py` (6, fictional company); `tests/test_team_chat.py` updated for the title.
 
 ## 0.99.75 — 07.12.2026 · notifications on a device do not pile up
-- **Why** — a manager saw six FLOKTRON notifications on the computer, some about things already decided, and they stayed
-  in the system's notification list after the app was quit, as if it were still running. A notification sent in the
-  declarative form was shown by the system itself, with no tag: every signal became one more line, and no page could
-  close it.
 - **What** — the device signal (`scripts/team_chat.py`) carries a tag per kind (`fk-m`, `fk-u`, `fk-v`, …) and
   `mutable`, so the app's own service worker shows it with that tag: a new notification replaces the older one of the
   same kind. Every page of the phone page and the team chat (`scripts/channels_web.py`, `CLEAR_JS` in `shell()`) closes
@@ -562,10 +486,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_notifications_clear.py` (6, fictional company); `tests/test_team_chat.py` updated for the tag.
 
 ## 0.99.73 — 07.12.2026 · amounts from 1 000 in a PDF bank statement are read whole
-- **Why** — in a PDF statement the bank writes an amount from 1 000 with a space: «1 123.00». The statement reader took
-  only «123.00», so an invoice of 1 123 € paid from the company account showed as «not found in the statement», and a
-  payment of 2 000.00 became 0.00. Only the first line of the payment details was kept, while the invoice number is
-  often on the second or third line.
 - **What** — `scripts/invoices.py` reads an amount with thousand groups (space, no-break space, thin space; point or
   comma) as one number, and only where it starts after a blank, so a bank code like «HABALV22 123.00» stays 123.00.
   The payment details and the counterparty's name are taken over all their lines; the header of the next page is no
@@ -577,9 +497,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_statement_amounts.py` (11, fictional companies).
 
 ## 0.99.70 — 07.12.2026 · a system warning can be marked, and «Telegram» is no longer yellow every night
-- **Why** — a manager did what a yellow line in «🩺 Systems» asked for, and the line stayed: there was no ✅ on system
-  lines, and nothing showed whether it was dealt with. The line «Telegram» (the channel watch) also turned yellow every
-  night from midnight until the first pass of the day, although nothing was wrong.
 - **What** — on the desk a yellow or red line of «🩺 Systems» has ✅ / ⛔ / 💤 like every other line, and so has its
   twin in «Needs your attention». A marked line stays in «Systems», grey, with «✅ noted — waiting for the next check»,
   and leaves «Needs your attention», the counters and the count on the phone page. It turns green by itself when the
@@ -590,8 +507,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_dashboard.py`, `tests/test_desk.py`.
 
 ## 0.99.66 — 06.12.2026 · «👁 Seen» on a task given in the team chat
-- **Why** — when a message was made a task for someone, whoever gave it only saw «opened» (the person's page had shown
-  it). The person could not say «I have seen it» themselves, as they can on an urgent message.
 - **What** — the person a task is given to sees a «👁 Seen» button in the task's line «📌 …» under the message, until
   they press it or close the task. Only they can press it (`POST /m/chat/task_seen`). Whoever gave the task sees
   «👁 seen 10:20», and the task no longer counts as «not opened» on the office dashboard. «Forward» stays a plain
@@ -599,8 +514,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Kept** — the task key, who pressed, when; no text; 90 days (table `taskseen`, docs/DATA_AND_LOGS.md).
 - Tests: `tests/test_chat_task_seen.py` (4).
 ## 0.99.65 — 06.12.2026 · what a department got is seen in the crew's conversation
-- **Why** — what the people of a department sent the bot was seen by the manager only; the crew did not know what had
-  already been found and sent the same again.
 - **What** — `telegram.departments.to_chat: true` (off by default, needs the team chat on): every 20 seconds the bot
   passes each new item to the crew's conversation of the same name — a picture or a PDF as a file, the rest as a line
   «📥 To the department №N» — in the name of who sent it (or the manager's with the sender's name, when the sender is not
@@ -610,17 +523,12 @@ Security: important — the text of work messages, the files of the team chat, r
   message and an Office file go as a line with the file's name — the file stays in «🗂 Departments».
 - Tests: `tests/test_dept_relay.py` (4).
 ## 0.99.64 — 06.12.2026 · emoji in a text file no longer look like a scrambled file to the backup check
-- **Why** — the weekly backup check (0.54) counted every character above U+FFF0 as garbage. That is every emoji: a
-  plain report or note with a dozen ✅🧾📌 in it was taken for a file a ransomware had scrambled. One such file is
-  below the alarm threshold, but a folder of daily reports with emoji could keep old archives and raise a false alarm.
 - **What** — `scripts/backup_guard.py`: only the specials block U+FFF0–U+FFFF (the replacement character � and its
   neighbours) still counts as garbage, together with control characters, as before. Random bytes, control characters,
   replacement characters and a second extension (`report.xlsx.k3x9`) are found exactly as before.
 - Tests: `tests/test_backup_guard.py` (+2).
 
 ## 0.99.61 — 06.12.2026 · departments on the desk and the phone; a digest a few times a day
-- **Why** — since 0.99.60 the people of a department hand things over to the bot, but the manager saw nothing of it
-  without opening the folder: a photo came in, and nobody noticed. And what to do with it next had no place.
 - **What** —
   - **new `scripts/dept_desk.py`: «🗂 Departments» on the desk** — one block per department: new, today, 30 days, who
     sent what and when, the pictures. Per item ✅ taken, ⛔ rejected, 💤 later (1–30 days, then new again), 📌 in work,
@@ -637,10 +545,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_dept_desk.py` (6), `tests/test_departments_digest.py` (4).
 
 ## 0.99.60 — 06.12.2026 · departments in the bot; into a crew from the team; a debugger in a department; a dropped download retried
-- **Why** — a marketer, a designer, a lawyer have things to hand over during the day: a photo of a stand, a draft, a
-  note. Until now only a manager and the debuggers could send the bot anything; the rest went to private chats and
-  got lost. And on the desk, putting someone who is already in the team into a crew meant opening their card — the
-  crew's own «➕» made a new person with a new invite.
 - **What** —
   - **new `scripts/departments.py`** and `telegram.departments` (off by default): the manager lists the departments
     and the chat ids of their people. A person of a department sends a picture, a file or a note — the bot answers
@@ -663,16 +567,11 @@ Security: important — the text of work messages, the files of the team chat, r
   fictional people and files.
 
 ## 0.99.59 — 06.12.2026 · Place requests: a line from another day shows its date
-- **Why** — the manager's list of the last place requests showed only the time, so a request from yesterday read like
-  one from today.
 - **What** (`scripts/place_page.py`, `when`) — today's lines keep the time («15:02 · Anna»), older lines show the date
   («05.12 15:02 · Anna»); the same for the time of an answer («✅ 05.12 15:02»). Only the view changes.
 - Tests: `tests/test_place_page.py` (fictional data only).
 
 ## 0.99.57 — 06.12.2026 · Live phone and desk: new things appear by themselves, dark mode, people on sites, pins lead to their place
-- **Why** — the phone and the desk showed new tasks only after a reload or a button; urgent team chat lines were lost
-  among the tasks; in dark mode parts of both pages were hard to read; asking a crew for their place meant opening every
-  person; a pinned line could only be unpinned; a second location sent right after a place answer started a shift.
 - **Phone** (`scripts/channels_web.py`, `scripts/team_chat.py`)
   - New cards appear on top by themselves in the calm mode when nobody is using the page; a card decided elsewhere
     fades; numbers change in place; the scroll stays. While someone is busy — the old «Something new» button.
@@ -702,9 +601,6 @@ Security: important — the text of work messages, the files of the team chat, r
   `tests/test_desk_view.py`, `tests/test_worktime.py` (fictional data only).
 
 ## 0.99.56 — 06.12.2026 · What the debuggers send — on the desk and on the phone, with a status for each
-- **Why** — screenshots and notes of the debuggers lived only in Telegram and in a journal file. The manager could not
-  see at a glance what is new, what is being fixed, what was fixed or rejected, or ask «is it fixed already?» without
-  writing to the assistant by hand.
 - **What** (`scripts/debug_desk.py`, new) — the block «🐞 Debuggers» on the desk (section «System», 📌 brings it to
   Home) and on the manager's own page `/m/dbg` (a card on /m, buttons for a finger). One folded box: 📌 In work,
   🆕 New, 💤 Put off, ✅⛔ Decided. A line opens a window with the pictures, the note, the assistant's review and its
@@ -729,8 +625,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_debug_desk.py`, `tests/test_triage.py` (fictional data only).
 
 ## 0.99.55 — 06.12.2026 · the working day ends by the contract when the end mark is forgotten
-- **Why** — a phone left at work, a dead battery, a site locked for the night: the shift stayed open, the next morning
-  started with yesterday unfinished, and the day counted 0 hours until the manager fixed it by hand.
 - **Automatic end** (`scripts/worktime.py`, `worktime.auto_end`, off by default) — for a person with a contract end of
   the working day (`day_end` in «👥 Team», `worktime.day_ends`, `worktime.day_file` or `worktime.day_end`), the bot asks
   «Still at work?» `ask_after_min` after that time; `close_after_min` after it (if set) or at `close_at` (or when the open day is found later) the log gets a
@@ -744,9 +638,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_worktime.py` (fictional data only).
 
 ## 0.99.54 — 06.12.2026 · The page on a phone stays still
-- **Why** — on a phone the page /m reloaded itself every 90 seconds while it was open, and once more 6 seconds after
-  each ✅ / ⛔ / «later». The screen jumped every few minutes; on a computer nobody noticed. People are used to apps
-  that do not move under their finger.
 - **What** —
   - `scripts/channels_web.py`: **calm by default.** While someone looks at the page, it does not reload by itself.
     After one's own ✅ / ⛔ / «later» the card goes away and the «waiting» number changes in place — no reload.
@@ -761,11 +652,6 @@ Security: important — the text of work messages, the files of the team chat, r
     script parses.
 
 ## 0.99.51 — 05.12.2026 · One link — one device; a schedule that stays silent is noticed
-- **Why** — anyone holding a person's link could ask «Allow?» for one more device again and again: a link forwarded
-  to a hundred people meant a hundred questions in Telegram, and one wrong tap. After a tap Telegram showed only a
-  closed button, not what happened. On a Mac, a FLOKTRON folder in iCloud Drive, Documents, Desktop or Downloads lets
-  the schedule be switched on while macOS privacy protection stops every background run — nothing comes, and
-  nothing says so.
 - **What** —
   - `scripts/passkey.py`: **one link of a person — one device.** A link that already has a device that signs in adds
     no other one and sends no «Allow?»; the page says so; the manager gets one line a day at most about a try, with
@@ -786,9 +672,6 @@ Security: important — the text of work messages, the files of the team chat, r
   Tests: `tests/test_one_device.py` (8), `tests/test_silent_schedule.py` (6).
 
 ## 0.99.45 — 05.12.2026 · Team chat: the archive of conversations — a person who left, their devices, fresh names
-- **Why** — a person renamed or taken out on the desk still showed under the old name in the team chat, their private
-  conversations stayed open for the one who stayed, their phone kept its device key, and the manager had no way to put
-  away or delete an old conversation.
 - **What** (`scripts/team_chat.py`, `scripts/team.py`, `scripts/desk.py`, `scripts/dashboard.py`) —
   - a private conversation or one about a task whose person is no longer in the team chat is **closed for everyone**
     and moves to the manager's new **«🗄 Archive of conversations»** (bottom of the conversation list): names, number
@@ -808,9 +691,6 @@ Security: important — the text of work messages, the files of the team chat, r
   [DATA_AND_LOGS](docs/DATA_AND_LOGS.md). Tests: `tests/test_chat_archive.py` (9).
 
 ## 0.99.40 — 05.12.2026 · A site deleted for good takes its conversation with it
-- **Why** — the conversation of a site is kept with the site: while it is built, under warranty and 12 months after
-  the final act, so that later one can find who solved what and when. When the manager deletes the site for good,
-  keeping its conversation for another 30 days had no purpose left.
 - **What** (`scripts/sites.py`) — «Delete for good» (only the manager, only from the archive of sites, with the name
   typed) now erases the messages of the site's crew conversation too, with their photos and files, through the same
   path as the age cleaning of the chat. The deletion journal of the chat gets one more line: who, when, the number of
@@ -822,9 +702,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Nothing to set up. Tests: `tests/test_site_conv_delete.py` (6).
 
 ## 0.99.39 — 05.12.2026 · «📍 Confirm place» outside the shift — only when the person allows it
-- **Why** — a person on a forest road without an address, or simply «where are you, I can't see you» after work: the
-  manager needs one point, and finding «share location» in the phone's settings at that moment is hard. Until now a
-  request went only to people on shift.
 - **What** (`scripts/place_check.py`, `scripts/place_page.py`, `scripts/bot/telegram_bot.py`) —
   - each person has their own switch **«🌙 Place requests outside my shift»**, **off by default**; only the person turns
     it on or off — `/mesto` in the bot (a button under their own log) or the card on their page /m (new
@@ -873,9 +750,6 @@ Security: important — the text of work messages, the files of the team chat, r
   the title is cut to 160 characters and shown as text, never as HTML).
 - Not in this version: the «No answer» block with the delivery journal, tabs and pins on the phone page.
 - **«Needs your attention» leads to the place, a ray shows what «Cannot» means:**
-- **Why** — a manager saw «Test rays: overdue 1, questions 1» and «L7 Sales — Cannot» on the dashboard and asked:
-  where do I go now? Which object, which office, who said it — the lead or a team member? The answer was spread over
-  the receipts, the tasks and the team.
 - **Needs your attention** (`scripts/dashboard.py`) — every line is a link to its block: the section opens, the page
   scrolls there, and on the desk the lines it is about light up for a moment (a ray, the invoices, the mail, coming up,
   the team chat, connections, sites, work time, cameras, the system). Every block now has an id (`b-<block>`).
@@ -889,11 +763,6 @@ Security: important — the text of work messages, the files of the team chat, r
   a line of «Needs your attention» that points at a ray opens its breakdown.
 - Tests: `tests/test_dashboard.py` (fictional data only).
 ## 0.99.33 — 05.12.2026 · the computer FLOKTRON runs on: folder, copy, trial, phones
-- **Why** — an outside checklist for the computer FLOKTRON runs on named three rules: keep the working folder out of
-  iCloud / Google Drive, switch a new part on only after a trial, and check notifications on each phone by eye. A check
-  of the code against them found that the checkup itself still called a folder in iCloud «good», that nothing made the
-  trial order happen, and — more important — that the weekly copy left out the bases that live outside the FLOKTRON
-  folder (the team chat, the objects, the partners): a broken disk took them with it.
 - **The folder** — the security checkup now warns when the FLOKTRON folder is in iCloud Drive, Google Drive, OneDrive,
   Dropbox or Proton Drive (`scripts/neighbour.py cloud_place`), and the morning check («🩺 Systems») gets the line
   «place». Each table is now written next to itself and swapped in whole (`scripts/safe_xlsx.py`): a sync app or an
@@ -918,10 +787,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_node_rules.py`, `tests/test_addons.py` (fictional data only).
 
 ## 0.99.30 — 05.12.2026 · what you decided on the desk stays gone
-- **Why** — a manager went through «Mail and channels» on the desk, pressed ✅ done or ⛔ not needed on a dozen items,
-  reloaded the page — and every item was back. The dashboard file is rebuilt on the next run (every 30 minutes); until
-  then the desk served the old file, and only the open browser tab knew what had been pressed. With 25 items a day
-  that means deciding the same things twice.
 - **The desk** (`scripts/desk.py`) — every time it serves the page it reads `data/task_actions.jsonl` again (presses
   from the desk, Telegram, the person page and the e-mail buttons; the last press wins, «undo» brings the item back)
   and the page drops those tasks, letters and invoices before anything is drawn — also from «📌 Pinned». A reload of
@@ -931,9 +796,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_desk.py` (fictional data only).
 
 ## 0.99.28 — 05.12.2026 · open days closed the right way, no leftovers on the dashboard
-- **Why** — a manager closing forgotten shifts saw three things go wrong on a real dashboard: a past webinar stayed in
-  «Upcoming», a person already taken out of the team still showed in «task not opened for 2 h», and a fix given by a
-  chat id or page id closed the wrong shift of the day.
 - **Work time, manager fix** (`scripts/worktime.py`) — `worktime.py fix --end` on a day whose last shift is still open
   now closes that open shift (before, it moved the end of an earlier, finished shift of the same day). A mark the fix
   adds carries the person's name from that day, so a fix given by an id never renames the person — and a second start
@@ -947,8 +809,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_worktime.py`, `tests/test_meeting_links.py`, `tests/test_chat_seen_call.py` (fictional data only).
 
 ## 0.99.27 — 05.12.2026 · recovery codes for a manager's sign-in
-- **Why** — since 0.99.26 a manager's new device is allowed only by a device already added or on the company
-  computer. A manager whose only phone is lost and who is away from that computer could not sign in at all.
 - **Recovery codes** (`scripts/passkey.py`) — `python3 scripts/passkey.py codes` on the company computer prints ten
   one-time codes for a manager who already has a device. They are shown once: write them on paper and keep them apart
   from the phone. The program keeps only their hashes (`data/passkeys.json`). On a new device, after «Add this
@@ -968,10 +828,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_recovery_codes.py` (10, fictional data only).
 
 ## 0.99.26 — 04.12.2026 · the manager's Telegram account alone no longer decides the phone check
-- **Why** — an outside reader of the guide and the code pointed at it: the manager's Telegram chat allowed new
-  devices for Face ID, could turn that protection off with one button, and the confirmation of actions then went back
-  to Telegram buttons without saying so (the same after 7 days without a sign-in). So the phone check stood on the
-  Telegram account it was meant to add to. Checked against the code — it held.
 - **A manager's own devices** (`scripts/passkey.py`) — for a manager who already has a device, «Allow» a new device
   and «Turn off protection» are no longer Telegram buttons. A new device is allowed by a device already added (the
   request is at the top of the manager's page, the answer is signed by Face ID / fingerprint / code) or on the company
@@ -994,9 +850,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Thanks to Mariia Krasnorutska for reporting the manager sign-in issue.
 
 ## 0.99.24 — 04.12.2026 · reply to the assistant's answer in Telegram — the same conversation
-- **Why** — a manager got the assistant's answer in the bot («🔎 №33 …»: three ways on), wanted to say «no paid
-  promotion for now — what next?» and had to leave Telegram for it: a reply in the bot went nowhere, and the assistant
-  is started anew for each item, seeing only that item. Tried first in the operating company.
 - **«Reply» on «🔎 №N» goes on with the conversation** (`scripts/bot/telegram_bot.py`) — text, a voice note (transcribed
   on this computer as before; with `notes_dir` it is not a note) or a picture. The reply is a new item of the queue
   that goes on from №N; the bot says «💬 №M — goes on from №N. The answer comes here.» (`telegram.debuggers.texts.follow`).
@@ -1010,9 +863,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_triage_reply.py`. Docs: docs/TELEGRAM.md → «The review queue».
 
 ## 0.99.21 — 04.12.2026 · an audio file in the bot is a voice message; the manager's voice goes to «Notes»
-- **Why** — a manager recorded a thought in the phone's voice recorder while driving and sent it to the bot: as a voice
-  message it was transcribed into the reports of the team, sent «as a file» (M4A, MP3) it was not taken at all, and the
-  place for one's own thoughts is «Notes». Tried first in the operating company.
 - **An audio file = a voice message** (`scripts/bot/telegram_bot.py`) — `.m4a`, `.mp3`, `.aac`, `.wav`, `.ogg`, `.opus`,
   `.flac`, `.caf` sent as a file or as music is transcribed the same way, on this computer; the file keeps its own
   extension. Only the team; strangers get nothing. Over 20 MB (the Telegram limit for bots) — «please split it».
@@ -1022,8 +872,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_audio_notes.py`. Docs: docs/VOICE.md, config.example.yaml.
 
 ## 0.99.18 — 04.12.2026 · a crew to the archive and back; the crews' conversations in one line on the dashboard
-- **Why** — a manager's words after a day of setting up a team: offices and test crews pile up, «too many pictures,
-  the eyes run apart», and a crew could only be removed by editing every person. Tried first in the operating company.
 - **«👥 Team» → «🗄» on a crew** (`scripts/team.py`) — the crew leaves the list, its people stay in the team without a
   crew: page links, the bot and private conversations do not change. «🗄 Archive of crews» at the bottom of the list:
   «↩ Bring back» (the crew returns to those of its people who still have none) and «✖ Delete for good». Kept in the
@@ -1037,8 +885,6 @@ Security: important — the text of work messages, the files of the team chat, r
   `test_the_crews_conversations_are_one_line_in_the_chat_card`.
 
 ## 0.99.16 — 04.12.2026 · the review of the work: «✅ Accepted» / «↩ Redo» after «done», the redo count, the week of the crews
-- **Why** — an outside review: a manager who gives tasks in the chat needs more than «done / not needed» — a check of
-  the quality, the count of works done again, and numbers per crew. Tried first in the operating company.
 - **Team chat → tasks** (`scripts/team_chat.py`, `docs/TEAM_CHAT.md`) — off by default, `channels.chat.review:
   {enabled: true}`. After «✅ done» on a task made from the chat, the person who gave it gets «✔ Check» with **✅ Accepted**
   / **↩ Redo**. «↩» opens the task again for the person, with the reason written in reply; the photos and details go to
@@ -1053,10 +899,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_work_review.py` (6); `tests/test_team_chat.py` knows the two new tables.
 
 ## 0.99.14 — 04.12.2026 · passport entries: you see what was saved and where; edit, copy, archive, journal; the archive of sites
-- **Why** — a test on a live site: after «Save to the passport» a short note flashed for three seconds and the page
-  reloaded, so it was unclear whether the entry was saved and where it went. Test entries with empty or crooked words
-  could not be tidied away (only the manager deleted them, or the author in the first 24 hours), an entry could not
-  be corrected a year later, and the site journal was written but shown nowhere.
 - **Sites → passport** (`scripts/sites.py`, `docs/SITES.md`) — after saving, the page goes to a green line «✅ Written
   to the passport · №N · date · kind · photos: k» and outlines the entry; it says where the entry is kept (the
   database of «Sites» on the company's computer, not the phone's «Photos», not «Downloads») and how many photos
@@ -1085,8 +927,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_site_entries.py` (8); `tests/test_sites.py` follows the new deleting rule and the dashboard link.
 
 ## 0.99.11 — 04.12.2026 · reliability: a link with a time limit, iPhone notes, a stable channel, the mail bridge watched
-- **Why** — an outside review named the weak places of a program that lives on one office computer. Checked against
-  the code: some are already closed, five are worth closing now.
 - **A link with a time limit** (`scripts/passkey.py`, `scripts/channels.py`) — from outside, a person's link turns
   sign-in protection on only for `channels.web.passkey.invite_hours` (24) after it was made, as long as no phone was
   added with it. Later the page says «ask your manager for a new link» and no «Allow?» reaches Telegram at all — a link
@@ -1112,9 +952,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `test_invite_link.py`, `test_iphone_notes.py`, `test_update_channel.py`, `test_bridge_watch.py`.
 
 ## 0.99.10 — 03.12.2026 · an old iPhone is told plainly why there are no notifications
-- **Why** — a test on an iPhone SE with iOS 15: opened in Safari and from the home-screen icon, the page still said
-  «notifications are not available here» and repeated the home-screen instruction that had already been followed.
-  iPhone shows notifications from web apps only from iOS 16.4; older versions cannot, whatever the person does.
 - **Team chat → settings** (`scripts/team_chat.py`) — on iOS below 16.4 the «Notifications on this device» card says
   which iOS the phone runs and points to «Call in Telegram» on the same page (one line from the bot when there is
   something new). Every other device keeps the general instruction. EN / LV / RU.
@@ -1122,9 +959,6 @@ Security: important — the text of work messages, the files of the team chat, r
   version check comes before the general line; iOS 15.8 and 16.3 are «old», 16.4, 17, Android and Mac are not.
 
 ## 0.99.6 — 03.12.2026 · the manager without work time has no work-time buttons in the bot either
-- **Why** — 0.92.1 made the bot follow the card: «work time: no» → no ▶ Start / ⏸ Pause / ⏹ End. The manager was left
-  out on purpose, so that the manager's own buttons would not disappear. The result was the same mismatch one level
-  up: the manager's card said «no», the manager's chat with the bot still showed the buttons and the location request.
 - **What** — the manager is a person like any other. With «👥 Team» pages on (`channels.enabled`), a manager
   (`channels.people.<id>` with `manager: true`) without `time: true` gets no work-time buttons, no location request
   and no «Still at work?». The manager's chat: `tg_chat` / a numeric `worktime_who` of that person; when there is one
@@ -1135,10 +969,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Test: `test_the_manager_without_work_time_has_no_buttons_either`.
 
 ## 0.99.3 — 03.12.2026 · an old iPhone gets in right after Face ID
-- **Why** — on an iPhone SE (iOS 15.8.4, the app on the Home Screen) a person tapped «Add this device», the manager
-  allowed it in Telegram, the page said «Allowed», and nothing more happened; after the app was closed and opened
-  again «Open» asked the fingerprint and let the person in. The log showed five permissions and no added key: the
-  «Continue» step never reached the server, and the phone already had its key. An iPhone 12 Pro was not affected.
 - **Straight from the tap** (`scripts/passkey.py`) — the page fetches what the phone needs ahead of the tap («Open»
   when the closed page loads, «Continue» as soon as Telegram allowed), so the Face ID / fingerprint question is asked
   in the tap itself. Several challenges for one person are valid at once, each still works once.
@@ -1154,9 +984,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_page_guard.py::test_after_face_id_the_page_opens_without_the_cookie`. Docs: `docs/CHANNELS.md`.
 
 ## 0.99.0 — 03.12.2026 · the review queue: what the manager and the debuggers send to the bot waits under a number until it is answered
-- **Why** — a manager or a trusted debugger sends a screenshot with a note to say «this does not work». The bot kept
-  the picture and answered «saved»; what happened to it next depended on somebody remembering to look. The sender
-  got no word back.
 - **What** —
   - **a number at once**: the bot's answer to a picture now ends with «№N — waits for the review». Several pictures
     sent as one album are one item (the note stands on the first one);
@@ -1178,9 +1005,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_triage.py` (8, fictional people).
 
 ## 0.98.0 — 03.12.2026 · «👥 Team»: search, folded groups, the archive, «where they are» · everyone may write privately to everyone
-- **Why** — a real company with a dozen people, tried there on 03.12: the manager scrolled a flat list to find a person;
-  could not see which conversations a person is in or whom they may write to; «Take out» deleted the record with the
-  contacts; and people of different crews could not write to each other privately at all.
 - **What** —
   - **search** on top of «👥 Team» by name and surname: capital letters, accents and alphabets do not matter
     («smirn» finds Smirnovs and Смирнов);
@@ -1200,9 +1024,6 @@ Security: important — the text of work messages, the files of the team chat, r
   (TEST · FICTIONAL).
 
 ## 0.95.0 — 03.12.2026 · team chat: a tap on a name opens the private conversation with that person
-- **Why** — in the conversation of the whole team or of a crew a person saw a message and wanted to answer its author
-  in private: the way led back to the list, down to «Write privately», through the search. Asked for twice by the
-  manager of a real company, tried there on 03.12.
 - **What** (`scripts/team_chat.py`) — above a message the author's name is underlined and ends with «›» when the
   rules allow the reader to write to that person privately (the same rules as «Write privately»: the manager, the
   chain above, the same crew; a guest — only upward). A tap opens that private conversation. Where the rules do not
@@ -1211,27 +1032,16 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_team_chat.py::test_a_name_leads_to_the_private_conversation` (TEST · FICTIONAL).
 
 ## 0.92.3 — 03.12.2026 · a voice message is not spoiled by a double press on the microphone
-- **Why** — a 22-second voice message from an Android phone showed «error» on an iPhone. The file held two
-  recordings at once (two headers, twice the sound): the microphone button was pressed twice while the phone was
-  still switching the microphone on, two recorders started and both wrote into one message. Seen in a real company
-  on 03.12, repeated in a browser, fixed and tried there.
 - **What** (`scripts/team_chat.py`) — while the microphone is being switched on, a second press starts nothing; a
   recorder that is not the current one cannot add sound to the message.
 - **Tests** — `tests/test_voice_record.py::test_double_press_starts_one_recording` (TEST · FICTIONAL).
 
 ## 0.92.2 — 03.12.2026 · calls: the relay answers — the request names the program
-- **Why** — the first call «in the field» (one phone in a mobile network) did not connect: the two phones could not
-  reach each other directly, and the relay (`turn: cloudflare`) refused the request for a login with 403 although the
-  key was right — the request carried no program name. Seen in a real company on 03.12, fixed and tried there.
 - **What** (`scripts/team_calls.py`) — the request for the relay login names the program (`FLOKTRON-calls`). Nothing
   else changes: a phone still gets a six-hour login, never the key; the browser's name is still not read.
 - **Tests** — `tests/test_team_calls.py::test_relay` checks the header (TEST · FICTIONAL).
 
 ## 0.92.1 — 03.12.2026 · «work time: no» in «👥 Team» means no work-time buttons in the bot · the person form warns before unsaved changes are lost
-- **Why** — a manager opened a person in «👥 Team», saw «Work time: no» — and the same person still had ▶ Start (with
-  the location request) / ⏸ Pause / ⏹ End under the chat with the bot: the bot showed the buttons to everyone who
-  joined with an invite and never looked at the card. Two places said different things about one person. And a form
-  closed by mistake (or a computer that lost power) dropped everything typed into it without a word.
 - **What** —
   - **the bot follows the card**: a person added in «👥 Team» with «work time: no» gets no Start / Pause / End
     buttons, no location request and no «Still at work?» reminder. A press on the old keyboard still on the phone is
@@ -1252,11 +1062,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `test_work_time_off_in_team_means_no_buttons_in_the_bot`, `test_untracked_reads_the_team_page`,
   `test_the_person_form_warns_before_unsaved_changes_are_lost`.
 ## 0.92.0 — 03.12.2026 · pictures sent to the bot are fetched in the background · a journal line costs the same in a long journal
-- **Why** — the bot takes messages one by one. A picture is a download, and while it was fetched everybody else waited:
-  with ten people sending three pictures, a file and two notes each at the same minute, the last answer came after
-  about 37 seconds; with thirty people — after about 110 (a measurement on a test stand with fictional people, Telegram
-  replaced by a stand-in; your numbers depend on the connection). And every line of the debuggers' journal read the
-  whole journal again to find its number: 14 ms at 100 000 lines, 232 ms at a million.
 - **What** —
   - **pictures in the background** (`scripts/bot/telegram_bot.py`): in the running bot a screenshot is put in a queue
     and fetched by three background workers, like voice notes since 0.55.2. Notes, «Start» / «End» and buttons are
@@ -1276,11 +1081,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Nothing to set up. Tests: `tests/test_shots_background.py` (6, fictional people).
 
 ## 0.91.0 — 03.12.2026 · the files that say who may do what are sealed: a change made past FLOKTRON is not applied
-- **Why** — two small files say who belongs to the company and what each person may do: `data/team.json` (the people
-  added on the desk: role, team, who they report to, work time) and `data/debuggers.json` (the white list of trusted
-  debuggers: level, end date). A line changed in them by hand — or by an AI assistant asked to «fix» something — was
-  taken as the new truth: a debugger's level 1 could become 3 without anyone knowing. And a damaged `team.json` was
-  read as an empty team without a word.
 - **What** (new `scripts/rights_guard.py`, always on, nothing to set up) —
   - **seal**: every change FLOKTRON itself makes (the desk, the bot) ends with one line of `data/rights_journal.jsonl`
     — the file, the SHA-256 fingerprint of its new content, what changed (ids and field names only: no names, no
@@ -1302,10 +1102,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_rights_guard.py` (12, fictional people). docs: [CORE_GUARD.md](docs/CORE_GUARD.md) «The guard of the rights files».
 
 ## 0.90.0 — 03.12.2026 · calls in the team chat: voice and video, one to one · the top line of a conversation stays in sight
-- **Why** — a person who is already writing to a colleague in a private conversation wants to call them right there,
-  without leaving for another app. Tried in a real company on 03.12 on an iPhone with iOS 15, a newer iPhone and an
-  Android phone: voice, «to the ear / loud», video both ways. In the same trial the top line of a long conversation
-  («← Team chat», the name) scrolled away and the way back had to be scrolled for.
 - **What — calls** (new `scripts/team_calls.py`, an optional module, **off by default**: `channels.chat.calls.enabled`) —
   the buttons 📞 and 📹 on the top line of a private conversation. The other person sees «Call from …» with
   «Answer» / «Decline» on any open page of the chat or the page of tasks; a video call offers «Answer with video» /
@@ -1330,9 +1126,6 @@ Security: important — the text of work messages, the files of the team chat, r
   `docs/DATA_AND_LOGS.md`, `docs/TRANSPARENCY.md`, `config/config.example.yaml`.
 
 ## 0.89.7 — 03.12.2026 · a team member can be a trusted debugger too
-- **Why** — in a real company the test phone belongs to a worker who is already in the bot's team. The manager added
-  him with `/debugger add`, he opened the one-time link — and the bot answered with the work chat's help and saved no
-  picture: the debugger's way was open only to a chat outside the team.
 - **What** (`scripts/bot/telegram_bot.py`) — for a team member who is not a manager the link `/start dbg-…` works in the
   work chat. Once listed, their pictures and `/journal` go to troubleshooting (the same journal, level and end date);
   every other message stays the work chat as before — hours, place, tasks. `/debugger off` ends it at once.
@@ -1340,8 +1133,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_debuggers.py` (+1, TEST · FICTIONAL). Docs: `docs/TELEGRAM.md`.
 
 ## 0.89.6 — 03.12.2026 · a voice message from Android plays on an old iPhone
-- **Why** — a voice message recorded on an Android phone showed «error» instead of a player on an iPhone SE (iOS 15):
-  Chrome records Opus (inside webm or mp4), and Safari of that age cannot play it. Seen in a real company on 03.12.
 - **What** (`scripts/team_chat.py`, the conversation page) — the recorder is asked for AAC in mp4 (`.m4a`) first; plain
   `audio/mp4` is used only in Safari, where it means AAC. A browser that offers neither (older Chrome and Firefox) no
   longer records Opus: the page records the sound itself as WAV (the third way of 0.81.2), which plays everywhere.
@@ -1349,7 +1140,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_voice_record.py` (+1). Docs: `docs/TEAM_CHAT.md`.
 
 ## 0.89.4 — 03.12.2026 · «📱 Confirm phone» in «👥 Team»: the bot asks a person who already joined
-- **Why** — the phone request came only right after Start; people who joined the bot earlier had to know about `/phone`.
 - **What** (`scripts/team.py`) — for a person who has joined the bot and whose number is not confirmed, the desk shows
   «📱 Confirm phone». The bot sends the person the same message as after Start, in the person's language, with Telegram's
   contact button and «Later»; the answer goes to the bot (`telegram.phone_confirm`, 0.89). The list shows «📱 the bot
@@ -1358,10 +1148,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_contact_confirm.py` (a fictional person; the message goes to a file).
 
 ## 0.89.1 — 03.12.2026 · troubleshooting screenshots: no location, smaller files, a size limit
-- **Why** — a screenshot sent to the bot «as a photo» arrives small (≈85 KB in a real company over two days, 14 pictures)
-  and without EXIF: Telegram shrinks it and drops the metadata. A picture sent «as a file» is the phone's original:
-  several MB, with the place and time it was taken. Five active testers sending files could fill gigabytes a month and
-  leave their locations on the company's computer, while troubleshooting needs neither.
 - **What** (`scripts/bot/telegram_bot.py`, `telegram.debug_shots`) — every saved picture loses EXIF, the location, XMP
   and comments (the same cut the team chat uses; the picture itself is untouched). A picture sent «as a file» becomes a
   JPEG of at most `max_px` (1600) on the long side, upright, without metadata — with Pillow if it is installed, else
@@ -1374,8 +1160,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** — `tests/test_shot_tidy.py` (8, TEST · FICTIONAL); `tests/test_phone_debug.py` follows the new rule.
   Docs: `docs/TELEGRAM.md`, `config.example.yaml`.
 ## 0.89.0 — 03.12.2026 · confirmed contacts in «👥 Team»: a letter for the e-mail, Telegram for the phone
-- **Why** — a manager types a person's e-mail and phone on the desk; a typo or a made-up contact stayed unnoticed until
-  a letter bounced or a call went nowhere. Now the list shows under each contact whether it is confirmed.
 - **E-mail** (`scripts/team.py`) — when a person is added (form field «Letter "confirm your address"», «send» by
   default), when the address changes, and on «✉️ Confirm e-mail», FLOKTRON sends one letter in the person's language
   through `mail.*` with a link `<channels.web.public_url>/m/ok?c=<token>`. The manager typed this address, so the mail
@@ -1393,8 +1177,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **What it does not do** — it does not check who owns a mailbox or a SIM card and does not look numbers up anywhere.
 - **Tests** — `tests/test_contact_confirm.py` (8, TEST · FICTIONAL). Docs: `docs/TEAM.md`, `docs/TELEGRAM.md`, `config.example.yaml`.
 ## 0.88.6 — 03.12.2026 · the phone pages: a pinned bar with the quick links
-- **Why** — on a long page of tasks or in a long conversation, switching to the chat, the sites or the invoices meant
-  scrolling all the way up first. The desk got its pinned bar in 0.88.4; the phone gets the same.
 - **What** — every phone page `/m…` of a signed-in person starts with one bar that stays on top while the page scrolls:
   the logo (back to the tasks) and the quick links of this person's own sections — 📋 Tasks, 💬 Chat, 🏗 Sites,
   👥 Team and 🤝 Partners (manager), 🧾 Invoices (accountant). A red «🔴 Urgent · N» comes first while an urgent message waits for
@@ -1407,15 +1189,10 @@ Security: important — the text of work messages, the files of the team chat, r
   sign-in screens (Face ID / fingerprint / code) keep the plain header and show no links.
 - `scripts/channels_web.py` (`nav_links`, `nav_bar`), `docs/CHANNELS.md`; `tests/test_phone_bar.py` (7).
 ## 0.88.5 — 03.12.2026 · «🎙 Meetings»: a calendar meeting set in another time zone gets its name
-- **Why** — the name and time of a meeting card come from the calendar (`data/meetings.json`). A meeting written there
-  with another time zone (a call set «by New York time», `…-05:00`) was compared with the local time of the saved
-  files as if both were the same clock, so such a recording could miss its calendar name and get the file name.
 - **Fix** (`scripts/meeting_notes.py`, `calendar_match`) — a calendar time that carries a time zone is first brought
   to the clock of this computer; a time without a zone is taken as local, as before. Nothing else changes.
 - **Test** (`tests/test_meeting_notes.py`) — a recording of a call set in a zone eight hours away gets its name.
 ## 0.88.4 — 03.12.2026 · the header of the desk stays on top
-- **Why** — on a long page, to restart the desk (or open «👥 Team», «🎙 Meetings», «☰ Sections») you had to scroll back
-  up first. A convenience fix asked for by a manager; nothing new is added.
 - **Sticky header** (`scripts/header.py`) — the row with the logo, the pinned buttons, «☰ Sections» and «⚙» stays at
   the top of the window while the page scrolls. The tall blue band under it now is a separate strip that scrolls away
   with the page, so the stuck row is low (≈ 64 px). The section tabs stand right under the row, a jump to a block
@@ -1425,8 +1202,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **What it does not do** — no new action, no new request, no stored setting: the same buttons, the same key of the
   page. The plain `dashboard.html` file (no desk) does not change.
 ## 0.88.1 — 03.12.2026 · «Team» on the manager's own page: add, change, take out — from the phone
-- **Why** — a new person often has to be added when the manager is on a site, not at the office computer. Until now
-  «👥 Team» lived only on the desk.
 - **What** (`scripts/channels_web.py`, `scripts/team.py`): the manager's tasks page has the card «👥 Team» → `/m/team`,
   the same list and the same operations as on the desk (add, change, a new invite, a new link, the message for the
   person, take out). Only for the manager; for everyone else the address answers 404. From outside it opens only with
@@ -1436,8 +1211,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_team_phone.py` (3). Docs: `docs/TEAM.md` «From the manager's phone (0.88.1)».
 
 ## 0.87.0 — 03.12.2026 · a guest of one vehicle: the workshop sees its passport and nothing else
-- **Why** — the passport of a vehicle (0.85) is most useful when the workshop that services it can read it and add
-  what was done. Until now that meant either making the mechanic a member of the company or printing a PDF.
 - **Guest** (`scripts/sites.py`, `scripts/team_chat.py`, `scripts/team.py`, `scripts/channels_web.py`): on the page of a
   vehicle the manager or a head of department chooses a person added in «👥 Team» as a worker without a team →
   `guest: [site id]` in `data/team.json`. The guest signs in like everyone (private link, sign-in protection from
@@ -1447,8 +1220,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Nothing opens without signing in: no public link to a passport was added.
 - Tests: `tests/test_site_guest.py` (3). Docs: `docs/SITES.md` «A guest of one vehicle: the workshop (0.87)».
 ## 0.85.4 — 02.12.2026 · a device nobody uses stops signing in after 7 days
-- **Why** — in the operating company a phone lay unused for three days and then opened a manager's page with nothing
-  but the phone's screen-lock code: a device approved once kept signing in with no end date.
 - **Sign-in protection** (`scripts/passkey.py`, `channels.web.passkey.idle_days`, 7) — a key nobody signed in with for
   7 days is marked and no longer accepted: it is not offered for sign-in, and a right signature made with it is
   refused with an answer that names the term (it is not counted as a guessed key). The record stays, so the page does
@@ -1468,11 +1239,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - **Tests** (`tests/test_idle_devices.py`, 5) — fictional people, the «phone» is the test itself (its own P-256 key).
 
 ## 0.85.3 — 02.12.2026 · five debuggers at once: the journal and the list write one at a time
-- **Why** — a check before more people use the list of debuggers: five of them sending pictures and notes in the same
-  minute, a background run working, the desk being pressed. The bot itself takes messages one by one, but the
-  journal numbered a new line by counting the lines already there, and the list was read, changed and written back
-  without a lock — a second FLOKTRON process writing at the same moment could give two lines one number or undo
-  another change (300 lines from five processes → 195 different numbers).
 - **One writer at a time** (`scripts/debuggers.py`) — every journal line and every change of the list (add, join,
   level, off) takes a short OS lock (`data/.debuggers.lock`); threads and processes stand in line. A line cut by a
   power cut stays where it is; the next one starts below it.
@@ -1483,17 +1249,12 @@ Security: important — the text of work messages, the files of the team chat, r
   while the desk takes presses from 5 threads, another process writes, and a background run holds the system lock;
   one debugger flooding is cut at 30 a minute and the others still get in.
 ## 0.85.2 — 02.12.2026 · every release carries its archive and SHA256SUMS
-- **Why** — an IT department or an antivirus maker needs one fixed file and its fingerprint to compare with. Until now
-  a release on GitHub had only the archives GitHub makes itself, with no fingerprint published by us.
 - **The release workflow** (`.github/workflows/release.yml`) now adds `floktron-X.Y.Z.zip`, `floktron-X.Y.Z.tar.gz`
   (made by `git archive` from the release commit) and `SHA256SUMS` to every release. Nothing changes in the program.
 - **Docs** — how to check a download against `SHA256SUMS`: `docs/FOR_IT.md`, `docs/ANTIVIRUS.md`.
 - **What it does not do** — no code signing and no certificate; a fingerprint shows that a file is the one in the
   release, not that the release is free of faults.
 ## 0.85.0 — 02.12.2026 · the passport of a vehicle: document deadlines, «before and after»
-- **Why** — a rental or transport company keeps the photos of a van «before» and «after» in a messenger and on
-  somebody's phone, and the end of the insurance or the roadworthiness test in somebody's head. 0.84.0 gave such
-  companies the right kinds of work; the passport itself still spoke of building stages, warranty and tape measures.
 - **A vehicle / a machine as a kind of site** (`scripts/sites.py`) — chosen when the site is added, with the plate
   (or inventory number) and the model. 🚗 in the list, the name with plate and model on every page and in print.
 - **Its own list and state** — the kinds of work of the `rental` pack (or `logistics`, when that is the company's
@@ -1512,9 +1273,6 @@ Security: important — the text of work messages, the files of the team chat, r
   «Invoices» module, no request to any registry: a date is what a person typed.
 - Tests: `tests/test_site_vehicle.py` (7). Docs: `docs/SITES.md`.
 ## 0.84.0 — 02.12.2026 · the passport of a site: the kinds of work by industry, «other» in your own words
-- **Why** — the form of the passport offered eleven kinds of work, all of them pipes and cables. A crew that lays
-  tiles, plasters walls or cleans up at the end had nothing to choose but «other». A list of every trade would be two
-  pages long; a short list by stage with a free line is enough.
 - **The list in groups** (`scripts/sites.py`) — for construction: preparation and earthworks · foundation and shell ·
   roof and facade · utilities (the eleven old kinds plus ventilation and low-voltage) · interior finishing (screed,
   plaster, tiling, painting, plumbing fixtures, fitted furniture) · yard and cleaning. 29 lines.
@@ -1531,17 +1289,10 @@ Security: important — the text of work messages, the files of the team chat, r
   documents: the list only names the kinds of work. Nothing is sent anywhere; the lists are text, never instructions.
 - Tests: `tests/test_site_kinds.py` (6). Docs: `docs/SITES.md`, `docs/INDUSTRY_PACKS.md`.
 ## 0.83.1 — 02.12.2026 · partner letters: our own sent copy is not read back
-- **Why** — the second live test between two real mailboxes: both directions now work. One side effect: the sender's
-  mailbox («All Mail») also holds its own sent letters, and since 0.78.2 they carry the signature as an attachment —
-  so the sender's FLOKTRON read its own order back and wrote «refused: address» into the journal on every read.
 - **What** — `partner_mail.py read` skips letters whose sender is our own address: they were archived when they were
   sent. A test covers it ([PARTNER_MAIL](docs/PARTNER_MAIL.md)).
 
 ## 0.83.0 — 02.12.2026 · trusted debuggers: a white list for screenshots; «restart» and «desk» in the manager's «/» menu
-- **Why** — more than one person works on an installation: the company's own administrator, an invited programmer.
-  They do not have to sit at the company's computer to show a fault — but until now only a manager's picture was kept.
-  And the manager, typing «/» on the phone, saw only the common commands, not the two used most: restart the bot,
-  restart the desk.
 - **The white list** (`telegram.debuggers`, off by default; `scripts/debuggers.py`) — the manager writes
   `/debugger add <name> [level 1–3] [days]` and gets a personal one-time link (`t.me/<bot>?start=dbg-…`, valid
   `link_hours`, 48). The person opens it in their own Telegram and the bot remembers that account. At most `max`
@@ -1570,9 +1321,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_debuggers.py` (15).
 
 ## 0.82.0 — 02.12.2026 · troubleshooting from the phone: a screenshot to the bot, `/desk` restarts the desk
-- **Why** — in the company where FLOKTRON runs, the manager was testing on a phone away from the office computer:
-  a screen showed a fault, and the only way to hand it over was to save the picture and carry it to the computer;
-  and after a fix the desk could be restarted only by a button on that computer.
 - **A screenshot to the bot** (`telegram.debug_shots`, off by default) — a photo or an image file sent to the bot by a
   manager (`manager_chat_ids`) is saved on the computer: `data/debug_shots/<date>_<time>_<n>.jpg` and one line in
   `shots.jsonl` (time, file, the caption). The bot answers «✅ Screenshot saved». Nothing is saved from a team member
@@ -1593,10 +1341,6 @@ Security: important — the text of work messages, the files of the team chat, r
   too big, keep days, a caption with commands, «Yes» / «No», a forged press, a desk that is not running, one request —
   one restart, a stale request.
 ## 0.81.3 — 02.12.2026 · the chat list fits a phone; a page from the dashboard opens in its own tab
-- **Why** — in the company where FLOKTRON runs, the manager wrote: on a phone the chat page starts with a long list of
-  people and conversations — with ten people it already takes several screens to reach anything, a company of a
-  hundred would not scroll it. And on the office computer every click on a dashboard link opened one more tab, all
-  called the same, so it was hard to tell which one to close.
 - **Chat list** — a search on top finds a name, a position, a crew or a conversation, folded ones too. Conversations
   are one card with a line each: the whole team, every one with new messages and the freshest; the rest are under
   «All conversations · N more». «Write privately» is folded and comes after the conversations.
@@ -1606,9 +1350,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_chat_list_order.py`.
 
 ## 0.81.2 — 02.12.2026 · a voice message can be recorded on an older iPhone
-- **Why** — in the company where FLOKTRON runs, on an iPhone SE with iOS 15 the recording counted the seconds and then
-  said «Too short — not sent». The phone's built-in recorder returned an empty file, in both of its modes; the cause on
-  the phone's side is not established.
 - **Fix** — three ways, tried one after another and remembered on the phone: the built-in recorder with the sound
   collected in pieces, the same recorder with no settings, and the page's own recording to a WAV file (mono, about
   2.6 MB for 2 minutes). If all three give nothing, the page says plainly that recording does not work on this phone —
@@ -1620,8 +1361,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_voice_record.py`.
 
 ## 0.81.1 — 02.12.2026 · on a phone the page no longer stays zoomed in after «Send»
-- **Why** — in the company where FLOKTRON runs, the manager noticed on an iPhone: when you start typing a message the
-  whole page zooms in, and after «Send» it stays zoomed — you have to pinch it back to see the conversation.
 - **Cause** — the phone zooms in on a text field whose font is under 16px. The chat field had `font:16px/1.35 inherit`,
   an invalid shorthand the browser drops, so the field fell back to the small default font (13.3px).
 - **Fix** — the shorthand corrected in the chat, sites, sections, notes and meeting notes; on touch screens every
@@ -1629,9 +1368,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: no invalid `font:<size> inherit` in `scripts/`, the 16px floor on both page styles, the chat field is 16px.
 
 ## 0.81.0 — 01.12.2026 · «📍 Confirm place» on the page: no Telegram needed, an urgent request, the desk
-- **Why** — in the company where FLOKTRON runs, the first live check of «Confirm place» (0.79.0) worked in Telegram,
-  and the next question came at once: a worker on the road who has only the FLOKTRON page on the phone, and a manager
-  who sits at the desk, not in the bot.
 - **The page /m** (`scripts/place_page.py`) — the manager's page shows «📍 Confirm place»: a button for everyone on
   shift, the last requests with the result and a map link. The worker's page shows the request with «📍 Send place» /
   «✖ Not now»; the browser gives one point with its accuracy at that moment. The same log and the same rules as in
@@ -1648,10 +1384,6 @@ Security: important — the text of work messages, the files of the team chat, r
   ([WORKTIME](docs/WORKTIME.md)).
 
 ## 0.80.0 — 01.12.2026 · subscriptions: a quiet note before a renewal
-- **Why** — in the company where FLOKTRON runs, a service on automatic renewal charged the card; the manager had
-  wanted to cancel it and the next month was already paid. The letter «payment received» was in the mailbox and in
-  the sheet Mail, but it asked for nothing, so nobody saw it. The gateway check missed it too: it knew «payment
-  received» and «оплата», not «платёж».
 - **Subscriptions** (`scripts/subscriptions.py`, off by default) — letters about a payment, a renewal, an upcoming
   automatic renewal, a failed automatic payment and the end of a free trial (EN / LV / RU / DE / ET / LT), and card
   payments that repeat with the same amount, become the sheet Subscriptions: amount, period, last and next charge and
@@ -1667,9 +1399,6 @@ Security: important — the text of work messages, the files of the team chat, r
   ([SUBSCRIPTIONS](docs/SUBSCRIPTIONS.md)).
 
 ## 0.79.0 — 01.12.2026 · «📍 Confirm place»: one location point, only when the person taps
-- **Why** — a manager sometimes needs to know where a person is now: «Start» came without a location, or a driver
-  stands in a field with a broken truck and cannot say where. Asking for a pin in some messenger is slow; tracking
-  people all day is not what a small company wants.
 - **How** — `/mesto` (or `/place`) in the bot: the manager — or a dispatcher listed in `worktime.place_check.requesters`
   — picks a person **on shift**. The person gets who asks, what will be sent, who sees it and how long it is kept, and
   taps **📍 Send place** (one point) or **✖ Not now**. The manager gets the point with a map link and the accuracy the
@@ -1682,9 +1411,6 @@ Security: important — the text of work messages, the files of the team chat, r
   `docs/WORKTIME.md` («Confirm place»), `config/config.example.yaml`, `tests/test_place_check.py` (11 tests, TEST · FICTIONAL).
 
 ## 0.78.2 — 01.12.2026 · partner letters get through a mail service that rewrites them
-- **Why** — the first live test between two real mailboxes: letters one way arrived and were checked; the other way
-  the sending mail service dropped the `X-FLOKTRON-Partner` header, wrote its own Date and re-encoded the text. The
-  receiving FLOKTRON saw an ordinary letter and skipped it without a word.
 - **The signature travels twice** — in the header and in a small attachment `floktron-partner.sig`; either one is
   enough. The signing time is now inside the signature (`v=2`, `t=…`) and the Date header is no longer signed; the
   text is signed decoded, so another encoding does not break it. Letters signed the earlier way (`v=1`) are still read.
@@ -1697,9 +1423,6 @@ Security: important — the text of work messages, the files of the team chat, r
   same with a changed text or an added file is refused; `v=1` letters are read ([PARTNER_MAIL](docs/PARTNER_MAIL.md)).
 
 ## 0.78.1 — 01.12.2026 · one person, one shift — even from two channels
-- **Why** — a person tapped ▶ Start in the bot and three minutes later on their own page, before the page was linked
-  to the bot. The log held two open shifts under two ids: «at work» showed one person twice, and the month table for
-  the accountant would have listed them twice.
 - **The second Start goes to the open shift** — if the same person is already on shift in another channel (bot, page,
   app), a new Start does not open a second one: the press goes to the open shift and the person sees «Your shift is
   already on since 08:00 (bot)». «The same person» is the page linked to the bot (`worktime_who`) or the same name.
@@ -1712,8 +1435,6 @@ Security: important — the text of work messages, the files of the team chat, r
   `tests/test_android_icon.py` (+1).
 
 ## 0.78.0 — 01.12.2026 · a pause in posts: a quiet question «anything to share?»
-- **Why** — the posting plan ended, a week went by with no posts, and the morning only said «no posts planned today»;
-  it was heard and forgotten.
 - **A question, not an order** — when no post has gone out for `content.gap_days` days (default 2), the manager gets
   one line: «📣 No posts for 2 d. (the last one — 29.11). Anything to share? A new stage of work, a contract, a
   tender, looking for subcontractors — tell about it.» It also says what the plan holds: the next post, a post for
@@ -1727,8 +1448,6 @@ Security: important — the text of work messages, the files of the team chat, r
   signal). Tests: `tests/test_post_gap.py` (8).
 
 ## 0.77.1 — 01.12.2026 · invoices and tasks on the app icon
-- **Why** — an invoice came by mail, the notice went to Telegram, and the FLOKTRON app on the phone stayed silent:
-  the device signal and the number on the icon belonged to the team chat only.
 - **The same signal for invoices and tasks** — a new task (a letter that needs an answer, a task from the chat, a
   payment without a document) and invoices from the mail that wait to be read now give the signal on the person's
   devices and add to the number on the app icon. The line is fixed: «🧾 A new invoice is waiting to be read» or
@@ -1742,9 +1461,6 @@ Security: important — the text of work messages, the files of the team chat, r
   Tests: `tests/test_app_icon.py` (9).
 
 ## 0.77.0 — 01.12.2026 · add-ons: your own scripts in `my_addons/`, switched on by the manager
-- **Why** — the third step after the core guard (0.75) and restore points (0.76). `my_addons/` was only a place for
-  files; a company's programmer or AI assistant had no clear way to add a report or a check of their own without
-  touching the core, and the manager could not see what was added.
 - **An add-on** — `scripts/addons.py`, [docs/ADDONS.md](docs/ADDONS.md): a folder `my_addons/<name>/` with
   `addon.yaml` (name, author, what it does, what it reads and writes, network, mail, when, time limit) and `run.py`.
   Example: `templates/addons/hello_report/`.
@@ -1774,8 +1490,6 @@ Security: important — the text of work messages, the files of the team chat, r
   encryption, revoke an app password, per-partner kinds / pause / off).
 - Tests: the hello letter must not contain the digits (12 tests for partner letters).
 ## 0.76.0 — 01.12.2026 · restore points: «⚙ → ↩ As it was» for your settings
-- **Why** — the second step after the core guard (0.75): a setting is changed — by the manager, or by the company's
-  AI assistant — and something stops working. There was no simple way back for settings.
 - **A restore point** — `scripts/restore_point.py`, [docs/RESTORE_POINTS.md](docs/RESTORE_POINTS.md): a copy of
   `config/`, your own scripts in `my_addons/` and the settings of the desk (header, your own buttons and groups,
   layout, your own names for the voice) as a ZIP in `data/restore_points/`. Never the base, the journals, letters,
@@ -1795,9 +1509,6 @@ Security: important — the text of work messages, the files of the team chat, r
   Tests: `tests/test_restore_point.py` (12).
 
 ## 0.75.0 — 01.12.2026 · three levels of change, the core guard and the daily check
-- **Why** — a company, or its own AI assistant, is asked to «improve» FLOKTRON, changes a file of the program, and a
-  chain of the morning run stops working days later with nobody knowing why. The licence allows changes; what was
-  missing is a clear place for them and a way to see that the files here are no longer the files of the release.
 - **Three levels of change** — `AGENTS.md`, [docs/CORE_GUARD.md](docs/CORE_GUARD.md): 1 settings (`config.yaml`, the
   desk, the bot) · 2 your own scripts in the folder `my_addons/` (not part of the release, an update does not touch
   it) · 3 the core (`scripts/`, `prompts/`, `agents/`, `templates/`, the rule files) — changes with an update. The
@@ -1821,8 +1532,8 @@ Security: important — the text of work messages, the files of the team chat, r
   `python3 scripts/build_llms_full.py && python3 scripts/core_guard.py --build`. Tests: `tests/test_core_guard.py` (28).
 
 ## 0.74.0 — 01.12.2026 · partner letters (TEST): orders between two companies, signed and kept by each
-- **Letters between partner companies** — a manager asked: «a contractor orders from a supplier; both use FLOKTRON —
-  can the request, the offer, the order and the confirmation be kept as a proof, without any server of ours?» Now
+- **Letters between partner companies** — a contractor orders from a supplier and both use FLOKTRON: the
+  request, the offer, the order and the confirmation are kept as a record by each side, with no server in between.
   `scripts/partner_mail.py` (**off by default**, `partner_mail.enabled`): the letters stay ordinary e-mail from each
   company's own mailbox, with its own logo; FLOKTRON only signs, checks and keeps. There is no FLOKTRON server and no
   catalogue of companies.
@@ -1840,8 +1551,8 @@ Security: important — the text of work messages, the files of the team chat, r
 - `python3 scripts/partner_mail.py demo` — two fictional companies on one computer, no mail. Tests:
   `tests/test_partner_mail.py` (12, TEST · FICTIONAL). With `--apply` a letter goes through the mail gate (0.66) with only the partner's address approved.
 ## 0.73.0 — 01.12.2026 · 🎙 Meetings: the result of an online meeting on the desk
-- **After a call, what was agreed gets lost in a folder** — a manager asked for the captions and chat that Zoom,
-  Teams or Meet let you save to become a result on the desk, with tasks for the team. New `scripts/meeting_notes.py`:
+- **After a call, what was agreed gets lost in a folder** — the captions and chat that Zoom,
+  Teams or Meet let you save become a result on the desk, with tasks for the team. New `scripts/meeting_notes.py`:
   each meeting is one card «the meeting is over — this is the result» in the block **🎙 The meeting is over** and the
   window **🎙 Meetings** in «☰ Sections» ([docs/MEETING_NOTES.md](docs/MEETING_NOTES.md)). Off by default
   (`meeting_notes.enabled`).
@@ -1860,14 +1571,10 @@ Security: important — the text of work messages, the files of the team chat, r
   is a comment on the card; the manager marks done / not done / comment. Only a person marks a task done.
 - **On this computer only**: `data/meeting_notes/<id>/meeting.json` (owner-only), the transcript deleted after 90 days
   (`keep_days`), the result and tasks stay; the texts never go into the dashboard file and come only with the desk
-  token. Switched on first in an operating company's own copy on 01.12.2026. Personal data of the other participants and the platform's
+  token.  Personal data of the other participants and the platform's
   terms are for the company to check — the doc says so.
   Tests: `tests/test_meeting_notes.py` (9 new) — 724 in all.
 ## 0.72.0 — 01.12.2026 · a person's «yes» through another channel: a confirmation command asks the manager on the phone
-- **Why** — an outside review asked four questions about AI agents. Three have an honest «it depends on the rights
-  you gave the assistant» ([SECURITY.md](SECURITY.md), new section «four honest answers»: there is no AI inside
-  FLOKTRON, the rules in `AGENTS.md` are instructions, not a lock). The fourth we could close ourselves: a command
-  that confirms something was an ordinary command — the script did not know whether a person or an assistant typed it.
 - **A confirmation only asks** — `scripts/action_gate.py`, [docs/ACTION_GATE.md](docs/ACTION_GATE.md). Six commands
   (`invoices.py --iban-ok`, `--trust`, `--expected`; `connections.py accept`, `grant`, `export --apply`) put the
   action in a queue and ask the manager on the phone. The same command, run again within the hour after «Allow»,
@@ -1899,7 +1606,7 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_header.py` — the address rules, the list of buttons, the request to the desk.
 
 ## 0.70.0 — 01.12.2026 · WhatsApp → team chat: a bridge for a team that is moving its work talk
-- **Work and private talk in one messenger get in each other's way** — a manager asked for a soft way over: people
+- **Work and private talk in one messenger get in each other's way** — people
   still write in WhatsApp, as they are used to, but the work message lands where the work is. New
   `scripts/whatsapp_bridge.py`: a message written to the company's **separate work number** appears in the team chat
   as that person's ordinary work message, marked «📱 WhatsApp», in the conversation of their crew (`to: team`) or in
@@ -1916,7 +1623,7 @@ Security: important — the text of work messages, the files of the team chat, r
   `FLOKTRON_WA_TOKEN`). A carried message is deleted at the provider at once (`delete_at_provider: true`); the state
   file keeps message ids only; nothing about a message goes to a log. Listed in
   [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md).
-- Tried in an operating company on 01.12.2026 with the provider's test number. The terms of the platform, personal
+- Tried with the provider's test number. The terms of the platform, personal
   data and labour rules are for the company that connects a number to check — the doc says so.
   Tests: `tests/test_whatsapp_bridge.py` (9 new) — 698 in all.
 ## 0.69.2 — 01.12.2026 · A company of 250 people: the team chat, tasks, work time and the bot keep up
@@ -1959,8 +1666,7 @@ Security: important — the text of work messages, the files of the team chat, r
   in `config.yaml`: `{ru: {"Demo-Mix": "Демо-Микс"}}`, per language, on top of the built-in list; the same in
   `data/voice_say_as.json` holds for every script that speaks ([docs/VOICE.md](docs/VOICE.md)). Before, the only way was to edit `scripts/voice.py`, and the next update
   overwrote it.
-- Both fixes worked in an operating company since 27.11.2026 and were carried over by hand at every update; a
-  file-by-file comparison of that copy with the release found them. Tests: `tests/test_task_buttons.py` (3 new),
+- Tests: `tests/test_task_buttons.py` (3 new),
   `tests/test_voice.py` (2 new) — 682 in all.
 
 ## 0.69.0 — 01.12.2026 · The header of the desk in groups: pinned buttons, «☰ Sections» and «⚙»
@@ -2023,9 +1729,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_team.py` — +3 (fictional data).
 
 ## 0.68.1 — 01.12.2026 · Android: the home-screen icon opens, and the team-chat signal is not held back
-- **Why** — a first sign-in on an Android phone. The private link opened in the browser, the sign-in protection
-  turned on, but the icon on the home screen showed «This page opens only with your private link». A message in the
-  team chat brought no notification, while an iPhone on the same test got it.
 - **The icon** — the manifest with the person's key was only on the task page. An icon added from the team chat, the
   sign-in screen or the «turn on protection» screen was a plain shortcut without the key. Now every page of the person
   carries the manifest, so «Install app» / «Add to Home Screen» from any page gives an icon that opens.
@@ -2042,11 +1745,6 @@ Security: important — the text of work messages, the files of the team chat, r
 - Tests: `tests/test_android_icon.py`.
 
 ## 0.68.0 — 01.12.2026 · look-alike letters, invisible characters and hidden links: one module for every gate
-- **Why** — a classifieds site forbids links, and its filter let through «github com / name». A filter that looks for
-  an exact record is walked around by a similar one. FLOKTRON has no ban on links; our question was another: where
-  does the program decide by comparing strings, and where does it show a look-alike to a person without a word.
-  We tried every trick we know against the code. Accounts, registration numbers, the mail gate, the bot, the page on
-  the phone and meeting links held. Five places did not — they are corrected here.
 - **A mistake corrected: the supplier white list** — since 0.58 a supplier name not in Latin letters and without a
   registration number got an empty key: two such firms shared one record. No money was at risk (trust comes only from
   a registration number or an account already paid to). Now a name keeps its letters in any alphabet; an old mixed
@@ -2073,11 +1771,6 @@ Security: important — the text of work messages, the files of the team chat, r
   `tests/test_lookalike.py` (one per trick, fictional data).
 ## 0.67.0 — 01.12.2026 · a forged «OK» by mail no longer sends anything; five checks from a self-review before an outside audit
 Security: important — a reply «OK / EDIT» to a reminder after an offer was accepted on the sender line of the mail and a code built from the offer number — both can be forged or known to the buyer, so a forged mail could send its own text to a buyer from the company's address, in the same thread; also: the task page had no Content-Security-Policy, the office network mode had no guard against guessing keys, other user accounts on the same computer could read `data/`, and `data/run.log` kept staff e-mail addresses; who: everyone who uses reminders after an offer (`followups`), the office network mode (`channels.web.lan: true`) or a computer with more than one user account; what to do: update; an approval mail sent before 0.67.0 has no check — write OK or NO in the column «Decision»; affects 0.21.0–0.66.0
-- **Why** — before an independent security audit we went through an outside audit brief (six areas: cryptography and
-  keys, the web page and its border, prompt injection, quarantine and archives, storage and deletion, supply chain)
-  against the code, line by line. Most of it was already in place (sign-in by Face ID with the counter and the 10 min /
-  12 h limits, XXE and Zip Slip closed, packages with fingerprints, pip-audit: no known vulnerabilities). Five gaps
-  were real; this release closes them.
 - **Approvals by mail cannot be forged** — `scripts/followups.py`: the code in the subject now carries a check only
   this computer can make (`FU-<offer>-D<day>-<check>`, an HMAC with a key in `data/.followups.key`, owner-only); a
   reply from the right address with the old code, a guessed check, or a mail whose server says `dmarc=fail`,
@@ -2192,7 +1885,7 @@ Security: important — the Linux installer wrote the new crontab through a temp
   through a pipe (no temporary file); a new bot token stops exactly the running bot by `data/bot.pid`, not every
   process with a similar name.
 - New page [docs/ANTIVIRUS.md](docs/ANTIVIRUS.md): the eight rules, the windows you may see and why, what to do if your
-  antivirus flags FLOKTRON (leave it in quarantine, write to support; we compare the fingerprint and report a false
+  antivirus flags FLOKTRON (leave it in quarantine, write to support; support compares the fingerprint and reports a false
   detection to the maker). Phones: the page `/m` is a web page, installs nothing on the phone; what a phone's web
   protection, a filtering VPN or a company-managed phone may do — and that FLOKTRON works around none of it.
   Tests: `tests/test_good_neighbour.py`.
@@ -2287,7 +1980,6 @@ Security: important — the Linux installer wrote the new crontab through a temp
 - Tests: `tests/test_connections.py` (11, fictional companies).
 
 ## 0.58.0 — 30.11.2026 · invoices you did not expect wait for you
-Moved here from the operating company, where it runs since 30.11.2026.
 - **The supplier white list.** `data/invoices/payees.json` now also says who is trusted: suppliers you paid by bank
   transfer 2+ times (read from your statements; card purchases do not count), suppliers whose invoice is found paid,
   and those the manager confirmed. An invoice from anyone else is **On hold · new supplier — expected?**: no task to
@@ -2306,8 +1998,6 @@ Moved here from the operating company, where it runs since 30.11.2026.
 - Tests: `tests/test_invoice_whitelist.py` (14, fictional companies, 6 of them on look-alike suppliers), +1 in `tests/test_mail_watch.py`.
 
 ## 0.57.0 — 30.11.2026 · a new person in 10–15 minutes, opened and seen, a call in Telegram
-Found while a real tester joined a running company: the invite, the page and the hours worked at once, but voice
-reports waited for a restart of the bot — and the restart hit just as the person was signing in.
 - **Voice reports from the whole team, no restart** — `telegram.voice.accept_team: true`: everyone in the team, also
   people who joined with an invite link, may send voice reports; the bot follows the team while it runs. Off by default.
 - **`/restart` for the manager** — only `manager_chat_ids`, only with `telegram.restart_ok: true` (the bot runs as a
@@ -2323,8 +2013,8 @@ reports waited for a restart of the bot — and the restart hit just as the pers
 
 ## 0.56.0 — 30.11.2026 · the desk: act on the dashboard
 The dashboard file stays what it was — read-only, no script, sends nothing. New: `scripts/desk.py`, a tiny server only
-on the office computer (http://127.0.0.1:8765), shows the same page you can act on. Moved here from the operating company
-after four days of daily use. [docs/DASHBOARD.md](docs/DASHBOARD.md#the-desk--act-on-the-dashboard)
+on the office computer (http://127.0.0.1:8765), shows the same page you can act on.
+[docs/DASHBOARD.md](docs/DASHBOARD.md#the-desk--act-on-the-dashboard)
 - **✅ done / ⛔ not needed** on open tasks and on mail that waits for you. The item leaves at once, «undo» stays next to
   it. The press is the same line in `data/task_actions.jsonl` as a Telegram button (by «desk»); `tasks_tidy.py` closes
   the task on the next run (Done / Cancelled), `mail_watch.py` closes the letter. Rebuilding the page hides pressed items.
@@ -2436,7 +2126,7 @@ real; they are fixed here. [CODE_REVIEW](docs/CODE_REVIEW.md).
   new standards when the tools are ready (private conversations, release signature) — [ROADMAP](docs/ROADMAP.md).
 - New automatic tests: invoices (3), durable files (2), the watch (1), a checked update (2), the archive key (1) — TEST · FICTIONAL.
 ## 0.52.1 — 29.11.2026 · partners and the outside door: tighter after an outside review of 0.52.0
-An outside review of 0.52.0 named what to check in the partners and the outside door. We checked it in the code: no
+An outside review of 0.52.0 named what to check in the partners and the outside door. It was checked in the code: no
 way was found to read another company's data or to open the pages without a key, and the investor link and the
 partner key do not work for each other. Six places were made tighter. [CODE_REVIEW](docs/CODE_REVIEW.md).
 - **A partner's card is its own words:** the «open-data» facts on a linked company's card are what that company sends
@@ -2462,7 +2152,7 @@ default, nothing changes for anyone who does not turn it on. [CHANNELS](docs/CHA
 - **Honest limits, rewritten:** where HTTPS ends at the tunnel operator, private conversations are protected from reading
   on the way, but the page code also comes through the tunnel — README, TEAM_CHAT, DATA_AND_LOGS, SECURITY.
 - The page no longer names its Python version in the `Server` header.
-- Tested live in the operating company: a Mac, an iPhone on mobile internet, Face ID, through Tailscale Funnel
+- Tested live: a Mac, an iPhone on mobile internet, Face ID, through Tailscale Funnel
   (certificate on the company's computer, TLS 1.3). Tailscale's free plan is for non-commercial use only — a company needs a paid plan.
 - 6 new automatic tests (`tests/test_tls_tunnel_door.py`, TEST · FICTIONAL).
 ## 0.51.0 — 29.11.2026 · partners and the company profile: linked companies, a link for an investor
@@ -2486,9 +2176,8 @@ Each manager decides with ticks what the other side sees. [PARTNERS](docs/PARTNE
   - the dashboard block «Partners and profile».
 - 14 new automatic tests on two fictional companies, each with its own server.
 ## 0.50.0 — 29.11.2026 · team chat: strict mode of a private conversation
-A web page cannot forbid a screenshot, so a private conversation gets the honest next best: a screenshot gives
-little, shows whose it is, and people know the rules. It worked in the operating company first, on a phone and on a
-computer. [TEAM_CHAT](docs/TEAM_CHAT.md).
+A web page cannot forbid a screenshot, so a private conversation gets the next best: a screenshot gives
+little, shows whose it is, and people know the rules. [TEAM_CHAT](docs/TEAM_CHAT.md).
 - **Strict mode** — a switch in the settings of a private conversation, off by default. Either of the two turns it
   on or off; the conversation keeps a line saying who did.
 - **Blurred until held** — the text is blurred and readable only while a finger (or the mouse button) is held on
@@ -2502,7 +2191,7 @@ computer. [TEAM_CHAT](docs/TEAM_CHAT.md).
 ## 0.49.0 — 29.11.2026 · sites: the archive of a site's conversation and the passport of the site
 A building site is talked about for months, and an ordinary work chat forgets it in 30 days. Now a crew conversation
 can belong to a site and live as long as the site needs it; what must outlive it goes to the passport of the site.
-It worked in the operating company first. [SITES](docs/SITES.md), [TEAM_CHAT](docs/TEAM_CHAT.md).
+[SITES](docs/SITES.md), [TEAM_CHAT](docs/TEAM_CHAT.md).
 - **Sites** (`scripts/sites.py`, `channels.sites`, off by default) — the manager or a head of department adds a site
   and chooses the crew conversation. Three stages: building; handed over · warranty and service; finally closed. The
   conversation is kept during the first two and 12 more months after the final acceptance act, then deleted as a
@@ -2523,8 +2212,7 @@ It worked in the operating company first. [SITES](docs/SITES.md), [TEAM_CHAT](do
 - `docs/FLOKTRON_overview.pdf` = overview 1.38 (25 pages): page 22 «Channels» — a twelfth card «Sites»; the open
   version and tests are 0.49.0, 396.
 ## 0.48.1 — 29.11.2026 · team chat: a private conversation hides in the background and is honest about screenshots
-A small step after our own check of what a web page can and cannot promise. No web page — on any phone — can forbid
-a screenshot, so we do not pretend to. Instead a private conversation does two honest things. [TEAM_CHAT](docs/TEAM_CHAT.md).
+A web page cannot prevent a screenshot; a private conversation does two things instead. [TEAM_CHAT](docs/TEAM_CHAT.md).
 - **The curtain.** When the page of a private conversation goes to the background or loses focus, the messages are
   hidden and a lock is shown instead — the text is not what the phone shows in its list of open apps. Coming back (or
   a tap on the lock) opens it again; from outside the sign-in protection still asks after 10 minutes, as before.
@@ -2537,8 +2225,8 @@ a screenshot, so we do not pretend to. Instead a private conversation does two h
 
 ## 0.48.0 — 29.11.2026 · team chat: notifications, «needs an answer», voice messages
 The team chat got what a working day asks for first: to notice a message when the app is closed, to not be rung by
-every conversation, to get an answer to a question, and to say a thing instead of typing it. All of it worked in the
-operating company first; here it is in the open version. [TEAM_CHAT](docs/TEAM_CHAT.md), [DATA_AND_LOGS](docs/DATA_AND_LOGS.md).
+every conversation, to get an answer to a question, and to say a thing instead of typing it.
+[TEAM_CHAT](docs/TEAM_CHAT.md), [DATA_AND_LOGS](docs/DATA_AND_LOGS.md).
 - **A counter** — new messages, urgent messages and questions waiting for you are one number in the page title and on
   the app icon (a phone's home screen, a computer's dock or taskbar).
 - **Each person's own settings**, «🔔 Notifications» at the top of the chat: «quiet» for an hour, until the end of the
@@ -2606,8 +2294,7 @@ and it led to real gaps, some of which the review itself did not name. All fixed
   0.47.0, 372.
 
 ## 0.46.0 — 29.11.2026 · team chat: urgent messages
-Asked for in the operating company: «a message that must not wait — and I want to know it was seen». Works there
-first; checked on an iPhone and on the office computer.
+Checked on an iPhone and on the office computer.
 - **🔴 Urgent** — a red button next to the message field: an urgent message for one person, in a crew conversation,
   the whole team or a private conversation (`urgent()`, POST `/m/chat/urgent`). Only up and down one's own chain and to
   or from the manager; no more than 3 a day from one person (`per_day`).
@@ -2632,8 +2319,7 @@ first; checked on an iPhone and on the office computer.
   messages, the chat phone picture shows one; open version/tests 0.46.0, 361.
 
 ## 0.45.0 — 28.11.2026 · team chat: reactions and emoji
-Asked for in the operating company right after 0.44: «can we have emoji in the chat?». Works there first; checked on
-an iPhone and on the office computer.
+Checked on an iPhone and on the office computer.
 - **Reactions under a message**: six of them (👍 ✅ ❤️ 😂 🙏 ❗), one tap, a counter next to the emoji and who put it;
   one reaction per person per message, the same one again takes it off (`react()`, `reactions()`, POST `/m/chat/react`).
 - **An emoji panel next to the message field** (🙂): 32 emoji for the office computer, where there is no emoji
@@ -2650,8 +2336,7 @@ an iPhone and on the office computer.
   emoji, the chat phone picture shows them.
 
 ## 0.44.0 — 28.11.2026 · team chat on the page, and a statement about data you can check
-Asked for in the operating company: «the talk about tasks is scattered over messengers and mail — put it next to the
-tasks; roles, photos, files». Works there first; checked on an iPhone with Face ID and on the office computer.
+Checked on an iPhone with Face ID and on the office computer.
 - **Team chat** (`scripts/team_chat.py`, off by default — `channels.chat.enabled`, people with `chat: true`): the whole
   team, one conversation per crew or department, private (two people), and about a task («💬 Write about this task» on
   a task card). Text, replies, photos (jpg, png) and pdf — the type is read from the content, location and other hidden
@@ -2682,9 +2367,7 @@ tasks; roles, photos, files». Works there first; checked on an iPhone with Face
   phone picture; the card «Protection from outside» says sign-in from outside is required.
 
 ## 0.43.0 — 28.11.2026 · the page from outside: a guard, and sign-in by Face ID
-Asked for in the operating company: «protect the app on the phone from attacks — a flood through the tunnel, a virus on
-an Android» and then «like a banking app: the phone lay unused — ask Face ID again, but don't nag». Works there first,
-checked on an iPhone (Face ID), a Samsung with Chrome and an older Android without Face ID (the phone code).
+Checked on an iPhone (Face ID), a Samsung with Chrome and an older Android without Face ID (the phone code).
 - **The guard** (`scripts/page_guard.py`, on by default, only for requests through the tunnel — this computer and the
   office network are never limited): requests a minute per address (240) and in total (900), 12 at the same time; an
   address that tries 10 wrong keys in 10 minutes waits an hour; a stream of refused requests → «⚠️ close the page?» in
@@ -2714,7 +2397,6 @@ checked on an iPhone (Face ID), a Samsung with Chrome and an older Android witho
   `docs/FLOKTRON_overview.pdf` = overview 1.32.
 
 ## 0.42.0 — 28.11.2026 · the morning audio summary plays on the page
-Asked for in the operating company: «the morning audio report — can it be in the app on the phone?» Works there first.
 - **A player on the person's page** (`scripts/channels_web.py`): at the top, the latest morning summary — the same file
   the bot sends to Telegram (`pulse_<date>.m4a` in `telegram.voice.pulse_dir`). Speed 1× / 1.25× / 1.5×, it goes on
   from where you stopped, the last 7 days one tap away, lock-screen controls; the page does not reload while it plays.
@@ -2732,7 +2414,6 @@ Asked for in the operating company: «the morning audio report — can it be in 
 - `docs/FLOKTRON_overview.pdf` = overview 1.30 (25 pages): page 22 «Channels» now shows the player of the morning summary.
 
 ## 0.41.0 — 28.11.2026 · the page: swipe a task, and the manager's day in three lines
-Asked for in the operating company on the first day with the page as an app on the phone. Works there first.
 - **Swipe** (`scripts/channels_web.py`): a task on the person's page goes right — done ✅, left — not needed ⛔. An «Undo»
   button stays for 6 seconds (it writes the same `u` press as «undo» under a closed task). A short or slanting move
   closes nothing; the buttons work as before. The press lands in `data/task_actions.jsonl` like any other.
@@ -2746,7 +2427,6 @@ Asked for in the operating company on the first day with the page as an app on t
 - `docs/FLOKTRON_overview.pdf` = overview 1.29 (25 pages): page 22 «Channels» now shows the swipe and the manager's block.
 
 ## 0.40.2 — 28.11.2026 · a news item carries the country of its publisher, not of the feed
-Seen in the operating company on the first evening report on the phone: a German regional paper was marked `[CH]`.
 - **`scripts/news_slice.py`: the country in `Signal_feed` is now the publisher's.** A Google News search «Switzerland,
   in German» also returns German and Austrian papers, and every item used to get the feed's country. Now the
   publisher's own address decides (`<source url>` in the feed: `.de` → DE, `.ch` → CH, `.at` → AT, and so on for 24
@@ -2755,8 +2435,6 @@ Seen in the operating company on the first evening report on the phone: a German
 - New test `test_country_is_the_publishers_not_the_feeds` (fictional paper); 307 tests.
 
 ## 0.40.1 — 28.11.2026 · the page reads like a page, overview PDF 1.28
-Asked for in the operating company after the first evening with the page as an app: «long links, machine text —
-give the eye something to hold on to».
 - **The person's own page shows a message as blocks, not as raw text** (`scripts/channels_web.py → rich`): the first
   line is the title; a line ending with «:» is a section with a divider; numbered lines and bullets are cards — the
   country tag `[LV]` becomes a flag, «Source · Title» and «Title - Source» are split into a small source line and a
@@ -2767,9 +2445,6 @@ give the eye something to hold on to».
 - New test `test_rich_text_for_the_eye` (fictional news); 306 tests.
 
 ## 0.40.0 — 28.11.2026 · channels: each person chooses Telegram, their own page or e-mail (+ push)
-Asked for in the operating company: «whoever wants Telegram — Telegram; whoever wants their own page — please; mail
-plus push too — give the choice at once, and let people switch». Works there first (the manager now uses the page as
-an app on the phone), then here.
 - **New `scripts/channels.py`** (`config.yaml → channels`, off by default — then tasks go to Telegram exactly as
   before): every task from `scripts/task_notice.py` (mail watch, prospects, gateways) goes to each person in
   `channels.people` through the channel they chose — `telegram`, `web` (their own page) or `email`. A silent channel →
@@ -2793,8 +2468,6 @@ an app on the phone), then here.
   Run numbers recounted from the run log: 874 runs 08.11–28.11.2026, 28 failed (3.2 %).
 
 ## 0.39.0 — 28.11.2026 · online meetings: the join link on the dashboard
-Asked for in the operating company: «the meeting is on the dashboard — let its Zoom / Teams link be right there, in
-full, as in the letter; one click and I am in». Works there first, then here.
 - **New `scripts/meeting_links.py`** (`config.yaml → meetings`, off by default; `scripts/run.py` runs it with «collect»
   every 30 minutes): meetings of the next 14 days from your calendar link and `data/calendar/*.ics`, and inbox letters
   of the last 30 days with a meeting link → `data/meetings.json`.
@@ -2822,7 +2495,7 @@ full, as in the letter; one click and I am in». Works there first, then here.
 - Documentation only; no code changed. One test (`test_dashboard_block_and_attention`) no longer fails in the evening.
 
 ## 0.38.0 — 27.11.2026 · bot security
-A review of every way into the Telegram bot, done in the operating company first. What changed:
+What changed in the Telegram bot:
 - **Strangers get nothing.** New `telegram.strangers`, default `ignore`: the bot answers only the team (managers,
   `team_chat_ids`, voice users, people who joined with a valid invite). Anyone else gets no answer, no dialog, no
   buttons, and nothing about them is kept — only a count per day in the log; unfinished client dialogs of strangers
@@ -3093,8 +2766,7 @@ found real bugs, now fixed.
   *New versions — you know the same day what was fixed* (0.29.0). The same PDF in 9 languages on koagu.com/floktron.
 
 ## 0.29.0 — 25.11.2026 · new versions: know the same day what was fixed
-A tester fights a bug for an evening — and the fix was already out that morning. Now FLOKTRON tells the manager itself.
-Nobody collects contact details for this.
+FLOKTRON tells the manager about a new version itself. No contact details are collected for this.
 - `scripts/update_check.py`: once a day, with the morning run, one anonymous request to api.github.com for the list of
   FLOKTRON releases. A newer version than the one in `CHANGELOG.md` → ONE message per version to `mail.manager_address`
   and, if the bot is on, to `telegram.manager_chat_ids`: you have X, newer is Y, what was fixed and added (from the
@@ -3111,9 +2783,7 @@ Nobody collects contact details for this.
 - `tests/test_updates.py` on TEST · FICTIONAL releases (Demo SIA), offline.
 
 ## 0.28.0 — 25.11.2026 · tidy: yes / no in Telegram, mail and tasks without old things
-From a real company's first days: the manager got old resolved tasks every morning, mail-confirmation letters as
-"unanswered", test messages, and Telegram notices that asked to write into sheets — and the bot greeted the manager
-as a new client. Now:
+What changed:
 - **Telegram yes / no** ([Telegram](docs/TELEGRAM.md#tasks-yes--no)): the manager and the team (`team_chat_ids`, voice
   users) never get the client dialog — free text and `/start` give a short help, `/client` tries the dialog. One task =
   one message with two buttons ✅ / ⛔: mail waiting for you, the top 3 new prospects, card payments without a document.
@@ -3232,8 +2902,6 @@ AGENTS.md; a first look at the README did not show it. One gap was real: the spe
   the same day.
 
 ## 0.24.0 — 23.11.2026 · payment gateways: every card payment finds its document
-Learned in real use: card payments for subscriptions, software and domains often had no document — receipts without
-a PDF, in the spam folder, in USD, or for a private person. The invoice check looked only from the document to the payment.
 - **[GATEWAYS](docs/GATEWAYS.md)** — `scripts/gateways.py` (no AI): reads the inbox **and the spam folder** of the
   `mail` section (only read) and finds receipts of Stripe, Paddle, Lemon Squeezy, Apple, Google Play, PayPal and
   FastSpring — PDF, a link to the portal, or the receipt in the message text. Look-alikes (wrong domain, DMARC / SPF
@@ -3258,7 +2926,6 @@ a PDF, in the spam folder, in USD, or for a private person. The invoice check lo
   124 automated tests in the figures. Other languages on koagu.com/floktron were updated the same day.
 
 ## 0.23.0 — 23.11.2026 · new customers: like your best ones, with a reason to write now
-Learned in real use: the best first letters went to small firms that had just started a job of the right kind.
 - **[PROSPECTS](docs/PROSPECTS.md)** — `scripts/prospects.py` (no AI): reads Latvia's public procurement results
   (EIS, data.gov.lv, updated daily) and finds companies that have just signed a contract of the kind you serve
   (words in the subject, `prospects.signals`; design, supervision and supplies are left out).
@@ -3279,8 +2946,6 @@ Learned in real use: the best first letters went to small firms that had just st
   0.22.0, 116 automated tests in the figures. Other languages on koagu.com/floktron were updated the same day.
 
 ## 0.22.0 — 23.11.2026 · mail watch: nothing waits unnoticed
-Learned in real use: a request to confirm, an invitation from an association, a deadline in the third paragraph,
-a starred message — and the phone number you need is in a signature somewhere. Tested for days on a live mailbox first.
 - **[MAIL_WATCH](docs/MAIL_WATCH.md)** — `scripts/mail_watch.py` (no AI): reads the mailbox of the `mail` section
   (Proton Mail Bridge, Gmail, Outlook, any IMAP) **read-only** — received and sent — and keeps one row per message in
   the new sheet **Mail**: category (Confirm, Reply awaited, Invitation, Deadline, Question, Invoice, Letter,
@@ -3305,7 +2970,6 @@ a starred message — and the phone number you need is in a signature somewhere.
   Other languages on koagu.com/floktron were updated the same day.
 
 ## 0.21.0 — 23.11.2026 · reminders after an offer, only after your OK
-Learned in real use: an offer goes out, the buyer is busy, and nobody remembers to ask a week later.
 - **[FOLLOWUPS](docs/FOLLOWUPS.md)** — `scripts/followups.py` (no AI): finds a sent offer in the mailbox by its number
   (subject or PDF name), watches for any answer from the buyer or a colleague at the same company domain
   (auto-replies and mailing lists do not count), and on day 3, 7 and 14 — Monday to Friday, working hours — drafts a
@@ -3326,8 +2990,6 @@ Learned in real use: an offer goes out, the buyer is busy, and nobody remembers 
   Other languages on koagu.com/floktron were updated the same day.
 
 ## 0.20.0 — 22.11.2026 · your own invoices, acts and offers in your brand
-Learned in real use: a small company writes its invoices in an online form — a different look each time, numbers kept
-by hand, nothing in the books until someone types it in.
 - **[DOCUMENTS](docs/DOCUMENTS.md)** — `scripts/documents.py` (no AI, no network) draws four documents on one branded
   A4 sheet: invoice, advance invoice, delivery and acceptance act (two signature fields), commercial offer. All fields of
   an EU VAT invoice, amount in words, bank details, "valid without signature"; long documents flow over pages.
@@ -3346,8 +3008,6 @@ by hand, nothing in the books until someone types it in.
   Other languages on koagu.com/floktron were updated the same day.
 
 ## 0.19.0 — 22.11.2026 · company snapshot
-Learned in real use: a partner, an investor and the tax office each asked "where is the company now?", and each time
-the same facts were gathered again by hand.
 - **[SNAPSHOT](docs/SNAPSHOT.md)** — `scripts/snapshot.py` (no AI, no network) builds the state of the company on one
   date: a branded PDF (EN / LV / RU, colours from `config.yaml`) and a JSON file with every figure, its status
   (PUBLIC / DEAL / ESTIMATE / SCENARIO) and source, plus the SHA-256 of the PDF.
@@ -3367,9 +3027,6 @@ the same facts were gathered again by hand.
   Other languages on koagu.com/floktron were updated the same day.
 
 ## 0.18.0 — 22.11.2026 · supplier invoices → accounting
-Learned in real use: supplier documents arrive in every language and shape, and the same invoice comes twice.
-Tested first on real past invoices of the company that uses FLOKTRON every day (they stay private), then on a
-fictional set that is part of this repository.
 - **[INVOICES](docs/INVOICES.md)** — the AI assistant reads every document (PDF, photo, scan; any language) into
   `data/invoices/extraction.json` (`prompts/50_invoices.md`); `scripts/invoices.py` (no AI, no network) skips duplicates,
   finds each payment in the bank statement (CSV from any bank; Swedbank-style PDF with optional `pypdf`), sets the status
@@ -3388,7 +3045,6 @@ fictional set that is part of this repository.
   Other languages on koagu.com/floktron were updated the same day.
 
 ## 0.17.0 — 22.11.2026 · your own website before marketing
-Learned in real use: posts, profiles and QR codes need one address to point to, and a lost mail record costs more than any site.
 - **[WEBSITE](docs/WEBSITE.md)** — a step-by-step guide to a safe company website, written from a site that runs this way
   every day: plain files in a private GitHub repository, Cloudflare Pages, automatic certificates, security headers,
   redirects that never break a printed QR code, forms without a server (EU database, spam guard, hashed IP, 2-year
@@ -3410,7 +3066,6 @@ Learned in real use: posts, profiles and QR codes need one address to point to, 
 - koagu.com/floktron shows the dashboard on demo data in all six languages.
 
 ## 0.16.0 — 22.11.2026 · voice and a dashboard
-Learned in real use: people on site do not type reports, and a manager in the car cannot read a table.
 - **Voice reports** (`scripts/voice.py`, Telegram bot): a team member sends a voice message → text on your own computer
   (local Whisper model; ElevenLabs only if you choose it) → `data/voice_reports.xlsx`, a reply with what was understood,
   the text to the manager. Only people listed in `telegram.voice.users`; strangers are asked to write. Audio is kept if
@@ -3425,8 +3080,6 @@ Learned in real use: people on site do not type reports, and a manager in the ca
   `.github/workflows/release.yml` sees a new version in README, runs all tests and publishes the CHANGELOG section as the release text.
 
 ## 0.15.2 — 21.11.2026 · always the live version
-Learned in real use: an AI assistant given the repository link answered from a cached copy two days old (0.13.1) and
-did not know about the security checkup.
 - AGENTS.md starts with *make sure you read the live version*: compare with the first entry of the raw CHANGELOG; if older,
   read the raw files (`llms-full.txt`) instead of the cached copy, and tell the person which version is used.
 - README and llms.txt carry the same note; `llms-full.txt` / START.md now state their version (taken from README automatically).
@@ -3450,8 +3103,6 @@ Your data stays with you — so you protect it, not luck. Every setup now ends w
   password detection, report saved locally.
 
 ## 0.14.0 — 21.11.2026 · "published" is checked, not guessed
-Learned in real use: a post on a *personal* LinkedIn profile went out on time, but only the company page was checked
-and nobody pasted the link — FLOKTRON called it missed for two days and kept moving it.
 - **Links file** `data/published_links.txt` (created by `content_create.py`): published a post → paste its link,
   one line, from the phone is fine. Every morning `content_check.py` matches each line to the plan (platform from the
   link, date from the link or the note, ±1 day), sets Published + link, marks the picture in `Media` and moves the
@@ -3515,7 +3166,7 @@ and nobody pasted the link — FLOKTRON called it missed for two days and kept m
 - Setup wizard v0.4: section 7a — the assistant writes the dialog with the person, never sees the token, tests every branch, sets the channel watch and autostart.
 - `scripts/install/telegram/`: 1_token · 2_check · 3_bot_start · 4_autostart_on · 5_autostart_off (Mac, double-click).
 - Bot runs the channel watch itself at `telegram.watch_times` (catches up after sleep) — one process, no extra scheduler. Second copy of the bot does not start.
-- macOS: background services cannot read iCloud folders → autostart through Login Items. Learned in real use.
+- macOS: background services cannot read iCloud folders → autostart through Login Items.
 - AGENTS: a bot token is a password — never in chat; if shown, `/revoke`.
 
 ## 0.10.1 — 19.11.2026 · channel watch

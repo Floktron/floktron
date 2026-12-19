@@ -21,7 +21,7 @@ changed — a review is a lead, not a verdict. Points are listed with the file, 
 
 ## Review of v0.52.0 (29.11.2026) → checked, made tighter in 0.52.1
 
-The review described 0.51 and 0.52 correctly and named where to look next. We looked there first.
+The review described 0.51 and 0.52 correctly and named where to look next.
 
 | # | Where to check | Checked in v0.52.0 | What was done in 0.52.1 | Test |
 |---|---|---|---|---|
@@ -55,7 +55,7 @@ The review described 0.51 and 0.52 correctly and named where to look next. We lo
 | 3 | Excel formula protection by patching `Workbook.save` | **Confirmed as a protection.** In an .xlsx file only a cell stored as a formula runs, and openpyxl stores outside text as a formula only when it starts with `=`; `+`, `-`, `@` stay text. FLOKTRON writes no CSV for Excel and sets no hyperlinks from outside text. Weak spot: it works only if a script imports `safe_xlsx` — guarded by a test, which looked only at the top folder | architectural choice, kept | the test now checks every sub-folder of `scripts/` | `test_every_xlsx_writer_in_every_folder_uses_safe_xlsx`, `test_formula_like_text_stays_text` |
 
 ### Checked before the next round: invoices and payments (`scripts/invoices.py`, `scripts/gateways.py`)
-The reviewer plans to look at the finance part next, so we went through it first.
+The finance part was checked next.
 
 | Found in v0.37.1 | Effect | Fix in 0.37.2 |
 |---|---|---|

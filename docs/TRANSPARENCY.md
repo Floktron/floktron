@@ -48,7 +48,7 @@ There are no other network calls. An automatic test (`tests/test_network.py`) fa
 in any other file, or if the model download is missing from this list.
 
 ## FLOKTRON never
-- sends anything to the authors (KOAGU ELEMENT SIA) or anyone else — no telemetry, no statistics, no "phone home"; the
+- sends anything to the FLOKTRON project (KOAGU ELEMENT SIA) or anyone else — no telemetry, no statistics, no "phone home"; the
   daily release check only reads the public release list on GitHub, and nobody collects your contact details to tell you about new versions;
 - reads files outside its own folder and the storage folder you named in `config.yaml` — the one exception is the security
   checkup you start yourself: it reads system settings and the *names* of programs that start by themselves, never your files;

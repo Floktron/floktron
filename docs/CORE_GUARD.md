@@ -116,7 +116,7 @@ carries marks only — no file names, no company data. It is on the phone, outsi
 | `data/core_guard.json` | the last result, the files kept as yours, «off since», when the list was last compared with GitHub |
 | `data/health.json` | the last daily check: rows, the line, the day the manager was told |
 
-Only technical facts: file names of the program, fingerprints, dates, counts. Nothing is sent to the authors. The one
+Only technical facts: file names of the program, fingerprints, dates, counts. Nothing is sent to the FLOKTRON project. The one
 network request is the download of the public file `core.sha256` from GitHub ([TRANSPARENCY.md](TRANSPARENCY.md)).
 
 ## What it does not do

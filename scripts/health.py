@@ -19,7 +19,7 @@ That line is on the phone, outside this computer. If it stops coming, or says «
 0.99.51: the line ends with the time of the next check («next 08.12 07:40»), so a missing line is noticed: no line by
 then — the computer slept, was off, or macOS stopped the background run. The «runs» row also reads data/launchd.log:
 macOS refusing a background run («Operation not permitted») is a warning, not silence.
-Only technical facts: no names, no texts, no addresses. Nothing is sent to the authors.
+Only technical facts: no names, no texts, no addresses. Nothing is sent to the FLOKTRON project.
 
 Usage:
     python3 scripts/health.py              # print the check

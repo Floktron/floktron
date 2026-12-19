@@ -1,6 +1,6 @@
 # Ransomware — keep a copy it cannot reach
 
-FLOKTRON keeps your data on your own computer, so the copies are yours too. The authors hold no copy of your data
+FLOKTRON keeps your data on your own computer, so the copies are yours too. The FLOKTRON project holds no copy of your data
 and cannot restore it. This page covers what FLOKTRON does for your copies, what you do, and the steps to take if it happens.
 
 ## What ransomware can reach
@@ -41,7 +41,7 @@ check them, and tell you when the copies should not be replaced.
    Disk → tick *Encrypt Backup*; Windows — Control Panel → File History → Turn on (with the backup disk plugged in).
    Unplug that disk between copies too.
 4. **Write the passwords down away from the computer:** the archive password (`move` in `config.yaml`), the Time Machine
-   password, the computer's login. Without them a copy opens for nobody, also not for the authors.
+   password, the computer's login. Without them a copy opens for nobody, also not for the FLOKTRON project.
 5. Keep the system and the browser updated, use an everyday account without administrator rights (the security
    checkup tells you), and an antivirus if you want one.
 6. Optional: a cloud store **of your own** with version history or a lock on old versions, for the archives (they are

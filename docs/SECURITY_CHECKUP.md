@@ -1,6 +1,6 @@
 # Security checkup — the last step of every setup
 
-FLOKTRON keeps your data with you: in your mailbox, your cloud, your computer. The authors never see it.
+FLOKTRON keeps your data with you: in your mailbox, your cloud, your computer. The FLOKTRON project does not see it.
 That also means **you are the one who protects it** — not luck, not "it has never happened to me".
 So every setup ends the same way: your assistant checks how well your computer is protected, explains
 each point in plain words and shows you where to click. When the checkup is done, the system is set up

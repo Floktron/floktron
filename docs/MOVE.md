@@ -44,7 +44,7 @@ written, every text file in it is checked once more — one hit stops the run an
   against guessing; scrypt makes each guess slow and memory-hungry. The salt and settings are in the zip comment —
   they are not secret. Archives made before 0.53 open with their password as before.
 - At least 10 characters, typed twice. It is **not stored** in the archive, next to it or in FLOKTRON. Write it down
-  where the company keeps its passwords — without it the archive cannot be opened, also not by the authors.
+  where the company keeps its passwords — without it the archive cannot be opened, also not by the FLOKTRON project.
 - For the weekly backup the password comes from an environment variable or the macOS Keychain
   (`move.password_env`, `move.keychain_service`). Not set → the backup does not run and the dashboard shows it.
 - `--no-password` exists for tests; then the archive must be kept like any other company document.

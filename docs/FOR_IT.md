@@ -74,5 +74,5 @@ A file that differs from the release is not FLOKTRON's.
 
 ## If your security product flags a FLOKTRON file
 
-Do not restore it yet — contact support with the name of the finding and the path. We compare the fingerprint with the
-release and, if it is ours, report the false detection to the maker through their official form ([ANTIVIRUS](ANTIVIRUS.md)).
+Do not restore it yet — contact support with the name of the finding and the path. Support compares the fingerprint with the
+release and, if it matches, reports the false detection to the maker through their official form ([ANTIVIRUS](ANTIVIRUS.md)).

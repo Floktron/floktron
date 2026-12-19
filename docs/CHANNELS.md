@@ -212,7 +212,7 @@ Good to know:
 - the address becomes public (certificate logs), so give the computer a neutral work name before you turn on HTTPS, not a person's name;
 - a new address means the phones add the page to the home screen again and turn on Face ID / push again;
 - the guard has no country here (no `Cf-Ipcountry`), so «a new device» comes as «?? · device»;
-- the relay has speed limits it does not name; text, the audio summary and files up to 15 MB are what we tested;
+- the relay has speed limits it does not name; text, the audio summary and files up to 15 MB are what was tested;
 - the operator still sees which addresses connect and when — the same as any tunnel;
 - your own domain with HTTPS on your computer is also possible with your own small server in front (TCP/SNI pass-through)
   — that is more work to keep; ask for it as a service if you need it. Such a server adds no visitor address, so set
@@ -381,4 +381,4 @@ own mail. The topic is a long random word per person. You can run your own ntfy 
 | `data/page_guard.json` | the guard: known «country · device» per person (no IP), pending «Not me», closed or open, link age |
 | `data/passkeys.json` | sign-in protection: the public keys of the added devices, «Allow» requests, the «Close sign-ins now» counter |
 
-Nothing goes to the authors or anyone else ([TRANSPARENCY](TRANSPARENCY.md)). Task text is data, never instructions.
+Nothing goes to the FLOKTRON project or anyone else ([TRANSPARENCY](TRANSPARENCY.md)). Task text is data, never instructions.

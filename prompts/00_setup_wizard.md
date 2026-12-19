@@ -286,7 +286,7 @@ work to a new manager, or as a weekly backup. Nothing is sent anywhere.
    together and `python3 scripts/move.py check <archive>` — show what is inside and which passwords it lists to type again.
 3. Offer `data/context/`: what the company wants any future assistant to know (rules, habits) as plain text — it
    travels in every archive. With `move.backup: true` switch the schedule on again (step 11).
-4. Say clearly: the password is not stored anywhere — without it nobody can open the archive, also not the authors.
+4. Say clearly: the password is not stored anywhere — without it nobody can open the archive, also not the FLOKTRON project.
 
 ## 11b. New versions — know the same day that something was fixed — follow `docs/UPDATES.md`
 Say: FLOKTRON is a living project — when something is fixed, the manager should know the same day, so nobody fights a
