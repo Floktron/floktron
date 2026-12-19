@@ -255,7 +255,7 @@ TEXT_48 = {
              voice="🎤 voice message", voice_fail="🎤 voice message — did not load, reload the page", rec_title="Record a voice message", send="Send",
              saved="Saved", dev_ios="This iPhone runs iOS {v}: iPhone shows notifications from web apps only from iOS 16.4. Turn on «Call in Telegram» above — the bot writes one line when there is something new.", dev_no="Notifications are not available here. iPhone: open FLOKTRON from its home-screen icon (Share → Add to Home Screen). Android: open the page in Chrome, not inside a messenger — ⋮ → «Install app», then open it from the icon. Computer: as an installed app.",
              dev_ok="On for this device ✓", dev_denied="Notifications are blocked in the device settings. iPhone: Settings → Notifications → FLOKTRON → allow. Android: Settings → Apps → FLOKTRON (or Chrome) → Notifications → on.",
-             dev_fail="Could not turn them on", dev_retry=". Try again.", dev_hint="Press the button and allow notifications.", dev_wait="Turning on…",
+             dev_fail="Could not turn them on", dev_retry=". Try again.", dev_hint="Press the button and allow notifications.", dev_wait="Turning on…", dev_c_perm="the browser did not answer the permission — tap the lock in the address bar → Notifications → Allow", dev_c_sw="the page helper did not start — close the tab, open the page again", dev_c_sub="the phone's delivery service did not answer — check Google Play services and that Chrome may show notifications in the phone's settings", dev_c_net="no connection to the server",
              test_sent="Sent — minimise the app, the signal comes in a few seconds", bad_type="only photos (jpg, png), pdf and voice messages")),
     "lv": (dict(
         bad_type="tikai foto (jpg, png), pdf un balss ziņas", voice_long="balss ziņa ir pārāk gara — līdz 2 minūtēm",
@@ -295,7 +295,7 @@ TEXT_48 = {
              voice="🎤 balss ziņa", voice_fail="🎤 balss ziņa — neielādējās, pārlādējiet lapu", rec_title="Ierakstīt balss ziņu", send="Nosūtīt",
              saved="Saglabāts", dev_ios="Šajā iPhone ir iOS {v}: paziņojumus no tīmekļa lietotnēm iPhone rāda tikai no iOS 16.4. Ieslēdziet augstāk «Saukt Telegram» — bots uzrakstīs vienu rindu, kad ir jaunums.", dev_no="Šeit paziņojumi nav pieejami. iPhone: atveriet FLOKTRON no ikonas sākuma ekrānā (Kopīgot → Pievienot sākuma ekrānam). Android: atveriet lapu Chrome, nevis ziņapmaiņas lietotnē — ⋮ → «Instalēt lietotni», tad atveriet no ikonas. Datorā — kā instalētu lietotni.",
              dev_ok="Ieslēgti šajā ierīcē ✓", dev_denied="Paziņojumi ir aizliegti ierīces iestatījumos. iPhone: Iestatījumi → Paziņojumi → FLOKTRON → atļaut. Android: Iestatījumi → Lietotnes → FLOKTRON (vai Chrome) → Paziņojumi → ieslēgt.",
-             dev_fail="Neizdevās ieslēgt", dev_retry=". Mēģiniet vēlreiz.", dev_hint="Nospiediet pogu un atļaujiet paziņojumus.", dev_wait="Ieslēdzu…",
+             dev_fail="Neizdevās ieslēgt", dev_retry=". Mēģiniet vēlreiz.", dev_hint="Nospiediet pogu un atļaujiet paziņojumus.", dev_wait="Ieslēdzu…", dev_c_perm="pārlūks neatbildēja uz atļauju — piesitiet slēdzenei adreses joslā → Paziņojumi → Atļaut", dev_c_sw="lapas palīgs nepalaidās — aizveriet cilni un atveriet lapu vēlreiz", dev_c_sub="tālruņa piegādes dienests neatbildēja — pārbaudiet Google Play pakalpojumus un vai Chrome drīkst rādīt paziņojumus tālruņa iestatījumos", dev_c_net="nav savienojuma ar serveri",
              test_sent="Nosūtīts — samaziniet lietotni, signāls pienāks pēc dažām sekundēm", bad_type="tikai foto (jpg, png), pdf un balss ziņas")),
     "ru": (dict(
         bad_type="можно только фото (jpg, png), pdf и голосовое", voice_long="голосовое слишком длинное — до 2 минут",
@@ -335,7 +335,7 @@ TEXT_48 = {
              voice="🎤 голосовое", voice_fail="🎤 голосовое — не загрузилось, обновите страницу", rec_title="Записать голосовое", send="Отправить",
              saved="Сохранено", dev_ios="На этом iPhone iOS {v}: уведомления от веб-приложений iPhone показывает только с iOS 16.4. Включите выше «Зов в Telegram» — бот напишет одну строку, когда во «Связи» новое.", dev_no="Здесь уведомления недоступны. iPhone: откройте FLOKTRON со значка на главном экране (Поделиться → На экран «Домой»). Android: откройте страницу в Chrome, не внутри мессенджера — ⋮ → «Установить приложение», потом откройте со значка. Компьютер — как установленное приложение.",
              dev_ok="Включены на этом устройстве ✓", dev_denied="Уведомления запрещены в настройках устройства. iPhone: Настройки → Уведомления → FLOKTRON → разрешить. Android: Настройки → Приложения → FLOKTRON (или Chrome) → Уведомления → включить.",
-             dev_fail="Не получилось включить", dev_retry=". Попробуйте ещё раз.", dev_hint="Нажмите кнопку и разрешите уведомления.", dev_wait="Включаю…",
+             dev_fail="Не получилось включить", dev_retry=". Попробуйте ещё раз.", dev_hint="Нажмите кнопку и разрешите уведомления.", dev_wait="Включаю…", dev_c_perm="браузер не ответил на разрешение — нажмите замок в адресной строке → Уведомления → Разрешить", dev_c_sw="помощник страницы не запустился — закройте вкладку и откройте страницу заново", dev_c_sub="служба доставки телефона не ответила — проверьте сервисы Google Play и что Chrome разрешено показывать уведомления в настройках телефона", dev_c_net="нет связи с сервером",
              test_sent="Отправлено — сверните приложение, сигнал придёт через несколько секунд", bad_type="можно только фото (jpg, png), pdf и голосовое")),
 }
 for _k, (_top, _js) in TEXT_48.items():
@@ -3250,13 +3250,17 @@ BADGE_POLL = "fkPoll();setInterval(fkPoll,30000);"
 # 0.48: this device asks its own browser for a notification address and hands it to this computer (scripts/web_push.py)
 PUSH_JS = """function fkPush(ask){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!window.Notification)return Promise.resolve('no');
 function ub(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var r=atob(s),b=new Uint8Array(r.length);for(var i=0;i<r.length;i++)b[i]=r.charCodeAt(i);return b}
+function tmo(p,ms,c){return new Promise(function(ok,no){var t=setTimeout(function(){no(c)},ms);Promise.resolve(p).then(function(v){clearTimeout(t);ok(v)},function(e){clearTimeout(t);no(typeof e==='string'?e:c+((e&&e.name)?':'+e.name:''))})})}
+var t0=Date.now();
 function go(){if(Notification.permission!=='granted')return 'denied';
-return navigator.serviceWorker.register('/m/sw.js?v=2',{scope:'/m'}).catch(function(){}).then(function(){return navigator.serviceWorker.ready}).then(function(reg){try{reg.update().catch(function(){})}catch(e){}return Promise.all([reg.pushManager.getSubscription(),fetch('/m/chat/push/key',{cache:'no-store',headers:{'X-Floktron-Key':U}}).then(function(r){return r.json()})]).then(function(a){var s=a[0],k=a[1];if(!k.ok)throw 0;var nk=ub(k.key);
+return tmo(navigator.serviceWorker.register('/m/sw.js?v=2',{scope:'/m'}).catch(function(){}).then(function(){return navigator.serviceWorker.ready}),15000,'sw').then(function(reg){try{reg.update().catch(function(){})}catch(e){}return Promise.all([tmo(reg.pushManager.getSubscription(),10000,'sub'),tmo(fetch('/m/chat/push/key',{cache:'no-store',headers:{'X-Floktron-Key':U}}).then(function(r){return r.json()}),15000,'net')]).then(function(a){var s=a[0],k=a[1];if(!k.ok)throw 'net';var nk=ub(k.key);
 function same(s){try{var o=new Uint8Array(s.options.applicationServerKey);if(o.length!==nk.length)return false;for(var i=0;i<o.length;i++)if(o[i]!==nk[i])return false;return true}catch(e){return true}}
-function sub(){return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:nk})}
+function sub(){return tmo(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:nk}),20000,'sub')}
 if(s&&same(s))return s;return s?s.unsubscribe().catch(function(){}).then(sub):sub()})})
-.then(function(s){var j=s.toJSON();return post('/m/chat/push/sub',{ep:j.endpoint,p:j.keys.p256dh,a:j.keys.auth})}).then(function(r){return r.ok?'ok':(r.err||'err')})}
-return (ask?Notification.requestPermission().then(go):Promise.resolve().then(go)).catch(function(e){return 'err'})}
+.then(function(s){var j=s.toJSON();return tmo(post('/m/chat/push/sub',{ep:j.endpoint,p:j.keys.p256dh,a:j.keys.auth}),15000,'net')}).then(function(r){return r.ok?'ok':(r.err||'err')})}
+function reset(){return tmo(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}),8000,'sw')}
+function run(){return (ask&&Notification.permission!=='granted'?tmo(Notification.requestPermission(),30000,'perm').then(go):Promise.resolve().then(go))}
+return run().catch(function(e){e=typeof e==='string'?e:'err';if(/^(sw|sub)/.test(e))return reset().then(run);throw e}).catch(function(e){return typeof e==='string'?e:'err'})}
 """
 
 PREFS_JS = """function save(d){post('/m/chat/prefs',d).then(function(r){if(r.ok){msg(T.saved);fkPoll()}else msg(r.err)}).catch(function(){msg(T.offline)})}
@@ -3271,7 +3275,7 @@ function iosOld(){var m=(navigator.userAgent||'').match(/(iPhone|iPad|iPod).*? O
 function bst(r){if(!bs)return;var io=iosOld();if(io&&r!=='no'){bs.textContent=T.dev_ios.replace('{v}',io);bon.style.display='none';return}if(r==='no'||!window.Notification||!('PushManager' in window)){bs.textContent=T.dev_no;bon.style.display='none';return}
 if(r==='ok'){bs.textContent=T.dev_ok;bon.style.display='none';bts.style.display='';return}
 if(Notification.permission==='denied'){bs.textContent=T.dev_denied;return}
-bs.textContent=r&&r!=='denied'?(T.dev_fail+(r==='err'?'':': '+r)+T.dev_retry):T.dev_hint}
+var c=r&&T['dev_c_'+String(r).split(':')[0]];bs.textContent=r&&r!=='denied'?(T.dev_fail+(r==='err'?'':': '+(c?c+' ('+r+')':r))+T.dev_retry):T.dev_hint}
 if(bs){bon.onclick=function(){bs.textContent=T.dev_wait;fkPush(true).then(function(r){bst(r);fkPoll()})};
 bts.onclick=function(){var once=0;function tst(){post('/m/chat/push/test',{}).then(function(r){if(r.ok){msg(T.test_sent);return}if(once++){msg(r.err);return}msg(T.dev_wait);
 navigator.serviceWorker.ready.then(function(g){return g.pushManager.getSubscription()}).then(function(s){return s&&s.unsubscribe()}).catch(function(){}).then(function(){return fkPush(false)}).then(function(x){if(x==='ok')tst();else msg(r.err)})}).catch(function(){msg(T.offline)})}tst()};

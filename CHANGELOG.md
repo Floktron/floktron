@@ -16,6 +16,9 @@ Block: 1 People and time · 4 Communication · 5 Order and protection
   - **The tiles count what they show** — «Messages» and «Put off» are recounted in place after «🗄 Remove», «💤» or
     anything that comes in by itself; a line about a conversation the person has already read in «Chat» is no longer
     shown or counted.
+  - **Turning notifications on never hangs** — on a phone where the browser or its delivery service does not
+    answer, «Turning on…» used to stay forever. Now each step has a time limit, a stuck page helper is reset once,
+    and the page says which step stopped and what to do (permission, page helper, delivery service, connection).
   - **Invite with QR codes** — a new person, «🔗 New link» and «Restore» show the Telegram link and the page as QR
     codes for a phone right next to you (tap — larger). The message and the codes close 2 s after «Copy», after
     3 minutes, or when the manager leaves the page. Without the optional `reportlab` the message is shown as before;

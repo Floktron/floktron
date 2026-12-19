@@ -74,3 +74,13 @@ def test_lines_about_a_read_conversation_are_not_counted(monkeypatch):
     rd = W.chat_read({}, {"id": "sergej"})
     assert "/m/chat/c?id=d-aa11" in rd and "/m/chat/c?id=t-bb22" not in rd
     assert W.chat_read({}, {"id": "stranger"}) == set()
+
+
+def test_turning_notifications_on_never_hangs_and_says_which_step_stopped():
+    import team_chat as TC
+    js = TC.PUSH_JS
+    assert "function tmo(" in js and "'perm'" in js and "'sw'" in js and "'sub'" in js and "'net'" in js
+    assert "getRegistrations" in js                                          # a stuck helper is reset once
+    for lang in ("ru", "en", "lv"):
+        j = TC.TEXT[lang]["js"]
+        assert all(j.get("dev_c_" + k) for k in ("perm", "sw", "sub", "net"))
