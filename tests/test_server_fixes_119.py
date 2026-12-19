@@ -84,3 +84,24 @@ def test_turning_notifications_on_never_hangs_and_says_which_step_stopped():
     for lang in ("ru", "en", "lv"):
         j = TC.TEXT[lang]["js"]
         assert all(j.get("dev_c_" + k) for k in ("perm", "sw", "sub", "net"))
+
+
+def test_a_phone_that_left_first_is_not_an_error_in_the_service_log(tmp_path):
+    H = W.make_handler(_cfg(tmp_path))
+    h = object.__new__(H)
+
+    class Gone:
+        def write(self, b):
+            raise BrokenPipeError(32, "Broken pipe")
+    h.wfile, h._pk_cookie, h.close_connection = Gone(), "", False
+    h.send_response = h.send_header = lambda *a, **k: None
+    h.end_headers = lambda: None
+    h._send(200, "{}", "application/json")                                   # no exception: nothing to answer
+    assert h.close_connection is True
+
+
+def test_a_first_call_says_the_browser_is_waiting_for_allow():
+    import team_calls as K
+    assert "st(L.perm_ask)" in K._JS and "3500" in K._JS                     # «Turning on…» for 3.5 s → the hint
+    for lang in ("ru", "en", "lv"):
+        assert K.TEXT[lang]["js"]["perm_ask"]

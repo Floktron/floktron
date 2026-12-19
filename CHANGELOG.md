@@ -22,6 +22,10 @@ Block: 1 People and time · 4 Communication · 5 Order and protection
   - **The closed page has one button** — «Open». «➕ Add this device» is folded under the line «Another phone or
     computer?» and opens by a tap or by itself after an attempt that did not work. The page is the same for the
     manager and for everyone; adding a device is confirmed in Telegram as before.
+  - **The first call from a new device** — while the browser waits for «Allow» on the camera and the microphone, the
+    call window says so after 3.5 s instead of staying on «Turning on…».
+  - **A quiet service log** — a phone that closed a request first (the page was left or reloaded) is no longer written
+    as an error of the page service, so a real error is not lost among them.
   - **Invite with QR codes** — a new person, «🔗 New link» and «Restore» show the Telegram link and the page as QR
     codes for a phone right next to you (tap — larger). The message and the codes close 2 s after «Copy», after
     3 minutes, or when the manager leaves the page. Without the optional `reportlab` the message is shown as before;

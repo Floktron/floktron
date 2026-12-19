@@ -1257,8 +1257,11 @@ def make_handler(cfg):
                 self.send_header(k, v)
             if self._pk_cookie and code < 400 and "fk_s=" not in str((extra or {}).get("Set-Cookie", "")):
                 self.send_header("Set-Cookie", self._pk_cookie)       # 0.43: a live sign-in goes on for idle_min more
-            self.end_headers()
-            self.wfile.write(b)
+            try:
+                self.end_headers()
+                self.wfile.write(b)
+            except (BrokenPipeError, ConnectionResetError):   # 1.1.9: the phone closed the request first (the page was left or
+                self.close_connection = True                  # reloaded) — nothing to answer, and no error in the service log
 
         def _q(self):
             return {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
