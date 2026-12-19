@@ -18,11 +18,11 @@ def _cfg(tmp_path, n=0):
     cfg = make_cfg(tmp_path)
     cfg["company"]["language"] = "ru"
     P = cfg["channels"]["people"]
-    P["dg"] = {"name": "Dmitrijs Guļajevs (TEST)", "channel": "web", "time": True, "reports_to": "boss"}
-    P["ig"] = {"name": "Игорь Гаврилов (TEST)", "channel": "web", "time": True, "reports_to": "boss"}
+    P["ap"] = {"name": "Aleksejs Poļakovs (TEST)", "channel": "web", "time": True, "reports_to": "boss"}
+    P["ip"] = {"name": "Иван Петров (TEST)", "channel": "web", "time": True, "reports_to": "boss"}
     for i in range(n):
         P[f"p{i:03d}"] = {"name": f"Test{i:03d} Fiktīvs", "channel": "web", "time": True, "reports_to": "boss"}
-    shift(cfg, "dg", "2026-11-30", "08:00", "17:00")
+    shift(cfg, "ap", "2026-11-30", "08:00", "17:00")
     return cfg
 
 
@@ -37,24 +37,24 @@ def test_tiles_numbered_closed_and_counted(tmp_path):
 
 
 def test_search_key_any_alphabet(tmp_path):
-    key = WK._search_key("Dmitrijs Guļajevs")
-    for q in ("Гуляев", "gulyaev", "Guljajevs"):
+    key = WK._search_key("Aleksejs Poļakovs")
+    for q in ("Поляков", "polyakov", "Poljakovs"):
         f = TC.fz(q)
         assert f in key or re.sub("[aeiou]", "", f) in key, q
-    assert TC.fz("gavrilov") in WK._search_key("Игорь Гаврилов")
+    assert TC.fz("petrov") in WK._search_key("Иван Петров")
 
 
 def test_write_and_call_follow_chat_rules(tmp_path):
     cfg = _cfg(tmp_path)
     P = C.people(cfg)
     h = WK.page_team(cfg, P["boss"], MON)
-    if TC.can_dm(cfg, "boss", "dg", TC.people(cfg)):
-        assert 'class="lpn" data-dm="dg"' in h and 'data-dm="dg" title' in h
+    if TC.can_dm(cfg, "boss", "ap", TC.people(cfg)):
+        assert 'class="lpn" data-dm="ap"' in h and 'data-dm="ap" title' in h
     else:
-        assert 'data-dm="dg"' not in h
+        assert 'data-dm="ap"' not in h
     assert 'data-dm="boss"' not in h                                              # not to oneself
     calls = TC._calls()
-    if not calls.ok_user(cfg, "dg", TC.people(cfg)):
+    if not calls.ok_user(cfg, "ap", TC.people(cfg)):
         assert 'data-zv' not in h                                                 # calls off — no 📞
 
 
@@ -67,12 +67,12 @@ def test_call_hash_in_calls_script():
 def test_name_opens_private_chat_and_call_button(tmp_path):
     cfg = _cfg(tmp_path)
     cfg["channels"]["chat"] = {"enabled": True, "calls": {"enabled": True}}
-    for k in ("boss", "dg", "ig"):
+    for k in ("boss", "ap", "ip"):
         cfg["channels"]["people"][k]["chat"] = True
-    cfg["channels"]["chat"]["calls"]["only"] = ["boss", "dg"]
+    cfg["channels"]["chat"]["calls"]["only"] = ["boss", "ap"]
     h = WK.page_team(cfg, C.people(cfg)["boss"], MON)
-    assert 'class="lpn" data-dm="dg"' in h and 'data-dm="dg" data-zv="1"' in h      # name → private chat; 📞 when both may call
-    assert 'class="lpn" data-dm="ig"' in h and 'data-dm="ig" data-zv' not in h       # Igor may not call → only ✉️
+    assert 'class="lpn" data-dm="ap"' in h and 'data-dm="ap" data-zv="1"' in h      # name → private chat; 📞 when both may call
+    assert 'class="lpn" data-dm="ip"' in h and 'data-dm="ip" data-zv' not in h       # the second person may not call → only ✉️
     assert 'data-dm="wrk"' not in h                                                    # not in the chat → name only
 
 
@@ -81,8 +81,8 @@ def test_tile_shows_who_approved(tmp_path):
     P = C.people(cfg)
     h = WK.page_team(cfg, P["boss"], MON)
     assert "✅ Утвердил(а)" not in h and "✉️" not in h                          # nothing approved yet; 💬 instead of ✉️
-    assert WK.act(cfg, P["boss"], {"op": "approve", "pid": "dg", "wk": MON.isoformat()})[0] == ""
-    r = WK.week(cfg, "dg", MON)
+    assert WK.act(cfg, P["boss"], {"op": "approve", "pid": "ap", "wk": MON.isoformat()})[0] == ""
+    r = WK.week(cfg, "ap", MON)
     assert r["by"] == "boss" and r["by_at"]
     h = WK.page_team(cfg, P["boss"], MON)
     assert '<div class="lpby">✅ Утвердил(а): Boss (TEST) · ' in h

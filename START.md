@@ -1755,9 +1755,8 @@ Optional. Do this **before the Marketing ray**: posts, social profiles, QR codes
 address to point to. Your AI assistant leads you step by step; **you** click in the dashboards, type passwords
 and approve every DNS change. The assistant never asks for passwords, tokens or API keys in the chat.
 
-**Live example:** [koagu.com](https://koagu.com) runs on exactly this setup since 15.11.2026 — plain HTML/CSS/JS,
-code in a private GitHub repository, hosting on Cloudflare Pages, six languages, forms, no cookie banner.
-Steps 3–5 and 7–10 are what runs there, written so anyone can repeat it; step 6 is the recommended baseline on top.
+**The setup in short:** plain HTML/CSS/JS, code in a private GitHub repository, hosting on Cloudflare Pages,
+several languages, forms, no cookie banner. Steps 3–5 and 7–10 build it; step 6 is the recommended baseline on top.
 
 ## Why Cloudflare
 | What | You get | You do not have to |
@@ -1848,7 +1847,7 @@ Add a `README.md` that says what lives where — the next person (or AI assistan
 ## Step 5 — your own domain and certificates
 1. Pages project → *Custom domains* → add `example.com`, then add `www.example.com`.
 2. Cloudflare creates the records itself and issues the certificates. Wait until both show **Active** — usually minutes.
-3. Choose **one main address** (koagu.com uses the bare domain `https://koagu.com`) and use it everywhere:
+3. Choose **one main address** (for example the bare domain `https://example.com`) and use it everywhere:
    canonical tags, sitemap, social profiles.
 
 ## Step 6 — HTTPS and security settings (domain → SSL/TLS, Security)
@@ -1889,13 +1888,13 @@ Changing CSS or JS? Add a version to the link (`site.css?v=2`) and raise it each
 /old-page      /en/new/    301
 ```
 - Every address that was ever printed (QR codes on packages, flyers, business cards) gets a line and **is never removed**.
-- **Lesson from koagu.com:** the old site sent `example.com → www`, the new one wanted `www → example.com`.
-  Browsers remember a 301 for a long time, so old visitors got a redirect loop. Fix: keep the `www` rule **switched
+- **When the main address changes:** if the old site sent `example.com → www`, and the new one sends `www → example.com`,
+  browsers that remember the old 301 get a redirect loop. To avoid it, keep the `www` rule **switched
   off** for a few months, let both addresses show the same site, and let the canonical tag point to the main one.
   Switch the rule on only later.
 
 ## Step 9 — forms without a server (optional)
-Use Cloudflare **Pages Functions** (`functions/api/<name>.js`) and a **D1** database. Settings koagu.com uses:
+Use Cloudflare **Pages Functions** (`functions/api/<name>.js`) and a **D1** database. Example settings:
 | Point | How |
 |---|---|
 | Where data lives | D1 database created with **EU jurisdiction** |
