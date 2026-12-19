@@ -284,7 +284,7 @@ def test_home_page_in_tiles(cfg, monkeypatch):
         for g in ("w", "i", "s"):                                          # every tile has its list in the page
             assert f'<a href="#{g}" data-g="{g}"' in body and f'<section class="tgs" data-g="{g}">' in body
         assert 'data-g="z"' not in body and 'data-g="c"' not in body       # nothing put off or closed — no empty tiles
-        assert 'id="fkw" data-d="0"><b id="fkwn">0</b>' in body and "<b>1</b>💬 Messages" in body
+        assert 'id="fkw" data-d="0"><b id="fkwn">0</b>' in body and "<b id=\"fkni\">1</b>💬 Messages" in body
         assert body.index('data-g="i"><div id="fkinf">') < body.index("handed in a receipt")
     finally:
         srv.shutdown()

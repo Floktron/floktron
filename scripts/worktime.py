@@ -48,7 +48,7 @@ TEXT = {
                ask_back="Back at work at {t}?", ask_end="End the day at {t}?", yes="✅ Yes", no="✖ No", no_done="👌 Nothing marked.",
                how="⏱ Work time: tap the buttons below — «▶ Start» · «⏸ Pause» · «⏹ End». Plain words work too: «start», «pause», «done» — the bot asks to confirm.",
                started="✅ Work started · {t}{site}", paused="⏸ Pause · {t}", backed="▶ Back at work · {t}",
-               ended="⏹ Day ended · {t} · {h} today", already="ℹ️ Already at work since {t}.", not_started="ℹ️ No start mark today — tap «▶ Start» first.",
+               ended="⏹ Day ended · {t} · {h} today", already="ℹ️ Already at work since {t}.", not_started="ℹ️ No start mark today — tap «▶ Start» first.", noend_seen="ℹ️ The shift of {d} since {s} had no end mark — your lead corrects it in «Week». Today: tap «▶ Start».",
                on_site=" · {site} ✓", off_site=" · {d} m from {site}", no_geo=" · no location",
                ask_geo="Tap «▶ Start» — Telegram will ask once to share your location at this moment (only this point is kept).",
                remind="⏰ Still at work? Started {t}, {h} so far.", still="▶ Still working", stop_now="⏹ End now",
@@ -69,7 +69,7 @@ TEXT = {
                ask_back="Снова на работе в {t}?", ask_end="Закончить день в {t}?", yes="✅ Да", no="✖ Нет", no_done="👌 Ничего не отмечено.",
                how="⏱ Учёт времени: кнопки внизу — «▶ Начал работу» · «⏸ Пауза» · «⏹ Закончил». Можно и словами: «начал», «пауза», «закончил» — бот переспросит.",
                started="✅ Начало работы · {t}{site}", paused="⏸ Пауза · {t}", backed="▶ Снова на работе · {t}",
-               ended="⏹ День закончен · {t} · сегодня {h}", already="ℹ️ Ты уже на работе с {t}.", not_started="ℹ️ Сегодня нет отметки начала — сначала «▶ Начал работу».",
+               ended="⏹ День закончен · {t} · сегодня {h}", already="ℹ️ Ты уже на работе с {t}.", not_started="ℹ️ Сегодня нет отметки начала — сначала «▶ Начал работу».", noend_seen="ℹ️ Смена {d} с {s} осталась без отметки ухода — бригадир исправит её в «Неделе». Сегодня — «▶ Начал работу».",
                on_site=" · {site} ✓", off_site=" · {d} м от «{site}»", no_geo=" · без места",
                ask_geo="Нажми «▶ Начал работу» — Telegram один раз спросит разрешение отправить место в эту минуту (хранится только эта точка).",
                remind="⏰ Ты ещё на работе? Начало {t}, уже {h}.", still="▶ Ещё работаю", stop_now="⏹ Закончил сейчас",
@@ -90,7 +90,7 @@ TEXT = {
                ask_back="Atkal darbā {t}?", ask_end="Beigt dienu {t}?", yes="✅ Jā", no="✖ Nē", no_done="👌 Nekas nav atzīmēts.",
                how="⏱ Darba laiks: pogas apakšā — «▶ Sāku darbu» · «⏸ Pauze» · «⏹ Beidzu». Var arī vārdos: «sāku», «pauze», «beidzu» — bots pārjautās.",
                started="✅ Darba sākums · {t}{site}", paused="⏸ Pauze · {t}", backed="▶ Atkal darbā · {t}",
-               ended="⏹ Diena beigta · {t} · šodien {h}", already="ℹ️ Tu jau esi darbā kopš {t}.", not_started="ℹ️ Šodien nav sākuma atzīmes — vispirms «▶ Sāku darbu».",
+               ended="⏹ Diena beigta · {t} · šodien {h}", already="ℹ️ Tu jau esi darbā kopš {t}.", not_started="ℹ️ Šodien nav sākuma atzīmes — vispirms «▶ Sāku darbu».", noend_seen="ℹ️ Maiņai {d} no {s} nebija beigu atzīmes — brigadieris to izlabos «Nedēļā». Šodien — «▶ Sāku darbu».",
                on_site=" · {site} ✓", off_site=" · {d} m no «{site}»", no_geo=" · bez vietas",
                ask_geo="Spied «▶ Sāku darbu» — Telegram vienreiz pajautās atļauju nosūtīt atrašanās vietu šajā brīdī (glabā tikai šo punktu).",
                remind="⏰ Vēl esi darbā? Sākums {t}, jau {h}.", still="▶ Vēl strādāju", stop_now="⏹ Beidzu tagad",
@@ -824,12 +824,50 @@ def mark(cfg, path, who, name, action, now=None, location=None, lang="en", by="b
         def add_late(*a, **k):                   # every line of this press: late minutes + when it arrived
             return _add(*a, late=late, got=got, **k)
         text, st2 = _mark(cfg, path, who, name, action, now, location, L, w, st, t0, ts, by, add_late)
+        if action in ("pause", "end") and st2 not in ("work", "pause") and last_noend(evs, who, now):
+            r = last_noend(evs, who, now)            # 1.1.9: as below — a press after a shift with no end
+            see_noend(path, who, r)
+            return L["noend_seen"].format(d=f'{r["date"][8:10]}.{r["date"][5:7]}', s=r["start"]), st2
         tapped = at.strftime("%H:%M") if isinstance(at, datetime.datetime) else ts[11:]
         return (text + L["late_note"].format(t=tapped, m=late) if text and st2 != st else text), st2
     text, st2 = _mark(cfg, path, who, name, action, now, location, L, w, st, t0, ts, by, add)
+    if action in ("pause", "end") and st2 not in ("work", "pause"):
+        r = last_noend(evs, who, now)               # 1.1.9: a press on an old shift with no end — seen, it leaves the phone
+        if r:
+            see_noend(path, who, r)
+            text = L["noend_seen"].format(d=f'{r["date"][8:10]}.{r["date"][5:7]}', s=r["start"])
     if twin:
         text = L["twin_on"].format(t=twin["start"], via=twin["via"]) + ("\n" + text if action != "start" else "")
     return text, st2
+
+
+def last_noend(evs, who, now):
+    """1.1.9: the person's latest shift, if it is a shift with no end mark (else None)."""
+    r = [x for x in days(evs, now) if x["who"] == str(who)]
+    return r[-1] if r and r[-1]["state"] == "noend" else None
+
+
+def _seen_path(path):
+    return path + ".seen.json"
+
+
+def noend_seen(path, who, r):
+    """1.1.9: the person has already pressed a button after this shift with no end → its warning no longer stands on
+    their phone. The day itself is not changed: it stays «no end mark» for the lead / manager in «Week» to correct."""
+    return f'{r["date"]} {r["start"]}' in (_read_json(_seen_path(path)).get(str(who)) or [])
+
+
+def see_noend(path, who, r):
+    with _SEEN_LOCK:
+        d = _read_json(_seen_path(path))
+        k = f'{r["date"]} {r["start"]}'
+        lst = [x for x in d.get(str(who)) or [] if isinstance(x, str)]
+        if k not in lst:
+            d[str(who)] = (lst + [k])[-20:]
+            _write_json(_seen_path(path), d)
+
+
+_SEEN_LOCK = threading.Lock()
 
 
 def open_twin(evs, who, name, now, alias=None):

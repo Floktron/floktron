@@ -4,6 +4,36 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.9 — 19.12.2026 · a press is an action: the shift warning, the numbers, the invite, the notification
+Block: 1 People and time · 4 Communication · 5 Order and protection
+- **Why** — on a crew's own server a phone showed a warning that never left, a number that did not match its list, an
+  invite link that stayed on the screen after it was copied, and a notification that opened the list instead of the
+  place it came from. A crew judges the app by exactly these things.
+- **What**
+  - **«Shift of 17.12 has no end»** — after one press of «Start», «Pause» or «End» the warning leaves the person's
+    phone. «Start» opens today's shift as before; «Pause» or «End» answers that the lead corrects that day in «Week».
+    The day itself is not changed: it stays «no end mark» for the lead and the manager, and no hours are made up.
+  - **The tiles count what they show** — «Messages» and «Put off» are recounted in place after «🗄 Remove», «💤» or
+    anything that comes in by itself; a line about a conversation the person has already read in «Chat» is no longer
+    shown or counted.
+  - **Turning notifications on never hangs** — on a phone where the browser or its delivery service does not
+    answer, «Turning on…» used to stay forever. Now each step has a time limit, a stuck page helper is reset once,
+    and the page says which step stopped and what to do (permission, page helper, delivery service, connection).
+  - **The closed page has one button** — «Open». «➕ Add this device» is folded under the line «Another phone or
+    computer?» and opens by a tap or by itself after an attempt that did not work. The page is the same for the
+    manager and for everyone; adding a device is confirmed in Telegram as before.
+  - **The first call from a new device** — while the browser waits for «Allow» on the camera and the microphone, the
+    call window says so after 3.5 s instead of staying on «Turning on…».
+  - **A quiet service log** — a phone that closed a request first (the page was left or reloaded) is no longer written
+    as an error of the page service, so a real error is not lost among them.
+  - **Invite with QR codes** — a new person, «🔗 New link» and «Restore» show the Telegram link and the page as QR
+    codes for a phone right next to you (tap — larger). The message and the codes close 2 s after «Copy», after
+    3 minutes, or when the manager leaves the page. Without the optional `reportlab` the message is shown as before;
+    an address from inside (127.0.0.1) gets no code.
+  - **A notification opens its place** — «New in the team chat» and a question open that conversation, not the list;
+    a tap on any notification of FLOKTRON goes to its page even when the app is already open on another page.
+- No new package, no setting. Tests: `tests/test_server_fixes_119.py`.
+
 ## 1.1.8 — 17.12.2026 · records on disk are encrypted
 Security: important — the text of work messages, the files of the team chat, receipts, site records and hour marks lay on the disk of the company's computer or server unencrypted: whoever got the disk, a copy of it, a server snapshot or a backup without a password could read them; a private message that waited on a phone for the other person was kept in the browser as plain text; the Telegram bot gave a file called a picture or an audio recording to a converter before looking at its first bytes; who: everyone who uses the team chat, receipts, sites or hours — first of all on a rented server or a shared computer; what to do: update, then `pip install -r requirements.txt` (one new package); on a server without a desktop — the key file from docs/DATA_AT_REST.md; affects 0.36.0–1.1.7
 - **Why** — private conversations were sealed on the phones, but everything else the company's computer keeps was

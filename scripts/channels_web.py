@@ -293,6 +293,17 @@ TS = {    # the person's own state under the three buttons — so a tap is never
 }
 
 
+def chat_read(cfg, u):
+    """1.1.9: the links (/m/chat/c?id=…) of the team-chat conversations with nothing unread for this person. A line of the
+    page that leads to one of them has done its job — they opened «Chat» and read it — and the page no longer counts it."""
+    if u["id"] not in TC.people(cfg):
+        return set()
+    try:
+        return {"/m/chat/c?id=" + c["id"] for c in TC.list_for(cfg, u["id"]) if not c["unread"]}
+    except Exception:  # noqa: BLE001 — never breaks the page: the lines stay
+        return set()
+
+
 def time_now(cfg, u, now=None):
     """The person's own shift right now: {state: work|pause|done|noend|none, text, m (minutes worked), since}."""
     import worktime
@@ -305,7 +316,8 @@ def time_now(cfg, u, now=None):
         rows = []
     r = rows[-1] if rows else None
     if not r or (r["state"] == "done" and now.date().isoformat() not in (r["date"], r.get("end_day"))) or \
-            (r["state"] == "noend" and r["date"] < (now.date() - datetime.timedelta(days=3)).isoformat()):
+            (r["state"] == "noend" and (r["date"] < (now.date() - datetime.timedelta(days=3)).isoformat()
+                                        or worktime.noend_seen(worktime.events_path(cfg), r["who"], r))):
         return dict(state="none", text=t["none"], m=0, tpl="", u="")
     lg = C.lang_of(cfg) if C.lang_of(cfg) in worktime.UNITS else "en"
     h = worktime.hm(r["worked"], lg)
@@ -573,7 +585,7 @@ SW_JS = ("self.addEventListener('fetch',function(){});self.addEventListener('ins
          "var o={body:b,tag:'fk-'+(d.k||'m'),data:d.to||'/m/chat'};if(d.k==='c'){o.requireInteraction=true;o.renotify=true;o.vibrate=[500,200,500,200,500]}"
          "e.waitUntil(self.registration.showNotification(nt.title||d.ti||'FLOKTRON',o))});"
          "self.addEventListener('notificationclick',function(e){e.notification.close();var to=e.notification.data||'/m/chat',ab=new URL(to,self.location.origin).href,"
-         "go=/\\/c\\?id=|[?&]call=1/.test(to);e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
+         "go=true;e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
          ".then(function(cs){for(var i=0;i<cs.length;i++){var w=cs[i];if('focus' in w){if(go&&w.navigate&&w.url!==ab)return w.navigate(ab).then(function(x){return (x||w).focus()})"
          ".catch(function(){return w.focus()});return w.focus()}}return self.clients.openWindow(ab)}))});")
 
@@ -1026,6 +1038,8 @@ def page(cfg, u, protect=""):
     except Exception:  # noqa: BLE001 — never breaks the page
         pass
     info = [i for i in items if not i.get("buttons") and str(i.get("ts", "")) >= since3 and not i.get("closed")]
+    rd = chat_read(cfg, u) if any(i.get("go") for i in info) else set()
+    info = [i for i in info if str(i.get("go") or "") not in rd]      # 1.1.9: read in «Chat» — the line about it is gone here too
     later_ += [i for i in info if i.get("later")]                  # 0.99.83: a message put off — in «💤 put off»
     info = [i for i in info if not i.get("later")]
     dm_ = [i for i in info if TC.GO_RX.match(str(i.get("go") or ""))][:5]      # a private message waits — on top, marked
@@ -1052,7 +1066,7 @@ def page(cfg, u, protect=""):
     # still comes in by itself, and without scripts everything is shown one under another)
     def tile(g, num, label, hot=False, ident=""):
         hot_cls = ' class="hot"' if hot and num else ""           # 1.0.2: kept outside the f-string — Python 3.11
-        num_id = ' id="fkwn"' if g == "w" else ""
+        num_id = ' id="fkwn"' if g == "w" else f' id="fkn{g}"'
         return f'<a href="#{g}" data-g="{g}"{ident}{hot_cls}><b{num_id}>{num}</b>{escape(label)}</a>'
     tiles = ('<div class="tg" id="fktg">' + tile("w", len(open_), "🔔 " + t["tg"]["w"], True, f' id="fkw" data-d="{len(open_)}"')
              + tile("i", len(info[:10]), "💬 " + t["tg"]["i"]) + (tile("z", len(later_), "💤 " + t["tg"]["z"]) if later_ else "")
@@ -1079,11 +1093,14 @@ def page(cfg, u, protect=""):
           # 0.99.54: calm — after one's own ✅ / ⛔ / later the card is already gone: no reload, the number changes in place
           "function rs(){fetch('/m/sig',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(r&&r.ok)RZ.sig=r.s}).catch(function(){})}"
           "function dn(){var w=document.getElementById('fkw');if(!w)return;var d=Math.max(0,(+w.getAttribute('data-d')||0)-1);w.setAttribute('data-d',d);"
-          "['fkwn','fkwz'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=String(d)})}"
+          "['fkwn','fkwz'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=String(d)});rc()}"
+          # 1.1.9: every tile counts what its list really shows — a message removed, put off or read leaves the number at once
+          "function rc(){[['i','#fkinf .card[data-k]:not(.gone),#fkdm .card[data-k]:not(.gone)'],['z','section[data-g=z] .card[data-k]:not(.gone)']].forEach(function(p){var e=document.getElementById('fkn'+p[0]);if(e)e.textContent=String(document.querySelectorAll(p[1]).length)})}"
+          "setInterval(rc,1500);"
           "function back(c){c.style.transform='';c.classList.remove('sy','sn','go','gone')}"
           "function act(c,a,b){var k=c.getAttribute('data-k');if(b)b.disabled=true;"
           "return post('/m/act',{k:k,ans:a}).then(function(){if(a==='u'){msg(T.ok_u);later(700);return}"
-          "c.classList.add('gone');if(!c.classList.contains('closed')&&!c.getAttribute('data-i'))dn();c.style.transform='';c.classList.remove('sy','sn','go');"
+          "c.classList.add('gone');if(!c.classList.contains('closed')&&!c.getAttribute('data-i'))dn();rc();c.style.transform='';c.classList.remove('sy','sn','go');"
           "msg(a==='y'?(c.getAttribute('data-i')?T.ok_i:T.ok_y):T.ok_n,function(){clearTimeout(rt);post('/m/act',{k:k,ans:'u'}).then(function(){msg(T.back);later(700)})},6000);later(6000)})"
           ".catch(function(){if(b)b.disabled=false;back(c);msg(T.offline)})}"
           "function bind(R){R.querySelectorAll('.card[data-k] button[data-a]').forEach(function(b){b.onclick=function(){act(b.closest('.card'),b.getAttribute('data-a'),b)}});"
@@ -1149,7 +1166,7 @@ def page(cfg, u, protect=""):
           "var em=z.querySelector('.card.muted');if(em&&z.querySelector('.card[data-k]:not(.gone)'))em.remove();"
           "var nw=d.getElementById('fkw'),w=document.getElementById('fkw');if(nw&&w){var v=nw.getAttribute('data-d');w.setAttribute('data-d',v);['fkwn','fkwz'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=v})}"
           "['fkdm','fkban','fkinf'].forEach(function(i){var a=document.getElementById(i),b=d.getElementById(i);if(a&&b&&a.innerHTML!==b.innerHTML){a.innerHTML=b.innerHTML;a.classList.remove('fkin');void a.offsetWidth;a.classList.add('fkin');bind(a)}});"
-          "if(n&&!z.open)z.open=true;window.scrollTo(0,y);RZ.sig=s;var u=document.getElementById('fkupd');if(u)u.remove()}).catch(function(){pill()})}"
+          "if(n&&!z.open)z.open=true;rc();window.scrollTo(0,y);RZ.sig=s;var u=document.getElementById('fkupd');if(u)u.remove()}).catch(function(){pill()})}"
           "function pill(){if(document.getElementById('fkupd'))return;var b=document.createElement('button');b.id='fkupd';b.textContent=T.new_b;"
           "b.style.cssText='position:fixed;left:50%%;transform:translateX(-50%%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;background:#8B5CF6;color:#fff;border:0;border-radius:24px;padding:13px 22px;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)';"
           "b.onclick=function(){b.disabled=true;location.reload()};document.body.appendChild(b)}"
@@ -1240,8 +1257,11 @@ def make_handler(cfg):
                 self.send_header(k, v)
             if self._pk_cookie and code < 400 and "fk_s=" not in str((extra or {}).get("Set-Cookie", "")):
                 self.send_header("Set-Cookie", self._pk_cookie)       # 0.43: a live sign-in goes on for idle_min more
-            self.end_headers()
-            self.wfile.write(b)
+            try:
+                self.end_headers()
+                self.wfile.write(b)
+            except (BrokenPipeError, ConnectionResetError):   # 1.1.9: the phone closed the request first (the page was left or
+                self.close_connection = True                  # reloaded) — nothing to answer, and no error in the service log
 
         def _q(self):
             return {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
