@@ -27,7 +27,7 @@ FLOKTRON is not an antivirus and does not promise that a computer is clean ([RAN
 5. Everything it puts into start-up is called FLOKTRON, is visible in one list and is removed in one step:
    `python3 scripts/autostart.py` (`--remove`).
 6. Checks only read, and only when you start them. Nothing is sent anywhere; fingerprints you look up yourself.
-7. If an antivirus flags a FLOKTRON file, we go to the antivirus maker through their official form — together with you.
+7. If an antivirus flags a FLOKTRON file, support reports it to the antivirus maker through their official form.
 8. It promises only what the technology holds and a test checks.
 
 ## A computer that belongs to a company
@@ -74,8 +74,8 @@ network cameras. It asks for no permission to watch the keyboard or the screen �
 
 1. **Do not delete it, do not restore it, do not add an exclusion.** Leave it in quarantine.
 2. Write to support (`docs/SUPPORT.md`): the name of the finding and the path of the file. Send no data files.
-3. We compare the file's fingerprint (SHA-256) with the release (`SHA256SUMS` on the release page). Same file → we send it to the antivirus maker
-   through their official form for false detections, and tell you when to restore it.
+3. Support compares the file's fingerprint (SHA-256) with the release (`SHA256SUMS` on the release page). Same file → it is sent to the antivirus maker
+   through their official form for false detections, and you are told when to restore it.
 4. **Not the same file → it is not ours.** STOP: no passwords on this computer, run step 0 from a clean start, change
    the passwords from another device.
 

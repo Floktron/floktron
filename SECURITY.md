@@ -5,7 +5,7 @@ Some of it may be written on purpose to trick a script or an AI agent. This page
 against, how, and what it cannot protect against.
 
 ## For security reviewers — start here
-We take every piece of data seriously: the company's, its team's and its customers'. Where to look first:
+Where to look first for the company's, its team's and its customers' data:
 
 | Topic | What to check | Where |
 |---|---|---|
@@ -15,7 +15,7 @@ We take every piece of data seriously: the company's, its team's and its custome
 | Records on disk (1.1.8) | The text of work messages, chat files, receipts, site records and hour marks are written encrypted (AES-256-GCM); where the key is, what stays readable, what it does not do | [docs/DATA_AT_REST.md](docs/DATA_AT_REST.md), `scripts/at_rest.py`, `tests/test_at_rest.py` |
 | Team chat | What is kept, what is logged (nothing about a message), time limits, end-to-end encryption of private conversations and its limit — each claim tied to code and a test | [docs/DATA_AND_LOGS.md](docs/DATA_AND_LOGS.md), `tests/test_team_chat.py` |
 | The page from outside | Through a tunnel where HTTPS ends at its operator, the operator can technically see tasks and work messages and could change the page code; the optional door (0.52, beta) lets HTTPS end on the company's computer, and on that port every request counts as from outside | [docs/CHANNELS.md](docs/CHANNELS.md), `scripts/channels_web.py`, `tests/test_tls_tunnel_door.py` |
-| Network | Every outside address FLOKTRON connects to; nothing goes to the authors | [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md), `tests/test_network.py` |
+| Network | Every outside address FLOKTRON connects to; nothing goes to the FLOKTRON project | [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md), `tests/test_network.py` |
 | Automated scans | OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot on every change | [docs/SECURITY_SCANS.md](docs/SECURITY_SCANS.md) |
 | Outside reviews | Every point received, checked in the code, what was fixed and the test that guards it | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
 | An AI assistant with a terminal | What the program holds by itself and what is only an instruction for the assistant — four questions, two answers each | [below](#an-ai-assistant-with-a-terminal--four-honest-answers) |
@@ -106,7 +106,7 @@ FLOKTRON is built to keep as little personal data as the work needs, and to keep
   a company that wants it turns it on (`strangers: dialog`) and is then responsible for the form.
 - Telegram tasks carry the fact and the name, not the details: contacts and payment details stay on the computer.
 - No secret in files, logs, backups or git (`tests/test_safety.py` and `tests/test_bot_security.py` check this).
-- Bases (`data/`, `.xlsx`) stay in the company's folder; they are never committed and never sent to the authors.
+- Bases (`data/`, `.xlsx`) stay in the company's folder; they are never committed and never sent to the FLOKTRON project.
 - Tests use only fictional companies and data (`TEST · FICTIONAL`).
 
 ## Automated security checks
@@ -117,7 +117,7 @@ independent audit. Outside code reviews (so far by AI assistants reading a relea
 
 ## Nothing hidden
 FLOKTRON connects only to your mail server, the news feeds in your radar and (optionally) the Latvian open data portal.
-It sends nothing to the authors. Full list and how to check: [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md); guarded by `tests/test_network.py`.
+It sends nothing to the FLOKTRON project. Full list and how to check: [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md); guarded by `tests/test_network.py`.
 
 **A good neighbour to your antivirus (0.64).** FLOKTRON never switches protection off, never adds exclusions, never
 removes the «downloaded» mark, never uses encoded or hidden commands; step 0 prints every command it ran; everything
@@ -192,16 +192,16 @@ files filling the disk, slow connections that send nothing, a queue of voice not
 fix and an automatic test (`tests/test_load.py`); the limits are settings, not secrets. A way around one of them is
 in scope and welcome — a report that only repeats a measured limit is not new.
 
-**What we do.**
+**What happens with a report.**
 | Step | When |
 |---|---|
-| We confirm we received the report | within 5 working days |
+| Receipt of the report is confirmed | within 5 working days |
 | First assessment: confirmed or not, how serious | within 14 days |
 | Fix released, or a clear plan if it needs longer | aim: 90 days from the report |
 | Public advisory on GitHub, with credit if you want it | together with the fix |
 
-We agree the publication date with you. Please wait for the fix, or for 90 days, before you publish details.
-FLOKTRON is maintained by a small team; these are our aims, not a service-level guarantee.
+The publication date is agreed with you. Please wait for the fix, or for 90 days, before you publish details.
+These are aims, not a service-level guarantee.
 
 **What this programme is not.** It does not replace an independent security audit — there has been none yet, and
 reports here are reviewed by the maintainers. A report that is not confirmed is still answered.

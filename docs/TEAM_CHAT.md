@@ -4,8 +4,8 @@ Tasks already come to each person's page ([CHANNELS.md](CHANNELS.md)). The team 
 a question about a task, a photo from a site, «done, look», a private word with the crew leader. It lives on the same
 page, on the company's own computer. Off by default.
 
-**FLOKTRON is software a company runs on its own computer for its own internal work.** The authors provide no
-communication service: nothing passes through them and nothing is stored by them. What is kept, what is logged and for
+**FLOKTRON is software a company runs on its own computer for its own internal work.** The FLOKTRON project provides no
+communication service: nothing passes through it and nothing is stored by it. What is kept, what is logged and for
 how long — a statement you can check line by line: [DATA_AND_LOGS.md](DATA_AND_LOGS.md).
 
 ## What it does

@@ -9,8 +9,8 @@ company, runs on every change). How the chat works: [TEAM_CHAT.md](TEAM_CHAT.md)
 The team chat is a working tool of a company: tasks, reports from a site, photos, answers. It is not a social
 network and not an advertising platform.
 
-1. **Everything is kept on the company's own computer.** We, the authors, run no server that your messages pass
-   through and hold no copy of your data. We have nothing to hand over, sell or lose.
+1. **Everything is kept on the company's own computer.** The FLOKTRON project runs no server that your
+   messages pass through and holds no copy of your data.
 2. **There is no message log.** The program writes no log line about a single message, file, forward or deletion:
    no text, no «who to whom», no time.
 3. **Addresses and device «fingerprints» are not collected.** No analytics, counters, advertising or outside scripts.

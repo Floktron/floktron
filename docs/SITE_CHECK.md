@@ -45,5 +45,5 @@ Check by hand: `python3 scripts/site_check.py --dry` prints the result and write
 ## What it does not do
 
 It only opens your pages, like a visitor would. It does not log in, change anything on the site or the hosting, or
-send anything to the authors. It is not an outside monitoring service: it sees the site from this computer only.
+send anything to the FLOKTRON project. It is not an outside monitoring service: it sees the site from this computer only.
 The result is in `data/site_check.json`.
