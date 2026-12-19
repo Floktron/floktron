@@ -176,7 +176,7 @@ TEXT = {
                  "no questions; the phone put away for {m} min or more — it asks again. Close all sign-ins at once or turn it off — buttons in Telegram.",
            "other": "➕ Another device? Add", "lock": "The page is closed. Open it the same way as the phone: Face ID, fingerprint or code.",
            "open": "Open", "help": "Does not work? The manager has «Turn off protection» in Telegram.",
-           "new": "A new device (another phone, a computer)? Add it — the confirmation comes to Telegram.", "add": "➕ Add this device",
+           "new": "A new device (another phone, a computer)? Add it — the confirmation comes to Telegram.", "add": "➕ Add this device", "new_q": "Another phone or computer?",
            "no_api": "This browser cannot sign in by face, fingerprint or phone code", "allowed": "Allowed ✅ Tap «Continue».",
            "cont": "Continue", "said_no": "«No» was tapped in Telegram.", "late": "Time is up — start again.",
            "wait": "Confirm in Telegram (a message from FLOKTRON)…", "done": "Done 🔐",
@@ -227,7 +227,7 @@ TEXT = {
                  "bez jautājumiem; tālrunis nolikts uz {m} min vai ilgāk — jautās atkal. Aizvērt visas ieejas uzreiz vai izslēgt — ar pogām Telegram.",
            "other": "➕ Cita ierīce? Pievienot", "lock": "Lapa ir aizvērta. Atveriet to tāpat kā tālruni: Face ID, nospiedums vai kods.",
            "open": "Atvērt", "help": "Nesanāk? Vadītājam Telegram ir poga «Izslēgt aizsardzību».",
-           "new": "Jauna ierīce (cits tālrunis, dators)? Pievienojiet to — apstiprinājums atnāks Telegram.", "add": "➕ Pievienot šo ierīci",
+           "new": "Jauna ierīce (cits tālrunis, dators)? Pievienojiet to — apstiprinājums atnāks Telegram.", "add": "➕ Pievienot šo ierīci", "new_q": "Cits tālrunis vai dators?",
            "no_api": "Šis pārlūks neprot ieeju ar seju, nospiedumu vai tālruņa kodu", "allowed": "Atļauts ✅ Nospiediet «Turpināt».",
            "cont": "Turpināt", "said_no": "Telegram nospieda «Nē».", "late": "Laiks beidzies — sāciet no jauna.",
            "wait": "Apstipriniet Telegram (ziņa no FLOKTRON)…", "done": "Gatavs 🔐",
@@ -278,7 +278,7 @@ TEXT = {
                  "без вопросов; отложили телефон на {m} мин и дольше — спросит снова. Закрыть все входы сразу или отключить — кнопками в Telegram.",
            "other": "➕ Другое устройство? Добавить", "lock": "Страница закрыта. Откройте так же, как телефон: Face ID, отпечаток или код.",
            "open": "Открыть", "help": "Не получается? У управляющего в Telegram есть кнопка «Отключить защиту».",
-           "new": "Это новое устройство (другой телефон, компьютер)? Добавьте его — подтверждение придёт в Telegram.", "add": "➕ Добавить это устройство",
+           "new": "Это новое устройство (другой телефон, компьютер)? Добавьте его — подтверждение придёт в Telegram.", "add": "➕ Добавить это устройство", "new_q": "Другой телефон или компьютер?",
            "no_api": "Этот браузер не умеет вход по лицу, отпечатку или коду телефона", "allowed": "Разрешено ✅ Нажмите «Продолжить».",
            "cont": "Продолжить", "said_no": "В Telegram нажали «Нет».", "late": "Время вышло — начните заново.",
            "wait": "Подтвердите в Telegram (сообщение от FLOKTRON)…", "done": "Готово 🔐",
@@ -983,18 +983,21 @@ class Passkeys:
                 f'<p style="margin:10px 0 18px">{escape(t["lock"])}</p>'
                 f'<button class="b y" id="pko" style="width:100%">{escape(t["open"])}</button>'
                 f'<p class="muted" id="pkm" style="margin-top:12px">{escape(t["help"])}</p></div>'
-                f'<div class="card"><div class="muted" style="margin-bottom:10px">{escape(t["new"])}</div>'
-                f'<button class="b p" id="pka" style="width:100%">{escape(t["add"])}</button><div class="muted" id="pkam" style="margin-top:8px"></div></div>'
+                # 1.1.9: one button on the page — «Open». «Add this device» waits folded under one line and opens by a
+                # tap on it or by itself after an attempt that did not work; the same page for the manager and for everyone
+                f'<details class="card" id="pkn"><summary class="muted" style="cursor:pointer">{escape(t["new_q"])}</summary>'
+                f'<div class="muted" style="margin:10px 0">{escape(t["new"])}</div>'
+                f'<button class="b p" id="pka" style="width:100%">{escape(t["add"])}</button><div class="muted" id="pkam" style="margin-top:8px"></div></details>'
                 '<script>(function(){var K=' + _js(u["key"]) + ',F=' + _js(t["fail"]) + ',R=' + _js(t["restart"]) + ';' + JS_B64 +
-                "var m=document.getElementById('pkm'),P=null,PT=0;"
+                "var m=document.getElementById('pkm'),P=null,PT=0;function unf(){try{document.getElementById('pkn').open=true}catch(e){}}"
                 "function pre(){fp('/m/pk/opts').then(function(o){if(o&&o.ok){P=o;PT=Date.now()}}).catch(function(){})}"
                 "function ask(o){return navigator.credentials.get({publicKey:{challenge:u2b(o.challenge),rpId:o.rpId,userVerification:'required',timeout:60000,"
                 "allowCredentials:o.allow.map(function(i){return{type:'public-key',id:u2b(i)}})}}).then(function(c){var r=c.response;"
                 "return fp('/m/pk/check',{id:c.id,clientDataJSON:b2u(r.clientDataJSON),authenticatorData:b2u(r.authenticatorData),signature:b2u(r.signature)})})"
-                ".then(function(x){if(x&&x.ok)inn(x);else if(x){m.textContent=x.err;pre()}})}"
-                "function bad(e){nt('get',e);m.textContent=F;pre()}"
+                ".then(function(x){if(x&&x.ok)inn(x);else if(x){m.textContent=x.err;unf();pre()}})}"
+                "function bad(e){nt('get',e);m.textContent=F;unf();pre()}"
                 "function go(){var o=P;P=null;if(o&&Date.now()-PT<240000){ask(o).catch(bad);return}"      # 0.99.3: straight from the tap
-                "fp('/m/pk/opts').then(function(o){if(!o.ok){m.textContent=o.err;return}return ask(o)}).catch(bad)}"
+                "fp('/m/pk/opts').then(function(o){if(!o.ok){m.textContent=o.err;unf();return}return ask(o)}).catch(bad)}"
                 "document.getElementById('pko').onclick=go;if(window.PublicKeyCredential)pre();"
                 "try{var w=+sessionStorage.getItem('fk-pk');if(w&&Date.now()-w<180000){sessionStorage.removeItem('fk-pk');nt('lock',{name:'StillLocked'});"
                 "m.textContent=R;m.style.color='#b45309'}}catch(e){}})();</script>" + self._reg_js(u["key"], "pka", "pkam", t["add"]))

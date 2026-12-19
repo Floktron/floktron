@@ -274,6 +274,8 @@ def test_passkey_sign_in(web):
     s0 = setc.split(";")[0]
     st, body, _ = req("GET", page)
     assert st == 200 and "Open" in body and "TEST task" not in body and "Add this device" in body
+    assert '<details class="card" id="pkn"><summary' in body and "Another phone or computer?" in body      # 1.1.9: one button — «Open»; «Add» is folded
+    assert "function unf()" in body and "open>" not in body.split('id="pkn"')[1][:20]                       # opens by itself after a failed attempt
     assert req("POST", "/m/act", {"k": "mail:T1", "ans": "y"})[0] == 403             # no press without the check
     assert req("GET", "/m/audio/pulse_2026-11-28.m4a?k=" + k(cfg))[0] == 403
     st, body, setc2 = req("GET", page, cookie=s0)

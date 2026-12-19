@@ -19,6 +19,9 @@ Block: 1 People and time · 4 Communication · 5 Order and protection
   - **Turning notifications on never hangs** — on a phone where the browser or its delivery service does not
     answer, «Turning on…» used to stay forever. Now each step has a time limit, a stuck page helper is reset once,
     and the page says which step stopped and what to do (permission, page helper, delivery service, connection).
+  - **The closed page has one button** — «Open». «➕ Add this device» is folded under the line «Another phone or
+    computer?» and opens by a tap or by itself after an attempt that did not work. The page is the same for the
+    manager and for everyone; adding a device is confirmed in Telegram as before.
   - **Invite with QR codes** — a new person, «🔗 New link» and «Restore» show the Telegram link and the page as QR
     codes for a phone right next to you (tap — larger). The message and the codes close 2 s after «Copy», after
     3 minutes, or when the manager leaves the page. Without the optional `reportlab` the message is shown as before;
