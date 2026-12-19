@@ -1960,7 +1960,7 @@ def _notify(cfg, who, text, kind="u", go="", push=(None, None)):
     if kind == "u":
         _push_urgent(cfg, who, *push)
     elif kind == "v":
-        _signal(cfg, who, tx(cfg)["q_push"])
+        _signal(cfg, who, tx(cfg)["q_push"], it.get("go", ""))    # 1.1.9: the tap opens that conversation
 
 
 def tick(cfg, now=None):
@@ -2349,9 +2349,9 @@ def ask_to(cfg, pid, cv):
     return [w, _name(cfg, w)] if w else None
 
 
-def _signal(cfg, pid, text):
+def _signal(cfg, pid, text, to=""):
     """A push with one fixed line at normal priority: the device notification if the person turned it on, otherwise the push of their channel."""
-    if _wpush(cfg, pid, "v"):
+    if _wpush(cfg, pid, "v", to=to if GO_ANY.match(str(to or "")) else None):
         return
     u = C.person(cfg, pid)
     if not u or not u["push"]:
@@ -3046,7 +3046,7 @@ def fresh_titles(cfg, h):
 def _push(cfg, pid, cid, by=None):
     """«New message» — nothing else: no name, no text. 0.48: by the person's own settings; to their own device if they turned
     that on (scripts/web_push.py), otherwise the push of their channel (channels.push with an empty word)."""
-    if not wants(cfg, pid, cid, by) or _wpush(cfg, pid, "m"):
+    if not wants(cfg, pid, cid, by) or _wpush(cfg, pid, "m", to="/m/chat/c?id=" + urllib.parse.quote(str(cid))):   # 1.1.9: the tap opens this conversation
         return
     u = C.person(cfg, pid)
     if not u or not u["push"]:

@@ -893,8 +893,45 @@ def _chat_ids(cfg):
         return set()
 
 
+QR_RX = re.compile(r"https://[^\s<>\"']{8,300}")
+
+
+def qr_rows(text):
+    """1.1.9: a QR code of one link → rows of «0»/«1» (dark modules), [] when it cannot be made. Uses reportlab, which
+    is already optional for PDFs; without it the message is shown as before, with no code."""
+    try:
+        from reportlab.graphics.barcode import qrencoder as q
+        c = q.QRCode(None, q.QRErrorCorrectLevel.M)
+        c.addData(text)
+        c.make()
+        n = c.getModuleCount()
+        return ["".join("1" if c.isDark(y, x) else "0" for x in range(n)) for y in range(n)]
+    except Exception:  # noqa: BLE001 — no QR is never an error
+        return []
+
+
+def qr_links(cfg, message):
+    """1.1.9: the links of an invitation as QR codes, for showing a phone right next to you: the Telegram link first,
+    then the person's page. Only for an address from outside (https) — a code for 127.0.0.1 would open nothing."""
+    out = []
+    for url in QR_RX.findall(str(message or ""))[:2]:
+        url = url.rstrip(".,;)")
+        rows = qr_rows(url)
+        if rows:
+            out.append({"t": "tg" if url.startswith("https://t.me/") else "page", "m": rows})
+    return out
+
+
 def op(cfg, d, lang="lv"):
-    """One press on the desk → (status, dict). The caller has checked host, origin and token."""
+    """One press on the desk → (status, dict). The caller has checked host, origin and token.
+    1.1.9: an answer with a message for the person also carries its links as QR codes («qr»)."""
+    st, j = _op(cfg, d, lang)
+    if isinstance(j, dict) and j.get("message"):
+        j["qr"] = qr_links(cfg, j["message"])
+    return st, j
+
+
+def _op(cfg, d, lang="lv"):
     import channels as C
     if not isinstance(d, dict):
         return 400, {"ok": False, "error": "bad"}
@@ -1365,7 +1402,7 @@ TX = {
                btn="👥 Team", title="👥 Team", add="➕ Add a member", new="➕ New member", save_add="Save and make an invite", save="Save",
                ask_drop="Changes are not saved. Close without saving?", draft="📝 Unsaved changes: {n} · {t}", draft_new="new person", draft_go="Continue", draft_no="Discard", unsaved="● not saved", cancel="Cancel", close="✕ Close", back="← Tasks", card="👥 Team", card_sub="· add, change, switch off",
                sub_phone="The same «Team» as on the desk, for the manager only. Contacts stay in data/team.json on the company's computer. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.", lang="message language", edit="✏️ Change", msg="✉️ Message", inv="⏳ New invite",
-               key="🔗 New link", rm="✖ Take out", copy="📋 Copy", copied="✅ Copied", copy_keys="Text selected — press ⌘C / Ctrl+C", saved="✅ Saved: ",
+               key="🔗 New link", rm="✖ Take out", copy="📋 Copy", copied="✅ Copied", qr_tg="Telegram — scan with the camera", qr_page="The page — scan with the camera", qr_s="The code and the link close after «Copy», in 3 minutes, or when you leave the page.", copy_keys="Text selected — press ⌘C / Ctrl+C", saved="✅ Saved: ",
                sub="Only on this computer. Contacts stay in data/team.json. Only the person can press Start in Telegram and turn on the sign-in protection on their phone.",
                h=["Member", "Role · team", "Contacts", "Connected", ""], f_name="Name and surname *", f_role="Role", f_team="Team / department",
                f_rep="Reports to", f_phone="Phone", f_email="E-mail", f_tg="Telegram @username — optional", f_lang="Language", lang_top="— as chosen at the top —", f_note="Note (what they do)", q_kick="Questionnaire", q_new="New person", s_who="Who", s_contact="Contacts and invite", s_place="Place in the team", s_access="Access", own_h="👤 About me — the person writes it", own_title="Position", own_call="How to address", own_about="About", own_skills="Trades and skills", own_lic="Licences and permits", own_none="Not filled in yet.", own_s="The person fills this in on their phone in «👤 About me»; here it is only to read. No personal data — only work.",
@@ -1394,7 +1431,7 @@ TX = {
                btn="👥 Команда", title="👥 Команда", add="➕ Добавить участника", new="➕ Новый участник", save_add="Сохранить и сделать приглашение", save="Сохранить",
                ask_drop="Изменения не сохранены. Закрыть без сохранения?", draft="📝 Несохранённые изменения: {n} · {t}", draft_new="новый человек", draft_go="Продолжить", draft_no="Не нужно", unsaved="● не сохранено", cancel="Отмена", close="✕ Закрыть", back="← Дела", card="👥 Команда", card_sub="· добавить, изменить, отключить",
                sub_phone="Та же «Команда», что на пульте, только для управляющего. Контакты — только в data/team.json на компьютере фирмы. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.", lang="язык сообщения", edit="✏️ Изменить", msg="✉️ Сообщение", inv="⏳ Новое приглашение",
-               key="🔗 Новая ссылка", rm="✖ Убрать", copy="📋 Копировать", copied="✅ Скопировано", copy_keys="Текст выделен — нажмите ⌘C / Ctrl+C", saved="✅ Сохранено: ",
+               key="🔗 Новая ссылка", rm="✖ Убрать", copy="📋 Копировать", copied="✅ Скопировано", qr_tg="Telegram — наведите камеру телефона", qr_page="Страница — наведите камеру телефона", qr_s="Код и ссылка закрываются после «Копировать», через 3 минуты или когда вы уходите со страницы.", copy_keys="Текст выделен — нажмите ⌘C / Ctrl+C", saved="✅ Сохранено: ",
                sub="Только на этом компьютере. Контакты — только в data/team.json. Без самого человека нельзя: нажать Start в Telegram и включить защиту входа на его телефоне.",
                h=["Участник", "Роль · бригада", "Контакты", "Подключение", ""], f_name="Имя и фамилия *", f_role="Роль", f_team="Бригада / отдел",
                f_rep="Кому подчиняется", f_phone="Телефон", f_email="E-mail", f_tg="Telegram @ник — не обязательно", f_lang="Язык", lang_top="— как выбрано вверху окна —", f_note="Заметка (что делает)", q_kick="Анкета", q_new="Новый участник", s_who="Кто", s_contact="Контакты и приглашение", s_place="Место в команде", s_access="Доступ", own_h="👤 О себе — пишет сам участник", own_title="Должность", own_call="Как обращаться", own_about="О себе", own_skills="Специальности и навыки", own_lic="Лицензии и допуски", own_none="Пока не заполнено.", own_s="Это участник заполняет сам на телефоне в «👤 О себе»; здесь только читать. Персональных данных нет — только работа.",
@@ -1423,7 +1460,7 @@ TX = {
                btn="👥 Komanda", title="👥 Komanda", add="➕ Pievienot dalībnieku", new="➕ Jauns dalībnieks", save_add="Saglabāt un izveidot ielūgumu", save="Saglabāt",
                ask_drop="Izmaiņas nav saglabātas. Aizvērt bez saglabāšanas?", draft="📝 Nesaglabātas izmaiņas: {n} · {t}", draft_new="jauns cilvēks", draft_go="Turpināt", draft_no="Nevajag", unsaved="● nav saglabāts", cancel="Atcelt", close="✕ Aizvērt", back="← Uzdevumi", card="👥 Komanda", card_sub="· pievienot, labot, atslēgt",
                sub_phone="Tā pati «Komanda», kas uz pults, tikai vadītājam. Kontakti — tikai data/team.json uzņēmuma datorā. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.", lang="ziņas valoda", edit="✏️ Labot", msg="✉️ Ziņa", inv="⏳ Jauns ielūgums",
-               key="🔗 Jauna saite", rm="✖ Izņemt", copy="📋 Kopēt", copied="✅ Nokopēts", copy_keys="Teksts iezīmēts — nospiediet ⌘C / Ctrl+C", saved="✅ Saglabāts: ",
+               key="🔗 Jauna saite", rm="✖ Izņemt", copy="📋 Kopēt", copied="✅ Nokopēts", qr_tg="Telegram — notēmējiet tālruņa kameru", qr_page="Lapa — notēmējiet tālruņa kameru", qr_s="Kods un saite aizveras pēc «Kopēt», pēc 3 minūtēm vai kad aizejat no lapas.", copy_keys="Teksts iezīmēts — nospiediet ⌘C / Ctrl+C", saved="✅ Saglabāts: ",
                sub="Tikai šajā datorā. Kontakti — tikai data/team.json. Tikai pats cilvēks var nospiest Start Telegram un ieslēgt pieteikšanās aizsardzību savā telefonā.",
                h=["Dalībnieks", "Loma · brigāde", "Kontakti", "Pieslēgums", ""], f_name="Vārds un uzvārds *", f_role="Loma", f_team="Brigāde / nodaļa",
                f_rep="Kam pakļauts", f_phone="Telefons", f_email="E-pasts", f_tg="Telegram @lietotājvārds — nav obligāts", f_lang="Valoda", lang_top="— kā izvēlēts augšā —", f_note="Piezīme (ko dara)", q_kick="Anketa", q_new="Jauns dalībnieks", s_who="Kas", s_contact="Kontakti un ielūgums", s_place="Vieta komandā", s_access="Piekļuve", own_h="👤 Par mani — raksta pats dalībnieks", own_title="Amats", own_call="Kā uzrunāt", own_about="Par sevi", own_skills="Specialitātes un prasmes", own_lic="Licences un atļaujas", own_none="Vēl nav aizpildīts.", own_s="To dalībnieks aizpilda pats savā telefonā sadaļā «👤 Par mani»; šeit tikai lasīt. Personas datu nav — tikai darbs.",
@@ -1703,10 +1740,10 @@ function drop(){if(DIRTY&&DIRTY()){if(!confirm(X.ask_drop))return false;dset(nul
 window.addEventListener('beforeunload',function(e){if(!RELOG&&DIRTY&&DIRTY()){e.preventDefault();e.returnValue=X.ask_drop;return X.ask_drop}});
 function shut(){if(!drop())return;if(W.page){location.href=W.back||'/m'}else ov.style.display='none'}if(W.page)ov.className+=' tm-pg';
 ov.addEventListener('click',function(e){if(e.target===ov&&!W.page)shut()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!W.page)shut()});
-function msgBox(text,title){var w=el('div',{'class':'tm-msg'});w.appendChild(el('div',{'class':'tm-b'},title||X.m_msg));var ta=el('textarea',{rows:'9'});ta.value=text;w.appendChild(ta);
- var c=el('button',{type:'button','class':'tm-k p'},X.copy);function gone(){c.textContent=X.copied;c.disabled=true;setTimeout(function(){ta.value='';if(w.__close)w.__close();else if(w.parentNode)w.parentNode.removeChild(w)},2000)}/* 1.1.5: a copied link does not stay on the screen */
+function qrSvg(m){var n=m.length,q=4,NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg');sv.setAttribute('viewBox','0 0 '+(n+2*q)+' '+(n+2*q));sv.setAttribute('width','200');sv.setAttribute('height','200');sv.setAttribute('shape-rendering','crispEdges');var bg=document.createElementNS(NS,'rect');bg.setAttribute('width',n+2*q);bg.setAttribute('height',n+2*q);bg.setAttribute('fill','#fff');sv.appendChild(bg);var d='';for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(m[y].charAt(x)==='1')d+='M'+(x+q)+' '+(y+q)+'h1v1h-1z';var pa=document.createElementNS(NS,'path');pa.setAttribute('d',d);pa.setAttribute('fill','#000');sv.appendChild(pa);sv.style.cssText='display:block;margin:8px auto;background:#fff;border-radius:8px;cursor:zoom-in;max-width:100%';sv.addEventListener('click',function(){var b=sv.getAttribute('width')==='200';sv.setAttribute('width',b?'300':'200');sv.setAttribute('height',b?'300':'200')});return sv}function msgBox(text,title,qr){var w=el('div',{'class':'tm-msg'});w.appendChild(el('div',{'class':'tm-b'},title||X.m_msg));(qr||[]).forEach(function(c){if(!c||!c.m||!c.m.length)return;w.appendChild(el('div',{'class':'tm-s'},c.t==='tg'?X.qr_tg:X.qr_page));w.appendChild(qrSvg(c.m))});var ta=el('textarea',{rows:'9'});ta.value=text;w.appendChild(ta);
+ var c=el('button',{type:'button','class':'tm-k p'},X.copy);var shut0=false;function wipe(){if(shut0)return;shut0=true;ta.value='';w.querySelectorAll('svg').forEach(function(v){v.remove()});document.removeEventListener('visibilitychange',hid);if(w.__close)w.__close();else if(w.parentNode)w.parentNode.removeChild(w)}function hid(){if(document.hidden)wipe()}document.addEventListener('visibilitychange',hid);setTimeout(wipe,180000);function gone(){c.textContent=X.copied;c.disabled=true;setTimeout(wipe,2000)}/* 1.1.9: a copied link, its QR code, a link left 3 minutes or a page left — nothing stays on the screen */
  c.onclick=function(){ta.focus();ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok){gone();return}(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(gone,function(){ta.focus();ta.select();c.textContent=X.copy_keys})};
- w.appendChild(c);w.appendChild(el('div',{'class':'tm-s'},X.sent));return w}
+ w.appendChild(c);w.appendChild(el('div',{'class':'tm-s'},X.sent));if(qr&&qr.length)w.appendChild(el('div',{'class':'tm-s'},X.qr_s));return w}
 function stw(p){var s=(X.st||{})[p.status]||'';return s.replace('{d}',p.until_txt||(p.until||'').split('-').reverse().slice(0,2).join('.'))}
 function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'});h.appendChild(el('h2',null,W.lead?N.lead_title:X.title));
  var lg=el('select',{title:X.lang});[['lv','LV'],['ru','RU'],['en','EN']].forEach(function(x){var o=el('option',{value:x[0]},x[1]);if(x[0]===LANG)o.selected=true;lg.appendChild(o)});lg.onchange=function(){LANG=lg.value;LANGT=true};
@@ -1733,7 +1770,7 @@ function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'})
   var c3=el('td',{'class':'tm-s'});function CS(v,w,k){if(!v)return;c3.appendChild(el('div',null,v));if(w)c3.appendChild(el('div',{'class':'tm-c'+(k==='ok'?' tm-ok':(k==='err'||k==='perr'||k==='diff'?' tm-bad':''))},w))}
   function SW(map,k,d){return k?((map||{})[k]||'').replace('{d}',d||''):''}CS(p.phone,SW(X.pst,p.phone_st,p.phone_on),p.phone_st);CS(p.email,SW(X.mst,p.mail_st,p.mail_on),p.mail_st);CS(p.tg);if(p.lang)c3.appendChild(el('div',null,X.f_lang+': '+p.lang.toUpperCase()));r.appendChild(c3);r.appendChild(el('td',{'class':'tm-s'},p.role==='boss'?'':stw(p)));
   var ac=el('td');function B(lbl,o,ask,title){var k=el('button',{type:'button','class':'tm-k'},lbl);k.onclick=function(){if(ask&&!confirm(ask.replace('{n}',p.name)))return;
-   api('POST',{op:o,id:p.id,lang:(LANGT?LANG:(p.lang||LANG))}).then(function(j){if(o==='remove'||o==='archive')return load();load(j.message?msgBox(j.message,o==='newkey'?X.m_key:X.m_msg):null)}).catch(function(e){alert(e.message)})};ac.appendChild(k)}
+   api('POST',{op:o,id:p.id,lang:(LANGT?LANG:(p.lang||LANG))}).then(function(j){if(o==='remove'||o==='archive')return load();load(j.message?msgBox(j.message,o==='newkey'?X.m_key:X.m_msg,j.qr):null)}).catch(function(e){alert(e.message)})};ac.appendChild(k)}
   if(!p.desk&&N.t_on){var tk=el('button',{type:'button','class':'tm-k'},p.time?N.t_off:N.t_on);tk.onclick=function(){tk.disabled=true;api('POST',{op:'time_own',id:p.id,on:!p.time}).then(function(){load()}).catch(function(e){tk.disabled=false;alert(e.message)})};ac.appendChild(tk)}
   if(p.desk){var ed=el('button',{type:'button','class':'tm-k'},X.edit);ed.onclick=function(){if(!drop())return;form(p)};ac.appendChild(ed)}
   if(p.desk&&p.mail_st&&p.mail_st!=='ok'&&p.mail_st!=='off'){var cm=el('button',{type:'button','class':'tm-k'},p.mail_st==='sent'?X.cm2:X.cm);cm.onclick=function(){cm.disabled=true;
@@ -1751,7 +1788,7 @@ function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'})
   var AR=(d.archive||[]).filter(hit);if(Q&&!n&&!AR.length){var e0=el('tr');e0.appendChild(el('td',{colspan:'5','class':'tm-s'},X.none_found));tb.appendChild(e0)}
   if(AR.length){grow('_arch',X.arch_h,'· '+AR.length);if(!shutG('_arch'))AR.forEach(function(a){var r=el('tr',{'class':'tm-ar'}),c1=el('td',{colspan:'4'});c1.appendChild(el('div',{'class':'tm-b'},a.name));c1.appendChild(el('div',{'class':'tm-s'},X.arch_on.replace('{d}',a.date)+(a.note?' · '+a.note:'')));r.appendChild(c1);
    var c2=el('td'),rb=el('button',{type:'button','class':'tm-k'},X.restore),pb=el('button',{type:'button','class':'tm-k'},X.purge);
-   rb.onclick=function(){if(!confirm(X.ask_restore.replace('{n}',a.name)))return;rb.disabled=true;api('POST',{op:'restore',id:a.id,lang:LANG}).then(function(j){load(msgBox(j.message,X.m_restore))}).catch(function(e){rb.disabled=false;alert(e.message)})};
+   rb.onclick=function(){if(!confirm(X.ask_restore.replace('{n}',a.name)))return;rb.disabled=true;api('POST',{op:'restore',id:a.id,lang:LANG}).then(function(j){load(msgBox(j.message,X.m_restore,j.qr))}).catch(function(e){rb.disabled=false;alert(e.message)})};
    pb.onclick=function(){if(!confirm(X.ask_purge.replace('{n}',a.name)))return;api('POST',{op:'purge',id:a.id}).then(function(){load()}).catch(function(e){alert(e.message)})};c2.appendChild(rb);c2.appendChild(pb);r.appendChild(c2);tb.appendChild(r)})}
   var CA=d.crews_archive||[];if(CA.length&&!Q){grow('_crews',X.crews_h,'· '+CA.length);if(!shutG('_crews'))CA.forEach(function(a){var r=el('tr',{'class':'tm-ar'}),c1=el('td',{colspan:'4'});c1.appendChild(el('div',{'class':'tm-b'},'🛠 '+a.name));
    c1.appendChild(el('div',{'class':'tm-s'},X.crew_on.replace('{d}',a.date).replace('{n}',a.n)));r.appendChild(c1);var c2=el('td'),rb=el('button',{type:'button','class':'tm-k'},X.crew_back),pb=el('button',{type:'button','class':'tm-k'},X.crew_del);
@@ -1795,7 +1832,7 @@ function form(P,host,DV){var old=bx.querySelector('.tm-f');if(old)old.remove();v
  function chg(){var v=snap(),dy=JSON.stringify(v)!==S0;mk.textContent=dy?X.unsaved:'';dset(dy?{id:P?P.id:'',t:Date.now(),v:v}:null)}
  DIRTY=function(){return!!f.parentNode&&JSON.stringify(snap())!==S0};f.addEventListener('input',chg);f.addEventListener('change',chg);
  go.onclick=function(){var q={op:P?'edit':'add',lang:LANG};if(P)q.id=P.id;for(var k in F)q[k]=F[k].value;q.time=q.time==='1';q.chat_only=q.chat_only==='1';q.confirm=q.confirm!=='0';go.disabled=true;
-  api('POST',q).then(function(j){DIRTY=null;dset(null);var mn=j.mail==='sent'?X.cm_sent.replace('{m}',j.sent_to||''):(j.mail?'⚠ '+((X.err||{})[j.mail]||j.mail):'');if(P){if(inP){closeP();PDIM.onclick=closeP}return load(el('p',{'class':'tm-ok'},X.saved+q.name+(mn?' · '+mn:'')))}load().then(function(){doneP(j.message,(mn?mn+'. ':'')+X.m_new,q.name)})}).catch(function(e){go.disabled=false;alert(e.message)})};
+  api('POST',q).then(function(j){DIRTY=null;dset(null);var mn=j.mail==='sent'?X.cm_sent.replace('{m}',j.sent_to||''):(j.mail?'⚠ '+((X.err||{})[j.mail]||j.mail):'');if(P){if(inP){closeP();PDIM.onclick=closeP}return load(el('p',{'class':'tm-ok'},X.saved+q.name+(mn?' · '+mn:'')))}load().then(function(){doneP(j.message,(mn?mn+'. ':'')+X.m_new,q.name,j.qr)})}).catch(function(e){go.disabled=false;alert(e.message)})};
  var bt=el('div',{'class':'tm-fb'});bt.appendChild(go);bt.appendChild(no);bt.appendChild(mk);f.appendChild(bt);(host||bx).appendChild(f);if(DV)chg();if(!inP||!P)F.name.focus()}
 var TAB='nodes',PN=null,PDIM=null,N=X.nd||{};try{TAB=localStorage.getItem('floktron-team-tab')||'nodes'}catch(e){}if(W.lead)TAB='nodes';
 var KI={office:'🗂',site:'🏗',crew:'🛠',dept:'📂'};
@@ -1864,7 +1901,7 @@ function wizard(k0){var Wz={kind:(typeof k0==='string'?k0:''),name:'',people:[]}
    var cr=KB('✓ '+N.create,function(){cr.disabled=true;api('POST',{op:'node_add',name:Wz.name,kind:Wz.kind,head:hd.value,people:Wz.people}).then(function(j){reload('✓ '+N.made.replace('{n}',Wz.name),j.name)}).catch(function(e){cr.disabled=false;alert(e.message)})},1);
    panel([el('div',{'class':'nd-k'},N.new_node+' · '+N.step.replace('{n}','3')),el('h2',null,N.check)],[stp(),el('div',{'class':'nd-row'},N.kind+': '+KI[Wz.kind]+' '+kw(Wz.kind)),el('div',{'class':'nd-row'},N.name+': '+Wz.name),el('div',{'class':'nd-row'},N.ppl.replace('{n}',Wz.people.length)),el('div',{'class':'nd-sec'},N.head_q),hd,el('p',{'class':'tm-s'},N.chat_note)],[KB('← '+N.back,function(){step=2;go()}),cr])}}
  go()}
-function doneP(text,title,name){var bx0=msgBox(text,title),ok=KB('✓ '+(N.done||'OK'),function(){PDIM.onclick=closeP;closeP()},1);bx0.__close=function(){PDIM.onclick=closeP;closeP()};panel([el('div',{'class':'nd-k'},N.person),el('h2',null,name||'')],[bx0,el('p',{'class':'tm-s'},N.done_s||'')],[ok]);PDIM.onclick=null;var x=PN.querySelector('.nd-x');if(x)x.style.display='none'}
+function doneP(text,title,name,qr){var bx0=msgBox(text,title,qr),ok=KB('✓ '+(N.done||'OK'),function(){PDIM.onclick=closeP;closeP()},1);bx0.__close=function(){PDIM.onclick=closeP;closeP()};panel([el('div',{'class':'nd-k'},N.person),el('h2',null,name||'')],[bx0,el('p',{'class':'tm-s'},N.done_s||'')],[ok]);PDIM.onclick=null;var x=PN.querySelector('.nd-x');if(x)x.style.display='none'}
 function load(extra){return api('GET').then(function(d){render(d,extra)}).catch(function(e){bx.textContent='';bx.appendChild(el('p',null,e.message))})}
 btn.onclick=function(){ov.style.display='block';return load()};if(W.page)btn.onclick().then(function(){if(D0&&!W.lead&&/[?&]new=site(&|$)/.test(location.search)){try{history.replaceState(null,'','/m/team')}catch(e){}wizard('site')}})})();"""
 

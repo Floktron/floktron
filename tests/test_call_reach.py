@@ -32,7 +32,7 @@ def cfg(tmp_path):
 def test_call_notification_stays_vibrates_and_opens_answer():
     sw = CW.SW_JS
     assert "if(d.k==='c'){o.requireInteraction=true;o.renotify=true;o.vibrate=" in sw
-    assert "[?&]call=1" in sw                       # the open app is moved to the page with «Answer», not only brought up
+    assert "go=true;" in sw and "w.navigate(ab)" in sw   # 1.1.9: the open app is always moved to the place of the notification («Answer» too)
 
 
 def test_call_signal_is_short_lived(cfg, monkeypatch):
