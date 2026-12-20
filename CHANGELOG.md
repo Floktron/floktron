@@ -15,6 +15,9 @@ Security: moderate — the cookie of an open sign-in (after Face ID, a fingerpri
     first and then opens by itself.
   - **A copied cookie** — works until the current proof runs out (at most `bind_min`) and cannot be extended: without
     the key there is no proof, and the next request shows the «Open» page with the Face ID check.
+  - **A line to the manager** — when an open sign-in comes from a browser without the key of its device, the manager
+    gets one line in Telegram (at most once a day for a person) with «🔐 Close sign-ins now». Nothing is closed by
+    itself: the same happens when the phone's system clears the browser's storage.
   - **What it does not do** — it does not stop a program that already runs inside that very browser, and it does not
     shorten the first `bind_min` minutes. A browser that cannot keep such a key (very old, or storage turned off)
     signs in as before 1.1.10. If the system clears the browser's storage, the person passes the Face ID check once

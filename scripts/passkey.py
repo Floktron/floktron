@@ -217,6 +217,7 @@ TEXT = {
            "tg_first": "First device of this person: {yn}. The link was made {age} ago.", "yes": "yes", "no_w": "no",
            "busy": "This link is already connected to another device. A new phone — through the manager: they turn the old one off, and the link takes one new device.",
            "hour": "Too many requests from this link. Try again in an hour.",
+           "tg_bind": "⚠️ FLOKTRON: an open sign-in of «{name}» came from a browser that does not hold the key of the device it was made on ({dev}). That browser was sent back to the Face ID check.\nIt can be a copy of the sign-in on another device. It also happens when the phone's system clears the browser's storage. If the person did not just see the Face ID check — «🔐 Close sign-ins now»: every device of this person passes the check again.",
            "tg_busy": "ℹ️ FLOKTRON: on the link of «{name}» someone tried to add one more device ({dev}). No request was made: the link is already connected to {devs}.\nThe person changed the phone — «🔓 Turn off the old one», and the link takes one new device. Not them — do nothing; if it repeats, give them a new link.",
            "off_old": "🔓 Turn off the old one",
            "tg_ok": "✅ FLOKTRON: allowed ({dev}). On that device tap «Continue» within {m} min — then «key created» comes here. If it does not come, the device was not added.",
@@ -268,6 +269,7 @@ TEXT = {
            "tg_first": "Šī cilvēka pirmā ierīce: {yn}. Saite izveidota pirms {age}.", "yes": "jā", "no_w": "nē",
            "busy": "Šī saite jau ir pievienota citai ierīcei. Jauns tālrunis — caur vadītāju: viņš atslēdz veco, un saite pieņem vienu jaunu ierīci.",
            "hour": "No šīs saites ir pārāk daudz pieprasījumu. Mēģiniet pēc stundas.",
+           "tg_bind": "⚠️ FLOKTRON: «{name}» atvērtā ieeja nāca no pārlūka, kuram nav tās ierīces atslēgas, kurā ieeja veikta ({dev}). Šis pārlūks nosūtīts atpakaļ uz Face ID pārbaudi.\nTā var būt ieejas kopija citā ierīcē. Tā notiek arī tad, ja tālruņa sistēma iztīra pārlūka krātuvi. Ja cilvēks tikko neredzēja Face ID pārbaudi — «🔐 Aizvērt ieejas tagad»: katra šī cilvēka ierīce iziet pārbaudi vēlreiz.",
            "tg_busy": "ℹ️ FLOKTRON: ar «{name}» saiti mēģināja pievienot vēl vienu ierīci ({dev}). Pieprasījums nav nosūtīts: saite jau ir pievienota {devs}.\nCilvēks nomainīja tālruni — «🔓 Atslēgt veco», un saite pieņems vienu jaunu ierīci. Ne viņš — nedariet neko; ja atkārtojas, iedodiet viņam jaunu saiti.",
            "off_old": "🔓 Atslēgt veco",
            "tg_ok": "✅ FLOKTRON: atļauts ({dev}). Tajā ierīcē {m} min laikā jāspiež «Turpināt» — tad šeit atnāks «atslēga izveidota». Ja neatnāks, ierīce nav pievienota.",
@@ -319,6 +321,7 @@ TEXT = {
            "tg_first": "Первое устройство этого человека: {yn}. Ссылка выдана {age} назад.", "yes": "да", "no_w": "нет",
            "busy": "Эта ссылка уже подключена к другому устройству. Новый телефон — через управляющего: он отключит старый, и ссылка примет одно новое устройство.",
            "hour": "Слишком много запросов с этой ссылки. Попробуйте через час.",
+           "tg_bind": "⚠️ FLOKTRON: открытый вход «{name}» пришёл из браузера, у которого нет ключа того устройства, на котором вход был сделан ({dev}). Этот браузер отправлен обратно на проверку Face ID.\nЭто может быть копия входа на другом устройстве. Так бывает и когда система телефона очищает хранилище браузера. Если человек только что не видел проверку Face ID — «🔐 Закрыть входы сейчас»: каждое устройство этого человека пройдёт проверку заново.",
            "tg_busy": "ℹ️ FLOKTRON: по ссылке «{name}» пытались добавить ещё одно устройство ({dev}). Запрос не отправлен: ссылка уже подключена к {devs}.\nЧеловек сменил телефон — «🔓 Отключить старый», и ссылка примет одно новое устройство. Не он — ничего не делайте; если повторяется — выдайте ему новую ссылку.",
            "off_old": "🔓 Отключить старый",
            "tg_ok": "✅ FLOKTRON: разрешено ({dev}). На том устройстве нужно нажать «Продолжить» в течение {m} мин — тогда сюда придёт «ключ создан». Не придёт — устройство не добавлено.",
@@ -718,6 +721,20 @@ class Passkeys:
             self.save(st)
         return kid
 
+    def bind_alarm(self, u, device=""):
+        """A sign-in tied to a device came without that device's key: one line to the manager, at most once in
+        BUSY_NOTE_H, with «Close sign-ins now». Nothing is closed by itself — the manager decides."""
+        pid, now = u["id"], time.time()
+        with self.lock:
+            st = self.load()
+            if st.setdefault("bind_note", {}).get(pid, 0) > now - BUSY_NOTE_H * 3600:
+                return False
+            st["bind_note"][pid] = int(now)
+            self.save(st)
+        t = self.t()
+        self.say(t["tg_bind"].format(name=u["name"], dev=device or t["device"]), [(t["close_now"], f"fk:pk:now-{safe_id(pid)}:y")])
+        return True
+
     def bind_drop(self, pid):
         with self.lock:
             st = self.load()
@@ -965,9 +982,15 @@ class Passkeys:
                     self.ch[pid] = lst
             if not good:
                 print(f"passkey: {pid} — the device key did not prove itself ({device[:40]})")
+                if key:
+                    self.bind_alarm(u, device)
                 return 403, {"ok": False}, None
             return 200, {"ok": True}, {"Set-Cookie": self.cookie(u, s[0], s[1], int(time.time()))}
         if op == "bind-out":                          # the browser has no key for this sign-in → the «Open» page
+            s = self._sess(h, u)
+            if s and s[1] and self.bind:
+                print(f"passkey: {pid} — a sign-in tied to a device came without its key ({device[:40]})")
+                self.bind_alarm(u, device)
             return 200, {"ok": True}, {"Set-Cookie": "fk_s=; Path=/m; Max-Age=0; HttpOnly; SameSite=Strict; Secure"}
         if op == "note":                              # the phone refused (no Face ID window / cancelled): one line for the log, at most once in 20 s
             kind = d.get("k") if d.get("k") in ("create", "get", "lock") else "?"

@@ -3673,7 +3673,9 @@ for themselves; it needs `public_url` with https):
    every few minutes by itself; `passkey.bind_min` (5) is the longest a sign-in lives without a proof. A cookie copied
    to another device has no key: when the proof runs out it gets the «Open» page. A page back from the background
    proves the key and opens by itself — no extra question. A browser that cannot keep such a key signs in as before;
-   `bind_min: 0` turns it off.
+   `bind_min: 0` turns it off. When an open sign-in comes from a browser without that key, the manager gets one line
+   in Telegram (once a day for a person at most) with «🔐 Close sign-ins now»; nothing is closed by itself, because the
+   same happens when the phone's system clears the browser's storage.
 4. **One link — one device (0.99.51).** Once a person's link has a device that signs in, it adds no other one: a
    forwarded link sends no «Allow?» at all — the page says «already connected to another device, a new phone through
    the manager». The manager gets one line a day at most about such a try, with **«🔓 Turn off the old one»**. A new

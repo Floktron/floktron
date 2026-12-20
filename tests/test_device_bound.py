@@ -43,6 +43,8 @@ def mk(tmp_path, **pk):
            "channels": {"enabled": True, "web": {"public_url": "https://tasks.fictional.example", "passkey": pk},
                         "people": {"site1": {"name": "Jānis TEST (fictional)", "channel": "web"}}}}
     p = PK.Passkeys(cfg)
+    p.sent = []
+    p.say = lambda text, buttons=None: p.sent.append((text, buttons))
     st = p.load()
     st["creds"]["site1"] = [{"id": "k-site1", "x": "0x1", "y": "0x2", "count": 0, "at": "20.12.2026 18:00", "dev": "TEST", "ts": int(time.time())}]
     p.save(st)
@@ -94,6 +96,34 @@ def test_a_copied_cookie_cannot_prove(tmp_path, monkeypatch):
     code, res, extra = prove(p, u, Browser(), c)        # another device: the cookie is there, the key is not
     assert code == 403 and not res["ok"] and not extra
     assert p.stale(H(c), u)
+
+
+def test_a_copy_is_reported_to_the_manager_once(tmp_path, monkeypatch):
+    p, u = mk(tmp_path, idle_min=600)
+    b = Browser()
+    c, _ = signed_in(p, u, b)
+    assert prove(p, u, b, c)[0] == 200 and not p.sent   # the real device: no line
+    real = time.time
+    monkeypatch.setattr(time, "time", lambda: real() + 6 * 60)
+    code, res, extra = p.api(H(c), "bind-out", {}, u, "LV · Windows · Chrome")
+    assert code == 200 and "Max-Age=0" in extra["Set-Cookie"]
+    assert len(p.sent) == 1 and "LV · Windows · Chrome" in p.sent[0][0] and p.sent[0][1][0][1] == "fk:pk:now-site1:y"
+    prove(p, u, Browser(), c)
+    p.api(H(c), "bind-out", {}, u)
+    assert len(p.sent) == 1                             # one line a day, not a flood
+    assert not p.locked(H(c), u)                        # nothing is closed by itself: the manager decides
+
+
+def test_no_line_without_a_bound_sign_in(tmp_path):
+    p, u = mk(tmp_path)
+    p.api(H(""), "bind-out", {}, u)
+    p.api(H(ck(p.cookie(u))), "bind-out", {}, u)
+    assert not p.sent
+
+
+def test_every_language_has_the_line():
+    for lang, t in PK.TEXT.items():
+        assert "{name}" in t["tg_bind"] and "{dev}" in t["tg_bind"] and t["close_now"].split(" ", 1)[1] in t["tg_bind"], lang
 
 
 def test_one_line_is_one_proof(tmp_path):
