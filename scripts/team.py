@@ -1689,7 +1689,7 @@ var HDR=W.hdr||window.__teamHdr||'X-Floktron-Desk',URL_=W.url||'/team',LANG=(doc
 try{COL=JSON.parse(localStorage.getItem('floktron-team-col')||'{}')||{}}catch(e){}
 var TR={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'j','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'c','ч':'ch','ш':'sh','щ':'sch','ъ':'','ы':'y','ь':'','э':'e','ю':'ju','я':'ja'};
 function norm(s){s=String(s||'').toLowerCase();var o='';for(var i=0;i<s.length;i++){var ch=s.charAt(i);o+=(TR[ch]!=null?TR[ch]:ch)}try{o=o.normalize('NFD').replace(/[\u0300-\u036f]/g,'')}catch(e){}return o.replace(/[^a-z0-9]+/g,' ').replace(/^ +| +$/g,'')}
-function nk(s){return norm(s).replace(/[jyw]/g,function(c){return c==='w'?'v':'i'}).replace(/([a-z])\1+/g,'$1')}/* 0.99.60: Игорь = Igors, Дмитрий = Dmitriy */
+function nk(s){return norm(s).replace(/[jyw]/g,function(c){return c==='w'?'v':'i'}).replace(/([a-z])\1+/g,'$1')}/* 0.99.60: Олег = Olegs, Василий = Vasiliy */
 function nw(s){return nk(s).split(' ').filter(Boolean).map(function(w){return w.length>3?w.replace(/s$/,''):w})}
 function nm(name,q){var A=nw(name),B=nw(q);return !B.length||B.every(function(b){return A.some(function(a){return a.indexOf(b)===0})})}
 function hit(p){return!Q||nm(p.name,QV)}

@@ -41,12 +41,12 @@ def test_every_person_has_the_page_and_only_writes_about_themselves(cfg, monkeyp
             assert st == 200 and 'id="pf"' not in body.decode() and 'href="/m/me?edit=1"' in body.decode()   # the card first
             st, body, _ = req("GET", "/m/me?edit=1", who)
             assert st == 200 and 'id="pf"' in body.decode()
-        st, body, _ = req("POST", "/m/me", "boss", {"call": "Sergej", "title": "Vadītājs TEST", "phone": "+371 2111 1111", "id": "w1"})
+        st, body, _ = req("POST", "/m/me", "boss", {"call": "John", "title": "Vadītājs TEST", "phone": "+371 2111 1111", "id": "w1"})
         assert st == 200 and json.loads(body)["ok"]
-        assert about_me.get(cfg, "boss")["call"] == "Sergej" and about_me.get(cfg, "w1")["call"] == ""      # «id» is ignored
+        assert about_me.get(cfg, "boss")["call"] == "John" and about_me.get(cfg, "w1")["call"] == ""      # «id» is ignored
         assert req("POST", "/m/me", "boss", {"call": "X"}, headers={"Origin": "https://evil.example"})[0] == 403
         assert req("POST", "/m/me", "boss", {"call": "X"}, outside=True)[0] == 403
-        assert about_me.get(cfg, "boss")["call"] == "Sergej"
+        assert about_me.get(cfg, "boss")["call"] == "John"
         page = req("GET", "/m/chat", "w1")[1].decode()
         assert "Vadītājs TEST" in page and "+371 2111 1111" in page                        # the others see it
         boss = [p for p in team.view(cfg)["people"] if p["id"] == "boss"][0]
@@ -58,10 +58,10 @@ def test_every_person_has_the_page_and_only_writes_about_themselves(cfg, monkeyp
 def test_own_name_is_the_name_everyone_sees(cfg, monkeypatch):
     import channels as C
     book = C.people(cfg)["boss"]["name"]
-    assert about_me.save(cfg, "boss", {"name": "Sergejs  Paraugs"})[0] == 200
-    assert C.people(cfg)["boss"]["name"] == "Sergejs Paraugs"
+    assert about_me.save(cfg, "boss", {"name": "Jānis  Paraugs"})[0] == 200
+    assert C.people(cfg)["boss"]["name"] == "Jānis Paraugs"
     assert C.ccfg(cfg)["people"]["boss"]["name_book"] == book                         # the manager still sees the first one
-    assert TC.first_name(TC.people(cfg)["boss"], "boss") == "Sergejs"
+    assert TC.first_name(TC.people(cfg)["boss"], "boss") == "Jānis"
     other = C.people(cfg)["w1"]["name"]
     assert about_me.save(cfg, "boss", {"name": other.upper()})[1]["error"] == "name"   # another person's name — no
     assert about_me.save(cfg, "boss", {"name": "S"})[1]["error"] == "name"

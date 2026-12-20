@@ -737,7 +737,7 @@ def _by_html(cfg, r, lt):
 
 
 def _search_key(text):
-    """The search key of a name: the chat's key (Cyrillic ↔ Latin) plus the consonants of each word, so «Гуляев» finds «Guļajevs» and «Gulyaev»."""
+    """The search key of a name: the chat's key (Cyrillic ↔ Latin) plus the consonants of each word, so «Поляков» finds «Poļakovs» and «Polyakov»."""
     import team_chat as TC
     s = str(text or "")
     return TC.fz_q(s) + " " + " ".join(re.sub("[aeiou]", "", TC.fz(w)) for w in s.split())

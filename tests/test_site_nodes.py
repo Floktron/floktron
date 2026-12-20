@@ -129,7 +129,7 @@ def test_added_people_connect_without_stumbling(cfg, monkeypatch):
     import time
     import about_me
     import passkey as PK
-    st, r = team.op(cfg, {"op": "add", "name": "Igors Paraugs TEST", "role": "worker", "time": True})
+    st, r = team.op(cfg, {"op": "add", "name": "Viktors Paraugs TEST", "role": "worker", "time": True})
     assert st == 200, r
     pid = r["id"]
     old = C.people(cfg)[pid]["key"]
@@ -142,12 +142,12 @@ def test_added_people_connect_without_stumbling(cfg, monkeypatch):
     new = C.people(cfg)[pid]["key"]
     assert new != old and new in msg and old not in msg and not PK.Passkeys(cfg).invite_over(C.people(cfg)[pid])
     monkeypatch.setattr(time, "time", real)
-    assert about_me.save(cfg, pid, {"name": "Igors Vecais TEST"})[0] == 200             # the person wrote a name themselves
-    assert C.ccfg(cfg)["people"][pid]["name"] == "Igors Vecais TEST"
+    assert about_me.save(cfg, pid, {"name": "Viktors Vecais TEST"})[0] == 200             # the person wrote a name themselves
+    assert C.ccfg(cfg)["people"][pid]["name"] == "Viktors Vecais TEST"
     me = [p for p in team.view(cfg)["people"] if p["id"] == pid][0]
     assert me["on"] is False                                                            # added, not yet come in
-    d = {"op": "edit", "id": pid, "name": "Igors Jaunais TEST", "role": "worker", "time": True, "reports_to": me["reports_to"]}
+    d = {"op": "edit", "id": pid, "name": "Viktors Jaunais TEST", "role": "worker", "time": True, "reports_to": me["reports_to"]}
     assert team.op(cfg, d)[0] == 200
-    assert C.ccfg(cfg)["people"][pid]["name"] == "Igors Jaunais TEST"                   # the manager's rename is what everyone sees
+    assert C.ccfg(cfg)["people"][pid]["name"] == "Viktors Jaunais TEST"                   # the manager's rename is what everyone sees
     assert [p for p in team.view(cfg)["people"] if p["role"] == "boss"][0]["on"] is True
     assert "p.on||(P&&P.reports_to===p.id)" in team.JS

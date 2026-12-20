@@ -64,7 +64,7 @@ then `sudo systemctl daemon-reload` and restart the services. The file is on the
 copied base, a backup and a file that leaks, not a copy of the whole disk. For that the provider's disk encryption has
 to be on as well.
 
-**If the key is lost** the encrypted records cannot be opened by anyone, the authors of FLOKTRON included. FLOKTRON
+**If the key is lost** the encrypted records cannot be opened by anyone, the FLOKTRON project included. FLOKTRON
 never makes a second key over encrypted data: the pages show 🔒 instead of the text, new messages, receipts and site
 records are refused, hour marks are written in plain text until the key is back, and the desk shows one red line.
 The way back is a backup with a password (below) or the key itself.

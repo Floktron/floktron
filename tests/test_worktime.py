@@ -316,7 +316,7 @@ def test_plain_words_are_understood_but_never_too_much():
 
 
 def test_bot_words_ask_first_then_record_the_time_of_the_words(bot):
-    """Igor's case (TEST): started, the computer slept, he wrote «закончил» → a question with ✅ / ✖, the day ends at
+    """A worker's case (TEST): started, the computer slept, he wrote «закончил» → a question with ✅ / ✖, the day ends at
     the time of HIS message, not at the time of the answer; ✖ records nothing; a reply to a task stays a task."""
     b, api, tmp = bot
     started = T.now() - datetime.timedelta(hours=5)

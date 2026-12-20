@@ -195,8 +195,8 @@ the page. The desk shows the last requests — names, time, result, never coordi
 (`scripts/place_page.py`). If the phone gives only an approximate place (Android: «Approximate» instead of
 «Precise» for the site), the answer says ±N m and «approximate».
 
-Precision is what the phone gives (often a few metres outdoors, worse indoors). We did not find a public EU rule that
-sets a number of metres for this; the guidance we read (Article 29 Working Party Opinion 2/2017, the Irish DPC note
+Precision is what the phone gives (often a few metres outdoors, worse indoors). No public EU rule was found that
+sets a number of metres for this; the published guidance (Article 29 Working Party Opinion 2/2017, the Irish DPC note
 on vehicle tracking 2020, CNIL 2023) asks for necessity, working time only, telling people in advance and a limited
 keeping time. Your company decides its own rules (legal basis, notice to the team, keeping time) — FLOKTRON gives the
 small default above. Like the start point, a place is a check, not proof: a phone can stay in a car.

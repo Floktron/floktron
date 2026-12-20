@@ -201,7 +201,7 @@ def view(name, raw):
 
 
 def diff(name, old, new, limit=12):
-    """What changed between two contents, in ids and field names: «+anna», «−#3», «inese: role worker→lead»."""
+    """What changed between two contents, in ids and field names: «+anna», «−#3», «jane: role worker→lead»."""
     a, b = view(name, old) or {}, view(name, new)
     if b is None:
         return "unreadable"
