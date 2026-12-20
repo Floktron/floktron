@@ -88,6 +88,17 @@ def ecdsa_ok(q, data, sig):
         r, s = _der(sig)
     except (ValueError, IndexError):
         return False
+    return _ecdsa(q, data, r, s)
+
+
+def ecdsa_raw_ok(q, data, sig):
+    """1.1.10: the signature as a browser's own key gives it (WebCrypto) — r and s, 32 bytes each."""
+    if len(sig) != 64:
+        return False
+    return _ecdsa(q, data, int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:], "big"))
+
+
+def _ecdsa(q, data, r, s):
     if not (0 < r < _N and 0 < s < _N) or not on_curve(q):
         return False
     z = int.from_bytes(hashlib.sha256(data).digest(), "big")
@@ -408,6 +419,22 @@ JS_B64 = ("function b2u(b){b=new Uint8Array(b);var s='';for(var i=0;i<b.length;i
           "function fp(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d||{})}).then(function(r){return r.json()})}")
 
 
+# 1.1.10: a key of this browser. Made once, kept in IndexedDB as a CryptoKey that a script cannot export; the server
+# holds the public half. bkey() → {k: the pair, p: the public half}; bprove() → true when the server took the proof.
+JS_BIND = ("function bdb(){return new Promise(function(ok,no){var r;try{r=indexedDB.open('fk-dev',1)}catch(e){no(e);return}"
+           "r.onupgradeneeded=function(){r.result.createObjectStore('k')};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}})}"
+           "function bget(){return bdb().then(function(d){return new Promise(function(ok,no){var q=d.transaction('k').objectStore('k').get('p');"
+           "q.onsuccess=function(){ok(q.result||null)};q.onerror=function(){no(q.error)}})})}"
+           "function bkey(){return bget().then(function(v){if(v&&v.k&&v.p)return v;"
+           "return crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign']).then(function(k){"
+           "return crypto.subtle.exportKey('raw',k.publicKey).then(function(p){var o={k:k.privateKey,p:b2u(p)};"
+           "return bdb().then(function(d){return new Promise(function(ok,no){var t=d.transaction('k','readwrite');t.objectStore('k').put(o,'p');"
+           "t.oncomplete=function(){ok(o)};t.onerror=function(){no(t.error)}})})})})})}"
+           "function bprove(){return bget().then(function(v){if(!v||!v.k)return false;return fp('/m/pk/bind-ch').then(function(c){"
+           "if(!c||!c.ok)return !!(c&&c.skip);return crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},v.k,u2b(c.c)).then(function(s){"
+           "return fp('/m/pk/bind',{s:b2u(s)}).then(function(x){return !!(x&&x.ok)})})})})}")
+
+
 def _js(v):
     return json.dumps(v, ensure_ascii=False).replace("<", "\\u003c")
 
@@ -438,6 +465,8 @@ class Passkeys:
         self.swept = 0
         self.one = pk.get("one_device") is not False   # 0.99.51: a person's link that has a device adds no other one (a manager's — as before)
         self.ask_hour = int(pk.get("ask_hour") or 3)    # 0.99.51: requests from one link in an hour; a new one replaces the waiting one
+        bm = pk.get("bind_min", 5)
+        self.bind = float(5 if bm is None or bm is True else (bm or 0))   # 1.1.10: a sign-in tied to the device proves the device this often (0 — off)
         self.tk = {}             # 0.99.3: one-time pass after Face ID → (pid, until); the next page load opens by it, not by the cookie of a fetch
 
     def t(self):
@@ -603,27 +632,41 @@ class Passkeys:
         return page_guard.notify(self.cfg, text, buttons)
 
     # ------------------------------------------------------------ session (a signed cookie)
-    def _sig(self, u, start, exp):
+    def _sig(self, u, start, exp, kid="", pt=0):
         with self.lock:
             ep = int(self.load()["epoch"].get(u["id"], 0))
-        msg = f"pk1|{u['id']}|{start}|{exp}|{u['key']}|{ep}".encode()
-        return hmac.new(C._secret(self.cfg), msg, hashlib.sha256).hexdigest()[:32]
+        msg = f"pk1|{u['id']}|{start}|{exp}|{u['key']}|{ep}"
+        if kid:                                       # 1.1.10: the device key and the time of its last proof are under the signature too
+            msg = f"pk2|{u['id']}|{start}|{exp}|{u['key']}|{ep}|{kid}|{pt}"
+        return hmac.new(C._secret(self.cfg), msg.encode(), hashlib.sha256).hexdigest()[:32]
 
-    def cookie(self, u, start=None):
+    def cookie(self, u, start=None, kid="", pt=0):
         """start — the time of the face / finger / code check; exp — idle_min after the last request, never later than
-        start + hours."""
+        start + hours. 1.1.10: kid — the device key this sign-in is tied to ('' — not tied), pt — when the device last
+        proved it holds that key."""
         now = int(time.time())
         start = int(start or now)
         exp = int(min(now + self.idle * 60, start + self.hours * 3600))
-        return (f"fk_s={safe_id(u['id'])}.{start}.{exp}.{self._sig(u, start, exp)}; Path=/m; Max-Age={max(1, exp - now)}; "
-                "HttpOnly; SameSite=Strict; Secure")
+        mid = f"{kid}.{int(pt or now)}." if kid else ""
+        return (f"fk_s={safe_id(u['id'])}.{start}.{exp}.{mid}{self._sig(u, start, exp, kid, int(pt or now) if kid else 0)}; Path=/m; "
+                f"Max-Age={max(1, exp - now)}; HttpOnly; SameSite=Strict; Secure")
 
-    def _session(self, h, u):
-        m = re.search(r"(?:^|;\s*)fk_s=(\w+)\.(\d{9,12})\.(\d{9,12})\.([0-9a-f]{32})", h.headers.get("Cookie") or "")
+    def _sess(self, h, u):
+        """→ (start, kid, pt) of a live signed sign-in, or None. kid '' — a sign-in not tied to a device."""
+        m = re.search(r"(?:^|;\s*)fk_s=(\w+)\.(\d{9,12})\.(\d{9,12})\.(?:([0-9a-f]{16})\.(\d{9,12})\.)?([0-9a-f]{32})(?![\w.])",
+                      h.headers.get("Cookie") or "")
         if not m or m.group(1) != safe_id(u["id"]) or int(m.group(3)) < time.time():
             return None
-        start, exp = int(m.group(2)), int(m.group(3))
-        return start if hmac.compare_digest(self._sig(u, start, exp), m.group(4)) else None
+        start, exp, kid, pt = int(m.group(2)), int(m.group(3)), m.group(4) or "", int(m.group(5) or 0)
+        if not hmac.compare_digest(self._sig(u, start, exp, kid, pt), m.group(6)):
+            return None
+        if kid and not self.bind_key(u["id"], kid):   # the device key was removed (protection turned off, every sign-in closed)
+            return None
+        return start, kid, pt
+
+    def _session(self, h, u):
+        s = self._sess(h, u)
+        return s[0] if s else None
 
     def locked(self, h, u):
         """From outside, protection on, no fresh check → only the «Open» page."""
@@ -632,28 +675,91 @@ class Passkeys:
         self.sweep()
         return self.enabled(u["id"]) and self._session(h, u) is None
 
+    def stale(self, h, u):
+        """1.1.10: a live sign-in tied to a device whose last proof is older than bind_min → the device proves the key
+        again (the page does it by itself) before anything else is given. A copied cookie stops here."""
+        if not self.bind or not tunnel(h) or not self.enabled(u["id"]):
+            return False
+        s = self._sess(h, u)
+        return bool(s and s[1] and time.time() - s[2] > self.bind * 60)
+
     def refresh(self, h, u):
         """A live session from outside → the cookie for idle_min more ('' — nothing to extend)."""
         if not u or not tunnel(h) or not self.enabled(u["id"]):
             return ""
-        start = self._session(h, u)
-        return self.cookie(u, start) if start else ""
+        s = self._sess(h, u)
+        if not s or (s[1] and self.bind and time.time() - s[2] > self.bind * 60):
+            return ""
+        return self.cookie(u, s[0], s[1], s[2])
 
-    def pass_for(self, u):
+    # ------------------------------------------------------------ 1.1.10: the sign-in is tied to a key of this browser
+    def bind_key(self, pid, kid):
+        with self.lock:
+            return next((x for x in self.load().get("bind", {}).get(pid, []) if x.get("kid") == kid), None)
+
+    def bind_add(self, pid, raw, device=""):
+        """The public half of the browser's key (65 bytes: 04, x, y) → its short name, '' if it is not a P-256 point.
+        The private half never leaves the browser: it is made there as a key a script cannot export."""
+        try:
+            b = ub64u(str(raw or ""))
+        except (ValueError, TypeError):
+            return ""
+        if not self.bind or len(b) != 65 or b[0] != 4:
+            return ""
+        q = (int.from_bytes(b[1:33], "big"), int.from_bytes(b[33:], "big"))
+        if not on_curve(q):
+            return ""
+        kid = hashlib.sha256(b).hexdigest()[:16]
+        with self.lock:
+            st = self.load()
+            lst = [x for x in st.setdefault("bind", {}).get(pid, []) if x.get("kid") != kid]
+            lst.append({"kid": kid, "x": hex(q[0]), "y": hex(q[1]), "ts": int(time.time()), "dev": device[:60]})
+            st["bind"][pid] = lst[-5:]
+            self.save(st)
+        return kid
+
+    def bind_drop(self, pid):
+        with self.lock:
+            st = self.load()
+            if st.get("bind", {}).pop(pid, None) is not None:
+                self.save(st)
+
+    def bind_js(self, u):
+        """On every page of a person: while the page is open, the browser signs a fresh line from the server with its
+        key before bind_min runs out. No window, no tap."""
+        if not self.bind or not self.rp()[0]:
+            return ""
+        return ("<script>(function(){var K=" + _js(u["key"]) + ";" + JS_B64 + JS_BIND +
+                "var busy=false;function go(){if(busy||document.hidden)return;busy=true;bprove().then(function(){busy=false},function(){busy=false})}"
+                "setInterval(go," + str(int(max(20, self.bind * 60 / 2.5) * 1000)) + ");"
+                "document.addEventListener('visibilitychange',go)})();</script>")
+
+    def bind_page(self, u):
+        """A sign-in whose proof ran out (the app was in the background): the page proves the key and opens again by
+        itself. A browser without the key — a copied cookie, or storage the system cleared — gets the «Open» page."""
+        return ('<div class="card" style="text-align:center;padding:28px 16px"><div style="font-size:42px">🔐</div></div>'
+                "<script>(function(){var K=" + _js(u["key"]) + ";" + JS_B64 + JS_BIND +
+                "function out(){fp('/m/pk/bind-out').then(function(){location.reload()},function(){location.reload()})}"
+                "bprove().then(function(ok){if(ok)location.reload();else out()},function(e){"
+                "if(e&&e.name==='TypeError')setTimeout(function(){location.reload()},4000);else out()})})();</script>")
+
+    def pass_for(self, u, kid=""):
         """0.99.3: a one-time pass for the very next page load (60 s). Old iPhones (iOS 15) do not always send on the reload
         the cookie a fetch has just set — the page stayed closed until the app was restarted."""
         x = secrets.token_urlsafe(16)
         now = time.time()
         with self.lock:
             self.tk = {k: v for k, v in self.tk.items() if v[1] > now}
-            self.tk[x] = (u["id"], now + 60)
+            self.tk[x] = (u["id"], now + 60, kid)
         return x
 
     def redeem(self, u, x):
         """The pass from the address → True once, for its own person, within 60 s."""
         with self.lock:
             v = self.tk.pop(str(x or ""), None)
-        return bool(v and v[0] == u["id"] and v[1] > time.time())
+        if not (v and v[0] == u["id"] and v[1] > time.time()):
+            return False
+        return v[2] or True                           # 1.1.10: the device key of that check, for the cookie of this load
 
     # ------------------------------------------------------------ presses from Telegram (via page_guard)
     def on_press(self, key, yes):
@@ -831,6 +937,38 @@ class Passkeys:
             self.say(t["tg_ask"].format(name=u["name"], dev=device or t["device"], m=ASK_MIN) + more,
                      [(t["allow"], f"fk:pk:ask-{aid}:y"), (t["no"], f"fk:pk:ask-{aid}:n")])
             return 200, {"ok": True, "id": aid}, None
+        if op == "bind-ch":                           # 1.1.10: a fresh line for the browser's key to sign
+            s = self._sess(h, u)
+            if not s:
+                return 403, {"ok": False}, None
+            if not s[1] or not self.bind:
+                return 200, {"ok": False, "skip": True}, None   # a sign-in not tied to a device: nothing to prove
+            return 200, {"ok": True, "c": b64u(self._new_ch(pid, "bind"))}, None
+        if op == "bind":
+            s = self._sess(h, u)
+            key = self.bind_key(pid, s[1]) if s and s[1] else None
+            try:
+                sig = ub64u(str(d.get("s") or ""))
+            except (ValueError, TypeError):
+                sig = b""
+            good = False
+            if key:
+                q = (int(key["x"], 16), int(key["y"], 16))
+                with self.lock:
+                    now = time.time()
+                    lst = [c for c in self._chs(pid) if c[1] > now]
+                    for c in [c for c in lst if c[2] == "bind"]:
+                        if ecdsa_raw_ok(q, c[0], sig):
+                            good = True
+                            lst.remove(c)             # one line — one proof
+                            break
+                    self.ch[pid] = lst
+            if not good:
+                print(f"passkey: {pid} — the device key did not prove itself ({device[:40]})")
+                return 403, {"ok": False}, None
+            return 200, {"ok": True}, {"Set-Cookie": self.cookie(u, s[0], s[1], int(time.time()))}
+        if op == "bind-out":                          # the browser has no key for this sign-in → the «Open» page
+            return 200, {"ok": True}, {"Set-Cookie": "fk_s=; Path=/m; Max-Age=0; HttpOnly; SameSite=Strict; Secure"}
         if op == "note":                              # the phone refused (no Face ID window / cancelled): one line for the log, at most once in 20 s
             kind = d.get("k") if d.get("k") in ("create", "get", "lock") else "?"
             name = re.sub(r"[^A-Za-z]", "", str(d.get("e") or ""))[:30] or "?"
@@ -893,7 +1031,8 @@ class Passkeys:
                 self.save(st)
             self.say(t["tg_on"].format(name=u["name"], dev=device or t["device"]),
                      [(t["close_now"], f"fk:pk:now-{safe_id(pid)}:y"), (t["turn_off"], f"fk:pk:off-{safe_id(pid)}:y")])
-            return 200, {"ok": True, "go": self.pass_for(u)}, {"Set-Cookie": self.cookie(u)}
+            kid = self.bind_add(pid, d.get("bk"), device)
+            return 200, {"ok": True, "go": self.pass_for(u, kid)}, {"Set-Cookie": self.cookie(u, kid=kid)}
         if op == "opts":
             creds = st["creds"].get(pid, [])
             if not creds:
@@ -930,7 +1069,8 @@ class Passkeys:
                 if self.guard:
                     self.guard.bad_key(h)
                 return 403, {"ok": False, "err": t["no_match"]}, None
-            return 200, {"ok": True, "go": self.pass_for(u)}, {"Set-Cookie": self.cookie(u)}
+            kid = self.bind_add(pid, d.get("bk"), device)
+            return 200, {"ok": True, "go": self.pass_for(u, kid)}, {"Set-Cookie": self.cookie(u, kid=kid)}
         return 404, {"ok": False}, None
 
     def act_opts(self, pid, aid, fp, ans):
@@ -946,10 +1086,10 @@ class Passkeys:
     def _reg_js(self, key, bid, mid, label):
         t = self.t()
         return ('<script>(function(){var K=' + _js(key) + ',T=' + _js({k: t[k] for k in ("no_api", "allowed", "cont", "said_no", "late", "wait", "done", "again", "have", "have2")})
-                + ',M=' + _js({k: self.m()[k] for k in ("code_ph", "code_btn", "code_fail")}) + ';' + JS_B64 +
+                + ',M=' + _js({k: self.m()[k] for k in ("code_ph", "code_btn", "code_fail")}) + ';' + JS_B64 + JS_BIND +
                 "var m=document.getElementById('" + mid + "'),b=document.getElementById('" + bid + "'),A='',L=" + _js(label) + ";"
                 "if(!window.PublicKeyCredential){b.disabled=true;m.textContent=T.no_api;return}"
-                "var O=null,OT=0;"
+                "var O=null,OT=0,BK='';try{bkey().then(function(v){BK=v.p},function(){})}catch(e){}"
                 "function pre(){fp('/m/pk/reg-opts',{id:A}).then(function(o){if(o&&o.ok){O=o;OT=Date.now()}}).catch(function(){})}"
                 "function wait(){fp('/m/pk/status',{id:A}).then(function(s){if(s.state==='ok'){m.textContent=T.allowed;"
                 "pre();b.disabled=false;b.textContent=T.cont;b.onclick=reg}else if(s.state==='wait'){setTimeout(wait,3000)}"
@@ -966,7 +1106,7 @@ class Passkeys:
                 "function mk(o){return navigator.credentials.create({publicKey:{challenge:u2b(o.challenge),rp:o.rp,user:{id:u2b(o.user.id),name:o.user.name,displayName:o.user.displayName},"
                 "pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{userVerification:'required',residentKey:'preferred'},attestation:'none',timeout:60000,"
                 "excludeCredentials:o.exclude.map(function(i){return{type:'public-key',id:u2b(i)}})}}).then(function(c){var r=c.response;"
-                "return fp('/m/pk/reg',{ask:A,id:c.id,clientDataJSON:b2u(r.clientDataJSON),attestationObject:b2u(r.attestationObject)})})"
+                "return fp('/m/pk/reg',{ask:A,id:c.id,bk:BK,clientDataJSON:b2u(r.clientDataJSON),attestationObject:b2u(r.attestationObject)})})"
                 ".then(function(x){if(x&&x.ok){m.textContent=T.done;setTimeout(function(){inn(x)},900)}else if(x){m.textContent=x.err;b.disabled=false}})}"
                 "function bad(e){nt('create',e);b.disabled=false;var o=document.getElementById('pko');"
                 "if(e&&e.name==='InvalidStateError'){m.textContent=o?T.have:T.have2;b.textContent=L;b.onclick=ask;if(o&&o.scrollIntoView)o.scrollIntoView()}"
@@ -985,12 +1125,12 @@ class Passkeys:
                 f'<p class="muted" id="pkm" style="margin-top:12px">{escape(t["help"])}</p></div>'
                 f'<div class="card"><div class="muted" style="margin-bottom:10px">{escape(t["new"])}</div>'
                 f'<button class="b p" id="pka" style="width:100%">{escape(t["add"])}</button><div class="muted" id="pkam" style="margin-top:8px"></div></div>'
-                '<script>(function(){var K=' + _js(u["key"]) + ',F=' + _js(t["fail"]) + ',R=' + _js(t["restart"]) + ';' + JS_B64 +
-                "var m=document.getElementById('pkm'),P=null,PT=0;"
+                '<script>(function(){var K=' + _js(u["key"]) + ',F=' + _js(t["fail"]) + ',R=' + _js(t["restart"]) + ';' + JS_B64 + JS_BIND +
+                "var m=document.getElementById('pkm'),P=null,PT=0,BK='';try{bkey().then(function(v){BK=v.p},function(){})}catch(e){}"
                 "function pre(){fp('/m/pk/opts').then(function(o){if(o&&o.ok){P=o;PT=Date.now()}}).catch(function(){})}"
                 "function ask(o){return navigator.credentials.get({publicKey:{challenge:u2b(o.challenge),rpId:o.rpId,userVerification:'required',timeout:60000,"
                 "allowCredentials:o.allow.map(function(i){return{type:'public-key',id:u2b(i)}})}}).then(function(c){var r=c.response;"
-                "return fp('/m/pk/check',{id:c.id,clientDataJSON:b2u(r.clientDataJSON),authenticatorData:b2u(r.authenticatorData),signature:b2u(r.signature)})})"
+                "return fp('/m/pk/check',{id:c.id,bk:BK,clientDataJSON:b2u(r.clientDataJSON),authenticatorData:b2u(r.authenticatorData),signature:b2u(r.signature)})})"
                 ".then(function(x){if(x&&x.ok)inn(x);else if(x){m.textContent=x.err;pre()}})}"
                 "function bad(e){nt('get',e);m.textContent=F;pre()}"
                 "function go(){var o=P;P=null;if(o&&Date.now()-PT<240000){ask(o).catch(bad);return}"      # 0.99.3: straight from the tap

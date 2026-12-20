@@ -1329,7 +1329,7 @@ def make_handler(cfg):
             note = f'<div class="card" style="border-left:4px solid #e0b422">{t[nk]}</div>' if nk else home_note(t, self)
 
             def pshell(c_, title, inner, head=""):        # 0.68.1: every page of this person carries the manifest with the key
-                return shell(c_, title, note + inner, head + man_head(u))
+                return shell(c_, title, note + inner, head + man_head(u) + (pk.bind_js(u) if PG.tunnel(self) else ""))
             if method == "GET" and path == "/m":
                 guard.seen(self, u)
             if path.startswith("/m/pk/"):                 # sign-in protection: turn on / open (scripts/passkey.py)
@@ -1343,14 +1343,20 @@ def make_handler(cfg):
                 return self._send(code, json.dumps(res, ensure_ascii=False), "application/json", extra)
             sec = "; Secure" if (C.ccfg(cfg)["web"].get("public_url") or "").startswith("https") else ""
             pas = self._q().get("pk") if method == "GET" else ""
-            if pas and pk.redeem(u, pas):                 # 0.99.3: right after Face ID — the one-time pass, not the cookie of the fetch (iOS 15)
-                self._pk_cookie = pk.cookie(u)
+            pas = pk.redeem(u, pas) if pas else False
+            if pas:                                       # 0.99.3: right after Face ID — the one-time pass, not the cookie of the fetch (iOS 15)
+                self._pk_cookie = pk.cookie(u, kid=pas if isinstance(pas, str) else "")
             elif pk.locked(self, u):                      # from outside: first Face ID / fingerprint / code
                 if method == "GET" and path in ("/m", "/m/chat", "/m/chat/c", "/m/chat/prefs"):
                     return self._send(200, pshell(cfg, PK.TEXT.get(C.lang_of(cfg), PK.TEXT["en"])["h"], pk.lock_inner(u)),
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if path != "/m/manifest.webmanifest":
                     return TC.locked(self, method)        # 0.49: a link → the sign-in screen /m, anything else → 403
+            elif pk.stale(self, u):                       # 1.1.10: the sign-in is tied to this device — the browser proves its key again
+                if method == "GET" and "text/html" in (self.headers.get("Accept") or ""):
+                    return self._send(200, shell(cfg, PK.TEXT.get(C.lang_of(cfg), PK.TEXT["en"])["h"], pk.bind_page(u), man_head(u)))
+                if path != "/m/manifest.webmanifest":
+                    return TC.locked(self, method)
             else:
                 self._pk_cookie = pk.refresh(self, u)
             if pk.required and PG.tunnel(self) and pk.rp()[0] and not pk.enabled(u["id"]):
@@ -1553,7 +1559,7 @@ def make_handler(cfg):
             if method == "GET" and path == "/m":
                 if u["id"] in TC.people(cfg):
                     TC.box_clear(cfg, u["id"])            # 0.77.1: the page of tasks is open — invoices and tasks are seen
-                return self._send(200, page(cfg, u, pk.page_block(u) if PG.tunnel(self) else "").replace("</header>", "</header>" + note, 1), extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
+                return self._send(200, page(cfg, u, pk.page_block(u) + pk.bind_js(u) if PG.tunnel(self) else "").replace("</header>", "</header>" + note, 1), extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
             if method != "POST" or not self.headers.get("X-Floktron-Key"):
                 return self._send(403, "forbidden", "text/plain")
             try:
