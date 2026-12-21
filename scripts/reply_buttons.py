@@ -37,25 +37,21 @@ DAYS = 3
 PATH = "/m/reply"
 HEADER = "X-Floktron-Web-Reply"
 _last, _lock = {}, threading.Lock()
-# 15.12.2026: the button answers at once — «Sending…» and no second press; the page then says «✅ Received».
-WAIT_JS = ("document.querySelector('form').addEventListener('submit',function(e){var b=this.querySelector('button');"
-           "if(b.disabled){e.preventDefault();return}b.disabled=true;b.style.opacity='.7';b.textContent=b.getAttribute('data-w')})")
-OK_P = '<p class="big" style="color:#4A9928;font-weight:600">✅ {t}</p>'
 
 TX = {
     "en": dict(OK="✅ Accept", Q="❓ I have a question", NO="⛔ Not today", **{"T+": "+ Done", "T-": "− Did not work out"},
                cm="A comment (optional)", need="Your question", letter="message", task="task",
-               wait="Sending…", done="Received. Thank you — this page can be closed.", again="Your answer is already received. This page can be closed.",
+               done="Sent. Thank you — this page can be closed.", again="Already sent a minute ago.",
                bad="This button is out of date or the link was changed. Please answer the message with «Reply».",
                fail="Could not save the answer. Please answer the message with «Reply»."),
     "lv": dict(OK="✅ Pieņemu", Q="❓ Ir jautājums", NO="⛔ Šodien nesanāks", **{"T+": "+ Izdevās", "T-": "− Neizdevās"},
                cm="Komentārs (ja vēlaties)", need="Jūsu jautājums", letter="vēstule", task="uzdevums",
-               wait="Sūtu…", done="Pieņemts. Paldies — lapu var aizvērt.", again="Atbilde jau pieņemta. Lapu var aizvērt.",
+               done="Nosūtīts. Paldies — lapu var aizvērt.", again="Jau nosūtīts pirms minūtes.",
                bad="Poga ir novecojusi vai saite mainīta. Lūdzu, atbildiet uz vēstuli ar «Atbildēt».",
                fail="Atbildi neizdevās saglabāt. Lūdzu, atbildiet uz vēstuli ar «Atbildēt»."),
     "ru": dict(OK="✅ Принимаю", Q="❓ Есть вопрос", NO="⛔ Сегодня не получится", **{"T+": "+ Сделано", "T-": "− Не вышло"},
                cm="Комментарий (по желанию)", need="Ваш вопрос", letter="письмо", task="задача",
-               wait="Отправляю…", done="Принято. Спасибо — страницу можно закрыть.", again="Ответ уже принят. Страницу можно закрыть.",
+               done="Отправлено. Спасибо — страницу можно закрыть.", again="Уже отправлено минуту назад.",
                bad="Кнопка устарела или ссылка изменена. Ответьте на письмо обычным «Ответить».",
                fail="Ответ не сохранился. Ответьте на письмо обычным «Ответить»."),
 }
@@ -202,13 +198,12 @@ def page(cfg, method, f, lang=None, today=None, now=None):
         inner = (head + f'<form method="post" action="{PATH}">{hidden}'
                  f'<textarea name="m" rows="3" maxlength="1500" placeholder="{escape(ph, True)}" '
                  f'style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;margin:8px 0 14px"></textarea>'
-                 f'<button class="b {cls}" type="submit" data-w="{escape(L["wait"], True)}">{escape(L[code])}</button></form>'
-                 f'<script>{WAIT_JS}</script>')
+                 f'<button class="b {cls}" type="submit">{escape(L[code])}</button></form>')
         return 200, L[code], inner, ""
     key = (lid, code, tid, test)
     with _lock:
         if time.time() - _last.get(key, 0) < 60:
-            return 200, L[code], head + f'<p class="big">{escape(L[code])}</p>' + OK_P.format(t=escape(L["again"])), "again"
+            return 200, L[code], head + f'<p class="big">{escape(L["again"])}</p>', "again"
         _last[key] = time.time()
     txt = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", str(f.get("m", "")))[:1500].strip()
     try:
@@ -217,4 +212,4 @@ def page(cfg, method, f, lang=None, today=None, now=None):
         with _lock:
             _last.pop(key, None)
         return 200, L[code], head + f'<p class="big">{escape(L["fail"])}</p>', "fail"
-    return 200, L[code], head + f'<p class="big">{escape(L[code])}</p>' + OK_P.format(t=escape(L["done"])), "ok"
+    return 200, L[code], head + f'<p class="big">{escape(L[code])}</p><p class="muted">{escape(L["done"])}</p>', "ok"

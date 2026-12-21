@@ -102,12 +102,11 @@ def test_the_morning_message_and_the_collector(tmp_path):
     wb.save(out)
     run(os.path.join(S, "send_morning.py"), "--config", str(cfg_file), "--base", str(out), "--dry", "--force", "--only", "L1")
     html = open(os.path.join(ROOT, "data", "letters", TODAY.isoformat(), f"{D}-L1.html"), encoding="utf-8").read()
-    links = re.findall(r'href="(https://tasks\.fictional\.example/m/reply\?[^"]+)"', html)
-    assert len(links) == 7 and "mailto:" not in html                # OK, Q, NO and + / − of the two tasks
+    assert "/m/reply" not in html and "mailto:" not in html and "<a " not in html   # 1.1.9: no buttons, a plain reply
     import yaml
     cfg = {**yaml.safe_load(cfg_file.read_text(encoding="utf-8")), "_path": str(cfg_file)}
     RB._last.clear()
-    plus = next(u.replace("&amp;", "&") for u in links if "c=T%2B" in u and "t=T002" in u)
+    plus = RB.link(cfg, f"{D}-L1", "T+", "T002")                    # a link sent before 1.1.9 still works
     assert RB.page(cfg, "POST", {**fields(plus), "m": "order confirmed, 15 pcs"})[3] == "ok"
     empty = tmp_path / "empty"
     empty.mkdir()
@@ -150,24 +149,3 @@ def test_the_page_answers_on_the_web_server(cfg):
         assert req("GET", path.replace("c=OK", "c=NO"))[0] == 403    # another answer, same signature
     finally:
         srv.shutdown()
-
-
-def test_the_press_is_seen_at_once(cfg):
-    """15.12.2026: in the live installation a person pressed, saw nothing change and pressed again. Now the button says
-    «Sending…» and cannot be pressed twice, and both the answer and a repeated press end on a green «✅ Received»."""
-    f = fields(RB.link(cfg, f"{D}-L1", "OK", lang="ru"))
-    inner = RB.page(cfg, "GET", f)[2]
-    assert 'data-w="Отправляю…"' in inner and "<script>" in inner and "b.disabled=true" in inner
-    ok = RB.page(cfg, "POST", f)
-    assert ok[3] == "ok" and "✅ Принято" in ok[2]
-    again = RB.page(cfg, "POST", f)
-    assert again[3] == "again" and "✅ Ответ уже принят" in again[2] and "минуту" not in again[2]
-    assert len(RB.read_recent(cfg)) == 1
-
-
-def test_the_page_script_gets_a_nonce():
-    """The waiting script is our own: the page policy gives it a nonce, so it runs under the strict policy."""
-    import channels_web as CW
-    b, csp = CW.page_csp(f"<form></form><script>{RB.WAIT_JS}</script>".encode())
-    n = re.search(r"nonce-([A-Za-z0-9_\-]+)", csp).group(1)
-    assert f'<script nonce="{n}">'.encode() in b

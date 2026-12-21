@@ -4,14 +4,20 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## Unreleased · the button of the morning message answers at once
-- **Why** — in the live installation a person pressed «✅ Accept» on the page of the morning message, saw nothing
-  change and pressed again: the answer had gone with the first press, but the page said nothing until it was done.
-- **What**
-  - **«Sending…» at once** — after the press the button of `/m/reply` (`scripts/reply_buttons.py`) says «Sending…»
-    and cannot be pressed a second time; the page then shows a green «✅ Received. Thank you».
-  - **A repeated press is clear too** — the same press again within a minute shows «✅ Your answer is already
-    received» instead of «Already sent a minute ago»; the answer is still written once.
+## Unreleased · the morning message without buttons
+- **Why** — in the live installation the people who get the morning message by e-mail asked to answer it the usual
+  way: a plain «Reply» keeps the whole conversation in one thread of the mailbox, and a button that opens a browser page
+  for a comment felt like a detour.
+- **What** ([docs/CHANNELS.md](docs/CHANNELS.md))
+  - **No buttons** — the morning and evening messages of `scripts/send_morning.py` list the tasks and say how to
+    answer: «+» or «accepted», a question, «not today» and the reason; in the evening one line per task, «1 + …» /
+    «2 - …». The subject stays the same — the answer is recognised by it.
+  - **The reply is read by its text** — `scripts/collect_replies.py`: lines «N + / N -» → report, as before;
+    «not today» / «nesanāks» / «не получится» → cannot today; a question («?», or starting with «question» /
+    «jautājums» / «вопрос») → question; anything else → accepted. Before, every plain reply without report lines
+    counted as «accepted». The quoted letter of Gmail in Latvian and Russian is cut before reading.
+  - **Links sent before** — the page `/m/reply` (`scripts/reply_buttons.py`) still answers them for their 3 days; new
+    letters do not link to it.
 
 ## 1.1.8 — 17.12.2026 · records on disk are encrypted
 Security: important — the text of work messages, the files of the team chat, receipts, site records and hour marks lay on the disk of the company's computer or server unencrypted: whoever got the disk, a copy of it, a server snapshot or a backup without a password could read them; a private message that waited on a phone for the other person was kept in the browser as plain text; the Telegram bot gave a file called a picture or an audio recording to a converter before looking at its first bytes; who: everyone who uses the team chat, receipts, sites or hours — first of all on a rented server or a shared computer; what to do: update, then `pip install -r requirements.txt` (one new package); on a server without a desktop — the key file from docs/DATA_AT_REST.md; affects 0.36.0–1.1.7
