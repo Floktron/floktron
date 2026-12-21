@@ -13,7 +13,7 @@ Before blaming the site it checks the internet of this computer itself (two well
 
 The result goes to data/site_check.json — the dashboard shows one line per site in «🩺 Systems». When the home page
 does not open on two checks in a row, the manager gets ONE line in Telegram, again at most every 6 hours, and one line
-«opens again» when it is back. It only reads your pages: nothing is changed, nothing is sent to the authors.
+«opens again» when it is back. It only reads your pages: nothing is changed, nothing is sent to the FLOKTRON project.
 
 It rides along with the 30-minute collect run (`scripts/run.py collect`), so a check comes about every 30 minutes
 while the computer is awake. The computer asleep or off — no check: that is said on the dashboard, not hidden.

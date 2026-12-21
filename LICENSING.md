@@ -31,7 +31,7 @@ Write to **support@floktron.com** with the subject "FLOKTRON licence" — terms 
 - **Your data.** FLOKTRON runs on your computer and in your own accounts. KOAGU ELEMENT SIA does not receive, see,
   store or use your data, mail or passwords — under no circumstances. FLOKTRON sends nothing to us (no telemetry).
   What it connects to: [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md).
-- **Risks.** We keep the risks low: open code, automatic safety checks on every change, a separate mailbox,
+- **Risks.** The risks are kept low: open code, automatic safety checks on every change, a separate mailbox,
   a test run before any real letter, and a person confirms every important step ([SECURITY.md](SECURITY.md)).
   No software is completely free of risk — test first and keep backups of your bases.
 - **Liability.** The licence provides the software "as is" ([LICENSE.md](LICENSE.md)). This limits liability only as far

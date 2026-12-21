@@ -1,6 +1,6 @@
 # Telegram — a bot that turns chats into leads, and a watch on public channels
 
-Two optional parts. Both run on your own computer; nothing goes through the authors.
+Two optional parts. Both run on your own computer; nothing goes through the FLOKTRON project.
 
 | Part | What you get | File |
 |---|---|---|

@@ -63,7 +63,7 @@ This computer makes the call itself: there is no webhook, no new address and no 
 ## Personal data and the rules of the platform — the company decides
 
 - The messages pass through the provider and Meta before they reach your computer; both are processors chosen by
-  the company, under the company's own accounts and contracts. The authors of FLOKTRON receive nothing.
+  the company, under the company's own accounts and contracts. The FLOKTRON project receives nothing.
 - Tell people that what they write to the work number lands in the team chat, and who sees it there.
 - A number is listed only for the person who uses it; a number listed for two people is accepted for nobody.
 - Use of the WhatsApp Business Platform is governed by Meta's terms for it. Whether those terms and your labour

@@ -5,7 +5,7 @@ others know whom they are talking to.
 What a person writes on /m/me (only about themselves, only on their own page):
   • their name and surname — the name EVERYONE sees in the app (instead of the one written when the person was added;
     the manager still sees that one in «Team»),
-  • how to address them («Sergej», «Mr Bērziņš»),
+  • how to address them («John», «Mr Doe»),
   • position / what they do («crew leader, tiling»),
   • a phone and an e-mail for work contact (optional — only what the person wants the others to see),
   • a few lines about themselves (up to 300 characters).

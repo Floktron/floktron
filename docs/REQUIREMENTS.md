@@ -50,7 +50,7 @@ data or change something.
 A computer you already have will do if it meets the table. A laptop — only with sleep turned off and on the charger.
 A one-minute check: `python3 scripts/capacity_check.py`.
 
-**What we run it on ourselves** (a test result, not a guarantee):
+**Tested configurations** (a test result, not a guarantee):
 - A cloud server, Linux, 2 cores, 4 GB — since December 2026 it carries a crew, the bot, the people's pages, the team
   chat, voice messages, calls and notifications.
 - The load test for 250 people — a cloud machine, Linux, 4 cores: nothing refused, the slowest 95th percentile 1.7 s;
@@ -63,7 +63,7 @@ A one-minute check: `python3 scripts/capacity_check.py`.
 - One-to-one calls and video: sound and picture go between the two phones; the server only brings them together. Some
   mobile networks need a relay (an account of your own at a relay provider, [TEAM_CHAT](TEAM_CHAT.md)). Video —
   roughly 0.2–0.7 GB an hour each way (an estimate).
-- Office internet: a steady line for calls through a relay and for many video calls at once; we give no exact figure —
+- Office internet: a steady line for calls through a relay and for many video calls at once; no exact figure is given —
   it depends on the network.
 
 **The manager's computer or phone** (to reach the server)
@@ -121,8 +121,7 @@ computer for free; the cloud speech-to-text (ElevenLabs Scribe) is optional. See
 Recommendations, not required steps. The setup ends with a read-only check of the computer's protection
 ([SECURITY_CHECKUP](SECURITY_CHECKUP.md)); you switch things on yourself.
 
-- **A separate mailbox for FLOKTRON.** We use Proton Mail ourselves: end-to-end encrypted mail, open-source apps that are
-  independently audited, Swiss data protection law (paid plan, see §2). Gmail works too.
+- **A separate mailbox for FLOKTRON.** Proton Mail (paid plan, see §2) and Gmail both work.
 - **Two-factor sign-in** for mail, Telegram, the AI assistant and GitHub.
 - **Passwords and keys** in a password manager or the system keychain — never in files, `config.yaml` or a chat.
 - **Disk encryption** (FileVault on Mac, BitLocker on Windows) and automatic system updates.

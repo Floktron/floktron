@@ -75,11 +75,11 @@ def test_username_is_optional_and_a_phone_there_becomes_the_phone(tmp_path):
 
 def test_each_person_gets_messages_in_their_own_language(tmp_path):
     cfg = cfg_for(tmp_path)
-    st, r = add(cfg, name="Dmitrijs TEST", plang="ru")                     # the desk is in LV, the person reads Russian
-    assert st == 200 and "Привет, Dmitrijs" in r["message"] and team.load(cfg)[r["id"]]["lang"] == "ru"
+    st, r = add(cfg, name="Viktors TEST", plang="ru")                     # the desk is in LV, the person reads Russian
+    assert st == 200 and "Привет, Viktors" in r["message"] and team.load(cfg)[r["id"]]["lang"] == "ru"
     assert [p for p in team.view(cfg)["people"] if p["id"] == r["id"]][0]["lang"] == "ru"
     assert add(cfg, name="X TEST", plang="de")[1]["error"] == "plang"
-    st, _ = team.op(cfg, {"op": "edit", "id": r["id"], "name": "Dmitrijs TEST", "plang": ""})
+    st, _ = team.op(cfg, {"op": "edit", "id": r["id"], "name": "Viktors TEST", "plang": ""})
     assert st == 200 and "lang" not in team.load(cfg)[r["id"]]          # back to «as chosen at the top»
 
 
@@ -177,12 +177,12 @@ def test_start_links_the_page_at_once_without_opening_the_desk(tmp_path):
     """A person pressed Start in the bot and then marks time on the page before anyone opened «👥 Team»:
     the page mark goes to the same person as the bot mark — one row on the dashboard, not two."""
     cfg = cfg_for(tmp_path)
-    add(cfg, name="Dmitrijs Paraugs TEST", time=True)
-    code = team.load(cfg)["dmitrijs"]["invite"]
-    assert "worktime_who" not in team.load(cfg)["dmitrijs"]
+    add(cfg, name="Viktors Paraugs TEST", time=True)
+    code = team.load(cfg)["viktors"]["invite"]
+    assert "worktime_who" not in team.load(cfg)["viktors"]
     assert worktime.join_check(team.wt_log(cfg), {}, code, "900000002")[1] == "ok"
     P = channels.people(cfg)
-    assert P["dmitrijs"]["worktime_who"] == "900000002" and P["dmitrijs"]["tg_chat"] == "900000002"
+    assert P["viktors"]["worktime_who"] == "900000002" and P["viktors"]["tg_chat"] == "900000002"
 
 
 def test_the_person_form_warns_before_unsaved_changes_are_lost():
@@ -350,7 +350,7 @@ def test_the_team_search_reads_cyrillic_and_latin(tmp_path):
     body = _re.search(r"function norm\(s\)\{.*?function hit\(p\)", js, _re.S).group(0)[:-len("function hit(p)")]
     probe = tmp_path / "n.js"
     probe.write_text(tr + "\n" + body + """
-var P=[['Игорь Смирнов','igors smirnovs'],['Dmitriy Ivanov','дмитрий'],['Ilze Kalnina','илзе'],['Andrejs Smirnovs','андрей смирнов'],['Игорь Смирнов','smirnov'],['Ilze Kalnina','игорь']];
+var P=[['Олег Смирнов','olegs smirnovs'],['Vasiliy Ivanov','василий'],['Ilze Kalnina','илзе'],['Aleksejs Smirnovs','алексей смирнов'],['Олег Смирнов','smirnov'],['Ilze Kalnina','олег']];
 console.log(JSON.stringify(P.map(function(x){return nm(x[0],x[1])})))""", encoding="utf-8")
     out = subprocess.run([node, str(probe)], capture_output=True, text=True).stdout.strip()
     assert out == "[true,true,true,true,true,false]"

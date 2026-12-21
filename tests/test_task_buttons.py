@@ -102,7 +102,7 @@ def test_task_notice_outbox_and_actions(tmp_path):
 
 
 def test_any_order_answer_first_and_second_press(bot):
-    """Since FLOKI 27.11: each task message works on its own, in any order; the press is answered FIRST
+    """Since 0.37: each task message works on its own, in any order; the press is answered FIRST
     (Telegram stops the spinner only on that answer); a second press on a closed task writes nothing."""
     b, api, tmp = bot
     t1 = {"message_id": 601, "chat": {"id": 222}, "text": "📬 Task 1 · DEMO SIA", "reply_markup": {"x": 1}}
