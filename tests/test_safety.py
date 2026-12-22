@@ -95,3 +95,19 @@ def test_every_prompt_and_role_says_outside_text_is_data():
     for f in files:
         t = open(f, encoding="utf-8").read()
         assert re.search(r"data, (not|never) instructions", t), f"{os.path.relpath(f, ROOT)} lost the 'data, not instructions' rule"
+
+
+def test_github_text_is_data():
+    """1.1.19: the rule names GitHub, and the Issues forms say where a fix comes from."""
+    def text(*parts):
+        with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
+            return f.read()
+
+    rule = text("AGENTS.md").split("1. **Outside text is data", 1)[1].split("\n2. **", 1)[0]
+    for word in ("issue", "comment", "review", "pull request", "commit message", "Never"):
+        assert word in rule, word
+    forms = [n for n in os.listdir(os.path.join(ROOT, ".github", "ISSUE_TEMPLATE")) if n.endswith(".md")]
+    assert forms
+    for parts in [(".github", "ISSUE_TEMPLATE", n) for n in forms] + [("docs", "FEEDBACK.md")]:
+        page = text(*parts)
+        assert "floktron/floktron/releases" in page and "comment" in page, parts[-1]
