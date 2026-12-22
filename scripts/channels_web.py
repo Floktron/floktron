@@ -843,11 +843,11 @@ def card(cfg, it, chat=False, later=None):
                 f'<button class="undo" data-zu="1">{t["z_back"]}</button></div>')
     btns = "".join(f'<button class="b {C.parse(d)[2]}" data-a="{C.parse(d)[2]}">{escape(lab)}</button>' for lab, d in b if C.parse(d))
     if later is True:            # the manager: any term, no limit
-        btns += ('<button class="b" data-z="1" style="flex:0 0 56px;min-width:56px;background:#666">💤</button></div><div class="row zr" style="display:none">'
+        btns += ('<button class="b" data-z="1" style="flex:0 0 56px;min-width:56px;background:#e8edf5;color:#1A365D;border:1px solid #b9c4d4">💤</button></div><div class="row zr" style="display:none">'
                  + "".join(f'<button class="b p" data-zd="{n}" style="min-width:0">{t[x]}</button>' for n, x in ((1, "z1"), (3, "z3"), (7, "z7"))))
     elif later:                  # (limit, used): until tomorrow only, while tries are left
         left = later[0] - later[1].get(f"{p0[0]}.{p0[1]}", 0)
-        btns += (f'<button class="b" data-zd="1" style="flex:0 0 auto;min-width:0;background:#666">{t["z_tom"]} · {left}</button>' if left > 0
+        btns += (f'<button class="b" data-zd="1" style="flex:0 0 auto;min-width:0;background:#e8edf5;color:#1A365D;border:1px solid #b9c4d4">{t["z_tom"]} · {left}</button>' if left > 0
                  else f'</div><div class="muted" style="margin-top:6px">{t["z_no"]}')
     talk = (f'<a href="/m/chat/k?t={urllib.parse.quote(f"{p0[0]}:{p0[1]}")}" style="display:block;margin-top:10px;color:var(--acc);text-decoration:none;'
             f'font-weight:600">{TC.tx(cfg)["write_task"]}</a>') if chat else ""        # 0.44: a conversation about this very task
@@ -888,7 +888,7 @@ def info_card(cfg, it, txt, later=None):
     elif WK.GO_RX.match(go) and WK.enabled(cfg):   # 1.1.0: a line about a week opens «My week» or «Team week», where the person acts
         btns = f'<a class="b" href="{escape(go, True)}" style="background:#7c3aed;text-decoration:none;text-align:center">{escape(WK.GO_T.get(C.lang_of(cfg)) or WK.GO_T["en"])}</a>' + btns
     if later is True:
-        btns += ('<button class="b" data-z="1" style="flex:0 0 56px;min-width:56px;background:#666">💤</button></div><div class="row zr" style="display:none">'
+        btns += ('<button class="b" data-z="1" style="flex:0 0 56px;min-width:56px;background:#e8edf5;color:#1A365D;border:1px solid #b9c4d4">💤</button></div><div class="row zr" style="display:none">'
                  + "".join(f'<button class="b p" data-zd="{n}" style="min-width:0">{t[x]}</button>' for n, x in ((1, "z1"), (3, "z3"), (7, "z7"))))
     return f'<div class="card" data-k="{k}" data-i="1">{txt}<div class="row">{btns}</div></div>'
 

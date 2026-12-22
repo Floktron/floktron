@@ -15,6 +15,7 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   - **Dark theme** — «Team» and «My groups» on the phone are dark too, with their panels. Hints inside fields, the line
     «Missing: …» on a new receipt and small notes in the team chat are lighter and easier to read.
   - **A button that cannot be pressed yet** — «Send the receipt» is grey with white text instead of half transparent.
+  - **«💤 later» on a task or a message** — a light button with a dark sign, so the sign is easy to see.
 - **To do after the update** — nothing.
 
 ## 1.1.8 — 17.12.2026 · records on disk are encrypted
