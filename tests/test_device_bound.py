@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""1.1.10: a sign-in is tied to a key of the browser. A cookie copied to another device stops at the first proof.
+"""1.1.12: a sign-in is tied to a key of the browser. A cookie copied to another device stops at the first proof.
 TEST · FICTIONAL — fictional people, no network; the «browser key» is made here with the cryptography package."""
 import hashlib
 import os

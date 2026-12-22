@@ -1352,7 +1352,7 @@ def make_handler(cfg):
                                       extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
                 if path != "/m/manifest.webmanifest":
                     return TC.locked(self, method)        # 0.49: a link → the sign-in screen /m, anything else → 403
-            elif pk.stale(self, u):                       # 1.1.10: the sign-in is tied to this device — the browser proves its key again
+            elif pk.stale(self, u):                       # 1.1.12: the sign-in is tied to this device — the browser proves its key again
                 if method == "GET" and "text/html" in (self.headers.get("Accept") or ""):
                     return self._send(200, shell(cfg, PK.TEXT.get(C.lang_of(cfg), PK.TEXT["en"])["h"], pk.bind_page(u), man_head(u)))
                 if path != "/m/manifest.webmanifest":
