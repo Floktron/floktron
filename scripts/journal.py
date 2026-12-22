@@ -291,7 +291,7 @@ def page(cfg, u, q, today=None):
     tabs = "".join(f'<a href="/m/journal?p={k}"' + (' class="on"' if k == p else "") + f">{escape(t[n])}</a>"
                    for k, n in (("today", "today"), ("yest", "yest"), ("7", "d7"), ("30", "d30")))
     form = (f'<form method="get" action="/m/journal" class="jf"><input type="hidden" name="p" value="s"><input type="date" name="ot" value="{a.isoformat()}" required>'
-            f' – <input type="date" name="do" value="{b.isoformat()}" required> <button class="b">{escape(t["show"])}</button></form>')
+            f' – <input type="date" name="do" value="{b.isoformat()}" required> <button class="b p">{escape(t["show"])}</button></form>')
     if R:
         body = "".join(f'<div class="card jr"><div class="muted">{_day(d)} {tm} · {escape(t["sec"][s])} · {escape(w)}</div><div>{escape(x)}</div></div>' for d, tm, s, w, x in R[:ON_PAGE])
         if len(R) > ON_PAGE:

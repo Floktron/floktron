@@ -1249,9 +1249,9 @@ CSS = """.lk{color:var(--acc);text-decoration:none;font-weight:600}.st{display:i
 .nav{display:flex;gap:10px;flex-wrap:wrap}
 .du{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;border-top:1px solid var(--line);padding:6px 0}.du:first-child{border-top:0}.du .k{font-weight:700;border-radius:6px;padding:0 7px;font-size:13px;background:#dcfce7;color:#166534}
 .du .k.soon{background:#fef3c7;color:#92400e}.du .k.late{background:#fee2e2;color:#991b1b}.cmp{display:flex;gap:8px;align-items:flex-start}.cmp>div{flex:1;min-width:0}.cmp img{max-width:100%;border-radius:8px;margin-top:6px;display:block}
-.je.hl{outline:3px solid #8B5CF6;outline-offset:2px}.je.arch{border-left-color:#717171;opacity:.85}.card.ok{border-left:4px solid #4A9928}.warn{color:#b45309}a.sm{display:inline-block;text-decoration:none}
+.je.hl{outline:3px solid #8B5CF6;outline-offset:2px}.je.arch{border-left-color:#717171;opacity:.85}.card.ok{border-left:4px solid #4A9928}.warn{color:var(--wrn,#b45309)}a.sm{display:inline-block;text-decoration:none}
 .lg{font-size:13px;border-top:1px solid var(--line);padding:4px 0}.lg:first-child{border-top:0}.rmw{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.rmp{display:flex;flex-direction:column;gap:4px;font-size:13px;max-width:140px}.rmp img{max-width:140px;max-height:110px;border-radius:8px}.rmp input{width:auto;margin:0}
-.cj{padding-top:8px;padding-bottom:8px}.cj>summary{cursor:pointer;list-style:none}.cj>summary::-webkit-details-marker{display:none}.gh{margin:14px 0 2px;font-size:13px;font-weight:700;color:#717171;text-transform:uppercase}.okc{color:#4A9928;font-weight:600}
+.cj{padding-top:8px;padding-bottom:8px}.cj>summary{cursor:pointer;list-style:none}.cj>summary::-webkit-details-marker{display:none}.gh{margin:14px 0 2px;font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase}.okc{color:var(--ok);font-weight:600}
 .og{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin:10px 0 14px}.ot{display:block;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;text-decoration:none;color:var(--ink);cursor:pointer;list-style:none}
 .ot b{display:block;font-size:16px}.ot span{font-size:13px;color:var(--mut)}.ot:hover{border-color:#4A9928}summary.ot::-webkit-details-marker{display:none}summary.ot{margin:0}.oeq{align-items:stretch}.oeq .ot{min-height:96px;box-sizing:border-box}.oeq>details:not([open])>summary.ot{height:100%}.oeq>details[open]{grid-column:1/-1}.ok2{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.on2{font-size:18px;font-weight:600;margin:3px 0 5px}
 .ob2 .oh{border-left:5px solid #1A365D;border-radius:14px}.ob2 details:not(.cj):not(.card)>summary{display:block;list-style:none;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;margin:0 0 9px;color:var(--ink);font-weight:600;font-size:16px;cursor:pointer}
@@ -1825,7 +1825,7 @@ def card(cfg, u):
         return ""
     wait = sum((e["state"] == "prop") + (e["offers"] or 0) for s in mine if can_write(cfg, pid, s, P) for e in entries(cfg, s["id"]))
     return (f'<a class="card" href="/m/site" style="display:block;text-decoration:none;color:var(--ink);font-weight:600">{t["card"]} · {len(mine)}'
-            + (f' · <span style="color:#b45309">{t["card_wait"].format(n=wait)}</span>' if wait else f' <span class="muted">{t["card_sub"]}</span>') + ' →</a>')
+            + (f' · <span style="color:var(--wrn,#b45309)">{t["card_wait"].format(n=wait)}</span>' if wait else f' <span class="muted">{t["card_sub"]}</span>') + ' →</a>')
 
 
 def dash(cfg):

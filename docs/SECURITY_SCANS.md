@@ -34,6 +34,11 @@ Low findings that stay, on purpose (Bandit reports them as "low"; the check does
 | B110, B112 | 9 | `try … except: pass/continue` where a missing optional value must not stop the morning run (for example, a mail header or an optional field that cannot be read) |
 | B405 | 1 | the import that belongs to the XML parsing above |
 
+## Exceptions with an end date
+| Finding | Why it does not stop the check | Until |
+|---|---|---|
+| CVE-2026-137940 — Pillow up to 13.0.0 (moderate): a division in `ImageMath` can crash the program | No fixed release yet; nothing in FLOKTRON calls `ImageMath`; Pillow is only in the optional packages | 22.01.2027, or earlier when a fixed Pillow is out |
+
 ## What the maintainers still switch on in GitHub settings
 Scorecard also scores settings that only a repository owner can change: branch protection on `main` with required
 reviews and checks, private vulnerability reporting, secret scanning with push protection. See SECURITY.md → For maintainers.

@@ -752,9 +752,9 @@ def collect(cfg, data=DATA, now=None):
 
 # ---------------------------------------------------------------- render
 CSS = """
-:root{--ink:#14213a;--mut:#5f6b7a;--bg:#f3f3f3;--card:#fff;--line:#e3e6ea;--main:MAIN;--acc:#8B5CF6;--okc:OKC;
---ok:#3f8f22;--okbg:#e9f5e3;--warn:#b7791f;--warnbg:#fdf3e1;--bad:#c53030;--badbg:#fdecec;--wait:#2b6cb0;--waitbg:#e8f0fa}
-@media (prefers-color-scheme:dark){:root{--ink:#e8edf4;--mut:#9aa6b5;--bg:#0f1724;--card:#182235;--line:#26334a;--okbg:#1d3320;--warnbg:#3a2e17;--badbg:#3b1d1d;--waitbg:#1b2c45;--ok:#7fcf5c;--warn:#e9b45a;--bad:#f58a8a;--wait:#8cb8f0}}
+:root{--ink:#14213a;--mut:#5f6b7a;--bg:#f3f3f3;--card:#fff;--line:#e3e6ea;--main:MAIN;--acc:#7c3aed;--okc:OKC;
+--ok:#2f6f18;--okbg:#e9f5e3;--warn:#8a5a12;--warnbg:#fdf3e1;--bad:#c53030;--badbg:#fdecec;--wait:#2b6cb0;--waitbg:#e8f0fa}
+@media (prefers-color-scheme:dark){:root{--acc:#a78bfa;--ink:#e8edf4;--mut:#9aa6b5;--bg:#0f1724;--card:#182235;--line:#26334a;--okbg:#1d3320;--warnbg:#3a2e17;--badbg:#3b1d1d;--waitbg:#1b2c45;--ok:#7fcf5c;--warn:#e9b45a;--bad:#f58a8a;--wait:#8cb8f0}}
 @media (hover:none) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),textarea,select{font-size:16px!important}}
 *{box-sizing:border-box}body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
 a{color:inherit}header{background:var(--main);color:#fff;padding:18px 18px 54px;border-bottom:4px solid var(--acc)}
@@ -793,7 +793,7 @@ main{max-width:1180px;margin:-40px auto 40px;padding:0 14px}
 @media (max-width:860px){.wt{grid-template-columns:1fr}}footer{text-align:center;color:var(--mut);font-size:12px;margin:24px 0 10px}
 .cams{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.cam{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
 .cam .ph{position:relative;aspect-ratio:16/9;background:#0f1724}.cam .ph img,.cam .ph svg{display:block;width:100%;height:100%;object-fit:cover}
-.cam .ph .tag{position:absolute;top:8px;left:8px}.cam .ph .ex{left:auto;right:8px;background:#8B5CF6;color:#fff}
+.cam .ph .tag{position:absolute;top:8px;left:8px}.cam .ph .ex{left:auto;right:8px;background:#7c3aed;color:#fff}
 .cam .cb{padding:10px 12px;display:flex;flex-direction:column;gap:4px;flex:1}.cam .cb b{font-weight:600}.cam .go{margin-top:auto;padding-top:6px;font-weight:600;color:var(--acc);text-decoration:none}
 .camnote{font-size:12px;color:var(--mut);margin:10px 0 0}
 .meet{display:block;margin-top:3px;font:12.5px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--main);text-decoration:underline;word-break:break-all}
@@ -819,7 +819,7 @@ table.ct .num{text-align:right;white-space:nowrap}table.ct a{color:var(--main)}
 .dj-btn{display:none;margin-left:10px;border:1px solid var(--line);background:var(--card);border-radius:9px;font:600 12.5px/1 inherit;font-family:inherit;padding:6px 10px;cursor:pointer;color:inherit}body.live .dj-btn{display:inline-block}
 .dj-win{position:fixed;inset:0;z-index:300;background:rgba(16,32,64,.45);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;overflow:auto}
 .dj-pane{position:relative;background:var(--card);border-radius:16px;padding:20px 22px;max-width:760px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}.dj-x{position:absolute;right:14px;top:12px;border:0;background:none;font-size:18px;cursor:pointer;color:var(--mut)}
-.dj-days{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.dj-days button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:inherit}.dj-days button.on{background:#8B5CF6;border-color:#8B5CF6;color:#fff}
+.dj-days{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.dj-days button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer;color:inherit}.dj-days button.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
 .dj-pane h4{margin:14px 0 6px;font-size:14px}.dj-list{list-style:none;margin:0;padding:0}.dj-list li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .dj-t,.dj-u,.dj-none{color:var(--mut);font-size:12.5px}.dj-list b{flex:1;font-weight:600}.dj-list a{color:#8B5CF6;cursor:pointer;font-size:12.5px;white-space:nowrap}
 .desk-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:200;background:#1A365D;color:#fff;border-radius:12px;padding:11px 18px;font-size:14.5px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.3)}
@@ -1071,7 +1071,7 @@ def render(D, colors=None):
     if sd:                                               # 0.49: sites — names, stages, counters; never the text of an entry
         SL = sd["L"]
         sites_html = (f'<p style="margin:0 0 8px"><a href="http://localhost:{sd["port"]}/m/local?p=sitenew" target="floktron-sites" '   # 0.99.14: «add» at the top
-                      f'style="display:inline-block;padding:8px 14px;border-radius:10px;background:#8B5CF6;color:#fff;font-weight:700;text-decoration:none">{esc(SL.get("add") or "+")}</a></p>'
+                      f'style="display:inline-block;padding:8px 14px;border-radius:10px;background:#7c3aed;color:#fff;font-weight:700;text-decoration:none">{esc(SL.get("add") or "+")}</a></p>'
                       + lst([li("idle" if x["purged"] else "wait" if x["wait"] else "ok", esc(x["name"]),
                               esc(" · ".join(v for v in (x["stage"], (SL["until"] + " " + x["until"]) if x["until"] else "", SL["gone"] if x["purged"] else "") if v)),
                               f'<span class="act"><b>{x["n"]}</b> {esc(SL["entries"])}' + (f' · {x["wait"]} {esc(SL["wait"])}' if x["wait"] else "") + '</span>')

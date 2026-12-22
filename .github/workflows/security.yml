@@ -25,4 +25,9 @@ jobs:
       - name: pip-audit (required packages)
         run: pip-audit -r requirements.txt
       - name: pip-audit (optional packages a full setup uses)
-        run: pip-audit -r .github/optional-packages.txt
+        # One exception with an end date: CVE-2026-137940 (Pillow, ImageMath) has no fixed release yet, and nothing here
+        # calls ImageMath. From 22.01.2027 it counts again. Remove these lines once a fixed Pillow is out.
+        run: |
+          skip=""
+          if [ "$(date -u +%F)" \< "2027-01-22" ]; then skip="--ignore-vuln CVE-2026-137940"; fi
+          pip-audit -r .github/optional-packages.txt $skip

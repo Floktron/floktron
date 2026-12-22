@@ -905,7 +905,7 @@ CSS = """.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px
 .tl a b{display:block;font-size:20px}.tl a.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.tl a.hot b{color:#C53030}@media (prefers-color-scheme:dark){.tl a.hot b{color:#FC8181}}
 .rc .top{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}.rc .top b{font-size:17px}
 .tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;background:rgba(113,113,113,.15)}
-.ph.w{color:#B7791F;font-weight:600}.tag.w{background:rgba(214,158,46,.2)}.tag.g{background:rgba(74,153,40,.18)}.tag.r{background:rgba(197,48,48,.15)}
+.ph.w{color:var(--wrn,#b45309);font-weight:600}.tag.w{background:rgba(214,158,46,.2)}.tag.g{background:rgba(74,153,40,.18)}.tag.r{background:rgba(197,48,48,.15)}
 .rc .row .b{min-width:0;font-size:15px;padding:10px 8px}.rc .full{flex-basis:100%}
 .rc form{display:none;gap:8px;margin-top:8px;flex-wrap:wrap}.rc form.on{display:flex}
 .rc input,.nw input:not([type=checkbox]),.nw select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-width:0}
@@ -913,7 +913,8 @@ CSS = """.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px
 details.h summary{margin:6px 0 2px;font-size:13px}details.h div{font-size:13px;color:var(--mut)}
 .nw h3{margin:14px 0 6px;font-size:16px}.nw input:not([type=checkbox]),.nw select{width:100%}.nw .cg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .nw .cg button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:11px 6px;font-size:15px}
-.nw .cg button.on{background:#1A365D;color:#fff;font-weight:600}.nw #miss{color:#b45309;font-weight:600;margin:12px 0 6px}
+.nw .cg button.on{background:#1A365D;color:#fff;font-weight:600}.nw #miss{color:var(--wrn,#b45309);font-weight:600;margin:12px 0 6px}
+.nw .b:disabled{background:#5b6472}
 .nw #prev{max-width:100%;max-height:220px;border-radius:10px;display:none;margin-top:8px}"""
 
 JS = """(function(){var K=%s,T=%s,m=document.getElementById('msg');
@@ -932,7 +933,7 @@ function bk(){N.querySelector('#bkh').style.display=B.checked?'block':'none';W.s
 B.addEventListener('change',function(){bk();chk()});
 function chk(){var x=[];if(!F.files.length)x.push(B.checked?T.m_pdf:T.m_photo);if(!/^\\s*\\d{1,6}([.,]\\d{1,2})?\\s*$/.test(A.value)||!(parseFloat(A.value.replace(',','.'))>0))x.push(T.m_sum);
 if(!cat||(cat==='other'&&O.value.trim().length<2))x.push(T.m_cat);if(P.value.trim().length<2)x.push(T.m_place);
-M.textContent=x.length?T.miss.replace('{x}',x.join(', ')):'';S.disabled=!!x.length;S.style.opacity=x.length?'.5':'1';return !x.length}
+M.textContent=x.length?T.miss.replace('{x}',x.join(', ')):'';S.disabled=!!x.length;return !x.length}
 N.querySelectorAll('.cg button').forEach(function(b){b.addEventListener('click',function(){cat=b.getAttribute('data-c');N.querySelectorAll('.cg button').forEach(function(z){z.classList.toggle('on',z===b)});
 O.style.display=cat==='other'?'block':'none';chk()})});
 F.addEventListener('change',function(){var p=N.querySelector('#prev'),x=F.files[0];if(x&&/^image\\//.test(x.type)){p.src=URL.createObjectURL(x);p.style.display='block'}else p.style.display='none';chk()});
@@ -1229,7 +1230,7 @@ def card(cfg, u):
         return ""
     t, n = tx(cfg), waiting(cfg, u["id"])
     return (f'<a class="card" href="/m/receipts" style="display:block;text-decoration:none;color:var(--ink);font-weight:600">{t["card"]}'
-            + (f' · <span style="color:#b45309">{t["card_wait"].format(n=n)}</span>' if n else f' <span class="muted">{t["card_sub"]}</span>') + ' →</a>')
+            + (f' · <span style="color:var(--wrn,#b45309)">{t["card_wait"].format(n=n)}</span>' if n else f' <span class="muted">{t["card_sub"]}</span>') + ' →</a>')
 
 
 def dash(cfg):
