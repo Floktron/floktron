@@ -264,7 +264,7 @@ for themselves; it needs `public_url` with https):
 3. From outside the page now first shows only «Open». After the check it works like a banking app: while it is in use —
    no questions; the phone put away for `passkey.idle_min` (10) minutes or more — it asks again (a page back from the
    background after that pause reloads and shows the lock); never longer than `passkey.hours` (12) after the last check.
-   **The sign-in is tied to the device (1.1.12).** At the check the browser makes a key that a script cannot export;
+   **The sign-in is tied to the device (1.1.15).** At the check the browser makes a key that a script cannot export;
    the server keeps its public half (`data/passkeys.json`, `bind`). While a page is open the browser proves the key
    every few minutes by itself; `passkey.bind_min` (5) is the longest a sign-in lives without a proof. A cookie copied
    to another device has no key: when the proof runs out it gets the «Open» page. A page back from the background

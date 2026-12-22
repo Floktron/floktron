@@ -92,7 +92,7 @@ def ecdsa_ok(q, data, sig):
 
 
 def ecdsa_raw_ok(q, data, sig):
-    """1.1.12: the signature as a browser's own key gives it (WebCrypto) — r and s, 32 bytes each."""
+    """1.1.15: the signature as a browser's own key gives it (WebCrypto) — r and s, 32 bytes each."""
     if len(sig) != 64:
         return False
     return _ecdsa(q, data, int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:], "big"))
@@ -422,7 +422,7 @@ JS_B64 = ("function b2u(b){b=new Uint8Array(b);var s='';for(var i=0;i<b.length;i
           "function fp(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d||{})}).then(function(r){return r.json()})}")
 
 
-# 1.1.12: a key of this browser. Made once, kept in IndexedDB as a CryptoKey that a script cannot export; the server
+# 1.1.15: a key of this browser. Made once, kept in IndexedDB as a CryptoKey that a script cannot export; the server
 # holds the public half. bkey() → {k: the pair, p: the public half}; bprove() → true when the server took the proof.
 JS_BIND = ("function bdb(){return new Promise(function(ok,no){var r;try{r=indexedDB.open('fk-dev',1)}catch(e){no(e);return}"
            "r.onupgradeneeded=function(){r.result.createObjectStore('k')};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}})}"
@@ -469,7 +469,7 @@ class Passkeys:
         self.one = pk.get("one_device") is not False   # 0.99.51: a person's link that has a device adds no other one (a manager's — as before)
         self.ask_hour = int(pk.get("ask_hour") or 3)    # 0.99.51: requests from one link in an hour; a new one replaces the waiting one
         bm = pk.get("bind_min", 5)
-        self.bind = float(5 if bm is None or bm is True else (bm or 0))   # 1.1.12: a sign-in tied to the device proves the device this often (0 — off)
+        self.bind = float(5 if bm is None or bm is True else (bm or 0))   # 1.1.15: a sign-in tied to the device proves the device this often (0 — off)
         self.tk = {}             # 0.99.3: one-time pass after Face ID → (pid, until); the next page load opens by it, not by the cookie of a fetch
 
     def t(self):
@@ -639,13 +639,13 @@ class Passkeys:
         with self.lock:
             ep = int(self.load()["epoch"].get(u["id"], 0))
         msg = f"pk1|{u['id']}|{start}|{exp}|{u['key']}|{ep}"
-        if kid:                                       # 1.1.12: the device key and the time of its last proof are under the signature too
+        if kid:                                       # 1.1.15: the device key and the time of its last proof are under the signature too
             msg = f"pk2|{u['id']}|{start}|{exp}|{u['key']}|{ep}|{kid}|{pt}"
         return hmac.new(C._secret(self.cfg), msg.encode(), hashlib.sha256).hexdigest()[:32]
 
     def cookie(self, u, start=None, kid="", pt=0):
         """start — the time of the face / finger / code check; exp — idle_min after the last request, never later than
-        start + hours. 1.1.12: kid — the device key this sign-in is tied to ('' — not tied), pt — when the device last
+        start + hours. 1.1.15: kid — the device key this sign-in is tied to ('' — not tied), pt — when the device last
         proved it holds that key."""
         now = int(time.time())
         start = int(start or now)
@@ -679,7 +679,7 @@ class Passkeys:
         return self.enabled(u["id"]) and self._session(h, u) is None
 
     def stale(self, h, u):
-        """1.1.12: a live sign-in tied to a device whose last proof is older than bind_min → the device proves the key
+        """1.1.15: a live sign-in tied to a device whose last proof is older than bind_min → the device proves the key
         again (the page does it by itself) before anything else is given. A copied cookie stops here."""
         if not self.bind or not tunnel(h) or not self.enabled(u["id"]):
             return False
@@ -695,7 +695,7 @@ class Passkeys:
             return ""
         return self.cookie(u, s[0], s[1], s[2])
 
-    # ------------------------------------------------------------ 1.1.12: the sign-in is tied to a key of this browser
+    # ------------------------------------------------------------ 1.1.15: the sign-in is tied to a key of this browser
     def bind_key(self, pid, kid):
         with self.lock:
             return next((x for x in self.load().get("bind", {}).get(pid, []) if x.get("kid") == kid), None)
@@ -776,7 +776,7 @@ class Passkeys:
             v = self.tk.pop(str(x or ""), None)
         if not (v and v[0] == u["id"] and v[1] > time.time()):
             return False
-        return v[2] or True                           # 1.1.12: the device key of that check, for the cookie of this load
+        return v[2] or True                           # 1.1.15: the device key of that check, for the cookie of this load
 
     # ------------------------------------------------------------ presses from Telegram (via page_guard)
     def on_press(self, key, yes):
@@ -954,7 +954,7 @@ class Passkeys:
             self.say(t["tg_ask"].format(name=u["name"], dev=device or t["device"], m=ASK_MIN) + more,
                      [(t["allow"], f"fk:pk:ask-{aid}:y"), (t["no"], f"fk:pk:ask-{aid}:n")])
             return 200, {"ok": True, "id": aid}, None
-        if op == "bind-ch":                           # 1.1.12: a fresh line for the browser's key to sign
+        if op == "bind-ch":                           # 1.1.15: a fresh line for the browser's key to sign
             s = self._sess(h, u)
             if not s:
                 return 403, {"ok": False}, None

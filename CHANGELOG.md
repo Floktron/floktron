@@ -4,22 +4,8 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 1.1.14 — 22.12.2026 · receipt scanner on the phone
-- **What** ([docs/RECEIPTS.md](docs/RECEIPTS.md) → «The scanner on the phone»)
-  - **«📷 Scan the receipt»** — a new button on «＋ New receipt». It opens the camera inside the page: the frame finds
-    the receipt on a darker plain surface and takes the picture by itself when the sheet is whole, sharp and still. The
-    button takes it by hand at any moment.
-  - **A clean sheet instead of a photo** — the receipt is cut out, straightened and turned into a black-and-white
-    picture at least 1200 px wide. «Use this scan» puts it into the form; «Save to the phone» is a separate button.
-  - **Nothing new on the server** — the scanner works in the browser of the phone, loads no library and sends no
-    request. The scan is handed in by the same path and through the same checks as a photo. The file field stays: a
-    photo or a PDF is handed in as before.
-  - **What it does not do** — it does not find a receipt on a light or patterned surface (the button then takes the
-    whole picture), does not read the receipt and does not fill in the amount. Tried in a desktop browser with a test
-    camera and on fictional receipt photos; on phones it is being tried now.
-  - **Setting** — `channels.receipts.scanner: false` removes the button.
-## 1.1.12 — 22.12.2026 · a sign-in is tied to the device
-Security: moderate — the cookie of an open sign-in (after Face ID, a fingerprint or the phone code) was accepted from any device until it ran out: up to `passkey.idle_min` after the last request and, while requests kept coming, up to `passkey.hours`; whoever copied the browser's cookies from a phone or a computer (another program on the device, a copy of the browser profile, a backup) could go on using the page of that person without the check; who: everyone who opens the page from outside with sign-in protection; what to do: update — nothing to set up, the next Face ID check ties the sign-in to the device; affects 0.43.0–1.1.11
+## 1.1.15 — 22.12.2026 · a sign-in is tied to the device
+Security: moderate — the cookie of an open sign-in (after Face ID, a fingerprint or the phone code) was accepted from any device until it ran out: up to `passkey.idle_min` after the last request and, while requests kept coming, up to `passkey.hours`; whoever copied the browser's cookies from a phone or a computer (another program on the device, a copy of the browser profile, a backup) could go on using the page of that person without the check; who: everyone who opens the page from outside with sign-in protection; what to do: update — nothing to set up, the next Face ID check ties the sign-in to the device; affects 0.43.0–1.1.14
 - **What** ([docs/CHANNELS.md](docs/CHANNELS.md) → Sign-in by Face ID)
   - **A key of the browser** — at the Face ID / fingerprint check the browser makes a P-256 key that a script cannot
     export and keeps it in its own storage; the server gets the public half. The name of that key goes under the
@@ -34,11 +20,25 @@ Security: moderate — the cookie of an open sign-in (after Face ID, a fingerpri
     itself: the same happens when the phone's system clears the browser's storage.
   - **What it does not do** — it does not stop a program that already runs inside that very browser, and it does not
     shorten the first `bind_min` minutes. A browser that cannot keep such a key (very old, or storage turned off)
-    signs in as before 1.1.12. If the system clears the browser's storage, the person passes the Face ID check once
+    signs in as before 1.1.15. If the system clears the browser's storage, the person passes the Face ID check once
     more. `bind_min: 0` turns it off.
   - Sign-in itself is unchanged: the same link, the same Face ID check, the same `idle_min` and `hours`.
 - **To do after the update** — nothing.
 
+## 1.1.14 — 22.12.2026 · receipt scanner on the phone
+- **What** ([docs/RECEIPTS.md](docs/RECEIPTS.md) → «The scanner on the phone»)
+  - **«📷 Scan the receipt»** — a new button on «＋ New receipt». It opens the camera inside the page: the frame finds
+    the receipt on a darker plain surface and takes the picture by itself when the sheet is whole, sharp and still. The
+    button takes it by hand at any moment.
+  - **A clean sheet instead of a photo** — the receipt is cut out, straightened and turned into a black-and-white
+    picture at least 1200 px wide. «Use this scan» puts it into the form; «Save to the phone» is a separate button.
+  - **Nothing new on the server** — the scanner works in the browser of the phone, loads no library and sends no
+    request. The scan is handed in by the same path and through the same checks as a photo. The file field stays: a
+    photo or a PDF is handed in as before.
+  - **What it does not do** — it does not find a receipt on a light or patterned surface (the button then takes the
+    whole picture), does not read the receipt and does not fill in the amount. Tried in a desktop browser with a test
+    camera and on fictional receipt photos; on phones it is being tried now.
+  - **Setting** — `channels.receipts.scanner: false` removes the button.
 ## 1.1.11 — 22.12.2026 · readable text and buttons, light and dark
 - **What**
   - **Supplier invoices** — the buttons «The company's», «Personal» and «Not accepted» had white labels on a light
