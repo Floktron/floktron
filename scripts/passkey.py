@@ -1160,7 +1160,7 @@ class Passkeys:
                 "fp('/m/pk/opts').then(function(o){if(!o.ok){m.textContent=o.err;return}return ask(o)}).catch(bad)}"
                 "document.getElementById('pko').onclick=go;if(window.PublicKeyCredential)pre();"
                 "try{var w=+sessionStorage.getItem('fk-pk');if(w&&Date.now()-w<180000){sessionStorage.removeItem('fk-pk');nt('lock',{name:'StillLocked'});"
-                "m.textContent=R;m.style.color='#b45309'}}catch(e){}})();</script>" + self._reg_js(u["key"], "pka", "pkam", t["add"]))
+                "m.textContent=R;m.style.color='var(--wrn,#b45309)'}}catch(e){}})();</script>" + self._reg_js(u["key"], "pka", "pkam", t["add"]))
 
     def page_block(self, u):
         """The card on the page: turn on / on + add another device. Only when the page has an https address."""

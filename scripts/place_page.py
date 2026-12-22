@@ -534,7 +534,7 @@ def worker_card(cfg, u, now=None):
         left = max(1, int(c["answer_min"] - PC._age_min(o, now)))
         t = escape(PC.ask_text(lg, o, c["keep_days"])).replace("\n", "<br>")
         h = (CSS + f'<div class="card" id="pcw" data-id="{escape(o["id"], True)}" style="border-left:4px solid {"#dc2626" if o.get("urgent") else "#4A9928"}">'
-             + (f'<div style="color:#dc2626;font-weight:700">{T["urg"]}</div>' if o.get("urgent") else "")
+             + (f'<div style="color:var(--bad,#dc2626);font-weight:700">{T["urg"]}</div>' if o.get("urgent") else "")
              + f'<div>{t}</div><div class="muted" style="margin-top:6px">{T["left"].format(m=left)}</div>'
              f'<div class="pcb"><button class="pcs">{escape(L["send"])}</button><button class="pcn">{escape(L["no"])}</button></div></div>')
     mine = [r for r in PC.requests(fp).values() if r.get("who") == who and (not o or r["id"] != o["id"])]

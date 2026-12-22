@@ -1085,7 +1085,7 @@ def test_private_wait_line_is_marked_and_goes_from_main_page(cfg):
     html = W.page(cfg, C.person(cfg, b))
     html = html if isinstance(html, str) else html[0]
     i, j = html.index('id="fkdm"'), html.index('id="zhd"')
-    assert i < j and it[0]["go"] in html[i:j] and "#8B5CF6" in html[i:j]
+    assert i < j and it[0]["go"] in html[i:j] and "#7c3aed" in html[i:j]
     assert html.count('href="' + it[0]["go"] + '"') == 1                 # not repeated among ordinary messages
     assert not TC.GO_RX.match("/m/chat/c?id=d-1\" onclick=") and not TC.GO_RX.match("https://x.example/m/chat/c?id=d-1")
     js = TC.key_js(C.person(cfg, a))

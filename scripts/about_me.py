@@ -324,7 +324,7 @@ def take_page(cfg, u):
 CSS = (".pf label{display:block;margin:12px 0 4px;font-size:13px;color:var(--mut,#717171)}.pf input[type=text],.pf input[type=tel],.pf input[type=email],.pf textarea{width:100%;box-sizing:border-box;"
        "padding:10px;border:1px solid #ccc;border-radius:8px;font:inherit;font-size:16px;background:#fff;color:#1A365D}.pf textarea{min-height:80px}.pf .ck{display:flex;gap:8px;align-items:center;margin-top:6px;color:var(--ink,#1A365D)}"
        ".pf .sv{margin-top:14px;background:#1A365D;color:#fff;border:0;border-radius:8px;padding:11px 18px;font:inherit;font-weight:600}"
-       ".pf .ok{color:#4A9928;font-weight:600;margin-left:10px}.pf .bad{color:#b42318;margin-left:10px}"
+       ".pf .ok{color:var(--ok);font-weight:600;margin-left:10px}.pf .bad{color:var(--bad);margin-left:10px}"
        ".pf .ph{display:flex;gap:12px;align-items:center}.pf .ph button,.pf .imp{background:#f3f3f3;color:#1A365D;border:1px solid #d5d5d5;border-radius:8px;padding:8px 12px;font:inherit}"
        ".av{width:72px;height:72px;border-radius:50%;object-fit:cover;background:#1A365D;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:600;flex:none}"
        ".avs{width:30px;height:30px;font-size:12px;vertical-align:middle;display:inline-flex;margin-right:6px}"
@@ -419,7 +419,7 @@ def page(cfg, u, role="", edit=False):
     if not edit:
         inner = (f'<div class="top"><a href="/m">{escape(t["back"])}</a></div><h2>{escape(t["title"])}</h2>'
                  f'<p class="muted">{escape(t["card_h"])}</p>'
-                 + (f'<p class="muted" style="color:#b45309">⚠️ {escape(t["nick_warn"])}</p>' if resembles_book(p["name"], _book(cfg, u["id"])) else "")
+                 + (f'<p class="muted" style="color:var(--wrn,#b45309)">⚠️ {escape(t["nick_warn"])}</p>' if resembles_book(p["name"], _book(cfg, u["id"])) else "")
                  + card(cfg, u["id"], role, own=True))
         return inner, f"<style>{CSS}</style>"
     p["name"] = p["name"] or str(u.get("name") or "")

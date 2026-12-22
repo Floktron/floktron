@@ -4,6 +4,18 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.11 — 22.12.2026 · readable text and buttons, light and dark
+- **What**
+  - **Supplier invoices** — the buttons «The company's», «Personal» and «Not accepted» had white labels on a light
+    background and were hard to see. Now they are green, blue and grey.
+  - **The same for every button without a colour of its own** — for example «Month pack» for a chosen month, «Show» in
+    the journal of actions and «Hide» on the hint about the icon.
+  - **Light theme** — the green, violet and grey shades of the phone pages and the desk are a little deeper, so text,
+    links and buttons have a contrast of at least 4.5:1. Paid invoices are no longer pale: a dashed frame marks them.
+  - **Dark theme** — «Team» and «My groups» on the phone are dark too, with their panels. Hints inside fields, the line
+    «Missing: …» on a new receipt and small notes in the team chat are lighter and easier to read.
+  - **A button that cannot be pressed yet** — «Send the receipt» is grey with white text instead of half transparent.
+  - **«💤 later» on a task or a message** — a light button with a dark sign, so the sign is easy to see.
 ## 1.1.10 — 21.12.2026 · a sign-in is tied to the device
 Security: moderate — the cookie of an open sign-in (after Face ID, a fingerprint or the phone code) was accepted from any device until it ran out: up to `passkey.idle_min` after the last request and, while requests kept coming, up to `passkey.hours`; whoever copied the browser's cookies from a phone or a computer (another program on the device, a copy of the browser profile, a backup) could go on using the page of that person without the check; who: everyone who opens the page from outside with sign-in protection; what to do: update — nothing to set up, the next Face ID check ties the sign-in to the device; affects 0.43.0–1.1.8
 - **What** ([docs/CHANNELS.md](docs/CHANNELS.md) → Sign-in by Face ID)

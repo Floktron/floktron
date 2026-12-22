@@ -199,20 +199,20 @@ RICH_CSS = """.t{word-wrap:break-word;overflow-wrap:anywhere}.t p{margin:6px 0}.
 .it .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .it .n.d{display:none}.ib{min-width:0;flex:1}.src{font-size:12px;color:var(--mut);margin:0 0 3px}.tag{display:inline-block;font-weight:700;color:var(--ink);background:rgba(128,140,170,.2);border-radius:6px;padding:1px 7px;margin-right:6px}
 .tt{font-weight:600;line-height:1.35}.by{font-weight:400;color:var(--mut);font-size:13px;white-space:nowrap}.by:before{content:"· "}
-.odd{color:#b45309;font-size:13px;font-weight:600}.lk{margin-top:7px;display:flex;gap:6px;flex-wrap:wrap}.lnk{display:inline-block;font-size:13px;font-weight:600;color:var(--acc);text-decoration:none;border:1px solid var(--acc);border-radius:999px;padding:3px 11px}"""
+.odd{color:var(--wrn,#b45309);font-size:13px;font-weight:600}.lk{margin-top:7px;display:flex;gap:6px;flex-wrap:wrap}.lnk{display:inline-block;font-size:13px;font-weight:600;color:var(--acc);text-decoration:none;border:1px solid var(--acc);border-radius:999px;padding:3px 11px}"""
 
-CSS = """:root{--bg:#f3f3f3;--card:#fff;--ink:#1A365D;--mut:#717171;--ok:#4A9928;--no:#717171;--acc:#8B5CF6;--line:#e3e3e3}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1724;--card:#17223a;--ink:#e8eef8;--mut:#9aa6b8;--line:#2a3756}}
+CSS = """:root{--bg:#f3f3f3;--card:#fff;--ink:#1A365D;--mut:#666;--ok:#3b7d20;--okb:#3b7d20;--no:#666;--acc:#7c3aed;--wrn:#b45309;--bad:#c53030;--line:#e3e3e3}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1724;--card:#17223a;--ink:#e8eef8;--mut:#9aa6b8;--ok:#6cc644;--acc:#b4a0fb;--wrn:#fbbf24;--bad:#fc8181;--line:#2a3756}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,Segoe UI,Arial,sans-serif;padding:0 16px 40px}
 header{display:flex;align-items:center;gap:10px;padding:16px 0 8px}header img{width:34px;height:34px;border-radius:8px}h1{font-size:20px;margin:0}
 h2{font-size:15px;margin:22px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px}
 .muted{color:var(--mut);font-size:13px}.big{font-size:22px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.b{flex:1;min-width:120px;border:0;border-radius:10px;padding:12px 10px;font-size:16px;font-weight:600;color:#fff;cursor:pointer}
-.b.y{background:var(--ok)}.b.n{background:var(--no)}.b.w{background:#1A365D}.b.p{background:#2563c9}
+.b{flex:1;min-width:120px;border:0;background:#666;border-radius:10px;padding:12px 10px;font-size:16px;font-weight:600;color:#fff;cursor:pointer}
+.b.y{background:var(--okb)}.b.n{background:var(--no)}.b.w{background:#1A365D}.b.p{background:#2563c9}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{flex:1;border:0;background:var(--card);color:var(--ink);padding:11px 4px;font-size:15px}
-.b.on{box-shadow:0 0 0 3px var(--card),0 0 0 6px #8B5CF6;transform:scale(1.03)}#tst[data-s=work]{color:#4A9928}#tst[data-s=pause]{color:#b7791f}#tst[data-s=noend]{color:#c53030}
-.seg button.on{background:#1A365D;color:#fff;font-weight:600}.closed{opacity:.6}.undo{background:none;border:0;color:var(--acc);font-size:14px;padding:0;margin-top:6px}
+.b.on{box-shadow:0 0 0 3px var(--card),0 0 0 6px #8B5CF6;transform:scale(1.03)}#tst[data-s=work]{color:var(--ok)}#tst[data-s=pause]{color:var(--wrn)}#tst[data-s=noend]{color:var(--bad)}
+.seg button.on{background:#1A365D;color:#fff;font-weight:600}.closed{background:none;border-style:dashed}::placeholder{color:var(--mut);opacity:1}.undo{background:none;border:0;color:var(--acc);font-size:14px;padding:0;margin-top:6px}
 details summary{cursor:pointer;color:var(--mut);margin:18px 0 8px}code{font-size:13px;word-break:break-all}label{display:flex;gap:10px;align-items:center;margin-top:12px}
 #msg{position:fixed;left:16px;right:16px;bottom:16px;background:#1A365D;color:#fff;border-radius:10px;padding:12px 14px;display:none;z-index:5;align-items:center;justify-content:space-between;gap:12px}
 #msg button{background:none;border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:8px;padding:6px 12px;font-size:15px;font-weight:600}
@@ -231,7 +231,7 @@ html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}.card[data-k]{positio
 a.chip.go{color:var(--ink);text-decoration:none;font-weight:600}
 /* 0.99.57: dark — every text at least WCAG AA (4.5:1); the brand violet and green get a deeper shade under white text */
 :root{color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--acc:#b4a0fb}.fkn a.on,.b.v,span.u,.it .n,button.s{background:#6d28d9!important}.b.y{background:#3b7d20}
+@media (prefers-color-scheme:dark){.fkn a.on,.b.v,span.u,.it .n,button.s{background:#6d28d9!important}
 .chips a.on{background:#2d4a7a!important;color:#fff!important}#at{color:var(--ink)}}""" + RICH_CSS
 
 
@@ -654,7 +654,7 @@ NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;displa
            '.fkn::-webkit-scrollbar{display:none}'
            '.fkn a{flex:none;background:#fff;color:#1A365D;border-radius:8px;padding:7px 11px;font-size:14px;font-weight:600;line-height:1.2;'
            'text-decoration:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}'
-           '.fkn a.on{background:#8B5CF6;color:#fff}.fkn a.u{background:#dc2626;color:#fff}'
+           '.fkn a.on{background:#7c3aed;color:#fff}.fkn a.u{background:#dc2626;color:#fff}'
            '.fkt{flex:none;color:#fff;text-decoration:none;font-size:19px;line-height:1;padding:6px 12px 6px 2px}'
            '@media (max-width:519px){.fkh h1{display:none}}'
            'html{scroll-padding-top:64px}'
@@ -843,11 +843,11 @@ def card(cfg, it, chat=False, later=None):
                 f'<button class="undo" data-zu="1">{t["z_back"]}</button></div>')
     btns = "".join(f'<button class="b {C.parse(d)[2]}" data-a="{C.parse(d)[2]}">{escape(lab)}</button>' for lab, d in b if C.parse(d))
     if later is True:            # the manager: any term, no limit
-        btns += ('<button class="b" data-z="1" style="flex:0 0 56px;min-width:56px;background:#717171">💤</button></div><div class="row zr" style="display:none">'
+        btns += ('<button class="b" data-z="1" style="flex:0 0 56px;min-width:56px;background:#e8edf5;color:#1A365D;border:1px solid #b9c4d4">💤</button></div><div class="row zr" style="display:none">'
                  + "".join(f'<button class="b p" data-zd="{n}" style="min-width:0">{t[x]}</button>' for n, x in ((1, "z1"), (3, "z3"), (7, "z7"))))
     elif later:                  # (limit, used): until tomorrow only, while tries are left
         left = later[0] - later[1].get(f"{p0[0]}.{p0[1]}", 0)
-        btns += (f'<button class="b" data-zd="1" style="flex:0 0 auto;min-width:0;background:#717171">{t["z_tom"]} · {left}</button>' if left > 0
+        btns += (f'<button class="b" data-zd="1" style="flex:0 0 auto;min-width:0;background:#e8edf5;color:#1A365D;border:1px solid #b9c4d4">{t["z_tom"]} · {left}</button>' if left > 0
                  else f'</div><div class="muted" style="margin-top:6px">{t["z_no"]}')
     talk = (f'<a href="/m/chat/k?t={urllib.parse.quote(f"{p0[0]}:{p0[1]}")}" style="display:block;margin-top:10px;color:var(--acc);text-decoration:none;'
             f'font-weight:600">{TC.tx(cfg)["write_task"]}</a>') if chat else ""        # 0.44: a conversation about this very task
@@ -858,7 +858,7 @@ def card(cfg, it, chat=False, later=None):
         except Exception:  # noqa: BLE001 — the card shows without it
             at = None
         seen = (f'<div class="muted" style="margin-top:10px">{escape(ct["st_seen"].format(t=at))}</div>' if at else
-                f'<button class="b" data-uv="1" data-ok="{escape(ct["js"]["tk_ok"], True)}" style="flex:0 0 auto;min-width:0;margin-top:10px;background:var(--ok);padding:6px 14px">'
+                f'<button class="b" data-uv="1" data-ok="{escape(ct["js"]["tk_ok"], True)}" style="flex:0 0 auto;min-width:0;margin-top:10px;background:var(--okb);padding:6px 14px">'
                 f'{escape(ct["js"]["tk_btn"])}</button>')
         talk = seen + talk
     return f'<div class="card" data-k="{k}" data-y="{escape(t["s_y"], True)}" data-n="{escape(t["s_n"], True)}">{txt}<div class="row">{btns}</div>{talk}</div>'
@@ -882,13 +882,13 @@ def info_card(cfg, it, txt, later=None):
     btns = f'<button class="b y" data-a="y" style="background:#1A365D">{escape(t["i_rm"])}</button>'
     go = str(it.get("go") or "")
     if TC.GO_ANY.match(go):                        # a line of the team chat (a private message, an urgent one, a question) — straight to that conversation
-        btns = f'<a class="b" href="{escape(go, True)}" style="background:#8B5CF6;text-decoration:none;text-align:center">{escape(TC.tx(cfg)["wake_open"])}</a>' + btns
+        btns = f'<a class="b" href="{escape(go, True)}" style="background:#7c3aed;text-decoration:none;text-align:center">{escape(TC.tx(cfg)["wake_open"])}</a>' + btns
     elif RC.GO_RX.match(go) and RC.enabled(cfg):   # 1.0: a line about a receipt opens the list where the person can react
-        btns = f'<a class="b" href="{escape(go, True)}" style="background:#8B5CF6;text-decoration:none;text-align:center">{escape(RC.tx(cfg)["go_open"])}</a>' + btns
+        btns = f'<a class="b" href="{escape(go, True)}" style="background:#7c3aed;text-decoration:none;text-align:center">{escape(RC.tx(cfg)["go_open"])}</a>' + btns
     elif WK.GO_RX.match(go) and WK.enabled(cfg):   # 1.1.0: a line about a week opens «My week» or «Team week», where the person acts
-        btns = f'<a class="b" href="{escape(go, True)}" style="background:#8B5CF6;text-decoration:none;text-align:center">{escape(WK.GO_T.get(C.lang_of(cfg)) or WK.GO_T["en"])}</a>' + btns
+        btns = f'<a class="b" href="{escape(go, True)}" style="background:#7c3aed;text-decoration:none;text-align:center">{escape(WK.GO_T.get(C.lang_of(cfg)) or WK.GO_T["en"])}</a>' + btns
     if later is True:
-        btns += ('<button class="b" data-z="1" style="flex:0 0 56px;min-width:56px;background:#717171">💤</button></div><div class="row zr" style="display:none">'
+        btns += ('<button class="b" data-z="1" style="flex:0 0 56px;min-width:56px;background:#e8edf5;color:#1A365D;border:1px solid #b9c4d4">💤</button></div><div class="row zr" style="display:none">'
                  + "".join(f'<button class="b p" data-zd="{n}" style="min-width:0">{t[x]}</button>' for n, x in ((1, "z1"), (3, "z3"), (7, "z7"))))
     return f'<div class="card" data-k="{k}" data-i="1">{txt}<div class="row">{btns}</div></div>'
 
@@ -933,7 +933,7 @@ def act_card(cfg, u):
           "return navigator.credentials.get({publicKey:{challenge:u2b(o.challenge),rpId:o.rpId,userVerification:'required',timeout:60000,"
           "allowCredentials:o.allow.map(function(i){return{type:'public-key',id:u2b(i)}})}}).then(function(c){var r=c.response;"
           "return fp('/m/act/answer',{act:id,ans:an,id:c.id,clientDataJSON:b2u(r.clientDataJSON),authenticatorData:b2u(r.authenticatorData),signature:b2u(r.signature)})})"
-          ".then(function(x){if(x&&x.ok){m.textContent=D;m.style.cssText='font-weight:600;color:'+(an==='y'?'#4A9928':'#717171');"
+          ".then(function(x){if(x&&x.ok){m.textContent=D;m.style.cssText='font-weight:600;color:'+(an==='y'?'var(--ok)':'var(--mut)');"
           "bs.forEach(function(q){q.style.display='none'});setTimeout(function(){cd.remove();if(!W.querySelector('[data-actc]'))W.remove()},1400)}"
           "else if(x){m.textContent=x.err||F;lock(false)}})})"
           ".catch(function(){m.textContent=F;lock(false)})}});"
@@ -1151,7 +1151,7 @@ def page(cfg, u, protect=""):
           "['fkdm','fkban','fkinf'].forEach(function(i){var a=document.getElementById(i),b=d.getElementById(i);if(a&&b&&a.innerHTML!==b.innerHTML){a.innerHTML=b.innerHTML;a.classList.remove('fkin');void a.offsetWidth;a.classList.add('fkin');bind(a)}});"
           "if(n&&!z.open)z.open=true;window.scrollTo(0,y);RZ.sig=s;var u=document.getElementById('fkupd');if(u)u.remove()}).catch(function(){pill()})}"
           "function pill(){if(document.getElementById('fkupd'))return;var b=document.createElement('button');b.id='fkupd';b.textContent=T.new_b;"
-          "b.style.cssText='position:fixed;left:50%%;transform:translateX(-50%%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;background:#8B5CF6;color:#fff;border:0;border-radius:24px;padding:13px 22px;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)';"
+          "b.style.cssText='position:fixed;left:50%%;transform:translateX(-50%%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;background:#7c3aed;color:#fff;border:0;border-radius:24px;padding:13px 22px;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)';"
           "b.onclick=function(){b.disabled=true;location.reload()};document.body.appendChild(b)}"
           "function chk(cmp){fetch('/m/sig',{cache:'no-store',credentials:'same-origin'}).then(function(r){if(r.status===403){location.reload();return null}return r.ok?r.json():null})"
           ".then(function(r){if(!r||!r.ok||!cmp)return;t0=Date.now();if(r.s!==RZ.sig){if(busy())pill();else live(r.s)}}).catch(function(){})}"
