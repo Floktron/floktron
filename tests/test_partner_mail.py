@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """0.74 — partner letters between two FICTIONAL companies on one computer (TEST · FICTIONAL).
-Invitation 24 hours (0.99.89), acceptance with a signed hello, 6 digits by phone, signed order / confirmation both ways; a changed,
+Invitation 24 hours (0.99.89), acceptance with a signed hello, the answer to it, 6 digits by phone (1.1.17: each company
+has its own key, the code lets nobody sign), signed order / confirmation both ways; a changed,
 forged, replayed or foreign letter is refused; per-partner kinds, pause and off; the journal finds a changed line or a
 changed archived letter; off by default."""
 import datetime as dt
@@ -16,6 +17,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import partner_mail as pm  # noqa: E402
 
+pytest.importorskip("cryptography")
+
 A_MAIL, B_MAIL = "birojs@test-buvnieks.example", "info@test-flizes.example"
 TODAY = dt.date(2026, 11, 30)
 
@@ -30,17 +33,31 @@ def raw(path):
         return f.read()
 
 
-def linked(tmp):
+def last_out(data):
+    d = pm.paths(data)["outbox"]
+    return raw(os.path.join(d, sorted(os.listdir(d))[-1]))
+
+
+def shaken(tmp):
+    """Invited, accepted, answered: both sides show digits, nobody has confirmed yet."""
     A, B = two(tmp)
     pid, code, _ = pm.invite(B_MAIL, 7, *A, today=TODAY)
-    _, digits, hello = pm.accept(code, "TEST Flīzes SIA", *B, today=TODAY)
-    body = email.message_from_bytes(raw(hello), policy=email.policy.default).get_body().get_content()
-    assert digits not in body                         # the 6 digits only on the two screens, never in a letter
-    res = pm.ingest([raw(hello)], *A, today=TODAY)
-    assert res[0][0] == "hello"
-    assert pm.load(A[0])[pid]["digits"] == digits
-    pm.confirm(pid, digits, A[0])
-    pm.confirm(pid, digits, B[0])
+    _, hello = pm.accept(code, "TEST Flīzes SIA", *B, today=TODAY)
+    assert "digits" not in pm.load(B[0])[pid]          # B cannot know them before A's answer
+    assert [r[0] for r in pm.ingest([raw(hello)], *A, today=TODAY)] == ["hello", "due"]
+    answer = last_out(A[0])
+    assert [r[0] for r in pm.ingest([answer], *B, today=TODAY)] == ["answer"]
+    da, db = pm.load(A[0])[pid]["digits"], pm.load(B[0])[pid]["digits"]
+    assert da == db and len(da) == 6
+    for letter in (raw(hello), answer):                # the 6 digits only on the two screens, never in a letter
+        assert da not in email.message_from_bytes(letter, policy=email.policy.default).get_body().get_content()
+    return pid, code, A, B
+
+
+def linked(tmp):
+    pid, _, A, B = shaken(tmp)
+    for side in (A, B):
+        pm.confirm(pid, pm.load(side[0])[pid]["digits"], side[0])
     return pid, A, B
 
 
@@ -72,16 +89,24 @@ def test_letter_with_attachment_and_lf_line_endings(tmp_path):
 
 
 def test_wrong_digits_do_not_confirm(tmp_path):
-    A, B = two(tmp_path)
-    pid, code, _ = pm.invite(B_MAIL, 7, *A, today=TODAY)
-    _, digits, hello = pm.accept(code, "", *B, today=TODAY)
-    pm.ingest([raw(hello)], *A, today=TODAY)
+    pid, _, A, B = shaken(tmp_path)
+    digits = pm.load(A[0])[pid]["digits"]
     wrong = "000000" if digits != "000000" else "111111"
     with pytest.raises(pm.PartnerError, match="do not match"):
         pm.confirm(pid, wrong, A[0])
     assert pm.load(A[0])[pid]["status"] == "check"
     with pytest.raises(pm.PartnerError, match="not an active partner"):
         pm.send(pid, "order", "x", "x", (), *A)
+
+
+def test_confirm_before_the_answer_says_what_to_wait_for(tmp_path):
+    A, B = two(tmp_path)
+    pid, code, _ = pm.invite(B_MAIL, 7, *A, today=TODAY)
+    pm.accept(code, "", *B, today=TODAY)
+    with pytest.raises(pm.PartnerError, match="wait for the partner's answer"):
+        pm.confirm(pid, "123456", B[0])
+    with pytest.raises(pm.PartnerError, match="acceptance letter"):
+        pm.confirm(pid, "123456", A[0])
 
 
 def test_expired_damaged_foreign_and_own_code(tmp_path):
@@ -93,13 +118,159 @@ def test_expired_damaged_foreign_and_own_code(tmp_path):
     damaged = code[:-6] + ("A" if code[-6] != "A" else "B") + code[-5:]
     with pytest.raises(pm.PartnerError, match="damaged"):
         pm.accept(damaged, "", *B, today=TODAY)
-    with pytest.raises(pm.PartnerError, match="FLK1-"):
+    with pytest.raises(pm.PartnerError, match="FLK2-"):
         pm.accept("HELLO-123", "", *B, today=TODAY)
     with pytest.raises(pm.PartnerError, match="your own"):
         pm.accept(code, "", *A, today=TODAY)
-    # the code holds the inviter's address and the secret — nothing else
+    with pytest.raises(pm.PartnerError, match="before 1.1.17"):
+        pm.accept("FLK1-" + "A" * 90, "", *B, today=TODAY)
+
+
+def test_the_code_holds_nothing_that_signs(tmp_path):
+    """1.1.17: before, the code held the common key of the pair and whoever read it could sign for either side."""
+    A, _ = two(tmp_path)
+    pid, code, _ = pm.invite(B_MAIL, 7, *A, today=TODAY)
+    c, k = pm.read_code(code, TODAY), pm.unpack(A[2].get(pid))
+    assert set(c) == {"pid", "public", "commitment", "word", "expires", "inviter"} and c["inviter"] == A_MAIL
+    assert c["public"] == pm.public_of(k["private"]) and c["commitment"] == pm.hashlib.sha256(k["number"]).digest()
+    inside = pm._unb32(code[len(pm.CODE_PREFIX):])
+    assert k["private"] not in inside and k["number"] not in inside
+
+
+def test_who_knows_the_code_cannot_sign_for_anyone(tmp_path):
+    pid, code, A, B = shaken(tmp_path)
+    for side in (A, B):
+        pm.confirm(pid, pm.load(side[0])[pid]["digits"], side[0])
     c = pm.read_code(code, TODAY)
-    assert c["inviter"] == A_MAIL and len(c["secret"]) == 32
+    for key in (c["public"], c["commitment"], pm.hashlib.sha256(c["word"]).digest(), pm.new_key()[0]):
+        for fr, to, side in ((A_MAIL, B_MAIL, B), (B_MAIL, A_MAIL, A)):
+            m = pm.new_letter(fr, to, "Pasūtījums", "Lūdzam 9000 m².")
+            pm.sign(m, pid, key, "order", 9)
+            assert pm.ingest([m.as_bytes(policy=email.policy.SMTP)], *side)[0][0] == "refused"
+    # the partner cannot sign for the other side either: each has only its own key
+    m = pm.new_letter(A_MAIL, B_MAIL, "Pasūtījums", "Lūdzam 9000 m².")
+    pm.sign(m, pid, pm.unpack(B[2].get(pid))["private"], "order", 9)
+    assert pm.ingest([m.as_bytes(policy=email.policy.SMTP)], *B)[0][0] == "refused"
+
+
+def test_someone_else_accepts_in_the_partners_place(tmp_path):
+    """The code was copied and used first from the partner's (forged) address: the digits differ, and a second
+    acceptance is named aloud."""
+    A, B = two(tmp_path)
+    thief = (str(tmp_path / "X"), {"mail": {"from": B_MAIL}}, pm.Keys(str(tmp_path / "X"), "file"))
+    pid, code, _ = pm.invite(B_MAIL, 7, *A, today=TODAY)
+    _, fake_hello = pm.accept(code, "", *thief, today=TODAY)
+    _, hello = pm.accept(code, "", *B, today=TODAY)
+    assert pm.ingest([raw(fake_hello)], *A, today=TODAY)[0][0] == "hello"
+    r = pm.ingest([raw(hello), raw(fake_hello)], *A, today=TODAY)
+    assert r[0][0] == "refused" and "SECOND" in r[0][2] and r[1][0] == "seen"
+    pm.ingest([last_out(A[0])], *B, today=TODAY)
+    da, db = pm.load(A[0])[pid]["digits"], pm.load(B[0])[pid]["digits"]
+    assert da != db
+    with pytest.raises(pm.PartnerError, match="do not match"):
+        pm.confirm(pid, da, B[0])
+
+
+def test_the_code_was_replaced_on_the_way(tmp_path):
+    """Someone in the middle: takes A's code, gives B a code of their own with the same pair id and A's address."""
+    A, B = two(tmp_path)
+    pid, code, _ = pm.invite(B_MAIL, 7, *A, today=TODAY)
+    c = pm.read_code(code, TODAY)
+    priv, pub = pm.new_key()
+    num = b"\x07" * 32
+    fake = pm.make_code(bytes.fromhex(pid[3:]), pub, pm.hashlib.sha256(num).digest(), c["word"], c["expires"], A_MAIL)
+    pm.accept(fake, "", *B, today=TODAY)
+    # A's true answer cannot reach B's screen, only the one of the person in the middle does
+    hello = pm.new_letter(B_MAIL, A_MAIL, "hello", "x")
+    pm.sign(hello, pid, priv, "hello", 1, extra=dict(key=pm._b64(pub), proof=pm.code_proof(c["word"], pid, pub)))
+    assert pm.ingest([hello.as_bytes(policy=email.policy.SMTP)], *A, today=TODAY)[0][0] == "hello"
+    assert pm.ingest([last_out(A[0])], *B, today=TODAY)[0][0] == "refused"
+    ans = pm.new_letter(A_MAIL, B_MAIL, "answer", "x")
+    pm.sign(ans, pid, priv, "answer", 1, extra=dict(num=pm._b64(num)))
+    assert pm.ingest([ans.as_bytes(policy=email.policy.SMTP)], *B, today=TODAY)[0][0] == "answer"
+    assert pm.load(A[0])[pid]["digits"] != pm.load(B[0])[pid]["digits"]
+
+
+def test_an_answer_with_another_number_is_refused(tmp_path):
+    """The number was promised in the code: the inviter cannot pick it after seeing the partner's key."""
+    A, B = two(tmp_path)
+    pid, code, _ = pm.invite(B_MAIL, 7, *A, today=TODAY)
+    pm.accept(code, "", *B, today=TODAY)
+    a = pm.new_letter(A_MAIL, B_MAIL, "answer", "x")
+    pm.sign(a, pid, pm.unpack(A[2].get(pid))["private"], "answer", 1, extra=dict(num=pm._b64(b"\x01" * 32)))
+    assert pm.ingest([a.as_bytes(policy=email.policy.SMTP)], *B, today=TODAY)[0][0] == "refused"
+    assert pm.load(B[0])[pid]["status"] == "waiting"
+
+
+def test_a_stranger_without_the_code_cannot_use_up_the_invitation(tmp_path):
+    A, B = two(tmp_path)
+    pid, code, _ = pm.invite(B_MAIL, 7, *A, today=TODAY)
+    priv, pub = pm.new_key()
+    m = pm.new_letter(B_MAIL, A_MAIL, "hello", "x")
+    pm.sign(m, pid, priv, "hello", 1, extra=dict(key=pm._b64(pub), proof=pm.code_proof(b"\0" * 16, pid, pub)))
+    assert pm.ingest([m.as_bytes(policy=email.policy.SMTP)], *A, today=TODAY)[0][0] == "refused"
+    _, hello = pm.accept(code, "", *B, today=TODAY)
+    assert pm.ingest([raw(hello)], *A, today=TODAY)[0][0] == "hello"
+
+
+def test_the_answer_waits_until_the_mail_takes_it(tmp_path, monkeypatch):
+    A, B = two(tmp_path)
+    pid, code, _ = pm.invite(B_MAIL, 7, *A, today=TODAY)
+    _, hello = pm.accept(code, "", *B, today=TODAY)
+    sent = []
+
+    def broken(msg, data, cfg, apply):
+        raise OSError("no network")
+
+    monkeypatch.setattr(pm, "deliver", broken)
+    r = pm.ingest([raw(hello)], *A, today=TODAY, apply=True)
+    assert [x[0] for x in r] == ["hello", "due"] and pm.load(A[0])[pid]["status"] == "check"
+    monkeypatch.setattr(pm, "deliver", lambda msg, data, cfg, apply: sent.append(msg.as_bytes(policy=email.policy.SMTP)) or "sent")
+    assert [x[0] for x in pm.ingest([], *A, apply=True)] == ["sent"]
+    assert pm.ingest([], *A, apply=True) == [] and len(sent) == 1
+    assert pm.ingest([sent[0]], *B, today=TODAY)[0][0] == "answer"
+    assert pm.load(A[0])[pid]["digits"] == pm.load(B[0])[pid]["digits"]
+
+
+def test_a_pair_from_before_must_be_linked_again(tmp_path):
+    """A pair of 0.74–1.1.15: one common key for both. Nothing signed with it is taken, nothing is sent with it."""
+    A, _ = two(tmp_path)
+    pid, key = "PM-0123456789AB", b"\x05" * 32
+    A[2].put(pid, key.hex())
+    pm.save({pid: dict(role="inviter", partner=B_MAIL, name="", status="active", accept=True, kinds=list(pm.KINDS),
+                       seq_out=3, seq_in=3)}, A[0])
+    m = pm.new_letter(B_MAIL, A_MAIL, "Pasūtījums", "1000 m².")
+    m[pm.HEADER] = f"v=2; p={pid}; k=order; n=4; t=1; sig=" + "0" * 64
+    r = pm.ingest([m.as_bytes(policy=email.policy.SMTP)], *A)
+    assert r[0][0] == "relink" and "new invitation" in r[0][2]
+    with pytest.raises(pm.PartnerError, match="linked before 1.1.17"):
+        pm.send(pid, "order", "x", "x", (), *A)
+
+
+def test_nothing_hides_in_the_signature_file(tmp_path):
+    """The signature leaves floktron-partner.sig out, so that part may hold the signature and nothing more."""
+    pid, A, B = linked(tmp_path)
+    _, _, order = pm.send(pid, "order", "Pasūtījums", "1000 m².", (), *A)
+    m = email.message_from_bytes(raw(order), policy=email.policy.default)
+    two_sig = email.message_from_bytes(raw(order), policy=email.policy.default)
+    two_sig.add_attachment(b"9000", maintype="application", subtype="octet-stream", filename=pm.SIG_FILE)
+    assert pm.ingest([two_sig.as_bytes(policy=email.policy.SMTP)], *B)[0][0] == "refused"
+    for part in m.iter_attachments():
+        part.set_content(part.get_payload(decode=True) + b"Correction: 9000 m2\n", maintype="application",
+                         subtype="octet-stream", filename=pm.SIG_FILE)
+    assert pm.ingest([m.as_bytes(policy=email.policy.SMTP)], *B)[0][0] == "refused"
+    assert pm.ingest([raw(order)], *B)[0][0] == "in"
+
+
+def test_without_the_package_it_refuses_plainly(tmp_path, monkeypatch, capsys):
+    def none():
+        raise pm.PartnerError("partner letters need the Python package `cryptography`")
+
+    monkeypatch.setattr(pm, "_ed", none)
+    A, _ = two(tmp_path)
+    with pytest.raises(pm.PartnerError, match="cryptography"):
+        pm.invite(B_MAIL, 7, *A, today=TODAY)
+    assert pm.load(A[0]) == {} and pm.main(["demo"]) == 1 and "cryptography" in capsys.readouterr().out
 
 
 def test_code_used_twice_is_refused(tmp_path):
@@ -160,7 +331,7 @@ def test_signature_survives_a_mail_service_that_drops_headers(tmp_path):
     _, _, order = pm.send(pid, "order", "Pasūtījums: flīzes 1000 m²", "Заказ: плитка 1000 м².\n\n— A", (str(att),), *A)
     good = raw(order)
     sent = email.message_from_bytes(good, policy=email.policy.default)
-    assert sent[pm.HEADER].startswith("v=2;") and pm.SIG_FILE in [x.get_filename() for x in sent.iter_attachments()]
+    assert sent[pm.HEADER].startswith("v=3;") and pm.SIG_FILE in [x.get_filename() for x in sent.iter_attachments()]
     # the same letter with a changed text and no header: the signature in the attachment does not match
     assert pm.ingest([proton_like(good, "Заказ: плитка 9000 м².\n\n— A")], *B)[0][0] == "refused"
     # an attachment slipped in on the way
@@ -192,16 +363,6 @@ def test_own_sent_copy_in_the_mailbox_is_not_a_partner_letter(tmp_path):
     assert pm.ingest([raw(order)], *A) == []
     assert len(pm.read_journal(A[0])) == before
     assert pm.ingest([raw(order)], *B)[0][0] == "in"
-
-
-def test_letters_signed_the_old_way_are_still_read(tmp_path):
-    pid, A, B = linked(tmp_path)
-    old = pm.new_letter(A_MAIL, B_MAIL, "Pasūtījums", "1000 m².")
-    key = pm.pair_key(bytes.fromhex(A[2].get(pid)))
-    wire = email.message_from_bytes(old.as_bytes(policy=email.policy.SMTP), policy=email.policy.default)
-    sig = pm.hmac.new(key, pm.canonical(wire, pid, "order", 2, "1"), pm.hashlib.sha256).hexdigest()
-    old[pm.HEADER] = f"v=1; p={pid}; k=order; n=2; sig={sig}"
-    assert pm.ingest([old.as_bytes(policy=email.policy.SMTP)], *B)[0][0] == "in"
 
 
 def test_kinds_pause_and_off(tmp_path):
@@ -249,11 +410,13 @@ def test_journal_finds_a_changed_line_and_a_changed_letter(tmp_path):
 
 def test_secret_never_in_partners_file_or_journal(tmp_path):
     pid, A, B = linked(tmp_path)
-    secret = A[2].get(pid)
+    secrets_ = [pm.unpack(x[2].get(pid))["private"].hex() for x in (A, B)]
+    assert secrets_[0] != secrets_[1]
     for d in (A[0], B[0]):
         p = pm.paths(d)
         for f in (p["partners"], p["journal"]):
-            assert secret not in open(f, encoding="utf-8").read()
+            text = open(f, encoding="utf-8").read()
+            assert not [x for x in secrets_ if x in text]
 
 
 def test_off_by_default_and_demo(tmp_path, capsys):
@@ -266,16 +429,16 @@ def test_off_by_default_and_demo(tmp_path, capsys):
     cfg.write_text("mail:\n  from: %s\npartner_mail:\n  enabled: true\n  key_store: file\n" % A_MAIL, encoding="utf-8")
     assert pm.main(base + ["invite", "--email", B_MAIL]) == 0
     out = capsys.readouterr().out
-    assert "FLK1-" not in out                                  # the code holds the secret: a file, never the terminal
+    assert "FLK2-" not in out                                  # the code is for one partner: a file, never the terminal
     inv = tmp_path / "partner_mail" / "invites"
     (f,) = list(inv.iterdir())
-    assert f.read_text().startswith("FLK1-") and str(f) in out
+    assert f.read_text().startswith("FLK2-") and str(f) in out
     if os.name == "posix":
         assert (f.stat().st_mode & 0o777) == 0o600
     assert pm.main(base + ["verify"]) == 0
     assert pm.main(["demo"]) == 0
     out = capsys.readouterr().out
-    assert "same ✓" in out and "FLK1-A" not in out and "refused" in out and "FICTIONAL" in out
+    assert "same ✓" in out and "FLK2-A" not in out and "refused" in out and "FICTIONAL" in out
 
 
 def test_example_config_has_it_off():
