@@ -19,6 +19,24 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   - **Links sent before** — the page `/m/reply` (`scripts/reply_buttons.py`) still answers them for their 3 days; new
     letters do not link to it.
 
+## 1.1.17 — 22.12.2026 · partner letters: each company signs with its own key
+Security: moderate — in partner letters (a test feature, off by default) the invitation code held the common key of the pair: whoever read the code on the way could sign a letter as either company, and the 6 digits compared by phone did not show it; to pass such a letter off, one also had to send mail with the partner's address; who: everyone who turned on `partner_mail` and linked a partner; what to do: update both sides, make a new invitation and compare the new digits, look through the orders received by partner letters; affects 0.74.0–1.1.15
+- **What** ([docs/PARTNER_MAIL.md](docs/PARTNER_MAIL.md) → How two companies find each other)
+  - **Own key on each side** — every company makes its own Ed25519 key for the pair. The private half stays in the system
+    store of its computer; the partner does not have it either.
+  - **Nothing to sign with in the code** — the new code (`FLK2-…`) holds the inviter's public key, the fingerprint of a
+    random number and a one-time word. It lives 24 hours, as before.
+  - **The digits show a changed code** — the 6 digits are made from both public keys and that number. If the code was
+    changed on the way, or someone else accepted it, the digits on the two screens differ.
+  - **One more letter** — the inviter's `read --apply` answers the acceptance by itself; the partner sees the digits after
+    reading that answer. An answer that could not be sent goes with the next `read --apply`.
+  - **A second acceptance is named** — when the same invitation is accepted again with another key, `read` says so.
+  - **The signature file** — a letter whose `floktron-partner.sig` holds anything besides the signature is refused.
+  - **What it does not do** — it does not tell who the company is: the two people settle that by phone. It needs the
+    package `cryptography`; on a Mac with an Intel processor the feature does not start.
+- **To do after the update** — only if you use partner letters: link each partner again. Old codes (`FLK1-…`) and old
+  links are not accepted; the archive and the journal stay.
+
 ## 1.1.15 — 22.12.2026 · a sign-in is tied to the device
 Security: moderate — the cookie of an open sign-in (after Face ID, a fingerprint or the phone code) was accepted from any device until it ran out: up to `passkey.idle_min` after the last request and, while requests kept coming, up to `passkey.hours`; whoever copied the browser's cookies from a phone or a computer (another program on the device, a copy of the browser profile, a backup) could go on using the page of that person without the check; who: everyone who opens the page from outside with sign-in protection; what to do: update — nothing to set up, the next Face ID check ties the sign-in to the device; affects 0.43.0–1.1.14
 - **What** ([docs/CHANNELS.md](docs/CHANNELS.md) → Sign-in by Face ID)

@@ -168,8 +168,8 @@ from the file at once; the partner's key stops working. The cards travel through
 page does: where HTTPS ends at the tunnel operator, the operator can technically see them on the way.
 
 If the company turns on partner letters ([PARTNER_MAIL.md](PARTNER_MAIL.md), 0.74, a test, off by default),
-`data/partner_mail/` holds `partners.json` (0600: partner address, name, status, ticks, running numbers — never the
-pair secret, which is in the system store), the letters as sent and received (`archive/PM-…/*.eml`), the journal
+`data/partner_mail/` holds `partners.json` (0600: partner address, name, status, ticks, running numbers — never a
+key: the keys of the pair are in the system store), the letters as sent and received (`archive/PM-…/*.eml`), the journal
 (`journal.jsonl`: time, pair, kind, number, subject up to 120 characters, file, SHA-256, each line chained to the one
 before) and the letters of a dry run (`outbox/`). The letters travel as ordinary e-mail through the company's own
 mailbox; nothing goes to FLOKTRON or SIA KOAGU ELEMENT. `python3 scripts/partner_mail.py verify` checks the chain and
