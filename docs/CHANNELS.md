@@ -261,6 +261,14 @@ for themselves; it needs `public_url` with https):
 3. From outside the page now first shows only «Open». After the check it works like a banking app: while it is in use —
    no questions; the phone put away for `passkey.idle_min` (10) minutes or more — it asks again (a page back from the
    background after that pause reloads and shows the lock); never longer than `passkey.hours` (12) after the last check.
+   **The sign-in is tied to the device (1.1.15).** At the check the browser makes a key that a script cannot export;
+   the server keeps its public half (`data/passkeys.json`, `bind`). While a page is open the browser proves the key
+   every few minutes by itself; `passkey.bind_min` (5) is the longest a sign-in lives without a proof. A cookie copied
+   to another device has no key: when the proof runs out it gets the «Open» page. A page back from the background
+   proves the key and opens by itself — no extra question. A browser that cannot keep such a key signs in as before;
+   `bind_min: 0` turns it off. When an open sign-in comes from a browser without that key, the manager gets one line
+   in Telegram (once a day for a person at most) with «🔐 Close sign-ins now»; nothing is closed by itself, because the
+   same happens when the phone's system clears the browser's storage.
 4. **One link — one device (0.99.51).** Once a person's link has a device that signs in, it adds no other one: a
    forwarded link sends no «Allow?» at all — the page says «already connected to another device, a new phone through
    the manager». The manager gets one line a day at most about such a try, with **«🔓 Turn off the old one»**. A new
@@ -333,7 +341,7 @@ channels:
   web:
     guard: {enabled: true, per_person_min: 240, per_ip_min: 240, all_min: 900, all_per_person: 40, concurrent: 12, wait_s: 3, bad_key_max: 10, ban_min: 60,
             flood_alert: 300, key_days: 90, new_device: true}
-    passkey: {idle_min: 10, hours: 12, idle_days: 7}
+    passkey: {idle_min: 10, hours: 12, idle_days: 7, bind_min: 5}
 ```
 
 All of it works in the operating company first: the guard, the new-device message, «Close sign-ins now» and the sign-in
