@@ -441,6 +441,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
     shops: {}                   # 1.0.7 — your own shops by kind: {building: ["name"], grocery: [], station: [], cafe: [], pharmacy: []}
     acc_new: true               # 1.0.5 — the accountant gets a line when a receipt is handed in, not only when it is confirmed
     photo_check: true           # 1.0.2 — the photo is read on this computer and compared with the typed amount (docs/RECEIPTS.md)
+    scanner: true               # 1.1.14 — «📷 Scan the receipt» on the form: the phone finds the sheet and makes a clean picture; false = the file field only
     explain: false              # 1.1.0 — true: a receipt with a mismatch goes back to the person to explain; then the accountant decides
   sites:                        # 0.49 — sites: the archive of a site's conversation and its passport (docs/SITES.md)
     enabled: false              # needs chat.enabled; a site = the crew conversation with the same name

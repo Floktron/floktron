@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 1.1.13 — 22.12.2026 · the morning message without buttons
+## Unreleased · the morning message without buttons
 - **Why** — in the live installation the people who get the morning message by e-mail asked to answer it the usual
   way: a plain «Reply» keeps the whole conversation in one thread of the mailbox, and a button that opens a browser page
   for a comment felt like a detour.
@@ -18,6 +18,22 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
     counted as «accepted». The quoted letter of Gmail in Latvian and Russian is cut before reading.
   - **Links sent before** — the page `/m/reply` (`scripts/reply_buttons.py`) still answers them for their 3 days; new
     letters do not link to it.
+
+## 1.1.14 — 22.12.2026 · receipt scanner on the phone
+- **What** ([docs/RECEIPTS.md](docs/RECEIPTS.md) → «The scanner on the phone»)
+  - **«📷 Scan the receipt»** — a new button on «＋ New receipt». It opens the camera inside the page: the frame finds
+    the receipt on a darker plain surface and takes the picture by itself when the sheet is whole, sharp and still. The
+    button takes it by hand at any moment.
+  - **A clean sheet instead of a photo** — the receipt is cut out, straightened and turned into a black-and-white
+    picture at least 1200 px wide. «Use this scan» puts it into the form; «Save to the phone» is a separate button.
+  - **Nothing new on the server** — the scanner works in the browser of the phone, loads no library and sends no
+    request. The scan is handed in by the same path and through the same checks as a photo. The file field stays: a
+    photo or a PDF is handed in as before.
+  - **What it does not do** — it does not find a receipt on a light or patterned surface (the button then takes the
+    whole picture), does not read the receipt and does not fill in the amount. Tried in a desktop browser with a test
+    camera and on fictional receipt photos; on phones it is being tried now.
+  - **Setting** — `channels.receipts.scanner: false` removes the button.
+- **To do after the update** — nothing.
 
 ## 1.1.11 — 22.12.2026 · readable text and buttons, light and dark
 - **What**

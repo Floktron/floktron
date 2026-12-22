@@ -43,6 +43,7 @@ import channels as C  # noqa: E402
 import at_rest  # noqa: E402
 import lost_receipt as LR  # noqa: E402  («🏦 Receipt lost»: the bank's confirmation of one payment)
 import receipt_photo as RP  # noqa: E402
+import receipt_scan as RS  # noqa: E402  (1.1.14: the scanner on the phone — a page part, no server part)
 import team_chat as TC  # noqa: E402
 
 MAX_MB = 15
@@ -212,6 +213,7 @@ def scfg(cfg):
         per = PER_HOUR
     return {"enabled": r.get("enabled") is True, "categories": cats or list(CATS), "currency": str(r.get("currency") or "€")[:4],
             "per_hour": per if 0 <= per <= 1000 else PER_HOUR, "photo_check": r.get("photo_check") is not False,
+            "scanner": r.get("scanner") is not False,
             "acc_new": r.get("acc_new") is not False,
             "explain": r.get("explain") is True,                 # 1.1.0: a mismatch found by the computer → the person explains → the accountant decides
             "towns": [str(x)[:40] for x in (r.get("towns") or []) if isinstance(x, str)][:200],
@@ -928,20 +930,24 @@ document.querySelectorAll('.rc form').forEach(function(f){f.addEventListener('su
 f.querySelectorAll('input').forEach(function(i){d[i.name]=i.value});var s=f.querySelector('button');s.disabled=true;
 post('/m/receipts/api',d).then(function(r){if(r.ok)location.reload();else{s.disabled=false;say(r.err||T.fail)}}).catch(function(){s.disabled=false;say(T.offline)})})});
 var N=document.getElementById('nw');if(!N)return;var F=N.querySelector('#f'),A=N.querySelector('#am'),P=N.querySelector('#pl'),O=N.querySelector('#ot'),M=N.querySelector('#miss'),S=N.querySelector('#go'),cat='';
-var B=N.querySelector('#bk'),W=N.querySelector('#dw'),H=N.querySelector('#h1'),NT=N.querySelector('#nt'),dayOn=false;
-function bk(){N.querySelector('#bkh').style.display=B.checked?'block':'none';W.style.display=B.checked&&!dayOn?'none':'block';NT.style.display=B.checked?'none':'block';H.textContent=B.checked?T.s1b:T.s1}
+var B=N.querySelector('#bk'),W=N.querySelector('#dw'),H=N.querySelector('#h1'),NT=N.querySelector('#nt'),dayOn=false,X=null,SW=N.querySelector('#rsw'),SO=N.querySelector('#rsok');
+function pic(){return X||F.files[0]}
+function prev(x){var p=N.querySelector('#prev');if(x&&/^image\\//.test(x.type)){p.src=URL.createObjectURL(x);p.style.display='block'}else p.style.display='none';if(SO)SO.style.display=X?'block':'none'}
+function bk(){N.querySelector('#bkh').style.display=B.checked?'block':'none';W.style.display=B.checked&&!dayOn?'none':'block';NT.style.display=B.checked?'none':'block';H.textContent=B.checked?T.s1b:T.s1;
+if(SW){SW.style.display=B.checked?'none':'block';if(B.checked&&X){X=null;prev(F.files[0])}}}
 B.addEventListener('change',function(){bk();chk()});
-function chk(){var x=[];if(!F.files.length)x.push(B.checked?T.m_pdf:T.m_photo);if(!/^\\s*\\d{1,6}([.,]\\d{1,2})?\\s*$/.test(A.value)||!(parseFloat(A.value.replace(',','.'))>0))x.push(T.m_sum);
+function chk(){var x=[];if(!pic())x.push(B.checked?T.m_pdf:T.m_photo);if(!/^\\s*\\d{1,6}([.,]\\d{1,2})?\\s*$/.test(A.value)||!(parseFloat(A.value.replace(',','.'))>0))x.push(T.m_sum);
 if(!cat||(cat==='other'&&O.value.trim().length<2))x.push(T.m_cat);if(P.value.trim().length<2)x.push(T.m_place);
 M.textContent=x.length?T.miss.replace('{x}',x.join(', ')):'';S.disabled=!!x.length;return !x.length}
 N.querySelectorAll('.cg button').forEach(function(b){b.addEventListener('click',function(){cat=b.getAttribute('data-c');N.querySelectorAll('.cg button').forEach(function(z){z.classList.toggle('on',z===b)});
 O.style.display=cat==='other'?'block':'none';chk()})});
-F.addEventListener('change',function(){var p=N.querySelector('#prev'),x=F.files[0];if(x&&/^image\\//.test(x.type)){p.src=URL.createObjectURL(x);p.style.display='block'}else p.style.display='none';chk()});
+F.addEventListener('change',function(){X=null;prev(F.files[0]);chk()});
+if(SW){if(window.FLOKTRON_scan){SO.textContent=window.FLOKTRON_scan.note;N.querySelector('#rsgo').addEventListener('click',function(){window.FLOKTRON_scan.open(function(x){X=x;F.value='';prev(x);chk()})})}else SW.style.display='none'}
 [A,P,O].forEach(function(i){i.addEventListener('input',chk)});chk();
 S.addEventListener('click',function(){if(!chk())return;S.disabled=true;S.textContent=T.sending;
 function bad(x){S.disabled=false;S.textContent=T.send;say(x);if(x===T.e_bank_day){dayOn=true;bk()}}
 post('/m/receipts/api',{op:'add',amount:A.value,cat:cat,cat_txt:O.value,place:P.value,day:B.checked&&!dayOn?'':N.querySelector('#dy').value,note:B.checked?'':NT.value,bank:B.checked}).then(function(r){
-if(!r.ok)return bad(r.err||T.fail);return post('/m/receipts/up?id='+r.id,F.files[0],true).then(function(u){if(u.ok)location.href='/m/receipts?g=mine';else bad(u.err||T.fail)})}).catch(function(){bad(T.offline)})})})();"""
+if(!r.ok)return bad(r.err||T.fail);return post('/m/receipts/up?id='+r.id,pic(),true).then(function(u){if(u.ok)location.href='/m/receipts?g=mine';else bad(u.err||T.fail)})}).catch(function(){bad(T.offline)})})})();"""
 
 
 MONTH_RX = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -1150,24 +1156,29 @@ def page_new(cfg, u):
     cats = "".join(f'<button type="button" data-c="{c}">{escape(t["cats"][c])}</button>' for c in sc["categories"])
     opts = "".join(f'<option value="{escape(p, True)}">' for p in places(cfg, u["id"]))
     today = datetime.date.today().isoformat()
+    lang = C.lang_of(cfg)
+    scan = (RS.button(lang), '<div id="rsok"></div>', RS.overlay(lang)) if sc["scanner"] else ("", "", "")   # 1.1.14
     return (f'<div class="muted"><a href="/m/receipts">← {t["title"]}</a></div><div class="card nw" id="nw">'
-            f'<h3 id="h1">{t["s1"]}</h3><input type="file" id="f" accept="image/jpeg,image/png,application/pdf" aria-label="{escape(t["pick"], True)}"><img id="prev" alt="">'
+            f'<h3 id="h1">{t["s1"]}</h3>{scan[0]}<input type="file" id="f" accept="image/jpeg,image/png,application/pdf" aria-label="{escape(t["pick"], True)}">{scan[1]}<img id="prev" alt="">'
             f'<label><input type="checkbox" id="bk"> {escape(t["bank_cb"])}</label><div class="muted" id="bkh" style="display:none">{escape(t["bank_hint"])}</div>'
             f'<h3>{t["s2"]}</h3><input id="am" inputmode="decimal" maxlength="10" placeholder="0{"." if C.lang_of(cfg) == "en" else ","}00 {escape(sc["currency"])}">'
             f'<h3>{t["s3"]}</h3><div class="cg">{cats}</div><input id="ot" maxlength="60" placeholder="{escape(t["other_ph"], True)}" style="display:none;margin-top:8px">'
             f'<h3>{t["s4"]}</h3><input id="pl" list="pls" maxlength="80" placeholder="{escape(t["place_ph"], True)}"><datalist id="pls">{opts}</datalist>'
             f'<div id="dw"><div class="muted" style="margin-top:12px">{t["day"]}</div><input id="dy" type="date" value="{today}" max="{today}"></div>'
             f'<input id="nt" maxlength="200" placeholder="{escape(t["note"], True)}" style="margin-top:8px">'
-            f'<div id="miss"></div><button class="b y" id="go" style="width:100%">{t["send"]}</button></div>')
+            f'<div id="miss"></div><button class="b y" id="go" style="width:100%">{t["send"]}</button></div>{scan[2]}')
 
 
-def _send_page(h, cfg, u, shell, inner):
+def _send_page(h, cfg, u, shell, inner, scan=False):
     t = tx(cfg)
     nonce = secrets.token_urlsafe(12)
     keys = ("fail", "offline", "miss", "m_photo", "m_pdf", "m_sum", "m_cat", "m_place", "sending", "send", "locked", "e_bank_day", "s1", "s1b")
     js = JS % (TC._js(u["key"]), TC._js({k: t[k] for k in keys})) + TC._calls().js(cfg, u)   # 1.1.4: a call is answered here too
+    css = CSS
+    if scan and scfg(cfg)["scanner"]:                          # 1.1.14: the scanner comes first — the form calls it; no new source in the policy below
+        js, css = RS.js(C.lang_of(cfg)) + js, CSS + RS.CSS
     csp = f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'self'"
-    return h._send(200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}</style>"), extra={"Content-Security-Policy": csp})
+    return h._send(200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{css}</style>"), extra={"Content-Security-Policy": csp})
 
 
 def handle(h, cfg, u, method, path, pk, shell, tunnel):
@@ -1186,7 +1197,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         if path == "/m/receipts":
             return _send_page(h, cfg, u, shell, page_list(cfg, u, q.get("g") or ""))
         if path == "/m/receipts/new":
-            return _send_page(h, cfg, u, shell, page_new(cfg, u))
+            return _send_page(h, cfg, u, shell, page_new(cfg, u), scan=True)
         m = re.match(r"^/m/receipts/f/([0-9a-f]{32})$", path)
         r = file_of(cfg, pid, m.group(1)) if m else None
         if not r:
