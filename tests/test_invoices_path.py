@@ -73,6 +73,11 @@ def test_a_payment_not_found_waits_for_a_decision(tmp_path):
     sh = lambda c, title, inner: inner  # noqa: E731
     page = IP.handle(None, cfg, boss, "GET", "/m/invoices", sh, str(tmp_path), lambda x: None)
     assert "The payment is not found — your decision" in page[1] and page[1].count("data-inv=") == 3 and "Content-Security-Policy" in page[3]
+    for cls, ans in (("y", "c"), ("p", "p"), ("n", "n")):                    # each answer has its own colour: the label is white
+        assert f'class="b {cls}" data-inv="INV-2" data-ans="{ans}"' in page[1]
+    import re
+    import channels_web as CW
+    assert re.search(r"\n\.b\{[^}]*background:#", CW.CSS)                      # a button without a colour class is still readable
     post = lambda u, d, h=None: IP.handle(_H(json.dumps(d), dict({"X-Floktron-Key": "k", "Host": "x", "Sec-Fetch-Site": "same-origin"}, **(h or {}))),  # noqa: E731
                                           cfg, u, "POST", "/m/invoices/decide", sh, str(tmp_path), lambda x: None)
     assert post(boss, {"id": "INV-2", "ans": "c"}, {"Sec-Fetch-Site": "cross-site"})[0] == 403

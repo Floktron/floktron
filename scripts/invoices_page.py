@@ -277,7 +277,7 @@ def handle(h, cfg, u, method, path, shell, data, log):
         if not can_dec:
             return ""
         st, rid = str(d.get("Status") or ""), str(d.get("ID"))
-        b = lambda a, lab: f'<button type="button" class="b" data-inv="{escape(rid, True)}" data-ans="{a}" style="margin:6px 6px 0 0">{escape(lab)}</button>'  # noqa: E731
+        b = lambda a, lab: f'<button type="button" class="b {dict(c="y", p="p", n="n").get(a, "w")}" data-inv="{escape(rid, True)}" data-ans="{a}" style="margin:6px 6px 0 0">{escape(lab)}</button>'  # noqa: E731
         p = pressed.get(rid)
         if st.startswith(CHECK):
             if p and p[0] in ("c", "p", "n"):
@@ -290,13 +290,13 @@ def handle(h, cfg, u, method, path, shell, data, log):
         return ""
 
     def one(d):
-        dim = "" if _open(d) else ' style="opacity:.65"'
+        dim = "" if _open(d) else " closed"
         pay = str(d.get("Payment in statement") or "")
         steps, ask = path_of(d, t, seen)
         put = (f'<details style="margin-top:6px"><summary style="cursor:pointer">{escape(t["p_h"])}</summary>'
                f'<ol style="margin:6px 0 6px 18px;padding:0">{"".join(f"<li>{escape(x)}</li>" for x in steps)}</ol>'
                f'<div>{escape(t["a_h"])}: <b>{escape(ask)}</b></div></details>')
-        return (f'<div class="card"{dim}><b>{escape(str(d.get("Supplier")))}</b>'
+        return (f'<div class="card{dim}"><b>{escape(str(d.get("Supplier")))}</b>'
                 f'<div>{escape(str(d.get("Type")))} {escape(str(d.get("Document no.")))} · {t["of"]} {_d(d.get("Date"))}'
                 + (f' · {t["due"]} {_d(d.get("Due"))}' if d.get("Due") else "") + "</div>"
                 f'<div><b>{_m(d.get("Total"))} {escape(str(d.get("Currency") or "EUR"))}</b> '
