@@ -68,6 +68,34 @@ The month by kind of expense and the table to download are on «📒 Accounting�
   back with «❓ Question». A declined receipt stays in «For the accountant» with its photo and history; the person and
   the one who confirmed it each get a line. A refunded receipt cannot be declined.
 
+## The scanner on the phone (1.1.14)
+
+Step 1 of «＋ New receipt» has the button «📷 Scan the receipt» above the file field (`scripts/receipt_scan.py`).
+It opens the camera inside the page:
+
+- **The frame finds the sheet** — a light receipt on a darker plain surface. The hint under the picture says what is
+  missing: the receipt is not whole in the frame, the phone is too far, four edges are not seen, the picture is not sharp.
+- **The picture is taken by itself** when the sheet is whole, sharp and still for about a second — the ring around the
+  button fills meanwhile. The button takes the picture at any moment.
+- **The result is a clean sheet**: cut out, straightened, black-and-white, at least 1200 px wide, so small print stays
+  readable for a person and for the reading of the photo (below). «Retake» returns to the camera; a tap on the picture
+  enlarges it.
+- **«Use this scan»** puts the picture into the form in place of a photo; the amount, the kind and the place are filled
+  in as before. **«Save to the phone»** is a separate button — the scan is not kept on the phone unless it is pressed.
+
+Everything happens in the browser of the phone: the scanner has no server part, loads no library, sends no request and
+keeps nothing. The scan leaves the phone only with «Send the receipt», by the same path and through the same checks as a
+photo from the gallery — the first bytes of the file, 15 MB, the limit per hour, saved without EXIF and encrypted. The
+camera is asked for the picture only, never for sound, and stops when the scanner is closed or the page goes to the
+background. A receipt is data: the scanner looks at light and dark, not at the text.
+
+What it does not do: it does not find a receipt on a light or patterned surface or a receipt longer than the frame —
+then the button takes the whole picture as it is; it does not read the receipt and does not fill in the amount; it does
+not work for «🏦 Receipt lost» (a document of the bank is chosen as a file). The file field stays, so a photo or a PDF
+is handed in as before, and a browser without a camera loses nothing. So far the scanner was tried in a desktop browser
+with a test camera and on 30 fictional receipt photos; on phones it is being tried now. `scanner: false` removes the
+button.
+
 ## What the photo says (1.0.2)
 
 The one who confirms or refunds a receipt sees one more line on its card — what the computer read from the photo
