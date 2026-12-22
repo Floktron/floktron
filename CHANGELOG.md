@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## Unreleased (1.1.11) · readable text and buttons, light and dark
+## 1.1.11 — 22.12.2026 · readable text and buttons, light and dark
 - **What**
   - **Supplier invoices** — the buttons «The company's», «Personal» and «Not accepted» had white labels on a light
     background and were hard to see. Now they are green, blue and grey.
