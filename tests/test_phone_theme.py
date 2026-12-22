@@ -72,7 +72,7 @@ def test_switch_cycles_and_goes_back_only_to_own_pages(srv):
 
 
 def test_dark_shades_are_in_the_page_css():
-    assert ":root{color-scheme:light dark}" in CW.CSS and "--acc:#b4a0fb" in CW.CSS and ".b.y{background:#3b7d20}" in CW.CSS
+    assert ":root{color-scheme:light dark}" in CW.CSS and "--acc:#b4a0fb" in CW.CSS and "--okb:#3b7d20" in CW.CSS
 
 
 def test_needs_attention_kinds_lead_to_their_page(tmp_path):
@@ -108,3 +108,33 @@ def test_new_appears_by_itself(srv, tmp_path):
     p = tmp_path / "page.js"
     p.write_text(js, encoding="utf-8")
     assert subprocess.run([node, "--check", str(p)], capture_output=True).returncode == 0
+
+
+def _contrast(a, b):
+    def lum(h):
+        h = h.lstrip("#")
+        h = "".join(c * 2 for c in h) if len(h) == 3 else h
+        v = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        v = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in v]
+        return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
+    x, y = sorted((lum(a), lum(b)), reverse=True)
+    return (x + .05) / (y + .05)
+
+
+def test_text_and_button_shades_are_readable_in_both_themes():
+    """1.1.11: every text shade on the page and on a card, and white on every button — at least 4.5:1."""
+    import re
+    roots = re.findall(r":root\{(--[^}]*)\}", CW.CSS)
+    light = dict(re.findall(r"--(\w+):(#[0-9a-fA-F]{3,6})", roots[0]))
+    dark = {**light, **dict(re.findall(r"--(\w+):(#[0-9a-fA-F]{3,6})", roots[1]))}
+    for name, v in (("light", light), ("dark", dark)):
+        for text in ("ink", "mut", "ok", "acc", "wrn", "bad"):
+            for bg in ("bg", "card"):
+                assert _contrast(v[text], v[bg]) >= 4.5, (name, text, bg)
+        for button in (v["okb"], v["no"], "#1A365D", "#2563c9", "#666", "#7c3aed"):
+            assert _contrast("#fff", button) >= 4.5, (name, button)
+
+
+def test_team_page_follows_the_dark_theme():
+    import team
+    assert "@media (prefers-color-scheme:dark){.tm-bx" in team.PHONE_CSS

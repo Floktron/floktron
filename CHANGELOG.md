@@ -4,6 +4,20 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.11 — 22.12.2026 · readable text and buttons, light and dark
+- **What**
+  - **Supplier invoices** — the buttons «The company's», «Personal» and «Not accepted» had white labels on a light
+    background and were hard to see. Now they are green, blue and grey.
+  - **The same for every button without a colour of its own** — for example «Month pack» for a chosen month, «Show» in
+    the journal of actions and «Hide» on the hint about the icon.
+  - **Light theme** — the green, violet and grey shades of the phone pages and the desk are a little deeper, so text,
+    links and buttons have a contrast of at least 4.5:1. Paid invoices are no longer pale: a dashed frame marks them.
+  - **Dark theme** — «Team» and «My groups» on the phone are dark too, with their panels. Hints inside fields, the line
+    «Missing: …» on a new receipt and small notes in the team chat are lighter and easier to read.
+  - **A button that cannot be pressed yet** — «Send the receipt» is grey with white text instead of half transparent.
+  - **«💤 later» on a task or a message** — a light button with a dark sign, so the sign is easy to see.
+- **To do after the update** — nothing.
+
 ## 1.1.8 — 17.12.2026 · records on disk are encrypted
 Security: important — the text of work messages, the files of the team chat, receipts, site records and hour marks lay on the disk of the company's computer or server unencrypted: whoever got the disk, a copy of it, a server snapshot or a backup without a password could read them; a private message that waited on a phone for the other person was kept in the browser as plain text; the Telegram bot gave a file called a picture or an audio recording to a converter before looking at its first bytes; who: everyone who uses the team chat, receipts, sites or hours — first of all on a rented server or a shared computer; what to do: update, then `pip install -r requirements.txt` (one new package); on a server without a desktop — the key file from docs/DATA_AT_REST.md; affects 0.36.0–1.1.7
 - **What** ([docs/DATA_AT_REST.md](docs/DATA_AT_REST.md))
