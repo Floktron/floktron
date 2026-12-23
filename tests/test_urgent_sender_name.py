@@ -104,4 +104,4 @@ def test_the_pinned_bar_and_the_service_worker(tmp_path):
     mid2, _ = TC.post(c, "boss", tid, "second TEST")
     assert TC.urgent(c, "boss", mid2, "w1") == ""
     assert CW.nav_links(c, u, "/m")[0][1] == "🔴 Jānis +1"
-    assert "w.navigate(ab)" in CW.SW_JS and "/\\/c\\?id=|[?&]call=1/" in CW.SW_JS
+    assert "w.navigate(ab)" in CW.SW_JS and "/\\/c\\?id=|[?&]call=1|#at=/" in CW.SW_JS     # 1.1.26: + a task card

@@ -645,7 +645,7 @@ def collect(cfg, data=None, now=None):
     team = people(cfg, events_path(cfg, data))
     names = {r["who"]: r["name"] for r in rows}
     names.update(team)
-    on, att = [], []
+    on, att, mine = [], [], {}
     seen_today = set()
     for r in rows:
         if r["date"] != today and r["state"] not in ("work", "pause") and r.get("end_day") != today:
@@ -658,8 +658,30 @@ def collect(cfg, data=None, now=None):
         when = L["since"].format(t=r["since"]) if r["state"] == "work" else L["paused_s"].format(t=r["since"]) if r["state"] == "pause" \
             else L["done_s"].format(a=r["start"], b=r["end"])
         site = (f'{r["site"]} ✓' if r["inside"] else f'{r["site"]} · {r["dist"]} {"м" if lang == "ru" else "m"}') if r["site"] else ""
-        on.append(dict(st=st, name=names.get(r["who"], r["name"]), when=when, site=site, far=bool(r["site"] and r["inside"] is False),
-                       h=hm(r["worked"]), m=r["worked"], state=r["state"]))
+        x = dict(st=st, name=names.get(r["who"], r["name"]), when=when, site=site, far=bool(r["site"] and r["inside"] is False),
+                 h=hm(r["worked"]), m=r["worked"], state=r["state"], who=r["who"], start=r.get("start") or "", end=r.get("end") or "")
+        o = mine.get(r["who"])
+        if o is None:
+            mine[r["who"]] = x
+            on.append(x)
+            continue
+        # 1.1.26: one line per person — a second shift the same day adds its hours to the same line; the line shows
+        # the shift that is still open (or the last one), a day of closed shifts reads «first start – last end»
+        o["m"] += x["m"]
+        o["h"] = hm(o["m"])
+        rank = {"work": 0, "pause": 1}
+        if rank.get(x["state"], 2) < rank.get(o["state"], 2) or (x["state"] == o["state"] == "done" and x["end"] >= o["end"]):
+            first = min(o["start"], x["start"]) if o["start"] and x["start"] else o["start"] or x["start"]
+            o.update({k: x[k] for k in ("st", "when", "site", "far", "state", "end")})
+            if o["state"] == "done":
+                o["when"] = L["done_s"].format(a=first, b=o["end"])
+            o["start"] = first
+        elif o["state"] == "done" and x["state"] == "done":
+            o["start"] = min(o["start"], x["start"]) if o["start"] and x["start"] else o["start"] or x["start"]
+            o["when"] = L["done_s"].format(a=o["start"], b=o["end"])
+    for x in on:
+        for k in ("who", "start", "end"):
+            x.pop(k, None)
     for who, name in team.items():
         if who not in seen_today:
             on.append(dict(st="idle", name=name, when=L["absent"], site="", far=False, h="—", m=0, state="absent"))

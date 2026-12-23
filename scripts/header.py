@@ -9,6 +9,8 @@ around. The header now reads like any program:
   • pinned — what you use every day (up to 5): drag one onto another to swap them, drop one on «☰ Sections» to take
     it out of the header;
   • «☰ Sections» — every window («👥 Team» …) and every section tab of the page; ☆ pins it into the header;
+    1.1.26: in blocks, one per section of the page with its windows (👥 Team under «Sites and people»); a block
+    folds with a tap on its heading and stays folded (data/desk_header.json: fold);
   • «⚙» — the system: restart the desk, restart the bot, the state (version, bot, when the dashboard was built),
     «the header as it was»; ⌘, / Ctrl , opens it;
   • a narrow window hides the pinned buttons that do not fit (they stay in «☰ Sections») — the header is one row.
@@ -42,7 +44,7 @@ DEFAULT_PINS = ["team"]
 TX = {
     "en": dict(menu="☰ Sections", menu_t="Every window and section. ☆ pins it into the header", gear="Settings",
                gear_t="Settings of the desk: restart, state (⌘, / Ctrl ,)", sp="Drag the buttons. Double-click here — the header as it was",
-               drag="drag to move", sec_t="Open this section of the page", h_win="Windows", h_sec="Sections of the page", h_sys="System",
+               drag="drag to move", sec_t="Open this section of the page", h_win="Windows", h_sys="System",
                h_state="State", h_hdr="Header", no_sys="No system actions", s_bot="Telegram bot", s_on="running", s_off="not running on this computer",
                s_upd="Dashboard built", reset="↺ The header as it was", pin="Pin into the header", unpin="Take out of the header",
                hint="☆ pins into the header (up to {n}). A button from the header can be dropped here.",
@@ -79,7 +81,7 @@ TX = {
                err_url="not saved — check the address: it must be https://…"),
     "ru": dict(menu="☰ Разделы", menu_t="Все окна и разделы. ☆ — закрепить в шапке", gear="Настройки",
                gear_t="Настройки пульта: перезапуск, состояние (⌘, / Ctrl ,)", sp="Кнопки можно перетаскивать. Двойной щелчок здесь — шапка как было",
-               drag="можно перетащить", sec_t="Открыть этот раздел страницы", h_win="Окна", h_sec="Разделы страницы", h_sys="Система",
+               drag="можно перетащить", sec_t="Открыть этот раздел страницы", h_win="Окна", h_sys="Система",
                h_state="Состояние", h_hdr="Шапка", no_sys="Системных действий нет", s_bot="Telegram-бот", s_on="работает", s_off="не запущен на этом компьютере",
                s_upd="Дашборд собран", reset="↺ Шапка — как было", pin="Закрепить в шапке", unpin="Убрать из шапки",
                hint="☆ — закрепить в шапке (до {n}). Кнопку из шапки можно бросить сюда.",
@@ -116,7 +118,7 @@ TX = {
                err_url="не сохранилось — проверьте адрес: нужен https://…"),
     "lv": dict(menu="☰ Sadaļas", menu_t="Visi logi un sadaļas. ☆ — piespraust galvenē", gear="Iestatījumi",
                gear_t="Pults iestatījumi: pārstartēšana, stāvoklis (⌘, / Ctrl ,)", sp="Pogas var pārvilkt. Dubultklikšķis šeit — galvene kā bija",
-               drag="var pārvilkt", sec_t="Atvērt šo lapas sadaļu", h_win="Logi", h_sec="Lapas sadaļas", h_sys="Sistēma",
+               drag="var pārvilkt", sec_t="Atvērt šo lapas sadaļu", h_win="Logi", h_sys="Sistēma",
                h_state="Stāvoklis", h_hdr="Galvene", no_sys="Sistēmas darbību nav", s_bot="Telegram bots", s_on="strādā", s_off="šajā datorā nav palaists",
                s_upd="Panelis izveidots", reset="↺ Galvene — kā bija", pin="Piespraust galvenē", unpin="Noņemt no galvenes",
                hint="☆ — piespraust galvenē (līdz {n}). Pogu no galvenes var iemest šeit.",
@@ -210,12 +212,12 @@ def clean_own(xs):
 
 
 def clean(d):
-    """Two lists of short keys and the buttons of your own (https links only) — anything different is a ValueError
+    """Three lists of short keys (pins, order, 1.1.26 fold) and the buttons of your own (https links only) — anything different is a ValueError
     (the desk answers 400 and the file stays as it was)."""
     if not isinstance(d, dict):
         raise ValueError("not an object")
     out = {}
-    for name, limit in (("pins", MAX_PINS), ("order", 40)):
+    for name, limit in (("pins", MAX_PINS), ("order", 40), ("fold", 40)):
         xs = d.get(name, [])
         if not isinstance(xs, list) or len(xs) > limit:
             raise ValueError(name)
@@ -227,6 +229,8 @@ def clean(d):
                 seen.append(x)
         out[name] = seen
     out["own"] = clean_own(d.get("own", []))
+    if not out["fold"]:
+        del out["fold"]                     # 1.1.26: only when a block is folded — an older file stays as it was
     have = {"u:" + o["id"] for o in out["own"]}
     out["pins"] = [k for k in out["pins"] if not k.startswith("u:") or k in have]      # no pin of a deleted button
     return out
@@ -284,7 +288,7 @@ top.setAttribute('data-hdr','1');
 /* 0.88.4: the header stays on top while the page scrolls — restart, Team and ☰ are always one click away */
 stick(top);
 var upd=top.querySelector('.upd'),S=J('header-layout',{pins:['team'],order:[]}),INFO=J('header-info',{});
-if(!S||!S.pins)S={pins:['team'],order:[]};if(!S.order)S.order=[];if(!S.own)S.own=[];
+if(!S||!S.pins)S={pins:['team'],order:[]};if(!S.order)S.order=[];if(!S.own)S.own=[];if(!S.fold)S.fold=[];
 /* 1. what already stands in the header: the buttons of the desk, of «Team» and of any later window */
 var IT={},WIN=[],SYS=[],NAV=[];
 function hash(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(16)}
@@ -312,7 +316,7 @@ var gB=el('button',BTN,'⚙');gB.type='button';gB.title=X.gear_t||'';gB.setAttri
 Object.keys(IT).forEach(function(k){if(IT[k].orig)holder.appendChild(IT[k].orig)});
 top.insertBefore(bar,upd||null);top.insertBefore(sp,upd||null);top.insertBefore(mB,upd||null);top.insertBefore(gB,upd||null);top.appendChild(holder);
 if(upd)upd.style.marginLeft='0';
-function post(){return fetch('/header',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Desk':t},body:JSON.stringify({pins:S.pins,order:WIN.slice(),own:S.own})}).then(function(r){if(!r.ok)throw r.status;return true}).catch(function(e){note(e===400?(X.err_url||''):(X.err||''));return false})}
+function post(){return fetch('/header',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Desk':t},body:JSON.stringify({pins:S.pins,order:WIN.slice(),own:S.own,fold:S.fold})}).then(function(r){if(!r.ok)throw r.status;return true}).catch(function(e){note(e===400?(X.err_url||''):(X.err||''));return false})}
 function note(m){var n=el('div','position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1A365D;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:3000;box-shadow:0 4px 14px rgba(0,0,0,.3)',m);b.appendChild(n);setTimeout(function(){n.remove()},2600)}
 /* 3. the pinned buttons */
 var drag=null;
@@ -359,10 +363,23 @@ if(opts.sort){r.draggable=true;var rd=null;r.addEventListener('dragstart',functi
 r.addEventListener('dragover',function(e){if(row.d&&row.d!==k)e.preventDefault()});
 r.addEventListener('drop',function(e){e.preventDefault();var d=row.d;row.d=null;if(!d||d===k)return;WIN.splice(WIN.indexOf(d),1);WIN.splice(WIN.indexOf(k),0,d);post();var o=owner;close();open(o,fillMenu)})}
 p.appendChild(r);return r}
-function fillMenu(p){if(WIN.length){head(p,X.h_win||'');WIN.forEach(function(k){row(p,k,{sort:WIN.length>1})})}
-if(NAV.length){head(p,X.h_sec||'');NAV.forEach(function(k){row(p,k)})}
+function fillMenu(p){
+/* 1.1.26: «☰ Sections» in blocks — one block per section of the page: the section itself and the windows that
+   belong to it (👥 Team → Sites and people, 🎙 Meetings → Mail); a block folds with a tap on its heading and stays
+   folded (kept with the header, «fold»); windows of no section and the groups of your own buttons are blocks of their own. */
+var FOLD=S.fold;
+function block(id,txt){var w=el('div','');w.setAttribute('data-hdr-block',id);
+var h=el('button','display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;font:inherit;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#717171;padding:8px 10px 4px;cursor:pointer;text-align:left');h.type='button';
+var ar=el('span','display:inline-block;width:12px;font-size:11px',''),tx=el('span','flex:1',txt);h.appendChild(ar);h.appendChild(tx);h.setAttribute('aria-expanded','true');
+var body=el('div','');function show(){var f=FOLD.indexOf(id)>=0;body.style.display=f?'none':'';ar.textContent=f?'▸':'▾';h.setAttribute('aria-expanded',f?'false':'true')}
+h.onclick=function(){var i=FOLD.indexOf(id);if(i>=0)FOLD.splice(i,1);else FOLD.push(id);show();post()};
+w.appendChild(h);w.appendChild(body);p.appendChild(w);show();return body}
+var WSEC={team:'obj',meet:'mail'},left=WIN.slice();
+NAV.forEach(function(k){var s=k.slice(4),ws=WIN.filter(function(w){return WSEC[w]===s}),bd=block(k,IT[k].label);row(bd,k);
+ws.forEach(function(w){left.splice(left.indexOf(w),1);row(bd,w,{sort:false})})});
+if(left.length){var bw=block('win',X.h_win||'');left.forEach(function(k){row(bw,k,{sort:left.length>1})})}
 var gs=[];S.own.forEach(function(o){var g=o.group||(X.own_def||'');if(gs.indexOf(g)<0)gs.push(g)});
-gs.forEach(function(g){head(p,g);S.own.forEach(function(o){if((o.group||(X.own_def||''))===g)row(p,'u:'+o.id)})});
+gs.forEach(function(g){var bo=block('g:'+hash(g),g);S.own.forEach(function(o){if((o.group||(X.own_def||''))===g)row(bo,'u:'+o.id)})});
 var eb=el('button','width:100%;text-align:left;background:none;border:0;padding:9px 10px;font:inherit;color:#8B5CF6;cursor:pointer;border-radius:8px',S.own.length?(X.own||''):(X.own_add||''));eb.type='button';eb.setAttribute('data-hdr-own','1');
 eb.onclick=function(){close();editor()};p.appendChild(eb);
 

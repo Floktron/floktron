@@ -2599,7 +2599,7 @@ def box_clear(cfg, pid):
             con.close()
 
 
-def box_add(cfg, pid, kind, k=1, wait=None):
+def box_add(cfg, pid, kind, k=1, wait=None, to=None):
     """An invoice (s) or a task (d): +k on the app icon and one fixed line to the person's devices — never a name, a sum
     or the text. During the person's quiet time only the number grows. wait: a short script (the mail check) must not end
     before the signal has gone; by default the main thread waits, a page request does not. → how many devices."""
@@ -2616,7 +2616,7 @@ def box_add(cfg, pid, kind, k=1, wait=None):
         return 0
     if wait is None:
         wait = threading.current_thread() is threading.main_thread()
-    return _wpush(cfg, pid, kind, wait=wait)
+    return _wpush(cfg, pid, kind, wait=wait, to=to if C.AT_RX.match(to or "") else None)   # 1.1.26: a task opens at its card
 
 
 # ---------------------------------------------------------------- notifications on the device (0.48, scripts/web_push.py)

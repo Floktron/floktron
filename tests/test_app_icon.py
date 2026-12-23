@@ -44,8 +44,8 @@ def test_task_gives_signal_and_plus_one(cfg):
     mine = [x for x in sent(cfg) if x["url"].endswith("TEST-boss")]
     assert len(mine) == 1
     pl = mine[0]["payload"]
-    assert pl["k"] == "d" and pl["n"] == n0 + 1 and pl["to"] == "/m"
-    assert pl["notification"]["app_badge"] == str(n0 + 1) and pl["notification"]["navigate"].endswith("/m")
+    assert pl["k"] == "d" and pl["n"] == n0 + 1 and pl["to"] == "/m#at=mail:a1"          # 1.1.26: opens at its card
+    assert pl["notification"]["app_badge"] == str(n0 + 1) and pl["notification"]["navigate"].endswith("/m#at=mail:a1")
     assert pl["b"] == TC.tx(cfg)["wp_d"]
     assert "Ozols" not in json.dumps(pl, ensure_ascii=False) and "12 000" not in json.dumps(pl, ensure_ascii=False)
 

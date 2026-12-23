@@ -159,3 +159,17 @@ def test_088_4_header_stays_on_top_and_adds_no_action():
     assert "panel=el('div','position:fixed;" in js and "pageYOffset" not in js   # menus open under it at any scroll
     assert "@media (max-width:720px)" in js                           # a compact row in a narrow window
     assert js.count("fetch(") == 1 and "fetch('/header'" in js        # no new request, no new action
+
+
+def test_1126_sections_menu_in_blocks_and_the_fold_is_kept_with_the_header(tmp_path):
+    js = header.JS
+    assert "data-hdr-block" in js and "WSEC={team:'obj',meet:'mail'}" in js     # a block per section, its windows inside
+    assert "localStorage" not in js and "fold:S.fold" in js                     # folded blocks live with the header file
+    assert header.clean({"pins": [], "fold": ["sec:obj", "g:1a2b"]})["fold"] == ["sec:obj", "g:1a2b"]
+    assert "fold" not in header.clean({"pins": []})                             # nothing folded → the file as before
+    for bad in ({"fold": ["<b>"]}, {"fold": ["x"] * 41}, {"fold": "sec:obj"}):
+        with pytest.raises(ValueError):
+            header.clean(bad)
+    p = str(tmp_path / "desk_header.json")
+    header.save(p, {"pins": ["team"], "fold": ["sec:sys"]})
+    assert header.load(p)["fold"] == ["sec:sys"]
