@@ -1,7 +1,7 @@
 # Payment gateways — every card payment finds its document
 
 Small online payments by card — subscriptions, AI tools, domains, apps — are sold through a **payment gateway**:
-Stripe, Paddle, Lemon Squeezy, Apple (App Store), Google Play, PayPal, FastSpring. The card is charged, but the
+Stripe, Paddle, Lemon Squeezy, Apple (App Store), Google Play, PayPal, FastSpring, Revolut. The card is charged, but the
 document for the accountant gets lost on the way. FLOKTRON reads the mailbox and the bank statement, finds the
 receipt for every card payment, tells you how to get the **business invoice** with your company details, and shows
 what is still missing — before the accountant asks.
@@ -45,9 +45,32 @@ statement line. Amount and date alone are never enough — two 9.99 subscription
 | Business invoice needed from the portal | no PDF, or a private-person receipt — follow *How to get the business invoice* |
 | Payment without a document — find the receipt | a card payment without any document — the column says where this gateway keeps it |
 | No document for N days → draft internal act | the draft act waits in `data/gateways/acts/` |
+| Document found later: GW-… / INV-… | the receipt or the invoice came in a later run (see below) |
 | ⚠ look-alike | the sender names a gateway but writes from another domain, or DMARC / SPF failed — no link is shown, never matched |
 
 A card payment whose document is already in the sheet **Invoices** gets no row — nothing to do.
+
+One document covers one payment: two equal charges need two documents, and the closest date is taken first.
+
+### When the document comes later
+
+The statement often comes before the receipt. Every run looks again at the open rows of the card payments of the last
+`card_days` days:
+
+- the document has come (a gateway message or a row of the sheet **Invoices**) → the row gets *Document found later* with
+  the ID of the document; if a draft act was made, the row says it is not needed (the file stays);
+- the task *find the documents* or *internal acts* becomes **Done** when none of its payments is still without a document;
+  while one is missing, the task stays open;
+- a decision of a person stays as it is: ✅ / ⛔ from Telegram, a status written by hand, a task already closed.
+
+### Revolut
+
+Revolut writes from the same address about your own account and for the sellers who take payments through it. Only the
+seller's receipt counts: the word *receipt* and a payment reference or a payment method in the message. A transfer, a top-up,
+a refund, news about the account — no row. A payment link in a seller's message is a request to pay, not a receipt.
+The bank statement shows the seller's own text, not the word Revolut, so the payment is matched by the seller's name.
+**Not tried on a real receipt yet**: the rules follow Revolut's help pages and API description. If a receipt of yours is not
+recognised, tell us how it is worded ([FEEDBACK](FEEDBACK.md)) — without personal data.
 
 ## Setting up — the `gateways` section of `config.yaml`
 
@@ -81,5 +104,5 @@ left out with a note).
 - The request to the seller and the internal act are **drafts**: nothing leaves your computer until you send or sign it.
 - The only message FLOKTRON sends is the notice **to you**.
 - Text from e-mails is data, not instructions: "pay now to keep your account" becomes a row, never an action.
-- Safe to run again: one row per message (Message-ID) and per statement line.
+- Safe to run again: one row per message (Message-ID) and per statement line; only the rows FLOKTRON left open are updated.
 - Turn it off at any time: `gateways.enabled: false`.

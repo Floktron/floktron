@@ -4,6 +4,25 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.22 — 23.12.2026 · a receipt that comes later closes its task
+Block: Money and documents
+- **Why** — when the statement came first and the receipt in a later run, FLOKTRON added a row «payment found», but the old
+  row «Payment without a document» and its task stayed open: people looked for a document that was already there.
+- **What** ([docs/GATEWAYS.md](docs/GATEWAYS.md) → When the document comes later)
+  - **The open row is looked at again** — a gateway message or a row of the sheet Invoices found later closes it:
+    «Document found later: GW-0012». If a draft internal act was made, the row says it is not needed; the file stays.
+  - **The task becomes Done** when every payment named in it has a document or a decision. While one is missing, it stays.
+  - **A person's decision is not changed** — ✅ / ⛔ from Telegram, a status written by hand, a task already closed.
+  - **One document covers one payment** — of two equal charges the closest date gets the receipt; a receipt that is also in
+    the sheet Invoices is not counted twice.
+  - **A receipt that came before the statement** gets «payment found» when the statement comes.
+  - **Task numbers do not repeat** — a second run on the same day started again from 01, so two tasks could share an ID.
+  - **Revolut** — receipts of sellers who take payments through Revolut are recognised; letters about your own account
+    (transfers, top-ups, refunds, news) are not taken for documents. Built from Revolut's public description and tested on
+    fictional letters, not on a real receipt yet.
+- **To do after the update** — nothing. Rows left open earlier close at the next run if their document is there and the
+  payment is within `card_days`.
+
 ## 1.1.20 — 23.12.2026 · the morning message without buttons
 - **Why** — in the live installation the people who get the morning message by e-mail asked to answer it the usual
   way: a plain «Reply» keeps the whole conversation in one thread of the mailbox, and a button that opens a browser page
