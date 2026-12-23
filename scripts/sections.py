@@ -8,6 +8,7 @@ Nothing is switched off: a block lives in one section; on the desk the manager c
   • ⋯ hide a block — it folds into a line «Hidden: …» at the bottom of its section, one click brings it back;
   • ⋯ move a block to another section, or back.
 The choice is kept with the desk layout (data/desk_layout.json: wpins, hidden, sec). «↺ as it was» resets it all.
+1.1.26: «✏ Section names» under the page — the company's own words for the sections (up to 24 characters, layout: names).
 No AI, no network, only the page itself."""
 
 
@@ -35,13 +36,16 @@ MAP = {
 TX = {
     "ru": dict(all="Всё", hide="Скрыть блок", show="вернуть на место", hidden="Скрыто", pin="Показывать и на «Главном»",
                unpin="Убрать с «Главного»", move="Перенести в раздел", back="Вернуть в свой раздел", more="Блок: скрыть, перенести",
-               empty="В этом разделе сейчас ничего нет.", wait="Ждёт внимания", wait0="Ничего не ждёт внимания"),
+               empty="В этом разделе сейчас ничего нет.", wait="Ждёт внимания", wait0="Ничего не ждёт внимания",
+               names="Названия разделов", names_t="Свои слова вашей фирмы, до 24 знаков. Пусто — как было.", save="Сохранить", cancel="Отмена"),
     "lv": dict(all="Viss", hide="Paslēpt bloku", show="atgriezt", hidden="Paslēpts", pin="Rādīt arī «Galvenajā»",
                unpin="Noņemt no «Galvenā»", move="Pārnest uz sadaļu", back="Atgriezt savā sadaļā", more="Bloks: paslēpt, pārnest",
-               empty="Šajā sadaļā pašlaik nekā nav.", wait="Gaida uzmanību", wait0="Nekas negaida uzmanību"),
+               empty="Šajā sadaļā pašlaik nekā nav.", wait="Gaida uzmanību", wait0="Nekas negaida uzmanību",
+               names="Sadaļu nosaukumi", names_t="Jūsu uzņēmuma vārdi, līdz 24 zīmēm. Tukšs — kā bija.", save="Saglabāt", cancel="Atcelt"),
     "en": dict(all="Everything", hide="Hide the block", show="bring it back", hidden="Hidden", pin="Show on «Home» too",
                unpin="Remove from «Home»", move="Move to section", back="Back to its own section", more="Block: hide, move",
-               empty="Nothing in this section right now.", wait="Waiting for you", wait0="Nothing is waiting for you"),
+               empty="Nothing in this section right now.", wait="Waiting for you", wait0="Nothing is waiting for you",
+               names="Section names", names_t="Your company's own words, up to 24 characters. Empty — as it was.", save="Save", cancel="Cancel"),
 }
 BLOCK_NAMES = {"ru": {"kpis": "Цифры дня"}, "lv": {"kpis": "Dienas skaitļi"}, "en": {"kpis": "Today in numbers"}}
 
@@ -53,7 +57,8 @@ def config(lang="en"):
 
 
 def clean_layout(d, nmax=60):
-    """The layout as the desk keeps it: order, pinned items, pinned blocks, hidden blocks, moved blocks. Anything else is dropped."""
+    """The layout as the desk keeps it: order, pinned items, pinned blocks, hidden blocks, moved blocks, 1.1.26 own
+    names of the sections. Anything else is dropped."""
     ok = lambda xs, n, m: isinstance(xs, list) and len(xs) <= n and all(isinstance(x, str) and 0 < len(x) <= m for x in xs)  # noqa: E731
     order, pins = d.get("order", []), d.get("pins", [])
     wpins, hidden, sec = d.get("wpins", []), d.get("hidden", []), d.get("sec", {})
@@ -61,7 +66,32 @@ def clean_layout(d, nmax=60):
         raise ValueError("bad layout")
     if not (isinstance(sec, dict) and len(sec) <= nmax and all(isinstance(k, str) and 0 < len(k) <= 40 and v in SECS for k, v in sec.items())):
         raise ValueError("bad layout")
-    return dict(order=order, pins=pins, wpins=wpins, hidden=hidden, sec=sec)
+    out = dict(order=order, pins=pins, wpins=wpins, hidden=hidden, sec=sec)
+    names = d.get("names", {})
+    if names:
+        out["names"] = clean_names(names)
+    return out
+
+
+NAME_MAX = 24
+
+
+def clean_names(names):
+    """1.1.26: the company's own names of the sections — {section: name}, up to 24 characters, one line, no control,
+    invisible or direction-turning characters. Only known sections; an empty name means «as it comes»."""
+    if not isinstance(names, dict) or len(names) > len(SECS):
+        raise ValueError("bad layout")
+    out = {}
+    for k, v in names.items():
+        if k not in SECS or not isinstance(v, str):
+            raise ValueError("bad layout")
+        v = " ".join(v.split())
+        if len(v) > NAME_MAX or any(ord(c) < 32 or ord(c) == 127 or 0x200B <= ord(c) <= 0x200F or 0x202A <= ord(c) <= 0x202E
+                                    or 0x2066 <= ord(c) <= 0x2069 or c in "<>" for c in v):
+            raise ValueError("bad layout")
+        if v:
+            out[k] = v
+    return out
 
 
 # the script (plain ES5, no libraries): reads #dash-sections, shares the layout with the desk script
@@ -75,7 +105,9 @@ JS = r"""/* Sections of the manager's dashboard: tabs over the same blocks (.gri
 var cfg=document.getElementById('dash-sections');if(!cfg)return;
 var C;try{C=JSON.parse(cfg.textContent||'{}')}catch(e){return}
 var grid=document.querySelector('.grid');if(!grid||!C.secs)return;
-var live=!!window.__dashSave,L=window.__dashL||{};L.wpins=L.wpins||[];L.hidden=L.hidden||[];L.sec=L.sec||{};
+var live=!!window.__dashSave,L=window.__dashL||{};L.wpins=L.wpins||[];L.hidden=L.hidden||[];L.sec=L.sec||{};L.names=L.names||{};
+/* 1.1.26: the company's own names of the sections (up to 24 characters); empty — the name as it comes */
+function sn(s){return L.names[s.id]||s.name}
 var T=C.tx||{},HOME=C.secs[0].id,ALL='all',ids=C.secs.map(function(s){return s.id});
 function save(){if(live)window.__dashSave()}
 function key(c){return c.getAttribute('data-c')}
@@ -90,7 +122,7 @@ var cur=HOME;try{var m=(location.hash.match(/^#s=(\w+)/)||[])[1]||localStorage.g
 /* the tab row takes the place of the long menu */
 var bar=el('div','sectabs');bar.setAttribute('role','tablist');
 C.secs.concat([{id:ALL,ic:'▤',name:T.all||'All'}]).forEach(function(s){var b=el('button','sectab');b.type='button';b.setAttribute('data-s',s.id);b.setAttribute('role','tab');
- b.appendChild(el('span','si',s.ic));b.appendChild(el('span','sn',s.name));var bd=el('i','bd','');bd.style.display='none';b.appendChild(bd);b.onclick=function(){go(s.id,true)};bar.appendChild(b)});
+ b.appendChild(el('span','si',s.ic));b.appendChild(el('span','sn',sn(s)));var bd=el('i','bd','');bd.style.display='none';b.appendChild(bd);b.onclick=function(){go(s.id,true)};bar.appendChild(b)});
 var nav=document.querySelector('main>nav')||document.querySelector('nav');if(nav)nav.classList.add('sec-off');
 var hero=document.querySelector('section.hero'),pins=grid.querySelector(':scope>[data-c="pins"]'),desk=document.querySelector('.desk-bar,.livebar');
 grid.parentNode.insertBefore(bar,(hero&&hero.parentNode===grid.parentNode)?hero:grid);
@@ -110,7 +142,7 @@ function lead(li){var p=li.parentNode;while(p&&p!==document.body){if(p.tagName==
 function badges(){var per={},tot=0;C.secs.forEach(function(s){per[s.id]=counted(s.id);var n=per[s.id].length;tot+=n;
  var b=bar.querySelector('[data-s="'+s.id+'"] .bd');b.textContent=n?String(n):'';b.style.display=n?'':'none'});
  wait.textContent='';wait.classList.toggle('zero',!tot);var top=el('div','sw-top');top.appendChild(el('b',null,tot?'🔔 '+(T.wait||'Waiting')+': '+tot:'🔔 '+(T.wait0||'')));
- C.secs.forEach(function(s){var n=per[s.id].length;if(!n)return;var b=el('button','sw-chip'+(s.id===cur?' on':''),s.ic+' '+s.name+' — '+n);b.type='button';b.onclick=function(){go(s.id,true)};top.appendChild(b)});
+ C.secs.forEach(function(s){var n=per[s.id].length;if(!n)return;var b=el('button','sw-chip'+(s.id===cur?' on':''),s.ic+' '+sn(s)+' — '+n);b.type='button';b.onclick=function(){go(s.id,true)};top.appendChild(b)});
  wait.appendChild(top);
  var lst=per[cur]||[];if(cur!==HOME&&lst.length){var ol=el('ol');lst.forEach(function(z){var li=el('li'),tb=z[0].querySelector('.t b'),sm=z[0].querySelector('summary');
   li.appendChild(el('b',null,(tb?tb.textContent:z[0].textContent).replace(/\s+/g,' ').trim().slice(0,120)));
@@ -146,11 +178,20 @@ if(live)cards().forEach(function(c){var h=c.querySelector('h3');var w=el('span',
   item('🙈 '+(T.hide||'Hide'),function(){L.hidden.push(k);drop(L.wpins,k)});
   if(secOf(c)!==HOME)item((has(L.wpins,k)?'📍 '+(T.unpin||''):'📌 '+(T.pin||'')),function(){if(has(L.wpins,k))drop(L.wpins,k);else L.wpins.push(k)});
   menu.appendChild(el('div','wml',(T.move||'Move to')+':'));
-  C.secs.forEach(function(s){if(s.id===secOf(c))return;item(s.ic+' '+s.name,function(){if(s.id===(C.map[k]||HOME))delete L.sec[k];else L.sec[k]=s.id;drop(L.wpins,k)})});
+  C.secs.forEach(function(s){if(s.id===secOf(c))return;item(s.ic+' '+sn(s),function(){if(s.id===(C.map[k]||HOME))delete L.sec[k];else L.sec[k]=s.id;drop(L.wpins,k)})});
   if(L.sec[k])item('↩ '+(T.back||'Back'),function(){delete L.sec[k]});
   document.body.appendChild(menu);var r=mo.getBoundingClientRect();menu.style.top=(window.scrollY+r.bottom+4)+'px';
   menu.style.left=Math.max(8,Math.min(window.scrollX+r.right-menu.offsetWidth,window.scrollX+document.documentElement.clientWidth-menu.offsetWidth-8))+'px'};
  if(h)h.appendChild(w);else{w.classList.add('float');c.insertBefore(w,c.firstChild)}});
+/* 1.1.26: «✏ Section names» — the manager names the sections in the company's own words; kept with the layout */
+if(live){var nb=el('button','secnm','✏ '+(T.names||''));nb.type='button';grid.parentNode.insertBefore(nb,foot.nextSibling);
+ nb.onclick=function(){if(document.querySelector('.secnmp'))return;var p=el('div','secnmp'),ins={};p.appendChild(el('b',null,T.names||''));p.appendChild(el('div','sw-sub',T.names_t||''));
+  C.secs.forEach(function(s){var r=el('label');r.appendChild(el('span',null,s.ic+' '+s.name));var i=el('input');i.type='text';i.maxLength=24;i.value=L.names[s.id]||'';i.placeholder=s.name;ins[s.id]=i;r.appendChild(i);p.appendChild(r)});
+  var ok=el('button',null,T.save||'OK'),no=el('button',null,T.cancel||'✕');ok.type=no.type='button';
+  ok.onclick=function(){var n={};C.secs.forEach(function(s){var v=ins[s.id].value.replace(/\s+/g,' ').trim().replace(/[<>]/g,'');if(v&&v!==s.name)n[s.id]=v.slice(0,24)});L.names=n;
+   C.secs.forEach(function(s){var x=bar.querySelector('[data-s="'+s.id+'"] .sn');if(x)x.textContent=sn(s)});p.remove();apply();save()};
+  no.onclick=function(){p.remove()};var f=el('div','secnmb');f.appendChild(ok);f.appendChild(no);p.appendChild(f);nb.parentNode.insertBefore(p,nb.nextSibling);
+  var i0=ins[cur]||ins[HOME];if(i0)i0.focus()}}
 /* ✅ / ⛔ change the counts */
 var bt=0;new MutationObserver(function(){if(!bt)bt=setTimeout(function(){bt=0;badges()},120)}).observe(grid,{childList:true,subtree:true});
 /* 0.99.85: a device signal sets the app icon number at the moment it is sent — the open panel puts the current number back every 30 s */
@@ -192,6 +233,11 @@ h3 .n~.wbtn{margin-left:4px}
 .sectab{position:relative;flex-direction:column;justify-content:center;gap:5px;min-height:66px;padding:10px 8px;white-space:normal;text-align:center;line-height:1.2}
 .sectab .si{font-size:21px;line-height:1}
 .sectab .bd{position:absolute;top:6px;right:8px;font-size:13px;min-width:22px;padding:3px 7px;border-radius:11px}
+/* 1.1.26: own names of the sections */
+.secnm{border:0;background:none;color:var(--mut);font:inherit;font-size:12.5px;cursor:pointer;margin:10px 2px 0;padding:0}.secnm:hover{color:var(--acc,#7c3aed)}
+.secnmp{margin:8px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);max-width:520px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.secnmp label{display:flex;align-items:center;gap:10px}.secnmp label span{flex:0 0 46%;color:var(--mut)}.secnmp input{flex:1;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--bg);color:inherit}
+.secnmb{display:flex;gap:8px}.secnmb button{border:1px solid var(--line);border-radius:8px;padding:7px 14px;background:var(--bg);color:inherit;font:inherit;cursor:pointer}.secnmb button:first-child{background:#1A365D;color:#fff;border-color:#1A365D}
 @media (max-width:700px){.sectabs{position:static;grid-template-columns:repeat(3,1fr)}.sectab{min-height:58px;font-size:13.5px}}
 """
 
