@@ -50,8 +50,13 @@ one's own chain, one's own crew).
 Who can delete: one's own message — anyone; any work message or a whole work conversation — the manager; a private
 conversation — either of the two, for both.
 
+**A person who left (1.1.27).** When a person is switched off («to the archive») or taken out of the team on the desk,
+their **private conversations are deleted at once**, with the files — for both sides — together with their own
+notification settings and their «👤 About me» card. This cannot be undone. Conversations about a task and the team's
+conversations stay: they are the company's work. The deletion journal keeps who, when and how many messages — never the text.
+
 **The archive of conversations (0.99.45).** When a person is switched off («to the archive») or taken out of the team on
-the desk, their private conversations and their conversations about a task close for everyone — also for the person
+the desk, their conversations about a task close for everyone — also for the person
 who stayed — and move to the manager's **«🗄 Archive of conversations»** at the bottom of the conversation list. The
 devices of that person are forgotten at once: their device keys and notification subscriptions are deleted, so an old
 phone can no longer read a new private message. The manager sees only the names, the number of messages and the dates —

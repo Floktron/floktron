@@ -2841,6 +2841,11 @@ def purge(cfg, force=False):
             if n:
                 con.execute("INSERT INTO dellog VALUES(?,?,?,?,?)", (now, "FLOKTRON", "*", n, "auto"))
             n2 = _tidy_gone(cfg, con)                    # 0.99.45: the keys and devices of people no longer in the team
+            try:                                             # 1.1.27: contacts of people switched off long ago
+                import team
+                team.archive_term(cfg)
+            except Exception:  # noqa: BLE001 — the desk repeats it when «Team» is opened
+                pass
             if n or n2:
                 con.execute("VACUUM")
         finally:
@@ -2893,12 +2898,13 @@ def _tidy_gone(cfg, con):
     return n
 
 
-def forget(cfg, uid, wipe=False):
+def forget(cfg, uid, wipe=False, private=False):
     """A person switched off or taken out on the desk (scripts/team.py): their device keys and notification subscriptions go
     at once — the old devices can no longer read new private messages. wipe — «Delete for good»: their private and task
-    conversations are deleted too. Someone still in the company is never touched."""
+    conversations are deleted too. 1.1.27: private — «Switch off»: their private conversations, their own settings and
+    «About me» are deleted at once; task conversations stay. Someone still in the company is never touched."""
     uid = str(uid or "")
-    if wipe and PID_RX.match(uid) and uid not in C.people(cfg):
+    if (wipe or private) and PID_RX.match(uid) and uid not in C.people(cfg):
         try:
             import about_me                                # «👤 About me» goes with the record
             about_me.forget(cfg, uid)
@@ -2920,6 +2926,12 @@ def forget(cfg, uid, wipe=False):
                 con.execute("DELETE FROM joined WHERE uid=?", (uid,))
                 con.execute("DELETE FROM prefs WHERE uid=?", (uid,))
                 con.execute("INSERT INTO dellog VALUES(?,?,?,?,?)", (time.time(), "FLOKTRON", "*", k, "left"))
+                n += len(cids)
+            elif private:                                    # 1.1.27: switched off — nothing private is kept; the work stays
+                cids = [r[0] for r in con.execute("SELECT id FROM conv WHERE kind='dm' AND (a=? OR b=?)", (uid, uid)).fetchall()]
+                k = _wipe(cfg, con, cids)
+                con.execute("DELETE FROM prefs WHERE uid=?", (uid,))
+                con.execute("INSERT INTO dellog VALUES(?,?,?,?,?)", (time.time(), "FLOKTRON", "*", k, "switched off"))
                 n += len(cids)
             return n
         finally:

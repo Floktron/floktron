@@ -4,6 +4,20 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.27 — 23.12.2026 · a person who left: nothing private is kept
+Block: Team
+- **Why** — a switched-off person's private conversations, settings and contacts stayed in the archive with no term. A
+  company should keep what the accounts need — the name, work hours, receipts — and nothing else of a person who left.
+- **What** ([docs/TEAM.md](docs/TEAM.md), [docs/TEAM_CHAT.md](docs/TEAM_CHAT.md) → A person who left)
+  - **«⏸ Switch off» deletes the private part at once** — the person's private conversations with their files, their own
+    notification settings and the «👤 About me» card. The confirmation says so; it cannot be undone.
+  - **The work stays** — conversations about tasks, the team's conversations, work hours and receipts.
+  - **Contacts leave by a term** — phone, e-mail, Telegram name and note are removed from the archive record after
+    `team.archive_contact_days` days (30). The name, the team and the date stay. Checked once an hour and when «Team» opens.
+  - **«Back from the archive»** still works: the person returns with the name and new links; contacts are entered again.
+- **Not changed** — «✖ Delete for good» is still refused for a person with work hours or receipts.
+- **Tests** — tests/test_archive_private.py (4).
+
 ## 1.1.24 — 23.12.2026 · a receipt that comes later closes its task
 Block: Money and documents
 - **Why** — when the statement came first and the receipt in a later run, FLOKTRON added a row «payment found», but the old
