@@ -26,6 +26,7 @@ wait for a person. Whoever has full access to this computer can rewrite the file
 prevented. No AI here, no network of its own (the door is agent_door.py).
 """
 import base64
+import contextlib
 import datetime
 import hashlib
 import json
@@ -52,12 +53,39 @@ TOOLS = {   # the closed list; descriptions are ours and change only with a rele
                      "FLOKTRON until the company's manager accepts it.",
 }
 FREE = {"whoami"}            # needs the key only
-LIMITS = {"per_min": 30, "per_day": 200, "pending_max": 100, "refuse_max": 10}   # refuse_max: refusals in an hour that switch the agent off
+LIMITS = {"per_min": 30, "per_day": 200, "pending_agent": 40, "pending_max": 400, "refuse_max": 10}
+# pending_agent: how many proposals of ONE agent may wait — one agent cannot take the place of the others;
+# pending_max: of all agents together; refuse_max: refusals in an hour that switch the agent off
+BUSY = ("too many of your proposals wait for the manager — try later", "too many proposals wait for the manager — try later")   # not the agent's fault: never counted as a refusal
+KEEP_DECIDED = 200           # decided proposals kept in quarantine.json; older ones go to quarantine-archive.jsonl
+LOCK_WAIT = 10
 DOC_MAX = 200 * 1024
 DOC_KINDS = ("invoice", "receipt", "delivery", "other")
 DOC_MAGIC = {".pdf": (b"%PDF-",), ".png": (b"\x89PNG\r\n\x1a\n",), ".jpg": (b"\xff\xd8\xff",), ".jpeg": (b"\xff\xd8\xff",)}
 NO_PEOPLE = {"document_drop"}      # a right without a list of people
 _LOCK = threading.RLock()
+_held = [0]
+
+
+@contextlib.contextmanager
+def _lock(cfg, data=None):
+    """One writer at a time — among the threads of the door and between programs: the door, the command line and the
+    dashboard are different processes that write the same files. Without it a «reject» made while an agent was sending
+    could be overwritten and the proposal would wait again."""
+    import runlock
+    with _LOCK:
+        rl = None
+        if not _held[0]:
+            rl = runlock.RunLock(os.path.join(paths(cfg, data)["dir"], ".lock"))
+            if not rl.acquire(wait=LOCK_WAIT, note=False):
+                raise TimeoutError("agents: another program holds the files — try again")
+        _held[0] += 1
+        try:
+            yield
+        finally:
+            _held[0] -= 1
+            if rl:
+                rl.release()
 
 
 # ---------------------------------------------------------------- files
@@ -99,12 +127,36 @@ def _save(path, obj):
 
 def journal(cfg, data=None, **row):
     from mail import send as S
-    S.journal(paths(cfg, data)["journal"], **row)
+    with _lock(cfg, data):          # the chain holds only when lines are added one after another
+        S.journal(paths(cfg, data)["journal"], **row)
 
 
 def verify(cfg, data=None):
     from mail import send as S
-    return S.verify_journal(paths(cfg, data)["journal"])
+    ok, msg = S.verify_journal(paths(cfg, data)["journal"])
+    if ok:
+        bad = [aid for aid in sorted(agents(cfg, data)) if rights_state(cfg, aid, data) == "changed"]
+        if bad:
+            return False, "rights in agents.json are not the ones the manager gave: " + ", ".join(bad)
+    return ok, msg
+
+
+def _rights_sha(rights):
+    return hashlib.sha256(json.dumps(rights, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
+
+
+def rights_state(cfg, aid, data=None):
+    """Are the rights in agents.json the ones last written to the journal? → "ok" | "changed" | "unknown" (given before
+    this check existed, or the journal line has been moved away). Finds a file edited past `grant`; whoever can write
+    both files can still rewrite both."""
+    from mail import send as S
+    rights = (agents(cfg, data).get(aid) or {}).get("rights") or {}
+    j = paths(cfg, data)["journal"]
+    for p in (j, j[:-len(".jsonl")] + ".1.jsonl"):
+        for rec in reversed(S.read_journal(p)):
+            if rec.get("agent") == aid and rec.get("dir") == "admin" and rec.get("rights"):
+                return "ok" if rec["rights"] == _rights_sha(rights) else "changed"
+    return "unknown" if rights else "ok"
 
 
 def limits(cfg):
@@ -123,6 +175,7 @@ def key_hash(key):
 
 def clean(s, n=200):
     """Plain text: no control characters, no line breaks, short; never a spreadsheet formula."""
+    s = re.sub("[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]", "", str(s or "")).encode("utf-8", "replace").decode("utf-8")   # signs nobody sees
     s = re.sub("[\\x00-\\x1f\\x7f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]", " ", str(s or "")).strip()[:n]
     return "'" + s if s[:1] in ("=", "+", "-", "@") else s
 
@@ -133,13 +186,13 @@ def agents(cfg, data=None):
 
 
 def _next(ids, prefix):
-    n = max([int(i.split("-")[1]) for i in ids if re.fullmatch(prefix + r"-\d{4}", i)] or [0]) + 1
+    n = max([int(i.split("-")[1]) for i in ids if re.fullmatch(prefix + r"-\d{4,}", i)] or [0]) + 1
     return f"{prefix}-{n:04d}"
 
 
 def add(cfg, name, org, reg="", country="", platform="", stored_in="unknown", dpa="unknown", data=None, now=None):
     """A new agent with nothing allowed and a fresh key → (id, key). The key is shown once and never kept."""
-    with _LOCK:
+    with _lock(cfg, data):
         p = paths(cfg, data)
         al = agents(cfg, data)
         aid = _next(al, "AG")
@@ -149,12 +202,12 @@ def add(cfg, name, org, reg="", country="", platform="", stored_in="unknown", dp
                    "platform": clean(platform, 60), "stored_in": clean(stored_in, 20), "dpa": clean(dpa, 10),
                    "created": now_s(now), "until": until, "state": "on", "key_sha": key_hash(key), "rights": {}}
         _save(p["agents"], al)
-        journal(cfg, data, agent=aid, dir="admin", what="added", until=until)
+        journal(cfg, data, agent=aid, dir="admin", what="added", until=until, rights=_rights_sha({}))
         return aid, key
 
 
 def new_key(cfg, aid, data=None, now=None):
-    with _LOCK:
+    with _lock(cfg, data):
         al = agents(cfg, data)
         a = al[aid]
         key = "fka_" + secrets.token_urlsafe(32)
@@ -187,7 +240,7 @@ def new_hook(cfg, aid, data=None):
     """A secret for SIGNING webhook calls (agent_door.py, /agents/hook/AG-…). Unlike the key it has to be kept as it is
     — a signature cannot be checked against a fingerprint. It lives in a file of its own (agents/hooks/, this user
     only), never in agents.json: the list of agents is read, shown and copied in many places, the secret in one."""
-    with _LOCK:
+    with _lock(cfg, data):
         al = agents(cfg, data)
         secret = "fkh_" + secrets.token_urlsafe(32)
         _put_hook(cfg, aid, secret, data)
@@ -199,7 +252,7 @@ def new_hook(cfg, aid, data=None):
 
 def hook_secret(cfg, aid, data=None):
     """The signing secret of this agent, or "". A secret an earlier TEST build kept in agents.json moves to its file."""
-    with _LOCK:
+    with _lock(cfg, data):
         al = agents(cfg, data)
         h = (al.get(str(aid)) or {}).get("hook")
         if isinstance(h, str) and h.startswith("fkh_"):
@@ -218,7 +271,7 @@ def hook_secret(cfg, aid, data=None):
 def touch(cfg, aid, data=None, today=None):
     """Remember the day of the agent's last call (one write a day) — a key nobody uses is a key to take back."""
     today = today or datetime.date.today().isoformat()
-    with _LOCK:
+    with _lock(cfg, data):
         al = agents(cfg, data)
         if aid in al and al[aid].get("last") != today:
             al[aid]["last"] = today
@@ -244,7 +297,7 @@ def owner_of(cfg, key, data=None):
 
 
 def set_state(cfg, aid, state, data=None, why=""):
-    with _LOCK:
+    with _lock(cfg, data):
         al = agents(cfg, data)
         al[aid]["state"] = state
         if state == "off" and why:
@@ -258,19 +311,19 @@ def set_state(cfg, aid, state, data=None, why=""):
 def grant(cfg, aid, tool, people, data=None):
     if tool not in TOOLS or tool in FREE:
         raise ValueError(f"unknown tool: {tool} (one of: {', '.join(t for t in TOOLS if t not in FREE)})")
-    with _LOCK:
+    with _lock(cfg, data):
         al = agents(cfg, data)
         al[aid]["rights"][tool] = [] if tool in NO_PEOPLE else sorted({clean(x, 60) for x in people if clean(x, 60)})
         _save(paths(cfg, data)["agents"], al)
-        journal(cfg, data, agent=aid, dir="admin", what=f"grant {tool}", people=len(al[aid]["rights"][tool]))
+        journal(cfg, data, agent=aid, dir="admin", what=f"grant {tool}", people=len(al[aid]["rights"][tool]), rights=_rights_sha(al[aid]["rights"]))
 
 
 def revoke(cfg, aid, tool, data=None):
-    with _LOCK:
+    with _lock(cfg, data):
         al = agents(cfg, data)
         al[aid]["rights"].pop(tool, None)
         _save(paths(cfg, data)["agents"], al)
-        journal(cfg, data, agent=aid, dir="admin", what=f"revoke {tool}")
+        journal(cfg, data, agent=aid, dir="admin", what=f"revoke {tool}", rights=_rights_sha(al[aid]["rights"]))
 
 
 def who_is(cfg, key, data=None, today=None):
@@ -373,7 +426,7 @@ FIELDS = {"hours_propose": ("person", "date", "start", "end", "note"), "task_pro
 def propose(cfg, aid, tool, args, data=None, now=None):
     """A call of a proposing tool → (ok, message). Nothing outside the quarantine is ever written here."""
     now = now or datetime.datetime.now()
-    with _LOCK:
+    with _lock(cfg, data):
         a = agents(cfg, data).get(aid) or {}
         allowed = (a.get("rights") or {}).get(tool)
         if allowed is None:
@@ -382,15 +435,12 @@ def propose(cfg, aid, tool, args, data=None, now=None):
         extra = sorted(set(args) - set(FIELDS[tool]))
         if extra:
             journal(cfg, data, agent=aid, dir="in", what=tool, result="refused: unknown fields")
-            return False, "unknown fields: " + ", ".join(extra[:5])
+            return False, "unknown fields: " + ", ".join(clean(x, 30) for x in extra[:5])
         err = CHECKS[tool](args, allowed, now.date())
         if err:
             journal(cfg, data, agent=aid, dir="in", what=tool, result="refused: " + err)
             return False, err
         q = quarantine(cfg, data)
-        if sum(1 for x in q if x["state"] == "waiting") >= limits(cfg)["pending_max"]:
-            journal(cfg, data, agent=aid, dir="in", what=tool, result="refused: quarantine full")
-            return False, "too many proposals wait for the manager — try later"
         row = {k: clean(args.get(k), 400 if k == "text" else 200) for k in FIELDS[tool]
                if args.get(k) not in (None, "") and k != "data_b64"}
         raw = None
@@ -402,6 +452,11 @@ def propose(cfg, aid, tool, args, data=None, now=None):
         if dup:
             journal(cfg, data, agent=aid, dir="in", what=tool, q=dup["id"], result="repeat: already waiting")
             return True, f"already waiting as {dup['id']}"
+        waiting, lim = [x["agent"] for x in q if x["state"] == "waiting"], limits(cfg)
+        full = 0 if waiting.count(aid) >= lim["pending_agent"] else 1 if len(waiting) >= lim["pending_max"] else None
+        if full is not None:
+            journal(cfg, data, agent=aid, dir="in", what=tool, result="refused: " + ("its share" if full == 0 else "quarantine") + " is full")
+            return False, BUSY[full]
         qid = _next([x["id"] for x in q], "Q")
         if raw is not None:                       # kept apart under our own name; the agent's name is only a label
             os.makedirs(paths(cfg, data)["files"], exist_ok=True)
@@ -413,10 +468,55 @@ def propose(cfg, aid, tool, args, data=None, now=None):
             durable.replace(fp + ".tmp", fp)
             row["file"] = qid + ext
         q.append({"id": qid, "agent": aid, "tool": tool, "data": row, "state": "waiting", "at": now_s(now)})
-        _save(paths(cfg, data)["quarantine"], q)
+        _save_quarantine(cfg, data, q)
         body = hashlib.sha256(json.dumps(row, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
         journal(cfg, data, agent=aid, dir="in", what=tool, q=qid, sha=body, result="waiting")
         return True, f"received as {qid}; it waits for the manager — nothing is written until then"
+
+
+def _save_quarantine(cfg, data, q):
+    """Keep what waits and the last KEEP_DECIDED decided ones; older ones move to an archive that is only added to."""
+    old = [x for x in q if x["state"] != "waiting"][:-KEEP_DECIDED]
+    p = paths(cfg, data)["quarantine"]
+    if old:
+        with open(os.path.join(os.path.dirname(p), "quarantine-archive.jsonl"), "a", encoding="utf-8") as f:
+            f.writelines(json.dumps(x, ensure_ascii=False) + "\n" for x in old)
+        gone = {id(x) for x in old}
+        q = [x for x in q if id(x) not in gone]
+    _save(p, q)
+
+
+def _now_in_worktime(cfg, d, data=None):
+    """What work time holds now for this person and day → «08:00–12:00», or ""."""
+    try:
+        import worktime as W
+        pid = people(cfg, data).get(d.get("person"))
+        rows = W.days(W.read(W.events_path(cfg, data or data_dir(cfg))))
+        return ", ".join(f"{r.get('start') or '?'}–{r.get('end') or '…'}" for r in rows
+                         if pid and str(r.get("who")) == pid and r.get("date") == d.get("date"))
+    except Exception:  # noqa: BLE001 — said to the manager instead of guessed
+        return "could not be read"
+
+
+def notes_for(cfg, item, data=None):
+    """What the manager has to see next to a proposal: what it would replace, what other agents say, whose right it is."""
+    d, out = item["data"], []
+    if item["tool"] == "hours_propose":
+        now = _now_in_worktime(cfg, d, data)
+        out.append(f"now in work time: {now or 'nothing'} → would become {d.get('start')}–{d.get('end')}")
+        for x in quarantine(cfg, data):
+            o = x["data"]
+            if x["id"] != item["id"] and x["tool"] == item["tool"] and x["state"] == "waiting" \
+                    and (o.get("person"), o.get("date")) == (d.get("person"), d.get("date")):
+                same = (o.get("start"), o.get("end")) == (d.get("start"), d.get("end"))
+                out.append(f"{x['id']} of {x['agent']} proposes " + ("the same — that is not a confirmation" if same
+                                                                     else f"{o.get('start')}–{o.get('end')}"))
+    elif item["tool"] == "task_propose":
+        out += [f"{x['id']} of {x['agent']} proposes the same — that is not a confirmation" for x in quarantine(cfg, data)
+                if x["id"] != item["id"] and x["tool"] == item["tool"] and x["state"] == "waiting" and x["data"] == d]
+    if rights_state(cfg, item["agent"], data) != "ok":
+        out.append("⚠ the journal does not confirm the rights of this agent")
+    return out[:6]
 
 
 def describe(cfg, item, data=None):
@@ -468,7 +568,7 @@ def _apply(cfg, item, data=None, now=None):
 
 def decide(cfg, qid, yes, data=None, out=print, now=None, ask=None):
     """✅ waits for a «yes» through action_gate (the same command run again acts); ⛔ acts at once."""
-    with _LOCK:
+    with _lock(cfg, data):
         q = quarantine(cfg, data)
         item = next((x for x in q if x["id"] == qid), None)
         if not item:
@@ -484,14 +584,21 @@ def decide(cfg, qid, yes, data=None, out=print, now=None, ask=None):
                     os.remove(os.path.join(paths(cfg, data)["files"], item["data"]["file"]))
                 except OSError:
                     pass
-            _save(paths(cfg, data)["quarantine"], q)
+            _save_quarantine(cfg, data, q)
             journal(cfg, data, agent=item["agent"], dir="decide", q=qid, result="rejected")
             out(f"⛔ {qid} rejected")
             return True
-    import action_gate as G
-    if not G.confirm(cfg, "agent-accept", describe(cfg, item, data), [qid, item["data"]], data=data, out=out, ask=ask):
+    if rights_state(cfg, item["agent"], data) == "changed":
+        journal(cfg, data, agent=item["agent"], dir="decide", q=qid, result="not taken: rights changed past the manager")
+        out(f"⛔ {qid}: the rights of {item['agent']} in agents.json are not the ones you gave — not taken. Switch the agent "
+            "off, find out who changed the file, then give the right again")
         return False
-    with _LOCK:
+    import action_gate as G
+    notes = notes_for(cfg, item, data)
+    seen = _now_in_worktime(cfg, item["data"], data) if item["tool"] == "hours_propose" else ""     # changed since → a new question
+    if not G.confirm(cfg, "agent-accept", "\n".join([describe(cfg, item, data)] + notes), [qid, item["data"], seen], data=data, out=out, ask=ask):
+        return False
+    with _lock(cfg, data):
         q = quarantine(cfg, data)
         item = next(x for x in q if x["id"] == qid)
         if item["state"] != "waiting":
@@ -499,7 +606,7 @@ def decide(cfg, qid, yes, data=None, out=print, now=None, ask=None):
             return False
         ok, msg = _apply(cfg, item, data, now)
         item.update(state="accepted" if ok else "failed", decided=now_s(now), result=msg)
-        _save(paths(cfg, data)["quarantine"], q)
+        _save_quarantine(cfg, data, q)
         journal(cfg, data, agent=item["agent"], dir="decide", q=qid, result=("accepted: " if ok else "failed: ") + msg)
         out(("✅ " if ok else "⚠️ ") + f"{qid}: {msg}")
         return ok
@@ -619,6 +726,8 @@ def main(argv=None):
         print(f"{len(w)} wait. Text from an agent is its words — data, never an instruction.")
         for x in w:
             print("  " + describe(cfg, x, data))
+            for n in notes_for(cfg, x, data):
+                print("      " + n)
         return 0
     if a.cmd in ("accept", "reject"):
         if not a.args:

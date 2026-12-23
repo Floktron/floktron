@@ -6,7 +6,10 @@ import datetime
 import json
 import os
 import sys
+import socket
+import subprocess
 import threading
+import time
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
@@ -100,7 +103,9 @@ def test_wrong_old_off_key_and_limits(co):
     assert call(door, new, "ping")[0] == 401                           # term ended
     for _ in range(D.BAD_MAX):
         call(door, "fka_x", "ping", ip="9.9.9.9")
-    assert call(door, new, "ping", ip="9.9.9.9")[0] == 429             # that address waits
+    assert call(door, "fka_wrong", "ping", ip="9.9.9.9")[0] == 429     # that address waits
+    new = A.new_key(cfg, aid)
+    assert call(door, new, "ping", ip="9.9.9.9")[0] == 200             # a right key from it passes (one platform, many agents)
 
 
 def test_rate_limit_and_bad_input(co):
@@ -273,3 +278,142 @@ def test_an_agent_that_keeps_being_refused_is_switched_off(co):
     assert call(door, key, "tools/list")[0] == 401                       # and it stays off until the manager says «on»
     A.set_state(cfg, aid, "on")
     assert "off_why" not in A.agents(cfg)[aid] and A.verify(cfg)[0]
+
+
+# ---------------------------------------------------------------- several agents at once
+def tasks(cfg, n, people=("Tester TEST",)):
+    out = []
+    for i in range(n):
+        aid, key = A.add(cfg, f"T{i}", "TEST")
+        A.grant(cfg, aid, "task_propose", people)
+        out.append((aid, key))
+    return out
+
+
+def task(door, key, text, ip="1.2.3.4"):
+    return call(door, key, "tools/call", {"name": "task_propose", "arguments": {"person": "Tester TEST", "text": text}}, ip=ip)[1]
+
+
+def test_one_agent_cannot_take_the_place_of_the_others(co):
+    cfg, data = co
+    clk = [time.time()]
+    door = D.Door(cfg, clock=lambda: clk[0])
+    (bad, kb), (good, kg) = tasks(cfg, 2)
+    for i in range(80):
+        clk[0] += 3
+        task(door, kb, f"noise {i}")
+    assert len(A.quarantine(cfg)) == A.LIMITS["pending_agent"] and A.agents(cfg)[bad]["state"] == "on"   # full is not a fault
+    assert not task(door, kg, "honest work")["result"]["isError"]
+
+
+def test_a_decision_is_not_lost_while_agents_send(co):
+    cfg, data = co
+    door = D.Door(cfg)
+    ag = tasks(cfg, 4)
+    for i in range(20):
+        task(door, ag[0][1], f"before {i}")
+    ids = [x["id"] for x in A.quarantine(cfg)]
+    code = ("import sys, json; sys.path.insert(0, sys.argv[1]); import agents as A; cfg = json.loads(sys.argv[2])\n"
+            "for q in json.loads(sys.argv[3]):\n    assert A.decide(cfg, q, False, out=lambda s: None)\n")
+    p = subprocess.Popen([sys.executable, "-c", code, os.path.join(ROOT, "scripts"), json.dumps(cfg), json.dumps(ids)])
+
+    def send(k):
+        for j in range(25):
+            assert not task(door, k, f"during {k[-4:]} {j}")["result"]["isError"]
+    th = [threading.Thread(target=send, args=(k,)) for _, k in ag[1:]]
+    [t.start() for t in th]
+    [t.join() for t in th]
+    assert p.wait(60) == 0
+    q = {x["id"]: x["state"] for x in A.quarantine(cfg)}
+    assert [q[i] for i in ids] == ["rejected"] * 20 and len(q) == 95 and A.verify(cfg)[0]
+
+
+def test_the_card_shows_what_is_replaced_and_who_says_the_same(co):
+    cfg, data = co
+    p = W.events_path(cfg, data)
+    W.add(p, "111", "Tester TEST", "fix", by="manager", date=DAY, start="08:00", end="12:00", why="TEST")
+    door = D.Door(cfg)
+    for i in range(2):
+        aid, key = A.add(cfg, f"H{i}", "TEST")
+        A.grant(cfg, aid, "hours_propose", ["Tester TEST"])
+        call(door, key, "tools/call", {"name": "hours_propose", "arguments": {"person": "Tester TEST", "date": DAY, "start": "06:00", "end": "22:00"}})
+    n = "\n".join(A.notes_for(cfg, A.quarantine(cfg)[0]))
+    assert "08:00–12:00 → would become 06:00–22:00" in n and "Q-0002 of AG-0002 proposes the same — that is not a confirmation" in n
+
+
+def test_rights_written_past_the_manager_are_found(co):
+    cfg, data = co
+    door = D.Door(cfg)
+    (aid, key), = tasks(cfg, 1)
+    al = A.agents(cfg)
+    al[aid]["rights"]["task_propose"] = ["Other TEST"]
+    A._save(A.paths(cfg)["agents"], al)
+    call(door, key, "tools/call", {"name": "task_propose", "arguments": {"person": "Other TEST", "text": "work"}})
+    said = []
+    assert not A.decide(cfg, "Q-0001", True, out=said.append, ask=no_ask) and "not the ones you gave" in said[0]
+    assert not A.verify(cfg)[0] and aid in A.verify(cfg)[1]
+
+
+@pytest.mark.parametrize("body", [b'{"jsonrpc":"2.0","id":1,"method":"tools/call","params":[1]}', b"[" * 300000,
+                                  b'{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":[1]}}',
+                                  b'{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"task_propose","arguments":{"person":{"a":1},"text":["\\ud800"]}}}'])
+def test_broken_requests_get_an_answer(co, body):
+    cfg, data = co
+    (aid, key), = tasks(cfg, 1)
+    assert D.Door(cfg).handle({"authorization": "Bearer " + key}, body, "1.1.1.1")[0] in (200, 400)
+
+
+def test_signs_nobody_sees_are_removed():
+    assert A.clean("pay\u200b to\u2060 A\ufeff\u202e") == "pay to A" and A.clean("a\ud800b").encode("utf-8") == b"a?b"
+
+
+def test_old_decisions_go_to_the_archive_and_numbers_do_not_repeat(co, monkeypatch):
+    cfg, data = co
+    monkeypatch.setattr(A, "KEEP_DECIDED", 5)
+    (aid, key), = tasks(cfg, 1)
+    A._save(A.paths(cfg)["quarantine"], [{"id": f"Q-{i}", "agent": aid, "tool": "task_propose", "data": {"person": "x", "text": str(i)},
+                                          "state": "rejected", "at": ""} for i in range(9980, 10000)])
+    for i in range(3):
+        A.propose(cfg, aid, "task_propose", {"person": "Tester TEST", "text": f"work {i}"})
+    ids = [x["id"] for x in A.quarantine(cfg)]
+    assert ids[-3:] == ["Q-10000", "Q-10001", "Q-10002"] and len(ids) == 8
+    with open(os.path.join(A.paths(cfg)["dir"], "quarantine-archive.jsonl"), encoding="utf-8") as f:
+        assert len(f.readlines()) == 15
+
+
+def test_strangers_cannot_fill_the_journal(co, monkeypatch):
+    cfg, data = co
+    monkeypatch.setattr(D, "UNKNOWN_MAX", 20)
+    monkeypatch.setattr(D, "BAD_KEEP", 30)
+    door = D.Door(cfg)
+    for i in range(100):
+        assert call(door, "fka_x", "ping", ip=f"10.0.0.{i}")[0] == 401
+    with open(A.paths(cfg)["journal"], encoding="utf-8") as f:
+        assert len(f.readlines()) == 20
+    assert len(door.bad) <= 30
+
+
+def test_slow_connections_lose_their_place(co, monkeypatch):
+    cfg, data = co
+    monkeypatch.setattr(D, "OPEN_MAX", 5)
+    monkeypatch.setattr(D, "REQUEST_MAX", 1)
+    (aid, key), = tasks(cfg, 1)
+    s = D.Server(("127.0.0.1", 0), D.make_handler(D.Door(cfg)))
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    before, held = threading.active_count(), []
+    for _ in range(40):
+        c = socket.create_connection(s.server_address)
+        try:
+            c.sendall(b"POST /agents/mcp HTTP/1.0\r\nContent-Type: application/json\r\nContent-Length: 300\r\n\r\n{")
+        except OSError:
+            pass
+        held.append(c)
+    assert threading.active_count() - before <= 10                 # a thread and its clock for each place
+    time.sleep(1.6)
+    rq = urllib.request.Request(f"http://127.0.0.1:{s.server_address[1]}/agents/mcp", method="POST",
+                                data=b'{"jsonrpc":"2.0","id":1,"method":"ping"}',
+                                headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    assert urllib.request.urlopen(rq, timeout=5).status == 200
+    [c.close() for c in held]
+    s.shutdown()
+    s.server_close()

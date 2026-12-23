@@ -19,6 +19,7 @@ import hmac
 import json
 import os
 import re
+import socket
 import sys
 import threading
 import time
@@ -32,10 +33,14 @@ import agents as A  # noqa: E402
 
 PATH = "/agents/mcp"
 BODY_MAX = 320 * 1024                 # a 200 KB document in base64 and its envelope
-HOOK = re.compile(r"/agents/hook/(AG-\d{4})")
+HOOK = re.compile(r"/agents/hook/(AG-\d{4,9})")
 HOOK_SKEW = 300                       # a signed call is good for five minutes, once
 VERSIONS = ("2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26")
 BAD_MAX, BAD_WAIT = 10, 15 * 60
+BAD_KEEP = 5000                       # addresses remembered
+UNKNOWN_MAX = 200                     # journal lines an hour about callers without a right key; more are only counted
+REQUEST_MAX = 20                      # seconds for one request from the first byte to the answer
+OPEN_MAX = 64                         # requests at the same time
 SCHEMAS = {
     "whoami": {"type": "object", "properties": {}, "additionalProperties": False},
     "hours_propose": {"type": "object", "additionalProperties": False, "required": ["person", "date", "start", "end"],
@@ -62,6 +67,7 @@ class Door:
         self.bad = {}                                                 # address → [wrong keys, wait until]
         self.seen = {}                                                # signature of a webhook call → when (no replay)
         self.refusals = collections.defaultdict(collections.deque)   # agent → times of refused proposals in the last hour
+        self.unknown = [0, 0]                                         # since when, how many
         self.lock = threading.Lock()
 
     # -- limits
@@ -74,7 +80,24 @@ class Door:
         with self.lock:
             n, until = self.bad.get(ip, (0, 0))
             n += 1
+            if len(self.bad) >= BAD_KEEP and ip not in self.bad:
+                now = self.clock()
+                self.bad = {k: v for k, v in self.bad.items() if v[1] > now}
+                if len(self.bad) >= BAD_KEEP:
+                    self.bad.clear()
             self.bad[ip] = (0, self.clock() + BAD_WAIT) if n >= BAD_MAX else (n, until)
+
+    def stranger(self, **row):
+        """A journal line about a caller without a right key — a stranger must not be able to fill the disk with them."""
+        with self.lock:
+            if self.clock() - self.unknown[0] >= 3600:
+                self.unknown = [self.clock(), 0]
+            self.unknown[1] += 1
+            n = self.unknown[1]
+        if n <= UNKNOWN_MAX:
+            if n == UNKNOWN_MAX:
+                row["result"] = str(row.get("result", "")) + " (more in this hour are not written)"
+            A.journal(self.cfg, self.data, **row)
 
     def over_limit(self, aid):
         lim, t = A.limits(self.cfg), self.clock()
@@ -106,15 +129,15 @@ class Door:
     # -- one request
     def handle(self, headers, body, ip):
         """→ (status, dict or None). `headers` — a dict with lower-case names."""
-        if self.blocked(ip):
-            return 429, {"error": "too many wrong keys from this address — wait"}
         auth = headers.get("authorization", "")
         key = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
         aid, agent = A.who_is(self.cfg, key, self.data)
-        if not aid:
+        if not aid:          # a right key passes even when others at the same address (one cloud platform) sent wrong ones
+            if self.blocked(ip):
+                return 429, {"error": "too many wrong keys from this address — wait"}
             self.wrong_key(ip)
-            A.journal(self.cfg, self.data, agent=A.owner_of(self.cfg, key, self.data) if key else "?", dir="in", what="call",
-                      result="refused: " + agent)
+            self.stranger(agent=A.owner_of(self.cfg, key, self.data) if key else "?", dir="in", what="call",
+                          result="refused: " + agent)
             return 401, {"error": "unauthorized"}
         if self.over_limit(aid):
             A.journal(self.cfg, self.data, agent=aid, dir="in", what="call", result="refused: limit")
@@ -122,11 +145,13 @@ class Door:
         A.touch(self.cfg, aid, self.data)
         try:
             msg = json.loads(body.decode("utf-8"))
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, UnicodeDecodeError, RecursionError):
             return 400, rpc_err(None, -32700, "parse error")
         if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
             return 400, rpc_err(msg.get("id") if isinstance(msg, dict) else None, -32600, "invalid request (one message per request)")
         mid, method, params = msg.get("id"), msg["method"], msg.get("params") or {}
+        if not isinstance(params, dict):
+            return 400, rpc_err(None, -32602, "params must be an object")
         if "id" not in msg:                                          # a notification: nothing to answer
             return 202, None
         if method == "initialize":
@@ -147,14 +172,14 @@ class Door:
             return 200, rpc_ok(mid, {"tools": [{"name": t, "description": A.TOOLS[t], "inputSchema": SCHEMAS[t]} for t in mine]})
         if method == "tools/call":
             name, args = params.get("name"), params.get("arguments") or {}
-            if name not in A.TOOLS or not isinstance(args, dict):
+            if not isinstance(name, str) or name not in A.TOOLS or not isinstance(args, dict):
                 return 200, rpc_err(mid, -32602, "unknown tool")
             if name == "whoami":
                 txt = (f"{aid} «{agent['name']}» of {agent['org']}; key valid until {agent['until']}; rights: "
                        + ("; ".join(f"{t} for {', '.join(p)}" for t, p in sorted(agent["rights"].items())) or "nothing"))
                 return 200, rpc_ok(mid, tool_text(txt))
             ok, txt = A.propose(self.cfg, aid, name, args, self.data)
-            if not ok and self.refused(aid):
+            if not ok and txt not in A.BUSY and self.refused(aid):
                 txt += " — this agent is now switched off; its owner should talk to the company"
             return 200, rpc_ok(mid, tool_text(txt, error=not ok))
         return 200, rpc_err(mid, -32601, "method not found")
@@ -164,16 +189,16 @@ def _hook(self, aid, headers, body, ip):
     """The second door, for a platform that cannot speak MCP: POST /agents/hook/AG-0001 with
         X-Floktron-Timestamp: <unix seconds>     X-Floktron-Signature: hex HMAC-SHA256(secret, timestamp + "." + body)
     and the body {"tool": "...", "args": {...}}. The same tools, rights, quarantine and journal; no key travels."""
-    if self.blocked(ip):
-        return 429, {"error": "too many wrong signatures from this address — wait"}
     agent, why = A.by_id(self.cfg, aid, self.data)
     ts, sig = headers.get("x-floktron-timestamp", ""), headers.get("x-floktron-signature", "").lower()
     secret = A.hook_secret(self.cfg, aid, self.data) if agent else ""
     good = hmac.new(secret.encode(), ts.encode() + b"." + body, hashlib.sha256).hexdigest() if secret else ""
     if not agent or not secret or not ts.isdigit() or not hmac.compare_digest(good, sig):
+        if self.blocked(ip):
+            return 429, {"error": "too many wrong signatures from this address — wait"}
         self.wrong_key(ip)
-        A.journal(self.cfg, self.data, agent=aid if agent or why != "unknown agent" else "?", dir="in", what="hook",
-                  result="refused: " + (why or ("no hook secret" if not secret else "wrong signature")))
+        self.stranger(agent=aid if agent or why != "unknown agent" else "?", dir="in", what="hook",
+                      result="refused: " + (why or ("no hook secret" if not secret else "wrong signature")))
         return 401, {"error": "unauthorized"}
     now = self.clock()
     with self.lock:
@@ -193,12 +218,12 @@ def _hook(self, aid, headers, body, ip):
     try:
         msg = json.loads(body.decode("utf-8"))
         tool, args = msg["tool"], msg.get("args") or {}
-    except (ValueError, UnicodeDecodeError, KeyError, TypeError):
+    except (ValueError, UnicodeDecodeError, KeyError, TypeError, RecursionError):
         return 400, {"error": 'body: {"tool": "...", "args": {...}}'}
-    if tool not in A.TOOLS or tool in A.FREE or not isinstance(args, dict):
+    if not isinstance(tool, str) or tool not in A.TOOLS or tool in A.FREE or not isinstance(args, dict):
         return 400, {"error": "unknown tool"}
     ok, txt = A.propose(self.cfg, aid, tool, args, self.data)
-    if not ok and self.refused(aid):
+    if not ok and txt not in A.BUSY and self.refused(aid):
         txt += " — this agent is now switched off; its owner should talk to the company"
     return (200 if ok else 422), {"ok": ok, "message": txt}
 
@@ -257,7 +282,13 @@ def make_handler(door):
                 return self._send(413, {"error": "too large"})
             body = self.rfile.read(n)
             hd = {k.lower(): v for k, v in self.headers.items()}
-            status, obj = door.hook(hk.group(1), hd, body, self._ip()) if hk else door.handle(hd, body, self._ip())
+            try:
+                status, obj = door.hook(hk.group(1), hd, body, self._ip()) if hk else door.handle(hd, body, self._ip())
+            except TimeoutError:
+                status, obj = 503, {"error": "busy — try again"}
+            except Exception as e:  # noqa: BLE001 — a request nobody foresaw is refused, the door stays open
+                print(f"agent door: a request was refused ({type(e).__name__})", file=sys.stderr)
+                status, obj = 500, {"error": "this request could not be handled"}
             self._send(status, obj)
 
         def do_GET(self):                     # no server-to-client stream in this door
@@ -268,9 +299,47 @@ def make_handler(door):
     return H
 
 
+class Server(ThreadingHTTPServer):
+    """At most OPEN_MAX requests at a time, each at most REQUEST_MAX seconds in all — a caller that opens connections
+    and sends a byte now and then holds a place for that time and no longer."""
+    daemon_threads = True
+
+    def __init__(self, *a, **k):
+        self.places = threading.BoundedSemaphore(OPEN_MAX)
+        super().__init__(*a, **k)
+
+    def process_request(self, request, client_address):
+        if not self.places.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.places.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        def late():
+            try:
+                request.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+        t = threading.Timer(REQUEST_MAX, late)
+        t.daemon = True
+        t.start()
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            t.cancel()
+            self.places.release()
+
+    def handle_error(self, request, client_address):      # a broken connection is not an event
+        pass
+
+
 def serve(cfg, port=None, data=None):
     port = int(port or (cfg.get("agents") or {}).get("port") or 8766)
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(Door(cfg, data)))
+    httpd = Server(("127.0.0.1", port), make_handler(Door(cfg, data)))
     print(f"agent door: http://127.0.0.1:{port}{PATH} (only this path; put a tunnel in front of it)")
     httpd.serve_forever()
 
