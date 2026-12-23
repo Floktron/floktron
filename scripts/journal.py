@@ -27,6 +27,7 @@ from html import escape
 from xml.sax.saxutils import escape as xesc
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import at_rest  # noqa: E402
 import channels as C  # noqa: E402
 
 ON_PAGE = 500
@@ -110,10 +111,10 @@ def _jsonl(p):
     try:
         with open(p, encoding="utf-8", errors="replace") as f:
             for ln in f:
-                if len(ln) > 8192:
+                if len(ln) > 16384:
                     continue
                 try:
-                    j = json.loads(ln)
+                    j = json.loads(at_rest.line_in(ln) or "")    # 1.1.28: week steps are kept encrypted since 1.1.8
                 except ValueError:
                     continue
                 if isinstance(j, dict):
