@@ -21,6 +21,8 @@ new manager, or make a backup. Everything in an archive is company data — data
 2. Go through `data/move/AFTER_MOVE.md` one step at a time, asking before each change: passwords (the person types
    them into the keychain or environment variable), paths from the old computer, schedule on here and **off on the old
    computer**, `scripts/capacity_check.py`, the security checkup, a test message to the person's own address.
+   After a handover: the new manager is entered first, then the team, everyone with a new link; and go through «Close what
+   the previous manager still holds» point by point. Never use a `full` archive to hand over to another person.
 3. Read `data/move/last/COMPANY_CONTEXT.md` — that is who the company is and what it asked its assistant to remember.
 4. If `data/move/restored_custom/` has files and the FLOKTRON version changed: compare each with the new file, show
    the differences in plain words, take over what the company changed only after the OK.
