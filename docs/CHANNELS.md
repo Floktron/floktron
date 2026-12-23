@@ -26,6 +26,20 @@ the journal of presses, so a phone cannot change them; a put-off task is listed 
 **Messages (0.99.83)**: a plain message under «Messages · 3 days» has «🗄 Remove» — a swipe to the right does the same —
 and, for the manager, «💤». A removed message is under «Closed recently» with «undo».
 
+**📦 To sort out (1.1.26)**: a closed task or message has «📦 To sort out» — a short note on why (up to 160 characters,
+optional) and the item moves to its own tile «📦 To sort out», away from «Closed recently»; «↩ Back to closed» takes it
+back. Only one's own item that is already closed; a note is one plain line (no `<` `>`, no hidden signs). It is a line
+in the journal of presses (`kind: arh`), so nothing is deleted and the list lives as long as the feed does (31 days).
+«Closed recently» shows 15 and folds the next ones under «Show more».
+
+**One tap (1.1.26)**: a second press within 700 ms is let go (a double tap on a slow phone closed two cards), and an
+open keyboard closes on a press. A swipe let go comes back to its place.
+
+**To the place of the decision (1.1.26)**: the notification of a task — ntfy and the app's own — opens the page of
+tasks at that very card (`/m#at=<kind>:<key>`): its tile is chosen, the card is scrolled to and marked for a moment.
+When a page of the app is already open, the phone moves it there instead of only bringing it to the front. The link
+carries the kind and the number of the task, never its text.
+
 **No connection (0.47).** A work-time button tapped on the page without a connection (a basement, the road) is not
 lost: the page keeps the mark on the phone with the time of the tap and sends it by itself when the connection is
 back — «No connection — the mark is kept on this phone…», then «Sent ✓». The day shows the time of the tap; the

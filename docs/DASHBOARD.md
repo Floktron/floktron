@@ -94,6 +94,8 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   the bottom of its section — one click brings it back. Nothing is switched off by default; you choose what you keep
   in sight. Kept in `data/desk_layout.json` with the order; «↺ as it was» resets all of it. The map of blocks is
   `scripts/sections.py` (a new block that is not in it shows on Home). The plain file has no script, so it stays one page.
+  **✏ Section names (1.1.26)** — under the tabs: the company's own word for each section (up to 24 characters, one
+  line); an empty field brings the usual name back. Kept with the layout (`names` in `data/desk_layout.json`).
 - **👥 Team (0.65)** — a button in the header: the people, «➕ Add a person» (name, role, team, reports to, phone,
   e-mail, @username), ✏️ change, a one-time bot invite and a ready message with both links to copy, 🔗 a new link,
   ✖ take out. Nothing is sent by itself. [TEAM.md](TEAM.md).
@@ -130,7 +132,9 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   `[logo] [pinned ☆ …] ····· [☰ Sections ▾] [⚙ ▾] updated`.
   **Pinned** — what you use every day, up to 5 («👥 Team» to begin with): drag one onto another to swap them, drop one
   on «☰ Sections» to take it out of the header. **☰ Sections** — every window («👥 Team» …) and every section tab of the
-  page; **☆** pins it into the header, ★ takes it out. **⚙** — the system: «🔄 Restart the desk», «🔄 Restart the bot»
+  page; **☆** pins it into the header, ★ takes it out. Since 1.1.26 the list is in blocks — one block per section with
+  its own windows under it («👥 Team» under 🏗 Sites and people, «🎙 Meetings» under ✉️ Mail and channels), the other
+  windows in a block of their own; a block folds with ▾/▸ and stays folded (`fold` in `data/desk_header.json`). **⚙** — the system: «🔄 Restart the desk», «🔄 Restart the bot»
   (when the bot runs here), the state (version, bot, when the dashboard was built) and «↺ The header as it was»;
   ⌘, / Ctrl , opens it where the browser lets the page have that key. A narrow window hides the pinned buttons that do
   not fit — they stay in «☰ Sections», the header stays one row. The menus add no action: a row presses the same
