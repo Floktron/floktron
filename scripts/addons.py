@@ -51,8 +51,11 @@ import hashlib
 import json
 import os
 import re
+import signal
 import subprocess  # nosec B404 - starts only run.py of an add-on the manager switched on, as a list of arguments
 import sys
+import tempfile
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -66,7 +69,7 @@ WHEN = ("morning", "evening")
 MAX_FAILS = 3
 MAX_TIMEOUT = 600
 MAX_ADDONS = 30
-SKIP_DIRS = {"__pycache__", ".git", "node_modules", ".venv", "venv"}
+OUT_KEEP = 64 * 1024             # of what an add-on prints, only the end is kept
 CARD_LINES, CARD_LINKS, CARD_TEXT = 8, 4, 160
 
 T = {
@@ -121,20 +124,40 @@ def _list(v, n=12):
 # ---------------------------------------------------------------- what is there
 def fingerprint(folder):
     """One fingerprint of every file of the add-on: a changed, added or removed file gives another one."""
+    # __pycache__ is left out because Python is started so that it never reads it there (run_one); every other folder,
+    # also venv and .git, counts: run.py can load code from any of them
     h = hashlib.sha256()
     for d, dirs, files in os.walk(folder):
-        dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS)
+        dirs[:] = sorted(x for x in dirs if x != "__pycache__")
+        for n in [x for x in dirs if os.path.islink(os.path.join(d, x))]:
+            h.update(f"{os.path.relpath(os.path.join(d, n), folder).replace(os.sep, '/')}\0link\0{os.readlink(os.path.join(d, n))}\n".encode("utf-8", "replace"))
         for n in sorted(files):
-            if n.endswith(".pyc") or n == ".DS_Store":
+            if n == ".DS_Store":
                 continue
             p = os.path.join(d, n)
             try:
+                if not os.path.isfile(p):         # a pipe or a device would never end
+                    raise OSError(p)
+                one = hashlib.sha256()
                 with open(p, "rb") as f:
-                    body = hashlib.sha256(f.read()).hexdigest()
+                    for block in iter(lambda: f.read(1 << 20), b""):
+                        one.update(block)
+                body = one.hexdigest()
             except OSError:
                 body = "?"
-            h.update(f"{os.path.relpath(p, folder).replace(os.sep, '/')}\0{body}\n".encode("utf-8"))
+            h.update(f"{os.path.relpath(p, folder).replace(os.sep, '/')}\0{body}\n".encode("utf-8", "replace"))
     return h.hexdigest()[:24]
+
+
+def _link_out(folder):
+    """A linked folder that leads outside the add-on: its files would change without the fingerprint seeing it."""
+    home = os.path.realpath(folder)
+    for d, dirs, _ in os.walk(folder):
+        for n in dirs:
+            p = os.path.join(d, n)
+            if os.path.islink(p) and not os.path.realpath(p).startswith(home + os.sep):
+                return os.path.relpath(p, folder)
+    return ""
 
 
 def declaration(folder, name):
@@ -184,6 +207,9 @@ def found(root=ROOT):
         if n.startswith((".", "_")) or not os.path.isdir(folder) or os.path.islink(folder):
             continue
         decl, err = declaration(folder, n)
+        out_link = _link_out(folder) if decl else ""
+        if out_link:
+            decl, err = None, f"{_txt(out_link, 60)} is a link to a folder outside the add-on"
         out.append(dict(name=n, folder=folder, decl=decl, err=err, fp=fingerprint(folder)))
     return out[:MAX_ADDONS]
 
@@ -236,7 +262,46 @@ def out_dir(data, name):
     return os.path.join(data, "addons", name)
 
 
-def run_one(a, data, root=ROOT, dry=False, runner=subprocess.run):
+def _stop_all(p):
+    """Stop what the add-on started and left behind. Unix: its whole process group; Windows: its tree, while it runs."""
+    try:
+        if os.name == "nt":
+            if p.poll() is None:
+                subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True, timeout=20)   # nosec B603 B607 - fixed arguments, our own child
+        else:
+            os.killpg(p.pid, signal.SIGKILL)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    if p.poll() is None:
+        p.kill()
+
+
+def _start(cmd, cwd=None, env=None, timeout=None, **_):
+    """Like subprocess.run with the output in one stream, but: only the end of the output is kept in memory, and
+    nothing the add-on started stays running after it ended or ran out of time."""
+    p = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,   # nosec B603 - a fixed argument list, no shell
+                         start_new_session=os.name != "nt")
+    tail = bytearray()
+
+    def read():
+        try:
+            for block in iter(lambda: p.stdout.read1(65536), b""):
+                tail.extend(block)
+                del tail[:-OUT_KEEP]
+        except (OSError, ValueError):
+            pass
+    t = threading.Thread(target=read, daemon=True)
+    t.start()
+    try:
+        p.wait(timeout=timeout)
+    finally:
+        _stop_all(p)
+        p.wait()
+        t.join(3)
+    return subprocess.CompletedProcess(cmd, p.returncode, bytes(tail))
+
+
+def run_one(a, data, root=ROOT, dry=False, runner=_start):
     """Start run.py of one add-on as its own process. → dict(ok, code, sec, tail)"""
     d = a["decl"]
     out = out_dir(data, a["name"])
@@ -245,8 +310,9 @@ def run_one(a, data, root=ROOT, dry=False, runner=subprocess.run):
                FLOKTRON_DATA=data, FLOKTRON_ADDON=a["name"], FLOKTRON_ADDON_OUT=out, FLOKTRON_DRY="1" if dry else "")
     t0 = time.monotonic()
     try:
-        r = runner([sys.executable, "-I", os.path.join(a["folder"], "run.py")], cwd=a["folder"], env=env,   # nosec B603 - a fixed argument list, no shell
-                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=d["timeout"])
+        with tempfile.TemporaryDirectory() as empty:      # compiled files are looked for there, never in __pycache__ of the add-on
+            r = runner([sys.executable, "-I", "-B", "-X", "pycache_prefix=" + empty, os.path.join(a["folder"], "run.py")],
+                       cwd=a["folder"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=d["timeout"])
         code, tail = r.returncode, (r.stdout or b"").decode("utf-8", "replace")[-1500:]
     except subprocess.TimeoutExpired:
         code, tail = -1, f"timeout {d['timeout']} s"
@@ -255,7 +321,7 @@ def run_one(a, data, root=ROOT, dry=False, runner=subprocess.run):
     return dict(ok=code == 0, code=code, sec=round(time.monotonic() - t0, 1), tail=tail)
 
 
-def run_due(cfg, when, data=None, root=ROOT, now=None, out=print, runner=subprocess.run):
+def run_due(cfg, when, data=None, root=ROOT, now=None, out=print, runner=_start):
     """What scripts/run.py calls after the morning / evening run: every add-on that is on, unchanged and due."""
     data = _data(cfg, data)
     now = now or datetime.datetime.now()
@@ -279,7 +345,7 @@ def run_due(cfg, when, data=None, root=ROOT, now=None, out=print, runner=subproc
     return ran
 
 
-def trial(cfg, name, data=None, root=ROOT, runner=subprocess.run, now=None):
+def trial(cfg, name, data=None, root=ROOT, runner=_start, now=None):
     """0.99.33: one trial run (FLOKTRON_DRY=1). A run without an error is remembered with the fingerprint of the files:
     «on» is possible only after it, and a changed file needs a new trial. → result of run_one, or None (no such add-on)."""
     data = _data(cfg, data)

@@ -25,6 +25,23 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   `tests/test_phone_one_tap.py`, `tests/test_worktime.py`, `tests/test_notice_to_the_place.py`.
 - **To do after the update** — nothing.
 
+## 1.1.25 — 23.12.2026 · one damaged letter no longer stops the mail
+Block: Order and protection
+Security: moderate — a letter with a deliberately broken structure (parts nested in one another many hundreds of times) stopped the script that was reading the mailbox: the letters after it were not read until it was gone or the period ended; nothing was read, changed or sent by it; who: everyone who reads mail with FLOKTRON (replies, mail watch, reminders after an offer, meetings, payment letters, partner letters); what to do: update; affects 1.1.24 and earlier
+- **What**
+  - **Each letter on its own** — `scripts/mail/letter.py`: a letter that cannot be read whole is shown with its sender,
+    subject and date and the words «could not be read whole»; open it in the mailbox. If one letter cannot be read at
+    all, the run names it and goes on with the next.
+  - **A damaged reply is never «accepted»** — `scripts/collect_replies.py` marks it as a question, so a person looks at
+    it. A reply in an unknown character set is read as UTF-8 instead of being lost.
+  - **An answer file of a connection** with brackets nested without end is refused with a reason
+    ([docs/CONNECTIONS.md](docs/CONNECTIONS.md)).
+  - **Add-ons** ([docs/ADDONS.md](docs/ADDONS.md)) — the fingerprint now covers every folder, also `venv`; a link to a
+    folder outside the add-on is not accepted; programs an add-on left running are stopped when it ends; only the last
+    64 KB of what it prints are kept. An add-on is still a program with the rights of your account, not a sandbox.
+- **To do after the update** — an add-on that has a `venv`, `node_modules`, `.git` or `.pyc` files asks for one new
+  trial and a new «yes».
+
 ## 1.1.24 — 23.12.2026 · a receipt that comes later closes its task
 Block: Money and documents
 - **Why** — when the statement came first and the receipt in a later run, FLOKTRON added a row «payment found», but the old

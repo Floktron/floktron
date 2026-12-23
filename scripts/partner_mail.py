@@ -71,6 +71,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import durable  # noqa: E402
+from mail import letter  # noqa: E402
 
 DATA = os.path.join(ROOT, "data")
 HEADER = "X-FLOKTRON-Partner"
@@ -708,11 +709,15 @@ def ingest(raws, data, cfg, keys, today=None, apply=False):
     for raw in raws:
         if not raw or len(raw) > MAX_RAW:
             continue
-        msg = email.message_from_bytes(raw, policy=email.policy.default)
-        fr = clean_addr(msg.get("From"))
+        try:
+            msg = letter.parse(raw, email.policy.default)
+            fr = clean_addr(msg.get("From"))
+            line = find_sig(msg)
+        except Exception as e:  # noqa: BLE001 — a damaged letter must not stop the partner's next one
+            letter.skipped("partner_mail", raw, e)
+            continue
         if me and fr == me:
             continue    # our own sent copy («All Mail», «Sent»): already archived when it was sent
-        line = find_sig(msg)
         if not line:
             # ordinary mail — but never skipped silently when it is from a partner: a mail service may have
             # dropped the signature on the way, and the person must be able to see that something came

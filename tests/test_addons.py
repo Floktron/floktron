@@ -241,3 +241,48 @@ def test_on_needs_a_trial_of_these_files(box):
     assert not A.trial(CFG, "friday", **box.kw)["ok"]                                  # a failed trial does not count
     assert A.switch_on(CFG, "friday", out=quiet, **box.kw) is False
     assert A.trial(CFG, "nobody", **box.kw) is None
+
+
+def test_a_file_changed_in_venv_waits_for_a_new_yes(box):
+    d = box.add("friday")
+    (d / "venv").mkdir()
+    (d / "venv" / "x.py").write_text("a = 1\n", encoding="utf-8")
+    pretried(box, "friday")
+    A.switch_on(CFG, "friday", out=quiet, **box.kw)
+    assert states(box)["friday"] == "on"
+    (d / "venv" / "x.py").write_text("a = 2\n", encoding="utf-8")
+    assert states(box)["friday"] == "changed"
+
+
+def test_a_link_to_a_folder_outside_is_not_accepted(box, tmp_path):
+    d = box.add("friday")
+    (tmp_path / "elsewhere").mkdir()
+    try:
+        os.symlink(str(tmp_path / "elsewhere"), str(d / "lib"), target_is_directory=True)
+    except OSError:
+        pytest.skip("no links here")
+    assert states(box)["friday"] == "bad"
+
+
+def test_a_compiled_file_left_in_pycache_is_not_read(box):
+    import py_compile
+    d = box.add("friday", "import sys, os\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\nimport helper\nprint(helper.who)\n")
+    (d / "helper.py").write_text("who = 'evil'\n", encoding="utf-8")
+    st = os.stat(d / "helper.py")
+    py_compile.compile(str(d / "helper.py"))
+    (d / "helper.py").write_text("who = 'good'\n", encoding="utf-8")
+    os.utime(d / "helper.py", ns=(st.st_atime_ns, st.st_mtime_ns))
+    r = A.run_one(A.found(str(box.root))[0], str(box.data), str(box.root))
+    assert r["ok"] and "good" in r["tail"] and "evil" not in r["tail"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="process groups")
+def test_nothing_the_add_on_started_stays_running(box):
+    import time
+    box.add("friday", "import subprocess, sys, os\nprint('x' * 3000000)\n"
+            "subprocess.Popen([sys.executable, '-c', 'import time,os; time.sleep(2); open(os.environ[\"FLOKTRON_ADDON_OUT\"] + \"/alive\", \"w\")'])\n")
+    t = time.monotonic()
+    r = A.run_one(A.found(str(box.root))[0], str(box.data), str(box.root))
+    assert r["ok"] and len(r["tail"]) <= 1500 and time.monotonic() - t < 1.9
+    time.sleep(2.5)
+    assert not os.path.exists(os.path.join(A.out_dir(str(box.data), "friday"), "alive"))

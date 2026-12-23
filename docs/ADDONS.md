@@ -53,13 +53,17 @@ switches the add-on on and saves a restore point first. With no Telegram set up 
 acts at once and says so.
 
 The «yes» is for exactly the files that were in the folder at that moment. When a file of the add-on is changed,
-added or removed, the add-on stops running and the dashboard says «files changed — waits for a new «yes»». `on`
+added or removed, the add-on stops running and the dashboard says «files changed — waits for a new «yes»». Every
+folder counts, also `venv`, `node_modules` and `.git`; only `__pycache__` does not — the add-on is started so that Python
+does not read it. A link to a folder outside the add-on is not accepted. `on`
 written into `data/addons.json` by hand does not count.
 
 ## How it runs
 
 - After the morning or the evening run, `scripts/run.py` calls `addons.py run <when>`. Each add-on that is on is
   started as its own process: `python -I run.py`, in its own folder, with its time limit.
+- When `run.py` ends or its time is over, programs it started and left behind are stopped too (macOS, Linux; on
+  Windows — when the time is over). Of what it prints, the last 64 KB are read.
 - An error or a timeout is written to `data/run.log` and never stops the run of FLOKTRON or the other add-ons.
 - Three failures in a row → the add-on is switched off and the dashboard says so. `on` starts the count anew.
 - What the process gets from FLOKTRON — environment variables only:
@@ -127,7 +131,7 @@ Would other companies need it too? Then it is not an add-on but a proposal to th
   and that its files changed since — it does not check what the code does. Switch on only code you or your
   programmer wrote or read.
 - `python -I` keeps the add-on from picking up modules by accident (environment variables of Python, the user's
-  package folder). It is not a sandbox.
+  package folder). It is not a sandbox. A program written to hide can also outlive the stop above.
 - FLOKTRON does not download, publish, review or recommend add-ons, and has no catalogue of them. An add-on from a
   third party is that party's program.
 - An add-on does not become part of the core: support of FLOKTRON does not cover what an add-on did.
