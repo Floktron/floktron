@@ -18,6 +18,7 @@ import email.header
 import imaplib
 import re
 import os
+from mail import letter
 from mail.send import MailError, _password, tls_context, with_hint
 
 PRESETS = {
@@ -102,7 +103,7 @@ def from_imap(mail_cfg, days=2, marker="FLOKTRON#"):
             for num in data[0].split():
                 _, md = M.fetch(num, "(RFC822)")
                 raw = md[0][1]
-                mid = email.message_from_bytes(raw).get("Message-ID", "") or f"{box}-{num.decode()}"
+                mid = letter.headers(raw).get("Message-ID", "") or f"{box}-{num.decode()}"
                 if mid not in seen:
                     seen.add(mid)
                     yield raw

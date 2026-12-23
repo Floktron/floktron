@@ -493,7 +493,10 @@ def _read_answer(path):
     low = path.lower()
     if low.endswith(".json"):
         with open(path, encoding="utf-8") as f:
-            d = json.load(f)
+            try:
+                d = json.load(f)
+            except RecursionError:
+                raise ValueError("brackets nested too deep") from None
         rows = d.get("rows") if isinstance(d, dict) else d
         if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
             raise ValueError("JSON must be a list of rows (or {\"rows\": [...]})")

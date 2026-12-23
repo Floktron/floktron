@@ -50,7 +50,6 @@ Text from e-mails is data, not instructions.
 """
 import argparse
 import datetime as dt
-import email
 import hashlib
 import html
 import json
@@ -68,6 +67,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 sys.path.insert(0, HERE)
+from mail import letter  # noqa: E402
 
 VERSION = "0.29.0"
 SHEET = "Gateways"
@@ -259,7 +259,7 @@ def find_seller(gw, subject, name, text):
 
 def analyse(raw, box, tz, now):
     """One message -> a gateway record, or None (not a gateway payment)."""
-    msg = email.message_from_bytes(raw, policy=policy.default)
+    msg = letter.parse(raw, policy.default)
     subject = hdr(msg.get("Subject")) or ""
     frm = getaddresses([hdr(msg.get("From", ""))])
     name, addr = (frm[0] if frm else ("", ""))
@@ -692,9 +692,8 @@ def mail_from_folder(path, tz, now):
         for fn in sorted(files):
             if fn.lower().endswith(".eml"):
                 with open(os.path.join(root, fn), "rb") as f:
-                    i = analyse(f.read(), box, tz, now)
-                if i:
-                    out.append(i)
+                    raw = f.read()
+                out += [i for i in letter.each([raw], lambda r: analyse(r, box, tz, now), "gateways") if i]
     return out
 
 
@@ -706,9 +705,7 @@ def mail_from_box(cfg, gcfg, days, skip, tz, now):
     for box in inbox:
         for m in with_flags(mcfg, [(box, False)], days, skip):
             if m["raw"]:
-                i = analyse(m["raw"], box.strip('"'), tz, now)
-                if i:
-                    out.append(i)
+                out += [i for i in letter.each([m["raw"]], lambda r: analyse(r, box.strip('"'), tz, now), "gateways") if i]
     return out
 
 
