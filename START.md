@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.1.19. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.1.20. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -202,7 +202,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.1.19 · last update 22.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.1.20 · last update 23.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3425,14 +3425,11 @@ their tasks come — and can switch at any time, by themselves, from their own p
 | **Their own page** | a private page with all their open tasks; added to the phone home screen it opens like an app (its own icon, full screen) | ✅ / ⛔ on each task, and ▶ Start / ⏸ Pause / ⏹ End for work time |
 | **E-mail** | one summary letter with all new tasks (not one letter per task) | ✅ / ⛔ under each task |
 
-**The buttons of the morning message (1.1.1).** When `web.public_url` is an `https://` address, the buttons of the
-morning message (✅ Accept, ❓ Question, ⛔ Not today, + Done, − Did not work out) are links to a short page
-(`/m/reply`, `scripts/reply_buttons.py`) instead of «mailto:» links — many mail apps, Gmail on a phone among them, do
-nothing on a «mailto:» button. Opening the page changes nothing (mail scanners open links by themselves); a press on the
-page writes the answer, with an optional comment, as a letter file in `data/web_replies/<date>/`, and
-`collect_replies.py` reads it together with the mailbox — the same subject, the same route, the same escalation. The
-link is signed (the secret of the channels) and lives 3 days after the date of its message; a changed link, another
-task or another answer is refused. Without `public_url` the buttons stay «mailto:», as before; a plain «Reply» always works.
+**The morning message has no buttons (1.1.9).** The ray simply replies to the letter, so the whole conversation
+stays in one thread of their mailbox: «+» or «accepted», a question, «not today» and the reason; in the evening one line
+per task, «1 + …» / «2 - …». `collect_replies.py` reads the text of the reply (the quoted letter below it is cut, Gmail
+in Latvian and Russian included). The page `/m/reply` (`scripts/reply_buttons.py`, 1.1.1–1.1.8) still answers the
+links sent before, for their 3 days; new letters do not link to it.
 
 On the page a task can also be **swiped**: right — done ✅, left — not needed ⛔. For 6 seconds an «Undo» button stays at
 the bottom; a short or slanting move closes nothing. The buttons work as before.

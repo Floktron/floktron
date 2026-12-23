@@ -65,6 +65,24 @@ def test_answer_only(text, expected):
     assert answer_only(text) == expected
 
 
+@pytest.mark.parametrize("text,code", [
+    ("+", "OK"),
+    ("Принимаю\n\nпн, 21 дек. 2026 г. в 07:40, Test SIA <floktron@t.lv>:\n> 1. Call client Alfa", "OK"),
+    ("Šodien nesanāks, esmu slims", "NO"),
+    ("не получится, нет машины", "NO"),
+    ("Where is the key?\n\nOn Mon, Dec 21 Test SIA wrote:\n> not today", "Q"),
+    ("Вопрос: какой адрес", "Q"),
+    ("Jautājums par adresi", "Q"),
+])
+def test_plain_reply_without_buttons(text, code):
+    """1.1.9: the morning message has no buttons — a plain reply is read by its text; the quoted message is cut."""
+    m = EmailMessage()
+    m["From"], m["Subject"], m["Date"] = "a@b.lv", f"Re: [Test SIA · Sales] 21.12 — tasks: 1 · FLOKTRON#{D}-L1", formatdate()
+    m.set_content(text)
+    r = parse(bytes(m), [])
+    assert (r["code"], r["task"], r["lines"]) == (code, None, [])
+
+
 def test_parse_marker():
     m = EmailMessage()
     m["From"], m["Subject"], m["Date"] = "a@b.lv", f"FLOKTRONBOX#{D}-L2 T:T9 - · x", formatdate()

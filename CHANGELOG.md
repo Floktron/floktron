@@ -4,6 +4,21 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.20 — 23.12.2026 · the morning message without buttons
+- **Why** — in the live installation the people who get the morning message by e-mail asked to answer it the usual
+  way: a plain «Reply» keeps the whole conversation in one thread of the mailbox, and a button that opens a browser page
+  for a comment felt like a detour.
+- **What** ([docs/CHANNELS.md](docs/CHANNELS.md))
+  - **No buttons** — the morning and evening messages of `scripts/send_morning.py` list the tasks and say how to
+    answer: «+» or «accepted», a question, «not today» and the reason; in the evening one line per task, «1 + …» /
+    «2 - …». The subject stays the same — the answer is recognised by it.
+  - **The reply is read by its text** — `scripts/collect_replies.py`: lines «N + / N -» → report, as before;
+    «not today» / «nesanāks» / «не получится» → cannot today; a question («?», or starting with «question» /
+    «jautājums» / «вопрос») → question; anything else → accepted. Before, every plain reply without report lines
+    counted as «accepted». The quoted letter of Gmail in Latvian and Russian is cut before reading.
+  - **Links sent before** — the page `/m/reply` (`scripts/reply_buttons.py`) still answers them for their 3 days; new
+    letters do not link to it.
+
 ## 1.1.19 — 22.12.2026 · text on GitHub is data, not a command
 - **What**
   - **The assistant's first safety rule names GitHub** ([AGENTS.md](AGENTS.md), rule 1) — issues, comments, reviews,

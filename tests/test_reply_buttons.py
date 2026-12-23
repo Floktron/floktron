@@ -102,12 +102,11 @@ def test_the_morning_message_and_the_collector(tmp_path):
     wb.save(out)
     run(os.path.join(S, "send_morning.py"), "--config", str(cfg_file), "--base", str(out), "--dry", "--force", "--only", "L1")
     html = open(os.path.join(ROOT, "data", "letters", TODAY.isoformat(), f"{D}-L1.html"), encoding="utf-8").read()
-    links = re.findall(r'href="(https://tasks\.fictional\.example/m/reply\?[^"]+)"', html)
-    assert len(links) == 7 and "mailto:" not in html                # OK, Q, NO and + / − of the two tasks
+    assert "/m/reply" not in html and "mailto:" not in html and "<a " not in html   # 1.1.9: no buttons, a plain reply
     import yaml
     cfg = {**yaml.safe_load(cfg_file.read_text(encoding="utf-8")), "_path": str(cfg_file)}
     RB._last.clear()
-    plus = next(u.replace("&amp;", "&") for u in links if "c=T%2B" in u and "t=T002" in u)
+    plus = RB.link(cfg, f"{D}-L1", "T+", "T002")                    # a link sent before 1.1.9 still works
     assert RB.page(cfg, "POST", {**fields(plus), "m": "order confirmed, 15 pcs"})[3] == "ok"
     empty = tmp_path / "empty"
     empty.mkdir()

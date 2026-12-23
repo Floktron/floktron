@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
-"""FLOKTRON · collect_replies.py — reads button replies, updates the base, escalates.
+"""FLOKTRON · collect_replies.py — reads the replies to the morning message, updates the base, escalates.
 
-Reply subjects (made by send_morning.py buttons):
+1.1.9: the morning message has no buttons; a plain «Reply» keeps the subject FLOKTRON#<YYYYMMDD-ray> and is read by
+its text: lines «<N> + …» / «<N> - …» → report (R); «not today» / «nesanāks» / «не получится» → NO; a question («?»,
+or starting with «question» / «jautājums» / «вопрос») → Q; anything else → OK.
+Subjects of the earlier button replies are still read:
     FLOKTRON#<YYYYMMDD-ray> T:<task-id> +   → task Done, answer saved in the task
     FLOKTRON#<YYYYMMDD-ray> T:<task-id> -   → task Not done → escalation to the team lead
     FLOKTRON#<YYYYMMDD-ray> OK | Q | NO     → whole message Accepted | Question | Cannot (Q and NO escalate)
@@ -114,7 +117,8 @@ def strip_quote(t):
     out = []
     for ln in t.splitlines():
         if ln.startswith(">") or re.match(r"^(On|Am|В|Le|Pirmd|Otrd).+(wrote|schrieb|написал|écrit|rakstīja)", ln) \
-                or "Original Message" in ln:
+                or "Original Message" in ln or re.search(r"rakstīja:\s*$|<[^<>@\s]+@[^<>\s]+>:\s*$", ln):
+            # 1.1.9: Gmail in Russian and Latvian: «пн, 21 дек. 2026 г. в 07:40, Name <a@b>:» / «… rakstīja:»
             break
         out.append(ln)
     return "\n".join(out)
@@ -140,6 +144,20 @@ def answer_only(t):
     return re.sub(r"\s+", " ", t).strip(" .,;")
 
 
+NO_WORDS = re.compile(r"⛔|not today|can'?not|can't|won'?t work|nesanāk|nevarēšu|nevaru|не получ|не смогу|не могу", re.I)
+Q_START = re.compile(r"^\W*(question|jautājum|вопрос)", re.I)
+
+
+def classify(answer):
+    """1.1.9: the text of a plain reply with no report lines → NO, Q or OK."""
+    a = (answer or "").strip()
+    if NO_WORDS.search(a):
+        return "NO"
+    if "?" in a or Q_START.match(a):
+        return "Q"
+    return "OK"
+
+
 def parse(raw, own_addresses, marker="FLOKTRON#"):
     """Return a dict describing one FLOKTRON reply, or None if it is not one."""
     msg = email.message_from_bytes(raw)
@@ -159,8 +177,8 @@ def parse(raw, own_addresses, marker="FLOKTRON#"):
     if not (mt or mc):
         if addr in {str(x).lower() for x in own_addresses if x}:
             return None  # our own outgoing morning message
-        lines = report_lines(msg)          # plain «Reply»: a written report, or else simply «Accepted»
-        code = "R" if lines else "OK"
+        lines = report_lines(msg)          # plain «Reply» (1.1.9): a report, «not today», a question or «Accepted»
+        code = "R" if lines else classify(answer_only(strip_quote(text_of(msg))))
     else:
         code = mc.group(1) if mc else None
         if code == "R":
