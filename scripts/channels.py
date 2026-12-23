@@ -589,9 +589,19 @@ def own_press(cfg, pid, kind, key):
 
 
 # ---------------------------------------------------------------- push (ntfy)
-def push(cfg, u, word, outbox=None, urgent="", text=""):
+AT_RX = re.compile(r"^/m#at=[a-z]{1,10}:[\w\-.]{1,60}$")   # 1.1.26: «the place of the decision» — a card on the page of tasks
+
+
+def at_link(b0):
+    """1.1.26: the link a notification of a task opens — the page of tasks scrolled to that very card; "" if the key is odd."""
+    to = f"/m#at={b0[0]}:{b0[1]}" if b0 else ""
+    return to if AT_RX.match(to) else ""
+
+
+def push(cfg, u, word, outbox=None, urgent="", text="", to=""):
     """urgent (0.46): a ready line for an urgent message of the team chat — high priority, opens the chat.
-    text (0.47): a ready line at normal priority (the work-time «Still at work?» reminder)."""
+    text (0.47): a ready line at normal priority (the work-time «Still at work?» reminder).
+    to (1.1.26): for a task — the page of tasks at that card (at_link)."""
     if not u["push"]:
         return ""
     c = ccfg(cfg)
@@ -602,7 +612,7 @@ def push(cfg, u, word, outbox=None, urgent="", text=""):
     if urgent:
         hdr.update({"Tags": "rotating_light", "Priority": "urgent"})
     if c["web"].get("public_url"):
-        hdr["Click"] = c["web"]["public_url"].rstrip("/") + ("/m/chat" if urgent else "/m")
+        hdr["Click"] = c["web"]["public_url"].rstrip("/") + ("/m/chat" if urgent else to if AT_RX.match(to or "") else "/m")
     if outbox:
         _append(os.path.join(outbox, "channels_push.jsonl"), {"url": url, "headers": hdr, "body": body})
         return ""
@@ -758,7 +768,7 @@ def deliver(cfg, text, markup, tg_send, outbox=None):
         if b0:                                       # 0.77.1: a task — the signal of the app and +1 on its icon (people with the team chat)
             try:
                 import team_chat
-                team_chat.box_add(cfg, u["id"], "d")
+                team_chat.box_add(cfg, u["id"], "d", to=at_link(b0))
             except Exception:  # noqa: BLE001  # nosec B110 — the task itself is delivered below whatever happens here
                 pass
         order = [u["channel"]] + [x for x in u["backup"] if x != u["channel"]]
@@ -772,12 +782,12 @@ def deliver(cfg, text, markup, tg_send, outbox=None):
                     break
                 errs.append(f"{u['id']}: {tg_done}")
             elif ch == "web":
-                push(cfg, u, word, outbox)
+                push(cfg, u, word, outbox, to=at_link(b0))
                 ok = True
                 break
             elif ch == "email" and u["email"]:
                 _append(p["queue"], {"person": u["id"], "text": text[:3900], "buttons": btns})
-                push(cfg, u, word, outbox)
+                push(cfg, u, word, outbox, to=at_link(b0))
                 ok = True
                 break
         if not ok:

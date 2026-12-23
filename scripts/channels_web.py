@@ -573,7 +573,7 @@ SW_JS = ("self.addEventListener('fetch',function(){});self.addEventListener('ins
          "var o={body:b,tag:'fk-'+(d.k||'m'),data:d.to||'/m/chat'};if(d.k==='c'){o.requireInteraction=true;o.renotify=true;o.vibrate=[500,200,500,200,500]}"
          "e.waitUntil(self.registration.showNotification(nt.title||d.ti||'FLOKTRON',o))});"
          "self.addEventListener('notificationclick',function(e){e.notification.close();var to=e.notification.data||'/m/chat',ab=new URL(to,self.location.origin).href,"
-         "go=/\\/c\\?id=|[?&]call=1/.test(to);e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
+         "go=/\\/c\\?id=|[?&]call=1|#at=/.test(to);e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
          ".then(function(cs){for(var i=0;i<cs.length;i++){var w=cs[i];if('focus' in w){if(go&&w.navigate&&w.url!==ab)return w.navigate(ab).then(function(x){return (x||w).focus()})"
          ".catch(function(){return w.focus()});return w.focus()}}return self.clients.openWindow(ab)}))});")
 
@@ -1018,6 +1018,15 @@ TILES_CSS = (".tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margi
              ".tg a b{display:block;font-size:20px}.tg a.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.tg a.hot b{color:#C53030}@media (prefers-color-scheme:dark){.tg a.hot b{color:#FC8181}}"
              "body[data-g] .tgs{display:none}body[data-g=w] .tgs[data-g=w],body[data-g=i] .tgs[data-g=i],body[data-g=z] .tgs[data-g=z],body[data-g=c] .tgs[data-g=c],body[data-g=a] .tgs[data-g=a],body[data-g=s] .tgs[data-g=s]{display:block}"
              "body[data-g] .tgs>details>summary{display:none}body:not([data-g]) .tge{display:none}")
+# 1.1.26: «the place of the decision» — /m#at=<kind>:<key> (a notification of a task) shows that card: its tile is chosen,
+# the card is scrolled to and marked for a moment. The key is only compared with the cards' own data-k, never put in a selector.
+AT_JS = ("(function(){function at(){var h=location.hash||'';if(h.indexOf('#at=')!==0)return;var k=decodeURIComponent(h.slice(4)),c=null;"
+         "document.querySelectorAll('.card[data-k]').forEach(function(x){if(!c&&x.getAttribute('data-k')===k)c=x});"
+         "try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(!c)return;var s=c.closest('.tgs'),a=s&&document.querySelector('#fktg a[data-g=\\''+s.getAttribute('data-g')+'\\']');"
+         "if(a)a.click();var d=c.closest('details');while(d){d.open=true;d=d.parentElement&&d.parentElement.closest('details')}"
+         "setTimeout(function(){c.scrollIntoView({block:'center'});c.classList.add('fkat');setTimeout(function(){c.classList.remove('fkat')},2600)},60)}"
+         "at();window.addEventListener('hashchange',at)})();")
+AT_CSS = ".card.fkat{outline:3px solid #8B5CF6;outline-offset:2px;transition:outline-color .6s}"
 TILES_JS = ("(function(){var G=document.getElementById('fktg');if(!G)return;function set(g){document.body.setAttribute('data-g',g);"
             "G.querySelectorAll('a').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-g')===g)});try{sessionStorage.setItem('fkg',g)}catch(e){}}"
             "var g='w';try{g=sessionStorage.getItem('fkg')||'w'}catch(e){}if(!G.querySelector('a[data-g=\"'+g+'\"]'))g='w';set(g);"
@@ -1077,7 +1086,7 @@ def page(cfg, u, protect=""):
             + ("".join(card(cfg, i, chat, zz) for i in open_) or f'<div class="card muted">{t["none"]}</div>') + "</details>")
     put_off = (f'<section class="tgs" data-g="z"><details open><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details></section>" if later_ else "")
     inner = (act_card(cfg, u)                        # a question that waits for «Allow / No» stands on top of the page, above everything
-             + '<style>#fkdm>.card{border-left:5px solid #8B5CF6;background:rgba(139,92,246,.14)}' + TILES_CSS + '</style><div id="fkdm">' + "".join(card(cfg, i, later=zz) for i in dm_) + '</div>'
+             + '<style>#fkdm>.card{border-left:5px solid #8B5CF6;background:rgba(139,92,246,.14)}' + TILES_CSS + AT_CSS + '</style><div id="fkdm">' + "".join(card(cfg, i, later=zz) for i in dm_) + '</div>'
              + f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + tiles + f'<div id="fkban">{TC.banners(cfg, u["id"]) if chat else ""}</div>'
              + '<section class="tgs" data-g="w">' + wait + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
              + (boss_block(cfg, u=u) if u.get("manager") else "") + ("" if work_on(cfg, u) else PP.cards(cfg, u, True)) + (TC.card_link(cfg, u, banner=False) if chat else "") + extra_cards(cfg, u) + "</section>" + put_off
@@ -1199,6 +1208,7 @@ def page(cfg, u, protect=""):
     if chat:
         js += TCL.js(cfg, u)                          # 0.90: «you are being called» is seen on the page of tasks too (off by default)
     js += TILES_JS
+    js += AT_JS
     js += "</script>"
     head = (f'<link rel="manifest" href="/m/manifest.webmanifest?k={escape(u["key"], True)}"><meta name="theme-color" content="#1A365D">'
             '<meta name="apple-mobile-web-app-capable" content="yes">')
