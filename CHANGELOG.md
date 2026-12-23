@@ -16,7 +16,8 @@ Block: Team
     `team.archive_contact_days` days (30). The name, the team and the date stay. Checked once an hour and when «Team» opens.
   - **«Back from the archive»** still works: the person returns with the name and new links; contacts are entered again.
 - **Not changed** — «✖ Delete for good» is still refused for a person with work hours or receipts.
-- **Tests** — tests/test_archive_private.py (4).
+- **Tests** — tests/test_archive_private.py (4); tests/test_no_foreign_data.py (3): one sweep over the phone pages — a member
+  never receives the private conversation or the page key of other people, and without a key nothing is given.
 
 ## 1.1.24 — 23.12.2026 · a receipt that comes later closes its task
 Block: Money and documents
