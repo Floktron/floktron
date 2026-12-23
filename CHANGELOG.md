@@ -4,6 +4,27 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.26 — 23.12.2026 · the desk and the phone: sections in blocks, own names, «📦 To sort out», a notification opens its card
+- **Why** — six small things that the live installation has used for weeks; each one saves a look or a tap every day.
+- **What**
+  - **«☰ Sections» in blocks** ([docs/DASHBOARD.md](docs/DASHBOARD.md)) — one block per section with its own windows;
+    a block folds and stays folded with the header (`fold` in `data/desk_header.json`).
+  - **✏ Section names** ([docs/DASHBOARD.md](docs/DASHBOARD.md)) — the company's own word for each section of the desk,
+    up to 24 characters, kept with the layout (`names` in `data/desk_layout.json`).
+  - **📦 To sort out** ([docs/CHANNELS.md](docs/CHANNELS.md)) — on the phone page a closed task or message is put aside
+    with a short note (up to 160 characters) into its own tile, «↩ Back to closed» returns it; «Closed recently» folds
+    what is past the first 15 under «Show more».
+  - **One tap** — on the phone page a second press within 700 ms is let go and the keyboard closes.
+  - **Who is at work — one line per person** ([docs/WORKTIME.md](docs/WORKTIME.md)) — two shifts the same day are one
+    line with the hours added, on the dashboard and on the phone.
+  - **To the place of the decision** ([docs/CHANNELS.md](docs/CHANNELS.md)) — the notification of a task opens the page
+    of tasks at that card (`/m#at=<kind>:<key>`), also when the app is already open.
+- **What it does not do** — nothing is deleted: «📦» is a line in the journal of presses; the work-time log and the
+  month table are not changed; the link of a notification carries the kind and the number of a task, never its text.
+- **Tests** — `tests/test_header.py`, `tests/test_section_names.py`, `tests/test_arh_to_sort_out.py`,
+  `tests/test_phone_one_tap.py`, `tests/test_worktime.py`, `tests/test_notice_to_the_place.py`.
+- **To do after the update** — nothing.
+
 ## 1.1.25 — 23.12.2026 · one damaged letter no longer stops the mail
 Block: Order and protection
 Security: moderate — a letter with a deliberately broken structure (parts nested in one another many hundreds of times) stopped the script that was reading the mailbox: the letters after it were not read until it was gone or the period ended; nothing was read, changed or sent by it; who: everyone who reads mail with FLOKTRON (replies, mail watch, reminders after an offer, meetings, payment letters, partner letters); what to do: update; affects 1.1.24 and earlier

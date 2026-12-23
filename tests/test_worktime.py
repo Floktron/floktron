@@ -606,3 +606,23 @@ def test_a_person_who_left_the_team_waits_for_nothing(tmp_path):
     assert g and all(f["lvl"] == "idle" and "no longer in the team" in f["text"] for f in g)
     assert a and any(f["lvl"] == "warn" for f in a)
     assert not any("Gone (TEST)" in x["text"] for x in D["attention"]) and any("Anna (TEST)" in x["text"] for x in D["attention"])
+
+
+def test_1126_who_is_at_work_is_one_line_per_person_with_the_hours_added(tmp_path):
+    """1.1.26: two shifts the same day are one line — the hours add up, the open shift is what the line shows; a day of
+    closed shifts reads «first start – last end». The log itself is not changed."""
+    p = wt.events_path(CFG, str(tmp_path))
+    put(p, "1", "start", "2026-11-26 08:00")
+    put(p, "1", "end", "2026-11-26 12:00")
+    put(p, "1", "start", "2026-11-26 13:00")
+    put(p, "2", "start", "2026-11-26 07:00")
+    put(p, "2", "end", "2026-11-26 09:00")
+    put(p, "2", "start", "2026-11-26 10:00")
+    put(p, "2", "end", "2026-11-26 11:30")
+    before = _lines(p)
+    D = wt.collect(CFG, str(tmp_path), T(2026, 11, 26, 14))
+    anna = [x for x in D["on"] if x["name"] == "Anna (TEST)"]
+    ivo = [x for x in D["on"] if x["name"] == "Ivo (TEST)"]
+    assert len(anna) == 1 and anna[0]["state"] == "work" and anna[0]["m"] == 240 + 60
+    assert len(ivo) == 1 and ivo[0]["state"] == "done" and ivo[0]["m"] == 120 + 90 and "07:00" in ivo[0]["when"] and "11:30" in ivo[0]["when"]
+    assert D["now"] == 1 and _lines(p) == before and not {"who", "start", "end"} & set(anna[0])

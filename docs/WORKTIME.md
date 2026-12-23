@@ -65,6 +65,9 @@ On the dashboard ([DASHBOARD](DASHBOARD.md)), the block **⏱ Work time**:
 - four numbers: at work now (3/6), hours today, hours this month, marks to check;
 - every person: green = working, blue = on pause, grey = finished or not here today; the site from the start mark
   — green ✓ when inside the site radius, orange with the distance when far;
+- **one line per person a day (1.1.26)** — a second shift the same day (start, end, start again) no longer makes a
+  second line: the hours are added, the line shows the shift that is still open, a day of closed shifts reads «first
+  start – last end». The same on the phone (🛠 Work). The log and the month table are not changed;
 - the month: days, hours, overtime (over `day_hours` a day), night hours, weekend and holiday hours;
 - **to check**: no end mark, started far from the site, a very long day, a mark that arrived late, every manager correction with its reason.
   The first ones also go to "Needs your attention".
