@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false   # the token is not left in .git/config while packages install and tests run
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
@@ -26,7 +28,9 @@ jobs:
         run: |
           if gh release view "v${{ steps.v.outputs.v }}" >/dev/null 2>&1; then echo "yes=1" >> "$GITHUB_OUTPUT"; fi
       - if: steps.has.outputs.yes != '1'
-        run: pip install -r requirements.txt pytest pyzipper && pytest -q
+        run: |
+          pip install --require-hashes -r requirements-lock.txt -r requirements-move-lock.txt -r .github/release-tools-lock.txt
+          pytest -q
       - if: steps.has.outputs.yes != '1'
         name: Release notes from CHANGELOG.md
         run: |
