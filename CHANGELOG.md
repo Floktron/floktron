@@ -233,8 +233,8 @@ Security: important — the text of work messages, the files of the team chat, r
 
 ## 1.0.8 — 12.12.2026 · the team week for 150–200 people; the approval closes the week; urgent names the sender
 - **What** — «👷 Team week» (/m/week/team, [docs/WORKTIME.md](docs/WORKTIME.md)):
-  - **search** by first or last name in Latin or Cyrillic letters, or a part of it («smi» finds «Smith» and
-    «Смит»); «👷 People: N» on top;
+  - **search** by first or last name in Latin or Cyrillic letters, or a part of it («ber» finds «Bērziņš» and
+    «Берзиньш»); «👷 People: N» on top;
   - **a numbered tile per person**, closed; the ▼ button opens it; hours, days and the state on the tile, the days of
     the week folded inside;
   - **💬 and 📞 on the tile** — the private conversation and a call, by the team chat's rules; a call asks «Call …?»
@@ -664,7 +664,7 @@ Security: important — the text of work messages, the files of the team chat, r
   - **limits**: 50 items a person a day, 5 people a department, files kept 30 days (`--purge`);
   - **«👥 Team» (`scripts/team.py`)**: «➕ member» on a crew lists the team — pick a person, no new invite, the page
     link stays; who is already there shows «✓ already in the crew»; «✖ Out of «crew»» on a person (they stay in the
-    team). The search reads Cyrillic and Latin alike: «Olegs» finds Олег, «василий» finds Vasiliy;
+    team). The search reads Cyrillic and Latin alike: «Andris» finds Андрис, «петерис» finds Pēteris;
   - **the bot**: a short network drop while it fetches a file from Telegram is tried twice more before «Not saved».
 - **What it does not do** — the bot never opens, reads or runs what was sent; nothing is sorted by topic and nothing is
   pushed to the manager at once. A team member's plain words stay the work chat unless they name a department. Voice
