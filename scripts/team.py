@@ -876,11 +876,44 @@ def has_work(cfg, pid, rec=None):
     return False
 
 
-def _chat_forget(cfg, pid, wipe=False):
-    """0.99.45: a person switched off or taken out — the team chat forgets their devices (scripts/team_chat.py forget)."""
+ARCHIVE_CONTACT_DAYS = 30
+_ARCHIVE_CONTACTS = ("phone", "email", "tg", "note", "email_ok", "email_ok_for", "email_chk", "phone_ask", "phone_ok")
+
+
+def archive_contact_days(cfg):
+    """1.1.27 — team.archive_contact_days (30): how long the contacts of a switched-off person stay in the archive."""
+    try:
+        return max(1, int((cfg.get("team") or {}).get("archive_contact_days", ARCHIVE_CONTACT_DAYS)))
+    except (TypeError, ValueError, AttributeError):
+        return ARCHIVE_CONTACT_DAYS
+
+
+def archive_term(cfg):
+    """1.1.27: a person switched off longer ago than the term — phone, e-mail, Telegram name and note leave the archive
+    record. The name, the team and the date stay: work hours and receipts are read by them. Returns the ids changed."""
+    with LOCK:
+        arch = archive_load(cfg)
+        lim = (datetime.date.today() - datetime.timedelta(days=archive_contact_days(cfg))).isoformat()
+        done = []
+        for key, rec in arch.items():
+            if rec.get("contacts_gone") or not rec.get("archived") or str(rec["archived"]) > lim:
+                continue
+            for f in _ARCHIVE_CONTACTS:
+                rec.pop(f, None)
+            rec["contacts_gone"] = datetime.date.today().isoformat()
+            done.append(key)
+        if done:
+            save(cfg, load(cfg), "archive: contacts removed by term", arch)
+            log(cfg, "archive: the term passed, contacts removed — " + ", ".join(done))
+        return done
+
+
+def _chat_forget(cfg, pid, wipe=False, private=False):
+    """0.99.45: a person switched off or taken out — the team chat forgets their devices (scripts/team_chat.py forget).
+    1.1.27: private — their private conversations, settings and «About me» go at once."""
     try:
         import team_chat
-        team_chat.forget(cfg, pid, wipe)
+        team_chat.forget(cfg, pid, wipe, private)
     except Exception:  # noqa: BLE001 — the desk's step itself is done; the hourly clean-up of the chat repeats it
         pass
 
@@ -1016,7 +1049,7 @@ def op(cfg, d, lang="lv"):
             name = _txt(rec.get("name"), 60)
             if any(_txt((x or {}).get("name"), 60).lower() == name.lower() for x in raw.values()):
                 return 400, {"ok": False, "error": "same_name"}
-            rec = {k: v for k, v in rec.items() if k != "archived"}
+            rec = {k: v for k, v in rec.items() if k not in ("archived", "contacts_gone")}
             if str(rec.get("reports_to") or "") not in {str(k) for k in raw}:
                 rec["reports_to"] = _boss(raw)
             pid = key.rstrip("_")
@@ -1099,7 +1132,7 @@ def op(cfg, d, lang="lv"):
                 mine.pop(pid)
                 save(cfg, mine)
                 _unlink(cfg, u)
-                _chat_forget(cfg, pid)                       # 0.99.45: device keys out; the conversations go to the manager's archive
+                _chat_forget(cfg, pid, private=True)         # 0.99.45: device keys out; 1.1.27: private conversations deleted at once
                 log(cfg, f"{pid}: taken out of the team")
                 return 200, {"ok": True}
             elif o == "archive":                             # 0.98: switched off, the record stays — «back from the archive» later
@@ -1115,7 +1148,7 @@ def op(cfg, d, lang="lv"):
                 mine.pop(pid)
                 save(cfg, mine, "to the archive", arch)
                 _unlink(cfg, u)
-                _chat_forget(cfg, pid)
+                _chat_forget(cfg, pid, private=True)         # 1.1.27: nothing private is kept
                 log(cfg, f"{pid}: switched off, kept in the archive")
                 return 200, {"ok": True}
             elif o != "message":
@@ -1356,7 +1389,7 @@ def http(cfg, method, body=None, lang="lv"):
 
 # ---------------------------------------------------------------- the page bits (texts + script served as /team.js)
 TX = {
-    "en": dict(crew_add="➕ member", crew_pick="➕ Into the crew «{n}»", crew_pick_s="Pick from the team: the person is already connected (Telegram, e-mail) — no new invite.", crew_in="✓ {n} — already in the crew", crew_from="now: {t}", crew_new="➕ New person (with an invite)", crew_cancel="Cancel", crew_out="✖ Out of «{t}»", ask_crew_out="Take «{n}» out of the crew «{t}»? The person stays in the team, without a crew.", crew_none="Nobody with this name in the team. A new person — the button below.", crew_arch="To the archive: the crew is hidden, its people stay in the team without a crew. It can be brought back at the bottom of the list.", ask_crew="Put the crew «{n}» into the archive? Its people stay in the team without a crew; their pages, the bot and private conversations do not change. You can bring it back in «Archive of crews» at the bottom of the list.", crews_h="🗄 Archive of crews", crew_on="in the archive since {d} · people: {n}", crew_back="↩ Bring back", crew_del="✖ Delete for good", ask_crew_del="Delete the crew «{n}» from the archive for good? Its people stay in the team without a crew.", search="🔎 Search by name and surname", none_found="Nobody found. The search goes by name and surname.", g_boss="👔 Management", g_none="No team", arch="⏸ Switch off (to the archive)", ask_arch="Switch «{n}» off? The page, the team chat and the bot close at once. The record, messages and hours stay; «Back from the archive» is at the bottom of the list.", arch_h="🗄 Archive", arch_on="switched off {d}", restore="↩ Back from the archive", ask_restore="Bring «{n}» back to the team? A new personal link and a new bot invite are made.", m_restore="Back in the team. Send the person the new links:", purge="✖ Delete for good", ask_purge="Delete the record «{n}» for good? It cannot be brought back. Hours and messages in the journals stay.", where="Where they are", w_team="Team", w_convs="Team chat conversations", w_chat_off="the team chat is off for this person", w_dm="May write privately to", w_nobody="nobody", w_note="The conversation of a team follows the team: change the team below — the conversation changes.", i_chat="Team chat",
+    "en": dict(crew_add="➕ member", crew_pick="➕ Into the crew «{n}»", crew_pick_s="Pick from the team: the person is already connected (Telegram, e-mail) — no new invite.", crew_in="✓ {n} — already in the crew", crew_from="now: {t}", crew_new="➕ New person (with an invite)", crew_cancel="Cancel", crew_out="✖ Out of «{t}»", ask_crew_out="Take «{n}» out of the crew «{t}»? The person stays in the team, without a crew.", crew_none="Nobody with this name in the team. A new person — the button below.", crew_arch="To the archive: the crew is hidden, its people stay in the team without a crew. It can be brought back at the bottom of the list.", ask_crew="Put the crew «{n}» into the archive? Its people stay in the team without a crew; their pages, the bot and private conversations do not change. You can bring it back in «Archive of crews» at the bottom of the list.", crews_h="🗄 Archive of crews", crew_on="in the archive since {d} · people: {n}", crew_back="↩ Bring back", crew_del="✖ Delete for good", ask_crew_del="Delete the crew «{n}» from the archive for good? Its people stay in the team without a crew.", search="🔎 Search by name and surname", none_found="Nobody found. The search goes by name and surname.", g_boss="👔 Management", g_none="No team", arch="⏸ Switch off (to the archive)", ask_arch="Switch «{n}» off? The page, the team chat and the bot close at once. Their private conversations, settings and «About me» are deleted at once and cannot be brought back. The name, work messages, hours and receipts stay; phone, e-mail and note leave the record after the set term (30 days unless changed). «Back from the archive» is at the bottom of the list.", arch_h="🗄 Archive", arch_on="switched off {d}", restore="↩ Back from the archive", ask_restore="Bring «{n}» back to the team? A new personal link and a new bot invite are made.", m_restore="Back in the team. Send the person the new links:", purge="✖ Delete for good", ask_purge="Delete the record «{n}» for good? It cannot be brought back. Hours and messages in the journals stay.", where="Where they are", w_team="Team", w_convs="Team chat conversations", w_chat_off="the team chat is off for this person", w_dm="May write privately to", w_nobody="nobody", w_note="The conversation of a team follows the team: change the team below — the conversation changes.", i_chat="Team chat",
                f_confirm="Letter «confirm your address» to the e-mail", f_confirm_e="If the e-mail is new — letter «confirm your address»", send="send", nosend="do not send",
                cm="✉️ Confirm e-mail", cm2="✉️ Send the letter again", cm_sent="✉️ The letter to confirm the e-mail went to {m}",
                mst={"ok": "✅ confirmed {d}", "sent": "✉️ letter sent {d} — waiting", "expired": "⌛ the link in the letter expired", "err": "⚠ the letter did not go out", "no": "not confirmed"},
@@ -1385,7 +1418,7 @@ TX = {
                     "no_bot": "telegram.bot_username is empty in config.yaml", "has_reports": "People report to this person — give them another head first", "has_work": "This person has work hours or receipts — the record cannot be deleted, it stays in the archive",
                     "pages_off": "Personal pages are off", "no_person": "No such person", "bad": "Not saved", "net": "Not saved — is the desk running?",
                     "locked": "The sign-in has closed (the phone was idle for a while). Nothing was saved. The page now opens the sign-in again — then open «👥 Team»: your unsaved changes are kept, press «Continue»."}),
-    "ru": dict(crew_add="➕ участник", crew_pick="➕ В группу «{n}»", crew_pick_s="Выберите из команды: человек уже подключён (Telegram, почта), нового приглашения не нужно.", crew_in="✓ {n} — уже в группе", crew_from="сейчас: {t}", crew_new="➕ Новый человек (с приглашением)", crew_cancel="Отмена", crew_out="✖ Из группы «{t}»", ask_crew_out="Убрать «{n}» из группы «{t}»? Человек останется в команде, без группы.", crew_none="Никого с таким именем в команде. Новый человек — кнопкой ниже.", crew_arch="В архив: группа скрывается, её люди остаются в команде без группы. Вернуть можно внизу списка.", ask_crew="Убрать группу «{n}» в архив? Её люди останутся в команде без группы; страницы, бот и личные разговоры не меняются. Вернуть можно в «Архив групп» внизу списка.", crews_h="🗄 Архив групп", crew_on="в архиве с {d} · людей: {n}", crew_back="↩ Вернуть", crew_del="✖ Удалить совсем", ask_crew_del="Удалить группу «{n}» из архива совсем? Её люди останутся в команде без группы.", search="🔎 Поиск по имени и фамилии", none_found="Никого не нашлось. Поиск идёт по имени и фамилии.", g_boss="👔 Руководство", g_none="Без группы", arch="⏸ Отключить (в архив)", ask_arch="Отключить «{n}»? Страница, «Связь» и бот закроются сразу. Запись, переписка и часы останутся; «Вернуть из архива» — внизу списка.", arch_h="🗄 Архив", arch_on="отключён(а) {d}", restore="↩ Вернуть из архива", ask_restore="Вернуть «{n}» в команду? Будет новая личная ссылка и новое приглашение в бот.", m_restore="Возвращён(а). Отправьте человеку новые ссылки:", purge="✖ Удалить совсем", ask_purge="Удалить запись «{n}» совсем? Вернуть будет нельзя. Часы и переписка в журналах останутся.", where="Где состоит", w_team="Группа", w_convs="Разговоры «Связи»", w_chat_off="«Связь» для этого участника выключена", w_dm="Может писать лично", w_nobody="никому", w_note="Разговор группы идёт за группой: сменили группу ниже — сменился разговор.", i_chat="«Связь»",
+    "ru": dict(crew_add="➕ участник", crew_pick="➕ В группу «{n}»", crew_pick_s="Выберите из команды: человек уже подключён (Telegram, почта), нового приглашения не нужно.", crew_in="✓ {n} — уже в группе", crew_from="сейчас: {t}", crew_new="➕ Новый человек (с приглашением)", crew_cancel="Отмена", crew_out="✖ Из группы «{t}»", ask_crew_out="Убрать «{n}» из группы «{t}»? Человек останется в команде, без группы.", crew_none="Никого с таким именем в команде. Новый человек — кнопкой ниже.", crew_arch="В архив: группа скрывается, её люди остаются в команде без группы. Вернуть можно внизу списка.", ask_crew="Убрать группу «{n}» в архив? Её люди останутся в команде без группы; страницы, бот и личные разговоры не меняются. Вернуть можно в «Архив групп» внизу списка.", crews_h="🗄 Архив групп", crew_on="в архиве с {d} · людей: {n}", crew_back="↩ Вернуть", crew_del="✖ Удалить совсем", ask_crew_del="Удалить группу «{n}» из архива совсем? Её люди останутся в команде без группы.", search="🔎 Поиск по имени и фамилии", none_found="Никого не нашлось. Поиск идёт по имени и фамилии.", g_boss="👔 Руководство", g_none="Без группы", arch="⏸ Отключить (в архив)", ask_arch="Отключить «{n}»? Страница, «Связь» и бот закроются сразу. Личные разговоры, настройки и «О себе» этого человека стираются сразу, вернуть их нельзя. Имя, рабочая переписка, часы и чеки останутся; телефон, e-mail и заметка уйдут из записи через заданный срок (30 дней, если не менять). «Вернуть из архива» — внизу списка.", arch_h="🗄 Архив", arch_on="отключён(а) {d}", restore="↩ Вернуть из архива", ask_restore="Вернуть «{n}» в команду? Будет новая личная ссылка и новое приглашение в бот.", m_restore="Возвращён(а). Отправьте человеку новые ссылки:", purge="✖ Удалить совсем", ask_purge="Удалить запись «{n}» совсем? Вернуть будет нельзя. Часы и переписка в журналах останутся.", where="Где состоит", w_team="Группа", w_convs="Разговоры «Связи»", w_chat_off="«Связь» для этого участника выключена", w_dm="Может писать лично", w_nobody="никому", w_note="Разговор группы идёт за группой: сменили группу ниже — сменился разговор.", i_chat="«Связь»",
                f_confirm="Письмо «подтвердите адрес» на e-mail", f_confirm_e="Если e-mail новый — письмо «подтвердите адрес»", send="послать", nosend="не посылать",
                cm="✉️ Подтвердить почту", cm2="✉️ Письмо ещё раз", cm_sent="✉️ Письмо для подтверждения e-mail ушло на {m}",
                mst={"ok": "✅ подтверждена {d}", "sent": "✉️ письмо ушло {d} — ждём", "expired": "⌛ ссылка в письме истекла", "err": "⚠ письмо не ушло", "no": "не подтверждена"},
@@ -1414,7 +1447,7 @@ TX = {
                     "no_bot": "В config.yaml пустой telegram.bot_username", "has_work": "У человека есть часы или чеки — запись удалить нельзя, она остаётся в архиве", "has_reports": "Ему(ей) подчиняются люди — сначала смените им руководителя",
                     "pages_off": "Личные страницы выключены", "no_person": "Нет такого человека", "bad": "Не сохранилось", "net": "Не сохранилось — пульт запущен?",
                     "locked": "Вход закрылся (телефоном какое-то время не пользовались). Ничего не сохранено. Страница сейчас снова откроет вход — потом откройте «👥 Команда»: несохранённое сохранено, нажмите «Продолжить»."}),
-    "lv": dict(crew_add="➕ dalībnieks", crew_pick="➕ Grupā «{n}»", crew_pick_s="Izvēlieties no komandas: cilvēks jau ir pieslēgts (Telegram, e-pasts), jauns ielūgums nav vajadzīgs.", crew_in="✓ {n} — jau grupā", crew_from="tagad: {t}", crew_new="➕ Jauns cilvēks (ar ielūgumu)", crew_cancel="Atcelt", crew_out="✖ No grupas «{t}»", ask_crew_out="Izņemt «{n}» no grupas «{t}»? Cilvēks paliek komandā, bez grupas.", crew_none="Komandā nav neviena ar šādu vārdu. Jauns cilvēks — ar pogu zemāk.", crew_arch="Uz arhīvu: grupa tiek paslēpta, tās cilvēki paliek komandā bez grupas. Atgriezt var saraksta apakšā.", ask_crew="Pārvietot grupu «{n}» uz arhīvu? Tās cilvēki paliek komandā bez grupas; lapas, bots un privātās sarunas nemainās. Atgriezt var sadaļā «Grupu arhīvs» saraksta apakšā.", crews_h="🗄 Grupu arhīvs", crew_on="arhīvā kopš {d} · cilvēki: {n}", crew_back="↩ Atgriezt", crew_del="✖ Dzēst pavisam", ask_crew_del="Dzēst grupu «{n}» no arhīva pavisam? Tās cilvēki paliek komandā bez grupas.", search="🔎 Meklēt pēc vārda un uzvārda", none_found="Neviens nav atrasts. Meklēšana notiek pēc vārda un uzvārda.", g_boss="👔 Vadība", g_none="Bez grupas", arch="⏸ Atslēgt (uz arhīvu)", ask_arch="Atslēgt «{n}»? Lapa, sarakste un bots aizvērsies uzreiz. Ieraksts, ziņas un stundas paliks; «Atgriezt no arhīva» — saraksta apakšā.", arch_h="🗄 Arhīvs", arch_on="atslēgts(-a) {d}", restore="↩ Atgriezt no arhīva", ask_restore="Atgriezt «{n}» komandā? Tiks izveidota jauna personīgā saite un jauns ielūgums botā.", m_restore="Atgriezts(-a). Nosūtiet cilvēkam jaunās saites:", purge="✖ Dzēst pavisam", ask_purge="Dzēst ierakstu «{n}» pavisam? Atgriezt nevarēs. Stundas un ziņas žurnālos paliks.", where="Kur ir", w_team="Grupa", w_convs="Sarakstes sarunas", w_chat_off="sarakste šim dalībniekam ir izslēgta", w_dm="Var rakstīt personīgi", w_nobody="nevienam", w_note="Grupas saruna seko grupai: nomainiet grupu zemāk — mainās saruna.", i_chat="Sarakste",
+    "lv": dict(crew_add="➕ dalībnieks", crew_pick="➕ Grupā «{n}»", crew_pick_s="Izvēlieties no komandas: cilvēks jau ir pieslēgts (Telegram, e-pasts), jauns ielūgums nav vajadzīgs.", crew_in="✓ {n} — jau grupā", crew_from="tagad: {t}", crew_new="➕ Jauns cilvēks (ar ielūgumu)", crew_cancel="Atcelt", crew_out="✖ No grupas «{t}»", ask_crew_out="Izņemt «{n}» no grupas «{t}»? Cilvēks paliek komandā, bez grupas.", crew_none="Komandā nav neviena ar šādu vārdu. Jauns cilvēks — ar pogu zemāk.", crew_arch="Uz arhīvu: grupa tiek paslēpta, tās cilvēki paliek komandā bez grupas. Atgriezt var saraksta apakšā.", ask_crew="Pārvietot grupu «{n}» uz arhīvu? Tās cilvēki paliek komandā bez grupas; lapas, bots un privātās sarunas nemainās. Atgriezt var sadaļā «Grupu arhīvs» saraksta apakšā.", crews_h="🗄 Grupu arhīvs", crew_on="arhīvā kopš {d} · cilvēki: {n}", crew_back="↩ Atgriezt", crew_del="✖ Dzēst pavisam", ask_crew_del="Dzēst grupu «{n}» no arhīva pavisam? Tās cilvēki paliek komandā bez grupas.", search="🔎 Meklēt pēc vārda un uzvārda", none_found="Neviens nav atrasts. Meklēšana notiek pēc vārda un uzvārda.", g_boss="👔 Vadība", g_none="Bez grupas", arch="⏸ Atslēgt (uz arhīvu)", ask_arch="Atslēgt «{n}»? Lapa, sarakste un bots aizvērsies uzreiz. Šīs personas privātās sarunas, iestatījumi un «Par mani» tiek dzēsti uzreiz, tos atjaunot nevar. Vārds, darba sarakste, stundas un čeki paliks; tālrunis, e-pasts un piezīme no ieraksta pazudīs pēc noteiktā termiņa (30 dienas, ja nav mainīts). «Atgriezt no arhīva» — saraksta apakšā.", arch_h="🗄 Arhīvs", arch_on="atslēgts(-a) {d}", restore="↩ Atgriezt no arhīva", ask_restore="Atgriezt «{n}» komandā? Tiks izveidota jauna personīgā saite un jauns ielūgums botā.", m_restore="Atgriezts(-a). Nosūtiet cilvēkam jaunās saites:", purge="✖ Dzēst pavisam", ask_purge="Dzēst ierakstu «{n}» pavisam? Atgriezt nevarēs. Stundas un ziņas žurnālos paliks.", where="Kur ir", w_team="Grupa", w_convs="Sarakstes sarunas", w_chat_off="sarakste šim dalībniekam ir izslēgta", w_dm="Var rakstīt personīgi", w_nobody="nevienam", w_note="Grupas saruna seko grupai: nomainiet grupu zemāk — mainās saruna.", i_chat="Sarakste",
                f_confirm="Vēstule «apstipriniet adresi» uz e-pastu", f_confirm_e="Ja e-pasts jauns — vēstule «apstipriniet adresi»", send="sūtīt", nosend="nesūtīt",
                cm="✉️ Apstiprināt e-pastu", cm2="✉️ Vēstule vēlreiz", cm_sent="✉️ Vēstule e-pasta apstiprināšanai nosūtīta uz {m}",
                mst={"ok": "✅ apstiprināts {d}", "sent": "✉️ vēstule nosūtīta {d} — gaidām", "expired": "⌛ saite vēstulē beigusies", "err": "⚠ vēstule netika nosūtīta", "no": "nav apstiprināts"},

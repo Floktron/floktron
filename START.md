@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.1.26. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.1.27. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -202,7 +202,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.1.26 · last update 23.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.1.27 · last update 23.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3899,8 +3899,13 @@ one's own chain, one's own crew).
 Who can delete: one's own message — anyone; any work message or a whole work conversation — the manager; a private
 conversation — either of the two, for both.
 
+**A person who left (1.1.27).** When a person is switched off («to the archive») or taken out of the team on the desk,
+their **private conversations are deleted at once**, with the files — for both sides — together with their own
+notification settings and their «👤 About me» card. This cannot be undone. Conversations about a task and the team's
+conversations stay: they are the company's work. The deletion journal keeps who, when and how many messages — never the text.
+
 **The archive of conversations (0.99.45).** When a person is switched off («to the archive») or taken out of the team on
-the desk, their private conversations and their conversations about a task close for everyone — also for the person
+the desk, their conversations about a task close for everyone — also for the person
 who stayed — and move to the manager's **«🗄 Archive of conversations»** at the bottom of the conversation list. The
 devices of that person are forgotten at once: their device keys and notification subscriptions are deleted, so an old
 phone can no longer read a new private message. The manager sees only the names, the number of messages and the dates —
@@ -4319,7 +4324,7 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | A form left unsaved | «● not saved» appears; «Cancel», «✕ Close» and leaving the page ask first. What was typed is kept as a draft in this browser only (24 hours) — after a power cut the list offers «📝 Unsaved changes: … · Continue / Discard» (0.92.1). On the phone page a save after the sign-in has closed (the phone idle longer than `channels.web.passkey.idle_min`) says so, nothing is saved and the page opens the sign-in again; the draft stays for «Continue» (0.99.88) |
 | ⏳ New invite | the old one expired and the person has not joined yet |
 | 🔗 New link | a lost phone or a link sent to the wrong place: a new page link; the old link and the notifications stop at once |
-| ⏸ Switch off (to the archive) (0.98) | the page, the team chat, work time and the bot close at once; an unused invite is removed; the record (name, contacts, team) moves to «🗄 Archive» at the bottom of the list; messages and hours already in the log stay. It is not a dismissal — papers go through the accountant |
+| ⏸ Switch off (to the archive) (0.98) | the page, the team chat, work time and the bot close at once; an unused invite is removed; the record (name, contacts, team) moves to «🗄 Archive» at the bottom of the list; messages and hours already in the log stay. It is not a dismissal — papers go through the accountant **1.1.27:** the person's private conversations, own settings and «About me» are deleted at once; phone, e-mail, Telegram name and note leave the archive record after `team.archive_contact_days` (30) days — the name, the team, work hours and receipts stay. How long records of work hours must be kept is set by the law of your country — ask your accountant. |
 | ↩ Back from the archive · ✖ Delete for good | «Back» returns the person with a **new** page link and a new bot invite (the old ones never work again) and shows the message to send; a chief who is no longer in the team is replaced by the manager. «Delete for good» removes the record from the archive — **not for a person with work hours or receipts** (1.0.3): that record stays in the archive for good, with the sites, the hours and what was paid; the accountant sees their receipts as «Name (switched off DD.MM.YYYY)» |
 | 🗄 A crew to the archive (0.99.18) | «🗄» on the line of a crew (an office, a department): the crew leaves the list, its people stay in the team without a crew — their pages, the bot and private conversations do not change. The crew's conversation leaves the team chat lists; nothing is erased. «🗄 Archive of crews» at the bottom: «↩ Bring back» returns the crew to the people who still have none, «✖ Delete for good» removes the record. A crew with people written in `config.yaml` is changed there |
 | ➕ Into a crew from the team · ✖ Out of the crew (0.99.60) | «➕ member» on the line of a crew lists the team: pick someone who is already connected (Telegram, e-mail) — no new invite, the page link stays; who is already in the crew is shown as «✓ … — already in the crew». «➕ New person (with an invite)» is at the bottom of that list. «✖ Out of «crew»» on a person takes them out of the crew; they stay in the team without one. A person written in `config.yaml` is changed there |
