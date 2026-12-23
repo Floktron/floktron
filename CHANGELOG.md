@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 1.1.25 — 23.12.2026 · a receipt that comes later closes its task
+## 1.1.24 — 23.12.2026 · a receipt that comes later closes its task
 Block: Money and documents
 - **Why** — when the statement came first and the receipt in a later run, FLOKTRON added a row «payment found», but the old
   row «Payment without a document» and its task stayed open: people looked for a document that was already there.
