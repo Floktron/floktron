@@ -55,6 +55,7 @@ DATA = os.path.join(ROOT, "data")
 sys.path.insert(0, HERE)
 import ics  # noqa: E402
 import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
+from mail import letter  # noqa: E402
 
 DAYS_AHEAD, MAIL_DAYS, NODATE_DAYS = 14, 30, 3
 
@@ -320,10 +321,7 @@ def text_days(text, ref):
 
 def parse_mail(raw, today=None, tz=""):
     """A letter → dict(k, mid, frm, addr, subj, date, bulk, meets [events of its .ics], links, warns, extra, when, days, times)."""
-    try:
-        msg = email.message_from_bytes(raw, policy=email.policy.default)
-    except Exception:  # noqa: BLE001
-        msg = email.message_from_bytes(raw)
+    msg = letter.parse(raw, email.policy.default)
     txt = htm = ""
     cal = []
     for part in msg.walk():
@@ -536,7 +534,9 @@ def scan_mail(messages, st, today, tz=""):
         if k0 and k0 in cache:
             it = cache[k0]
         elif m.get("raw"):
-            it = parse_mail(m["raw"], today, tz)
+            it = next(letter.each([m["raw"]], lambda r: parse_mail(r, today, tz), "meetings"), None)
+            if it is None:
+                continue
             if not useful(it):
                 it = {"k": it["k"], "none": 1}          # no meeting link — never opened again
             cache[it["k"]] = it
