@@ -12,7 +12,7 @@ No AI. Runs with the other automatic jobs (python3 scripts/run.py gateways; afte
 gateways.enabled is true).
 
 Why. Small online payments by card - subscriptions, AI tools, domains, apps - are sold through a payment gateway:
-Stripe, Paddle, Lemon Squeezy, Apple (App Store), Google Play, PayPal, FastSpring. The document gets lost in three places:
+Stripe, Paddle, Lemon Squeezy, Apple (App Store), Google Play, PayPal, FastSpring, Revolut. The document gets lost in three places:
   1) the mailbox - a receipt with no PDF (only a link to the portal), a PDF called "Receipt-..." that no invoice
      filter catches, a receipt in the Spam folder, an Apple / Google receipt that lives only in the message text;
   2) the bank statement - the invoice check looks for a payment for every document, not for a document for every
@@ -38,9 +38,11 @@ B. Bank statement (Swedbank-style PDF with pypdf, or CSV): every card payment of
      not found      -> task "find the receipt" with the place where this gateway keeps it.
      older than `act_days` -> a DRAFT internal act (LV + EN) for the head of the company to sign
                        (ESTIMATE, check with your accountant: data/gateways/acts/).
+     found later    -> the open row gets "Document found later: <ID>"; its task becomes Done when every payment named in
+                       it has a document or a decision. A decision of a person (Telegram, by hand) is never changed.
 C. Sheet "Gateways" in the base, tasks for the finance ray, one short notice (Telegram or e-mail, not in quiet hours).
 
-Safe to run again: one row per message (Message-ID) and per statement line.
+Safe to run again: one row per message (Message-ID) and per statement line; open rows are looked at again every run.
 --mail-folder  read .eml files instead of the mailbox; sub-folders are the mail folders (INBOX, Spam ...)
 --outbox       write the notice into this folder as .txt instead of sending it (tests, trial runs)
 --test         fictional data: IDs TGW-, tasks start with "TEST:"
@@ -67,7 +69,7 @@ ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 sys.path.insert(0, HERE)
 
-VERSION = "0.28.0"
+VERSION = "0.29.0"
 SHEET = "Gateways"
 HEAD = ["ID", "Found", "Source", "Paid on", "Gateway", "Seller", "Amount", "Currency", "Charged EUR", "Receipt / invoice no.",
         "Document", "File", "How to get the business invoice", "Payment in statement", "Status", "Tasks", "Key", "Comment"]
@@ -89,10 +91,18 @@ GW = {
                    b2b="paypal.com -> Activity -> the payment -> Print / Download; the seller's invoice comes from the seller"),
     "FastSpring": dict(domains=["fastspring.com", "onfastspring.com"], links=["fastspring.com", "onfastspring.com"], card=["FS *", "FS*", "FASTSPRING"],
                        b2b="FastSpring message -> View invoice -> Add / change VAT ID -> invoice"),
+    # The statement shows the seller's own text, not Revolut (Merchant API, statement descriptor), so card=[]
+    "Revolut": dict(domains=["revolut.com"], links=["revolut.com"], card=[],
+                    b2b="Ask the seller for an invoice issued to your company: a Revolut receipt only confirms the payment (the receipt page opens from the link in the message)"),
 }
 PAY_RX = re.compile(r"(?i)receipt|invoice|payment\s+(confirm|received|success)|your\s+order|order\s+(confirm|receipt)|subscription\s+"
                     r"(renew|confirm|start)|you\s+paid|amount\s+paid|charged|kvīts|rēķins|maksājum|čeks|чек|квитанц|оплат|плат[её]ж|списан|"
                     r"zahlungsbest|quittung|rechnung|kviitung|kvitas")
+# Revolut writes from one domain both about your own account and for its merchants. Only the merchant's receipt counts:
+# the word "receipt" and a payment reference or method; a transfer, a top-up or a refund is not a document for a payment.
+REV_RECEIPT = re.compile(r"(?i)receipt|payment\s+confirmation|kvīts|čeks|\bчек|квитанц|quittung|beleg|kviitung|kvitas")
+REV_PAID = re.compile(r"(?i)payment\s+(reference|method)|ending\s+(in|with)\s+\d{4}")
+REV_OWN = re.compile(r"(?i)top[- ]?up|transfer|withdraw|exchange|account\s+statement|refund|you(['’]ve|\s+have)?\s+(received|sent)")
 BRAND_RX = re.compile(r"(?i)\b(stripe|paddle|lemon\s*squeezy|apple|app\s+store|google\s+play|paypal|fastspring)\b")
 AMT = re.compile(r"(?i)(US\$|€|\$|£|EUR|USD|GBP)\s?(\d{1,6}(?:[.,]\d{3})*[.,]\d{2})(?!\d)|(\d{1,6}(?:[.,]\d{3})*[.,]\d{2})\s?(€|EUR|USD|GBP|\$|£)(?![A-Za-z])")
 TOTAL_RX = re.compile(r"(?i)(amount\s+(paid|charged)|total(\s+paid|\s+charged)?|grand\s+total|you\s+paid|kopā|summa|итого|к\s+оплате|gesamt|order\s+total|charged)")
@@ -101,7 +111,7 @@ NUM_RX = [re.compile(r"(?i)receipt\s*(?:number|no\.?|#)\s*[:#]?\s*([A-Z0-9][A-Z0
           re.compile(r"(?i)order\s*(?:id|number|no\.?|#)\s*[:#]?\s*([A-Z0-9][A-Z0-9.\-]{3,})"),
           re.compile(r"#\s?([0-9]{4}-[0-9]{4}(?:-[0-9]{4})?)")]
 DATE_LIKE = re.compile(r"(?i)\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}|\b20\d\d\b|\d{1,2}\.\d{1,2}\.")
-STOP = {"TEST", "FICTIONAL", "LTD", "LIMITED", "SIA", "INC", "LLC", "GMBH", "PBC", "THE", "APP", "PRO", "PREMIUM", "MONTHLY"}
+STOP = {"TEST", "FICTIONAL", "LTD", "LIMITED", "SIA", "INC", "LLC", "GMBH", "PBC", "THE", "APP", "PRO", "PREMIUM", "MONTHLY", "REVOLUT"}
 CARD_WORDS = re.compile(r"(?i)\b(card|karte|kartes|ctx|pirkums|kaart|kortel|karta)\b")
 
 TX = {  # the notice, in company.language
@@ -234,7 +244,7 @@ def find_seller(gw, subject, name, text):
         m = re.search(p, subject)
         if m:
             v = m.group(1).strip(" .!-")
-            if v and not re.fullmatch(r"(?i)apple|google( play)?|paddle|stripe|paypal", v) and not DATE_LIKE.search(v):
+            if v and not re.fullmatch(r"(?i)apple|google( play)?|paddle|stripe|paypal|revolut", v) and not DATE_LIKE.search(v):
                 return v
     for p in (r"(?im)^\s*(?:seller|sold\s+by|merchant|vendor|developer|app|item)\s*[:\-]\s*(.+)$",
               r"(?im)^\s*(.+?)\s+(?:subscription|monthly|yearly|annual)\b"):
@@ -242,7 +252,7 @@ def find_seller(gw, subject, name, text):
         if m and len(m.group(1).strip()) > 2:
             return m.group(1).strip()[:60]
     nm = re.sub(r"(?i)\s*(via|through)\s+.*$", "", name or "").strip(' "')
-    if nm and not re.fullmatch(r"(?i)(apple|google( play)?|google payments|paddle(\.com)?|stripe|paypal|lemon squeezy|fastspring)(\s+(receipts?|billing|payments?))?", nm):
+    if nm and not re.fullmatch(r"(?i)(apple|google( play)?|google payments|paddle(\.com)?|stripe|paypal|lemon squeezy|fastspring|revolut)(\s+(receipts?|billing|payments?))?", nm):
         return nm
     return gw
 
@@ -264,9 +274,11 @@ def analyse(raw, box, tz, now):
             break
     if not gw:
         for g, c in GW.items():
-            if g != "PayPal" and any(dom_match(h, c["links"]) for h, _ in links):
+            if g not in ("PayPal", "Revolut") and any(dom_match(h, c["links"]) for h, _ in links):
                 gw, by = g, "portal link"
                 break
+    own_news = gw == "Revolut" and (not REV_RECEIPT.search(subject + "\n" + text[:600]) or not REV_PAID.search(text)
+                                    or bool(REV_OWN.search(subject + "\n" + text[:300])))
     pay_like = bool(PAY_RX.search(subject)) or bool(re.search(r"(?i)receipt|invoice|amount paid|kvīts|чек", text[:600]))
     amount, cur = find_amount(text)
     auth = (msg.get("Authentication-Results", "") or "").lower()
@@ -276,7 +288,9 @@ def analyse(raw, box, tz, now):
         fake = f"⚠ names '{claim.group(1)}' but the sender is {d} - not the gateway's domain; do not open the links"
     if "dmarc=fail" in auth or "spf=fail" in auth:
         fake = f"⚠ sender check failed ({'DMARC' if 'dmarc=fail' in auth else 'SPF'} fail, {d}); do not open the links"
-    if not fake and not (gw and pay_like and amount):
+    if not gw and not fake and pay_like and re.search(r"(?i)\brevolut\b", name):
+        fake = f"⚠ names 'Revolut' but the sender is {d} - not the gateway's domain; do not open the links"
+    if not fake and (own_news or not (gw and pay_like and amount)):
         return None  # an ordinary supplier invoice stays with mail_watch.py and invoices.py
     pdfs = [(hdr(p.get_filename()), p) for p in msg.walk() if p.get_filename() and hdr(p.get_filename()).lower().endswith(".pdf")]
     if msg.get("List-Unsubscribe") and not pdfs and not re.search(r"(?i)receipt|kvīts|чек|invoice|amount paid", subject):
@@ -387,41 +401,106 @@ def where_hint(desc):
 
 
 # ---------------------------------------------------------------- matching
+def paid_text(t):
+    """The column "Payment in statement" of a message row: it starts with the day of the payment."""
+    return (f'{t["date"]:%d.%m.%Y} · {(t["eur"] or 0):.2f} EUR · {t["desc"][:28]}'
+            + (f' ({t["orig"]:.2f} {t["cur"]}, fee {t["fee"]:.2f})' if t["cur"] != "EUR" else ""))
+
+
 def match_cards(cards, mails, invoice_rows):
-    """For every card payment: a row of the sheet Invoices that found it, or a gateway message. {key: (kind, ref)}."""
+    """For every card payment: a row of the sheet Invoices that found it, or a gateway message. {key: (kind, ref)}.
+    One document covers one payment: two equal charges need two documents."""
     res, used, used_rows = {}, set(), set()
     for t in cards:
-        hit = None
         for r in invoice_rows:
             if r["id"] in used_rows:
-                continue  # one invoice row covers one card payment (two equal charges need two documents)
+                continue
             if r["total"] is not None and abs(r["total"] - (t["eur"] if t["cur"] == "EUR" else t["orig"])) < 0.006 \
                     and t["date"].strftime("%d.%m.%Y") in r["paid"]:
-                hit = ("Invoices", r["id"])
+                res[t["key"]] = ("Invoices", r["id"])
                 used_rows.add(r["id"])
+                # the message this invoice came with is the same document, not a second one
+                twin = next((m for m in mails if r.get("file") and m["mid"] not in used and r["file"] in m.get("files", ())), None)
+                if twin:
+                    used.add(twin["mid"])
                 break
-        if not hit:
-            best, bs = None, -1.0
-            for m in mails:
-                if m["mid"] in used or m["fake"] or m["amount"] is None or m["cur"] != t["cur"] or abs(m["amount"] - t["orig"]) > 0.006:
-                    continue
-                lag = (t["date"] - m["dt"].date()).days
-                if lag < -3 or lag > 7:
-                    continue
-                s = 1 - abs(lag) / 10
-                g = gw_of_desc(t["desc"])
-                if g and g == m["gw"]:
-                    s += 3
-                if any(w in norm(t["desc"]) for w in tokens(m["seller"])):
-                    s += 3
-                if s > bs:
-                    best, bs = m, s
-            if best is not None and bs >= 3:  # amount and date alone are not enough
-                used.add(best["mid"])
-                hit = ("mail", best)
-        if hit:
-            res[t["key"]] = hit
+    found = []
+    for n, t in enumerate(cards):
+        if t["key"] in res:
+            continue
+        g, desc = gw_of_desc(t["desc"]), norm(t["desc"])
+        for k, m in enumerate(mails):
+            if m["mid"] in used or m["fake"] or m["amount"] is None or m["cur"] != t["cur"] or abs(m["amount"] - t["orig"]) > 0.006:
+                continue
+            if m.get("paid") and not m["paid"].startswith(t["date"].strftime("%d.%m.%Y")):
+                continue  # an earlier run gave this message to another payment
+            lag = (t["date"] - m["dt"].date()).days
+            if lag < -3 or lag > 7:
+                continue
+            s = 1 - abs(lag) / 10 + (3 if g and g == m["gw"] else 0) + (3 if any(w in desc for w in tokens(m["seller"])) else 0)
+            if s >= 3:  # amount and date alone are not enough
+                found.append((-s, n, k))
+    for _, n, k in sorted(found):  # the closest pair first
+        if cards[n]["key"] not in res and mails[k]["mid"] not in used:
+            used.add(mails[k]["mid"])
+            res[cards[n]["key"]] = ("mail", mails[k])
     return res
+
+
+NO_DOC = ("Payment without a document", "No document for ")  # written by this program; anything else is a person's word
+FOUND = "Document found later: "
+SOURCE = "gateways → documents"
+DOC_TASK = re.compile(r"^(TEST: )?(Find the documents for these card payments|\d+ card payments older than)")
+TASK_CLOSED = ("Done", "Cancelled", "Moved", "Closed", "Archive")
+
+
+def found_later(ws, col, cards, links, rid_of):
+    """Rows of earlier runs: a payment without a document whose document has come, and a message whose payment has come
+    with a later statement. Changes only rows whose status this program wrote. Returns the closed rows [(ID, document)]."""
+    by_key = {t["key"]: t for t in cards}
+    pay_of = {ref["mid"]: by_key[k] for k, (kind, ref) in links.items() if kind == "mail"}
+    closed = []
+    for r in ws.iter_rows(min_row=2):
+        key, st = str(r[col["Key"]].value or ""), str(r[col["Status"]].value or "")
+        if key in links and st.startswith(NO_DOC):
+            kind, ref = links[key]
+            doc = ref if kind == "Invoices" else rid_of.get(ref["mid"])
+            if doc:
+                r[col["Status"]].value = f"{FOUND}{doc}" + (" · the draft act is not needed" if st.startswith(NO_DOC[1]) else "")
+                closed.append((str(r[col["ID"]].value), str(doc)))
+        elif key in pay_of and not r[col["Payment in statement"]].value and st.startswith(("PDF →", "Business invoice needed")):
+            t = pay_of[key]
+            r[col["Payment in statement"]].value, r[col["Charged EUR"]].value = plain(paid_text(t)), t["eur"]
+            r[col["Status"]].value = st + " · payment found"
+    return closed
+
+
+def tasks_done(wb, ws, col, today):
+    """A task to find documents or sign acts → Done, once none of its payments is without a document and at least one
+    document was found by the program. Returns the task IDs."""
+    if "Tasks" not in wb.sheetnames:
+        return []
+    rows = {}  # task ID → statuses of its payments
+    for r in ws.iter_rows(min_row=2, values_only=True):
+        if str(r[col["Source"]] or "").startswith("statement"):
+            for tid in str(r[col["Tasks"]] or "").split(","):
+                rows.setdefault(tid.strip(), []).append(str(r[col["Status"]] or ""))
+    wt = wb["Tasks"]
+    h = {str(c.value): n for n, c in enumerate(wt[1]) if c.value}
+    done = []
+    for r in wt.iter_rows(min_row=2):
+        tid = str(r[h["Task ID"]].value or "")
+        sts = rows.get(tid)
+        if not sts or r[h["Source / rule"]].value != SOURCE or not DOC_TASK.match(str(r[h["Task"]].value or "")) or str(r[h["Status"]].value or "") in TASK_CLOSED:
+            continue
+        if any(x.startswith(NO_DOC) for x in sts) or not any(x.startswith(FOUND) for x in sts):
+            continue
+        r[h["Status"]].value = "Done"
+        rep = r[h["Report (from evening reply)"]]
+        rep.value = (f"{rep.value}; " if rep.value else "") + "FLOKTRON: the documents were found later"
+        r[h["Updated"]].value = today.isoformat()
+        done.append(tid)
+    return done
 
 
 def invoice_rows(wb):
@@ -436,7 +515,8 @@ def invoice_rows(wb):
             tot = float(x.get("Total")) if x.get("Total") is not None else None
         except (TypeError, ValueError):
             tot = None
-        rows.append(dict(id=x.get("ID"), total=tot, paid=str(x.get("Payment in statement") or "")))
+        rows.append(dict(id=x.get("ID"), total=tot, paid=str(x.get("Payment in statement") or ""),
+                         file=os.path.basename(str(x.get("File") or ""))))
     return rows
 
 
@@ -722,7 +802,8 @@ def run(cfg, a):
     for r in ws.iter_rows(min_row=2, values_only=True):
         if str(r[2] or "").startswith("mail") and r[6] is not None:
             try:
-                old.append(dict(mid=r[16], gw=r[4], seller=r[5], amount=float(r[6]), cur=r[7], fake="⚠" in str(r[14] or ""),
+                old.append(dict(mid=r[16], gw=r[4], seller=r[5], amount=float(r[6]), cur=r[7], fake="⚠" in str(r[14] or ""), rid=r[0], paid=str(r[13] or ""),
+                                files=[os.path.basename(x.strip()) for x in str(r[11] or "").split(";") if x.strip()],
                                 dt=dt.datetime.strptime(str(r[3]), "%Y-%m-%d").replace(tzinfo=tz)))
             except (TypeError, ValueError):
                 pass
@@ -732,16 +813,17 @@ def run(cfg, a):
     seq = ws.max_row
     hashes = known_hashes(inbox)
     rows, tasks, files, by_gw = [], [], [], {}
+    rid_of = {m["mid"]: m["rid"] for m in old}
     tag = "TEST · FICTIONAL; " if a.test else ""
 
     for m in sorted(mails, key=lambda x: x["dt"]):
         if m["mid"] in have:
             continue
         t = by_mail.get(m["mid"])
-        paid = (f'{t["date"]:%d.%m.%Y} · {(t["eur"] or 0):.2f} EUR · {t["desc"][:28]}'
-                + (f' ({t["orig"]:.2f} {t["cur"]}, fee {t["fee"]:.2f})' if t["cur"] != "EUR" else "")) if t else ""
+        paid = paid_text(t) if t else ""
         rid = f"{pre}-{seq:04d}"
         seq += 1
+        rid_of[m["mid"]] = rid
         folder = os.path.join(inbox, safe_name(m["seller"], 40))
         amt = f'{m["amount"]:.2f}{m["cur"]}' if m["amount"] is not None else ""
         stem = f'{m["dt"]:%Y-%m-%d}_{safe_name(m["seller"], 30).replace(" ", "_")}_{amt}'
@@ -801,6 +883,7 @@ def run(cfg, a):
                                + (f", VAT {co['vat']}" if co["vat"] else "") + ". Put the PDF into data/invoices/inbox/<seller>/ — the invoice check takes it from there",
                           due=workday(today, 3), rid=",".join(r for r, _ in items)))
 
+    closed = found_later(ws, col, cards, links, rid_of)
     orphans, acts = [], []
     for t in sorted(cards, key=lambda x: x["date"]):
         if t["key"] in links or t["key"] in have:
@@ -835,8 +918,11 @@ def run(cfg, a):
                                + "). Draft internal acts in data/gateways/acts/: check, write the purpose, sign, give to the accountant (ESTIMATE: no input VAT)",
                           due=workday(today, 5), rid=",".join(r for r, _ in acts)))
     stamp = today.strftime("%Y%m%d")
-    for n, t in enumerate(tasks, 1):
-        t["id"] = f"{'TG' if a.test else 'G'}{stamp}-{n:02d}"
+    first = f"{'TG' if a.test else 'G'}{stamp}-"  # numbers go on after the earlier runs of the day: an ID names one task
+    taken = [str(r[0]) for r in wb["Tasks"].iter_rows(min_row=2, max_col=1, values_only=True)] if "Tasks" in wb.sheetnames else []
+    last = max([int(x[len(first):]) for x in taken if x.startswith(first) and x[len(first):].isdigit()], default=0)
+    for n, t in enumerate(tasks, last + 1):
+        t["id"] = f"{first}{n:02d}"
         for r in rows:
             if r[0] in t["rid"].split(","):
                 r[15] = (str(r[15]) + ", " if r[15] else "") + t["id"]
@@ -847,6 +933,9 @@ def run(cfg, a):
         print(f"  {r[0]} {r[3]} {str(r[4])[:13]:13} {str(r[5])[:26]:26} {r[6] if r[6] is not None else '':>8} {r[7]:3}  {r[14]}")
     for t in tasks:
         print(f"  {t['id']} due {t['due']:%d.%m}: {t['text'][:150]}")
+    done = tasks_done(wb, ws, col, today)
+    if closed:
+        print(f"Found later: {', '.join(f'{x} ← {d}' for x, d in closed)}" + (f" · tasks done: {', '.join(done)}" if done else ""))
     if a.dry_run:
         print("DRY RUN — nothing written or sent.")
         return dict(rows=len(rows), tasks=len(tasks), files=0)
@@ -854,7 +943,7 @@ def run(cfg, a):
         ws.append(r)
     if "Tasks" in wb.sheetnames:
         for t in tasks:
-            wb["Tasks"].append([t["id"], today.isoformat(), ray, ("TEST: " if a.test else "") + t["text"], "gateways → documents",
+            wb["Tasks"].append([t["id"], today.isoformat(), ray, ("TEST: " if a.test else "") + t["text"], SOURCE,
                                 t["due"].isoformat(), "New", None, None, "Ray", None, None])
     wb.save(base)
     hours = str(gcfg.get("quiet_hours") or "22-07").split("-")
@@ -882,7 +971,7 @@ def run(cfg, a):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(st, f)
     durable.replace(tmp, state_path)
-    print(f"gateways {VERSION}: rows {len(rows)}, tasks {len(tasks)}, files {len(files)}" + (f"; ⚠ {err}" if err else "")
+    print(f"gateways {VERSION}: rows {len(rows)}, tasks {len(tasks)}, files {len(files)}" + (f", found later {len(closed)}" if closed else "") + (f"; ⚠ {err}" if err else "")
           + (f"; ⚠ {'; '.join(errs)}" if errs else ""))
     return dict(rows=len(rows), tasks=len(tasks), files=len(files), err=err)
 

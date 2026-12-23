@@ -25,6 +25,25 @@ Project started 2026-10-10 (first ray in production in an operating company); pu
   `tests/test_phone_one_tap.py`, `tests/test_worktime.py`, `tests/test_notice_to_the_place.py`.
 - **To do after the update** — nothing.
 
+## 1.1.24 — 23.12.2026 · a receipt that comes later closes its task
+Block: Money and documents
+- **Why** — when the statement came first and the receipt in a later run, FLOKTRON added a row «payment found», but the old
+  row «Payment without a document» and its task stayed open: people looked for a document that was already there.
+- **What** ([docs/GATEWAYS.md](docs/GATEWAYS.md) → When the document comes later)
+  - **The open row is looked at again** — a gateway message or a row of the sheet Invoices found later closes it:
+    «Document found later: GW-0012». If a draft internal act was made, the row says it is not needed; the file stays.
+  - **The task becomes Done** when every payment named in it has a document or a decision. While one is missing, it stays.
+  - **A person's decision is not changed** — ✅ / ⛔ from Telegram, a status written by hand, a task already closed.
+  - **One document covers one payment** — of two equal charges the closest date gets the receipt; a receipt that is also in
+    the sheet Invoices is not counted twice.
+  - **A receipt that came before the statement** gets «payment found» when the statement comes.
+  - **Task numbers do not repeat** — a second run on the same day started again from 01, so two tasks could share an ID.
+  - **Revolut** — receipts of sellers who take payments through Revolut are recognised; letters about your own account
+    (transfers, top-ups, refunds, news) are not taken for documents. Built from Revolut's public description and tested on
+    fictional letters, not on a real receipt yet.
+- **To do after the update** — nothing. Rows left open earlier close at the next run if their document is there and the
+  payment is within `card_days`.
+
 ## 1.1.23 — 23.12.2026 · a handover to a new manager brings nobody's access
 Security: moderate — the archive for a new manager (`move.py pack --profile handover`) also carried who may come in: the previous manager's role, page link and phone key; when the new computer worked at the same address of the page `/m`, the previous manager could still sign in there; who: everyone who handed FLOKTRON over with this profile and uses the page; what to do: update, then on the new computer remove the previous manager in «👥 Team» or config.yaml, make new links for the others, change the bot token and the mail passwords; affects versions before 1.1.23
 - **What** ([docs/MOVE.md](docs/MOVE.md) → Profiles)
@@ -254,8 +273,8 @@ Security: important — the text of work messages, the files of the team chat, r
 
 ## 1.0.8 — 12.12.2026 · the team week for 150–200 people; the approval closes the week; urgent names the sender
 - **What** — «👷 Team week» (/m/week/team, [docs/WORKTIME.md](docs/WORKTIME.md)):
-  - **search** by first or last name in Latin or Cyrillic letters, or a part of it («smi» finds «Smith» and
-    «Смит»); «👷 People: N» on top;
+  - **search** by first or last name in Latin or Cyrillic letters, or a part of it («ber» finds «Bērziņš» and
+    «Берзиньш»); «👷 People: N» on top;
   - **a numbered tile per person**, closed; the ▼ button opens it; hours, days and the state on the tile, the days of
     the week folded inside;
   - **💬 and 📞 on the tile** — the private conversation and a call, by the team chat's rules; a call asks «Call …?»
@@ -685,7 +704,7 @@ Security: important — the text of work messages, the files of the team chat, r
   - **limits**: 50 items a person a day, 5 people a department, files kept 30 days (`--purge`);
   - **«👥 Team» (`scripts/team.py`)**: «➕ member» on a crew lists the team — pick a person, no new invite, the page
     link stays; who is already there shows «✓ already in the crew»; «✖ Out of «crew»» on a person (they stay in the
-    team). The search reads Cyrillic and Latin alike: «Olegs» finds Олег, «василий» finds Vasiliy;
+    team). The search reads Cyrillic and Latin alike: «Andris» finds Андрис, «петерис» finds Pēteris;
   - **the bot**: a short network drop while it fetches a file from Telegram is tried twice more before «Not saved».
 - **What it does not do** — the bot never opens, reads or runs what was sent; nothing is sorted by topic and nothing is
   pushed to the manager at once. A team member's plain words stay the work chat unless they name a department. Voice
