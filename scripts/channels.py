@@ -546,6 +546,10 @@ def feed(cfg, pid, days=14):
             it["closed"] = ans.get(("inf", it["id"]))
             if not it["closed"]:
                 it["later"] = later_until(("inf", it["id"]), ans)
+        if it["closed"]:                                  # 1.1.26: a closed one put aside «📦 to sort out» with a short note
+            k0 = (b[0][0], b[0][1]) if b else ("inf", it.get("id"))
+            a = ans.get(("arh", f"{k0[0]}.{k0[1]}"))
+            it["arh"] = a if a and a.get("person") == pid else None      # put aside by this very person
         items.append(it)
     seen, out = set(), []
     for it in reversed(items):               # the same task sent twice → once
@@ -557,6 +561,22 @@ def feed(cfg, pid, days=14):
 
 
 INF_ID_RX = re.compile(r"^[0-9a-f]{6,32}$")   # 0.99.83: the id of a feed line (secrets.token_hex)
+ARH_NOTE_MAX = 160                             # 1.1.26: the note on a closed item put aside «📦 to sort out»
+
+
+def has_arh(cfg):
+    """1.1.26: is anything put aside «📦 to sort out» at all — the page reads the longer feed only then."""
+    return any(k[0] == "arh" for k in answered(cfg))
+
+
+def arh_note(s):
+    """1.1.26: the note on «📦 to sort out» — one plain line, at most ARH_NOTE_MAX characters; anything else → ValueError."""
+    if not isinstance(s, str):
+        raise ValueError("note")
+    s = " ".join(s.split())
+    if len(s) > ARH_NOTE_MAX or re.search(r"[\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069<>]", s):
+        raise ValueError("note")
+    return s
 
 
 def own_press(cfg, pid, kind, key):

@@ -64,30 +64,30 @@ KIND_RX = re.compile(r"^[a-z]{1,10}$")
 BRAND = os.path.join(ROOT, "assets", "brand")
 
 W = {
-    "en": dict(w_top="Needs you", tg=dict(w="Needs you", i="Messages", z="Put off", c="Closed", s="Settings"), z1="tomorrow", z3="in 3 days", z7="in a week", z_tom="💤 until tomorrow", z_no="💤 It cannot be put off any more — decide: ✅ or ⛔", z_until="💤 Put off until", z_back="bring back now", z_list="💤 Put off", z_ok="💤 Put off until",
+    "en": dict(w_top="Needs you", tg=dict(w="Needs you", i="Messages", z="Put off", c="Closed", a="To sort out", s="Settings"), z1="tomorrow", z3="in 3 days", z7="in a week", z_tom="💤 until tomorrow", z_no="💤 It cannot be put off any more — decide: ✅ or ⛔", z_until="💤 Put off until", z_back="bring back now", z_list="💤 Put off", z_ok="💤 Put off until",
                waiting="Waiting for you", none="All done 👍", msgs="Messages · 3 days", closed="Closed recently", where="Where tasks come",
                push="Push to the phone (a ring without the task text)", push_how="Push: ntfy app → «+» → address {u}. Only «new task» comes, no names or amounts.",
                home="To the phone screen: iPhone — Share → Add to Home Screen; Android — menu ⋮ → Add to Home screen.",
                time="Work time", start="▶ Start 📍", pause="⏸ Pause", end="⏹ End", geo="Location is one point, only at «Start», only if you allow it.",
-               i_rm="🗄 Remove", i_gone="🗄 Removed", i_hint="Read it — swipe right or «🗄 Remove», it goes away. 💤 — show again later. Removed ones are in «Closed recently».", ok_i="Removed 🗄", ok_y="Accepted ✅", ok_n="Declined ⛔", ok_u="Undone", undo="undo", c_y="✅ Closed", c_n="⛔ Not needed", offline="No connection — try again", queued="No connection — the mark is kept on this phone with its time and goes by itself when the connection is back", qsent="Sent ✓",
+               i_rm="🗄 Remove", i_gone="🗄 Removed", i_hint="Read it — swipe right or «🗄 Remove», it goes away. 💤 — show again later. Removed ones are in «Closed recently».", ok_i="Removed 🗄", ok_y="Accepted ✅", ok_n="Declined ⛔", ok_u="Undone", a_btn="📦 To sort out", a_ph="A note: why (optional, up to 160 characters)", a_ok="Put aside 📦", a_back="↩ Back to closed", a_list="📦 To sort out", a_more="Show more", a_bad="The note is too long or has signs that cannot be kept", undo="undo", c_y="✅ Closed", c_n="⛔ Not needed", offline="No connection — try again", queued="No connection — the mark is kept on this phone with its time and goes by itself when the connection is back", qsent="Sent ✓",
                no="This page opens only with your private link. If you opened FLOKTRON from its home-screen icon and see this, the icon was made without the key: open your private link again (in Chrome or Safari, not inside a messenger) and add the icon again — Android: ⋮ → «Install app», iPhone: Share → «Add to Home Screen». Still stuck — ask your manager for a new link.", samsung="⚠️ <b>You are in the Samsung browser.</b> To put FLOKTRON on the phone as an icon, open this same link in <b>Chrome</b> and tap ⋮ → <b>«Install app»</b> there. The Samsung browser builds an app that Google Play Protect may block as «built for an older version of Android».", inapp="⚠️ <b>This page is open inside another app</b> (for example, a messenger). Notifications, the home-screen icon and installing do not work here. Tap ⋮ at the top right → <b>«Open in browser»</b> (Chrome), and there — ⋮ → <b>«Install app»</b>.", inapp_ios="⚠️ <b>This page is open inside another app</b> (for example, WhatsApp or Telegram). On iPhone, notifications and the home-screen icon work only in <b>Safari</b>. Tap <b>···</b> or the compass icon → <b>«Open in Safari»</b>, and there — Share → <b>«Add to Home Screen»</b>.", home_ios="📲 <b>Put FLOKTRON on the Home Screen</b> — without it the iPhone does not show notifications about urgent tasks. Share (the square with the arrow) → <b>«Add to Home Screen»</b>, then open FLOKTRON from the icon.", hide="Hide", confirm="Confirm", yes="✅ Yes, close", not_needed="⛔ Not needed",
                done="Done — you can close this page.", bad="The button is old or the link was changed. Open your FLOKTRON page.",
                by={"telegram": "in Telegram", "web": "here", "email": "from mail"}, updated="updated", channel="Channel: "),
-    "lv": dict(w_top="Gaida jūsu uzmanību", tg=dict(w="Jāizlemj", i="Ziņas", z="Atlikts", c="Aizvērts", s="Iestatījumi"), z1="rīt", z3="pēc 3 dienām", z7="pēc nedēļas", z_tom="💤 līdz rītam", z_no="💤 Vairs atlikt nevar — izlemiet: ✅ vai ⛔", z_until="💤 Atlikts līdz", z_back="atgriezt tagad", z_list="💤 Atlikts", z_ok="💤 Atlikts līdz",
+    "lv": dict(w_top="Gaida jūsu uzmanību", tg=dict(w="Jāizlemj", i="Ziņas", z="Atlikts", c="Aizvērts", a="Jāizskata", s="Iestatījumi"), z1="rīt", z3="pēc 3 dienām", z7="pēc nedēļas", z_tom="💤 līdz rītam", z_no="💤 Vairs atlikt nevar — izlemiet: ✅ vai ⛔", z_until="💤 Atlikts līdz", z_back="atgriezt tagad", z_list="💤 Atlikts", z_ok="💤 Atlikts līdz",
                waiting="Gaida jūs", none="Viss izdarīts 👍", msgs="Ziņas · 3 dienas", closed="Nesen aizvērti", where="Kur sūtīt uzdevumus",
                push="Push uz tālruni (signāls bez uzdevuma teksta)", push_how="Push: lietotne ntfy → «+» → adrese {u}. Nāk tikai «jauns uzdevums», bez vārdiem un summām.",
                home="Uz tālruņa ekrāna: iPhone — Kopīgot → Pievienot sākuma ekrānam; Android — izvēlne ⋮ → Pievienot sākuma ekrānam.",
                time="Darba laiks", start="▶ Sāku 📍", pause="⏸ Pauze", end="⏹ Beidzu", geo="Atrašanās vieta — viens punkts, tikai pie «Sāku» un tikai ar jūsu atļauju.",
-               i_rm="🗄 Noņemt", i_gone="🗄 Noņemts", i_hint="Izlasījāt — pavelciet pa labi vai «🗄 Noņemt», ziņa pazudīs. 💤 — parādīt vēlāk. Noņemtās — «Nesen aizvērti».", ok_i="Noņemts 🗄", ok_y="Pieņemts ✅", ok_n="Noraidīts ⛔", ok_u="Atcelts", undo="atcelt", c_y="✅ Aizvērts", c_n="⛔ Nav vajadzīgs", offline="Nav savienojuma — mēģiniet vēlreiz", queued="Nav savienojuma — atzīme ar savu laiku saglabāta tālrunī un aizies pati, kad savienojums atjaunosies", qsent="Nosūtīts ✓",
+               i_rm="🗄 Noņemt", i_gone="🗄 Noņemts", i_hint="Izlasījāt — pavelciet pa labi vai «🗄 Noņemt», ziņa pazudīs. 💤 — parādīt vēlāk. Noņemtās — «Nesen aizvērti».", ok_i="Noņemts 🗄", ok_y="Pieņemts ✅", ok_n="Noraidīts ⛔", ok_u="Atcelts", a_btn="📦 Jāizskata", a_ph="Piezīme: kāpēc (pēc izvēles, līdz 160 zīmēm)", a_ok="Nolikts malā 📦", a_back="↩ Atpakaļ uz aizvērtajiem", a_list="📦 Jāizskata", a_more="Rādīt vēl", a_bad="Piezīme ir par garu vai satur zīmes, ko nevar saglabāt", undo="atcelt", c_y="✅ Aizvērts", c_n="⛔ Nav vajadzīgs", offline="Nav savienojuma — mēģiniet vēlreiz", queued="Nav savienojuma — atzīme ar savu laiku saglabāta tālrunī un aizies pati, kad savienojums atjaunosies", qsent="Nosūtīts ✓",
                no="Šī lapa atveras tikai ar jūsu personīgo saiti. Ja atvērāt FLOKTRON no ikonas sākuma ekrānā un redzat šo, ikona izveidota bez atslēgas: atveriet savu personīgo saiti vēlreiz (Chrome vai Safari, nevis ziņapmaiņas lietotnē) un pievienojiet ikonu no jauna — Android: ⋮ → «Instalēt lietotni», iPhone: Kopīgot → «Pievienot sākuma ekrānam». Neizdodas — palūdziet vadītājam jaunu saiti.", samsung="⚠️ <b>Jūs esat Samsung pārlūkā.</b> Lai FLOKTRON ieliktu tālrunī kā ikonu, atveriet šo pašu saiti <b>Chrome</b> un tur pieskarieties ⋮ → <b>«Instalēt lietotni»</b>. Samsung pārlūks izveido lietotni, ko Google Play Protect var bloķēt kā «paredzētu vecākai Android versijai».", inapp="⚠️ <b>Lapa atvērta citas lietotnes iekšienē</b> (piemēram, ziņapmaiņā). Šeit nedarbojas paziņojumi, ikona sākuma ekrānā un instalēšana. Pieskarieties ⋮ augšā pa labi → <b>«Atvērt pārlūkā»</b> (Chrome), un tur — ⋮ → <b>«Instalēt lietotni»</b>.", inapp_ios="⚠️ <b>Lapa atvērta citas lietotnes iekšienē</b> (piemēram, WhatsApp vai Telegram). iPhone tālrunī paziņojumi un ikona sākuma ekrānā darbojas tikai <b>Safari</b>. Pieskarieties <b>···</b> vai kompasa ikonai → <b>«Atvērt Safari»</b>, un tur — Kopīgot → <b>«Pievienot sākuma ekrānam»</b>.", home_ios="📲 <b>Pievienojiet FLOKTRON sākuma ekrānam</b> — bez tā iPhone nerāda paziņojumus par steidzamiem uzdevumiem. Kopīgot (kvadrāts ar bultu) → <b>«Pievienot sākuma ekrānam»</b>, pēc tam atveriet FLOKTRON no ikonas.", hide="Paslēpt", confirm="Apstiprināt", yes="✅ Jā, aizvērt", not_needed="⛔ Nav vajadzīgs",
                done="Gatavs — lapu var aizvērt.", bad="Poga ir veca vai saite mainīta. Atveriet savu FLOKTRON lapu.",
                by={"telegram": "Telegram", "web": "šeit", "email": "no e-pasta"}, updated="atjaunots", channel="Kanāls: "),
-    "ru": dict(w_top="Ждёт внимания", tg=dict(w="Нужно решить", i="Сообщения", z="Отложено", c="Закрыто", s="Настройки"), z1="завтра", z3="через 3 дня", z7="через неделю", z_tom="💤 на завтра", z_no="💤 Откладывать больше нельзя — решите: ✅ или ⛔", z_until="💤 Отложено до", z_back="вернуть сейчас", z_list="💤 Отложено", z_ok="💤 Отложено до",
+    "ru": dict(w_top="Ждёт внимания", tg=dict(w="Нужно решить", i="Сообщения", z="Отложено", c="Закрыто", a="К разбору", s="Настройки"), z1="завтра", z3="через 3 дня", z7="через неделю", z_tom="💤 на завтра", z_no="💤 Откладывать больше нельзя — решите: ✅ или ⛔", z_until="💤 Отложено до", z_back="вернуть сейчас", z_list="💤 Отложено", z_ok="💤 Отложено до",
                waiting="Ждут ответа", none="Всё решено 👍", msgs="Сообщения за 3 дня", closed="Закрыто недавно", where="Куда присылать дела",
                push="Push на телефон (звонок без текста дела)", push_how="Push: приложение ntfy → «+» → адрес {u}. Приходит только «новое дело», без имён и сумм.",
                home="На экран телефона: iPhone — «Поделиться» → «На экран Домой»; Android — меню ⋮ → «Добавить на главный экран».",
                time="Рабочее время", start="▶ Начал 📍", pause="⏸ Пауза", end="⏹ Закончил", geo="Место берётся одной точкой, только при «Начал» и только если вы разрешите.",
-               i_rm="🗄 Убрать", i_gone="🗄 Убрано", i_hint="Прочитали — смахните вправо или «🗄 Убрать», сообщение уйдёт. 💤 — показать позже. Убранные — в «Закрыто недавно».", ok_i="Убрано 🗄", ok_y="Принято ✅", ok_n="Отклонено ⛔", ok_u="Отменено", undo="отменить", c_y="✅ Закрыто", c_n="⛔ Не нужно", offline="Нет связи — попробуйте ещё раз", queued="Нет связи — отметка со своим временем сохранена в телефоне и уйдёт сама, когда связь появится", qsent="Отправлено ✓",
+               i_rm="🗄 Убрать", i_gone="🗄 Убрано", i_hint="Прочитали — смахните вправо или «🗄 Убрать», сообщение уйдёт. 💤 — показать позже. Убранные — в «Закрыто недавно».", ok_i="Убрано 🗄", ok_y="Принято ✅", ok_n="Отклонено ⛔", ok_u="Отменено", a_btn="📦 К разбору", a_ph="Заметка: зачем (необязательно, до 160 знаков)", a_ok="Отложено к разбору 📦", a_back="↩ Вернуть в закрытые", a_list="📦 К разбору", a_more="Показать ещё", a_bad="Заметка слишком длинная или в ней знаки, которые нельзя сохранить", undo="отменить", c_y="✅ Закрыто", c_n="⛔ Не нужно", offline="Нет связи — попробуйте ещё раз", queued="Нет связи — отметка со своим временем сохранена в телефоне и уйдёт сама, когда связь появится", qsent="Отправлено ✓",
                no="Эта страница открывается только по личной ссылке. Если вы открыли FLOKTRON со значка на экране телефона и видите это — значок создан без ключа: откройте свою личную ссылку ещё раз (в Chrome или Safari, не внутри мессенджера) и добавьте значок заново — Android: ⋮ → «Установить приложение», iPhone: Поделиться → «На экран Домой». Не получается — попросите у управляющего новую ссылку.", samsung="⚠️ <b>Вы в браузере Samsung.</b> Чтобы поставить FLOKTRON значком на телефон, откройте эту же ссылку в <b>Chrome</b> и там нажмите ⋮ → <b>«Установить приложение»</b>. Браузер Samsung собирает приложение, которое Google Play Защита может заблокировать как «для более ранней версии Android».", inapp="⚠️ <b>Страница открыта внутри другого приложения</b> (например, мессенджера). Здесь не работают уведомления, значок на экране и установка. Нажмите ⋮ вверху справа → <b>«Открыть в браузере»</b> (Chrome), а уже там — ⋮ → <b>«Установить приложение»</b>.", inapp_ios="⚠️ <b>Страница открыта внутри другого приложения</b> (например, WhatsApp или Telegram). На iPhone уведомления и значок на экране работают только в <b>Safari</b>. Нажмите <b>···</b> или значок компаса → <b>«Открыть в Safari»</b>, а там — Поделиться → <b>«На экран Домой»</b>.", home_ios="📲 <b>Добавьте FLOKTRON на экран Домой</b> — без этого iPhone не показывает уведомления о срочных делах. Поделиться (квадрат со стрелкой) → <b>«На экран „Домой“»</b>, потом открывайте FLOKTRON со значка.", hide="Скрыть", confirm="Подтвердите", yes="✅ Да, закрыть", not_needed="⛔ Не нужно",
                done="Готово — страницу можно закрыть.", bad="Кнопка устарела или ссылка изменена. Откройте свою страницу FLOKTRON.",
                by={"telegram": "в Telegram", "web": "здесь", "email": "из почты"}, updated="обновлено", channel="Канал: "),
@@ -825,6 +825,18 @@ def man_head(u):
             '<meta name="apple-mobile-web-app-capable" content="yes">')
 
 
+def arh_bits(t, it):
+    """1.1.26: on a closed card — «📦 To sort out» with a short note; on one already put aside — the note and «↩ Back to closed».
+    Undo of the press itself stays only on a card that is not put aside (one step back at a time)."""
+    a = it.get("arh")
+    if a:
+        note = f'<div class="t" style="margin-top:6px">📦 {escape(str(a.get("comment") or ""))}</div>' if a.get("comment") else ""
+        return f'{note}<button class="undo" data-aru="1" style="margin-right:14px">{t["a_back"]}</button>'
+    return (f'<button class="undo" data-ar="1" style="margin-right:14px">{t["a_btn"]}</button>'
+            f'<div class="row ar" style="display:none"><input maxlength="{C.ARH_NOTE_MAX}" placeholder="{escape(t["a_ph"], True)}" style="flex:1;min-width:0">'
+            f'<button class="b p" data-arok="1" style="flex:0 0 auto;min-width:0">📦</button></div><button class="undo" data-a="u">{t["undo"]}</button>')
+
+
 def card(cfg, it, chat=False, later=None):
     t = L(cfg)
     b = it.get("buttons") or []
@@ -837,7 +849,7 @@ def card(cfg, it, chat=False, later=None):
     cl = it.get("closed")
     if cl:
         return (f'<div class="card closed" data-k="{k}">{txt}<div class="muted">{t["c_y"] if cl["ans"] == "y" else t["c_n"]} · '
-                f'{escape(str(cl.get("ts", ""))[11:16])} {escape(t["by"].get(cl.get("by"), ""))}</div><button class="undo" data-a="u">{t["undo"]}</button></div>')
+                f'{escape(str(cl.get("ts", ""))[11:16])} {escape(t["by"].get(cl.get("by"), ""))}</div>{arh_bits(t, it)}</div>')
     if it.get("later"):          # 0.99.36: put off — only «bring back now»
         return (f'<div class="card closed" data-k="{k}">{txt}<div class="muted">{t["z_until"]} {escape(it["later"][8:10])}.{escape(it["later"][5:7])}</div>'
                 f'<button class="undo" data-zu="1">{t["z_back"]}</button></div>')
@@ -875,7 +887,7 @@ def info_card(cfg, it, txt, later=None):
     cl = it.get("closed")
     if cl:
         return (f'<div class="card closed" data-k="{k}" data-i="1">{txt}<div class="muted">{t["i_gone"]} · {escape(str(cl.get("ts", ""))[11:16])}</div>'
-                f'<button class="undo" data-a="u">{t["undo"]}</button></div>')
+                f'{arh_bits(t, it)}</div>')
     if it.get("later"):
         return (f'<div class="card closed" data-k="{k}" data-i="1">{txt}<div class="muted">{t["z_until"]} {escape(it["later"][8:10])}.{escape(it["later"][5:7])}</div>'
                 f'<button class="undo" data-zu="1">{t["z_back"]}</button></div>')
@@ -1004,7 +1016,7 @@ def extra_cards(cfg, u):
 TILES_CSS = (".tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}"
              ".tg a{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;font-size:14px;font-weight:600}"
              ".tg a b{display:block;font-size:20px}.tg a.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.tg a.hot b{color:#C53030}@media (prefers-color-scheme:dark){.tg a.hot b{color:#FC8181}}"
-             "body[data-g] .tgs{display:none}body[data-g=w] .tgs[data-g=w],body[data-g=i] .tgs[data-g=i],body[data-g=z] .tgs[data-g=z],body[data-g=c] .tgs[data-g=c],body[data-g=s] .tgs[data-g=s]{display:block}"
+             "body[data-g] .tgs{display:none}body[data-g=w] .tgs[data-g=w],body[data-g=i] .tgs[data-g=i],body[data-g=z] .tgs[data-g=z],body[data-g=c] .tgs[data-g=c],body[data-g=a] .tgs[data-g=a],body[data-g=s] .tgs[data-g=s]{display:block}"
              "body[data-g] .tgs>details>summary{display:none}body:not([data-g]) .tge{display:none}")
 TILES_JS = ("(function(){var G=document.getElementById('fktg');if(!G)return;function set(g){document.body.setAttribute('data-g',g);"
             "G.querySelectorAll('a').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-g')===g)});try{sessionStorage.setItem('fkg',g)}catch(e){}}"
@@ -1030,7 +1042,10 @@ def page(cfg, u, protect=""):
     info = [i for i in info if not i.get("later")]
     dm_ = [i for i in info if TC.GO_RX.match(str(i.get("go") or ""))][:5]      # a private message waits — on top, marked
     info = [i for i in info if i not in dm_]
-    done = [i for i in items if i.get("closed")][:15]
+    done = [i for i in items if i.get("closed") and not i.get("arh")]
+    more, done = done[15:60], done[:15]                # 1.1.26: «Show more» — the next ones are in the page, folded
+    arh_ = ([i for i in C.feed(cfg, u["id"], days=C.FEED_DAYS) if i.get("closed") and i.get("arh")][:60]
+            if C.has_arh(cfg) else [])    # 1.1.26: «📦 To sort out» — kept while the feed keeps them
     names = C.T(C.lang_of(cfg))["names"]
     chat = u["id"] in TC.people(cfg)                 # 0.44: the team chat (scripts/team_chat.py), off by default
     seg = "".join(f'<button data-ch="{ch}" class="{"on" if u["channel"] == ch else ""}">{escape(names[ch])}</button>' for ch in C.CHANNELS)
@@ -1056,7 +1071,8 @@ def page(cfg, u, protect=""):
         return f'<a href="#{g}" data-g="{g}"{ident}{hot_cls}><b{num_id}>{num}</b>{escape(label)}</a>'
     tiles = ('<div class="tg" id="fktg">' + tile("w", len(open_), "🔔 " + t["tg"]["w"], True, f' id="fkw" data-d="{len(open_)}"')
              + tile("i", len(info[:10]), "💬 " + t["tg"]["i"]) + (tile("z", len(later_), "💤 " + t["tg"]["z"]) if later_ else "")
-             + (tile("c", len(done), "✅ " + t["tg"]["c"]) if done else "") + tile("s", "⚙", t["tg"]["s"]) + "</div>")
+             + (tile("c", len(done) + len(more), "✅ " + t["tg"]["c"]) if done else "") + (tile("a", len(arh_), t["tg"]["a"].join(("📦 ", ""))) if arh_ else "")
+             + tile("s", "⚙", t["tg"]["s"]) + "</div>")
     wait = (f'<details id="zhd" open><summary style="font-size:17px;font-weight:700;color:var(--ink)">{t["waiting"]} · <span id="fkwz">{len(open_)}</span></summary>'
             + ("".join(card(cfg, i, chat, zz) for i in open_) or f'<div class="card muted">{t["none"]}</div>') + "</details>")
     put_off = (f'<section class="tgs" data-g="z"><details open><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details></section>" if later_ else "")
@@ -1067,7 +1083,10 @@ def page(cfg, u, protect=""):
              + (boss_block(cfg, u=u) if u.get("manager") else "") + ("" if work_on(cfg, u) else PP.cards(cfg, u, True)) + (TC.card_link(cfg, u, banner=False) if chat else "") + extra_cards(cfg, u) + "</section>" + put_off
              + '<section class="tgs" data-g="i"><div id="fkinf">' + (f'<h2>{t["msgs"]}</h2><div class="muted" style="margin:-2px 0 8px">{t["i_hint"]}</div>' + "".join(card(cfg, i, later=zz) for i in info[:10]) if info else "") + '</div>'
              + ("" if info else f'<div class="card muted tge">{t["none"]}</div>') + "</section>"
-             + (f'<section class="tgs" data-g="c"><details open><summary>{t["closed"]} · {len(done)}</summary>' + "".join(card(cfg, i) for i in done) + "</details></section>" if done else "")
+             + (f'<section class="tgs" data-g="c"><details open><summary>{t["closed"]} · {len(done) + len(more)}</summary>' + "".join(card(cfg, i) for i in done)
+                + (f'<details class="more"><summary style="display:block;font-weight:600;color:var(--acc);margin:6px 0">{t["a_more"]} · {len(more)}</summary>'
+                   + "".join(card(cfg, i) for i in more) + "</details>" if more else "") + "</details></section>" if done else "")
+             + (f'<section class="tgs" data-g="a"><details open><summary>{t["a_list"]} · {len(arh_)}</summary>' + "".join(card(cfg, i) for i in arh_) + "</details></section>" if arh_ else "")
              + '<section class="tgs" data-g="s">' + protect + f'<details id="dkd" open><summary>{t["where"]}</summary><div class="card"><div class="seg" id="seg">{seg}</div>'
              f'<label><input type="checkbox" id="push" {"checked" if u["push"] else ""}> {t["push"]}</label>'
              f'<div class="muted" style="margin-top:8px">{t["push_how"].format(u="<code>" + escape(ntfy) + "</code>")}</div>'
@@ -1099,6 +1118,13 @@ def page(cfg, u, protect=""):
           "R.querySelectorAll('.card[data-k] button[data-uv]').forEach(function(b){b.onclick=function(){var c=b.closest('.card');b.disabled=true;post('/m/chat/task_seen',{k:c.getAttribute('data-k')}).then(function(r){"
           "if(r&&r.ok){var s=document.createElement('div');s.className='muted';s.style.marginTop='10px';s.textContent=b.textContent;b.parentNode.replaceChild(s,b);msg(b.getAttribute('data-ok'))}else{b.disabled=false;msg((r&&r.err)||T.offline)}})"
           ".catch(function(){b.disabled=false;msg(T.offline)})}});"
+          # 1.1.26: «📦 To sort out» — a closed one is put aside with a short note; «↩ Back to closed» takes it back
+          "R.querySelectorAll('.card[data-k] button[data-ar]').forEach(function(b){b.onclick=function(){var r=b.closest('.card').querySelector('.ar');r.style.display=r.style.display==='none'?'flex':'none';if(r.style.display==='flex')r.querySelector('input').focus()}});"
+          "R.querySelectorAll('.card[data-k] button[data-arok]').forEach(function(b){b.onclick=function(){var c=b.closest('.card'),i=c.querySelector('.ar input');b.disabled=true;"
+          "post('/m/act',{k:'arh:'+c.getAttribute('data-k').replace(':','.'),ans:'y',note:i.value.slice(0,160)}).then(function(r){if(!r||!r.ok){b.disabled=false;msg((r&&r.err)||T.offline,null,5000);return}"
+          "c.classList.add('gone');msg(T.a_ok);later(700)}).catch(function(){b.disabled=false;msg(T.offline)})}});"
+          "R.querySelectorAll('.card[data-k] button[data-aru]').forEach(function(b){b.onclick=function(){var c=b.closest('.card');b.disabled=true;"
+          "post('/m/act',{k:'arh:'+c.getAttribute('data-k').replace(':','.'),ans:'u'}).then(function(){msg(T.back);later(700)}).catch(function(){b.disabled=false;msg(T.offline)})}});"
           "R.querySelectorAll('.card[data-k] button[data-zu]').forEach(function(b){b.onclick=function(){b.disabled=true;post('/m/act',{k:sk(b.closest('.card')),ans:'u'}).then(function(){msg(T.back);later(700)}).catch(function(){b.disabled=false;msg(T.offline)})}});"
           "R.querySelectorAll('.card[data-k]:not(.closed)').forEach(function(c){var x0=null,y0=0,dx=0,mv=false,by=c.querySelector('button[data-a=y]'),bn=c.querySelector('button[data-a=n]');"
           "function th(){return Math.min(110,c.offsetWidth*0.3)}"
@@ -1158,7 +1184,7 @@ def page(cfg, u, protect=""):
           "setInterval(function(){if(!document.hidden)chk(true)},60000);"
           "document.addEventListener('visibilitychange',function(){if(document.hidden){hid=Date.now();return}if(hid&&Date.now()-hid>=120000)chk(true)})}"
           "})();") % (
-        json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_i", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent", "z_ok", "new_b")}, ensure_ascii=False).replace("<", "\\u003c"),
+        json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_i", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent", "z_ok", "new_b", "a_ok")}, ensure_ascii=False).replace("<", "\\u003c"),
         json.dumps(dict(refresh_mode(cfg), sig=page_sig(cfg, u))))
     if chat:                                         # the phone's key for private messages is made at the first opening of the app
         js += TC.key_js(u)
@@ -1586,6 +1612,18 @@ def make_handler(cfg):
                     until = (datetime.date.today() + datetime.timedelta(days=dn)).isoformat() if ans == "y" else ""
                     C.record(cfg, "son", key, ans, "web", u["id"], **({"until": until} if until else {}))
                     return self._send(200, json.dumps({"ok": True, "until": until}), "application/json")
+                if kind == "arh":       # 1.1.26: «📦 to sort out» — only one's own item that is already closed; a short plain note
+                    k0, _, k1 = key.partition(".")
+                    try:
+                        note = C.arh_note(d.get("note", "")) if ans == "y" else ""
+                    except ValueError:
+                        return self._send(400, json.dumps({"ok": False, "err": L(cfg)["a_bad"]}, ensure_ascii=False), "application/json")
+                    if not KIND_RX.match(k0) or k0 in ("son", "arh") or not KEY_RX.match(k1) or ans not in ("y", "u"):
+                        return self._send(400, "bad request", "text/plain")
+                    if not C.own_press(cfg, u["id"], k0, k1) or not C.answered(cfg).get((k0, k1)):
+                        return self._send(403, json.dumps({"ok": False, "error": "not your closed item"}), "application/json")
+                    C.record(cfg, "arh", key, ans, "web", u["id"], note)
+                    return self._send(200, json.dumps({"ok": True}), "application/json")
                 if not KIND_RX.match(kind) or not KEY_RX.match(key) or ans not in ("y", "n", "u"):
                     return self._send(400, "bad request", "text/plain")
                 if not C.own_press(cfg, u["id"], kind, key):     # 0.55.2: only a task from this person's own feed
