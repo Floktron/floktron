@@ -29,6 +29,7 @@ import time
 import urllib.parse
 from email.message import EmailMessage
 from html import escape
+from mail import letter
 
 CODES = ("OK", "Q", "NO", "T+", "T-")
 LID_RX = re.compile(r"^(\d{8})-(L\d{1,3})$")
@@ -158,7 +159,7 @@ def save(cfg, lid, code, tid, test, comment, now=None):
 def verified(cfg, raw):
     """True when a letter file was written by the page: its header carries a right signature that matches its subject."""
     try:
-        msg = email.message_from_bytes(raw)
+        msg = letter.parse(raw)
         lid, code, tid, x, s = str(msg.get(HEADER, "")).split("|")
     except (ValueError, TypeError):
         return False

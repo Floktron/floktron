@@ -48,6 +48,7 @@ try:
     import safe_xlsx  # noqa: F401 — outside text never becomes a formula
 except ImportError:
     sys.exit("Missing package: run  pip install openpyxl")
+from mail import letter as mail_letter  # noqa: E402
 import lookalike  # noqa: E402  (0.68: a strict «From», a forged sender, an address that only looks like a known one)
 
 CODES = {"OK": "Accepted", "Q": "Question", "NO": "Cannot", "R": "Report"}
@@ -67,13 +68,22 @@ def hdr(v):
     return str(make_header(decode_header(v or "")))
 
 
+def _decoded(part):
+    """The text of one part; a character set nobody knows is read as UTF-8 instead of losing the reply."""
+    data = part.get_payload(decode=True) or b""
+    try:
+        return data.decode(part.get_content_charset() or "utf-8", "replace")
+    except LookupError:
+        return data.decode("utf-8", "replace")
+
+
 def text_of(msg):
     for part in msg.walk():
         if part.get_content_type() == "text/plain" and not part.get_filename():
-            return part.get_payload(decode=True).decode(part.get_content_charset() or "utf-8", "replace")
+            return _decoded(part)
     for part in msg.walk():
         if part.get_content_type() == "text/html":
-            h = part.get_payload(decode=True).decode(part.get_content_charset() or "utf-8", "replace")
+            h = _decoded(part)
             return re.sub(r"<[^>]+>", " ", h)
     return ""
 
@@ -81,7 +91,7 @@ def text_of(msg):
 def html_of(msg):
     for part in msg.walk():
         if part.get_content_type() == "text/html":
-            return part.get_payload(decode=True).decode(part.get_content_charset() or "utf-8", "replace")
+            return _decoded(part)
     return ""
 
 
@@ -160,7 +170,7 @@ def classify(answer):
 
 def parse(raw, own_addresses, marker="FLOKTRON#"):
     """Return a dict describing one FLOKTRON reply, or None if it is not one."""
-    msg = email.message_from_bytes(raw)
+    msg = mail_letter.parse(raw)
     subject = hdr(msg["Subject"])
     mk = re.escape(marker)
     m = re.search(mk + r"(\d{8})-(L\d+)", subject)
@@ -178,7 +188,8 @@ def parse(raw, own_addresses, marker="FLOKTRON#"):
         if addr in {str(x).lower() for x in own_addresses if x}:
             return None  # our own outgoing morning message
         lines = report_lines(msg)          # plain «Reply» (1.1.9): a report, «not today», a question or «Accepted»
-        code = "R" if lines else classify(answer_only(strip_quote(text_of(msg))))
+        # a letter that cannot be read whole is never «accepted» by itself: a person looks at it
+        code = "R" if lines else "Q" if mail_letter.is_bare(msg) else classify(answer_only(strip_quote(text_of(msg))))
     else:
         code = mc.group(1) if mc else None
         if code == "R":
@@ -281,7 +292,7 @@ def main():
 
     events, new = [], 0
     for raw in raws:
-        r = parse(raw, own, marker)
+        r = next(mail_letter.each([raw], lambda x: parse(x, own, marker), "collect_replies"), None)
         if not r:
             continue
         if raw in web_raws:

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Mail watch (scripts/mail_watch.py): offline checks on a FICTIONAL mailbox (tests/fixtures/mail_watch).
 Mail is a folder of .eml files built at test time, notices go to an outbox folder — nothing is sent, no network."""
+import email.message
 import json
 import os
 import shutil
@@ -175,7 +176,7 @@ def test_formula_text_stays_text(world, tmp_path):
 
 def test_categories_selftest_words():
     ctx = dict(tz=None, now=None, own=set(), important={}, system=mw.re.compile("FLOKTRON#"))
-    assert mw.classify("Termin", "Palun kinnitage osalemine", mw.email.message.Message(), "a@b.ee", [], False, set(), ctx["system"]) in ("Confirm", "Letter")
+    assert mw.classify("Termin", "Palun kinnitage osalemine", email.message.Message(), "a@b.ee", [], False, set(), ctx["system"]) in ("Confirm", "Letter")
     assert mw.need_word("ru", "deadline: 10.12") == "срок: 10.12"
     assert mw.need_word("de", "reply") == "antworten"
 
@@ -310,7 +311,7 @@ def test_telegram_one_message_per_letter_and_press_closes(world, tmp_path):
 def test_invoice_named_only_in_the_text():
     """0.58: a fictional printer writes «REKISN # 1» (typo) and attaches «1.pdf» — the text says what it is."""
     ctx = dict(system=mw.re.compile("FLOKTRON#"))
-    m = mw.email.message.Message()
+    m = email.message.Message()
     body = "Labdien! Paldies par pasūtījumu! Pielikumā nosūtu rēķinu. Kad veiciet apmaksu, lūdzu, nosūtiet maksājuma uzdevumu."
     assert mw.classify("REKISN # 1", body, m, "print@test-druka.example", ["1.pdf"], False, set(), ctx["system"]) == "Invoice"
     assert mw.classify("Pasūtījums", "Lūdzu, nosūtiet maksājuma uzdevumu.", m, "print@test-druka.example", [], False, set(), ctx["system"]) == "Reply awaited"
