@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## Unreleased · the morning message without buttons
+## 1.1.20 — 23.12.2026 · the morning message without buttons
 - **Why** — in the live installation the people who get the morning message by e-mail asked to answer it the usual
   way: a plain «Reply» keeps the whole conversation in one thread of the mailbox, and a button that opens a browser page
   for a comment felt like a detour.
