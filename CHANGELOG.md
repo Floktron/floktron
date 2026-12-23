@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 1.1.22 — 23.12.2026 · a receipt that comes later closes its task
+## 1.1.25 — 23.12.2026 · a receipt that comes later closes its task
 Block: Money and documents
 - **Why** — when the statement came first and the receipt in a later run, FLOKTRON added a row «payment found», but the old
   row «Payment without a document» and its task stayed open: people looked for a document that was already there.
@@ -22,6 +22,21 @@ Block: Money and documents
     fictional letters, not on a real receipt yet.
 - **To do after the update** — nothing. Rows left open earlier close at the next run if their document is there and the
   payment is within `card_days`.
+
+## 1.1.23 — 23.12.2026 · a handover to a new manager brings nobody's access
+Security: moderate — the archive for a new manager (`move.py pack --profile handover`) also carried who may come in: the previous manager's role, page link and phone key; when the new computer worked at the same address of the page `/m`, the previous manager could still sign in there; who: everyone who handed FLOKTRON over with this profile and uses the page; what to do: update, then on the new computer remove the previous manager in «👥 Team» or config.yaml, make new links for the others, change the bot token and the mail passwords; affects versions before 1.1.23
+- **What** ([docs/MOVE.md](docs/MOVE.md) → Profiles)
+  - **People and access stay behind** — roles, page links, phone keys, invitations, chat ids of the bot, work time and
+    departments, and the older copies of these files (`rights_backups/`, `restore_points/`). Each file is named in the
+    list «left out». The company's settings, bases, documents and objects go along as before.
+  - **Older archives too** — a handover archive packed before 1.1.23 is cleaned when this version unpacks it.
+  - **A list for the person** — `AFTER_MOVE.md` after a handover: what the previous manager may still hold (bot token,
+    mailbox, calendar links, API keys, tunnel and domain, old copies) and has to be changed by hand.
+  - **Own add-ons are named** — `my_addons/` was left out without a word; an archive carries no programs, so
+    `AFTER_MOVE.md` now names the folders to copy by hand.
+- **Not changed** — a move of your own (`full`) keeps every sign-in, as before.
+- **To do after the update** — nothing, unless you handed FLOKTRON over before (see above): then the new team is entered
+  again, everyone gets a new link and connects the phone again.
 
 ## 1.1.20 — 23.12.2026 · the morning message without buttons
 - **Why** — in the live installation the people who get the morning message by e-mail asked to answer it the usual
