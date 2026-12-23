@@ -228,7 +228,7 @@ def test_passkey_sign_in(web):
     js = lambda r: json.loads(r[1]) if r[1].startswith("{") else {}   # noqa: E731
 
     def allowed():
-        a = js(req("POST", "/m/pk/ask"))
+        a = js(req("POST", "/m/pk/ask", {"dt": "phone-TEST-0123456789"}))
         press(f"fk:pk:ask-{a['id']}:y")
         assert js(req("POST", "/m/pk/status", {"id": a["id"]}))["state"] == "ok"
         return a["id"]
@@ -258,7 +258,7 @@ def test_passkey_sign_in(web):
     assert st == 200 and "Turn on sign-in protection" in body and "TEST task" in body
     assert "Turn on sign-in protection" not in req("GET", page, outside=False)[1]     # only through the https address
     assert register("nope")[0] == 0                                                   # no «Allow» in Telegram → nothing
-    a1 = js(req("POST", "/m/pk/ask"))
+    a1 = js(req("POST", "/m/pk/ask", {"dt": "phone-TEST-0123456789"}))
     assert sent[-1]["buttons"][0][1] == f"fk:pk:ask-{a1['id']}:y" and "iPhone" in sent[-1]["text"] and k(cfg) not in sent[-1]["text"]
     assert js(req("POST", "/m/pk/status", {"id": a1["id"]}))["state"] == "wait"
     press(f"fk:pk:ask-{a1['id']}:y", chat="web")                                      # not from the manager's Telegram → nothing
@@ -346,7 +346,7 @@ def test_after_face_id_the_page_opens_without_the_cookie(web):
     assert "TEST task" in req("GET", page)[1]                                          # protection not on yet
     press("fk:pk:ask-none:y", chat="web")                                              # the presses file exists → the guard reads from its end
     req("GET", page)
-    a = js(req("POST", "/m/pk/ask"))
+    a = js(req("POST", "/m/pk/ask", {"dt": "phone-TEST-0123456789"}))
     press(f"fk:pk:ask-{a['id']}:y")
     assert js(req("POST", "/m/pk/status", {"id": a["id"]}))["state"] == "ok"
     o = js(req("POST", "/m/pk/reg-opts", {"id": a["id"]}))

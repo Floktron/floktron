@@ -9,8 +9,10 @@ code (a passkey, WebAuthn). Even with the person's link, nobody opens the page f
     it asks again; never longer than passkey.hours (12) after the last check;
   • «➕ Add this device» — a second phone or a computer is added the same way, with «Allow» in Telegram;
     0.99.51: not for a person whose link already has a device (one link — one device, `passkey.one_device`): the
-    manager turns the old one off first. One request waits at a time, at most `passkey.ask_hour` (3) an hour;
-    Telegram answers every press with the result;
+    manager turns the old one off first. At most `passkey.ask_hour` (3) requests an hour; Telegram answers every press
+    with the result;
+  • 1.1.28: every request has a three-digit code — on the person's screen and in the manager's message. Different devices
+    by one link: none replaces the other, the manager picks the code the person sees, the rest are refused;
   • Telegram: «🔐 Close sign-ins now» (every open session stops at once — a phone handed to someone) and
     «🔓 Turn off protection» (the phone was replaced and the page does not open);
   • on this computer (127.0.0.1) and in the office network it never asks;
@@ -226,6 +228,13 @@ TEXT = {
            "tg_done": "ℹ️ FLOKTRON: this request was already answered.",
            "tg_used": "ℹ️ FLOKTRON: a key was already created by this request.",
            "tg_repl": "ℹ️ FLOKTRON: this request was replaced by a newer one — answer the latest.",
+           "num": "Your code: {n}. Tell it to the manager — they allow only the device with this code.",
+           "tg_num": "Code: {n}. The person sees the same code on the screen. A different code or no answer — «No».",
+           "tg_both": "⚠️ FLOKTRON: DIFFERENT devices ask to sign in by the link of «{name}»:\n{list}\nAsk the person which code is on their screen and tap that code (valid {m} min): the other devices are refused. "
+                      "The person did not ask — «Refuse all» and give them a new link.",
+           "pick": "✅ Code {n}", "none": "⛔ Refuse all", "code_w": "code",
+           "tg_use_pick": "⚠️ FLOKTRON: different devices ask by this link — this button no longer decides. Answer in the last warning, by the code on the person's screen.",
+           "tg_none": "⛔ FLOKTRON: every waiting request by the link of «{name}» is refused, no device was added. If the person did not send them, give them a new link.",
            "tg_mgr_no": "⛔ FLOKTRON: a manager's device is not allowed from Telegram — only from a device already added, by a recovery code or on the company computer. The device was NOT added.",
            "tg_off_one": "🔓 FLOKTRON: sign-in protection of «{name}» is off: the old device is removed. The link takes one new device: the person opens it on the new phone and taps «Turn on sign-in protection», the permission comes here.",
            "tg_warn": "⚠️ The link is older than a day. If you did not send it to this person recently — tap «No» and give a new link.",
@@ -278,6 +287,13 @@ TEXT = {
            "tg_done": "ℹ️ FLOKTRON: uz šo pieprasījumu jau atbildēts.",
            "tg_used": "ℹ️ FLOKTRON: ar šo pieprasījumu atslēga jau izveidota.",
            "tg_repl": "ℹ️ FLOKTRON: šo pieprasījumu aizstāja jaunāks — atbildiet uz pēdējo.",
+           "num": "Jūsu kods: {n}. Pasakiet to vadītājam — viņš atļaus tikai ierīci ar šo kodu.",
+           "tg_num": "Kods: {n}. Cilvēks redz to pašu kodu savā ekrānā. Cits kods vai nav atbildes — «Nē».",
+           "tg_both": "⚠️ FLOKTRON: ar «{name}» saiti ienākt lūdz DAŽĀDAS ierīces:\n{list}\nPajautājiet cilvēkam, kāds kods ir viņa ekrānā, un nospiediet šo kodu (derīgs {m} min): pārējām ierīcēm tiks atteikts. "
+                      "Cilvēks neko nav lūdzis — «Atteikt visām» un iedodiet jaunu saiti.",
+           "pick": "✅ Kods {n}", "none": "⛔ Atteikt visām", "code_w": "kods",
+           "tg_use_pick": "⚠️ FLOKTRON: ar šo saiti lūdz dažādas ierīces — šī poga vairs neizšķir. Atbildiet pēdējā brīdinājumā pēc koda cilvēka ekrānā.",
+           "tg_none": "⛔ FLOKTRON: visi gaidošie pieprasījumi ar «{name}» saiti ir noraidīti, neviena ierīce nav pievienota. Ja cilvēks tos nav sūtījis, iedodiet jaunu saiti.",
            "tg_mgr_no": "⛔ FLOKTRON: vadītāja ierīci no Telegram neatļauj — tikai no jau pievienotas ierīces, ar atjaunošanas kodu vai uzņēmuma datorā. Ierīce NAV pievienota.",
            "tg_off_one": "🔓 FLOKTRON: «{name}» vecā ierīce atslēgta, ieejas aizsardzība noņemta. Saite pieņems vienu jaunu ierīci: cilvēks to atver jaunajā tālrunī un spiež «Ieslēgt ieejas aizsardzību», atļauja atnāks šeit.",
            "tg_warn": "⚠️ Saite ir vecāka par dienu. Ja nesen to šim cilvēkam nesūtījāt — spiediet «Nē» un iedodiet jaunu saiti.",
@@ -330,6 +346,13 @@ TEXT = {
            "tg_done": "ℹ️ FLOKTRON: на этот запрос уже ответили.",
            "tg_used": "ℹ️ FLOKTRON: по этому запросу ключ уже создан.",
            "tg_repl": "ℹ️ FLOKTRON: этот запрос заменён более новым — отвечайте на последний.",
+           "num": "Ваш код: {n}. Назовите его управляющему — он разрешит только устройство с этим кодом.",
+           "tg_num": "Код: {n}. Человек видит тот же код у себя на экране. Код другой или человек не отвечает — «Нет».",
+           "tg_both": "⚠️ FLOKTRON: по ссылке «{name}» просят войти РАЗНЫЕ устройства:\n{list}\nСпросите человека, какой код у него на экране, и нажмите этот код (действует {m} мин): остальным будет отказано. "
+                      "Человек ничего не запрашивал — «Отказать всем» и выдайте новую ссылку.",
+           "pick": "✅ Код {n}", "none": "⛔ Отказать всем", "code_w": "код",
+           "tg_use_pick": "⚠️ FLOKTRON: по этой ссылке просят разные устройства — эта кнопка уже не решает. Ответьте в последнем предупреждении, по коду на экране человека.",
+           "tg_none": "⛔ FLOKTRON: все ожидающие запросы по ссылке «{name}» отклонены, ни одно устройство не добавлено. Если человек их не отправлял, выдайте ему новую ссылку.",
            "tg_mgr_no": "⛔ FLOKTRON: устройство управляющего из Telegram не разрешается — только с уже добавленного устройства, кодом восстановления или на компьютере фирмы. Устройство НЕ добавлено.",
            "tg_off_one": "🔓 FLOKTRON: старое устройство «{name}» отключено, защита входа снята. Ссылка примет одно новое устройство: человек открывает её на новом телефоне и нажимает «Включить защиту входа», разрешение придёт сюда.",
            "tg_warn": "⚠️ Ссылке больше суток. Если вы не отправляли её этому человеку недавно — нажмите «Нет» и выдайте новую ссылку.",
@@ -442,6 +465,20 @@ def _js(v):
     return json.dumps(v, ensure_ascii=False).replace("<", "\\u003c")
 
 
+def dt_hash(v):
+    """1.1.28: the mark a browser makes for itself; only its hash is kept. "" — the browser sent none."""
+    v = str(v or "")[:100]
+    return hashlib.sha256(f"pk-dt|{v}".encode()).hexdigest()[:32] if len(v) >= 16 else ""
+
+
+def pending(a, now=None):
+    """1.1.28: a request that can still become a device: it waits, or it is allowed and not used yet."""
+    now = now or time.time()
+    if a.get("state") in ("wait", "both"):
+        return a.get("at", 0) >= now - ASK_MIN * 60
+    return a.get("state") == "ok" and a.get("until", 0) >= now
+
+
 def live(creds):
     """The keys that still sign in (0.85.4: without the ones closed after idle_days)."""
     return [x for x in creds or [] if not x.get("exp")]
@@ -467,7 +504,7 @@ class Passkeys:
         self.mdays = member_days(cfg)   # 1.0.1: a person who is not a manager — this many days, then the link is replaced too (0 — as idle_days)
         self.swept = 0
         self.one = pk.get("one_device") is not False   # 0.99.51: a person's link that has a device adds no other one (a manager's — as before)
-        self.ask_hour = int(pk.get("ask_hour") or 3)    # 0.99.51: requests from one link in an hour; a new one replaces the waiting one
+        self.ask_hour = int(pk.get("ask_hour") or 3)    # 0.99.51: requests from one link in an hour
         bm = pk.get("bind_min", 5)
         self.bind = float(5 if bm is None or bm is True else (bm or 0))   # 1.1.15: a sign-in tied to the device proves the device this often (0 — off)
         self.tk = {}             # 0.99.3: one-time pass after Face ID → (pid, until); the next page load opens by it, not by the cookie of a fetch
@@ -528,13 +565,28 @@ class Passkeys:
                                   at=time.strftime("%H:%M", time.localtime(a.get("at", 0)))))
                 for aid, a in sorted(asks.items()) if a.get("strict") and a.get("state") == "wait" and a.get("at", 0) > now - ASK_MIN * 60]
 
+    @staticmethod
+    def _rivals(st, aid, now=None):
+        """1.1.28: the other requests by the same link that can still become a device (a manager's strict ones are apart)."""
+        pid = (st["asks"].get(aid) or {}).get("pid")
+        return [v for k, v in st["asks"].items() if k != aid and v.get("pid") == pid and not v.get("strict") and pending(v, now)]
+
+    def _named(self, a):
+        """The device of a request with its code — the manager sees which of them was answered."""
+        t = self.t()
+        return (a.get("dev") or t["device"]) + (f", {t['code_w']} {a['num']}" if a.get("num") else "")
+
     def decide(self, aid, yes):
-        """An answer to a waiting device given past Telegram: signed on the page, or typed on the company computer."""
+        """An answer to a waiting device given past Telegram: signed on the page, or typed on the company computer.
+        1.1.28: when different devices asked by one link, allowing one refuses the others."""
         with self.lock:
             st = self.load()
             a = st["asks"].get(aid)
-            if not a or a.get("state") != "wait" or a.get("at", 0) < time.time() - ASK_MIN * 60:
+            if not a or a.get("state") not in ("wait", "both") or a.get("at", 0) < time.time() - ASK_MIN * 60:
                 return False
+            if yes and a["state"] == "both":
+                for v in self._rivals(st, aid):
+                    v["state"] = "no"
             a["state"] = "ok" if yes else "no"
             a["until"] = time.time() + ASK_MIN * 60
             self.save(st)
@@ -780,7 +832,7 @@ class Passkeys:
 
     # ------------------------------------------------------------ presses from Telegram (via page_guard)
     def on_press(self, key, yes):
-        """ask-<id> — allow turning on; now-<pid> — close every open sign-in; off-<pid> — turn protection off.
+        """ask-<id> — allow turning on; pick-<id> / none-<id> — different devices asked by one link; now-<pid> — close every open sign-in; off-<pid> — turn protection off.
         → [(text, buttons)] for Telegram."""
         t = self.t()
         people = C.people(self.cfg)
@@ -799,17 +851,33 @@ class Passkeys:
                 st["creds"].pop(pid, None)
                 self.save(st)
                 return [(t["tg_off_one" if self.one and not people[pid].get("manager") else "tg_off"].format(name=people[pid]["name"]), None)]
-            a = st["asks"].get(key[4:] if key.startswith("ask-") else key)
+            kind, _, aid = key.partition("-") if key.startswith(("ask-", "pick-", "none-")) else ("ask", "", key)
+            a = st["asks"].get(aid)
             if not a:
                 return []
-            if a.get("state") != "wait" or a.get("at", 0) < time.time() - ASK_MIN * 60:   # 0.99.51: an answer, not silence
+            if kind == "none":                        # 1.1.28: «Refuse all»
+                lst = [v for v in [a] + self._rivals(st, aid) if pending(v)]
+                if not yes or not lst:
+                    return [(t["tg_late"], None)] if yes else []
+                for v in lst:
+                    v["state"] = "no"
+                self.save(st)
+                return [(t["tg_none"].format(name=(people.get(a.get("pid")) or {}).get("name") or a.get("pid")), None)]
+            if kind == "ask" and a.get("state") == "both":   # 1.1.28: asked before the second device came — only the code decides now
+                return [(t["tg_use_pick"], None)]
+            if kind == "pick" and not yes:
+                return []
+            if a.get("state") != ("both" if kind == "pick" else "wait") or a.get("at", 0) < time.time() - ASK_MIN * 60:   # 0.99.51: an answer, not silence
                 return [({"replaced": t["tg_repl"], "used": t["tg_used"], "ok": t["tg_done"], "no": t["tg_done"]}.get(a.get("state"), t["tg_late"]), None)]
             if yes and (a.get("strict") or self.strict(a.get("pid"))):   # 0.99.26: «Allow» for a manager's device — not from Telegram
                 return [(t["tg_mgr_no"], None)]
+            if kind == "pick":
+                for v in self._rivals(st, aid):
+                    v["state"] = "no"
             a["state"] = "ok" if yes else "no"
             a["until"] = time.time() + ASK_MIN * 60
             self.save(st)
-        return [(t["tg_ok"].format(dev=a.get("dev") or t["device"], m=ASK_MIN) if yes else t["tg_no"].format(dev=a.get("dev") or t["device"]), None)]
+        return [(t["tg_ok"].format(dev=self._named(a), m=ASK_MIN) if yes else t["tg_no"].format(dev=self._named(a)), None)]
 
     # ------------------------------------------------------------ the page API: POST /m/pk/<op>
     def _client_data(self, d, typ, pid, origin):
@@ -933,27 +1001,49 @@ class Passkeys:
                         self.say(t["tg_busy"].format(name=u["name"], dev=device or t["device"], devs=devs),
                                  [(t["off_old"], f"fk:pk:off-{safe_id(pid)}:y")])
                     return 403, {"ok": False, "err": t["busy"]}, None
+                strict, dt = self.strict(pid), dt_hash(d.get("dt"))
+                if dt and not strict:                          # 1.1.28: the same device taps again — the same request, no second message
+                    for k, v in st["asks"].items():
+                        if v.get("pid") == pid and not v.get("strict") and v.get("dt") == dt and pending(v, now):
+                            return 200, {"ok": True, "id": k, "num": v.get("num", "")}, None
                 if len([v for v in mine if v.get("at", 0) > now - 3600]) >= self.ask_hour:
                     return 403, {"ok": False, "err": t["hour"]}, None
-                for v in mine:                                 # 0.99.51: one request waits at a time — the older one is replaced
-                    if v.get("state") == "wait":
-                        v["state"] = "replaced"
-                st["asks"][aid] = {"pid": pid, "state": "wait", "at": now, "dev": device[:60]}
-                strict = self.strict(pid)
-                if strict:
-                    st["asks"][aid]["strict"] = True
+                new = {"pid": pid, "state": "wait", "at": now, "dev": device[:60]}
+                rivals = []
+                if strict:                                     # 0.99.51: a manager's request — one waits at a time, the older one is replaced
+                    new["strict"] = True
+                    for v in mine:
+                        if v.get("state") == "wait":
+                            v["state"] = "replaced"
+                else:                                          # 1.1.28: another device by the same link does not replace the first one
+                    used = {v.get("num") for v in mine}
+                    new["num"] = next(n for n in iter(lambda: f"{secrets.randbelow(1000):03d}", None) if n not in used)
+                    new["dt"] = dt
+                    rivals = [(k, v) for k, v in st["asks"].items() if v.get("pid") == pid and not v.get("strict") and pending(v, now)]
+                    if rivals:                                 # an «Allow» not used yet is taken back too: the manager picks by the code
+                        new["state"] = "both"
+                        for _, v in rivals:
+                            v["state"] = "both"
+                            v["at"] = now
+                st["asks"][aid] = new
                 self.save(st)
             if strict:                                # 0.99.26: no button — a device already added, or the company computer
                 has = self.codes_left(pid) > 0
                 self.say(self.m()["ask"].format(name=u["name"], dev=device or t["device"], m=ASK_MIN)
                          + ("\n" + self.m()["code_hint"].rstrip() if has else ""), None)
                 return 200, {"ok": True, "id": aid, "msg": self.m()["wait"], "code": has}, None
-            more = "\n" + t["tg_first"].format(yn=t["yes"] if first else t["no_w"], age=self.age_text(u))
+            if rivals:                                # 1.1.28: one warning with a button per code; the earlier «Allow» no longer decides
+                both = rivals + [(aid, new)]
+                print(f"passkey: {pid} — different devices ask by one link ({len(both)})")
+                self.say(t["tg_both"].format(name=u["name"], m=ASK_MIN, list="\n".join("• " + self._named(v) for _, v in both)),
+                         [(t["pick"].format(n=v.get("num") or v.get("dev") or "?"), f"fk:pk:pick-{k}:y") for k, v in both] + [(t["none"], f"fk:pk:none-{aid}:y")])
+                return 200, {"ok": True, "id": aid, "num": new["num"]}, None
+            more = "\n" + t["tg_num"].format(n=new["num"]) + "\n" + t["tg_first"].format(yn=t["yes"] if first else t["no_w"], age=self.age_text(u))
             if u.get("key_at") and time.time() - float(u["key_at"]) > 86400:
                 more += "\n" + t["tg_warn"]
             self.say(t["tg_ask"].format(name=u["name"], dev=device or t["device"], m=ASK_MIN) + more,
                      [(t["allow"], f"fk:pk:ask-{aid}:y"), (t["no"], f"fk:pk:ask-{aid}:n")])
-            return 200, {"ok": True, "id": aid}, None
+            return 200, {"ok": True, "id": aid, "num": new["num"]}, None
         if op == "bind-ch":                           # 1.1.15: a fresh line for the browser's key to sign
             s = self._sess(h, u)
             if not s:
@@ -1009,6 +1099,8 @@ class Passkeys:
             s = (a or {}).get("state", "none")
             if s == "ok" and a.get("until", 0) < time.time():
                 s = "late"
+            if s == "both":                           # 1.1.28: the phone only waits; the choice is the manager's
+                s = "wait"
             return 200, {"ok": True, "state": s}, None
         if op == "reg-opts":
             if not a or a.get("state") != "ok" or a.get("until", 0) < time.time():
@@ -1108,7 +1200,7 @@ class Passkeys:
     # ------------------------------------------------------------ HTML
     def _reg_js(self, key, bid, mid, label):
         t = self.t()
-        return ('<script>(function(){var K=' + _js(key) + ',T=' + _js({k: t[k] for k in ("no_api", "allowed", "cont", "said_no", "late", "wait", "done", "again", "have", "have2")})
+        return ('<script>(function(){var K=' + _js(key) + ',T=' + _js({k: t[k] for k in ("no_api", "allowed", "cont", "said_no", "late", "wait", "done", "again", "have", "have2", "num")})
                 + ',M=' + _js({k: self.m()[k] for k in ("code_ph", "code_btn", "code_fail")}) + ';' + JS_B64 + JS_BIND +
                 "var m=document.getElementById('" + mid + "'),b=document.getElementById('" + bid + "'),A='',L=" + _js(label) + ";"
                 "if(!window.PublicKeyCredential){b.disabled=true;m.textContent=T.no_api;return}"
@@ -1117,8 +1209,10 @@ class Passkeys:
                 "function wait(){fp('/m/pk/status',{id:A}).then(function(s){if(s.state==='ok'){m.textContent=T.allowed;"
                 "pre();b.disabled=false;b.textContent=T.cont;b.onclick=reg}else if(s.state==='wait'){setTimeout(wait,3000)}"
                 "else{m.textContent=s.state==='no'?T.said_no:T.late;b.disabled=false;b.textContent=L;b.onclick=ask}})}"
-                "function ask(){b.disabled=true;fp('/m/pk/ask').then(function(r){if(!r.ok){m.textContent=r.err;b.disabled=false;return}"
-                "A=r.id;m.textContent=r.msg||T.wait;if(r.code)code();try{m.scrollIntoView({block:'center'})}catch(e){}wait()})}"
+                "function dt(){var v='';try{v=localStorage.getItem('fk-pk-dt')||''}catch(e){}if(!v){v=b2u(crypto.getRandomValues(new Uint8Array(18)));"   # 1.1.28
+                "try{localStorage.setItem('fk-pk-dt',v)}catch(e){}}return v}var DT=dt();"
+                "function ask(){b.disabled=true;fp('/m/pk/ask',{dt:DT}).then(function(r){if(!r.ok){m.textContent=r.err;b.disabled=false;return}"
+                "A=r.id;m.textContent=(r.msg||T.wait)+(r.num?' '+T.num.replace('{n}',r.num):'');if(r.code)code();try{m.scrollIntoView({block:'center'})}catch(e){}wait()})}"
                 "function code(){if(document.getElementById('" + mid + "k'))return;var w=document.createElement('div');w.id='" + mid + "k';w.style.marginTop='10px';"   # 0.99.27
                 "var i=document.createElement('input');i.placeholder=M.code_ph;i.autocapitalize='characters';i.autocomplete='off';"
                 "i.style.cssText='width:100%;padding:10px;font-size:16px;box-sizing:border-box;margin-bottom:8px';"
@@ -1207,7 +1301,10 @@ def main(argv=None):
     people = C.people(cfg)
     st = pks.load()
     now = time.time()
-    waiting = {k: v for k, v in st["asks"].items() if v.get("state") == "wait" and v.get("at", 0) > now - ASK_MIN * 60}
+    waiting = {k: v for k, v in st["asks"].items() if v.get("state") in ("wait", "both") and v.get("at", 0) > now - ASK_MIN * 60}
+
+    def num(v):
+        return f" · code {v['num']}" + (" · DIFFERENT DEVICES ask, check the code" if v["state"] == "both" else "") if v.get("num") else ""
     if a.what == "list":
         for pid, lst in sorted(st["creds"].items()):
             print(f"{pid} · {(people.get(pid) or {}).get('name', '?')}" + (" · manager" if (people.get(pid) or {}).get("manager") else ""))
@@ -1219,14 +1316,14 @@ def main(argv=None):
         for pid, cd in sorted((st.get("codes") or {}).items()):
             print(f"RECOVERY CODES: {pid} · {len(cd.get('h') or [])} left · made {cd.get('at', '?')}")
         for k, v in sorted(waiting.items()):
-            print(f"WAITS: {k} · {v.get('pid')} · {v.get('dev') or 'device'} · asked {time.strftime('%H:%M', time.localtime(v.get('at', 0)))}"
+            print(f"WAITS: {k} · {v.get('pid')} · {v.get('dev') or 'device'}{num(v)} · asked {time.strftime('%H:%M', time.localtime(v.get('at', 0)))}"
                   f" → python3 scripts/passkey.py allow {k}")
         return 0
     if a.what in ("allow", "no"):
         key = a.id or (next(iter(waiting)) if len(waiting) == 1 else "")
         if key not in waiting:
             print("Nothing waits." if not waiting else "Several devices wait — give the id:\n" + "\n".join(
-                f"  {k} · {v.get('pid')} · {v.get('dev') or 'device'}" for k, v in sorted(waiting.items())))
+                f"  {k} · {v.get('pid')} · {v.get('dev') or 'device'}{num(v)}" for k, v in sorted(waiting.items())))
             return 1
         v = waiting[key]
         pks.decide(key, a.what == "allow")

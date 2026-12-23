@@ -4,6 +4,22 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.28 — 23.12.2026 · the first sign-in: a code tells the person's phone from another one
+Block: Channels
+Security: important — while a person had not added a phone yet, somebody else holding the same page link could ask to add their own device, and the manager's «Allow?» did not show that two different devices were asking; who: companies that open the page from outside with sign-in protection; what to do: update, then compare the code with the person before «Allow»; in `python3 scripts/passkey.py list` check that every device is known, turn off an unknown one and give the person a new link; affects 0.43.0–1.1.27
+- **What** ([docs/CHANNELS.md](docs/CHANNELS.md) → Protection from outside, point 4)
+  - **A code for every request** — three digits on the person's screen and in the manager's Telegram message.
+  - **Different devices by one link** — a newer request no longer replaces the earlier one. The manager gets one warning
+    with a button for each code; the picked device continues, the others are refused. «⛔ Refuse all» adds nobody. An
+    «Allow» that was not used yet stops working until the manager picks.
+  - **The same device** taps again — the same request and code, no second message.
+  - `python3 scripts/passkey.py list` shows the codes; `allow <id>` refuses the other devices of that link.
+- **Fixed** — with records encrypted on disk (1.1.8) the week's steps were missing on the «Journal» page. The records
+  themselves were kept; they are shown again.
+- **Not changed** — a manager's own additional devices: allowed from a device already added, by a recovery code or on
+  the company computer.
+- **Tests** — tests/test_one_device.py (8 new), tests/test_at_rest.py (1 new).
+
 ## 1.1.27 — 23.12.2026 · a person who left: nothing private is kept
 Block: Team
 - **Why** — a switched-off person's private conversations, settings and contacts stayed in the archive with no term. A

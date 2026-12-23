@@ -320,3 +320,20 @@ def test_waiting_message_on_the_phone_is_kept_only_encrypted():
     assert src.count("E2E.pwLoad(k)") == 2 and "E2E.pwLoad(PWK)" in src and "E2E.pwSave(PWK,PWA)" in src
     assert "localStorage.setItem(PWK" not in src and "JSON.parse(localStorage.getItem(PWK)" not in src   # no plain text any more
     assert src.count("JSON.parse(localStorage.getItem(k)||'[]')") == 0 and src.count("pw_mem=") == 3
+
+
+def test_the_journal_shows_week_steps_kept_encrypted(box, tmp_path):
+    """1.1.28: data/week.jsonl is encrypted line by line; the «Journal» page opens the lines."""
+    import datetime
+
+    import channels as C
+    import journal
+    cfg = {"_path": str(tmp_path / "config.yaml"), "company": {"language": "en"}, "telegram": {"data_dir": str(tmp_path / "data")},
+           "channels": {"enabled": True, "people": {"w1": {"name": "Anna TEST", "channel": "web"}}}}
+    os.makedirs(C.data_dir(cfg), exist_ok=True)
+    p = os.path.join(C.data_dir(cfg), "week.jsonl")
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(at_rest.line_out(json.dumps({"ts": "2026-12-22 18:05", "op": "submit", "wk": "2026-W52", "pid": "w1", "by": "w1"})) + "\n")
+    assert b"submit" not in raw(p)
+    d = datetime.date(2026, 12, 22)
+    assert [r[2] for r in journal.rows(cfg, d, d)] == ["week"]

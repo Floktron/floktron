@@ -288,8 +288,13 @@ for themselves; it needs `public_url` with https):
    the manager». The manager gets one line a day at most about such a try, with **«🔓 Turn off the old one»**. A new
    phone: the manager turns the old one off (that button, or «🔓 Turn off protection»), then the link takes one new
    device the usual way, with «Allow». A device closed after `passkey.idle_days` does not count — it comes back with
-   «➕ Add this device». One request waits at a time (a newer one replaces it) and at most `passkey.ask_hour` (3) in an
-   hour from one link. After «Allow» or «No» Telegram answers with the result (allowed — «key created» follows;
+   «➕ Add this device». At most `passkey.ask_hour` (3) requests in an hour from one link.
+   **The code of a request (1.1.28).** Every request has a three-digit code: the person sees it on the screen, the
+   manager sees it in the message. A second tap on the same device returns the same request. When a *different* device
+   asks by the same link, it does not replace the first one: the manager gets one warning with the list of devices and
+   a button for each code; an «Allow» that was not used yet stops working. Ask the person which code they see and tap
+   it — the others are refused; «⛔ Refuse all» adds nobody. The browser and the app on the Home Screen of one phone
+   count as two devices. After «Allow» or «No» Telegram answers with the result (allowed — «key created» follows;
    refused; expired — not added) instead of only a closed button. `passkey.one_device: false` brings back «Another
    device? Add» for everyone. A manager adds a second device as before (point 5).
 5. In Telegram: **«🔐 Close sign-ins now»** — every open session stops at once (a phone handed to someone);

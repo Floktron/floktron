@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.1.27. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.1.28. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -195,7 +195,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.1.27 · last update 23.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.1.28 · last update 23.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3723,8 +3723,13 @@ for themselves; it needs `public_url` with https):
    the manager». The manager gets one line a day at most about such a try, with **«🔓 Turn off the old one»**. A new
    phone: the manager turns the old one off (that button, or «🔓 Turn off protection»), then the link takes one new
    device the usual way, with «Allow». A device closed after `passkey.idle_days` does not count — it comes back with
-   «➕ Add this device». One request waits at a time (a newer one replaces it) and at most `passkey.ask_hour` (3) in an
-   hour from one link. After «Allow» or «No» Telegram answers with the result (allowed — «key created» follows;
+   «➕ Add this device». At most `passkey.ask_hour` (3) requests in an hour from one link.
+   **The code of a request (1.1.28).** Every request has a three-digit code: the person sees it on the screen, the
+   manager sees it in the message. A second tap on the same device returns the same request. When a *different* device
+   asks by the same link, it does not replace the first one: the manager gets one warning with the list of devices and
+   a button for each code; an «Allow» that was not used yet stops working. Ask the person which code they see and tap
+   it — the others are refused; «⛔ Refuse all» adds nobody. The browser and the app on the Home Screen of one phone
+   count as two devices. After «Allow» or «No» Telegram answers with the result (allowed — «key created» follows;
    refused; expired — not added) instead of only a closed button. `passkey.one_device: false` brings back «Another
    device? Add» for everyone. A manager adds a second device as before (point 5).
 5. In Telegram: **«🔐 Close sign-ins now»** — every open session stops at once (a phone handed to someone);
