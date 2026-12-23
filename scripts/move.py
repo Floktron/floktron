@@ -72,6 +72,16 @@ PERSONAL_DIRS = {"replies", "web_replies", "letters", "audio", "voice", "mail", 
 PERSONAL_FILES = ["*leads*", "tg_*", "*.eml", "mail_out*.jsonl"]   # 0.66: the mail journal holds addresses
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PHONE_RE = re.compile(r"^\+?[\d\s()-]{7,}$")
+# 1.1.23, handover: who may come in. Page links, phone keys, roles, invitations, chat ids — and the copies of them
+# (rights_backups/ and restore_points/ hold older states). They stay behind: the new manager lets people in again.
+ACCESS_DIRS = {"rights_backups", "restore_points"}
+ACCESS_FILES = ["passkeys.json", "channels_state.json", "page_guard.json", "team.json", "debuggers.json", "rights_*",
+                "worktime_people.json", "worktime_phones.json", "worktime_invites*.json", "bot_state.json",
+                "departments*.json", "actions_gate.json", "lockdown.json", "profiles.json", "push_key.json"]
+ACCESS_CONFIG = [("telegram", "manager_chat_ids"), ("telegram", "team_chat_ids"), ("telegram", "voice", "users"),
+                 ("channels", "people"), ("channels", "whatsapp_bridge", "numbers"), ("whatsapp_bridge", "numbers"),
+                 ("worktime", "people"), ("worktime", "invites"), ("worktime", "day_ends"),
+                 ("worktime", "place_check", "requesters")]
 
 
 class MoveError(Exception):
@@ -151,6 +161,46 @@ def secrets_needed(cfg):
     return res
 
 
+def is_access(rel):
+    """1.1.23: a file under data/ that says who may come in (or an older copy of it) — never part of a handover."""
+    parts = rel.replace("\\", "/").lower().split("/")
+    if parts[0] != "data":
+        return False
+    # «name.json.bak», «name.json.tmp» and the like hold the same content
+    return any(d in ACCESS_DIRS for d in parts[1:-1]) or any(fnmatch.fnmatch(parts[-1], x) or fnmatch.fnmatch(parts[-1], x + ".*")
+                                                             for x in ACCESS_FILES)
+
+
+def close_access(cfg):
+    """1.1.23: the config of a handover without the people who could come in. → the paths that were emptied."""
+    gone = []
+
+    def empty(d, k, path):
+        if isinstance(d, dict) and d.get(k):
+            d[k] = {} if isinstance(d[k], dict) else [] if isinstance(d[k], list) else ""
+            gone.append((path, "access"))
+    for path in ACCESS_CONFIG:
+        d = cfg
+        for k in path[:-1]:
+            d = d.get(k) if isinstance(d, dict) else None
+        empty(d, path[-1], ".".join(path))
+    dep = cfg.get("telegram") if isinstance(cfg.get("telegram"), dict) else {}
+    dep = dep.get("departments") if isinstance(dep.get("departments"), dict) else {}
+    for i, it in enumerate(dep.get("items") if isinstance(dep.get("items"), list) else []):
+        for k in ("people", "lead"):
+            empty(it, k, f"telegram.departments.items[{i}].{k}")
+    return gone
+
+
+def own_addons(root):
+    """1.1.23: names in my_addons/. An archive never carries programs (custom_path_ok), so they are named, not packed."""
+    d = os.path.join(root, "my_addons")
+    try:
+        return sorted(x for x in os.listdir(d) if os.path.isdir(os.path.join(d, x)) and not x.startswith((".", "__")))
+    except OSError:
+        return []
+
+
 def clean_config(cfg, handover=False):
     """A copy of the config without any secret value (and, for handover, without people's contacts).
     Returns (config, removed) — removed lists the paths that were emptied."""
@@ -189,7 +239,10 @@ def clean_config(cfg, handover=False):
                 res.append(walk(v, f"{path}[{i}]") if isinstance(v, (dict, list)) else v)
             return res
         return d
-    return walk(cfg, ""), removed
+    clean = walk(cfg, "")
+    if handover:
+        removed += close_access(clean)
+    return clean, removed
 
 
 def outside_paths(cfg, root):
@@ -268,6 +321,8 @@ def data_files(root, media=True, handover=False):
                 out.append((rel, "name looks like a secret or a lock file"))
             elif not media and f.lower().endswith(MEDIA_EXT) and not rel.startswith("data/library/"):
                 out.append((rel, "media left out (--no-media)"))
+            elif handover and is_access(rel):
+                out.append((rel, "handover: access of the previous team"))
             elif handover and any(fnmatch.fnmatch(f.lower(), x) for x in PERSONAL_FILES):
                 out.append((rel, "handover: personal"))
             elif f.lower().endswith(TEXT_EXT) and os.path.getsize(p) < 5 * 1024 ** 2 and \
@@ -493,6 +548,7 @@ def build(root=ROOT, profile="full", media=True, now=None, plain=False):
                     skipped=[dict(path=p, why=w) for p, w in skipped],
                     secrets=[dict(part=s, kind=k, name=n, what=w) for s, k, n, w in needed],
                     removed_from_config=[dict(path=p, why=w) for p, w in removed],
+                    addons=own_addons(root),
                     outside_paths=[dict(key=k, path=p) for k, p in outside_paths(cfg, root)],
                     handover_notes=notes)
     files["COMPANY_CONTEXT.md"] = context_md(clean, root, profile).encode("utf-8")
@@ -673,8 +729,14 @@ def after_move_md(m, restored_custom, aside, root, bases=()):
              + ([f"   - [ ] `{o['key']}` = `{o['path']}`" + ("" if os.path.exists(os.path.expanduser(o["path"])) else " ⚠ not found here")
                  for o in m["outside_paths"]] or ["   - none"])]
     if m["profile"] == "handover":
-        steps.append(["**New team** — personal contacts were removed: enter the people (rays, manager, bot users) in"
-                      " config.yaml and in the Rays sheet."])
+        steps.append(["**New team** — the previous people, their roles, page links and phone keys were not brought over. Enter"
+                      " the new manager first, then the team (rays, bot users) in config.yaml, «👥 Team» and the Rays sheet;"
+                      " everyone gets a new link and connects the phone again."])
+        steps.append(["**Close what the previous manager still holds** — the archive cannot do this, a person does:",
+                      "   - [ ] the bot: a new token from @BotFather (`/revoke`), typed in here",
+                      "   - [ ] the mailbox: a new password and new app passwords; close its open sessions",
+                      "   - [ ] calendar links, API keys, the tunnel and domain account, cloud folders: change or take back",
+                      "   - [ ] the old computer: schedule, bot and page off; decide what happens to its data and old copies"])
     steps += [[f"**Schedule** — on this computer: {sched}. On the OLD computer switch it off (`off`), so messages do not"
                " go out twice."],
               ["**Check the computer**: `python3 scripts/capacity_check.py`"],
@@ -693,6 +755,11 @@ def after_move_md(m, restored_custom, aside, root, bases=()):
                  " The FLOKTRON version here is different — compare each with the new file and take over what the company"
                  " changed; nothing was overwritten.")]
         t += [f"- `{r}`" for r in restored_custom]
+    if m.get("addons"):
+        t += ["", "## Own add-ons stayed on the old computer",
+              "An archive carries no programs. Copy these folders of `my_addons/` by hand if they are needed, look through"
+              " them, then a trial run and «on» (docs/ADDONS.md):"]
+        t += [f"- `{a}`" for a in m["addons"]]
     if bases:
         t += ["", "## The bases of the chat and the objects",
               "Put back where this computer had none yet. A base that was already here was not touched — its copy waits"
@@ -705,12 +772,26 @@ def after_move_md(m, restored_custom, aside, root, bases=()):
     return "\n".join(t) + "\n"
 
 
+def without_access(files, m):
+    """The files of a handover archive without the access of the previous team (what 1.1.23 no longer packs)."""
+    gone = sorted(k for k in files if is_access(k))
+    files = {k: v for k, v in files.items() if k not in gone}
+    if "config/config.yaml" in files:
+        import yaml
+        cfg = yaml.safe_load(files["config/config.yaml"].decode("utf-8")) or {}
+        if isinstance(cfg, dict) and close_access(cfg):
+            files["config/config.yaml"] = yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False).encode("utf-8")
+    return files, dict(m, skipped=list(m["skipped"]) + [dict(path=k, why="handover: access of the previous team") for k in gone])
+
+
 def unpack(path, password=None, root=ROOT, now=None):
     now = now or dt.datetime.now()
     r = check(path, password, root)
     if not r["ok"]:
         raise MoveError(f"archive does not match its manifest — damaged: {r['bad'] + r['missing'] + r['extra']}")
     m, files = r["manifest"], r["files"]
+    if m["profile"] == "handover":                   # 1.1.23: also an archive packed before 1.1.23 brings nobody's access
+        files, m = without_access(files, m)
     data, cfgp = os.path.join(root, "data"), os.path.join(root, "config", "config.yaml")
     # move aside what is already here (nothing is deleted)
     existing = [e for e in (os.listdir(data) if os.path.isdir(data) else [])

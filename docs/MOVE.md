@@ -72,7 +72,15 @@ From Mac to Windows or Linux and back works the same: the schedule is stored as 
 | Profile | For | What changes |
 |---|---|---|
 | `full` (default) | your own move or backup | everything above |
-| `handover` | a new manager or a new structure of the company | e-mails and phones of people are removed from the config; sheets *Mail*, *Contacts*, *Receipts*, *Voice*, *Leads* are left out of the bases and contact columns (e-mail, phone, messenger, responsible) are emptied; folders with letters, replies and voice are left out. The new team is entered again |
+| `handover` | a new manager or a new structure of the company | e-mails and phones of people are removed from the config; sheets *Mail*, *Contacts*, *Receipts*, *Voice*, *Leads* are left out of the bases and contact columns (e-mail, phone, messenger, responsible) are emptied; folders with letters, replies and voice are left out. Since 1.1.23 nobody's access goes along: roles and people of the page `/m`, the bot, work time and departments, page links, phone keys, invitations, and the older copies of these files (`rights_backups/`, `restore_points/`). The new team is entered again |
+
+**What the archive cannot do in a handover.** The previous manager may still know the mailbox password, hold the bot's
+token or keep an old copy. `AFTER_MOVE.md` lists what a person closes: a new bot token, new mail passwords, calendar links
+and API keys, the tunnel and domain account, and the old computer switched off. A handover archive packed before 1.1.23 is
+cleaned the same way when 1.1.23 or later unpacks it; a `full` archive is for your own computer and keeps every sign-in.
+
+**Your own add-ons** (`my_addons/`) are programs, and an archive carries no programs. Since 1.1.23 `AFTER_MOVE.md` names
+them; copy the folders by hand, look through them and switch them on again ([ADDONS](ADDONS.md)).
 
 `--no-media` leaves audio, video and photos out (the company library always stays in).
 

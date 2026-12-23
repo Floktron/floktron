@@ -269,3 +269,88 @@ def test_custom_path_rule():
     assert ok("custom/prompts/50_invoices.md") and ok("custom/agents/secretary/role.yaml")
     assert not ok("custom/scripts/run.py") and not ok("custom/prompts/evil.py") and not ok("custom/x.md")
     assert not ok("custom/prompts//x.md") and not ok("custom/templates/a.md")
+
+
+# ---------------------------------------------------------------- 1.1.23: a handover brings nobody's access
+ACCESS = ("passkeys.json", "channels_state.json", "page_guard.json", "team.json", "team.json.bak", "debuggers.json", "rights_journal.jsonl",
+          "rights_guard.json", "rights_backups/team.json.1.json", "restore_points/2026-12-01_daily.zip", "worktime_people.json",
+          "worktime_invites_used.json", "bot_state.json", "departments.json", "profiles.json")
+TEAM_CFG = """channels:
+  enabled: true
+  web: {public_url: "https://tasks.fictional.example"}
+  people:
+    boss: {name: Old Boss TEST, channel: web, manager: true}
+    site1: {name: Janis TEST, channel: web}
+worktime: {enabled: true, people: {"777001": Janis TEST}, invites: {"wt-7f3a91c2": Anna TEST}, place_check: {requesters: ["777002"]}}
+whatsapp_bridge: {numbers: {"+37120000002": site1}}
+"""
+
+
+def with_team(old, monkeypatch):
+    cfg = CFG.replace("telegram: {enabled: true,", 'telegram: {enabled: true, data_dir: "../data", team_chat_ids: ["777003"], voice: {users: {"777004": L1}}, '
+                      'departments: {items: [{id: mkt, name: Marketing, people: ["777005"], lead: "777006"}]},')
+    (old / "config" / "config.yaml").write_text(cfg + TEAM_CFG, encoding="utf-8")
+    monkeypatch.setenv("HOME", str(old.parent / "home"))
+    import channels as C
+    boss = C.people(C.load_cfg(str(old / "config" / "config.yaml")))["boss"]        # makes the page key, as the program does
+    for f in ACCESS:
+        p = old / "data" / f
+        p.parent.mkdir(exist_ok=True)
+        if f == "passkeys.json":
+            p.write_text(json.dumps({"creds": {"boss": [{"id": "OLDBOSS", "x": "0x1", "y": "0x2"}]}}), encoding="utf-8")
+        elif f != "channels_state.json":
+            p.write_text("{}", encoding="utf-8")
+    (old / "my_addons" / "friday_report").mkdir(parents=True)
+    (old / "my_addons" / "friday_report" / "run.py").write_text("print('TEST')\n", encoding="utf-8")
+    return boss
+
+
+def no_old_access(new, boss):
+    import channels as C
+    import passkey as PK
+    cfg = C.load_cfg(str(new / "config" / "config.yaml"))
+    assert not C.people(cfg) and C.by_key(cfg, boss["key"]) is None
+    assert not PK.Passkeys(cfg).enabled("boss")
+    raw = (new / "config" / "config.yaml").read_text(encoding="utf-8")
+    assert "Old Boss" not in raw and "77700" not in raw and "wt-7f3a91c2" not in raw and "+37120000002" not in raw
+    assert "tasks.fictional.example" in raw and "Marketing" in raw                  # the company's settings stay
+    assert not [f for f in ACCESS if (new / "data" / f).exists()]
+
+
+def test_handover_brings_nobody_in(old, tmp_path, monkeypatch):
+    boss = with_team(old, monkeypatch)
+    path, m = move.pack(str(old), str(tmp_path / "out"), profile="handover", password=PW)
+    assert not [f for f in ACCESS if "data/" + f in inner(path)]
+    assert {"data/" + f for f in ACCESS} <= {s["path"] for s in m["skipped"]}        # named, not dropped in silence
+    new = make_root(tmp_path, "new")
+    r = move.unpack(path, PW, str(new))
+    no_old_access(new, boss)
+    after = open(r["after"], encoding="utf-8").read()
+    assert "previous manager still holds" in after and "/revoke" in after and "friday_report" in after
+
+
+def test_handover_archive_of_an_older_version_is_cleaned_too(old, tmp_path, monkeypatch):
+    boss = with_team(old, monkeypatch)
+    with monkeypatch.context() as mp:                                                # as it was packed before 1.1.23
+        mp.setattr(move, "is_access", lambda rel: False)
+        mp.setattr(move, "close_access", lambda cfg: [])
+        path, _ = move.pack(str(old), str(tmp_path / "out"), profile="handover", password=PW)
+    assert "data/passkeys.json" in inner(path) and "Old Boss" in inner(path)["config/config.yaml"].decode()
+    new = make_root(tmp_path, "new")
+    r = move.unpack(path, PW, str(new))
+    no_old_access(new, boss)
+    assert "data/passkeys.json" in open(r["after"], encoding="utf-8").read()
+
+
+def test_own_move_keeps_the_sign_in(old, tmp_path, monkeypatch):
+    boss = with_team(old, monkeypatch)
+    path, m = move.pack(str(old), str(tmp_path / "out"), password=PW)
+    new = make_root(tmp_path, "new")
+    r = move.unpack(path, PW, str(new))
+    import channels as C
+    import passkey as PK
+    cfg = C.load_cfg(str(new / "config" / "config.yaml"))
+    assert C.by_key(cfg, boss["key"])["manager"] and PK.Passkeys(cfg).enabled("boss")
+    after = open(r["after"], encoding="utf-8").read()
+    assert "previous manager" not in after and "friday_report" in after
+    assert not any("my_addons" in k for k in inner(path))                            # an archive still carries no programs
