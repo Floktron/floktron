@@ -12,9 +12,7 @@
     POST /m/act    {k, ans}          a press → data/task_actions.jsonl (by=web, person)
     POST /m/chan   {channel, push}   the person switches their own channel
     POST /m/time   {action, loc, at} work time: start | pause | end → scripts/worktime.py mark (by=web) → {ok, msg, st, s, m, tpl, u}: the state under the buttons
-    GET  /a?p&k&a&s                  a button from a letter: a «Confirm» page only — mail scanners open links by
-                                     themselves, so only the press on the page closes the task
-    POST /a                          signature (HMAC) right → press (by=email)
+    /a                               buttons of old letters: 410, nothing is recorded — the answer is given on the page
     GET  /m/ok?c=<token>  POST /m/ok  0.89: the link from the letter «confirm your e-mail address» (scripts/team.py) —
                                      no personal key, only the token of that letter; GET shows a «Confirm» button, POST confirms
 Nothing else is served: no dashboard, no other files, no base. Each person sees only their own tasks (a private key of 32
@@ -1392,7 +1390,7 @@ def make_handler(cfg):
                         return self._send(200, fh.read(), "image/png" if path.endswith(".png") else "image/svg+xml")
                 return self._send(404, "not found", "text/plain")
             if path == "/a":
-                return self._a(method, t)
+                return self._a(t)
             if path.startswith("/p/"):                    # 0.51: partner companies and investor links — each request carries its own key (scripts/partners.py)
                 return PT.public(self, cfg, method, path, shell)
             if not (path == "/m" or path.startswith("/m/")):
@@ -1789,23 +1787,9 @@ def make_handler(cfg):
                 guard.bad_key(self)
             return self._send(code, shell(cfg, title, inner), extra={"X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"})
 
-        def _a(self, method, t):
-            f = self._q() if method == "GET" else {k: v[0] for k, v in urllib.parse.parse_qs(self._body(2000)).items()}
-            pid, ks, ans, sig = f.get("p", ""), f.get("k", ""), f.get("a", ""), f.get("s", "")
-            kind, _, key = ks.partition(":")
-            ok = (KIND_RX.match(kind) and KEY_RX.match(key or "-") and ans in ("y", "n") and pid in C.people(cfg)
-                  and C.check_sig(cfg, pid, kind, key, ans, sig))
-            if not ok:
-                guard.bad_key(self)
-                return self._send(403, shell(cfg, "—", f"<p>{t['bad']}</p>"))
-            if method == "GET":
-                it = next((x for x in C.feed(cfg, pid) if x.get("buttons") and (C.parse(x["buttons"][0][1]) or ())[:2] == (kind, key)), None)
-                txt = f'<div class="card"><div class="t">{rich(it["text"], C.lang_of(cfg))}</div></div>' if it else ""
-                hidden = "".join(f'<input type="hidden" name="{n}" value="{escape(v, True)}">' for n, v in (("p", pid), ("k", ks), ("a", ans), ("s", sig)))
-                form = f'<form method="post" action="/a">{hidden}<button class="b {ans}" type="submit">{t["yes"] if ans == "y" else t["not_needed"]}</button></form>'
-                return self._send(200, shell(cfg, t["confirm"], txt + form))
-            C.record(cfg, kind, key, ans, "email", pid)
-            return self._send(200, shell(cfg, t["done"], f'<p class="big">{t["c_y"] if ans == "y" else t["c_n"]}</p><p class="muted">{t["done"]}</p>'))
+        def _a(self, t):
+            """Buttons of letters sent before they were taken out: they decide nothing, the answer is given on the page."""
+            return self._send(410, shell(cfg, "—", f'<p class="big">{t["bad"]}</p><p><a class="b y" href="/m">FLOKTRON</a></p>'))
     H.guard, H.passkeys = guard, pk
     return H
 

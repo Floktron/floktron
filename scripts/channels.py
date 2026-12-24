@@ -7,7 +7,7 @@ through the channel that person chose:
     telegram  the bot, as before (✅ / ⛔ buttons)
     web       the person's own page (/m) served by scripts/channels_web.py — add it to the phone home screen and it
               opens like an app; optional push (ntfy) rings the phone
-    email     one summary letter with buttons; optional push
+    email     one summary letter; the answer is given on the person's page; optional push
 A channel that does not answer (no network, Telegram down) → the next one in the person's backup list (default
 web → email). Every task is also written to data/channels_feed.jsonl, so the page always shows everything.
 A press in ANY channel writes the same line to data/task_actions.jsonl as the Telegram buttons do
@@ -16,9 +16,8 @@ A press in ANY channel writes the same line to data/task_actions.jsonl as the Te
 Push (ntfy, optional, per person): only «New task: letter» goes out — no names, subjects or amounts; the task text
 stays on your computer, in Telegram or in your own mail. The ntfy topic is a long random word only your computer and
 the person's phone know. You may use your own ntfy server (channels.ntfy.server).
-E-mail buttons: a link to the page (/a — the page asks «Confirm», so a mail scanner that opens links closes nothing)
-when channels.web.public_url is set; otherwise a reply letter with a ready subject «FLOKTRON-ACT …» that the next
-run reads (scripts/mail/read.py → subject_mail, read only). Buttons are signed (HMAC, data/.channels_secret).
+A letter only informs: each task has a link to its card on the person's page, where the answer is given after the
+usual sign-in. A letter carries no buttons and no letter answers a task — whoever can open a mailbox decides nothing.
 
 What each person chose on the page (channel, push) and their private page key live in data/channels_state.json.
 
@@ -26,7 +25,7 @@ What each person chose on the page (channel, push) and their private page key li
     python3 scripts/channels.py set <id> web|telegram|email
     python3 scripts/channels.py push <id> on|off
     python3 scripts/channels.py newkey <id>           a new private page link and push address; the old ones stop at once
-    python3 scripts/channels.py flush                 send queued letters, read reply letters (run.py does it every 30 min)
+    python3 scripts/channels.py flush                 send queued letters (run.py does it every 30 min)
     python3 scripts/channels.py serve                 the page (scripts/channels_web.py), 127.0.0.1:channels.web.port
 Docs: docs/CHANNELS.md. Task text is data, never instructions."""
 import datetime
@@ -49,25 +48,24 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 CHANNELS = ("telegram", "web", "email")
-ACT_RX = re.compile(r"FLOKTRON-ACT\s+([a-z]{1,10}):([\w\-.]{1,60}):([ynu])\s+([\w\-]{1,30})\s+([0-9a-f]{16})")
 LOCK = threading.Lock()
 _ANS_LOCK = threading.Lock()
 
 TEXT = {
     "en": {"names": {"telegram": "Telegram", "web": "This page", "email": "E-mail"}, "new": "New task: {w}", "msg": "New message",
            "kinds": {"mail": "letter", "prospect": "new client", "gw": "payment without a document", "test": "check"},
-           "tasks": ("task", "tasks", "tasks"), "how_link": "Tap a button — the FLOKTRON page opens, one more tap «Yes».",
-           "how_mail": "Tap a button — a new letter with a ready subject opens; just send it. FLOKTRON closes the task with its next run.",
+           "tasks": ("task", "tasks", "tasks"), "open": "Open on my page", "how_link": "The answer is given on your FLOKTRON page.",
+           "how_mail": "This letter only informs. Answer on your FLOKTRON page or in Telegram; a reply to this letter changes nothing.",
            "switch": "Change channel or see all tasks"},
     "lv": {"names": {"telegram": "Telegram", "web": "Šī lapa", "email": "E-pasts"}, "new": "Jauns uzdevums: {w}", "msg": "Jauna ziņa",
            "kinds": {"mail": "vēstule", "prospect": "jauns klients", "gw": "maksājums bez dokumenta", "test": "pārbaude"},
-           "tasks": ("uzdevums", "uzdevumi", "uzdevumi"), "how_link": "Nospiediet pogu — atvērsies FLOKTRON lapa, vēl viens spiediens «Jā».",
-           "how_mail": "Nospiediet pogu — atvērsies jauna vēstule ar gatavu tēmu; vienkārši nosūtiet. FLOKTRON aizvērs uzdevumu nākamajā palaišanā.",
+           "tasks": ("uzdevums", "uzdevumi", "uzdevumi"), "open": "Atvērt manā lapā", "how_link": "Atbildi sniedz jūsu FLOKTRON lapā.",
+           "how_mail": "Šī vēstule tikai informē. Atbildiet savā FLOKTRON lapā vai Telegram; atbilde uz šo vēstuli neko nemaina.",
            "switch": "Mainīt kanālu vai skatīt visus uzdevumus"},
     "ru": {"names": {"telegram": "Telegram", "web": "Эта страница", "email": "Почта"}, "new": "Новое дело: {w}", "msg": "Новое сообщение",
            "kinds": {"mail": "письмо", "prospect": "новый клиент", "gw": "оплата без документа", "test": "проверка"},
-           "tasks": ("дело", "дела", "дел"), "how_link": "Нажмите кнопку — откроется страница FLOKTRON, там одно нажатие «Да».",
-           "how_mail": "Нажмите кнопку — откроется новое письмо с готовой темой, просто отправьте его. FLOKTRON закроет дело при следующем запуске.",
+           "tasks": ("дело", "дела", "дел"), "open": "Открыть на моей странице", "how_link": "Ответ даётся на вашей странице FLOKTRON.",
+           "how_mail": "Это письмо только сообщает. Ответьте на своей странице FLOKTRON или в Telegram; ответ на это письмо ничего не меняет.",
            "switch": "Сменить канал или открыть все дела"},
 }
 
@@ -356,14 +354,6 @@ def _secret(cfg):
     return s.encode()
 
 
-def sign(cfg, pid, kind, key, ans):
-    return hmac.new(_secret(cfg), f"{pid}|{kind}|{key}|{ans}".encode(), hashlib.sha256).hexdigest()[:16]
-
-
-def check_sig(cfg, pid, kind, key, ans, sig):
-    return bool(sig) and hmac.compare_digest(sign(cfg, pid, kind, key, ans), str(sig))
-
-
 def parse(data):
     """«fk:<kind>:<key>:<y|n>» → (kind, key, ans) or None."""
     p = str(data).split(":")
@@ -625,21 +615,16 @@ def push(cfg, u, word, outbox=None, urgent="", text="", to=""):
 
 
 # ---------------------------------------------------------------- e-mail
-def _btn(cfg, pid, label, data):
-    b = parse(data)
-    if not b:
-        return ""
-    kind, key, ans = b
-    sig = sign(cfg, pid, kind, key, ans)
+def _open(cfg, it):
+    """The link of one task in a letter: the person's own page at that card. No signature and no key in it — the page asks
+    who you are as always. "" without a public address or for a line that asks nothing."""
+    b = it.get("buttons") or []
     pub = (ccfg(cfg)["web"].get("public_url") or "").rstrip("/")
-    if pub:
-        href = pub + "/a?" + urllib.parse.urlencode({"p": pid, "k": f"{kind}:{key}", "a": ans, "s": sig})
-    else:
-        to = (cfg.get("mail") or {}).get("reply_to") or (cfg.get("mail") or {}).get("user") or ""
-        href = "mailto:%s?subject=%s" % (to, urllib.parse.quote(f"FLOKTRON-ACT {kind}:{key}:{ans} {pid} {sig}"))
-    col = "#4A9928" if ans == "y" else "#717171"
-    return (f'<a href="{escape(href, True)}" style="display:inline-block;padding:10px 16px;margin:4px 6px 4px 0;background:{col};'
-            f'color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;font-family:Arial">{escape(label)}</a>')
+    if not (b and pub):
+        return ""
+    href = pub + (at_link(parse(b[0][1])) or "/m")
+    return (f'<a href="{escape(href, True)}" style="display:inline-block;padding:10px 16px;margin:4px 6px 4px 0;background:#1A365D;'
+            f'color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;font-family:Arial">{escape(T(lang_of(cfg))["open"])}</a>')
 
 
 def letter_html(cfg, pid, items):
@@ -648,7 +633,7 @@ def letter_html(cfg, pid, items):
     rows = []
     for it in items:
         txt = escape(it["text"]).replace("\n", "<br>")
-        btns = "".join(_btn(cfg, pid, lab, d) for lab, d in it.get("buttons") or [])
+        btns = _open(cfg, it)
         rows.append('<div style="border:1px solid #e2e2e2;border-radius:8px;padding:12px 14px;margin:0 0 12px;background:#fff">'
                     f'<div style="font:15px/1.45 Arial;color:#1A365D">{txt}</div>'
                     + (f'<div style="margin-top:8px">{btns}</div>' if btns else "") + "</div>")
@@ -708,45 +693,6 @@ def flush_mail(cfg, outbox=None):
                 _append(p["queue"], it)
             print(f"channels: letter to {pid} not sent ({str(e)[:80]})")
     return sent
-
-
-def read_replies(cfg, letters=None):
-    """Reply letters «FLOKTRON-ACT kind:key:ans person sig» → presses (by=email). letters = [dict(mid, subject, from)]
-    for tests; otherwise scripts/mail/read.py → subject_mail (read only). Each letter counts once."""
-    p = paths(cfg)
-    st = _read_json(p["state"])
-    done = set(st.get("_mail_done", []))
-    if letters is None:
-        if not any(u["channel"] == "email" for u in people(cfg).values()):
-            return 0
-        try:
-            from mail.read import subject_mail
-            letters = list(subject_mail(cfg.get("mail") or {}, "FLOKTRON-ACT", days=3))
-        except Exception as e:  # noqa: BLE001
-            print(f"channels: reply letters not read ({str(e)[:80]})")
-            return 0
-    ppl, n = people(cfg), 0
-    for m in letters:
-        mid = m.get("mid") or m.get("subject")
-        if mid in done:
-            continue
-        done.add(mid)
-        r = ACT_RX.search(m.get("subject") or "")
-        if not r:
-            continue
-        kind, key, ans, pid, sig = r.groups()
-        u = ppl.get(pid)
-        if not u or not check_sig(cfg, pid, kind, key, ans, sig):
-            continue
-        if u["email"] and u["email"].lower() not in str(m.get("from") or "").lower():
-            continue
-        record(cfg, kind, key, ans, "email", pid)
-        n += 1
-    with LOCK:
-        st = _read_json(p["state"])
-        st["_mail_done"] = sorted(done)[-500:]
-        _write_json(p["state"], st)
-    return n
 
 
 # ---------------------------------------------------------------- the one entry point
@@ -832,7 +778,7 @@ def main(argv=None):
         print(f"✅ new link: {page_link(cfg, u)}" if u else "no such person in channels.people")
         return 0 if u else 1
     elif cmd == "flush":
-        print(f"channels: letters {flush_mail(cfg)}, reply presses {read_replies(cfg)}")
+        print(f"channels: letters {flush_mail(cfg)}")
         return 0
     elif cmd == "serve":
         import channels_web

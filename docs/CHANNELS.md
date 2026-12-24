@@ -377,15 +377,12 @@ false` returns the old «each person decides» for the tasks page; the team chat
 from outside only with protection in any case. The manager on the office computer opens their own page
 at `http://localhost:<port>/m/local` — that address answers only to this very computer.
 
-## E-mail buttons
+## Letters only inform
 
-- **With `public_url`:** a button is a link to `/a`. The page shows the task and asks **«Confirm»** — so a mail
-  scanner that opens every link closes nothing. Only the press of «Confirm» (a POST) closes the task.
-- **Without `public_url`:** a button opens a new letter to your own address with a ready subject
-  `FLOKTRON-ACT mail:a1:y manager <signature>`. The person just sends it; the next run reads it (read only), checks
-  that it came from that person's address and that the signature is right, and closes the task once.
-
-Every button is signed (HMAC, key in `data/.channels_secret`): a changed answer, task or person does not pass.
+A summary letter has **no buttons**. With `public_url` each task has a link «Open on my page»: it opens the person's own
+page at that card, after the usual sign-in, and the answer is given there. The link carries no key and no signature.
+Without `public_url` the letter says to answer on the page or in Telegram. A reply to the letter and a button of an older
+letter change nothing: whoever opens a mailbox can read a letter, but cannot answer in the person's name.
 
 ## Push (ntfy)
 
