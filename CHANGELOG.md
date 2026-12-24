@@ -4,6 +4,22 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.34 — 24.12.2026 · Security: a mailed reply counts only when the mail server confirmed who sent it
+Block: Order and protection
+Security: important — a reply to the morning message with the right address in «From» was accepted also when the mail server had
+checked nothing, so whoever knew a person's address and the subject could answer in their name; who: companies that read the
+replies to the morning letters; affects 0.8.0–1.1.33; what to do: update to 1.1.34.
+- **What** ([docs/LOOKALIKE.md](docs/LOOKALIKE.md) → Who really sent the reply) — the reply changes a task only when the company's
+  own mail server confirmed the sender: `dmarc=pass`, or a DKIM signature or SPF pass of the same domain. A pass of another
+  domain and results that came with the letter itself do not count.
+- **Not confirmed** — a line in «Receipts», nothing changes, and the manager gets one letter per run, without the text of the
+  reply. A failed check is refused as before.
+- **To know before the update** — if your mail server writes no check results, or a person's domain has no DKIM / SPF, replies by
+  mail stop counting: the person answers on their page, or `mail.unchecked_sender: accept` returns the old behaviour. Letters
+  inside one company on Microsoft 365 are recognised (`mail.provider: outlook`).
+- **The limit** — a stolen mailbox passes every check: whoever has it can answer for that one person, not for others.
+- **Tests** — tests/test_sender_check.py (24 new).
+
 ## 1.1.33 — 24.12.2026 · Security: letters only inform, one mailbox answers for one person; the sign-in stays when the program restarts
 Block: Channels, Order and protection
 Security: important — whoever could open a person's mailbox could answer a task from a button in a summary letter without
