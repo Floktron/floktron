@@ -128,7 +128,8 @@ MENU_TEXT = {"restart": "Restart the bot", "desk": "Restart the desk", "debugger
              "journal": "Troubleshooting journal"}   # the manager's «/» menu (override in telegram.menu_texts)
 DBG_TEXT = {  # the white list of trusted debuggers (override in telegram.debuggers.texts)
     "off": "ℹ️ The list of debuggers is off (telegram.debuggers.enabled).",
-    "usage": "/debuggers — the list\n/debugger add <name> [level 1–3] [days]\n/debugger level <n> <1–3>\n/debugger off <n>\n"
+    "usage": "/debuggers — the list\n/debugger add <name> [level 1–3] [days]\n/debugger level <n> <1–3>\n"
+             "/debugger extend <n> [days]\n/debugger off <n>\n"
              "/journal — last lines",
     "empty": "The list is empty. /debugger add <name> [level 1–3] [days]",
     "row": "{n}. {name} · level {level} · until {until} · {state}",
@@ -2477,12 +2478,49 @@ class Bot:
             p = debuggers.set_level(d, rest[0], int(rest[1]))
             return self.send(chat_id, self.dbg_text("level_set").format(name=p["name"], level=p["level"]) if p
                              else self.dbg_text("not_found"))
+        if act == "extend" and rest and (len(rest) == 1 or rest[-1].isdigit()):     # 1.1.30: «extend 2» · «extend 2 14»
+            import debugger_terms
+            days = int(rest[1]) if len(rest) > 1 else self.dbg_days()
+            p = debugger_terms.extend(d, rest[0], days)
+            if p:
+                print(f"{now_str()} debugger extended: line {p['n']}")
+            return self.send(chat_id, self.dbg_term_text("extended").format(name=p["name"], until=p["until"]) if p
+                             else self.dbg_text("not_found"), protect=True)
         if act == "off" and rest:
             p = debuggers.turn_off(d, " ".join(rest))
             if p:
                 print(f"{now_str()} debugger turned off: line {p['n']}")
             return self.send(chat_id, self.dbg_text("turned_off").format(name=p["name"]) if p else self.dbg_text("not_found"))
         return self.send(chat_id, self.dbg_text("bad") + self.dbg_text("usage"))
+
+    # ---- 1.1.30: a debugger's access never ends silently (scripts/debugger_terms.py)
+    def dbg_days(self):
+        try:
+            return max(1, min(int(self.dbg_cfg().get("days") or 30), 365))
+        except (TypeError, ValueError):
+            return 30
+
+    def dbg_term_text(self, key):
+        import debugger_terms
+        return (self.dbg_cfg().get("texts") or {}).get("term_" + key) or debugger_terms.T(self.rights_lang())[key]
+
+    def dbg_term_due(self):
+        """Between two batches, at most once in 10 minutes: an end date inside the last days, or a date that has passed →
+        one line to the managers, with no name, no date and no button. The answer is given on the manager's own page,
+        signed by the phone; the bot only says that a question waits there."""
+        if not self.managers or not self.dbg_on() or time.time() - getattr(self, "_dbg_term_at", 0) < 600:
+            return
+        self._dbg_term_at = time.time()
+        try:
+            import debugger_terms
+            tell, ended = debugger_terms.sweep(self.dbg_dir())
+            for key, rows in (("soon", tell), ("ended", ended)):
+                if rows:
+                    for m in self.managers:
+                        self.send(int(m), self.dbg_term_text(key), protect=True)
+                    print(f"{now_str()} debugger term: {key} — lines {', '.join(str(r['n']) for r in rows)}")
+        except Exception as e:  # noqa: BLE001 — the reminder must never stop the bot
+            print(f"{now_str()} debugger term: {type(e).__name__}")
 
     # ---- 0.83: the manager's own «/» menu — restart and desk are listed only in a manager's chat
     def manager_menu(self):
@@ -2965,6 +3003,7 @@ class Bot:
             self.pulse_due()
             self.update_due()
             self.rights_due()
+            self.dbg_term_due()
             self.triage_req()
             self.triage_due()
             self.wt_due()
