@@ -5,19 +5,22 @@ FLOKTRON · debugger_terms.py — a debugger's access never ends silently (1.1.3
 A trusted debugger (scripts/debuggers.py) is on the list until an end date. Before 1.1.30 the date simply passed: the
 person was off the list and nobody was told. Now:
 
-  • WARN_DAYS (3) days before the end the manager — the one who put the person on the list — gets one Telegram message
-    with two buttons, «Extend» and «Do not extend», and one more on the last day while there is no answer;
-  • all that time a strip stays on top of the dashboard and of the manager's own phone page. It is not a notification
-    that can be swiped away: it is there until the manager answers or the date passes;
-  • «Extend» moves the end date by `telegram.debuggers.days` (30) from the old one, 365 days ahead at most;
-  • «Do not extend» or no answer — the access ends on its date, as before. The end is written to the journal and the
-    manager is told once. A person whose date has passed is put on the list again only with /debugger add (a new link).
+  • WARN_DAYS (3) days before the end a strip appears on top of the dashboard and a question on top of the manager's
+    own phone page. They are not a notification that can be swiped away: they stay until the manager answers or the
+    date passes;
+  • the answer is given on the manager's page — «Allow» / «No», signed by the manager's phone (Face ID / fingerprint /
+    code), the same way as every other manager's «yes» there (scripts/channels_web.py → act_card);
+  • Telegram carries one line only — «there is a question, open your page» — with no name, no date and no button
+    (the first day and once more on the last day while there is no answer);
+  • «Allow» moves the end date by `telegram.debuggers.days` (30) from the old one, 365 days ahead at most;
+  • «No» or no answer — the access ends on its date, as before. The end is written to the journal and the manager is
+    told once. A person whose date has passed is put on the list again only with /debugger add (a new link).
 
 Nothing here gives a debugger anything new: the level, the chat and the limits of scripts/debuggers.py stay as they are.
 The list is written only through debuggers.load / debuggers.save, under its lock, so the rights guard seals every change.
-The strip only shows; an answer is taken in the manager's own Telegram chat, where the person was put on the list.
 """
 import datetime
+import hashlib
 import html
 
 import debuggers
@@ -27,47 +30,41 @@ DAY = "%Y-%m-%d"
 
 TEXT = {
     "en": dict(
-        soon="⏳ Debugger №{n} {name} (level {level}): the access ends {until} — {left}.\nExtend it? Without an answer "
-             "it ends on that date by itself.",
-        b_yes="✅ Extend for {days} days", b_no="⛔ Do not extend",
+        soon="⏳ FLOKTRON: a debugger's access ends soon (code T1). Open your page to decide.",
+        ended="⛔ FLOKTRON: a debugger's access ended and was not extended (code T2). The list: /debuggers.",
         extended="✅ {name}: the access is extended until {until}.",
-        declined="⛔ {name}: not extended. The access ends {until}.",
-        ended="⛔ Debugger №{n} {name}: the access ended {until} and was not extended. The bot no longer answers them. "
-              "To let them in again: /debugger add <name> [level] [days].",
-        stale="This question is closed already. /debuggers shows the list.",
+        what="⏳ Extend the debugger's access for {days} days?",
+        text="№{n} {name} · level {level} · until {until} — {left}.",
+        note="«Allow» extends, «No» — the access ends on its date. Without an answer it ends by itself. The answer is "
+             "signed by this phone (Face ID / fingerprint / code).",
         today="today is the last day", tomorrow="1 day left", days="{d} days left",
         bar="⏳ Debugger access ends soon: {list}.", bar_one="№{n} {name} — until {until}",
-        bar_how="Answer in Telegram: «Extend» or «Do not extend» under the bot's message, or /debugger extend <n>. "
-                "Without an answer the access ends by itself.",
-        usage="/debugger extend <n> [days]"),
+        bar_how="Decide on the manager's phone page: «Allow» or «No» under the question on top, signed by the phone. "
+                "Without an answer the access ends by itself."),
     "ru": dict(
-        soon="⏳ Отладчик №{n} {name} (уровень {level}): допуск заканчивается {until} — {left}.\nПродлить? Без ответа "
-             "он закончится в этот день сам.",
-        b_yes="✅ Продлить на {days} дн.", b_no="⛔ Не продлевать",
+        soon="⏳ FLOKTRON: скоро закончится допуск отладчика (код T1). Откройте свою страницу, чтобы решить.",
+        ended="⛔ FLOKTRON: допуск отладчика закончился и не был продлён (код T2). Список: /debuggers.",
         extended="✅ {name}: допуск продлён до {until}.",
-        declined="⛔ {name}: не продлён. Допуск закончится {until}.",
-        ended="⛔ Отладчик №{n} {name}: допуск закончился {until} и не был продлён. Бот ему больше не отвечает. "
-              "Впустить снова: /debugger add <имя> [уровень] [дни].",
-        stale="Этот вопрос уже закрыт. Список: /debuggers.",
+        what="⏳ Продлить допуск отладчика на {days} дн.?",
+        text="№{n} {name} · уровень {level} · до {until} — {left}.",
+        note="«Разрешить» продлевает, «Нет» — допуск закончится в свой день. Без ответа он закончится сам. Ответ "
+             "подписывает этот телефон (Face ID / отпечаток / код).",
         today="сегодня последний день", tomorrow="остался 1 день", days="осталось дней: {d}",
         bar="⏳ Скоро закончится допуск отладчика: {list}.", bar_one="№{n} {name} — до {until}",
-        bar_how="Ответьте в Telegram: «Продлить» или «Не продлевать» под сообщением бота, либо /debugger extend <n>. "
-                "Без ответа допуск закончится сам.",
-        usage="/debugger extend <n> [дни]"),
+        bar_how="Решение — на странице управляющего в телефоне: «Разрешить» или «Нет» под вопросом наверху, с подписью "
+                "телефона. Без ответа допуск закончится сам."),
     "lv": dict(
-        soon="⏳ Atkļūdotājs №{n} {name} (līmenis {level}): pieeja beidzas {until} — {left}.\nPagarināt? Bez atbildes "
-             "tā šajā dienā beigsies pati.",
-        b_yes="✅ Pagarināt par {days} d.", b_no="⛔ Nepagarināt",
+        soon="⏳ FLOKTRON: drīz beigsies atkļūdotāja pieeja (kods T1). Atveriet savu lapu, lai izlemtu.",
+        ended="⛔ FLOKTRON: atkļūdotāja pieeja beidzās un netika pagarināta (kods T2). Saraksts: /debuggers.",
         extended="✅ {name}: pieeja pagarināta līdz {until}.",
-        declined="⛔ {name}: nav pagarināta. Pieeja beigsies {until}.",
-        ended="⛔ Atkļūdotājs №{n} {name}: pieeja beidzās {until} un netika pagarināta. Bots viņam vairs neatbild. "
-              "Ielaist atkal: /debugger add <vārds> [līmenis] [dienas].",
-        stale="Šis jautājums jau ir slēgts. Saraksts: /debuggers.",
+        what="⏳ Pagarināt atkļūdotāja pieeju par {days} d.?",
+        text="№{n} {name} · līmenis {level} · līdz {until} — {left}.",
+        note="«Atļaut» pagarina, «Nē» — pieeja beigsies savā dienā. Bez atbildes tā beigsies pati. Atbildi paraksta šis "
+             "tālrunis (Face ID / pirksta nospiedums / kods).",
         today="šodien pēdējā diena", tomorrow="palikusi 1 diena", days="palikušas dienas: {d}",
         bar="⏳ Drīz beigsies atkļūdotāja pieeja: {list}.", bar_one="№{n} {name} — līdz {until}",
-        bar_how="Atbildiet Telegram: «Pagarināt» vai «Nepagarināt» zem bota ziņas, vai /debugger extend <n>. "
-                "Bez atbildes pieeja beigsies pati.",
-        usage="/debugger extend <n> [dienas]"),
+        bar_how="Lēmums — vadītāja lapā tālrunī: «Atļaut» vai «Nē» zem jautājuma augšā, ar tālruņa parakstu. Bez "
+                "atbildes pieeja beigsies pati."),
 }
 CSS = (".dbg-term{margin:0 0 12px;padding:8px 12px;border-radius:10px;font-size:14px;line-height:1.4;"
        "background:#6b46c1;color:#fff}.dbg-term .how{display:block;font-size:13px;opacity:.9;margin-top:2px}")
@@ -176,20 +173,28 @@ def decline(data_dir, key, until=None, now=None):
     return p
 
 
-def buttons(row, lang, days=debuggers.DAYS):
-    """The two buttons under the manager's message. The data names the line and the date the question is about."""
-    t, tail = T(lang), f"{int(row['n'])}:{str(row['until']).replace('-', '')}"
-    return [[{"text": t["b_yes"].format(days=int(days)), "callback_data": "dg:x:" + tail}],
-            [{"text": t["b_no"], "callback_data": "dg:n:" + tail}]]
+def _aid(row):
+    return f"t-{int(row['n'])}-{str(row['until']).replace('-', '')}"
 
 
-def parse(data):
-    """«dg:x:3:20270102» → ('x', 3, '2027-01-02'), anything else → None."""
-    parts = str(data or "").split(":")
-    if len(parts) != 4 or parts[0] != "dg" or parts[1] not in ("x", "n") or not parts[2].isdigit() \
-            or not (parts[3].isdigit() and len(parts[3]) == 8):
+def waiting(data_dir, lang="en", days=debuggers.DAYS, now=None):
+    """The questions for the top of a manager's page → [(id, fingerprint, what, text)], the shape of
+    action_gate.waiting(). The id names the line and the date; the fingerprint also the number of days — the phone
+    signs exactly this extension."""
+    t, days = T(lang), max(1, min(int(days or debuggers.DAYS), MAX_AHEAD))
+    return [(_aid(r), hashlib.sha256(f"term:{r['n']}:{r['until']}:{days}".encode()).hexdigest(), t["what"].format(days=days),
+             t["text"].format(n=r["n"], name=r["name"], level=r["level"], until=r["until"], left=left_text(lang, r["left"])))
+            for r in pending(data_dir, now)]
+
+
+def answer(data_dir, aid, ans, days=debuggers.DAYS, now=None):
+    """A signed answer from the manager's page: «y» extends, «n» — not extended. → the person or None (a stale id)."""
+    parts = str(aid or "").split("-")
+    if len(parts) != 3 or parts[0] != "t" or not parts[1].isdigit() or not (parts[2].isdigit() and len(parts[2]) == 8) \
+            or ans not in ("y", "n"):
         return None
-    return parts[1], int(parts[2]), f"{parts[3][:4]}-{parts[3][4:6]}-{parts[3][6:]}"
+    until = f"{parts[2][:4]}-{parts[2][4:6]}-{parts[2][6:]}"
+    return extend(data_dir, parts[1], days, until=until, now=now) if ans == "y" else decline(data_dir, parts[1], until=until, now=now)
 
 
 def bar(data_dir, lang="en", now=None):

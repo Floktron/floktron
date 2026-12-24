@@ -10,17 +10,20 @@ Block: Telegram
   the manager who let them in learned it only when something did not work. An access given to a person should end by a
   decision, not by itself unnoticed.
 - **What** ([docs/TELEGRAM.md](docs/TELEGRAM.md) → `/debugger`)
-  - **The manager is asked 3 days before the end** — one Telegram message with «✅ Extend for 30 days» and
-    «⛔ Do not extend»; once more on the last day while there is no answer.
-  - **A strip that stays** — violet, on top of the dashboard and of the manager's own phone page, until the manager
-    answers or the date passes. It only shows; the answer is taken in the manager's Telegram chat.
-  - **«Extend»** moves the end date by `telegram.debuggers.days` (30) from the old one, a year ahead at most. Also
-    `/debugger extend <n> [days]`. A button pressed twice extends once.
-  - **«Do not extend» or no answer** — the access ends on its date, as before; the end is written to the journal (kind
-    «term») and the managers are told once. After the end a person comes back only with `/debugger add` and a new link.
+  - **3 days before the end** — a violet strip on top of the dashboard and a question on top of the manager's phone
+    page: «⏳ Extend the debugger's access for 30 days?». Both stay until the manager answers or the date passes.
+  - **The answer is signed by the manager's phone** — «Allow» / «No» on the manager's page, with Face ID / fingerprint /
+    code, like every other manager's «yes» there. A press without the signature changes nothing.
+  - **Telegram says one line** — «a debugger's access ends soon (code T1) — open your page», with no name, no date and
+    no button; once more on the last day while there is no answer.
+  - **«Allow»** moves the end date by `telegram.debuggers.days` (30) from the old one, a year ahead at most. An answer
+    sent twice extends once.
+  - **«No» or no answer** — the access ends on its date, as before; the end is written to the journal (kind «term») and
+    the managers get one line (code T2). After the end a person comes back only with `/debugger add` and a new link.
+  - Without the sign-in protection of the page: `/debugger extend <n> [days]` from a manager's chat.
 - **Not changed** — what a debugger may do, the levels, the limit of 5 people, `/debugger off`. An end date that passed
   more than 30 days before the update is not announced.
-- **Tests** — tests/test_debugger_terms.py (17).
+- **Tests** — tests/test_debugger_terms.py (20).
 
 ## 1.1.28 — 23.12.2026 · the first sign-in: a code tells the person's phone from another one
 Block: Channels

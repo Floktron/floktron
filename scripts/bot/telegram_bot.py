@@ -856,8 +856,6 @@ class Bot:
                 return self.on_wt_button(q)
             if str(q.get("data", "")).startswith("rg:"):     # 0.91: a rights file changed past FLOKTRON — keep / put back
                 return self.on_rights_button(q)
-            if str(q.get("data", "")).startswith("dg:"):     # 1.1.30: a debugger's access ends soon — extend / do not extend
-                return self.on_dbg_term_button(q)
             if str(q.get("data", "")).startswith("dk:"):     # /desk: the manager's «Yes / No» to restarting the desk
                 return self.on_desk_button(q)
             if str(q.get("data", "")).startswith("pl:"):     # «📍 Confirm place»: the requester picked a person
@@ -2474,53 +2472,22 @@ class Bot:
         return (self.dbg_cfg().get("texts") or {}).get("term_" + key) or debugger_terms.T(self.rights_lang())[key]
 
     def dbg_term_due(self):
-        """Between two batches, at most once in 10 minutes: an end date inside the last days → the managers get the
-        question with «Extend» / «Do not extend»; a date that has passed → one line that the access ended."""
+        """Between two batches, at most once in 10 minutes: an end date inside the last days, or a date that has passed →
+        one line to the managers, with no name, no date and no button. The answer is given on the manager's own page,
+        signed by the phone; the bot only says that a question waits there."""
         if not self.managers or not self.dbg_on() or time.time() - getattr(self, "_dbg_term_at", 0) < 600:
             return
         self._dbg_term_at = time.time()
         try:
             import debugger_terms
-            lang = self.rights_lang()
             tell, ended = debugger_terms.sweep(self.dbg_dir())
-            for r in tell:
-                text = self.dbg_term_text("soon").format(n=r["n"], name=r["name"], level=r["level"], until=r["until"],
-                                                         left=debugger_terms.left_text(lang, r["left"]))
-                kb = debugger_terms.buttons(r, lang, self.dbg_days())
-                for i, row in enumerate(kb):               # an owner's own words for the buttons, if any
-                    own = (self.dbg_cfg().get("texts") or {}).get("term_b_yes" if i == 0 else "term_b_no")
-                    if own:
-                        row[0]["text"] = str(own).format(days=self.dbg_days())[:60]
-                for m in self.managers:
-                    self.send(int(m), text, keyboard=kb, protect=True)
-                print(f"{now_str()} debugger term: line {r['n']} ends in {r['left']} d — the managers are asked")
-            for r in ended:
-                for m in self.managers:
-                    self.send(int(m), self.dbg_term_text("ended").format(n=r["n"], name=r["name"], until=r["until"]), protect=True)
-                print(f"{now_str()} debugger term: line {r['n']} ended, not extended")
+            for key, rows in (("soon", tell), ("ended", ended)):
+                if rows:
+                    for m in self.managers:
+                        self.send(int(m), self.dbg_term_text(key), protect=True)
+                    print(f"{now_str()} debugger term: {key} — lines {', '.join(str(r['n']) for r in rows)}")
         except Exception as e:  # noqa: BLE001 — the reminder must never stop the bot
             print(f"{now_str()} debugger term: {type(e).__name__}")
-
-    def on_dbg_term_button(self, q):
-        """Only a manager, only in their own chat. The button names the line and the date it was asked about: a second
-        press, or a press after another manager answered, changes nothing."""
-        chat_id = q["message"]["chat"]["id"]
-        self._answer(q)
-        if str(chat_id) not in self.managers or not self.dbg_on():
-            return
-        import debugger_terms
-        hit = debugger_terms.parse(q.get("data"))
-        if not hit:
-            return
-        act, n, until = hit
-        p = debugger_terms.extend(self.dbg_dir(), n, self.dbg_days(), until=until) if act == "x" \
-            else debugger_terms.decline(self.dbg_dir(), n, until=until)
-        if p:
-            print(f"{now_str()} debugger term: line {p['n']} — {'extended' if act == 'x' else 'not extended'}")
-        ans = self.dbg_term_text("extended" if act == "x" else "declined").format(name=p["name"], until=p["until"]) if p \
-            else self.dbg_term_text("stale")
-        self.later("editMessageText", chat_id=chat_id, message_id=q["message"].get("message_id"),
-                   text=(str(q["message"].get("text") or "") + "\n\n" + ans)[:4000])
 
     # ---- 0.83: the manager's own «/» menu — restart and desk are listed only in a manager's chat
     def manager_menu(self):
