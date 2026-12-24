@@ -24,24 +24,28 @@ TX = {
                before="Receipts not confirmed yet", claim="Money not arrived", month="Receipts of the month", prev="← earlier", next="later →",
                cat="For what", n="Receipts", amount="Amount", refunded="Refunded", total="Total", none="No confirmed receipts in this month.",
                csv="⬇ Download the table", rule="Counted: receipts that were confirmed, by the day of the purchase. Declined and not yet confirmed ones are not here.",
-               off="Receipts are switched off in the settings of the company."),
+               open_h="Receipts in progress", open_all="All receipts in progress: {n} →", off="Receipts are switched off in the settings of the company."),
     "ru": dict(title="📒 Бухгалтерия", back="← Сегодня", inv="Счета поставщиков", inv_s="открытых", rc="Чеки к возмещению", rc_s="итого {s}",
                before="Чеки ещё не подтверждены", claim="Деньги не пришли", month="Чеки за месяц", prev="← раньше", next="позже →",
                cat="На что", n="Чеков", amount="Сумма", refunded="Возмещено", total="Итого", none="В этом месяце подтверждённых чеков нет.",
                csv="⬇ Скачать таблицу", rule="В счёт идут подтверждённые чеки, по дню покупки. Отклонённых и ещё не подтверждённых здесь нет.",
-               off="Чеки выключены в настройках фирмы."),
+               open_h="Чеки в работе", open_all="Все чеки в работе: {n} →", off="Чеки выключены в настройках фирмы."),
     "lv": dict(title="📒 Grāmatvedība", back="← Šodien", inv="Piegādātāju rēķini", inv_s="atvērti", rc="Čeki atmaksai", rc_s="kopā {s}",
                before="Čeki vēl nav apstiprināti", claim="Nauda nav saņemta", month="Mēneša čeki", prev="← agrāk", next="vēlāk →",
                cat="Par ko", n="Čeki", amount="Summa", refunded="Atmaksāts", total="Kopā", none="Šajā mēnesī apstiprinātu čeku nav.",
                csv="⬇ Lejupielādēt tabulu", rule="Skaitīti apstiprinātie čeki pēc pirkuma dienas. Noraidīto un vēl neapstiprināto šeit nav.",
-               off="Čeki ir izslēgti uzņēmuma iestatījumos."),
+               open_h="Čeki darbā", open_all="Visi čeki darbā: {n} →", off="Čeki ir izslēgti uzņēmuma iestatījumos."),
 }
-CSS = (".bk{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0 14px}"
-       ".bk a{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 8px;text-align:center;font-size:14px;font-weight:600}"
-       ".bk a b{display:block;font-size:22px}.bk a.hot b{color:#C53030}@media (prefers-color-scheme:dark){.bk a.hot b{color:#FC8181}}.bk a span{display:block;font-weight:400;font-size:12.5px;opacity:.75}"
+CSS = (".bk{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0 12px}"
+       ".bk a{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:center;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13.5px;line-height:1.25;font-weight:600}"
+       ".bk a b{font-size:18px;grid-row:1/3}.bk a.hot b{color:#C53030}@media (prefers-color-scheme:dark){.bk a.hot b{color:#FC8181}}.bk a span{grid-column:2;font-weight:400;font-size:12px;opacity:.75}"
+       ".bko a{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}.bko a:last-child{border-bottom:0}.bko i{font-style:normal;font-size:13px;color:var(--mut);grid-column:1/3}"
        ".bkt{width:100%;border-collapse:collapse;font-size:14.5px}.bkt th,.bkt td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}"
        ".bkt th:first-child,.bkt td:first-child{text-align:left}.bkt tfoot td{font-weight:700;border-bottom:0}"
        ".bkm{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px}.bkm b{font-size:16px}")
+
+
+OPEN_MAX = 8        # receipts in progress shown on the page; the rest — behind one line
 
 
 def tx(cfg):
@@ -102,7 +106,12 @@ def page(cfg, u, data, ym="", today=None):
                    + (f'<div style="margin-top:12px"><a class="b p" style="display:block;text-align:center;text-decoration:none" href="/m/books/month.csv?m={ym}">{t["csv"]}</a></div>' if chief else ""))
         else:
             tbl = f'<div class="muted">{t["none"]}</div>'
-        body = f'<h2>{t["month"]}</h2><div class="card">{nav}{tbl}<div class="muted" style="margin-top:10px">{t["rule"]}</div></div>'
+        op = RC.open_rows(cfg, u["id"])                        # handed in and not finished — seen here at once, not only as a line in «Today»
+        if op:
+            body = (f'<h2>{t["open_h"]} · {len(op)}</h2><div class="card bko">'
+                    + "".join(f'<a href="{href}"><b>{escape(who)}</b><b>{RC.fmt(cfg, r["amount"])}</b><i>{r["day"][8:10]}.{r["day"][5:7]} · {escape(st)}</i></a>' for r, href, who, st in op[:OPEN_MAX])
+                    + (f'<a href="/m/receipts?g=acc"><b>{t["open_all"].format(n=len(op))}</b></a>' if len(op) > OPEN_MAX else "") + "</div>")
+        body += f'<h2>{t["month"]}</h2><div class="card">{nav}{tbl}<div class="muted" style="margin-top:10px">{t["rule"]}</div></div>'
     else:
         body = f'<div class="card muted">{t["off"]}</div>'
     bt = BP.ui(cfg)

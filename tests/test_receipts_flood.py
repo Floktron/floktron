@@ -29,7 +29,9 @@ def test_only_the_manager_declines_a_confirmed_receipt(cfg):
     assert [h["what"] for h in RC.history(cfg, rid)][-1] == "no"
     assert any("declined" in x for x in feed(cfg, "w1")) and any("you confirmed" in x for x in feed(cfg, "lead1"))
     assert rid in [x["id"] for x in RC.for_accountant(cfg, "acc")]                    # the accountant still sees it
-    assert RC.act(cfg, "boss", rid, "no") != ""                                       # not twice
+    n = len(RC.history(cfg, rid))
+    RC.act(cfg, "boss", rid, "no")
+    assert len(RC.history(cfg, rid)) == n                                             # not twice
     rid2 = hand_in(cfg, "w2")
     assert RC.act(cfg, "boss", rid2, "ok") == ""
     assert 'data-op="no"' not in RC.page_list(cfg, {"id": "acc"}, "acc")
@@ -51,7 +53,7 @@ def test_limit_per_hour_and_two_lines_instead_of_many(cfg):
     assert not [x for x in feed(cfg, "boss") if "more new receipts" in x]            # the quiet time has not passed
     RC._tail(cfg, now=time.time() + RC.QUIET_MIN * 60 + 1)
     more = [x for x in feed(cfg, "boss") if "more new receipts" in x]
-    assert more == ["🧾 19 more new receipts — «Receipts»."]
+    assert more == ["🧾 20 more new receipts — «Receipts»."]                          # 19 of w2 and the one of w1 — the manager hears about every one
     RC._tail(cfg, now=time.time() + 2 * RC.QUIET_MIN * 60 + 2)
     assert len([x for x in feed(cfg, "boss") if "more new receipts" in x]) == 1      # once
     RC._q(cfg, "UPDATE rc SET ts=ts-3700 WHERE who='w2'")

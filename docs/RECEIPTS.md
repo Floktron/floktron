@@ -26,6 +26,11 @@ who handed it in and that it waits for confirmation — no amount in the line. I
 path of the receipt: handed in, confirmed or declined and by whom, refunded. `acc_new: false` returns the 1.0 way: a
 line to the accountant only when the receipt is confirmed.
 
+**The manager hears about every new receipt (1.1.32).** The line goes to the nearest lead above the person and to the manager as
+well — who handed it in, no amount. Many receipts in a row are counted into one more line. `boss_new: false` leaves it
+to the nearest lead only. Every line about a receipt also signals the devices where the person turned notifications on
+(one fixed line, no name and no amount); «quiet» is respected.
+
 A question goes back to the person; their answer (they may correct the amount) returns the receipt to the step the
 question came from, not to the start.
 
@@ -165,6 +170,20 @@ the PDF. Reading the PDF needs the optional `pypdf`; without it the line says th
 amount typed by the person is used. Material is refunded; things a person bought for themselves at the till are not:
 the accountant uses «✂ Part of the amount» with a reason. Whether a payment without a receipt is accepted in the books
 at all is the accountant's decision — FLOKTRON only shows the path.
+
+## What stays in sight (1.1.32)
+
+- «To confirm»: below the receipts that wait, the ones already asked («waiting for the answer», with the question), and,
+  folded, those further on the way and the closed ones of the last 60 days.
+- «For the accountant»: refunded and declined receipts are folded under «🗄»; the record stays. A manager confirms a new
+  receipt right there. «📒 Accounting» lists every receipt that still needs somebody's step.
+- «My receipts»: a question stays on top with «✏ Answer»; a declined receipt shows its reason for 7 days, then folds
+  with the closed ones (60 days in all). The record itself is not deleted.
+- A line in «Today» that asked for a step («confirm», «refund», «answer») leaves by itself once the step is made.
+- What is typed (a question, a reason, a new receipt without its photo) is kept in the browser's session storage of that phone
+  until it is sent or the app is closed; it survives a closed sign-in, and after the sign-in the same list opens again. On a shared
+  tablet the next person does not see it: a draft belongs to one person and is dropped for another.
+- The same press sent twice (the answer was lost on the way) counts once.
 
 ## Switch on
 

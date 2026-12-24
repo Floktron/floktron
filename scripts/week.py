@@ -33,6 +33,7 @@ import secrets
 import threading
 import urllib.parse
 
+import ask_field
 import channels as C
 import worktime as W
 import at_rest  # 1.1.8: each line on disk in the encrypted form
@@ -583,9 +584,10 @@ CSS = (".wr{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)}.wr span{m
 JS = """(function(){var K=%s,T=%s,V=%s;function post(d){return fetch('/m/week/api',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){if(r.status===403){location.reload();return {ok:false,err:T.signin}}return r.json()})}
 var mt=0;function msg(s){var m=document.getElementById('msg');if(!m){alert(s);return}m.textContent=s;m.style.display='flex';clearTimeout(mt);mt=setTimeout(function(){m.style.display='none'},3000)}
 function form(f){var d={};f.querySelectorAll('[name]').forEach(function(i){if(i.type!=='file')d[i.name]=i.value});return d}
-function bind(){document.querySelectorAll('#wkp [data-op]').forEach(function(b){b.onclick=function(){var d=JSON.parse(b.getAttribute('data-op'));if(b.hasAttribute('data-ask')){var v=prompt(b.getAttribute('data-ask'),'');if(v===null)return;d.why=v}
+function bind(){document.querySelectorAll('#wkp [data-op]').forEach(function(b){b.onclick=function(){var d=JSON.parse(b.getAttribute('data-op'));function go(){
 if(b.hasAttribute('data-form'))Object.assign(d,form(document.getElementById(b.getAttribute('data-form'))));
-post(d).then(function(r){if(r.ok){msg(r.msg||T.ok);fresh(true)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})}});
+post(d).then(function(r){if(r.ok){msg(r.msg||T.ok);fresh(true)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})}
+if(b.hasAttribute('data-ask'))fkAsk(b.getAttribute('data-ask'),'',function(v){d.why=v;go()});else go()}});
 }
 function dirty(){var a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return true;var d=false;document.querySelectorAll('#wkp input').forEach(function(i){if(i.id!=='lpq'&&(i.type==='file'?i.files.length:(i.type!=='date'&&i.value)))d=true});return d}
 var busy=false;function fresh(force){if(busy||(!force&&(document.visibilityState!=='visible'||dirty())))return;busy=true;
@@ -934,7 +936,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
                 return J(200, {"v": ver, "html": inner})
             nonce = secrets.token_urlsafe(12)
             inner = f'<div id="wkp">{inner}</div>'
-            js = JS % (TC._js(u["key"]), TC._js(JS_T.get(C.lang_of(cfg)) or JS_T["en"]), TC._js(ver))
+            js = ask_field.JS + JS % (TC._js(u["key"]), TC._js(JS_T.get(C.lang_of(cfg)) or JS_T["en"]), TC._js(ver))
             if path == "/m/week/team":                          # 1.0.8: search, tiles, write / call from the team page
                 js += TC.FZ_JS + LP_JS % (TC._js(u["key"]), TC._js(LP_T.get(C.lang_of(cfg)) or LP_T["en"]))
             js += TC._calls().js(cfg, u)                        # 1.1.4: «you are being called» with «Answer» is seen on the week too

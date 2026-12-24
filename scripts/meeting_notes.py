@@ -47,6 +47,7 @@ from html import unescape
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+import ask_field  # noqa: E402
 import durable  # noqa: E402  (a power cut never leaves an empty file)
 
 DATA = os.path.join(ROOT, "data")
@@ -942,7 +943,7 @@ def page_bits(lang="en"):
     return f'<script id="mn-tx" type="application/json">{c}</script>'
 
 
-JS = r"""(function(){var tok=document.body.getAttribute('data-desk');var top=document.querySelector('header .top'),main=document.querySelector('main');
+JS = ask_field.JS + r"""(function(){var tok=document.body.getAttribute('data-desk');var top=document.querySelector('header .top'),main=document.querySelector('main');
 if(!tok||!top||!main)return;var X={};try{X=JSON.parse(document.getElementById('mn-tx').textContent)}catch(e){return}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function api(m,b,q){var o={method:m,headers:{'X-Floktron-Desk':tok}};if(b){o.headers['Content-Type']='application/json';o.body=JSON.stringify(b)}
@@ -952,7 +953,7 @@ function fail(e){alert(e&&e.message?e.message:X.err)}
 function bt(t,f,cls){var b=el('button','mn-b'+(cls?' '+cls:''),t);b.type='button';b.onclick=f;return b}
 var hb=el('button','mn-hb',X.btn);hb.type='button';hb.title=X.btn_t;hb.setAttribute('data-hk','meet');top.insertBefore(hb,top.querySelector('.upd'));
 var sec=el('section','mn-board');sec.style.display='none';main.insertBefore(sec,main.firstChild);
-function pinAsk(id,after){var d=prompt(X.pin_ask,'');if(d===null)return;act(id,'pin',{until:d.trim()}).then(after).catch(fail)}
+function pinAsk(id,after){fkAsk(X.pin_ask,'',function(d){act(id,'pin',{until:d.trim()}).then(after).catch(fail)})}
 function delAsk(id,after){if(confirm(X.del_ask))act(id,'del').then(after).catch(fail)}
 function cardEl(c,after){var w=el('div','mn-card');var h=el('div','mn-h');h.appendChild(el('b',null,c.title));
  h.appendChild(el('span','mn-when',' · '+c.start+(c.svc?' · '+c.svc:'')+(c.status==='pinned'?' · 📌 '+(c.pin_until||''):'')));w.appendChild(h);
@@ -987,7 +988,7 @@ function openM(id){api('GET',null,'?id='+encodeURIComponent(id)).then(function(j
  a.appendChild(bt(X.delete,function(){delAsk(id,close)},'red'));box.appendChild(a);
  h3(X.result);box.appendChild(el('div','mn-sum',m.summary||X.no_result));var ia=el('div','mn-acts');
  ia.appendChild(bt(X.copy_ai,function(){act(id,'ai').then(function(r){copy(r.text);alert(X.copied.replace('{n}',r.text.length))}).catch(fail)}));
- ia.appendChild(bt(X.paste,function(){var x=prompt(X.paste_ask,m.summary||'');if(x===null)return;act(id,'summary',{text:x}).then(function(){openM(id)}).catch(fail)}));box.appendChild(ia);
+ ia.appendChild(bt(X.paste,function(){fkAsk(X.paste_ask,m.summary||'',function(x){act(id,'summary',{text:x}).then(function(){openM(id)}).catch(fail)},{many:true})}));box.appendChild(ia);
  h3(X.mine);var nt=el('textarea','mn-ta');nt.value=m.note||'';nt.maxLength=4000;box.appendChild(nt);box.appendChild(bt(X.save,function(){act(id,'note',{text:nt.value}).then(function(){alert(X.saved)}).catch(fail)}));
  h3(X.tasks);(m.tasks||[]).forEach(function(t){var r=el('div','mn-task');r.appendChild(el('div',null,t.text+(t.due?' — '+t.due:'')));
   var s=el('select','mn-sel');s.appendChild(el('option',null,X.whom)).value='';Object.keys(team).forEach(function(p){var o=el('option',null,team[p]);o.value=p;if(p===t.pid)o.selected=true;s.appendChild(o)});
@@ -995,20 +996,20 @@ function openM(id){api('GET',null,'?id='+encodeURIComponent(id)).then(function(j
   if(!t.sent)r.appendChild(bt(X.send,function(){if(!s.value){alert(X.who_first);return}act(id,'task_send',{key:t.key}).then(function(){openM(id)}).catch(fail)},'pri'));
   r.appendChild(bt(X.t_done,function(){act(id,'task_set',{key:t.key,state:'done'}).then(function(){openM(id)}).catch(fail)}));
   r.appendChild(bt(X.t_not,function(){act(id,'task_set',{key:t.key,state:'notdone'}).then(function(){openM(id)}).catch(fail)}));
-  r.appendChild(bt(X.t_note,function(){var x=prompt(X.t_note_ask);if(x)act(id,'task_note',{key:t.key,text:x}).then(function(){openM(id)}).catch(fail)}));
+  r.appendChild(bt(X.t_note,function(){fkAsk(X.t_note_ask,'',function(x){if(x)act(id,'task_note',{key:t.key,text:x}).then(function(){openM(id)}).catch(fail)})}));
   r.appendChild(bt(X.t_del,function(){if(confirm(X.t_del_ask))act(id,'task_del',{key:t.key}).then(function(){openM(id)}).catch(fail)}));
   if(t.reply)r.appendChild(el('div','mn-reply',X.reply+': '+(t.reply.ans==='y'?X.r_y:X.r_n)+' · '+t.reply.ts+(t.reply.comment?' · 💬 '+t.reply.comment:'')));
   (t.notes||[]).forEach(function(n){r.appendChild(el('div','mn-sub','💬 '+n.ts+' — '+n.text))});box.appendChild(r)});
- box.appendChild(bt(X.add_task,function(){var x=prompt(X.task_ask);if(x)act(id,'task_add',{text:x}).then(function(){openM(id)}).catch(fail)}));
+ box.appendChild(bt(X.add_task,function(){fkAsk(X.task_ask,'',function(x){if(x)act(id,'task_add',{text:x}).then(function(){openM(id)}).catch(fail)})}));
  var A=m.auto||{};if((A.draft||[]).length){h3(X.draft_h);A.draft.forEach(function(d){var r=el('div','mn-row');r.appendChild(bt('➕',function(){act(id,'task_add',{text:d.text,pid:d.pid,due:d.due}).then(function(){openM(id)}).catch(fail)}));
   r.appendChild(document.createTextNode(' ['+d.t+'] '+(d.who_said?d.who_said+': ':'')+d.text));box.appendChild(r)})}
  [['questions','questions'],['dues','dues']].forEach(function(k){if((A[k[0]]||[]).length){h3(X[k[1]]);A[k[0]].forEach(function(x){box.appendChild(el('div','mn-row','['+x.t+'] '+(x.who?x.who+': ':'')+x.text))})}});
  if((A.links||[]).length){h3(X.links);A.links.forEach(function(x){box.appendChild(el('div','mn-row mn-url','['+x.t+'] '+(x.who?x.who+': ':'')+x.url))})}
  if((m.comments||[]).length){h3(X.comments);m.comments.forEach(function(c){box.appendChild(el('div','mn-row',c.ts+' — '+c.text))})}
- box.appendChild(bt(X.comment,function(){var x=prompt(X.comment_ask);if(x)act(id,'comment',{text:x}).then(function(){openM(id)}).catch(fail)}));
+ box.appendChild(bt(X.comment,function(){fkAsk(X.comment_ask,'',function(x){if(x)act(id,'comment',{text:x}).then(function(){openM(id)}).catch(fail)})}));
  h3(X.text_h);var sb=el('div','mn-acts');var sq=el('input','mn-q');sq.type='search';sq.placeholder=X.find;sb.appendChild(sq);
  var tl=el('select','mn-sel');tl.appendChild(el('option',null,X.original)).value='';Object.keys(m.tr||{}).forEach(function(l){var o=el('option',null,X.translated+' '+l.toUpperCase());o.value=l;tl.appendChild(o)});sb.appendChild(tl);
- if(j.tr_on&&m.rows.length)sb.appendChild(bt(X.translate,function(){var l=prompt(X.tr_lang,'en');if(!l||!confirm(X.tr_ask))return;act(id,'translate',{lang:l.trim().toLowerCase()}).then(function(){openM(id)}).catch(fail)}));
+ if(j.tr_on&&m.rows.length)sb.appendChild(bt(X.translate,function(){fkAsk(X.tr_lang,'en',function(l){if(l.trim())act(id,'translate',{lang:l.trim().toLowerCase()}).then(function(){openM(id)}).catch(fail)},{hint:X.tr_ask})}));
  box.appendChild(sb);var tx=el('div','mn-text');box.appendChild(tx);
  function draw(){tx.textContent='';var q=sq.value.toLowerCase(),L=tl.value;m.rows.forEach(function(r,i){var s=(L&&m.tr[L]&&m.tr[L][i])||r.text;if(q&&s.toLowerCase().indexOf(q)<0)return;
   var d=el('div');d.appendChild(el('span','mn-t','['+r.t+'] '+(r.src==='chat'?'💬 ':'')));if(r.who)d.appendChild(el('b',null,r.who+': '));d.appendChild(document.createTextNode(s));tx.appendChild(d)})}

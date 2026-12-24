@@ -68,6 +68,7 @@ def test_page_tab_and_rights(cfg, monkeypatch):  # noqa: F811
         page = body.decode()
         assert st == 200 and '<a href="/m/invoices" ><b>0</b>' not in page and 'href="/m/invoices"><b>0</b>🧾 Supplier invoices' in page
         assert 'href="/m/receipts?g=acc" class="hot"><b>2</b>💶 Receipts to refund<span>total 7.16 €</span>' in page
+        assert "Receipts in progress · 4" in page and page.index("Receipts in progress") < page.index("Receipts of the month")
         assert "<b>1</b>⏳ Receipts not confirmed yet" in page and "<b>0</b>❓ Money not arrived" in page
         assert "<td>⛽ Fuel</td><td>1</td><td>18.84 €</td><td>10.00 €</td>" in page and "<td>Total</td><td>3</td><td>26.00 €</td><td>10.00 €</td>" in page
         assert f'href="/m/books/month.csv?m={YM}"' in page and "later →" not in page and "← earlier" in page

@@ -4,6 +4,37 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.32 — 24.12.2026 · a page left open during an update renews itself; questions on the page itself; a signal about a new receipt; the sign-in no longer closes while you write
+Block: Channels, Money and documents
+- **Why** — the page of tasks brings new cards in without a reload. After an update of the program a page that was still
+  open got cards of the new version, while its own code was the old one: a button of a new kind did not answer.
+- **What** ([docs/CHANNELS.md](docs/CHANNELS.md)) — the page knows the version of its code and compares it in the check
+  once a minute and on coming back to the app. Another version — the page reloads; while the person taps, writes or has
+  an open field, it shows «🔄 Something new — show» instead. Pages opened before 1.1.32 reload by themselves too.
+- **A button that asked for a text looked dead on an iPhone** — «return» in the week, «pin» in the chat of a site, 💤 in the
+  departments, comments, tasks and the translation of a meeting asked through the window of the browser. A phone may hold
+  that window back, and the page then took it for «Cancel». The question is now a field on the page
+  (`scripts/ask_field.py`), with «Done» and «Cancel»; the pasted summary of a meeting keeps its lines.
+- **Nobody's phone heard about a new receipt** ([docs/RECEIPTS.md](docs/RECEIPTS.md)) — the line went only to the page, and
+  the manager was not told at all when a lead stood between them and the person. Now every line about a receipt signals
+  the devices where the person turned notifications on: «🧾 Receipts: there is news», no name and no amount; «quiet» is
+  respected. The manager gets a line about every new receipt, many in a row are counted into one more line;
+  `channels.receipts.boss_new: false` leaves it to the nearest lead.
+- **The sign-in closed after 5 minutes on some pages, and the typed text was lost** — from outside, the script that proves
+  the key of the device was blocked by the page's own policy on «Receipts», «Accounting», the week, sites, supplier
+  invoices, partners and the chat. The script now carries the nonce of that page, so the sign-in lives as long as on
+  «Today».
+- **Receipts and «Accounting»** ([docs/RECEIPTS.md](docs/RECEIPTS.md) → What stays in sight)
+  - **The question** — one sign is enough («?»); an empty field says so under the field; the same press sent twice
+    counts once. Typed text stays on the phone until it is sent and survives a closed sign-in.
+  - **Nothing disappears** — the lead and the manager see a receipt after the question and after the decision; refunded
+    and declined ones are folded under «🗄». A declined receipt shows its reason to the person for 7 days.
+  - **«📒 Accounting»** lists the receipts that still need somebody's step; the manager confirms a new receipt from
+    «For the accountant» too. Smaller tiles, two in a row.
+  - **A line in «Today» leaves by itself** once the receipt is decided, answered or refunded, by whoever did it; plain news
+    («declined», «refunded») stays. The line opens the very receipt, not only the list. «Closed receipts» is a button.
+- **Tests** — tests/test_calm_page.py (1 new), tests/test_ask_field.py (9), tests/test_receipts.py (10 new).
+
 ## 1.1.31 — 24.12.2026 · Telegram without names: one line, the text on your own page
 Block: Order and protection
 - **Why** — a Telegram notice shows names, sums and subjects on a locked screen, and the chat stays on Telegram's servers.

@@ -58,6 +58,7 @@ _L = threading.RLock()
 
 TEXT = {
     "en": dict(
+        none_team="Nothing waits for your decision.", g_asked="❓ Question asked — waiting for the answer", g_after="Further on the way", e_q="Write your question here", kept="The sign-in has closed. Your text is saved: confirm the sign-in, the receipt opens again.", draft="Saved on this phone, not sent yet", draft_new="What you typed is back. Add the photo again.",
         arch="switched off", arch_since="switched off {d}",
         title="Receipts", card="🧾 Receipts", card_wait="waiting for you: {n}", card_sub="hand in a receipt", back="← Today", push="🧾 Receipts: there is news",
         t_new="＋ New receipt", t_mine="My receipts", t_team="To confirm", t_acc="For the accountant",
@@ -104,6 +105,7 @@ TEXT = {
         bk_found="the receipt itself may be in the company's documents: {x}",
         m_pdf="the payment from the bank"),
     "ru": dict(
+        none_team="Решать сейчас нечего.", g_asked="❓ Вопрос задан — ждём ответа", g_after="Дальше в работе", e_q="Напишите вопрос здесь", kept="Вход закрылся. Текст сохранён: подтвердите вход, и чек откроется снова.", draft="Сохранено на этом телефоне, ещё не отправлено", draft_new="Набранное на месте. Добавьте фото ещё раз.",
         arch="отключён", arch_since="отключён {d}",
         title="Чеки", card="🧾 Чеки", card_wait="ждут вас: {n}", card_sub="подать чек", back="← Сегодня", push="🧾 Чеки: есть новое",
         t_new="＋ Новый чек", t_mine="Мои чеки", t_team="Подтвердить", t_acc="Для бухгалтера",
@@ -150,6 +152,7 @@ TEXT = {
         bk_found="сам чек, возможно, есть в документах фирмы: {x}",
         m_pdf="платёж из банка"),
     "lv": dict(
+        none_team="Šobrīd nav nekā izlemjama.", g_asked="❓ Jautājums uzdots — gaidām atbildi", g_after="Tālāk darbā", e_q="Rakstiet jautājumu šeit", kept="Pieteikšanās ir aizvērusies. Teksts ir saglabāts: apstipriniet pieteikšanos, un čeks atvērsies vēlreiz.", draft="Saglabāts šajā telefonā, vēl nav nosūtīts", draft_new="Ievadītais ir vietā. Pievienojiet foto vēlreiz.",
         arch="atslēgts", arch_since="atslēgts {d}",
         title="Čeki", card="🧾 Čeki", card_wait="gaida jūs: {n}", card_sub="iesniegt čeku", back="← Šodien", push="🧾 Čeki: ir jaunumi",
         t_new="＋ Jauns čeks", t_mine="Mani čeki", t_team="Apstiprināt", t_acc="Grāmatvedim",
@@ -215,6 +218,7 @@ def scfg(cfg):
             "per_hour": per if 0 <= per <= 1000 else PER_HOUR, "photo_check": r.get("photo_check") is not False,
             "scanner": r.get("scanner") is not False,
             "acc_new": r.get("acc_new") is not False,
+            "boss_new": r.get("boss_new") is not False,          # 1.1.32: the manager hears about every new receipt, not only the nearest one above
             "explain": r.get("explain") is True,                 # 1.1.0: a mismatch found by the computer → the person explains → the accountant decides
             "towns": [str(x)[:40] for x in (r.get("towns") or []) if isinstance(x, str)][:200],
             "shops": {k: [str(x)[:40] for x in v if isinstance(x, str)][:200] for k, v in (r.get("shops") or {}).items()
@@ -283,19 +287,24 @@ def _log(cfg, rid, by, what, text=""):
     _q(cfg, "INSERT INTO rlog(rc,ts,by,what,text) VALUES(?,?,?,?,?)", (rid, time.time(), by, what, _one(text, 300)))
 
 
-GO_RX = re.compile(r"^/m/receipts\?g=(mine|team|acc)$")      # the only links a notification of this module may carry
+GO_RX = re.compile(r"^/m/receipts\?g=(mine|team|acc)(#r\d{1,9})?$")      # the only links a notification of this module may carry
 
 
-def _notify(cfg, pid, text, g="mine"):
+def _notify(cfg, pid, text, g="mine", rc=0):
     """One short line in the person's own channel (no amount) and a push with one fixed line.
-    g — the list the line leads to: the notification opens the place where the person can react."""
+    g — the list the line leads to: the notification opens the place where the person can react; rc — the very receipt."""
     u = C.people(cfg).get(pid)
     if not u:
         return
     p = C.paths(cfg)
-    C._append(p["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": pid, "text": text[:500], "buttons": [], "go": "/m/receipts?g=" + g})
+    C._append(p["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": pid, "text": text[:500], "buttons": [], "go": f"/m/receipts?g={g}" + (f"#r{rc}" if rc else "")})
     if u["channel"] == "email" and u["email"]:
         C._append(p["queue"], {"person": pid, "text": text[:500], "buttons": []})
+    try:                                                      # 1.1.32: the person's own devices, as for a week or a message; «quiet» is respected
+        if pid in TC.people(cfg) and not TC.quiet(cfg, pid) and TC._wpush(cfg, pid, "d", body=tx(cfg)["push"], to="/m/receipts?g=" + g):
+            return                                            # the phone has the signal — not a second one through ntfy
+    except Exception:  # noqa: BLE001  # nosec B110 — a silent device never stops the receipt; the line is on the page anyway
+        pass
     if not u["push"]:
         return
     out = cfg.get("_outbox")
@@ -414,7 +423,7 @@ def photo_line(cfg, r, P=None):
     return " · ".join(out), warn
 
 
-def _ring(cfg, pid, text, g):
+def _ring(cfg, pid, text, g, rc=0):
     """1.0.1 — «a new receipt» for the one who confirms or refunds: the first line goes at once; while QUIET_MIN has not
     passed the next ones are only counted, and then one «N more» follows (_tail). A hundred receipts — two lines."""
     now = time.time()
@@ -424,7 +433,7 @@ def _ring(cfg, pid, text, g):
             _q(cfg, "UPDATE quiet SET n=?, g=? WHERE pid=?", ((q["n"] or 0) + 1, g, pid))
             return
         _q(cfg, "INSERT OR REPLACE INTO quiet(pid, ts, n, g) VALUES(?,?,0,?)", (pid, now, g))
-    _notify(cfg, pid, text, g)
+    _notify(cfg, pid, text, g, rc)
 
 
 def _tail(cfg, now=None):
@@ -623,15 +632,19 @@ def attach(cfg, pid, rid, data):
     n = _name(cfg, pid, P)
     _tail(cfg)
     if up:
-        _ring(cfg, up[0], t["n_new"].format(n=n), "team")     # the nearest one above; the others see it on their page
+        _ring(cfg, up[0], t["n_new"].format(n=n), "team", r["id"])     # the nearest one above; the others see it on their page
+        rung, b = {pid, up[0]}, boss_id(cfg, P)
+        if scfg(cfg)["boss_new"] and b and b not in rung:
+            _ring(cfg, b, t["n_new"].format(n=n), "team", r["id"])
+            rung.add(b)
         if scfg(cfg)["acc_new"]:                              # 1.0.5: the accountant hears at once and follows the path
             for a in accountants(cfg, P):
-                if a not in (pid, up[0]):
-                    _ring(cfg, a, t["n_acc_new"].format(n=n), "acc")
+                if a not in rung:
+                    _ring(cfg, a, t["n_acc_new"].format(n=n), "acc", r["id"])
     else:
         for a in accountants(cfg, P):
             if a != pid:
-                _ring(cfg, a, t["n_acc"].format(n=n), "acc")
+                _ring(cfg, a, t["n_acc"].format(n=n), "acc", r["id"])
     return ""
 
 
@@ -716,7 +729,7 @@ def _hold(cfg, r, pid, P):
     if not _step(cfg, r, "x", ", back=?", (r["state"],)):
         return False
     _log(cfg, r["id"], "⚙", "hold", line[:300])
-    _notify(cfg, pid, tx(cfg)["n_x"])
+    _notify(cfg, pid, tx(cfg)["n_x"], rc=r["id"])
     return True
 
 
@@ -738,6 +751,10 @@ def act(cfg, pid, rid, op, d=None):
     if not r or r["state"] == "draft" or not can_use(cfg, pid, P):
         return t["e_state"]
     text, now, who = _one(d.get("text"), 300), time.time(), r["who"]
+    if op in ("ok", "no", "q") and r["state"] == op:           # the answer was lost on the way and the person pressed again — it is done already
+        last = (history(cfg, r["id"]) or [{}])[-1]
+        if last.get("by") == pid and last.get("what") == op and (last.get("text") or "") == text and now - (last.get("ts") or 0) < 600:
+            return ""
     if op in ("ok", "no", "q") and r["state"] == "new":
         if pid == who:
             return t["e_own"]
@@ -749,14 +766,14 @@ def act(cfg, pid, rid, op, d=None):
             _log(cfg, r["id"], pid, "ok")
             for a in accountants(cfg, P):
                 if a != pid:
-                    _notify(cfg, a, t["n_acc"].format(n=_name(cfg, who, P)), "acc")
+                    _notify(cfg, a, t["n_acc"].format(n=_name(cfg, who, P)), "acc", rc=r["id"])
             return ""
-        if len(text) < 2:
-            return t["e_why"]
+        if len(text) < (1 if op == "q" else 2):                # «?» is a question too
+            return t["e_q" if op == "q" else "e_why"]
         if not _step(cfg, r, "no" if op == "no" else "q", ", back=?", ("new",)):
             return t["e_state"]
         _log(cfg, r["id"], pid, op, text)
-        _notify(cfg, who, t["n_no" if op == "no" else "n_q"])
+        _notify(cfg, who, t["n_no" if op == "no" else "n_q"], rc=r["id"])
         return ""
     if op == "no" and r["state"] == "ok":                      # 1.0.1: a confirmed receipt is declined by the manager only; the reason is optional
         if pid != boss_id(cfg, P):
@@ -765,18 +782,18 @@ def act(cfg, pid, rid, op, d=None):
             return t["e_state"]
         _log(cfg, r["id"], pid, "no", text)
         for x in {who, r["ok_by"]} - {pid, None, ""}:
-            _notify(cfg, x, t["n_no"] if x == who else t["n_no_ok"].format(n=_name(cfg, who, P)), "mine" if x == who else "team")
+            _notify(cfg, x, t["n_no"] if x == who else t["n_no_ok"].format(n=_name(cfg, who, P)), "mine" if x == who else "team", rc=r["id"])
         return ""
     if op in ("paid", "q") and r["state"] == "ok":
         if not can_refund(cfg, pid, r, P):
             return t["e_right"]
         if op == "q":
-            if len(text) < 2:
-                return t["e_why"]
+            if not text:
+                return t["e_q"]
             if not _step(cfg, r, "q", ", back=?", ("ok",)):
                 return t["e_state"]
             _log(cfg, r["id"], pid, "q", text)
-            _notify(cfg, who, t["n_q"])
+            _notify(cfg, who, t["n_q"], rc=r["id"])
             return ""
         paid = r["amount"]
         if d.get("part") not in (None, ""):
@@ -789,7 +806,7 @@ def act(cfg, pid, rid, op, d=None):
             return t["e_state"]
         _log(cfg, r["id"], pid, "paid", (fmt(cfg, paid) + (" · " + text if text else "")) if paid < r["amount"] else "")
         if who != pid:
-            _notify(cfg, who, t["n_paid"])
+            _notify(cfg, who, t["n_paid"], rc=r["id"])
         return ""
     if op == "answer" and r["state"] == "q":
         if pid != who:
@@ -809,7 +826,7 @@ def act(cfg, pid, rid, op, d=None):
         _log(cfg, r["id"], pid, "a", text)
         for a in (above(cfg, who, P)[:1] if back == "new" else accountants(cfg, P)):
             if a != pid:
-                _notify(cfg, a, t["n_a"].format(n=_name(cfg, who, P)), "team" if back == "new" else "acc")
+                _notify(cfg, a, t["n_a"].format(n=_name(cfg, who, P)), "team" if back == "new" else "acc", rc=r["id"])
         return ""
     if op == "explain" and r["state"] == "x":                  # 1.1.0: one explanation; then the accountant decides
         if pid != who:
@@ -822,7 +839,7 @@ def act(cfg, pid, rid, op, d=None):
         _log(cfg, r["id"], pid, "x", text)
         for a in accountants(cfg, P):
             if a != pid:
-                _notify(cfg, a, t["n_xa"].format(n=_name(cfg, who, P)), "acc")
+                _notify(cfg, a, t["n_xa"].format(n=_name(cfg, who, P)), "acc", rc=r["id"])
         return ""
     if op in ("ok", "no") and r["state"] == "xa":
         if not can_refund(cfg, pid, r, P):                     # the accountant (never their own) — or the manager
@@ -835,7 +852,7 @@ def act(cfg, pid, rid, op, d=None):
         if not _step(cfg, r, "no", ", back=?", ("xa",)):
             return t["e_state"]
         _log(cfg, r["id"], pid, "no", text)
-        _notify(cfg, who, t["n_no"])
+        _notify(cfg, who, t["n_no"], rc=r["id"])
         return ""
     if op in ("got", "claim") and r["state"] == "paid":
         if pid != who:
@@ -850,7 +867,7 @@ def act(cfg, pid, rid, op, d=None):
         _log(cfg, r["id"], pid, "claim", text)
         for a in accountants(cfg, P):
             if a != pid:
-                _notify(cfg, a, t["n_claim"].format(n=_name(cfg, who, P)), "acc")
+                _notify(cfg, a, t["n_claim"].format(n=_name(cfg, who, P)), "acc", rc=r["id"])
         return ""
     return t["e_state"]
 
@@ -866,6 +883,13 @@ def mine(cfg, pid):
 def to_confirm(cfg, pid, P=None):
     P = P if P is not None else TC.people(cfg)
     return [r for r in _q(cfg, "SELECT * FROM rc WHERE state='new' ORDER BY ts") if can_confirm(cfg, pid, r, P)]
+
+
+def on_the_way(cfg, pid, P=None):
+    """The receipts of the people below that have left «to confirm»: asked, with the accountant, closed. Whoever may
+    decide a receipt still sees where it went."""
+    P = P if P is not None else TC.people(cfg)
+    return [r for r in _q(cfg, "SELECT * FROM rc WHERE state NOT IN ('draft', 'new') ORDER BY ts DESC LIMIT 500") if can_confirm(cfg, pid, r, P)]
 
 
 def for_accountant(cfg, pid, P=None, today=None):
@@ -902,13 +926,14 @@ def file_of(cfg, pid, fid, P=None):
 
 
 # ---------------------------------------------------------------- pages
-CSS = """.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
-.tl a{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;font-size:14px;font-weight:600}
-.tl a b{display:block;font-size:20px}.tl a.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.tl a.hot b{color:#C53030}@media (prefers-color-scheme:dark){.tl a.hot b{color:#FC8181}}
+CSS = """.tl{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0 12px}
+.tl a{text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:14px;line-height:1.25;font-weight:600;display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:center}
+.tl a b{font-size:18px}.tl a.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.tl a.hot b{color:#C53030}@media (prefers-color-scheme:dark){.tl a.hot b{color:#FC8181}}
 .rc .top{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}.rc .top b{font-size:17px}
 .tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;background:rgba(113,113,113,.15)}
 .ph.w{color:var(--wrn,#b45309);font-weight:600}.tag.w{background:rgba(214,158,46,.2)}.tag.g{background:rgba(74,153,40,.18)}.tag.r{background:rgba(197,48,48,.15)}
-.rc .row .b{min-width:0;font-size:15px;padding:10px 8px}.rc .full{flex-basis:100%}
+.rc .row .b{min-width:0;font-size:14px;padding:10px 3px}.rc .row .b:nth-last-child(4),.rc .row .b:nth-last-child(4)~.b{flex-basis:45%}@media (max-width:380px){.rc .row .b{font-size:12.5px;padding:10px 2px}}.rc form .fe{flex-basis:100%;font-size:13.5px;color:var(--wrn,#b45309);font-weight:600}.rc form .fe:empty{display:none}
+.rc:target{border-color:var(--acc)}details.rcz{margin-top:12px}details.rcz>summary{font-weight:600;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin:0 0 10px}.rc .full{flex-basis:100%}
 .rc form{display:none;gap:8px;margin-top:8px;flex-wrap:wrap}.rc form.on{display:flex}
 .rc input,.nw input:not([type=checkbox]),.nw select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-width:0}
 .rc form input{flex:1 1 60%}.rc form input.s{flex:0 1 110px}
@@ -920,15 +945,26 @@ details.h summary{margin:6px 0 2px;font-size:13px}details.h div{font-size:13px;c
 .nw #prev{max-width:100%;max-height:220px;border-radius:10px;display:none;margin-top:8px}"""
 
 JS = """(function(){var K=%s,T=%s,m=document.getElementById('msg');
-function say(x){if(!m){alert(x);return}m.textContent=x;m.style.display='flex';setTimeout(function(){m.style.display='none'},4000)}
+function say(x){m=m||document.getElementById('msg');if(!m)return;m.textContent=x;m.style.display='flex';clearTimeout(say.t);say.t=setTimeout(function(){m.style.display='none'},4000)}
+function ls(){try{var d=JSON.parse(sessionStorage.getItem('fk-rc')||'{}')||{};if(d.who===T.who)return d;sessionStorage.removeItem('fk-rc')}catch(e){}return {who:T.who}}
+function keep(k,v){try{var d=ls();if(v)d[k]=v;else delete d[k];sessionStorage.setItem('fk-rc',JSON.stringify(d))}catch(e){}}
 function post(u,b,raw){return fetch(u,{method:'POST',headers:raw?{'X-Floktron-Key':K}:{'X-Floktron-Key':K,'Content-Type':'application/json'},body:raw?b:JSON.stringify(b)}).then(function(r){
-if(r.status===403){say(T.locked);setTimeout(function(){location.reload()},3500);return {ok:false,err:T.locked}}return r.json()})}
-document.querySelectorAll('.rc [data-op]').forEach(function(b){b.addEventListener('click',function(){var c=b.closest('.rc'),id=c.getAttribute('data-id'),need=b.getAttribute('data-need');
-if(need){c.querySelectorAll('form').forEach(function(f){f.classList.toggle('on',f.getAttribute('data-for')===b.getAttribute('data-op')+(b.getAttribute('data-part')?'p':'')&&!f.classList.contains('on'))});return}
+if(r.status===403){say(T.kept);try{sessionStorage.setItem('fk-back',JSON.stringify({u:location.pathname+location.search,t:Date.now()}))}catch(e){}setTimeout(function(){location.reload()},3500);return {ok:false,err:T.kept}}return r.json()})}
+var pt=Date.now();function live(){if(Date.now()-pt<60000)return;pt=Date.now();fetch('/m/sig',{cache:'no-store',credentials:'same-origin'}).catch(function(){})}
+document.addEventListener('input',live);document.addEventListener('click',live);
+function dk(f){return f.closest('.rc').getAttribute('data-id')+'|'+f.getAttribute('data-for')}
+function fe(f,x){f.querySelector('.fe').textContent=x||''}
+document.querySelectorAll('.rc button[data-op]').forEach(function(b){b.addEventListener('click',function(){var c=b.closest('.rc'),id=c.getAttribute('data-id'),need=b.getAttribute('data-need');
+if(need){c.querySelectorAll('form').forEach(function(f){var on=f.getAttribute('data-for')===b.getAttribute('data-op')+(b.getAttribute('data-part')?'p':'')&&!f.classList.contains('on');f.classList.toggle('on',on);if(on)f.querySelector('input').focus()});return}
 b.disabled=true;post('/m/receipts/api',{op:b.getAttribute('data-op'),id:id}).then(function(r){if(r.ok)location.reload();else{b.disabled=false;say(r.err||T.fail)}}).catch(function(){b.disabled=false;say(T.offline)})})});
-document.querySelectorAll('.rc form').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var c=f.closest('.rc'),d={op:f.getAttribute('data-op'),id:c.getAttribute('data-id')};
-f.querySelectorAll('input').forEach(function(i){d[i.name]=i.value});var s=f.querySelector('button');s.disabled=true;
-post('/m/receipts/api',d).then(function(r){if(r.ok)location.reload();else{s.disabled=false;say(r.err||T.fail)}}).catch(function(){s.disabled=false;say(T.offline)})})});
+var hr=/^#r\\d+$/.test(location.hash)&&document.getElementById(location.hash.slice(1));if(hr){var hz=hr.closest('details.rcz');if(hz)hz.open=true;hr.scrollIntoView({block:'center'})}
+var D=ls();document.querySelectorAll('.rc form').forEach(function(f){var I=f.querySelectorAll('input'),v=D[dk(f)];
+if(v){I.forEach(function(i){i.value=v[i.name]||''});f.classList.add('on');fe(f,T.draft)}
+f.addEventListener('input',function(){var o={},any=0;I.forEach(function(i){o[i.name]=i.value;if(i.value)any=1});fe(f,'');keep(dk(f),any?o:null)});
+f.addEventListener('submit',function(e){e.preventDefault();var c=f.closest('.rc'),d={op:f.getAttribute('data-op'),id:c.getAttribute('data-id')},s=f.querySelector('button'),q=f.getAttribute('data-req');if(s.disabled)return;
+if(q&&!I[0].value.trim()){fe(f,q);I[0].focus();return}
+I.forEach(function(i){d[i.name]=i.value});s.disabled=true;fe(f,'');
+post('/m/receipts/api',d).then(function(r){if(r.ok){keep(dk(f),null);location.reload()}else{s.disabled=false;fe(f,r.err||T.fail)}}).catch(function(){s.disabled=false;fe(f,T.offline)})})});
 var N=document.getElementById('nw');if(!N)return;var F=N.querySelector('#f'),A=N.querySelector('#am'),P=N.querySelector('#pl'),O=N.querySelector('#ot'),M=N.querySelector('#miss'),S=N.querySelector('#go'),cat='';
 var B=N.querySelector('#bk'),W=N.querySelector('#dw'),H=N.querySelector('#h1'),NT=N.querySelector('#nt'),dayOn=false,X=null,SW=N.querySelector('#rsw'),SO=N.querySelector('#rsok');
 function pic(){return X||F.files[0]}
@@ -943,11 +979,14 @@ N.querySelectorAll('.cg button').forEach(function(b){b.addEventListener('click',
 O.style.display=cat==='other'?'block':'none';chk()})});
 F.addEventListener('change',function(){X=null;prev(F.files[0]);chk()});
 if(SW){if(window.FLOKTRON_scan){SO.textContent=window.FLOKTRON_scan.note;N.querySelector('#rsgo').addEventListener('click',function(){window.FLOKTRON_scan.open(function(x){X=x;F.value='';prev(x);chk()})})}else SW.style.display='none'}
-[A,P,O].forEach(function(i){i.addEventListener('input',chk)});chk();
+[A,P,O].forEach(function(i){i.addEventListener('input',chk)});
+var DY=N.querySelector('#dy'),dn=D['new'];function kn(){keep('new',A.value||P.value||O.value||NT.value||cat?{a:A.value,p:P.value,o:O.value,n:NT.value,d:DY.value,c:cat}:null)}
+if(dn){A.value=dn.a||'';P.value=dn.p||'';O.value=dn.o||'';NT.value=dn.n||'';if(dn.d)DY.value=dn.d;N.querySelectorAll('.cg button').forEach(function(b){if(b.getAttribute('data-c')===dn.c)b.click()});say(T.draft_new)}
+N.addEventListener('input',kn);N.addEventListener('click',kn);chk();
 S.addEventListener('click',function(){if(!chk())return;S.disabled=true;S.textContent=T.sending;
 function bad(x){S.disabled=false;S.textContent=T.send;say(x);if(x===T.e_bank_day){dayOn=true;bk()}}
 post('/m/receipts/api',{op:'add',amount:A.value,cat:cat,cat_txt:O.value,place:P.value,day:B.checked&&!dayOn?'':N.querySelector('#dy').value,note:B.checked?'':NT.value,bank:B.checked}).then(function(r){
-if(!r.ok)return bad(r.err||T.fail);return post('/m/receipts/up?id='+r.id,pic(),true).then(function(u){if(u.ok)location.href='/m/receipts?g=mine';else bad(u.err||T.fail)})}).catch(function(){bad(T.offline)})})})();"""
+if(!r.ok)return bad(r.err||T.fail);return post('/m/receipts/up?id='+r.id,pic(),true).then(function(u){if(u.ok){keep('new',null);location.href='/m/receipts?g=mine'}else bad(u.err||T.fail)})}).catch(function(){bad(T.offline)})})})();"""
 
 
 MONTH_RX = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -1034,12 +1073,17 @@ def _hist_html(cfg, r, P):
     return out
 
 
-def _form(op, fields, t, part=False):
+def _form(op, fields, t, part=False, req=""):
+    """req — the line shown under an empty field instead of sending it."""
     ins = "".join(f'<input name="{n}" placeholder="{escape(ph, True)}" class="{cl}" maxlength="{mx}"{im}>' for n, ph, cl, mx, im in fields)
-    return f'<form data-op="{op}" data-for="{op}{"p" if part else ""}">{ins}<button class="b p" style="flex:0 0 auto">{t["b_send"]}</button></form>'
+    return (f'<form data-op="{op}" data-for="{op}{"p" if part else ""}" data-req="{escape(req, True)}" autocomplete="off">{ins}'
+            f'<button class="b p" style="flex:0 0 auto">{t["b_send"]}</button><div class="fe" role="status"></div></form>')
 
 
 CLOSED_DAYS = 60    # 1.1.0: closed receipts stay in «🗄 Closed receipts» this long, folded
+
+
+DECLINED_DAYS = 7   # a declined receipt stays open on its owner's list this long, then folds with the closed ones
 
 
 def closed(r):
@@ -1074,7 +1118,7 @@ def row_html(cfg, r, pid, P, view):
     if view == "team" and r["state"] == "new" and can_confirm(cfg, pid, r, P):
         btn = (f'<button class="b y" data-op="ok">{t["b_ok"]}</button><button class="b p" data-op="q" data-need="1">{t["b_q"]}</button>'
                f'<button class="b n" data-op="no" data-need="1">{t["b_no"]}</button>')
-        forms = _form("q", [("text", t["q_ph"], "", 300, "")], t) + _form("no", [why], t)
+        forms = _form("q", [("text", t["q_ph"], "", 300, "")], t, req=t["e_q"]) + _form("no", [why], t, req=t["e_why"])
     elif view == "acc" and r["state"] == "xa" and can_refund(cfg, pid, r, P):    # 1.1.0: the decision after an explanation
         btn = (f'<button class="b y" data-op="ok">{t["b_ok"]}</button>'
                f'<button class="b n" data-op="no" data-need="1">{t["b_no"]}</button>')
@@ -1082,7 +1126,7 @@ def row_html(cfg, r, pid, P, view):
     elif view == "acc" and r["state"] == "ok" and can_refund(cfg, pid, r, P):
         btn = (f'<button class="b y" data-op="paid">{t["b_paid"]}</button><button class="b p" data-op="q" data-need="1">{t["b_q"]}</button>'
                f'<button class="b n" data-op="paid" data-part="1" data-need="1">{t["b_part"]}</button>')
-        forms = (_form("q", [("text", t["q_ph"], "", 300, "")], t)
+        forms = (_form("q", [("text", t["q_ph"], "", 300, "")], t, req=t["e_q"])
                  + _form("paid", [("part", t["sum_ph"], "s", 10, ' inputmode="decimal"'), why], t, part=True))
         if pid == boss_id(cfg, P):                             # 1.0.1: only the manager declines a confirmed receipt
             btn += f'<button class="b n" data-op="no" data-need="1">{t["b_no"]}</button>'
@@ -1090,7 +1134,7 @@ def row_html(cfg, r, pid, P, view):
     elif view == "mine" and r["who"] == pid:
         if r["state"] == "x":
             btn = f'<button class="b p full" data-op="explain" data-need="1">{t["b_explain"]}</button>'
-            forms = _form("explain", [("text", t["x_ph"], "", 150, "")], t)
+            forms = _form("explain", [("text", t["x_ph"], "", 150, "")], t, req=t["x_ph"])
         elif r["state"] == "q":
             btn = f'<button class="b p full" data-op="answer" data-need="1">{t["b_answer"]}</button>'
             forms = _form("answer", [("text", t["a_ph"], "", 300, ""), ("amount", t["sum_ph"], "s", 10, ' inputmode="decimal"')], t)
@@ -1098,6 +1142,56 @@ def row_html(cfg, r, pid, P, view):
             btn = f'<button class="b y" data-op="got">{t["b_got"]}</button>' + ("" if r["claim_ts"] else f'<button class="b n" data-op="claim">{t["b_claim"]}</button>')
     return (f'<div class="card rc" data-id="{r["id"]}" id="r{r["id"]}">{head}{_hist_html(cfg, r, P)}'
             + (f'<div class="row">{btn}</div>' if btn else "") + forms + "</div>")
+
+
+def _says(text, key):
+    """Is this line of «Today» the text `key` of this module, in any of its languages?"""
+    for t in TEXT.values():
+        a, _, b = t[key].partition("{n}")
+        if text.startswith(a) and text.endswith(b) and (b or text == a):
+            return True
+    return False
+
+
+def line_done(cfg, pid, it, P=None):
+    """A line of «Today» that asked for a step on a receipt («confirm», «refund», «answer») has done its job when the step
+    is made, by whoever made it: the page no longer shows it. A plain piece of news («declined», «refunded») stays."""
+    go, text = str(it.get("go") or ""), str(it.get("text") or "")
+    if it.get("buttons") or not GO_RX.match(go):
+        return False
+    m = re.search(r"#r(\d+)$", go)
+    r = get(cfg, m.group(1)) if m else None
+    if m and not r:
+        return False
+    P = P if P is not None else TC.people(cfg)
+    new = lambda x: x["state"] == "new" and can_confirm(cfg, pid, x, P)
+    pay = lambda x: x["state"] in ("ok", "xa") and can_refund(cfg, pid, x, P)
+    for keys, step in ((("n_new",), new), (("n_acc_new",), lambda x: x["state"] == "new"), (("n_acc", "n_xa"), pay), (("n_a", "n_more"), lambda x: new(x) or pay(x)),
+                       (("n_q",), lambda x: x["state"] == "q" and x["who"] == pid), (("n_x",), lambda x: x["state"] == "x" and x["who"] == pid)):
+        if any(_says(text, k) for k in keys):
+            return not any(step(x) for x in ([r] if r else _q(cfg, "SELECT * FROM rc WHERE state IN ('new', 'ok', 'xa', 'q', 'x')")))
+    return False
+
+
+def _part(title, rs, row, tail="", fold=False, none=""):
+    """One group of a list with its number; fold — closed until pressed, for what needs no press any more."""
+    if not rs and not none:
+        return ""
+    rows = "".join(map(row, rs)) or f'<div class="card muted">{none}</div>'
+    if fold:
+        return f'<details class="rcz"><summary>{title} · {len(rs)}{tail}</summary>{rows}</details>'
+    return f'<div class="muted" style="margin:14px 0 6px;font-weight:600">{title} · {len(rs)}{tail}</div>{rows}'
+
+
+def open_rows(cfg, pid, P=None):
+    """For «Accounting»: every receipt that still needs somebody's step → [(receipt, address, person, state)]; what waits for this person first."""
+    P = P if P is not None else TC.people(cfg)
+    if not enabled(cfg):
+        return []
+    t = tx(cfg)
+    rs = [r for r in for_accountant(cfg, pid, P) if not closed(r)]
+    rs.sort(key=lambda r: 0 if r["state"] == "new" and can_confirm(cfg, pid, r, P) else 1 if r["state"] in ("ok", "xa") and can_refund(cfg, pid, r, P) else 2)
+    return [(r, f'/m/receipts?g=acc#r{r["id"]}', _name(cfg, r["who"], P), t["st"][r["state"]]) for r in rs]
 
 
 def page_list(cfg, u, g=""):
@@ -1119,22 +1213,32 @@ def page_list(cfg, u, g=""):
     if all_:
         tiles += tile("acc", "/m/receipts?g=acc", n_a, t["t_acc"], n_a)
     if g == "team":
-        body = f'<h2>{t["h_team"]}</h2>' + ("".join(row_html(cfg, r, pid, P, "team") for r in Tm) or f'<div class="card muted">{t["none"]}</div>')
+        body = f'<h2>{t["h_team"]}</h2>' + ("".join(row_html(cfg, r, pid, P, "team") for r in Tm) or f'<div class="card muted">{t["none_team"]}</div>')
+        W, edge = on_the_way(cfg, pid, P), time.time() - CLOSED_DAYS * 86400     # a receipt does not vanish after the question or the decision
+        body += _part(t["g_asked"], [r for r in W if r["state"] == "q"], lambda r: row_html(cfg, r, pid, P, "team"))
+        body += _part(t["g_after"], [r for r in W if r["state"] != "q" and not closed(r)], lambda r: row_html(cfg, r, pid, P, "team"), fold=True)
+        body += _part(t["h_closed"], [r for r in W if closed(r) and (r["paid_ts"] or r["ts"] or 0) >= edge], lambda r: row_html(cfg, r, pid, P, "team"), fold=True)
     elif g == "acc":
         body = f'<h2>{t["h_acc"]}</h2>'
-        for key, pick in (("g_x", lambda r: r["state"] == "xa"), ("g_ok", lambda r: r["state"] == "ok"), ("g_before", lambda r: r["state"] in ("new", "q", "x")),
-                          ("g_paid", lambda r: r["state"] == "paid"), ("g_no", lambda r: r["state"] == "no")):
-            rs = [r for r in A if pick(r)]
-            if rs or key == "g_ok":                            # 1.1.0: «with an explanation» shows only when there is one
-                tot = f' · {t["total"]} {fmt(cfg, sum(r["amount"] for r in rs))}' if rs and key in ("g_ok", "g_paid") else ""
-                body += (f'<div class="muted" style="margin:14px 0 6px;font-weight:600">{t[key]} · {len(rs)}{tot}</div>'
-                         + ("".join(row_html(cfg, r, pid, P, "acc") for r in rs) or f'<div class="card muted">{t["none"]}</div>'))
+        op = [r for r in A if not closed(r)]
+        for key, pick in (("g_x", ("xa",)), ("g_ok", ("ok",)), ("g_before", ("new", "q", "x")), ("g_paid", ("paid",))):
+            rs = [r for r in op if r["state"] in pick]
+            tot = f' · {t["total"]} {fmt(cfg, sum(r["amount"] for r in rs))}' if rs and key == "g_ok" else ""
+            if rs or key == "g_ok":                            # whoever may confirm a new receipt does it right here
+                body += _part(t[key], rs, lambda r: row_html(cfg, r, pid, P, "team" if r["state"] == "new" and can_confirm(cfg, pid, r, P) else "acc"), tot, none=t["none"])
+        for key, st in (("g_paid", "paid"), ("g_no", "no")):   # nothing is left to do — folded, the record stays
+            rs = [r for r in A if closed(r) and r["state"] == st]
+            tot = f' · {t["total"]} {fmt(cfg, sum(r["amount"] for r in rs))}' if rs and st == "paid" else ""
+            body += _part("🗄 " + t[key], rs, lambda r: row_html(cfg, r, pid, P, "acc"), tot, fold=True)
     else:
         edge = time.time() - CLOSED_DAYS * 86400               # 1.1.0: open receipts on top, the closed ones folded below
-        op, cl = [r for r in M if not closed(r)], [r for r in M if closed(r) and (r["paid_ts"] or r["ts"] or 0) >= edge]
+        fresh = {r["id"] for r in M if r["state"] == "no" and any(h["what"] == "no" and h["by"] != pid and (h["ts"] or 0) >= time.time() - DECLINED_DAYS * 86400
+                                                                  for h in history(cfg, r["id"])[-1:])}
+        op = [r for r in M if not closed(r) or r["id"] in fresh]                 # a fresh refusal is read first, with its reason
+        cl = [r for r in M if closed(r) and r["id"] not in fresh and (r["paid_ts"] or r["ts"] or 0) >= edge]
         body = f'<h2>{t["h_mine"]}</h2>' + ("".join(row_html(cfg, r, pid, P, "mine") for r in op) or f'<div class="card muted">{t["none"]}</div>')
         if cl:
-            body += (f'<details class="rcz" style="margin-top:14px"><summary class="muted" style="font-weight:600;cursor:pointer">{t["h_closed"]} · {len(cl)}</summary>'
+            body += (f'<details class="rcz"><summary>{t["h_closed"]} · {len(cl)}</summary>'
                      + "".join(row_html(cfg, r, pid, P, "mine") for r in cl) + "</details>")
     return f'<div class="muted"><a href="/m">{t["back"]}</a></div><div class="tl">{tiles}</div>{body}'
 
@@ -1172,8 +1276,8 @@ def page_new(cfg, u):
 def _send_page(h, cfg, u, shell, inner, scan=False):
     t = tx(cfg)
     nonce = secrets.token_urlsafe(12)
-    keys = ("fail", "offline", "miss", "m_photo", "m_pdf", "m_sum", "m_cat", "m_place", "sending", "send", "locked", "e_bank_day", "s1", "s1b")
-    js = JS % (TC._js(u["key"]), TC._js({k: t[k] for k in keys})) + TC._calls().js(cfg, u)   # 1.1.4: a call is answered here too
+    keys = ("fail", "offline", "miss", "m_photo", "m_pdf", "m_sum", "m_cat", "m_place", "sending", "send", "kept", "draft", "draft_new", "e_bank_day", "s1", "s1b")
+    js = JS % (TC._js(u["key"]), TC._js({**{k: t[k] for k in keys}, "who": u["id"]})) + TC._calls().js(cfg, u)   # 1.1.4: a call is answered here too
     css = CSS
     if scan and scfg(cfg)["scanner"]:                          # 1.1.14: the scanner comes first — the form calls it; no new source in the policy below
         js, css = RS.js(C.lang_of(cfg)) + js, CSS + RS.CSS

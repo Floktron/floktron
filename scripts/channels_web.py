@@ -293,6 +293,18 @@ TS = {    # the person's own state under the three buttons — so a tap is never
 }
 
 
+def my_feed(cfg, u):
+    """The person's feed without the lines that asked for a step on a receipt which is already made (receipts.line_done)."""
+    items = C.feed(cfg, u["id"])
+    try:
+        if not RC.enabled(cfg) or not any(RC.GO_RX.match(str(i.get("go") or "")) for i in items):
+            return items
+        P = TC.people(cfg)
+        return [i for i in items if i.get("closed") or not RC.line_done(cfg, u["id"], i, P)]
+    except Exception:  # noqa: BLE001 — never breaks the page: the lines stay
+        return items
+
+
 def time_now(cfg, u, now=None):
     """The person's own shift right now: {state: work|pause|done|noend|none, text, m (minutes worked), since}."""
     import worktime
@@ -330,6 +342,22 @@ def refresh_mode(cfg):
     return {"mode": "reload" if r.get("mode") == "reload" else "calm", "hours": h if ok else 1}
 
 
+def _page_v():
+    """1.1.32: a fingerprint of the program's page code. A page opened before an update has another one and reloads itself."""
+    h = hashlib.sha256()
+    here = os.path.dirname(os.path.abspath(__file__))
+    for n in sorted(x for x in os.listdir(here) if x.endswith(".py")):
+        try:
+            with open(os.path.join(here, n), "rb") as f:
+                h.update(n.encode("utf-8") + b"\0" + f.read())
+        except OSError:
+            continue
+    return h.hexdigest()[:12]
+
+
+PAGE_V = _page_v()                                    # once per start: the page and the check always agree
+
+
 def page_sig(cfg, u):
     """0.99.54: a short fingerprint of what the page of tasks shows (tasks, messages, answers, questions that wait for a
     manager). Read only. Equal fingerprints — nothing new to show."""
@@ -338,7 +366,7 @@ def page_sig(cfg, u):
         if u.get("manager"):
             import action_gate
             q = [x[0] for x in action_gate.waiting(cfg)] + [x[0] for x in PK.Passkeys(cfg).dev_waiting()]
-        raw = json.dumps([C.feed(cfg, u["id"]), q], sort_keys=True, default=str, ensure_ascii=False)
+        raw = json.dumps([my_feed(cfg, u), q], sort_keys=True, default=str, ensure_ascii=False)
     except Exception as e:  # noqa: BLE001 — never breaks the page
         print(f"channels_web: page fingerprint — {str(e)[:80]}", file=sys.stderr)
         raw = ""
@@ -619,6 +647,11 @@ PTR_JS = ("(function(){var sa=navigator.standalone===true||(window.matchMedia&&m
           "function end(){if(y0!==null&&dy>K){b.textContent=T[1];b.style.transform='translateY(0)';setTimeout(function(){location.reload()},60)}"
           "else b.style.transform='translateY(-100%)';y0=null;dy=0}"
           "document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',function(){y0=null;dy=0;b.style.transform='translateY(-100%)'},{passive:true})})();")
+
+
+# The sign-in closed while something was being typed on «Receipts»: after the sign-in the same list opens again (once, within 15 minutes).
+BACK_JS = ("(function(){try{var b=JSON.parse(sessionStorage.getItem('fk-back')||'null');sessionStorage.removeItem('fk-back');"
+           "if(b&&Date.now()-b.t<9e5&&/^\\/m\\/receipts(\\/new)?(\\?g=(mine|team|acc))?$/.test(b.u))location.replace(b.u)}catch(e){}})();")
 
 
 def with_clear(inner):
@@ -1057,7 +1090,7 @@ TILES_JS = ("(function(){var G=document.getElementById('fktg');if(!G)return;func
 
 def page(cfg, u, protect=""):
     t = L(cfg)
-    items = C.feed(cfg, u["id"])
+    items = my_feed(cfg, u)
     since3 = (datetime.datetime.now() - datetime.timedelta(days=3)).strftime("%Y-%m-%d")
     later_ = [i for i in items if i.get("buttons") and not i.get("closed") and i.get("later")]       # 0.99.36
     open_ = [i for i in items if i.get("buttons") and not i.get("closed") and not i.get("later")]
@@ -1127,7 +1160,7 @@ def page(cfg, u, protect=""):
           "function post(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){return r.json()})}"
           "var rt=0;function later(ms){clearTimeout(rt);if(RZ.mode!=='reload'&&ms>=6000){rs();return}rt=setTimeout(function(){location.reload()},ms)}"
           # 0.99.54: calm — after one's own ✅ / ⛔ / later the card is already gone: no reload, the number changes in place
-          "function rs(){fetch('/m/sig',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(r&&r.ok)RZ.sig=r.s}).catch(function(){})}"
+          "function rs(){fetch('/m/sig',{cache:'no-store',credentials:'same-origin',headers:{'X-Floktron-V':RZ.pv}}).then(function(r){return r.ok?r.json():null}).then(function(r){if(r&&r.ok)RZ.sig=r.s}).catch(function(){})}"
           "function dn(){var w=document.getElementById('fkw');if(!w)return;var d=Math.max(0,(+w.getAttribute('data-d')||0)-1);w.setAttribute('data-d',d);"
           "['fkwn','fkwz'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=String(d)})}"
           "function back(c){c.style.transform='';c.classList.remove('sy','sn','go','gone')}"
@@ -1200,6 +1233,7 @@ def page(cfg, u, protect=""):
           "var st0=document.createElement('style');st0.textContent='@keyframes fkin{from{background:rgba(139,92,246,.35)}to{background:transparent}}.fkin{animation:fkin 4s ease}';document.head.appendChild(st0);"
           "function busy(){var a=document.activeElement;return Date.now()-tch<8000||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||!idle()||!!document.querySelector('.card[data-k].sy,.card[data-k].sn')}"
           "function live(s){var y=window.scrollY;fetch(location.pathname+location.search,{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.text():null}).then(function(t){if(!t||busy()){if(t)pill();return}"
+          "var nv=t.match(/\"pv\": ?\"([0-9a-f]+)\"/);if(nv&&nv[1]!==RZ.pv){if(typing())pill();else location.reload();return}"
           "var d=new DOMParser().parseFromString(t,'text/html'),z=document.getElementById('zhd'),nz=d.getElementById('zhd');if(!z||!nz){pill();return}"
           "var have={};z.querySelectorAll('.card[data-k]').forEach(function(c){have[c.getAttribute('data-k')]=c});var now={},top=z.querySelector('.card[data-k],.card.muted'),n=0;"
           "nz.querySelectorAll('.card[data-k]').forEach(function(c){var k=c.getAttribute('data-k');now[k]=1;if(have[k])return;var w=document.createElement('div');w.appendChild(document.importNode(c,true));var x=w.firstChild;bind(w);x.classList.add('fkin');"
@@ -1209,16 +1243,18 @@ def page(cfg, u, protect=""):
           "var nw=d.getElementById('fkw'),w=document.getElementById('fkw');if(nw&&w){var v=nw.getAttribute('data-d');w.setAttribute('data-d',v);['fkwn','fkwz'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=v})}"
           "['fkdm','fkban','fkinf'].forEach(function(i){var a=document.getElementById(i),b=d.getElementById(i);if(a&&b&&a.innerHTML!==b.innerHTML){a.innerHTML=b.innerHTML;a.classList.remove('fkin');void a.offsetWidth;a.classList.add('fkin');bind(a)}});"
           "if(n&&!z.open)z.open=true;window.scrollTo(0,y);RZ.sig=s;var u=document.getElementById('fkupd');if(u)u.remove()}).catch(function(){pill()})}"
+          "function typing(){return Array.prototype.some.call(document.querySelectorAll('.zr,.ar'),function(e){return e.style.display==='flex'})}"
           "function pill(){if(document.getElementById('fkupd'))return;var b=document.createElement('button');b.id='fkupd';b.textContent=T.new_b;"
           "b.style.cssText='position:fixed;left:50%%;transform:translateX(-50%%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;background:#7c3aed;color:#fff;border:0;border-radius:24px;padding:13px 22px;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)';"
           "b.onclick=function(){b.disabled=true;location.reload()};document.body.appendChild(b)}"
-          "function chk(cmp){fetch('/m/sig',{cache:'no-store',credentials:'same-origin'}).then(function(r){if(r.status===403){location.reload();return null}return r.ok?r.json():null})"
-          ".then(function(r){if(!r||!r.ok||!cmp)return;t0=Date.now();if(r.s!==RZ.sig){if(busy())pill();else live(r.s)}}).catch(function(){})}"
+          "function chk(cmp){fetch('/m/sig',{cache:'no-store',credentials:'same-origin',headers:{'X-Floktron-V':RZ.pv}}).then(function(r){if(r.status===403){location.reload();return null}return r.ok?r.json():null})"
+          # 1.1.32: the program was updated — new cards never come into a page with the old code: it reloads, or shows the button while the person is busy
+          ".then(function(r){if(!r||!r.ok||!cmp)return;if(r.v!==RZ.pv){if(busy()||typing())pill();else location.reload();return}t0=Date.now();if(r.s!==RZ.sig){if(busy())pill();else live(r.s)}}).catch(function(){})}"
           "setInterval(function(){if(!document.hidden)chk(true)},60000);"
           "document.addEventListener('visibilitychange',function(){if(document.hidden){hid=Date.now();return}if(hid&&Date.now()-hid>=120000)chk(true)})}"
           "})();") % (
         json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_i", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent", "z_ok", "new_b", "a_ok")}, ensure_ascii=False).replace("<", "\\u003c"),
-        json.dumps(dict(refresh_mode(cfg), sig=page_sig(cfg, u))))
+        json.dumps(dict(refresh_mode(cfg), sig=page_sig(cfg, u), pv=PAGE_V)))
     if chat:                                         # the phone's key for private messages is made at the first opening of the app
         js += TC.key_js(u)
     if chat:                                         # 0.48: the number of the team chat on the app icon and in the page title
@@ -1226,6 +1262,7 @@ def page(cfg, u, protect=""):
         js += ("(function(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(!r||!r.ok)return;"
                "document.title=(r.n?'('+r.n+') ':'')+document.title.replace(/^\\(\\d+\\) /,'');"
                "if(navigator.setAppBadge){if(r.n)navigator.setAppBadge(r.n).catch(function(){});else navigator.clearAppBadge().catch(function(){})}}).catch(function(){})})();")
+    js += BACK_JS
     js += AUDIO_JS % json.dumps(t["au"], ensure_ascii=False).replace("<", "\\u003c")
     if chat:
         js += TCL.js(cfg, u)                          # 0.90: «you are being called» is seen on the page of tasks too (off by default)
@@ -1279,7 +1316,7 @@ def make_handler(cfg):
         server_version = "FLOKTRON-channels"
         timeout = 30                      # 0.55.2: a connection that sends nothing for 30 s is closed (it held a thread for ever)
         sys_version = ""                  # 0.52: no Python version in the Server header
-        _pk_cookie = ""
+        _pk_cookie = _bind = ""
         _nav = ""                         # 0.88.6: the pinned bar, set once the person is known and signed in
 
         def log_message(self, *a):
@@ -1290,6 +1327,9 @@ def make_handler(cfg):
                 body = body.replace(HDR, self._nav, 1)     # 0.88.6: the pinned bar with the quick links
             if isinstance(body, str) and ctype.startswith("text/html"):
                 body = theme_apply(cfg, body, theme_of(self.headers.get("Cookie")))   # 0.99.57: the theme chosen on this phone
+            own = re.search(r"script-src 'nonce-([\w\-]+)'", str((extra or {}).get("Content-Security-Policy", "")))
+            if own and self._bind and isinstance(body, str):       # a page with its own policy blocked the proof of the device key — and closed after bind_min
+                body = body.replace(self._bind, self._bind.replace("<script>", f'<script nonce="{own.group(1)}">', 1), 1)
             b = body if isinstance(body, bytes) else body.encode("utf-8")
             if ctype.startswith("text/html") and not any(k.lower() == "content-security-policy" for k in (extra or {})):
                 b, csp = page_csp(b)                      # 0.67: the task page and the sign-in page too, not only the chat
@@ -1327,7 +1367,7 @@ def make_handler(cfg):
         def _guarded(self, method):
             """0.43: first the guard (only requests from outside), then the page."""
             self._pk_cookie = ""
-            self._nav = ""
+            self._nav = self._bind = ""
             with C.request_scope():                       # 0.69.2: the guard and the page share one look at the people
                 g = guard.enter(self)
                 if g:
@@ -1389,7 +1429,8 @@ def make_handler(cfg):
             note = f'<div class="card" style="border-left:4px solid #e0b422">{t[nk]}</div>' if nk else home_note(t, self)
 
             def pshell(c_, title, inner, head=""):        # 0.68.1: every page of this person carries the manifest with the key
-                return shell(c_, title, note + inner, head + man_head(u) + (pk.bind_js(u) if PG.tunnel(self) else ""))
+                self._bind = pk.bind_js(u) if PG.tunnel(self) else ""
+                return shell(c_, title, note + inner, head + man_head(u) + self._bind)
             if method == "GET" and path == "/m":
                 guard.seen(self, u)
             if path.startswith("/m/pk/"):                 # sign-in protection: turn on / open (scripts/passkey.py)
@@ -1615,7 +1656,9 @@ def make_handler(cfg):
             if method == "GET" and path == "/m/manifest.webmanifest":
                 return self._send(200, json.dumps(manifest(u)), "application/manifest+json")
             if method == "GET" and path == "/m/sig":    # 0.99.54: «anything new?» — behind the same lock as the page
-                return self._send(200, json.dumps({"ok": True, "s": page_sig(cfg, u)}), "application/json", {"Cache-Control": "no-store"})
+                if not self.headers.get("X-Floktron-V"):  # 1.1.32: a page opened before 1.1.32 reloads itself on 403
+                    return self._send(403, "old page", "text/plain", {"Cache-Control": "no-store"})
+                return self._send(200, json.dumps({"ok": True, "s": page_sig(cfg, u), "v": PAGE_V}), "application/json", {"Cache-Control": "no-store"})
             if method == "GET" and path == "/m":
                 if u["id"] in TC.people(cfg):
                     TC.box_clear(cfg, u["id"])            # 0.77.1: the page of tasks is open — invoices and tasks are seen
