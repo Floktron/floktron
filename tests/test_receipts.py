@@ -344,7 +344,7 @@ def test_a_new_receipt_signals_the_devices_with_one_fixed_line(cfg):
 
 
 def test_a_phone_with_the_app_gets_one_signal_not_two(cfg, monkeypatch):
-    """1.1.29: a person with ntfy and with the app — the app has the signal, ntfy stays silent; without the app — ntfy as before."""
+    """1.1.32: a person with ntfy and with the app — the app has the signal, ntfy stays silent; without the app — ntfy as before."""
     ntfy = []
     monkeypatch.setattr(C, "push", lambda c, u, *a, **k: ntfy.append(u.get("name")))
     real = C.people

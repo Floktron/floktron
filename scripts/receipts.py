@@ -218,7 +218,7 @@ def scfg(cfg):
             "per_hour": per if 0 <= per <= 1000 else PER_HOUR, "photo_check": r.get("photo_check") is not False,
             "scanner": r.get("scanner") is not False,
             "acc_new": r.get("acc_new") is not False,
-            "boss_new": r.get("boss_new") is not False,          # 1.1.29: the manager hears about every new receipt, not only the nearest one above
+            "boss_new": r.get("boss_new") is not False,          # 1.1.32: the manager hears about every new receipt, not only the nearest one above
             "explain": r.get("explain") is True,                 # 1.1.0: a mismatch found by the computer → the person explains → the accountant decides
             "towns": [str(x)[:40] for x in (r.get("towns") or []) if isinstance(x, str)][:200],
             "shops": {k: [str(x)[:40] for x in v if isinstance(x, str)][:200] for k, v in (r.get("shops") or {}).items()
@@ -300,7 +300,7 @@ def _notify(cfg, pid, text, g="mine", rc=0):
     C._append(p["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": pid, "text": text[:500], "buttons": [], "go": f"/m/receipts?g={g}" + (f"#r{rc}" if rc else "")})
     if u["channel"] == "email" and u["email"]:
         C._append(p["queue"], {"person": pid, "text": text[:500], "buttons": []})
-    try:                                                      # 1.1.29: the person's own devices, as for a week or a message; «quiet» is respected
+    try:                                                      # 1.1.32: the person's own devices, as for a week or a message; «quiet» is respected
         if pid in TC.people(cfg) and not TC.quiet(cfg, pid) and TC._wpush(cfg, pid, "d", body=tx(cfg)["push"], to="/m/receipts?g=" + g):
             return                                            # the phone has the signal — not a second one through ntfy
     except Exception:  # noqa: BLE001  # nosec B110 — a silent device never stops the receipt; the line is on the page anyway

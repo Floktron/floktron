@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""FLOKTRON — one short question with a text field, asked on the page itself (1.1.29).
+"""FLOKTRON — one short question with a text field, asked on the page itself (1.1.32).
 
 The browser's own prompt() is not shown everywhere: an iPhone may keep it back in an app added to the Home Screen. The
 page then gets the same answer as after «Cancel», so the button looks dead. This field is a part of the page.

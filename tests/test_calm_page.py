@@ -136,12 +136,12 @@ def test_page_js_parses(srv, tmp_path):
 
 
 def test_page_of_an_older_version_reloads(srv):
-    """1.1.29: a page left open during an update never gets cards whose buttons its code does not know."""
+    """1.1.32: a page left open during an update never gets cards whose buttons its code does not know."""
     _, get, P = srv()
     kw = P["wrk"]["key"]
     body = get("/m?k=" + kw)[1]
     assert re.fullmatch(r"[0-9a-f]{12}", CW.PAGE_V) and rz(body)["pv"] == CW.PAGE_V
     assert json.loads(get("/m/sig", kw)[1])["v"] == CW.PAGE_V                         # the same code — no reload
     assert json.loads(get("/m/sig", kw, v="000000000000")[1])["v"] == CW.PAGE_V       # another code — the page sees it
-    assert get("/m/sig", kw, v=None)[0] == 403                                       # a page from before 1.1.29 reloads on 403
+    assert get("/m/sig", kw, v=None)[0] == 403                                       # a page from before 1.1.32 reloads on 403
     assert body.count("'X-Floktron-V':RZ.pv") == 2 and "if(r.v!==RZ.pv){" in body and "nv[1]!==RZ.pv" in body

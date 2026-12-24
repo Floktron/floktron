@@ -26,7 +26,7 @@ who handed it in and that it waits for confirmation — no amount in the line. I
 path of the receipt: handed in, confirmed or declined and by whom, refunded. `acc_new: false` returns the 1.0 way: a
 line to the accountant only when the receipt is confirmed.
 
-**The manager hears about every new receipt (1.1.29).** The line goes to the nearest lead above the person and to the manager as
+**The manager hears about every new receipt (1.1.32).** The line goes to the nearest lead above the person and to the manager as
 well — who handed it in, no amount. Many receipts in a row are counted into one more line. `boss_new: false` leaves it
 to the nearest lead only. Every line about a receipt also signals the devices where the person turned notifications on
 (one fixed line, no name and no amount); «quiet» is respected.
@@ -171,7 +171,7 @@ amount typed by the person is used. Material is refunded; things a person bought
 the accountant uses «✂ Part of the amount» with a reason. Whether a payment without a receipt is accepted in the books
 at all is the accountant's decision — FLOKTRON only shows the path.
 
-## What stays in sight (1.1.29)
+## What stays in sight (1.1.32)
 
 - «To confirm»: below the receipts that wait, the ones already asked («waiting for the answer», with the question), and,
   folded, those further on the way and the closed ones of the last 60 days.

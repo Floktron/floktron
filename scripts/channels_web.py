@@ -343,7 +343,7 @@ def refresh_mode(cfg):
 
 
 def _page_v():
-    """1.1.29: a fingerprint of the program's page code. A page opened before an update has another one and reloads itself."""
+    """1.1.32: a fingerprint of the program's page code. A page opened before an update has another one and reloads itself."""
     h = hashlib.sha256()
     here = os.path.dirname(os.path.abspath(__file__))
     for n in sorted(x for x in os.listdir(here) if x.endswith(".py")):
@@ -959,14 +959,20 @@ def act_card(cfg, u):
     except Exception as e:  # noqa: BLE001
         print(f"channels_web: passkey — {str(e)[:80]}", file=sys.stderr)
         dev, dnote = [], ""
-    items = dev + items
+    try:                                              # 1.1.30: a debugger's access ends soon — extend or not, signed too
+        import debugger_terms
+        term, tnote = debugger_terms.waiting(C.data_dir(cfg), C.lang_of(cfg), term_days(cfg)), debugger_terms.T(C.lang_of(cfg))["note"]
+    except Exception as e:  # noqa: BLE001
+        print(f"channels_web: debugger term — {str(e)[:80]}", file=sys.stderr)
+        term, tnote = [], ""
+    items = dev + term + items
     if not items:
         return ""
     h, yes, no, note, done, fail = ACT_T.get(C.lang_of(cfg)) or ACT_T["en"]
     rows = "".join(f'<div class="card" data-actc="{escape(aid, True)}" style="border:2px solid #8B5CF6;position:relative">'
                    f'<button type="button" data-actx="{escape(aid, True)}" aria-label="×" style="position:absolute;top:6px;right:8px;border:0;background:none;'
                    f'font-size:22px;line-height:1;color:var(--mut,#717171);padding:4px 8px">×</button><b style="display:block;padding-right:34px">{escape(what)}</b><div class="t">{escape(text)}</div>'
-                   f'<div class="muted" style="margin:8px 0">{escape(dnote if aid.startswith("d-") else note)}</div><div class="row">'
+                   f'<div class="muted" style="margin:8px 0">{escape(dnote if aid.startswith("d-") else tnote if aid.startswith("t-") else note)}</div><div class="row">'
                    f'<button class="b y" data-act="{escape(aid, True)}" data-ans="y">{escape(yes)}</button>'
                    f'<button class="b n" data-act="{escape(aid, True)}" data-ans="n">{escape(no)}</button></div>'
                    f'<div class="muted" data-actm="{escape(aid, True)}"></div></div>' for aid, _fp, what, text in items)
@@ -995,13 +1001,26 @@ def act_card(cfg, u):
     return f'<div id="fkact"><h2>{escape(h)}</h2>' + rows + js + "</div>"
 
 
+def term_days(cfg):
+    """telegram.debuggers.days — by how many days «Allow» extends a debugger's access (1.1.30)."""
+    try:
+        return max(1, min(int((((cfg.get("telegram") or {}).get("debuggers") or {}).get("days")) or 30), 365))
+    except (TypeError, ValueError, AttributeError):
+        return 30
+
+
 def act_api(cfg, pk, u, op, d):
     """POST /m/act/opts | /m/act/answer → (code, dict). Only a manager, only for a question that waits, only with a
     signature of that manager's phone under exactly this action and this answer."""
     import action_gate
     fail = (ACT_T.get(C.lang_of(cfg)) or ACT_T["en"])[5]
     aid, ans = str(d.get("act" if op == "answer" else "id") or ""), str(d.get("ans") or "")
-    item = next((x for x in (pk.dev_waiting() if aid.startswith("d-") else action_gate.waiting(cfg)) if x[0] == aid), None)
+    if aid.startswith("t-"):                          # 1.1.30: a debugger's access ends soon
+        import debugger_terms
+        pool = debugger_terms.waiting(C.data_dir(cfg), C.lang_of(cfg), term_days(cfg)) if u.get("manager") else []
+    else:
+        pool = pk.dev_waiting() if aid.startswith("d-") else action_gate.waiting(cfg)
+    item = next((x for x in pool if x[0] == aid), None)
     if not u.get("manager") or not item or ans not in ("y", "n"):
         return 403, {"ok": False, "err": fail}
     if op == "opts":
@@ -1014,6 +1033,9 @@ def act_api(cfg, pk, u, op, d):
         sig = {k: str(d.get(k) or "")[:4000] for k in ("id", "clientDataJSON", "authenticatorData", "signature")}
         if not PK.act_signed(creds, rp, origin, aid, item[1], ans, sig):
             return 403, {"ok": False, "err": fail}
+        if aid.startswith("t-"):                      # 1.1.30: the signed answer moves the date, or leaves it to end
+            p = debugger_terms.answer(C.data_dir(cfg), aid, ans, term_days(cfg))
+            return (200, {"ok": True}) if p else (403, {"ok": False, "err": fail})
         if aid.startswith("d-"):                      # 0.99.26: a manager's new device — allowed by a device already added
             return (200, {"ok": True}) if pk.decide(aid[2:], ans == "y") else (403, {"ok": False, "err": fail})
         C.record(cfg, "act", aid, ans, "page", u["id"], pk=sig)
@@ -1226,7 +1248,7 @@ def page(cfg, u, protect=""):
           "b.style.cssText='position:fixed;left:50%%;transform:translateX(-50%%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;background:#7c3aed;color:#fff;border:0;border-radius:24px;padding:13px 22px;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)';"
           "b.onclick=function(){b.disabled=true;location.reload()};document.body.appendChild(b)}"
           "function chk(cmp){fetch('/m/sig',{cache:'no-store',credentials:'same-origin',headers:{'X-Floktron-V':RZ.pv}}).then(function(r){if(r.status===403){location.reload();return null}return r.ok?r.json():null})"
-          # 1.1.29: the program was updated — new cards never come into a page with the old code: it reloads, or shows the button while the person is busy
+          # 1.1.32: the program was updated — new cards never come into a page with the old code: it reloads, or shows the button while the person is busy
           ".then(function(r){if(!r||!r.ok||!cmp)return;if(r.v!==RZ.pv){if(busy()||typing())pill();else location.reload();return}t0=Date.now();if(r.s!==RZ.sig){if(busy())pill();else live(r.s)}}).catch(function(){})}"
           "setInterval(function(){if(!document.hidden)chk(true)},60000);"
           "document.addEventListener('visibilitychange',function(){if(document.hidden){hid=Date.now();return}if(hid&&Date.now()-hid>=120000)chk(true)})}"
@@ -1634,7 +1656,7 @@ def make_handler(cfg):
             if method == "GET" and path == "/m/manifest.webmanifest":
                 return self._send(200, json.dumps(manifest(u)), "application/manifest+json")
             if method == "GET" and path == "/m/sig":    # 0.99.54: «anything new?» — behind the same lock as the page
-                if not self.headers.get("X-Floktron-V"):  # 1.1.29: a page opened before 1.1.29 reloads itself on 403
+                if not self.headers.get("X-Floktron-V"):  # 1.1.32: a page opened before 1.1.32 reloads itself on 403
                     return self._send(403, "old page", "text/plain", {"Cache-Control": "no-store"})
                 return self._send(200, json.dumps({"ok": True, "s": page_sig(cfg, u), "v": PAGE_V}), "application/json", {"Cache-Control": "no-store"})
             if method == "GET" and path == "/m":

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""1.1.29 (scripts/ask_field.py): a question with a text field is a part of the page — the browser's prompt() may be held
+"""1.1.32 (scripts/ask_field.py): a question with a text field is a part of the page — the browser's prompt() may be held
 back on an iPhone, and the button then looked dead. No network, no company data."""
 import glob
 import os
