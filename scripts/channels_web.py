@@ -1194,7 +1194,7 @@ def page(cfg, u, protect=""):
           "var st0=document.createElement('style');st0.textContent='@keyframes fkin{from{background:rgba(139,92,246,.35)}to{background:transparent}}.fkin{animation:fkin 4s ease}';document.head.appendChild(st0);"
           "function busy(){var a=document.activeElement;return Date.now()-tch<8000||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||!idle()||!!document.querySelector('.card[data-k].sy,.card[data-k].sn')}"
           "function live(s){var y=window.scrollY;fetch(location.pathname+location.search,{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.text():null}).then(function(t){if(!t||busy()){if(t)pill();return}"
-          "var nv=/\"pv\": ?\"([0-9a-f]+)\"/.exec(t);if(nv&&nv[1]!==RZ.pv){if(typing())pill();else location.reload();return}"
+          "var nv=t.match(/\"pv\": ?\"([0-9a-f]+)\"/);if(nv&&nv[1]!==RZ.pv){if(typing())pill();else location.reload();return}"
           "var d=new DOMParser().parseFromString(t,'text/html'),z=document.getElementById('zhd'),nz=d.getElementById('zhd');if(!z||!nz){pill();return}"
           "var have={};z.querySelectorAll('.card[data-k]').forEach(function(c){have[c.getAttribute('data-k')]=c});var now={},top=z.querySelector('.card[data-k],.card.muted'),n=0;"
           "nz.querySelectorAll('.card[data-k]').forEach(function(c){var k=c.getAttribute('data-k');now[k]=1;if(have[k])return;var w=document.createElement('div');w.appendChild(document.importNode(c,true));var x=w.firstChild;bind(w);x.classList.add('fkin');"
