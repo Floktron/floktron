@@ -132,7 +132,7 @@ it already sees this repository.
 **Want your assistant to work by your rules from the first day — with or without FLOKTRON?** Paste the
 [manager profile](docs/MANAGER_PROFILE.md): 12 questions, one text, a rule journal the assistant keeps, a 10-minute check.
 
-Before you start, read [SECURITY.md](SECURITY.md) — what FLOKTRON protects against and what it cannot.
+Before you start, read [SECURITY.md](SECURITY.md) — what FLOKTRON does and where its limits are.
 What FLOKTRON connects to and what it never does: [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md).
 To move everything to another computer or AI assistant, or keep a weekly backup: [docs/MOVE.md](docs/MOVE.md).
 To update to a newer version: tell your assistant *"update FLOKTRON"* ([docs/UPDATES.md](docs/UPDATES.md)).
