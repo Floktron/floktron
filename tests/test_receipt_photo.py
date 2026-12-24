@@ -193,3 +193,52 @@ def test_a_mismatch_waits_for_an_explanation_and_the_accountant_decides(cfg, mon
     assert RC.history(cfg, third)[-1]["text"] == "approved with an explanation" and RC.act(cfg, "acc", third, "paid") == ""
     cfg["channels"]["receipts"]["explain"] = False                                  # off — a hint only, as before
     assert RC.get(cfg, hand_in(cfg, "w2", amount="2,00", cat="food", day="2026-12-09"))["state"] == "new"
+
+
+def rows(*rr):
+    """The rows of a photo; a tuple — the pieces of one row, a hair apart in height, as a reader gives them."""
+    return [(1.0, round(0.95 - i * 0.03 - n * 0.003, 4), t) for i, r in enumerate(rr) for n, t in enumerate(r if isinstance(r, tuple) else (r,))]
+
+
+HEAD = ("SHOP TEST", "24.12.2026 12:00", ("Item", "Qty", "Price", "Sum"))
+CASH = rows(*HEAD, ("DRINK", "1", "2.09", "2.09 A"), ("DEPOSIT", "1", "0.10", "0.10 F"), ("SNACK", "1", "2.19", "2.19 A"), ("TOTAL", "4.38 EUR"),
+            ("Cash", "5.00 EUR"), ("Change", "-0.62 EUR"), ("VAT", "NET", "TAX"), ("A 21%", "3.54", "0.74"))
+
+
+def _reads(monkeypatch, lines):
+    monkeypatch.setattr(RP, "reader", lambda: "test")
+    monkeypatch.setattr(RP, "lines", lambda path, folder=None: lines)
+
+
+def test_the_price_of_one_item_is_not_the_total(monkeypatch, tmp_path):
+    """One item, its price and its sum stand in one row, and a deposit looks like a tax: the total is still the total."""
+    assert RP.total2(CASH)[0] == 4.38 and len(RP.total2(CASH)[1]) >= 2
+    _reads(monkeypatch, CASH)
+    assert RP.over(JPEG, "image/jpeg", 4.38, str(tmp_path)) is None                   # the right amount is never questioned
+    assert RP.over(JPEG, "image/jpeg", 5.0, str(tmp_path)) == 4.38                    # «received» typed instead of the total
+    assert [RP.check("x.jpg", a)["st"] for a in (4.38, 2.19, 5.0, 9.99)] == ["ok", "part", "part", "no"]
+
+
+def test_a_total_that_was_not_read_is_not_made_up(monkeypatch, tmp_path):
+    lost = [x for x in CASH if x[2] not in ("TOTAL", "4.38 EUR")]
+    t, ev = RP.total2(lost)
+    assert not (t in (2.09, 2.19) and len(ev) >= 2)
+    _reads(monkeypatch, lost)
+    assert RP.over(JPEG, "image/jpeg", 4.38, str(tmp_path)) is None
+    two = rows(*HEAD, ("GLOVES", "1", "2.19 EUR", "2.19"), ("GLOVES", "1", "2.19 EUR", "2.19"), "Thank you!")
+    _reads(monkeypatch, two)                                                          # two equal goods, no total on the photo
+    assert RP.over(JPEG, "image/jpeg", 4.38, str(tmp_path)) is None and RP.check("x.jpg", 4.38)["st"] == "unread"
+    card = rows(*HEAD, ("CEMENT", "2", "5.00", "10.00"), ("TOTAL", "12.10 EUR"), ("Card", "12.10 EUR"), ("VAT 21%", "10.00", "2.10"))
+    _reads(monkeypatch, card)
+    assert RP.over(JPEG, "image/jpeg", 24.2, str(tmp_path)) == 12.1                   # twice a total the tax confirms
+
+
+def test_a_reading_by_older_rules_still_tells_the_same_receipt(cfg, monkeypatch):
+    cfg["channels"]["receipts"]["photo_check"] = True
+    _reads(monkeypatch, FUEL)
+    monkeypatch.setattr(RP, "start", lambda key, job: job() or True)
+    a = hand_in(cfg, "w1", amount="18,84", cat="fuel", day="2026-12-09")
+    RC.photo(cfg, RC.get(cfg, a), wait=True)
+    RC._q(cfg, "UPDATE photo SET v=1 WHERE rc=?", (a,))
+    b = RC.get(cfg, hand_in(cfg, "w2", amount="18,84", cat="fuel", day="2026-12-09"))
+    assert f"same:{a}" in RC._flags(cfg, b, RC.photo(cfg, b, wait=True))

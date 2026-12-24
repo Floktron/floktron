@@ -369,7 +369,7 @@ def photo(cfg, r, wait=False):
 
 def _flags(cfg, r, res):
     others = []
-    for q in _q(cfg, "SELECT rc, data FROM photo WHERE rc<>? AND v=?", (r["id"], RP.VERSION)):
+    for q in _q(cfg, "SELECT rc, data FROM photo WHERE rc<>? AND v<=?", (r["id"], RP.VERSION)):          # a reading by older rules still tells the same paper receipt
         try:
             others.append((q["rc"], json.loads(q["data"])))
         except ValueError:
@@ -716,7 +716,7 @@ def _hold(cfg, r, pid, P):
         return False
     if res and res.get("st") != "unread":                     # the same paper receipt, already declined after an explanation
         gone = []
-        for q in _q(cfg, "SELECT p.rc, p.data FROM photo p JOIN rc ON rc.id=p.rc WHERE rc.who=? AND rc.state='no' AND rc.back='xa' AND p.v=?",
+        for q in _q(cfg, "SELECT p.rc, p.data FROM photo p JOIN rc ON rc.id=p.rc WHERE rc.who=? AND rc.state='no' AND rc.back='xa' AND p.v<=?",
                     (pid, RP.VERSION)):
             try:
                 gone.append((q["rc"], json.loads(q["data"])))
