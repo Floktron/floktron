@@ -675,6 +675,36 @@ class Bot:
         self.team = self.team_base | {str(k) for k in self.wt["worktime"]["people"]} | self.pc_requesters()
 
     # ---- sending
+    def m_full(self):
+        """1.1.31: the whole config for telegram.short_messages (the bot itself holds only its own part) — read again when
+        the file changes. None — the setting is off or there is no file."""
+        if self.cfg.get("short_messages") is not True or not self.config_path:
+            return None
+        try:
+            at = os.path.getmtime(self.config_path)
+            if getattr(self, "_m_full", (0, None))[0] != at:
+                import channels
+                self._m_full = (at, channels.load_cfg(self.config_path))
+            return self._m_full[1]
+        except Exception as e:  # noqa: BLE001 — an unreadable config: messages go as before
+            print(f"{now_str()} short_messages: {type(e).__name__}")
+            return None
+
+    def m_send(self, m, text, **k):
+        """A notice to a manager: with telegram.short_messages — one line, the text is on their page (scripts/short_tg.py)."""
+        full = self.m_full()
+        if full:
+            import short_tg
+            last = getattr(self, "_m_said", None)
+            if last and last[0] == text and time.time() - last[2] < 60:      # the next manager of the same notice
+                short = last[1]
+            else:
+                short = short_tg.line(full, text)
+                self._m_said = (text, short, time.time())
+            if short is not None:
+                return self.send(m, short, **k) if short else None
+        return self.send(m, text, **k)
+
     def send(self, chat_id, text, keyboard=None, contact_button=None, markup=None, protect=False, later=False):
         p = {"chat_id": chat_id, "text": text[:4000], "disable_web_page_preview": True}
         if protect and self.protect:
@@ -769,7 +799,7 @@ class Bot:
                 answers]
         for m in self.managers:
             try:
-                self.send(int(m), "\n".join(x for x in note if x), protect=True)
+                self.m_send(int(m), "\n".join(x for x in note if x), protect=True)
             except BotError:
                 pass
         sess["done"] = True
@@ -1190,8 +1220,11 @@ class Bot:
                     continue
                 text = rights_guard.message(d, name, self.rights_lang())
                 kb = [[{"text": lab, "callback_data": data}] for lab, data in rights_guard.buttons(d, name, self.rights_lang())]
+                import short_tg
+                full = self.m_full()
+                short_text = short_tg.names(full, text) if full else text      # 1.1.31: the buttons stay, names → initials
                 for m in self.managers:
-                    self.send(int(m), text, keyboard=kb or None, protect=True)
+                    self.send(int(m), short_text, keyboard=kb or None, protect=True)
                 rights_guard.told(d, name)
                 print(f"{now_str()} rights guard: {name} — {f.get('state')}")
         except Exception as e:  # noqa: BLE001 — the guard must never stop the bot
@@ -1296,7 +1329,7 @@ class Bot:
             if status == "used":
                 for m in self.managers:
                     try:
-                        self.send(int(m), worktime.texts(lang)["invite_used_mgr"].format(n=name, c=chat_id))
+                        self.m_send(int(m), worktime.texts(lang)["invite_used_mgr"].format(n=name, c=chat_id))
                     except BotError as e:
                         print(f"{now_str()} worktime invite notice: {e}")
             print(f"{now_str()} invite refused ({status}) for chat {chat_id}")
@@ -1308,7 +1341,7 @@ class Bot:
         if new:
             for m in self.managers:
                 try:
-                    self.send(int(m), worktime.texts(lang)["joined_mgr"].format(n=name, c=chat_id))
+                    self.m_send(int(m), worktime.texts(lang)["joined_mgr"].format(n=name, c=chat_id))
                 except BotError as e:
                     print(f"{now_str()} worktime join notice: {e}")
         self.send(chat_id, worktime.texts(lang)["joined"].format(n=name))
@@ -1357,7 +1390,7 @@ class Bot:
         for m in self.managers:
             if str(m) != str(chat_id):
                 try:
-                    self.send(int(m), L["mgr"].format(n=name))
+                    self.m_send(int(m), L["mgr"].format(n=name))
                 except BotError as e:
                     print(f"{now_str()} phone confirm notice: {e}")
         return self.team_help(chat_id)
@@ -2152,7 +2185,7 @@ class Bot:
             self.triage_poke()
         if dbg:
             for m in self.managers:
-                self.send(int(m), self.dbg_text("to_manager").format(name=dbg["name"], level=dbg["level"], file=name,
+                self.m_send(int(m), self.dbg_text("to_manager").format(name=dbg["name"], level=dbg["level"], file=name,
                                                                      caption=row["caption"]), protect=True, later=True)
         return self.send(chat_id, t["saved_video" if video else "saved"].format(file=name) + queued)
 
@@ -2189,7 +2222,7 @@ class Bot:
             DP.digest_mark(self.dept_data(), now)        # marked first: a failed send is not repeated every second
             for m in sorted(self.managers) if text else []:
                 try:
-                    self.send(int(m) if str(m).lstrip("-").isdigit() else m, text)
+                    self.m_send(int(m) if str(m).lstrip("-").isdigit() else m, text)
                 except BotError as e:
                     print(f"{now_str()} departments digest {m}: {e}")
         except Exception as e:  # noqa: BLE001 — never stop the bot
@@ -2369,7 +2402,7 @@ class Bot:
             return self.ignore("a message", chat_id)
         print(f"{now_str()} debugger joined: line {p['n']}")
         for m in self.managers:
-            self.send(int(m), "🛠 " + self.dbg_text("row").format(n=p["n"], name=p["name"], level=p["level"], until=p["until"],
+            self.m_send(int(m), "🛠 " + self.dbg_text("row").format(n=p["n"], name=p["name"], level=p["level"], until=p["until"],
                                                                    state=self.dbg_text("joined")), protect=True, later=True)
         return self.send(chat_id, self.dbg_text("welcome").format(name=p["name"], until=p["until"], level=p["level"]))
 
@@ -2385,7 +2418,7 @@ class Bot:
             row = debuggers.log(self.dbg_dir(), dbg["name"], dbg["level"], "note", text)
             self.triage_poke()
             for m in self.managers:
-                self.send(int(m), self.dbg_text("note_to_manager").format(name=dbg["name"], level=dbg["level"], n=row["n"],
+                self.m_send(int(m), self.dbg_text("note_to_manager").format(name=dbg["name"], level=dbg["level"], n=row["n"],
                                                                           text=row["text"]), protect=True, later=True)
             return self.send(chat_id, self.dbg_text("note").format(n=row["n"]))
         return self.send(chat_id, self.dbg_text("hint"))
@@ -2806,7 +2839,7 @@ class Bot:
         for m in self.managers:
             if m != str(chat_id):
                 try:
-                    self.send(int(m), note, protect=True)
+                    self.m_send(int(m), note, protect=True)
                 except BotError:
                     pass
 
@@ -2872,8 +2905,20 @@ class Bot:
                 voice.tts(f.read(), audio, lang=vc.get("tts_lang", "en"), engine=vc.get("tts_engine", "auto"),
                           voice=vc.get("tts_voice"), say_as=vc.get("say_as"))
         cap = "🎧 " + (vc.get("pulse_caption") or "Morning summary") + " · " + datetime.date.today().strftime("%d.%m")
+        full, short = None if only else self.m_full(), False
+        if full:                                                # 1.1.31: telegram.short_messages — the summary waits on the page
+            import short_tg
+            short = short_tg.on(full)
+        if short:
+            with open(txt, encoding="utf-8") as f:
+                said = cap + "\n" + f.read()
+            for m in self.managers:
+                try:
+                    self.m_send(int(m), said)
+                except (BotError, OSError) as e:
+                    print(f"{now_str()} audio summary → {m}: {e}")
         sent = self.store.state.setdefault("pulse_msgs", {})   # 0.99.82: chat → ids of earlier summaries
-        for m in ([str(only)] if only else self.managers):
+        for m in ([str(only)] if only else [] if short else self.managers):
             try:
                 res = self.api.upload("sendAudio", "audio", audio, chat_id=int(m), caption=cap, title=cap[2:])
             except (BotError, OSError) as e:
