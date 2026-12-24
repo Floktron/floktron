@@ -3744,7 +3744,8 @@ for themselves; it needs `public_url` with https):
    the server keeps its public half (`data/passkeys.json`, `bind`). While a page is open the browser proves the key
    every few minutes by itself; `passkey.bind_min` (5) is the longest a sign-in lives without a proof. A cookie copied
    to another device has no key: when the proof runs out it gets the «Open» page. A page back from the background
-   proves the key and opens by itself — no extra question. A browser that cannot keep such a key signs in as before;
+   proves the key and opens by itself — no extra question; if the program restarts or the network is away at that
+   moment, the page tries again for 2 minutes and the sign-in stays. A browser that cannot keep such a key signs in as before;
    `bind_min: 0` turns it off. When an open sign-in comes from a browser without that key, the manager gets one line
    in Telegram (once a day for a person at most) with «🔐 Close sign-ins now»; nothing is closed by itself, because the
    same happens when the phone's system clears the browser's storage.
