@@ -26,6 +26,11 @@ who handed it in and that it waits for confirmation — no amount in the line. I
 path of the receipt: handed in, confirmed or declined and by whom, refunded. `acc_new: false` returns the 1.0 way: a
 line to the accountant only when the receipt is confirmed.
 
+**The manager hears about every new receipt (1.1.29).** The line goes to the nearest lead above the person and to the manager as
+well — who handed it in, no amount. Many receipts in a row are counted into one more line. `boss_new: false` leaves it
+to the nearest lead only. Every line about a receipt also signals the devices where the person turned notifications on
+(one fixed line, no name and no amount); «quiet» is respected.
+
 A question goes back to the person; their answer (they may correct the amount) returns the receipt to the step the
 question came from, not to the start.
 

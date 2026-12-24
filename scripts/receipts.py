@@ -215,6 +215,7 @@ def scfg(cfg):
             "per_hour": per if 0 <= per <= 1000 else PER_HOUR, "photo_check": r.get("photo_check") is not False,
             "scanner": r.get("scanner") is not False,
             "acc_new": r.get("acc_new") is not False,
+            "boss_new": r.get("boss_new") is not False,          # 1.1.29: the manager hears about every new receipt, not only the nearest one above
             "explain": r.get("explain") is True,                 # 1.1.0: a mismatch found by the computer → the person explains → the accountant decides
             "towns": [str(x)[:40] for x in (r.get("towns") or []) if isinstance(x, str)][:200],
             "shops": {k: [str(x)[:40] for x in v if isinstance(x, str)][:200] for k, v in (r.get("shops") or {}).items()
@@ -296,6 +297,11 @@ def _notify(cfg, pid, text, g="mine"):
     C._append(p["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": pid, "text": text[:500], "buttons": [], "go": "/m/receipts?g=" + g})
     if u["channel"] == "email" and u["email"]:
         C._append(p["queue"], {"person": pid, "text": text[:500], "buttons": []})
+    try:                                                      # 1.1.29: the person's own devices, as for a week or a message; «quiet» is respected
+        if pid in TC.people(cfg) and not TC.quiet(cfg, pid) and TC._wpush(cfg, pid, "d", body=tx(cfg)["push"], to="/m/receipts?g=" + g):
+            return                                            # the phone has the signal — not a second one through ntfy
+    except Exception:  # noqa: BLE001  # nosec B110 — a silent device never stops the receipt; the line is on the page anyway
+        pass
     if not u["push"]:
         return
     out = cfg.get("_outbox")
@@ -624,9 +630,13 @@ def attach(cfg, pid, rid, data):
     _tail(cfg)
     if up:
         _ring(cfg, up[0], t["n_new"].format(n=n), "team")     # the nearest one above; the others see it on their page
+        rung, b = {pid, up[0]}, boss_id(cfg, P)
+        if scfg(cfg)["boss_new"] and b and b not in rung:
+            _ring(cfg, b, t["n_new"].format(n=n), "team")
+            rung.add(b)
         if scfg(cfg)["acc_new"]:                              # 1.0.5: the accountant hears at once and follows the path
             for a in accountants(cfg, P):
-                if a not in (pid, up[0]):
+                if a not in rung:
                     _ring(cfg, a, t["n_acc_new"].format(n=n), "acc")
     else:
         for a in accountants(cfg, P):

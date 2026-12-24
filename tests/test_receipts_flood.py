@@ -51,7 +51,7 @@ def test_limit_per_hour_and_two_lines_instead_of_many(cfg):
     assert not [x for x in feed(cfg, "boss") if "more new receipts" in x]            # the quiet time has not passed
     RC._tail(cfg, now=time.time() + RC.QUIET_MIN * 60 + 1)
     more = [x for x in feed(cfg, "boss") if "more new receipts" in x]
-    assert more == ["🧾 19 more new receipts — «Receipts»."]
+    assert more == ["🧾 20 more new receipts — «Receipts»."]                          # 19 of w2 and the one of w1 — the manager hears about every one
     RC._tail(cfg, now=time.time() + 2 * RC.QUIET_MIN * 60 + 2)
     assert len([x for x in feed(cfg, "boss") if "more new receipts" in x]) == 1      # once
     RC._q(cfg, "UPDATE rc SET ts=ts-3700 WHERE who='w2'")

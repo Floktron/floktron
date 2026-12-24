@@ -4,8 +4,8 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 1.1.29 — 24.12.2026 · a page left open during an update renews itself; questions on the page itself
-Block: Channels
+## 1.1.29 — 24.12.2026 · a page left open during an update renews itself; questions on the page itself; a signal about a new receipt
+Block: Channels, Money and documents
 - **Why** — the page of tasks brings new cards in without a reload. After an update of the program a page that was still
   open got cards of the new version, while its own code was the old one: a button of a new kind did not answer.
 - **What** ([docs/CHANNELS.md](docs/CHANNELS.md)) — the page knows the version of its code and compares it in the check
@@ -15,7 +15,12 @@ Block: Channels
   departments, comments, tasks and the translation of a meeting asked through the window of the browser. A phone may hold
   that window back, and the page then took it for «Cancel». The question is now a field on the page
   (`scripts/ask_field.py`), with «Done» and «Cancel»; the pasted summary of a meeting keeps its lines.
-- **Tests** — tests/test_calm_page.py (1 new), tests/test_ask_field.py (9).
+- **Nobody's phone heard about a new receipt** ([docs/RECEIPTS.md](docs/RECEIPTS.md)) — the line went only to the page, and
+  the manager was not told at all when a lead stood between them and the person. Now every line about a receipt signals
+  the devices where the person turned notifications on: «🧾 Receipts: there is news», no name and no amount; «quiet» is
+  respected. The manager gets a line about every new receipt, many in a row are counted into one more line;
+  `channels.receipts.boss_new: false` leaves it to the nearest lead.
+- **Tests** — tests/test_calm_page.py (1 new), tests/test_ask_field.py (9), tests/test_receipts.py (4 new).
 
 ## 1.1.28 — 23.12.2026 · the first sign-in: a code tells the person's phone from another one
 Block: Channels

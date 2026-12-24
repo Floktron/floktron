@@ -270,7 +270,7 @@ def test_a_notification_carries_only_a_fixed_link(cfg):
     hand_in(cfg)
     with open(C.paths(cfg)["feed"], encoding="utf-8") as f:
         go = [json.loads(x).get("go") for x in f if x.strip()]
-    assert go == ["/m/receipts?g=team", "/m/receipts?g=acc"] and all(RC.GO_RX.match(g) for g in go)
+    assert go == ["/m/receipts?g=team", "/m/receipts?g=team", "/m/receipts?g=acc"] and all(RC.GO_RX.match(g) for g in go)
     for bad in ("/m/receipts?g=x", "//evil.example/m/receipts?g=acc", "/m/receipts?g=acc&x=1", "javascript:alert(1)", ""):
         assert not RC.GO_RX.match(bad)
 
@@ -297,3 +297,57 @@ def test_accountant_hears_about_a_new_receipt_unless_switched_off(cfg):
     rid = hand_in(cfg)
     assert not feed(cfg, "acc") and any("handed in a receipt" in x for x in feed(cfg, "lead1"))
     assert RC.act(cfg, "lead1", rid, "ok") == "" and any("waits for a refund" in x for x in feed(cfg, "acc"))
+
+
+def test_the_manager_hears_about_every_new_receipt(cfg):
+    """channels.receipts.boss_new (on by default): the nearest lead and the manager get the same line, once each;
+    a manager who is also the accountant is not told twice; false → the nearest lead only."""
+    hand_in(cfg)
+    assert [x for x in feed(cfg, "boss") if "handed in a receipt" in x] == [x for x in feed(cfg, "lead1") if "handed in a receipt" in x]
+    assert len(feed(cfg, "boss")) == 1 and len(feed(cfg, "acc")) == 1 and not feed(cfg, "w2")
+    hand_in(cfg, amount="7,10")                                            # within the quiet time — counted, not a second line
+    assert len(feed(cfg, "boss")) == 1
+
+
+def test_the_manager_as_accountant_is_told_once_and_can_switch_it_off(cfg):
+    del cfg["channels"]["people"]["acc"]["accountant"]
+    assert RC.accountants(cfg) == ["boss"]
+    hand_in(cfg)
+    assert len(feed(cfg, "boss")) == 1
+    assert not RC._q(cfg, "SELECT n FROM quiet WHERE pid='boss'", one=True)["n"]      # one receipt — nothing left to count
+    cfg["channels"]["receipts"].update(boss_new=False, acc_new=False)
+    hand_in(cfg, who="w1", amount="5,55")
+    assert not RC._q(cfg, "SELECT n FROM quiet WHERE pid='boss'", one=True)["n"]
+
+
+def test_a_new_receipt_signals_the_devices_with_one_fixed_line(cfg):
+    """The manager's phone hears it too: a fixed line, a fixed link, no name and no amount; «quiet» keeps the phone silent."""
+    con = TC._db(cfg)
+    for i, who in enumerate(("boss", "lead1", "acc")):
+        con.execute("INSERT INTO push(ep, uid, p, a, ts) VALUES(?,?,'p','a',0)", (f"https://push.fictional.example/{i}", who))
+    con.commit()
+    con.close()
+    old, TC.quiet = TC.quiet, lambda c, pid, *a, **k: pid == "acc"
+    try:
+        hand_in(cfg)
+    finally:
+        TC.quiet = old
+    with open(os.path.join(cfg["_outbox"], "web_push.jsonl"), encoding="utf-8") as f:
+        got = [json.loads(x) for x in f]
+    assert sorted(x["url"][-1] for x in got) == ["0", "1"]
+    for x in got:
+        assert x["payload"]["b"] == RC.TEXT["en"]["push"] and x["payload"]["to"] == "/m/receipts?g=team"
+        assert "TEST" not in json.dumps(x["payload"]) and "18" not in x["payload"]["b"]
+
+
+def test_a_phone_with_the_app_gets_one_signal_not_two(cfg, monkeypatch):
+    """1.1.29: a person with ntfy and with the app — the app has the signal, ntfy stays silent; without the app — ntfy as before."""
+    ntfy = []
+    monkeypatch.setattr(C, "push", lambda c, u, *a, **k: ntfy.append(u.get("name")))
+    real = C.people
+    monkeypatch.setattr(C, "people", lambda c: {k: dict(v, push="topic") for k, v in real(c).items()})
+    monkeypatch.setattr(TC, "_wpush", lambda c, pid, *a, **k: 1 if pid == "boss" else 0)
+    RC._notify(cfg, "boss", "line", "team")
+    assert not ntfy
+    RC._notify(cfg, "lead1", "line", "team")
+    assert len(ntfy) == 1

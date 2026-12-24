@@ -439,6 +439,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
     per_hour: 20                # 1.0.1 — receipts one person may hand in within an hour; 0 = no limit
     towns: []                   # 1.0.7 — your own towns for «the town on the receipt» (the towns of Latvia are built in)
     shops: {}                   # 1.0.7 — your own shops by kind: {building: ["name"], grocery: [], station: [], cafe: [], pharmacy: []}
+    boss_new: true              # 1.1.29 — the manager gets a line about every new receipt, not only the nearest lead
     acc_new: true               # 1.0.5 — the accountant gets a line when a receipt is handed in, not only when it is confirmed
     photo_check: true           # 1.0.2 — the photo is read on this computer and compared with the typed amount (docs/RECEIPTS.md)
     scanner: true               # 1.1.14 — «📷 Scan the receipt» on the form: the phone finds the sheet and makes a clean picture; false = the file field only
