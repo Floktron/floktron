@@ -4,6 +4,27 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.30 — 24.12.2026 · a debugger's access never ends silently
+Block: Telegram
+- **Why** — a trusted debugger is on the list until an end date. The date simply passed: the person was off the list and
+  the manager who let them in learned it only when something did not work. An access given to a person should end by a
+  decision, not by itself unnoticed.
+- **What** ([docs/TELEGRAM.md](docs/TELEGRAM.md) → `/debugger`)
+  - **3 days before the end** — a violet strip on top of the dashboard and a question on top of the manager's phone
+    page: «⏳ Extend the debugger's access for 30 days?». Both stay until the manager answers or the date passes.
+  - **The answer is signed by the manager's phone** — «Allow» / «No» on the manager's page, with Face ID / fingerprint /
+    code, like every other manager's «yes» there. A press without the signature changes nothing.
+  - **Telegram says one line** — «a debugger's access ends soon (code T1) — open your page», with no name, no date and
+    no button; once more on the last day while there is no answer.
+  - **«Allow»** moves the end date by `telegram.debuggers.days` (30) from the old one, a year ahead at most. An answer
+    sent twice extends once.
+  - **«No» or no answer** — the access ends on its date, as before; the end is written to the journal (kind «term») and
+    the managers get one line (code T2). After the end a person comes back only with `/debugger add` and a new link.
+  - Without the sign-in protection of the page: `/debugger extend <n> [days]` from a manager's chat.
+- **Not changed** — what a debugger may do, the levels, the limit of 5 people, `/debugger off`. An end date that passed
+  more than 30 days before the update is not announced.
+- **Tests** — tests/test_debugger_terms.py (20).
+
 ## 1.1.28 — 23.12.2026 · the first sign-in: a code tells the person's phone from another one
 Block: Channels
 Security: important — while a person had not added a phone yet, somebody else holding the same page link could ask to add their own device, and the manager's «Allow?» did not show that two different devices were asking; who: companies that open the page from outside with sign-in protection; what to do: update, then compare the code with the person before «Allow»; in `python3 scripts/passkey.py list` check that every device is known, turn off an unknown one and give the person a new link; affects 0.43.0–1.1.27

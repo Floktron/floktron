@@ -54,6 +54,7 @@ import desk_view  # noqa: E402  (0.99.57: theme, collapsing, live lists, people 
 import header  # noqa: E402  (0.69: the header in groups — pinned, «☰ Sections», «⚙»)
 import meeting_notes  # noqa: E402  (0.73: «🎙 Meetings» — notes after online meetings)
 import debug_desk  # noqa: E402  (0.99.56: «🐞 Debuggers» — what the debuggers sent the bot)
+import debugger_terms  # noqa: E402  (1.1.30: a debugger's access ends soon — the strip on top)
 import dept_desk  # noqa: E402  (0.99.61: «🗂 Departments» — what the people of departments sent the bot)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -365,6 +366,7 @@ def page(P, tok, cfg=None):
                '<link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="FLOKTRON"><meta name="theme-color" content="#8B5CF6">', h, count=1)
     h = debug_desk.desk_block(h, dbg_data(P, cfg), lang_of(h))           # 0.99.56: «🐞 Debuggers» — fresh on every showing
     h = dept_desk.desk_block(h, cfg, dbg_data(P, cfg), lang_of(h))       # 0.99.61: «🗂 Departments» — fresh on every showing
+    h = debugger_terms.desk_bar(h, dbg_data(P, cfg), lang_of(h))        # 1.1.30: «⏳ access ends soon» — fresh on every showing
     bot = ' data-bot="1"' if os.path.exists(P.get("pid", "")) else ""      # 0.68.3: the bot runs on this computer
     h = h.replace("<body>", f'<body data-desk="{tok}"{bot}>', 1)
     h = h.replace("</head>", f"<style>{sections.CSS}header .top .desk-bot+.tm-btn{{margin-left:0}}</style></head>", 1)
@@ -379,7 +381,7 @@ def page(P, tok, cfg=None):
                   f'{header.page_bits(lang_of(h), P["header"], {"version": VERSION, "bot": bool(bot)})}<script src="/header.js"></script>'
                   f'{debug_desk.page_bits(lang_of(h))}<script src="/debug.js"></script>'
                   f'{dept_desk.page_bits(lang_of(h))}<script src="/dept.js"></script>', 1)
-    h = h.replace("</head>", f"<style>{notes.CSS}{team.CSS}{meeting_notes.CSS}{debug_desk.CSS}{dept_desk.CSS}</style></head>", 1)
+    h = h.replace("</head>", f"<style>{notes.CSS}{team.CSS}{meeting_notes.CSS}{debug_desk.CSS}{dept_desk.CSS}{debugger_terms.CSS}</style></head>", 1)
     return desk_view.page_bits(h, cfg, lang_of(h))
 
 
