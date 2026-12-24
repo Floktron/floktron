@@ -23,6 +23,7 @@ import os
 import re
 import tempfile
 
+import ask_field
 import departments as DP
 import durable
 from debuggers import _turn
@@ -556,7 +557,7 @@ PHONE_CSS = """.card#dpt h3{margin:0 0 6px;font-size:17px}.card#dpt h3 .n{displa
 #dpt .dpt-b{width:100%;margin-left:17px}#dpt .dpt-b button{min-width:44px;min-height:44px;font-size:18px;border-radius:12px}#dpt .dpt-b .dpt-task,#dpt .dpt-b .dpt-site{font-size:15px}
 """
 
-JS = r"""(function(){var box=document.getElementById('dpt');if(!box)return;
+JS = ask_field.JS + r"""(function(){var box=document.getElementById('dpt');if(!box)return;
 var t=box.getAttribute('data-t')||document.body.getAttribute('data-desk')||'',B=box.getAttribute('data-b')||'/dept/',H=box.getAttribute('data-h')||'X-Floktron-Desk';
 var X={};try{X=JSON.parse((document.getElementById('dpt-tx')||{}).textContent||'{}')}catch(e){}
 var IDR=/^[a-z0-9][a-z0-9_-]{0,30}$/,FR=/^\d{4}-\d{2}-\d{2}_\d{5}\.(jpg|png|pdf|txt|docx|xlsx|pptx)$/;
@@ -588,8 +589,9 @@ box.addEventListener('click',function(e){var im=e.target.closest('img.dpt-im');i
  var fl=e.target.closest('button.dpt-fl');if(fl){get(fl.getAttribute('data-d'),fl.getAttribute('data-f')).then(function(b){var a=el('a');a.href=URL.createObjectURL(b);a.download=fl.getAttribute('data-f');document.body.appendChild(a);a.click();a.remove()}).catch(function(){fl.textContent=X.gone});return}
  var li=e.target.closest('li.dpt-li'),b=e.target.closest('.dpt-b button');
  if(b&&li){if(b.classList.contains('dpt-task')){form(li,'task');return}if(b.classList.contains('dpt-site')){form(li,'site');return}
-  var st=b.getAttribute('data-st'),days=1;if(st==='son'){var q=prompt(X.days,'1');if(q===null)return;days=parseInt(q,10)||1}
-  b.disabled=true;post('state',{d:dep(li).getAttribute('data-d'),n:+li.getAttribute('data-n'),st:st,days:days}).then(function(j){mark(li,j.st,j.until)}).catch(function(e){alert(e.message)}).then(function(){b.disabled=false});return}
+  var st=b.getAttribute('data-st'),days=1;function put(){
+  b.disabled=true;post('state',{d:dep(li).getAttribute('data-d'),n:+li.getAttribute('data-n'),st:st,days:days}).then(function(j){mark(li,j.st,j.until)}).catch(function(e){alert(e.message)}).then(function(){b.disabled=false})}
+  if(st==='son')fkAsk(X.days,'1',function(q){days=parseInt(q,10)||1;put()},{num:true});else put();return}
  var s=e.target.closest('button.dpt-seen');if(!s)return;var g=dep(s);s.disabled=true;
  post('seen',{d:g.getAttribute('data-d'),n:+s.getAttribute('data-n')}).then(function(){Array.prototype.forEach.call(g.querySelectorAll('.dpt-new'),function(li){unnew(li);var dt=li.querySelector('.dot');if(dt&&li.getAttribute('data-st')==='new')dt.className='dot idle'});setc(g,0);s.remove()})
  .catch(function(e){s.disabled=false;s.textContent=e.message})});

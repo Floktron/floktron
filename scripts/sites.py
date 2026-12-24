@@ -45,6 +45,7 @@ from html import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import ask_field  # noqa: E402
 import channels as C  # noqa: E402
 import team_chat as TC  # noqa: E402
 import at_rest  # noqa: E402
@@ -1261,9 +1262,10 @@ CSS = """.lk{color:var(--acc);text-decoration:none;font-weight:600}.st{display:i
 JS = """(function(){var K=%s,T=%s;document.querySelectorAll('[data-open]').forEach(function(a){a.addEventListener('click',function(){var d=document.getElementById(a.getAttribute('data-open'));if(d&&d.tagName==='DETAILS')d.open=true})});function post(d){return fetch('/m/site/api',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){return r.json()})}
 var mt=0;function msg(s){var m=document.getElementById('msg');m.textContent=s;m.style.display='flex';clearTimeout(mt);mt=setTimeout(function(){m.style.display='none'},3000)}
 function form(f){var d={};f.querySelectorAll('[name]').forEach(function(i){if(i.type!=='file')d[i.name]=i.value});return d}
-document.querySelectorAll('[data-op]').forEach(function(b){b.onclick=function(){var d=JSON.parse(b.getAttribute('data-op'));if(b.hasAttribute('data-ask')){var v=prompt(b.getAttribute('data-ask'),'');if(v===null)return;d.why=v}
+document.querySelectorAll('[data-op]').forEach(function(b){b.onclick=function(){var d=JSON.parse(b.getAttribute('data-op'));function go(){
 if(b.hasAttribute('data-form'))Object.assign(d,form(document.getElementById(b.getAttribute('data-form'))));if(b.hasAttribute('data-sure')&&!confirm(b.getAttribute('data-sure')))return;
-post(d).then(function(r){if(r.ok){msg(r.msg||T.ok);setTimeout(function(){if(r.go)location.href=r.go;else location.reload()},600)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})}});
+post(d).then(function(r){if(r.ok){msg(r.msg||T.ok);setTimeout(function(){if(r.go)location.href=r.go;else location.reload()},600)}else msg(r.err||T.fail)}).catch(function(){msg(T.offline)})}
+if(b.hasAttribute('data-ask'))fkAsk(b.getAttribute('data-ask'),'',function(v){d.why=v;go()});else go()}});
 var gp=document.getElementById('gps');if(gp)gp.onclick=function(){if(!navigator.geolocation){msg(T.no_geo);return}msg(T.taking);navigator.geolocation.getCurrentPosition(function(p){var f=document.getElementById('jf');
 f.querySelector('[name=lat]').value=p.coords.latitude.toFixed(6);f.querySelector('[name=lon]').value=p.coords.longitude.toFixed(6);f.querySelector('[name=acc]').value=Math.round(p.coords.accuracy);
 document.getElementById('gpt').textContent=T.point.replace('{lat}',p.coords.latitude.toFixed(6)).replace('{lon}',p.coords.longitude.toFixed(6)).replace('{a}',Math.round(p.coords.accuracy));msg(T.got)},function(){msg(T.geo_no)},{enableHighAccuracy:true,timeout:20000,maximumAge:0})};
@@ -1697,7 +1699,7 @@ def _send_page(h, cfg, u, shell, inner):
     t = tx(cfg)
     nonce = secrets.token_urlsafe(12)
     keys = ("ok", "fail", "offline", "saving", "saved", "no_geo", "taking", "got", "geo_no", "point")
-    js = JS % (TC._js(u["key"]), TC._js({k: t[k] for k in keys}))
+    js = ask_field.JS + JS % (TC._js(u["key"]), TC._js({k: t[k] for k in keys}))
     if 'class="pgo' in inner:                       # 0.99.57: «📍 People of the site»
         import place_page as PP
         js += PP.PING_JS + "fkPing(document,'/m/place/ask',{'X-Floktron-Key':" + TC._js(u["key"]) + "},function(){setTimeout(function(){location.reload()},2500)});"
