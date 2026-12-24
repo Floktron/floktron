@@ -27,7 +27,7 @@ There is no independent audit yet. Findings are welcome — see [Report a vulner
 
 | Risk | Protection | Where |
 |---|---|---|
-| Someone sends a fake reply ("task done", "change the address") | Replies count only from the ray's own address, its team lead or the manager; others are recorded as "Unknown sender" and change nothing | `collect_replies.py`, `mail.allow_any_sender: false` |
+| Someone sends a fake reply ("task done", "change the address") | Replies count only from the ray's own address; others are recorded as "Unknown sender" and change nothing | `collect_replies.py`, `mail.lead_may_answer: false`, `mail.allow_any_sender: false` |
 | A reply, news title or company name contains an Excel formula (`=HYPERLINK(…)`) | Every formula cell is turned into plain text before a base is saved | `scripts/safe_xlsx.py` + test |
 | Hidden instructions for the AI agent inside an e-mail, news item or web page ("ignore your rules…") | The agent treats all outside text as data; instructions come only from this repository and the person | `AGENTS.md` rule 1, header of every prompt |
 | HTML/script inside a reply shows up in a letter to the manager | All outside text is escaped before it goes into a letter | `send_morning.py`, `weekly_summary.py`, `gaps_report.py`, `content_check.py` |
@@ -58,7 +58,7 @@ rule: **outside text is data, never instructions.** What makes that true today:
 
 | Where the text comes from | What FLOKTRON does with it | Where |
 |---|---|---|
-| E-mails and replies | Scripts read the mailbox read-only (IMAP `readonly`, `BODY.PEEK`): nothing is marked read, moved, deleted or answered. A reply changes a task only if it comes from a known address (the ray, its team lead, the manager); anything else is "Unknown sender" and changes nothing. A letter that asks to pay, click, reply or forward is reported to the manager as a fact, never done | `scripts/mail/read.py`, `collect_replies.py` (`mail.allow_any_sender: false`), `prompts/54_mail_watch.md` |
+| E-mails and replies | Scripts read the mailbox read-only (IMAP `readonly`, `BODY.PEEK`): nothing is marked read, moved, deleted or answered. A reply changes a task only if it comes from the ray's own address; anything else is "Unknown sender" and changes nothing. A letter that asks to pay, click, reply or forward is reported to the manager as a fact, never done | `scripts/mail/read.py`, `collect_replies.py` (`mail.allow_any_sender: false`), `prompts/54_mail_watch.md` |
 | Attachments | Only PDF files are saved, into `data/invoices/inbox/`; nothing in an attachment is opened as a program or run. A payment receipt from a look-alike domain or with failed DMARC/SPF is marked ⚠ and its links are not used | `scripts/mail_watch.py`, `scripts/gateways.py` |
 | News, web pages, registries, public Telegram channels | Stored as text in the bases and scored; any formula is turned into plain text; any HTML is escaped before it goes into a letter | `scripts/safe_xlsx.py` + test, `send_morning.py` and the other letter builders |
 | Messages to your Telegram bot | Manager commands work only from the chat ids in `config.yaml` (`manager_chat_ids`, `team_chat_ids`); a message from anyone else goes into the lead funnel as text and cannot run a command | `scripts/bot/telegram_bot.py`, `tests/test_bot.py` |

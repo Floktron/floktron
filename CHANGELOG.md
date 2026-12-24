@@ -4,6 +4,27 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.33 — 24.12.2026 · Security: letters only inform, one mailbox answers for one person; the sign-in stays when the program restarts
+Block: Channels, Order and protection
+Security: important — whoever could open a person's mailbox could answer a task from a button in a summary letter without
+the sign-in of the page, and from the mailbox of a lead or the manager could answer the morning message for other people;
+who: companies that use the e-mail channel or read the replies to the morning letters; affects 0.8.0–1.1.32; what to do: update to 1.1.33.
+- **A letter no longer decides anything** ([docs/CHANNELS.md](docs/CHANNELS.md) → Letters only inform)
+  - **Why** — a button in a summary letter worked without the sign-in of the page, so whoever could open a mailbox could
+    also answer in that person's name.
+  - **What** — a letter has a link «Open on my page» instead of buttons: the answer is given there, after the usual
+    sign-in. The link carries no key and no signature. Buttons of older letters answer 410 and record nothing.
+- **One mailbox answers for one person** — a mailed reply to the morning message counts only from the person's
+  own address. The team lead and the manager answer for others on their page.
+  - **To know before the update** — if a lead or the manager answered by mail for somebody else, such replies are now
+    recorded as «Unknown sender»; `mail.lead_may_answer: true` returns the old behaviour. A person on the e-mail channel
+    without a public page address answers on the page in the office network or in Telegram.
+- **The sign-in stays when the program restarts while a phone comes back** — the page got an error or its one-time line was
+  gone with the old process, and it asked for Face ID again; the manager could get a false line about a sign-in without
+  its device key. Now the page tries again every 3 seconds for up to 2 minutes, and a line lost in a restart raises no
+  alarm. A wrong key against a live line is refused and reported as before; the sign-in times are unchanged.
+- **Tests** — tests/test_reply_buttons.py (4 new), tests/test_channels.py (2 rewritten), tests/test_device_bound.py (3 new).
+
 ## 1.1.32 — 24.12.2026 · a page left open during an update renews itself; questions on the page itself; a signal about a new receipt; the sign-in no longer closes while you write
 Block: Channels, Money and documents
 - **Why** — the page of tasks brings new cards in without a reload. After an update of the program a page that was still

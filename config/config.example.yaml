@@ -27,8 +27,9 @@ mail:
                           # in this file or in the Rays sheet is not sent | warn = sent, written down, manager told | off
   max_recipients: 20      # recipients in one letter
   max_per_hour: 300       # letters in 60 minutes — a loop that went wrong stops here
-  marker: "FLOKTRON#"
-  allow_any_sender: false # true = accept button replies from any address (not recommended)        # subject tag of FLOKTRON messages; change it to run a second FLOKTRON in the same mailbox
+  marker: "FLOKTRON#"      # subject tag of FLOKTRON messages; change it to run a second FLOKTRON in the same mailbox
+  lead_may_answer: false  # true = the team lead and the manager may answer by mail for the person (not recommended: one opened mailbox then answers for everybody)
+  allow_any_sender: false # true = accept replies from any address (not recommended)
 
 colors:                    # message colours (company brand); remove to use the defaults
   main: "#1A365D"          # header, question button

@@ -281,7 +281,8 @@ for themselves; it needs `public_url` with https):
    the server keeps its public half (`data/passkeys.json`, `bind`). While a page is open the browser proves the key
    every few minutes by itself; `passkey.bind_min` (5) is the longest a sign-in lives without a proof. A cookie copied
    to another device has no key: when the proof runs out it gets the «Open» page. A page back from the background
-   proves the key and opens by itself — no extra question. A browser that cannot keep such a key signs in as before;
+   proves the key and opens by itself — no extra question; if the program restarts or the network is away at that
+   moment, the page tries again for 2 minutes and the sign-in stays. A browser that cannot keep such a key signs in as before;
    `bind_min: 0` turns it off. When an open sign-in comes from a browser without that key, the manager gets one line
    in Telegram (once a day for a person at most) with «🔐 Close sign-ins now»; nothing is closed by itself, because the
    same happens when the phone's system clears the browser's storage.
@@ -377,15 +378,12 @@ false` returns the old «each person decides» for the tasks page; the team chat
 from outside only with protection in any case. The manager on the office computer opens their own page
 at `http://localhost:<port>/m/local` — that address answers only to this very computer.
 
-## E-mail buttons
+## Letters only inform
 
-- **With `public_url`:** a button is a link to `/a`. The page shows the task and asks **«Confirm»** — so a mail
-  scanner that opens every link closes nothing. Only the press of «Confirm» (a POST) closes the task.
-- **Without `public_url`:** a button opens a new letter to your own address with a ready subject
-  `FLOKTRON-ACT mail:a1:y manager <signature>`. The person just sends it; the next run reads it (read only), checks
-  that it came from that person's address and that the signature is right, and closes the task once.
-
-Every button is signed (HMAC, key in `data/.channels_secret`): a changed answer, task or person does not pass.
+A summary letter has **no buttons**. With `public_url` each task has a link «Open on my page»: it opens the person's own
+page at that card, after the usual sign-in, and the answer is given there. The link carries no key and no signature.
+Without `public_url` the letter says to answer on the page or in Telegram. A reply to the letter and a button of an older
+letter change nothing: whoever opens a mailbox can read a letter, but cannot answer in the person's name.
 
 ## Push (ntfy)
 

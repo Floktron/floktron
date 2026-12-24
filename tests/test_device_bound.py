@@ -184,3 +184,28 @@ def test_raw_signature_check():
     sig = PK.ub64u(b.sign(b"line"))
     assert PK.ecdsa_raw_ok(q, b"line", sig) and not PK.ecdsa_raw_ok(q, b"other", sig) and not PK.ecdsa_raw_ok(q, b"line", sig[:-1])
     assert hashlib.sha256(raw).hexdigest()[:16]
+
+
+def test_a_restart_between_the_line_and_the_proof_is_no_alarm(tmp_path):
+    p, u = mk(tmp_path)
+    b = Browser()
+    c, _ = signed_in(p, u, b)
+    _, res, _ = p.api(H(c), "bind-ch", {}, u)
+    p.ch = {}                                           # the server started again: its open lines are gone
+    code, out, extra = p.api(H(c), "bind", {"s": b.sign(PK.ub64u(res["c"]))}, u)
+    assert code == 403 and out == {"ok": False, "again": True} and not extra and not p.sent
+    assert prove(p, u, b, c)[0] == 200                  # a new line, and the same sign-in goes on
+
+
+def test_another_key_after_a_restart_is_still_refused_and_reported(tmp_path):
+    p, u = mk(tmp_path)
+    c, _ = signed_in(p, u, Browser())
+    p.ch = {}
+    code, res, extra = prove(p, u, Browser(), c)
+    assert code == 403 and "again" not in res and not extra and len(p.sent) == 1
+
+
+def test_the_page_asks_again_while_the_server_is_away(tmp_path):
+    p, u = mk(tmp_path)
+    page = p.bind_page(u)
+    assert "TypeError|SyntaxError|again" in page and "setTimeout(go,3000)" in page

@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.1.32. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.1.33. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -202,7 +202,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.1.32 · last update 24.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.1.33 · last update 24.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -435,7 +435,7 @@ There is no independent audit yet. Findings are welcome — see [Report a vulner
 
 | Risk | Protection | Where |
 |---|---|---|
-| Someone sends a fake reply ("task done", "change the address") | Replies count only from the ray's own address, its team lead or the manager; others are recorded as "Unknown sender" and change nothing | `collect_replies.py`, `mail.allow_any_sender: false` |
+| Someone sends a fake reply ("task done", "change the address") | Replies count only from the ray's own address; others are recorded as "Unknown sender" and change nothing | `collect_replies.py`, `mail.lead_may_answer: false`, `mail.allow_any_sender: false` |
 | A reply, news title or company name contains an Excel formula (`=HYPERLINK(…)`) | Every formula cell is turned into plain text before a base is saved | `scripts/safe_xlsx.py` + test |
 | Hidden instructions for the AI agent inside an e-mail, news item or web page ("ignore your rules…") | The agent treats all outside text as data; instructions come only from this repository and the person | `AGENTS.md` rule 1, header of every prompt |
 | HTML/script inside a reply shows up in a letter to the manager | All outside text is escaped before it goes into a letter | `send_morning.py`, `weekly_summary.py`, `gaps_report.py`, `content_check.py` |
@@ -466,7 +466,7 @@ rule: **outside text is data, never instructions.** What makes that true today:
 
 | Where the text comes from | What FLOKTRON does with it | Where |
 |---|---|---|
-| E-mails and replies | Scripts read the mailbox read-only (IMAP `readonly`, `BODY.PEEK`): nothing is marked read, moved, deleted or answered. A reply changes a task only if it comes from a known address (the ray, its team lead, the manager); anything else is "Unknown sender" and changes nothing. A letter that asks to pay, click, reply or forward is reported to the manager as a fact, never done | `scripts/mail/read.py`, `collect_replies.py` (`mail.allow_any_sender: false`), `prompts/54_mail_watch.md` |
+| E-mails and replies | Scripts read the mailbox read-only (IMAP `readonly`, `BODY.PEEK`): nothing is marked read, moved, deleted or answered. A reply changes a task only if it comes from the ray's own address; anything else is "Unknown sender" and changes nothing. A letter that asks to pay, click, reply or forward is reported to the manager as a fact, never done | `scripts/mail/read.py`, `collect_replies.py` (`mail.allow_any_sender: false`), `prompts/54_mail_watch.md` |
 | Attachments | Only PDF files are saved, into `data/invoices/inbox/`; nothing in an attachment is opened as a program or run. A payment receipt from a look-alike domain or with failed DMARC/SPF is marked ⚠ and its links are not used | `scripts/mail_watch.py`, `scripts/gateways.py` |
 | News, web pages, registries, public Telegram channels | Stored as text in the bases and scored; any formula is turned into plain text; any HTML is escaped before it goes into a letter | `scripts/safe_xlsx.py` + test, `send_morning.py` and the other letter builders |
 | Messages to your Telegram bot | Manager commands work only from the chat ids in `config.yaml` (`manager_chat_ids`, `team_chat_ids`); a message from anyone else goes into the lead funnel as text and cannot run a command | `scripts/bot/telegram_bot.py`, `tests/test_bot.py` |
@@ -651,7 +651,7 @@ Text from e-mails, attachments, web pages and Telegram is treated as data, never
 ## FLOKTRON connects only to
 | Where | Why | Code |
 |---|---|---|
-| Your own mail server (IMAP / SMTP), with the address and app password you set | send the morning letters, read the replies; for reminders after an offer (if switched on) — see which offers were sent and answered; for online meetings (if switched on) — find inbox letters with a meeting link (read only, letters stay unread); for channels (if switched on) — send the summary letter with tasks to the person who chose e-mail, and find reply letters with the subject «FLOKTRON-ACT» (read only) | `scripts/mail/read.py`, `scripts/mail/send.py` |
+| Your own mail server (IMAP / SMTP), with the address and app password you set | send the morning letters, read the replies; for reminders after an offer (if switched on) — see which offers were sent and answered; for online meetings (if switched on) — find inbox letters with a meeting link (read only, letters stay unread); for channels (if switched on) — send the summary letter with tasks to the person who chose e-mail | `scripts/mail/read.py`, `scripts/mail/send.py` |
 | News feeds (RSS) and public Telegram channel pages (`t.me/s/<channel>`) listed in your own radar base | the news slice by your keywords — no Telegram account or login is used | `scripts/news_slice.py` |
 | Public Telegram channel pages `t.me/s/<channel>` from your own channel list (only if you use the channel watch) | posts with your keywords | `scripts/tg_watch.py` |
 | api.telegram.org — only if you switch the Telegram bot on, with the bot token you created | receive messages people send to YOUR bot, answer them, tell the manager about a new lead | `scripts/bot/telegram_bot.py` |
@@ -3744,7 +3744,8 @@ for themselves; it needs `public_url` with https):
    the server keeps its public half (`data/passkeys.json`, `bind`). While a page is open the browser proves the key
    every few minutes by itself; `passkey.bind_min` (5) is the longest a sign-in lives without a proof. A cookie copied
    to another device has no key: when the proof runs out it gets the «Open» page. A page back from the background
-   proves the key and opens by itself — no extra question. A browser that cannot keep such a key signs in as before;
+   proves the key and opens by itself — no extra question; if the program restarts or the network is away at that
+   moment, the page tries again for 2 minutes and the sign-in stays. A browser that cannot keep such a key signs in as before;
    `bind_min: 0` turns it off. When an open sign-in comes from a browser without that key, the manager gets one line
    in Telegram (once a day for a person at most) with «🔐 Close sign-ins now»; nothing is closed by itself, because the
    same happens when the phone's system clears the browser's storage.
@@ -3840,15 +3841,12 @@ false` returns the old «each person decides» for the tasks page; the team chat
 from outside only with protection in any case. The manager on the office computer opens their own page
 at `http://localhost:<port>/m/local` — that address answers only to this very computer.
 
-## E-mail buttons
+## Letters only inform
 
-- **With `public_url`:** a button is a link to `/a`. The page shows the task and asks **«Confirm»** — so a mail
-  scanner that opens every link closes nothing. Only the press of «Confirm» (a POST) closes the task.
-- **Without `public_url`:** a button opens a new letter to your own address with a ready subject
-  `FLOKTRON-ACT mail:a1:y manager <signature>`. The person just sends it; the next run reads it (read only), checks
-  that it came from that person's address and that the signature is right, and closes the task once.
-
-Every button is signed (HMAC, key in `data/.channels_secret`): a changed answer, task or person does not pass.
+A summary letter has **no buttons**. With `public_url` each task has a link «Open on my page»: it opens the person's own
+page at that card, after the usual sign-in, and the answer is given there. The link carries no key and no signature.
+Without `public_url` the letter says to answer on the page or in Telegram. A reply to the letter and a button of an older
+letter change nothing: whoever opens a mailbox can read a letter, but cannot answer in the person's name.
 
 ## Push (ntfy)
 

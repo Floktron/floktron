@@ -66,7 +66,7 @@ def test_telegram_ok_then_backup(cfg, tmp_path):
     assert push[0]["url"].endswith(C.people(cfg)["manager"]["topic"])
 
 
-def test_email_summary_and_reply(cfg, tmp_path):
+def test_email_summary_only_informs(cfg, tmp_path):
     out = str(tmp_path / "out")
     C.choose(cfg, "manager", "email")
     C.deliver(cfg, "📬 TEST Kalns SIA · contract", tn.buttons("mail", "b1"), lambda t, m: "")
@@ -74,17 +74,7 @@ def test_email_summary_and_reply(cfg, tmp_path):
     assert C.flush_mail(cfg, out) == 1
     m = lines(os.path.join(out, "channels_mail.jsonl"))[0]
     assert m["to"] == "anna@fictional.example" and m["subject"].startswith("FLOKTRON · 2 tasks")
-    mt = [urllib.parse.unquote(x) for x in re.findall(r'mailto:[^"]+', m["html"])]
-    assert len(mt) == 4 and all("FLOKTRON-ACT" in x for x in mt)
-    subj = mt[0].split("subject=")[1]
-    bad = subj[:-4] + "0000"
-    n = C.read_replies(cfg, [dict(mid="<1@t>", subject="Re: " + subj, **{"from": "Anna <anna@fictional.example>"}),
-                             dict(mid="<2@t>", subject=bad, **{"from": "anna@fictional.example"}),
-                             dict(mid="<3@t>", subject=subj, **{"from": "stranger@evil.example"})])
-    acts = lines(C.paths(cfg)["actions"])
-    assert n == 1 and acts[-1]["by"] == "email" and acts[-1]["key"] == "b1" and acts[-1]["ans"] == "y"
-    assert C.read_replies(cfg, [dict(mid="<1@t>", subject=subj, **{"from": "anna@fictional.example"})]) == 0   # once
-    assert tn.read_actions(C.paths(cfg)["actions"], 0, "mail")[0][-1]["key"] == "b1"        # modules read it as before
+    assert "mailto:" not in m["html"] and "href=" not in m["html"] and "changes nothing" in m["html"]    # no page → no link
 
 
 def test_task_notice_routes_through_channels(cfg, tmp_path):
@@ -165,23 +155,21 @@ def test_worktime_from_page(web):
     assert req("POST", "/m/time", {"action": "start"}, {"X-Floktron-Key": k})[0] == 400        # time: false
 
 
-def test_mail_button_confirm_and_hosts(web):
+def test_letter_link_and_old_buttons_decide_nothing(web):
     cfg, req = web
     C.choose(cfg, "manager", "email")
     C.deliver(cfg, "📬 TEST Liepa SIA", tn.buttons("mail", "e1"), lambda t, m: "")
     out = os.path.join(os.path.dirname(C.paths(cfg)["feed"]), "out")
     C.flush_mail(cfg, out)
-    href = re.findall(r'href="(https://tasks\.fictional\.example/a\?[^"]+)"', lines(os.path.join(out, "channels_mail.jsonl"))[-1]["html"])
-    assert len(href) == 2
-    path = href[0].replace("https://tasks.fictional.example", "").replace("&amp;", "&")
+    html = lines(os.path.join(out, "channels_mail.jsonl"))[-1]["html"]
+    assert "https://tasks.fictional.example/m#at=mail:e1" in html and "/a?" not in html
+    assert C.people(cfg)["manager"]["key"] not in html                                       # the link opens nothing by itself
     n0 = len(lines(C.paths(cfg)["actions"]))
-    st, b, _ = req("GET", path, headers={"Host": "tasks.fictional.example"})
-    assert st == 200 and "<form" in b and len(lines(C.paths(cfg)["actions"])) == n0           # opening closes nothing
-    q = dict(urllib.parse.parse_qsl(path.split("?", 1)[1]))
+    q = dict(p="manager", k="mail:e1", a="y", s="0" * 16)
     form = {"Host": "tasks.fictional.example", "Content-Type": "application/x-www-form-urlencoded"}
-    assert req("POST", "/a", urllib.parse.urlencode(q), form)[0] == 200
-    assert lines(C.paths(cfg)["actions"])[-1]["by"] == "email"
-    assert req("POST", "/a", urllib.parse.urlencode(dict(q, a="n")), form)[0] == 403         # changed answer → bad signature
+    assert req("GET", "/a?" + urllib.parse.urlencode(q), headers={"Host": "tasks.fictional.example"})[0] == 410
+    assert req("POST", "/a", urllib.parse.urlencode(q), form)[0] == 410
+    assert len(lines(C.paths(cfg)["actions"])) == n0
     k = C.people(cfg)["manager"]["key"]
     assert req("GET", "/m?k=" + k, headers={"Host": "evil.example"})[0] == 403
     assert req("GET", "/", headers={"Host": "tasks.fictional.example"})[0] == 404             # nothing else is served

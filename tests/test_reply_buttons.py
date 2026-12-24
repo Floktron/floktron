@@ -149,3 +149,27 @@ def test_the_page_answers_on_the_web_server(cfg):
         assert req("GET", path.replace("c=OK", "c=NO"))[0] == 403    # another answer, same signature
     finally:
         srv.shutdown()
+
+
+@pytest.mark.parametrize("sender,switch,status", [("sales@t.lv", "", "Done"), ("boss@t.lv", "", "Sent"), ("lead@t.lv", "", "Sent"),
+                                                  ("boss@t.lv", ", lead_may_answer: true", "Done")])
+def test_one_mailbox_answers_for_one_person(tmp_path, sender, switch, status):
+    cfg_file = tmp_path / "config.yaml"
+    cfg_file.write_text('company: {name: "Test SIA"}\nmail: {provider: smtp, user: me@t.lv, reply_to: floktron@t.lv, '
+                        f'manager_address: boss@t.lv{switch}}}\n', encoding="utf-8")
+    out = tmp_path / "base.xlsx"
+    run(os.path.join(S, "base_create.py"), "--config", str(cfg_file), "--out", str(out))
+    wb = openpyxl.load_workbook(out)
+    wb["Rays"].cell(2, 4, "sales@t.lv")
+    wb["Rays"].cell(2, 9, "lead@t.lv")
+    wb["Tasks"].append(["T002", TODAY.isoformat(), "L1", "Call client Alfa", "test", TODAY.isoformat(), "Sent", "", "", f"{D}-L1", ""])
+    wb.save(out)
+    box = tmp_path / "box"
+    box.mkdir()
+    (box / "1.eml").write_text(f"From: {sender}\nTo: floktron@t.lv\nSubject: Re: FLOKTRON#{D}-L1\nMessage-ID: <TEST-{sender}>\n"
+                               f"Date: {TODAY:%d %b %Y} 09:00:00 +0200\n\nT002 + done\n", encoding="utf-8")
+    run(os.path.join(S, "collect_replies.py"), "--config", str(cfg_file), "--base", str(out),
+        "--from-dir", str(box), "--no-escalation", "--no-route")
+    wb = openpyxl.load_workbook(out)
+    assert next(r for r in wb["Tasks"].iter_rows(min_row=2, values_only=True) if r[0] == "T002")[6] == status
+    assert any("Unknown sender" in str(r[3]) for r in wb["Receipts"].iter_rows(min_row=2, values_only=True)) == (status == "Sent")

@@ -266,14 +266,16 @@ def main():
     rays = {r[0]: r for r in wb["Rays"].iter_rows(min_row=2, values_only=True) if r[0]}
     manager = mail.get("manager_address") or (rays.get("L0") or [None] * 4)[3] or ""
     any_sender = bool(mail.get("allow_any_sender"))
+    leads = bool(mail.get("lead_may_answer"))
 
     def ray_addresses(ray):
         info = rays.get(ray) or []
         return {str(x).lower() for x in (info[3] if len(info) > 3 else None,
-                                         info[8] if len(info) > 8 else None, manager) if x}
+                                         info[8] if leads and len(info) > 8 else None, manager if leads else None) if x}
 
     def allowed(ray, r):
-        """A reply counts only if it comes from the ray's own address, its team lead or the manager.
+        """A reply counts only if it comes from the ray's own address: one mailbox answers for one person.
+        The team lead and the manager answer for others on their page; mail.lead_may_answer: true lets them do it by mail.
         Anyone can write a subject line — this stops a stranger from closing tasks.
         0.68: the «From» must hold exactly one address (a forged sender is refused before this, 0.67)."""
         if r.get("forged"):
