@@ -123,6 +123,8 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   the page (8 s without a touch, no field open, no card half swiped), the page fetches itself and puts the new cards
   on top with a short light, lets a card decided elsewhere fade away and changes the numbers in place — the scroll
   does not move. While someone is busy, the old «🔄 Something new — show» button is shown instead.
+  After an update of the program (1.1.29) a page that was still open reloads once by itself; while someone is busy, the
+  same button is shown.
 - **Urgent first (0.99.57).** «🔴 Urgent» and «waiting for your answer» lines of the team chat are the first thing on
   the page, before the tasks.
 - **Theme (0.99.57).** 🌓 in the header switches the page: as the phone → ☀️ light → 🌙 dark. The choice is a cookie of

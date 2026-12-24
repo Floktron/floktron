@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.1.28. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.1.29. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -195,7 +195,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.1.28 · last update 23.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.1.29 · last update 24.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3558,6 +3558,8 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   the page (8 s without a touch, no field open, no card half swiped), the page fetches itself and puts the new cards
   on top with a short light, lets a card decided elsewhere fade away and changes the numbers in place — the scroll
   does not move. While someone is busy, the old «🔄 Something new — show» button is shown instead.
+  After an update of the program (1.1.29) a page that was still open reloads once by itself; while someone is busy, the
+  same button is shown.
 - **Urgent first (0.99.57).** «🔴 Urgent» and «waiting for your answer» lines of the team chat are the first thing on
   the page, before the tasks.
 - **Theme (0.99.57).** 🌓 in the header switches the page: as the phone → ☀️ light → 🌙 dark. The choice is a cookie of

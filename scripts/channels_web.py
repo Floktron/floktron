@@ -330,6 +330,22 @@ def refresh_mode(cfg):
     return {"mode": "reload" if r.get("mode") == "reload" else "calm", "hours": h if ok else 1}
 
 
+def _page_v():
+    """1.1.29: a fingerprint of the program's page code. A page opened before an update has another one and reloads itself."""
+    h = hashlib.sha256()
+    here = os.path.dirname(os.path.abspath(__file__))
+    for n in sorted(x for x in os.listdir(here) if x.endswith(".py")):
+        try:
+            with open(os.path.join(here, n), "rb") as f:
+                h.update(n.encode("utf-8") + b"\0" + f.read())
+        except OSError:
+            continue
+    return h.hexdigest()[:12]
+
+
+PAGE_V = _page_v()                                    # once per start: the page and the check always agree
+
+
 def page_sig(cfg, u):
     """0.99.54: a short fingerprint of what the page of tasks shows (tasks, messages, answers, questions that wait for a
     manager). Read only. Equal fingerprints — nothing new to show."""
@@ -1105,7 +1121,7 @@ def page(cfg, u, protect=""):
           "function post(p,d){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){return r.json()})}"
           "var rt=0;function later(ms){clearTimeout(rt);if(RZ.mode!=='reload'&&ms>=6000){rs();return}rt=setTimeout(function(){location.reload()},ms)}"
           # 0.99.54: calm — after one's own ✅ / ⛔ / later the card is already gone: no reload, the number changes in place
-          "function rs(){fetch('/m/sig',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(r&&r.ok)RZ.sig=r.s}).catch(function(){})}"
+          "function rs(){fetch('/m/sig',{cache:'no-store',credentials:'same-origin',headers:{'X-Floktron-V':RZ.pv}}).then(function(r){return r.ok?r.json():null}).then(function(r){if(r&&r.ok)RZ.sig=r.s}).catch(function(){})}"
           "function dn(){var w=document.getElementById('fkw');if(!w)return;var d=Math.max(0,(+w.getAttribute('data-d')||0)-1);w.setAttribute('data-d',d);"
           "['fkwn','fkwz'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=String(d)})}"
           "function back(c){c.style.transform='';c.classList.remove('sy','sn','go','gone')}"
@@ -1178,6 +1194,7 @@ def page(cfg, u, protect=""):
           "var st0=document.createElement('style');st0.textContent='@keyframes fkin{from{background:rgba(139,92,246,.35)}to{background:transparent}}.fkin{animation:fkin 4s ease}';document.head.appendChild(st0);"
           "function busy(){var a=document.activeElement;return Date.now()-tch<8000||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||!idle()||!!document.querySelector('.card[data-k].sy,.card[data-k].sn')}"
           "function live(s){var y=window.scrollY;fetch(location.pathname+location.search,{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.text():null}).then(function(t){if(!t||busy()){if(t)pill();return}"
+          "var nv=/\"pv\": ?\"([0-9a-f]+)\"/.exec(t);if(nv&&nv[1]!==RZ.pv){if(typing())pill();else location.reload();return}"
           "var d=new DOMParser().parseFromString(t,'text/html'),z=document.getElementById('zhd'),nz=d.getElementById('zhd');if(!z||!nz){pill();return}"
           "var have={};z.querySelectorAll('.card[data-k]').forEach(function(c){have[c.getAttribute('data-k')]=c});var now={},top=z.querySelector('.card[data-k],.card.muted'),n=0;"
           "nz.querySelectorAll('.card[data-k]').forEach(function(c){var k=c.getAttribute('data-k');now[k]=1;if(have[k])return;var w=document.createElement('div');w.appendChild(document.importNode(c,true));var x=w.firstChild;bind(w);x.classList.add('fkin');"
@@ -1187,16 +1204,18 @@ def page(cfg, u, protect=""):
           "var nw=d.getElementById('fkw'),w=document.getElementById('fkw');if(nw&&w){var v=nw.getAttribute('data-d');w.setAttribute('data-d',v);['fkwn','fkwz'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=v})}"
           "['fkdm','fkban','fkinf'].forEach(function(i){var a=document.getElementById(i),b=d.getElementById(i);if(a&&b&&a.innerHTML!==b.innerHTML){a.innerHTML=b.innerHTML;a.classList.remove('fkin');void a.offsetWidth;a.classList.add('fkin');bind(a)}});"
           "if(n&&!z.open)z.open=true;window.scrollTo(0,y);RZ.sig=s;var u=document.getElementById('fkupd');if(u)u.remove()}).catch(function(){pill()})}"
+          "function typing(){return Array.prototype.some.call(document.querySelectorAll('.zr,.ar'),function(e){return e.style.display==='flex'})}"
           "function pill(){if(document.getElementById('fkupd'))return;var b=document.createElement('button');b.id='fkupd';b.textContent=T.new_b;"
           "b.style.cssText='position:fixed;left:50%%;transform:translateX(-50%%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;background:#7c3aed;color:#fff;border:0;border-radius:24px;padding:13px 22px;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)';"
           "b.onclick=function(){b.disabled=true;location.reload()};document.body.appendChild(b)}"
-          "function chk(cmp){fetch('/m/sig',{cache:'no-store',credentials:'same-origin'}).then(function(r){if(r.status===403){location.reload();return null}return r.ok?r.json():null})"
-          ".then(function(r){if(!r||!r.ok||!cmp)return;t0=Date.now();if(r.s!==RZ.sig){if(busy())pill();else live(r.s)}}).catch(function(){})}"
+          "function chk(cmp){fetch('/m/sig',{cache:'no-store',credentials:'same-origin',headers:{'X-Floktron-V':RZ.pv}}).then(function(r){if(r.status===403){location.reload();return null}return r.ok?r.json():null})"
+          # 1.1.29: the program was updated — new cards never come into a page with the old code: it reloads, or shows the button while the person is busy
+          ".then(function(r){if(!r||!r.ok||!cmp)return;if(r.v!==RZ.pv){if(busy()||typing())pill();else location.reload();return}t0=Date.now();if(r.s!==RZ.sig){if(busy())pill();else live(r.s)}}).catch(function(){})}"
           "setInterval(function(){if(!document.hidden)chk(true)},60000);"
           "document.addEventListener('visibilitychange',function(){if(document.hidden){hid=Date.now();return}if(hid&&Date.now()-hid>=120000)chk(true)})}"
           "})();") % (
         json.dumps(u["key"]), json.dumps({k: t[k] for k in ("ok_y", "ok_n", "ok_i", "ok_u", "offline", "channel", "undo_b", "back", "queued", "qsent", "z_ok", "new_b", "a_ok")}, ensure_ascii=False).replace("<", "\\u003c"),
-        json.dumps(dict(refresh_mode(cfg), sig=page_sig(cfg, u))))
+        json.dumps(dict(refresh_mode(cfg), sig=page_sig(cfg, u), pv=PAGE_V)))
     if chat:                                         # the phone's key for private messages is made at the first opening of the app
         js += TC.key_js(u)
     if chat:                                         # 0.48: the number of the team chat on the app icon and in the page title
@@ -1593,7 +1612,9 @@ def make_handler(cfg):
             if method == "GET" and path == "/m/manifest.webmanifest":
                 return self._send(200, json.dumps(manifest(u)), "application/manifest+json")
             if method == "GET" and path == "/m/sig":    # 0.99.54: «anything new?» — behind the same lock as the page
-                return self._send(200, json.dumps({"ok": True, "s": page_sig(cfg, u)}), "application/json", {"Cache-Control": "no-store"})
+                if not self.headers.get("X-Floktron-V"):  # 1.1.29: a page opened before 1.1.29 reloads itself on 403
+                    return self._send(403, "old page", "text/plain", {"Cache-Control": "no-store"})
+                return self._send(200, json.dumps({"ok": True, "s": page_sig(cfg, u), "v": PAGE_V}), "application/json", {"Cache-Control": "no-store"})
             if method == "GET" and path == "/m":
                 if u["id"] in TC.people(cfg):
                     TC.box_clear(cfg, u["id"])            # 0.77.1: the page of tasks is open — invoices and tasks are seen

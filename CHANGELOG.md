@@ -4,6 +4,15 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.29 — 24.12.2026 · a page left open during an update renews itself
+Block: Channels
+- **Why** — the page of tasks brings new cards in without a reload. After an update of the program a page that was still
+  open got cards of the new version, while its own code was the old one: a button of a new kind did not answer.
+- **What** ([docs/CHANNELS.md](docs/CHANNELS.md)) — the page knows the version of its code and compares it in the check
+  once a minute and on coming back to the app. Another version — the page reloads; while the person taps, writes or has
+  an open field, it shows «🔄 Something new — show» instead. Pages opened before 1.1.29 reload by themselves too.
+- **Tests** — tests/test_calm_page.py (1 new).
+
 ## 1.1.28 — 23.12.2026 · the first sign-in: a code tells the person's phone from another one
 Block: Channels
 Security: important — while a person had not added a phone yet, somebody else holding the same page link could ask to add their own device, and the manager's «Allow?» did not show that two different devices were asking; who: companies that open the page from outside with sign-in protection; what to do: update, then compare the code with the person before «Allow»; in `python3 scripts/passkey.py list` check that every device is known, turn off an unknown one and give the person a new link; affects 0.43.0–1.1.27
