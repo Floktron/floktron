@@ -446,7 +446,7 @@ JS_B64 = ("function b2u(b){b=new Uint8Array(b);var s='';for(var i=0;i<b.length;i
 
 
 # 1.1.15: a key of this browser. Made once, kept in IndexedDB as a CryptoKey that a script cannot export; the server
-# holds the public half. bkey() → {k: the pair, p: the public half}; bprove() → true when the server took the proof.
+# holds the public half. bkey() → {k: the pair, p: the public half}; bprove() → true when the server took the proof; it throws «again» when the server restarted in between.
 JS_BIND = ("function bdb(){return new Promise(function(ok,no){var r;try{r=indexedDB.open('fk-dev',1)}catch(e){no(e);return}"
            "r.onupgradeneeded=function(){r.result.createObjectStore('k')};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}})}"
            "function bget(){return bdb().then(function(d){return new Promise(function(ok,no){var q=d.transaction('k').objectStore('k').get('p');"
@@ -458,7 +458,7 @@ JS_BIND = ("function bdb(){return new Promise(function(ok,no){var r;try{r=indexe
            "t.oncomplete=function(){ok(o)};t.onerror=function(){no(t.error)}})})})})})}"
            "function bprove(){return bget().then(function(v){if(!v||!v.k)return false;return fp('/m/pk/bind-ch').then(function(c){"
            "if(!c||!c.ok)return !!(c&&c.skip);return crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},v.k,u2b(c.c)).then(function(s){"
-           "return fp('/m/pk/bind',{s:b2u(s)}).then(function(x){return !!(x&&x.ok)})})})})}")
+           "return fp('/m/pk/bind',{s:b2u(s)}).then(function(x){if(x&&x.again)throw {name:'again'};return !!(x&&x.ok)})})})})}")
 
 
 def _js(v):
@@ -805,12 +805,13 @@ class Passkeys:
 
     def bind_page(self, u):
         """A sign-in whose proof ran out (the app was in the background): the page proves the key and opens again by
-        itself. A browser without the key — a copied cookie, or storage the system cleared — gets the «Open» page."""
+        itself. A browser without the key — a copied cookie, or storage the system cleared — gets the «Open» page.
+        The server restarts or the network is away — the page asks again every 3 s for 2 minutes, the sign-in stays."""
         return ('<div class="card" style="text-align:center;padding:28px 16px"><div style="font-size:42px">🔐</div></div>'
                 "<script>(function(){var K=" + _js(u["key"]) + ";" + JS_B64 + JS_BIND +
                 "function out(){fp('/m/pk/bind-out').then(function(){location.reload()},function(){location.reload()})}"
-                "bprove().then(function(ok){if(ok)location.reload();else out()},function(e){"
-                "if(e&&e.name==='TypeError')setTimeout(function(){location.reload()},4000);else out()})})();</script>")
+                "var n=0;function go(){bprove().then(function(ok){if(ok)location.reload();else out()},function(e){"
+                "if(!e||!/^(TypeError|SyntaxError|again)$/.test(e.name))out();else if(++n<40)setTimeout(go,3000);else location.reload()})}go()})();</script>")
 
     def pass_for(self, u, kid=""):
         """0.99.3: a one-time pass for the very next page load (60 s). Old iPhones (iOS 15) do not always send on the reload
@@ -1058,18 +1059,21 @@ class Passkeys:
                 sig = ub64u(str(d.get("s") or ""))
             except (ValueError, TypeError):
                 sig = b""
-            good = False
+            good = asked = False
             if key:
                 q = (int(key["x"], 16), int(key["y"], 16))
                 with self.lock:
                     now = time.time()
                     lst = [c for c in self._chs(pid) if c[1] > now]
+                    asked = any(c[2] == "bind" for c in lst)
                     for c in [c for c in lst if c[2] == "bind"]:
                         if ecdsa_raw_ok(q, c[0], sig):
                             good = True
                             lst.remove(c)             # one line — one proof
                             break
                     self.ch[pid] = lst
+            if key and not asked:                     # the line was lost in a restart: take a new one, no alarm
+                return 403, {"ok": False, "again": True}, None
             if not good:
                 print(f"passkey: {pid} — the device key did not prove itself ({device[:40]})")
                 if key:
