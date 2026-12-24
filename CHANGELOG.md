@@ -31,7 +31,9 @@ Block: Channels, Money and documents
     and declined ones are folded under «🗄». A declined receipt shows its reason to the person for 7 days.
   - **«📒 Accounting»** lists the receipts that still need somebody's step; the manager confirms a new receipt from
     «For the accountant» too. Smaller tiles, two in a row.
-- **Tests** — tests/test_calm_page.py (1 new), tests/test_ask_field.py (9), tests/test_receipts.py (8 new).
+  - **A line in «Today» leaves by itself** once the receipt is decided, answered or refunded, by whoever did it; plain news
+    («declined», «refunded») stays. The line opens the very receipt, not only the list. «Closed receipts» is a button.
+- **Tests** — tests/test_calm_page.py (1 new), tests/test_ask_field.py (9), tests/test_receipts.py (10 new).
 
 ## 1.1.28 — 23.12.2026 · the first sign-in: a code tells the person's phone from another one
 Block: Channels

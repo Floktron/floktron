@@ -293,6 +293,18 @@ TS = {    # the person's own state under the three buttons — so a tap is never
 }
 
 
+def my_feed(cfg, u):
+    """The person's feed without the lines that asked for a step on a receipt which is already made (receipts.line_done)."""
+    items = C.feed(cfg, u["id"])
+    try:
+        if not RC.enabled(cfg) or not any(RC.GO_RX.match(str(i.get("go") or "")) for i in items):
+            return items
+        P = TC.people(cfg)
+        return [i for i in items if i.get("closed") or not RC.line_done(cfg, u["id"], i, P)]
+    except Exception:  # noqa: BLE001 — never breaks the page: the lines stay
+        return items
+
+
 def time_now(cfg, u, now=None):
     """The person's own shift right now: {state: work|pause|done|noend|none, text, m (minutes worked), since}."""
     import worktime
@@ -354,7 +366,7 @@ def page_sig(cfg, u):
         if u.get("manager"):
             import action_gate
             q = [x[0] for x in action_gate.waiting(cfg)] + [x[0] for x in PK.Passkeys(cfg).dev_waiting()]
-        raw = json.dumps([C.feed(cfg, u["id"]), q], sort_keys=True, default=str, ensure_ascii=False)
+        raw = json.dumps([my_feed(cfg, u), q], sort_keys=True, default=str, ensure_ascii=False)
     except Exception as e:  # noqa: BLE001 — never breaks the page
         print(f"channels_web: page fingerprint — {str(e)[:80]}", file=sys.stderr)
         raw = ""
@@ -1056,7 +1068,7 @@ TILES_JS = ("(function(){var G=document.getElementById('fktg');if(!G)return;func
 
 def page(cfg, u, protect=""):
     t = L(cfg)
-    items = C.feed(cfg, u["id"])
+    items = my_feed(cfg, u)
     since3 = (datetime.datetime.now() - datetime.timedelta(days=3)).strftime("%Y-%m-%d")
     later_ = [i for i in items if i.get("buttons") and not i.get("closed") and i.get("later")]       # 0.99.36
     open_ = [i for i in items if i.get("buttons") and not i.get("closed") and not i.get("later")]

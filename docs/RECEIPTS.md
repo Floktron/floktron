@@ -179,8 +179,10 @@ at all is the accountant's decision — FLOKTRON only shows the path.
   receipt right there. «📒 Accounting» lists every receipt that still needs somebody's step.
 - «My receipts»: a question stays on top with «✏ Answer»; a declined receipt shows its reason for 7 days, then folds
   with the closed ones (60 days in all). The record itself is not deleted.
+- A line in «Today» that asked for a step («confirm», «refund», «answer») leaves by itself once the step is made.
 - What is typed (a question, a reason, a new receipt without its photo) is kept in the browser's session storage of that phone
-  until it is sent or the app is closed; it survives a closed sign-in, and after the sign-in the same list opens again.
+  until it is sent or the app is closed; it survives a closed sign-in, and after the sign-in the same list opens again. On a shared
+  tablet the next person does not see it: a draft belongs to one person and is dropped for another.
 - The same press sent twice (the answer was lost on the way) counts once.
 
 ## Switch on
