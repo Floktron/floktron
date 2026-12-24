@@ -4,6 +4,24 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.30 — 24.12.2026 · a debugger's access never ends silently
+Block: Telegram
+- **Why** — a trusted debugger is on the list until an end date. The date simply passed: the person was off the list and
+  the manager who let them in learned it only when something did not work. An access given to a person should end by a
+  decision, not by itself unnoticed.
+- **What** ([docs/TELEGRAM.md](docs/TELEGRAM.md) → `/debugger`)
+  - **The manager is asked 3 days before the end** — one Telegram message with «✅ Extend for 30 days» and
+    «⛔ Do not extend»; once more on the last day while there is no answer.
+  - **A strip that stays** — violet, on top of the dashboard and of the manager's own phone page, until the manager
+    answers or the date passes. It only shows; the answer is taken in the manager's Telegram chat.
+  - **«Extend»** moves the end date by `telegram.debuggers.days` (30) from the old one, a year ahead at most. Also
+    `/debugger extend <n> [days]`. A button pressed twice extends once.
+  - **«Do not extend» or no answer** — the access ends on its date, as before; the end is written to the journal (kind
+    «term») and the managers are told once. After the end a person comes back only with `/debugger add` and a new link.
+- **Not changed** — what a debugger may do, the levels, the limit of 5 people, `/debugger off`. An end date that passed
+  more than 30 days before the update is not announced.
+- **Tests** — tests/test_debugger_terms.py (17).
+
 ## 1.1.28 — 23.12.2026 · the first sign-in: a code tells the person's phone from another one
 Block: Channels
 Security: important — while a person had not added a phone yet, somebody else holding the same page link could ask to add their own device, and the manager's «Allow?» did not show that two different devices were asking; who: companies that open the page from outside with sign-in protection; what to do: update, then compare the code with the person before «Allow»; in `python3 scripts/passkey.py list` check that every device is known, turn off an unknown one and give the person a new link; affects 0.43.0–1.1.27

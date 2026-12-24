@@ -1001,6 +1001,13 @@ def extra_cards(cfg, u):
     except Exception as e:  # noqa: BLE001
         print(f"channels_web: team card — {str(e)[:80]}", file=sys.stderr)
     try:
+        if u.get("manager"):                              # 1.1.30: a debugger's access ends soon — the strip stays until answered
+            import debugger_terms
+            b = debugger_terms.bar(C.data_dir(cfg), C.lang_of(cfg))
+            out = (f"<style>{debugger_terms.CSS}</style>{b}" if b else "") + out   # first, above the cards
+    except Exception as e:  # noqa: BLE001
+        print(f"channels_web: debugger term — {str(e)[:80]}", file=sys.stderr)
+    try:
         if u.get("manager") and DD.visible(C.data_dir(cfg)):
             out += DD.phone_card(C.lang_of(cfg), C.data_dir(cfg))   # 0.99.56: «🐞 Debuggers» for the manager
     except Exception as e:  # noqa: BLE001
