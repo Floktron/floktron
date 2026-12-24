@@ -29,7 +29,7 @@ import threading
 import time
 import unicodedata
 
-VERSION = 1
+VERSION = 2                            # 2 — the rules of the total of 1.1.34: photos read before are read again
 MAX_AGE_DAYS = 30
 TIMEOUT = 120
 _L = threading.RLock()
@@ -170,21 +170,49 @@ def _nrm(s):
     return "".join(c for c in unicodedata.normalize("NFKD", str(s or "").translate(CYR)) if not unicodedata.combining(c))
 
 
+RX_RATE = re.compile(r"(?<![\d.,])(\d{1,2}(?:[.,]\d{1,2})?) ?%")
+ROW = 0.010                            # pieces of text closer than this (a part of the height of the photo) stand in one row
+
+
+def _rows(ys):
+    """In how many different rows of the receipt an amount stands: «price 2.19 · sum 2.19» in one row is one mention."""
+    n, last = 0, None
+    for y in sorted(ys):
+        if last is None or y - last > ROW:
+            n, last = n + 1, y
+    return n
+
+
+def maybe_items(amount, t, ev, L):
+    """The «total» t is held only by a repeat or a currency sign, and the typed amount is that number taken two or more
+    times, no more often than it stands on the photo: likely the price of equal goods, and the real total was not read."""
+    if not t or set(ev) & {"vat", "cash"}:
+        return False
+    n = sum(1 for cf, y, x in L if cf >= 0.3 for m in RX_AMT.finditer(_nrm(x)) if abs(float(m.group(1) + "." + m.group(2)) - t) < 0.005)
+    return any(abs(float(amount) - k * t) <= 0.011 for k in range(2, n + 1))
+
+
 def total2(L):
     """(the total, [what confirms it]) — from the whole text of the receipt, with no hope for even lines. What confirms:
-    repeat (the amount stands twice) · eur (it is followed by EUR / €) · vat (net + tax of a known rate give it) ·
+    repeat (the amount stands in two rows) · eur (it is followed by EUR / €) · vat (net + tax of a known rate give it) ·
     cash (received − change). A total with fewer than two confirmations is a guess — the caller treats it so."""
-    T = [_nrm(t) for cf, y, t in L if cf >= 0.3]
-    txt, cnt, eur = " | ".join(T), {}, set()
-    for t in T:
+    T = [(y, _nrm(t)) for cf, y, t in L if cf >= 0.3]
+    txt, at, eur, minus = " | ".join(t for _y, t in T), {}, set(), set()
+    for y, t in T:
         for m in RX_AMT.finditer(t):
             v, pre, post = float(m.group(1) + "." + m.group(2)), t[:m.start()], t[m.end():]
-            if re.match(r" ?(EUR|€)? ?/", post) or re.search(r"[xX*] ?$", pre) or pre.rstrip().endswith("-") or re.match(r" ?%", post):
-                continue                               # a price per unit, a multiplier, a discount, a rate
-            cnt[v] = cnt.get(v, 0) + 1
+            if pre.rstrip().endswith("-"):
+                minus.add(v)                           # a discount or the change given back
+                continue
+            if re.match(r" ?(EUR|€)? ?/", post) or re.search(r"[xX*] ?$", pre) or re.match(r" ?%", post):
+                continue                               # a price per unit, a multiplier, a rate
+            at.setdefault(v, []).append(y)
             if re.match(r" ?(EUR\b|€)", post):
                 eur.add(v)
+    cnt = {v: _rows(ys) for v, ys in at.items()}
     vals = sorted(v for v in cnt if v > 0)[-60:]
+    printed = {round(float(m.group(1).replace(",", ".")) / 100, 4) for m in RX_RATE.finditer(txt)} & set(VAT_RATES)
+    rates = printed | {max(VAT_RATES)} if printed else set(VAT_RATES)      # a deposit of 0.10 is not a tax of 5 % on 2.09
 
     def eq(a, b):
         return abs(a - b) <= 0.011
@@ -193,7 +221,7 @@ def total2(L):
         for b in vals:
             if b >= a:
                 continue
-            for k in VAT_RATES:
+            for k in rates:
                 if eq(b, round(a * k, 2)):
                     grp.add(round(a + b, 2))
                 if eq(b, round(a * k / (1 + k), 2)):
@@ -208,10 +236,10 @@ def total2(L):
                     vat.add(round(x + e, 2))           # a deposit for a bottle carries no tax
     cash = set()
     if re.search(r"skaidr|sk\.? ?nauda|\bcash\b", txt, re.I):
-        for a in vals:
-            for b in vals:
-                if b < a:
-                    cash.add(round(a - b, 2))
+        got = max(vals, default=0)                     # «received» is the largest amount; the change is not the total itself
+        for b in set(vals) | minus:
+            if b < got and not eq(got - b, b):
+                cash.add(round(got - b, 2))
     best = None
     for v in vals:
         ev = []
@@ -310,7 +338,7 @@ def over(data, mime, amount, folder=None, wait=12):
     try:
         L = read_now(data, mime, folder, wait)
         t, ev = total2(L) if L else (None, [])
-        return t if t and len(ev) >= 2 and float(amount) > t + 0.004 else None
+        return t if t and len(ev) >= 2 and float(amount) > t + 0.004 and not maybe_items(amount, t, ev, L) else None
     except Exception:  # noqa: BLE001
         return None
 
@@ -461,9 +489,11 @@ def check(path, amount, folder=None):
     v = round(float(amount or 0), 2)
     t2 = sure_total(r)                                 # 1.0.7: the total of a crumpled receipt, confirmed by two things
     if t2 and abs(v - t2) <= 0.004:
-        return dict(r, st="ok", tot=r["tot"] or [t2])
-    if t2 and not r["tot"]:
-        r = dict(r, tot=[t2])
+        return dict(r, st="ok", tot=[t2])
+    if t2 and maybe_items(v, t2, r["ev"], L):
+        return dict(r, st="unread", tot=[], tot2=None, ev=[])              # the total was not read: nothing to say to the person
+    if t2:
+        r = dict(r, tot=[t2])                          # a confirmed total — not everything that stands next to the word «total»
     if r["tot"]:
         return dict(r, st="ok" if v in r["tot"] else ("part" if v in r["sums"] else "no"))
     return dict(r, st="ok" if v in r["sums"] else "no")

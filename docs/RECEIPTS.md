@@ -112,7 +112,7 @@ The one who confirms or refunds a receipt sees one more line on its card — wha
   day of the purchase; the receipt is from another country (compared with `company.country`);
 - «the same receipt is already in the system» with who handed it in and when — also against refunded receipts;
 - **the total without the word «total» (1.0.7)** — on a crumpled receipt the total is found by what confirms it: net +
-  tax, «EUR» after the amount, received − change, the amount standing twice. Only a total two things confirm is used;
+  tax, «EUR» after the amount, received − change, the amount standing in two different rows. Only a total two things confirm is used;
 - **above the total (1.0.7)** — «8.00 € is handed in — more than the total of the receipt, 6.94 €». The person who hands
   the receipt in sees it at once and corrects the amount; the same amount sent again goes on with this note;
 - **the kind of the shop (1.0.7)** — «handed in as «Workwear», but the receipt is from a grocery shop»: workwear, tools
