@@ -49,6 +49,7 @@ try:
 except ImportError:
     sys.exit("Missing package: run  pip install openpyxl")
 from mail import letter as mail_letter  # noqa: E402
+from mail import sender_check  # noqa: E402
 import lookalike  # noqa: E402  (0.68: a strict «From», a forged sender, an address that only looks like a known one)
 
 CODES = {"OK": "Accepted", "Q": "Question", "NO": "Cannot", "R": "Report"}
@@ -168,7 +169,7 @@ def classify(answer):
     return "OK"
 
 
-def parse(raw, own_addresses, marker="FLOKTRON#"):
+def parse(raw, own_addresses, marker="FLOKTRON#", provider=""):
     """Return a dict describing one FLOKTRON reply, or None if it is not one."""
     msg = mail_letter.parse(raw)
     subject = hdr(msg["Subject"])
@@ -180,9 +181,10 @@ def parse(raw, own_addresses, marker="FLOKTRON#"):
     mt = re.search(r"\bT:(\S+)\s*([+\-−])", subject)
     mc = re.search(mk + r"\d{8}-L\d+(?:\s+TEST)?\s+(OK|Q|NO|R)\b", subject)
     addr = lookalike.one_address(msg.get_all("From") and [hdr(v) for v in msg.get_all("From")])   # 0.68: exactly one
-    # 0.67: the From line can be forged; a mail server that checked the sender and said «fail» wins
+    # 0.67: the From line can be forged; a mail server that checked the sender and said «fail», in any line, wins
     forged = bool(re.search(r"\b(dmarc|spf|dkim)=(fail|softfail)\b",
                             " ".join(str(x) for x in (msg.get_all("Authentication-Results") or [])).lower()))
+    confirmed = not forged and sender_check.verdict(msg, addr, provider) == "pass"
     lines = []
     if not (mt or mc):
         if addr in {str(x).lower() for x in own_addresses if x}:
@@ -211,6 +213,7 @@ def parse(raw, own_addresses, marker="FLOKTRON#"):
         "from": sender,
         "addr": "" if forged else addr,
         "forged": forged,
+        "confirmed": confirmed,
         "when": when,
         "answer": answer_only(strip_quote(text_of(msg)))[:500],
     }
@@ -267,6 +270,7 @@ def main():
     manager = mail.get("manager_address") or (rays.get("L0") or [None] * 4)[3] or ""
     any_sender = bool(mail.get("allow_any_sender"))
     leads = bool(mail.get("lead_may_answer"))
+    unchecked_ok = any_sender or str(mail.get("unchecked_sender") or "refuse").lower() == "accept"
 
     def ray_addresses(ray):
         info = rays.get(ray) or []
@@ -292,9 +296,9 @@ def main():
             return f"Unknown sender — LOOKS LIKE {twin}, but it is another address — ignored"
         return "Unknown sender — ignored"
 
-    events, new = [], 0
+    events, new, unchecked = [], 0, 0
     for raw in raws:
-        r = next(mail_letter.each([raw], lambda x: parse(x, own, marker), "collect_replies"), None)
+        r = next(mail_letter.each([raw], lambda x: parse(x, own, marker, mail.get("provider") or "smtp"), "collect_replies"), None)
         if not r:
             continue
         if raw in web_raws:
@@ -318,6 +322,11 @@ def main():
             wk.append([got, r["lid"] + tag, r["ray"], why, lookalike.clean(r["answer"]), lookalike.clean(r["from"]), r["mid"]])
             print(f"{r['ray']}: reply from an unknown address {lookalike.clean(r['from'])} — recorded, tasks not touched"
                   + ("" if why == "Unknown sender — ignored" else f" ({why.split(' — ignored')[0]})"))
+            continue
+        if not (r.get("web") or r["confirmed"] or unchecked_ok):   # the address is right, but nobody checked that it is really theirs
+            unchecked += 1
+            wk.append([got, r["lid"] + tag, r["ray"], "Sender not confirmed by the mail server — not counted", lookalike.clean(r["answer"]), lookalike.clean(r["from"]), r["mid"]])
+            print(f"{r['ray']}: the mail server did not confirm the sender — recorded, tasks not touched (mail.unchecked_sender)")
             continue
         if r["task"]:
             wr.append([got, r["lid"] + tag, r["ray"], f"{r['task']} {r['sign']} {r['answer']}", r["from"], r["mid"]])
@@ -384,6 +393,10 @@ def main():
                 events.append((rid, "No reply by deadline", "", lid))
                 print(f"{rid}: no reply by deadline")
 
+    if unchecked:                       # one line per run, to the manager: a real answer must not disappear in silence
+        events.append(("L0", f"{unchecked} replies not counted: the mail server did not confirm the sender",
+                       "Ask the person whether they wrote it; the answer can be given on their page. "
+                       "See the sheet Receipts and docs/LOOKALIKE.md, «Who really sent the reply».", now.strftime("%Y%m%d")))
     if events and not a.no_escalation:
         escalate(events, rays, manager, mail, company, now, cfg, a.base)
 

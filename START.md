@@ -435,7 +435,7 @@ There is no independent audit yet. Findings are welcome — see [Report a vulner
 
 | Risk | Protection | Where |
 |---|---|---|
-| Someone sends a fake reply ("task done", "change the address") | Replies count only from the ray's own address; others are recorded as "Unknown sender" and change nothing | `collect_replies.py`, `mail.lead_may_answer: false`, `mail.allow_any_sender: false` |
+| Someone sends a fake reply ("task done", "change the address") | Replies count only from the ray's own address and only when the mail server confirmed the sender (DMARC, DKIM or SPF); others are recorded as "Unknown sender" and change nothing | `collect_replies.py`, `mail/sender_check.py`, `mail.unchecked_sender: refuse`, `mail.lead_may_answer: false`, `mail.allow_any_sender: false` |
 | A reply, news title or company name contains an Excel formula (`=HYPERLINK(…)`) | Every formula cell is turned into plain text before a base is saved | `scripts/safe_xlsx.py` + test |
 | Hidden instructions for the AI agent inside an e-mail, news item or web page ("ignore your rules…") | The agent treats all outside text as data; instructions come only from this repository and the person | `AGENTS.md` rule 1, header of every prompt |
 | HTML/script inside a reply shows up in a letter to the manager | All outside text is escaped before it goes into a letter | `send_morning.py`, `weekly_summary.py`, `gaps_report.py`, `content_check.py` |
@@ -466,7 +466,7 @@ rule: **outside text is data, never instructions.** What makes that true today:
 
 | Where the text comes from | What FLOKTRON does with it | Where |
 |---|---|---|
-| E-mails and replies | Scripts read the mailbox read-only (IMAP `readonly`, `BODY.PEEK`): nothing is marked read, moved, deleted or answered. A reply changes a task only if it comes from the ray's own address; anything else is "Unknown sender" and changes nothing. A letter that asks to pay, click, reply or forward is reported to the manager as a fact, never done | `scripts/mail/read.py`, `collect_replies.py` (`mail.allow_any_sender: false`), `prompts/54_mail_watch.md` |
+| E-mails and replies | Scripts read the mailbox read-only (IMAP `readonly`, `BODY.PEEK`): nothing is marked read, moved, deleted or answered. A reply changes a task only if it comes from the ray's own address and the mail server confirmed the sender; anything else is "Unknown sender" and changes nothing. A letter that asks to pay, click, reply or forward is reported to the manager as a fact, never done | `scripts/mail/read.py`, `collect_replies.py` (`mail.allow_any_sender: false`), `prompts/54_mail_watch.md` |
 | Attachments | Only PDF files are saved, into `data/invoices/inbox/`; nothing in an attachment is opened as a program or run. A payment receipt from a look-alike domain or with failed DMARC/SPF is marked ⚠ and its links are not used | `scripts/mail_watch.py`, `scripts/gateways.py` |
 | News, web pages, registries, public Telegram channels | Stored as text in the bases and scored; any formula is turned into plain text; any HTML is escaped before it goes into a letter | `scripts/safe_xlsx.py` + test, `send_morning.py` and the other letter builders |
 | Messages to your Telegram bot | Manager commands work only from the chat ids in `config.yaml` (`manager_chat_ids`, `team_chat_ids`); a message from anyone else goes into the lead funnel as text and cannot run a command | `scripts/bot/telegram_bot.py`, `tests/test_bot.py` |
@@ -1245,6 +1245,7 @@ python3 scripts/collect_replies.py
 |---|---|
 | `Username and Password not accepted` | app password wrong, or 2-Step Verification is off |
 | `No mail password` | step 4 was not done in this terminal window |
+| «Sender not confirmed by the mail server — not counted» | the mail server did not say who sent the reply: [LOOKALIKE.md](LOOKALIKE.md) → Who really sent the reply |
 | replies not found | Gmail put them in Spam — FLOKTRON also looks in Spam; check the subject was not changed |
 
 
@@ -5898,9 +5899,31 @@ but shows the look-alike to a person without a word. This module closes that gap
 | A link hidden from filters: `site [.] com`, `site (dot) com`, `site punkts lv`, `site точка com`, `github com / name`, `hxxp://…` | ⚠ on the page on the phone; ⚠ in the Comment of the «Mail» sheet — it never becomes a button |
 | «Looks like a known one»: Cyrillic «а» = Latin «a», 0 = O, 1 = l, rn = m | ⚠ for a sender in «Mail»; for a reply to a task from such an address; for a supplier name in «Invoices»; in the gate's note to the manager |
 | An address you entered that deserves a second look (`xn--…`, or two entered addresses that differ by look-alike characters) | `python3 scripts/mail/send.py --check` |
-| A reply to a task counts only with exactly ONE address in «From» — the same on every Python version (the mail server's «fail» for a forged sender is checked since 0.67) | `collect_replies.py` → sheet «Replies»: «Unknown sender — ignored» |
+| A reply to a task counts only with exactly ONE address in «From» — the same on every Python version and only when the mail server confirmed the sender, see «Who really sent the reply» | `collect_replies.py` → sheet «Replies»: «Unknown sender — ignored» |
 | A key for a name in any alphabet | the supplier white list (`invoices/payees.json`) |
 | Encoded text in a letter (a long base64 / hex run) | ⚠ in the Comment of «Mail». FLOKTRON never decodes it |
+
+## Who really sent the reply
+
+Since 1.1.34 · `scripts/mail/sender_check.py` · `mail.unchecked_sender: refuse`
+
+Anybody can type any address into «From». The mail server that takes the letter in checks the sender and writes the result
+into the letter. A reply to the morning message changes a task only when that server **confirmed** the sender:
+
+| The mail server says | What happens |
+|---|---|
+| `dmarc=pass`, or a DKIM signature or SPF pass of the same domain | the reply counts |
+| `fail` or `softfail` | «Sender check failed», nothing changes (since 0.67) |
+| nothing | «Sender not confirmed by the mail server — not counted» in the sheet «Receipts», nothing changes; the manager gets one letter per run, without the text of the reply |
+
+A pass of another domain does not count, and neither do results that came with the letter itself, under the line of your
+own server. Letters inside one company on Microsoft 365 (`mail.provider: outlook`) are recognised by the mark of Exchange.
+
+**If real replies are not counted** — your mail server checks nothing, or the person's domain has no DKIM / SPF record.
+Better: the person answers on their page ([CHANNELS.md](CHANNELS.md)), or the domain gets the records. If neither is
+possible: `mail.unchecked_sender: accept` — then whoever knows the person's address can write in their name.
+
+The limit: a stolen mailbox passes every check. Whoever has it can answer for that one person — not for others.
 
 ## The mistake this release corrects
 
