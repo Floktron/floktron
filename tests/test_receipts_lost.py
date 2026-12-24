@@ -144,7 +144,7 @@ def test_a_screenshot_from_the_bank_and_the_payee_against_the_kind(cfg, monkeypa
 def test_the_form_hides_the_day_and_says_when_the_sign_in_closed(cfg):
     html = RC.page_new(cfg, C.people(cfg)["w1"])
     assert 'id="dw"' in html and 'id="h1"' in html
-    assert "r.status===403" in RC.JS and "T.locked" in RC.JS and "T.e_bank_day" in RC.JS
+    assert "r.status===403" in RC.JS and "T.kept" in RC.JS and "T.e_bank_day" in RC.JS
     for lang in ("en", "ru", "lv"):
         assert RC.TEXT[lang]["locked"] and RC.TEXT[lang]["s1b"] and set(RC.TEXT[lang]["kinds"]) == set(RC.TEXT["en"]["kinds"])
     assert "банк" not in RC.TEXT["ru"]["bank_tag"] + RC.TEXT["ru"]["bk_line"] and "bank" not in RC.TEXT["en"]["bank_tag"] + RC.TEXT["en"]["bk_line"]

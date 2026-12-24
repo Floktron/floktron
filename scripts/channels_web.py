@@ -637,6 +637,11 @@ PTR_JS = ("(function(){var sa=navigator.standalone===true||(window.matchMedia&&m
           "document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',function(){y0=null;dy=0;b.style.transform='translateY(-100%)'},{passive:true})})();")
 
 
+# The sign-in closed while something was being typed on «Receipts»: after the sign-in the same list opens again (once, within 15 minutes).
+BACK_JS = ("(function(){try{var b=JSON.parse(sessionStorage.getItem('fk-back')||'null');sessionStorage.removeItem('fk-back');"
+           "if(b&&Date.now()-b.t<9e5&&/^\\/m\\/receipts(\\/new)?(\\?g=(mine|team|acc))?$/.test(b.u))location.replace(b.u)}catch(e){}})();")
+
+
 def with_clear(inner):
     """0.99.75: a page with its own nonce script (team chat) gets the clearing inside it; any other page gets its own
     <script>, which page_csp() gives a nonce."""
@@ -1223,6 +1228,7 @@ def page(cfg, u, protect=""):
         js += ("(function(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(!r||!r.ok)return;"
                "document.title=(r.n?'('+r.n+') ':'')+document.title.replace(/^\\(\\d+\\) /,'');"
                "if(navigator.setAppBadge){if(r.n)navigator.setAppBadge(r.n).catch(function(){});else navigator.clearAppBadge().catch(function(){})}}).catch(function(){})})();")
+    js += BACK_JS
     js += AUDIO_JS % json.dumps(t["au"], ensure_ascii=False).replace("<", "\\u003c")
     if chat:
         js += TCL.js(cfg, u)                          # 0.90: «you are being called» is seen on the page of tasks too (off by default)
@@ -1276,7 +1282,7 @@ def make_handler(cfg):
         server_version = "FLOKTRON-channels"
         timeout = 30                      # 0.55.2: a connection that sends nothing for 30 s is closed (it held a thread for ever)
         sys_version = ""                  # 0.52: no Python version in the Server header
-        _pk_cookie = ""
+        _pk_cookie = _bind = ""
         _nav = ""                         # 0.88.6: the pinned bar, set once the person is known and signed in
 
         def log_message(self, *a):
@@ -1287,6 +1293,9 @@ def make_handler(cfg):
                 body = body.replace(HDR, self._nav, 1)     # 0.88.6: the pinned bar with the quick links
             if isinstance(body, str) and ctype.startswith("text/html"):
                 body = theme_apply(cfg, body, theme_of(self.headers.get("Cookie")))   # 0.99.57: the theme chosen on this phone
+            own = re.search(r"script-src 'nonce-([\w\-]+)'", str((extra or {}).get("Content-Security-Policy", "")))
+            if own and self._bind and isinstance(body, str):       # a page with its own policy blocked the proof of the device key — and closed after bind_min
+                body = body.replace(self._bind, self._bind.replace("<script>", f'<script nonce="{own.group(1)}">', 1), 1)
             b = body if isinstance(body, bytes) else body.encode("utf-8")
             if ctype.startswith("text/html") and not any(k.lower() == "content-security-policy" for k in (extra or {})):
                 b, csp = page_csp(b)                      # 0.67: the task page and the sign-in page too, not only the chat
@@ -1324,7 +1333,7 @@ def make_handler(cfg):
         def _guarded(self, method):
             """0.43: first the guard (only requests from outside), then the page."""
             self._pk_cookie = ""
-            self._nav = ""
+            self._nav = self._bind = ""
             with C.request_scope():                       # 0.69.2: the guard and the page share one look at the people
                 g = guard.enter(self)
                 if g:
@@ -1386,7 +1395,8 @@ def make_handler(cfg):
             note = f'<div class="card" style="border-left:4px solid #e0b422">{t[nk]}</div>' if nk else home_note(t, self)
 
             def pshell(c_, title, inner, head=""):        # 0.68.1: every page of this person carries the manifest with the key
-                return shell(c_, title, note + inner, head + man_head(u) + (pk.bind_js(u) if PG.tunnel(self) else ""))
+                self._bind = pk.bind_js(u) if PG.tunnel(self) else ""
+                return shell(c_, title, note + inner, head + man_head(u) + self._bind)
             if method == "GET" and path == "/m":
                 guard.seen(self, u)
             if path.startswith("/m/pk/"):                 # sign-in protection: turn on / open (scripts/passkey.py)

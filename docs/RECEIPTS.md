@@ -171,6 +171,18 @@ amount typed by the person is used. Material is refunded; things a person bought
 the accountant uses «✂ Part of the amount» with a reason. Whether a payment without a receipt is accepted in the books
 at all is the accountant's decision — FLOKTRON only shows the path.
 
+## What stays in sight (1.1.29)
+
+- «To confirm»: below the receipts that wait, the ones already asked («waiting for the answer», with the question), and,
+  folded, those further on the way and the closed ones of the last 60 days.
+- «For the accountant»: refunded and declined receipts are folded under «🗄»; the record stays. A manager confirms a new
+  receipt right there. «📒 Accounting» lists every receipt that still needs somebody's step.
+- «My receipts»: a question stays on top with «✏ Answer»; a declined receipt shows its reason for 7 days, then folds
+  with the closed ones (60 days in all). The record itself is not deleted.
+- What is typed (a question, a reason, a new receipt without its photo) is kept in the browser's session storage of that phone
+  until it is sent or the app is closed; it survives a closed sign-in, and after the sign-in the same list opens again.
+- The same press sent twice (the answer was lost on the way) counts once.
+
 ## Switch on
 
 ```yaml

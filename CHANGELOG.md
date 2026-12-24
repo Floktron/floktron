@@ -4,7 +4,7 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 1.1.29 — 24.12.2026 · a page left open during an update renews itself; questions on the page itself; a signal about a new receipt
+## 1.1.29 — 24.12.2026 · a page left open during an update renews itself; questions on the page itself; a signal about a new receipt; the sign-in no longer closes while you write
 Block: Channels, Money and documents
 - **Why** — the page of tasks brings new cards in without a reload. After an update of the program a page that was still
   open got cards of the new version, while its own code was the old one: a button of a new kind did not answer.
@@ -20,7 +20,18 @@ Block: Channels, Money and documents
   the devices where the person turned notifications on: «🧾 Receipts: there is news», no name and no amount; «quiet» is
   respected. The manager gets a line about every new receipt, many in a row are counted into one more line;
   `channels.receipts.boss_new: false` leaves it to the nearest lead.
-- **Tests** — tests/test_calm_page.py (1 new), tests/test_ask_field.py (9), tests/test_receipts.py (4 new).
+- **The sign-in closed after 5 minutes on some pages, and the typed text was lost** — from outside, the script that proves
+  the key of the device was blocked by the page's own policy on «Receipts», «Accounting», the week, sites, supplier
+  invoices, partners and the chat. The script now carries the nonce of that page, so the sign-in lives as long as on
+  «Today».
+- **Receipts and «Accounting»** ([docs/RECEIPTS.md](docs/RECEIPTS.md) → What stays in sight)
+  - **The question** — one sign is enough («?»); an empty field says so under the field; the same press sent twice
+    counts once. Typed text stays on the phone until it is sent and survives a closed sign-in.
+  - **Nothing disappears** — the lead and the manager see a receipt after the question and after the decision; refunded
+    and declined ones are folded under «🗄». A declined receipt shows its reason to the person for 7 days.
+  - **«📒 Accounting»** lists the receipts that still need somebody's step; the manager confirms a new receipt from
+    «For the accountant» too. Smaller tiles, two in a row.
+- **Tests** — tests/test_calm_page.py (1 new), tests/test_ask_field.py (9), tests/test_receipts.py (8 new).
 
 ## 1.1.28 — 23.12.2026 · the first sign-in: a code tells the person's phone from another one
 Block: Channels

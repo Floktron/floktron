@@ -5,6 +5,7 @@ TEST · FICTIONAL — a fictional company and fictional people; no network."""
 import http.client
 import json
 import os
+import re
 import sys
 import threading
 
@@ -142,7 +143,7 @@ def test_the_whole_path_and_who_may_press(cfg):
 def test_question_answer_decline_and_part(cfg):
     t = RC.TEXT["en"]
     rid = hand_in(cfg, amount="6,78")
-    assert RC.act(cfg, "lead1", rid, "q") == t["e_why"] and RC.act(cfg, "lead1", rid, "no", {"text": " "}) == t["e_why"]
+    assert RC.act(cfg, "lead1", rid, "q") == t["e_q"] and RC.act(cfg, "lead1", rid, "no", {"text": " "}) == t["e_why"]
     assert RC.act(cfg, "lead1", rid, "q", {"text": "the receipt says 5,78 (TEST)"}) == ""
     assert RC.get(cfg, rid)["state"] == "q" and RC.waiting(cfg, "w1") == 1 and RC.to_confirm(cfg, "lead1") == []
     assert RC.act(cfg, "lead1", rid, "answer", {"text": "x"}) == t["e_right"]
@@ -351,3 +352,62 @@ def test_a_phone_with_the_app_gets_one_signal_not_two(cfg, monkeypatch):
     assert not ntfy
     RC._notify(cfg, "lead1", "line", "team")
     assert len(ntfy) == 1
+
+
+def test_a_question_of_one_sign_and_the_same_press_twice(cfg):
+    """The answer of the server was lost on the way and the person pressed again: it is done already, not «at another step»."""
+    rid = hand_in(cfg)
+    assert RC.act(cfg, "lead1", rid, "q", {"text": "?"}) == "" and RC.get(cfg, rid)["state"] == "q"
+    n, f = len(RC.history(cfg, rid)), len(feed(cfg, "w1"))
+    assert RC.act(cfg, "lead1", rid, "q", {"text": "?"}) == ""
+    assert (len(RC.history(cfg, rid)), len(feed(cfg, "w1"))) == (n, f)                     # nothing is written or sent twice
+    assert RC.act(cfg, "lead1", rid, "q", {"text": "another"}) == RC.TEXT["en"]["e_state"]
+    assert RC.act(cfg, "boss", rid, "q", {"text": "?"}) == RC.TEXT["en"]["e_state"]        # somebody else's press is not theirs
+
+
+def test_a_receipt_stays_in_sight_after_the_question_and_folds_when_closed(cfg):
+    P, t = C.people(cfg), RC.TEXT["en"]
+    a, b, c = (hand_in(cfg, amount=x) for x in ("11,11", "22,22", "33,33"))
+    assert RC.act(cfg, "lead1", a, "q", {"text": "which site?"}) == "" and RC.act(cfg, "lead1", b, "no", {"text": "private"}) == ""
+    page = RC.page_list(cfg, P["lead1"], "team")
+    top, _, rest = page.partition(t["g_asked"])
+    assert "33.33" in top and "11.11" not in top and "22.22" not in top
+    asked, _, shut = rest.partition("<details class=\"rcz\">")
+    assert "11.11" in asked and "which site?" in asked and "22.22" in shut and t["h_closed"] + " · 1" in shut
+    assert "11.11" not in RC.page_list(cfg, P["w2"], "team")                               # nobody else sees it
+    acc = RC.page_list(cfg, P["boss"], "acc")
+    before, _, folded = acc.partition("<details class=\"rcz\">")
+    assert "22.22" not in before and "22.22" in folded and "33.33" in before
+    assert before.count('data-op="ok"') == 1                                               # the manager confirms a new receipt right here
+    assert 'data-op="ok"' not in RC.page_list(cfg, P["acc"], "acc")                        # the accountant does not
+    assert [r[0]["id"] for r in RC.open_rows(cfg, "boss")][0] == c and len(RC.open_rows(cfg, "boss")) == 2
+    assert RC.open_rows(cfg, "lead1") == [] and RC.open_rows(cfg, "w1") == []
+
+
+def test_an_own_policy_page_keeps_the_sign_in_alive(cfg, monkeypatch):
+    """From outside, the script that proves the device key had no nonce on «Receipts»: the browser blocked it and the page
+    closed after bind_min, together with what was being typed."""
+    import passkey as PK
+    monkeypatch.setattr(PK.Passkeys, "enabled", lambda self, pid: True)
+    monkeypatch.setattr(PK.Passkeys, "locked", lambda self, h, u: False)
+    monkeypatch.setattr(PK.Passkeys, "stale", lambda self, h, u: False)
+    srv, req = serve(cfg, monkeypatch)
+    try:
+        for path in ("/m/receipts", "/m/chat", "/m/books", "/m"):
+            st, body, hd = req("GET", path, "boss", headers={"Host": HOST, "Cf-Connecting-Ip": "192.0.2.10", "Accept": "text/html"})
+            nonce = re.search(r"'nonce-([\w\-]+)'", hd["Content-Security-Policy"]).group(1)
+            page = body.decode()
+            assert st == 200 and "bprove()" in page, path
+            assert page.count("<script") == page.count(f'<script nonce="{nonce}"'), path
+    finally:
+        srv.shutdown()
+
+
+def test_the_owner_sees_a_refusal_with_its_reason_before_it_folds(cfg):
+    P, rid = C.people(cfg), hand_in(cfg)
+    assert RC.act(cfg, "lead1", rid, "no", {"text": "private purchase"}) == ""
+    page = RC.page_list(cfg, P["w1"], "mine")
+    assert "private purchase" in page and "rcz" not in page
+    RC._q(cfg, "UPDATE rlog SET ts=ts-? WHERE rc=?", (8 * 86400, rid))
+    before, _, folded = RC.page_list(cfg, P["w1"], "mine").partition("rcz")
+    assert "private purchase" not in before and "private purchase" in folded
