@@ -35,6 +35,19 @@ Block: Channels, Money and documents
     («declined», «refunded») stays. The line opens the very receipt, not only the list. «Closed receipts» is a button.
 - **Tests** — tests/test_calm_page.py (1 new), tests/test_ask_field.py (9), tests/test_receipts.py (10 new).
 
+## 1.1.31 — 24.12.2026 · Telegram without names: one line, the text on your own page
+Block: Order and protection
+- **Why** — a Telegram notice shows names, sums and subjects on a locked screen, and the chat stays on Telegram's servers.
+- **What** — `telegram.short_messages: true`, off by default ([docs/TELEGRAM.md](docs/TELEGRAM.md) → Short messages)
+  - **One line** — «something new — open your page», at most once in 10 minutes; a warning has its own line, every time.
+  - **The text and the buttons are on the manager's page** `/m`; the morning summary is there too, without an audio file.
+  - **Sign-in protection and changed rights** keep their buttons in Telegram; people's names there become initials.
+  - **What you ask the bot for yourself** comes in full.
+- **Not changed** — without the setting, or without the page, messages go as before. The team's own messages, the channel
+  watch and technical lines (updates, backup, health) stay as they are.
+- **Tests** — tests/test_short_messages.py (11 new).
+- **To do after the update** — nothing; to switch it on, set `telegram.short_messages: true` and restart the bot.
+
 ## 1.1.30 — 24.12.2026 · a debugger's access never ends silently
 Block: Telegram
 - **Why** — a trusted debugger is on the list until an end date. The date simply passed: the person was off the list and

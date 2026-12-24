@@ -404,6 +404,7 @@ own mail. The topic is a long random word per person. You can run your own ntfy 
 | `data/channels_mail_queue.jsonl` | tasks waiting for the next summary letter |
 | `data/.channels_secret` | the signing key for buttons |
 | `data/task_actions.jsonl` | the presses — the same file as for Telegram |
+| `data/telegram_short.json` | with `telegram.short_messages`: when the last ordinary line went to Telegram |
 | `data/page_guard.json` | the guard: known «country · device» per person (no IP), pending «Not me», closed or open, link age |
 | `data/passkeys.json` | sign-in protection: the public keys of the added devices, «Allow» requests, the «Close sign-ins now» counter |
 

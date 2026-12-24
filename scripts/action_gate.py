@@ -236,6 +236,9 @@ def _presses(cfg, since, entry=None, fp=""):
 
 def _ask(cfg, text, buttons):
     import page_guard
+    import short_tg
+    if not buttons and _signers(cfg) and short_tg.on(cfg):   # 1.1.31: answered on the page, and the text is there too
+        text = short_tg.words(cfg)["act"]
     return page_guard.notify(cfg, text, buttons)
 
 

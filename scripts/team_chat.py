@@ -1955,7 +1955,7 @@ def _notify(cfg, who, text, kind="u", go="", push=(None, None)):
         if line:
             def go():
                 import task_notice
-                task_notice._telegram(cfg, line, [])
+                task_notice._telegram(cfg, line, [], keep=False)
             threading.Thread(target=go, daemon=True).start()
     if kind == "u":
         _push_urgent(cfg, who, *push)

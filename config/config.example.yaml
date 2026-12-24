@@ -239,6 +239,8 @@ telegram:                  # optional bot: dialog → leads (scripts/bot/telegra
                                 # dialog = strangers get the client dialog (flow) and become leads — personal data
   protect_content: true         # tasks, leads, voice notes: cannot be forwarded or saved from the chat
   mask_personal: true           # tasks: e-mails, phones, IBANs, card numbers, personal codes are hidden
+  short_messages: false         # 1.1.31 — true: a manager gets «something new — open your page», no names, sums or subjects; the text and the
+                                # buttons are on their page /m (needs channels.enabled and a person with manager: true) — docs/TELEGRAM.md
   flow: "bot_flow.yaml"         # the dialog, next to this config (copy config/bot_flow.example.yaml)
   manager_chat_ids: []          # who gets new leads and may use /leads /funnel — write /id to the bot to see yours
   team_chat_ids: []             # more team members: like managers, never the client dialog; tasks with ✅ / ⛔

@@ -236,6 +236,8 @@ def notify(cfg, text, buttons=None):
         api = Api(token_from(tg), timeout=20)
     except Exception as e:  # noqa: BLE001
         return f"Telegram: {e}"[:120]
+    import short_tg
+    text = short_tg.names(cfg, text)                     # 1.1.31: telegram.short_messages — initials, the buttons stay
     err = ""
     for cid in ids:
         p = {"chat_id": cid, "text": text[:3900], "disable_web_page_preview": True, "protect_content": True}
