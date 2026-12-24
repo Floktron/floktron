@@ -587,7 +587,11 @@ def send_one(cfg, pid, text, kind, key, lang="en", tg_send=None, outbox=None):
             if not u["tg_chat"]:
                 errs.append("no Telegram chat id")
                 continue
-            e = (tg_send or _tg)(cfg, u["tg_chat"], text, markup)
+            import short_tg
+            short = short_tg.line(cfg, text, markup, keep=False) if u["manager"] else None   # 1.1.31: telegram.short_messages
+            if short == "":
+                return ""
+            e = (tg_send or _tg)(cfg, u["tg_chat"], text if short is None else short, markup if short is None else None)
             if not e:
                 return ""
             errs.append(e)
@@ -607,13 +611,13 @@ def _tg(cfg, chat_id, text, markup):
     tg = cfg.get("telegram") or {}
     try:
         from bot.telegram_bot import Api, token_from
-        p = {"chat_id": str(chat_id), "text": text[:3900], "disable_web_page_preview": True, "reply_markup": {"inline_keyboard": markup}}
+        p = {"chat_id": str(chat_id), "text": text[:3900], "disable_web_page_preview": True, "reply_markup": {"inline_keyboard": markup or []}}
         if tg.get("protect_content", True) is not False:
             p["protect_content"] = True
         res = Api(token_from(tg), timeout=20).call("sendMessage", **p)
     except Exception as e:  # noqa: BLE001
         return f"Telegram: {str(e)[:80]}"
-    if isinstance(res, dict) and res.get("message_id"):
+    if markup and isinstance(res, dict) and res.get("message_id"):
         import task_notice
         try:   # lets the bot find the task when the person replies with text (a comment)
             with open(os.path.join(task_notice.data_dir(cfg), "task_sent.jsonl"), "a", encoding="utf-8") as f:

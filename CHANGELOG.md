@@ -4,6 +4,19 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.31 — 24.12.2026 · Telegram without names: one line, the text on your own page
+Block: Order and protection
+- **Why** — a Telegram notice shows names, sums and subjects on a locked screen, and the chat stays on Telegram's servers.
+- **What** — `telegram.short_messages: true`, off by default ([docs/TELEGRAM.md](docs/TELEGRAM.md) → Short messages)
+  - **One line** — «something new — open your page», at most once in 10 minutes; a warning has its own line, every time.
+  - **The text and the buttons are on the manager's page** `/m`; the morning summary is there too, without an audio file.
+  - **Sign-in protection and changed rights** keep their buttons in Telegram; people's names there become initials.
+  - **What you ask the bot for yourself** comes in full.
+- **Not changed** — without the setting, or without the page, messages go as before. The team's own messages, the channel
+  watch and technical lines (updates, backup, health) stay as they are.
+- **Tests** — tests/test_short_messages.py (11 new).
+- **To do after the update** — nothing; to switch it on, set `telegram.short_messages: true` and restart the bot.
+
 ## 1.1.28 — 23.12.2026 · the first sign-in: a code tells the person's phone from another one
 Block: Channels
 Security: important — while a person had not added a phone yet, somebody else holding the same page link could ask to add their own device, and the manager's «Allow?» did not show that two different devices were asking; who: companies that open the page from outside with sign-in protection; what to do: update, then compare the code with the person before «Allow»; in `python3 scripts/passkey.py list` check that every device is known, turn off an unknown one and give the person a new link; affects 0.43.0–1.1.27

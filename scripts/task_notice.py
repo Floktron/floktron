@@ -117,8 +117,15 @@ def _deliver(cfg, text, markup, outbox):
     return _telegram(cfg, text, markup)
 
 
-def _telegram(cfg, text, markup):
+def _telegram(cfg, text, markup, keep=True):
+    """keep=False — the caller has already written the full text to the person's page (telegram.short_messages)."""
     tg = cfg.get("telegram") or {}
+    import short_tg
+    short = short_tg.line(cfg, text, markup, keep)       # 1.1.31: one line without names, the text and the buttons are on the page
+    if short is not None:
+        text, markup = short, None
+        if not text:
+            return ""
     ids = [str(x) for x in (tg.get("manager_chat_ids") or [])]
     if not ids:
         return "Telegram: telegram.manager_chat_ids is empty"

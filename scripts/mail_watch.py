@@ -501,6 +501,12 @@ def notify(cfg, wcfg, text, subject, outbox, log):
         if not ids:
             return "Telegram: telegram.manager_chat_ids is empty"
         from bot.telegram_bot import Api
+        import short_tg
+        short = short_tg.line(cfg, text)                 # 1.1.31: telegram.short_messages
+        if short is not None:
+            text = short
+            if not text:
+                return ""
         api = Api(tok, timeout=20)
         for cid in ids:
             try:

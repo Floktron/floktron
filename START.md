@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.1.28. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.1.31. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -202,7 +202,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.1.28 · last update 23.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.1.31 · last update 24.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -1306,6 +1306,27 @@ waiting 6 d.
 - Another channel for some people: with [channels](CHANNELS.md) each person chooses Telegram, their own page (an app on
   the phone) or e-mail (+ push), and the same buttons work there; if Telegram is silent, the task goes to the backup channel.
 
+## Short messages: no names in Telegram (1.1.31)
+
+`telegram.short_messages: true` (off by default). A notice on a locked screen is read by whoever stands next to the
+phone, and Telegram keeps the chat on its servers. With this on, the managers' chat gets one line, and the text waits on
+their own page `/m` ([Channels](CHANNELS.md)), behind its sign-in:
+
+| What | In Telegram | On the page |
+|---|---|---|
+| A task, a mail or payment summary, a new lead, a person's voice report, a debugger's note, the departments' digest | «🔔 FLOKTRON: something new — open your page», at most once in 10 minutes | the full text and the ✅ / ⛔ buttons |
+| A warning (the text starts with ⚠ ⛔ 🚨 🔴) | «⚠️ FLOKTRON: a warning — open your page», every time | the full text |
+| The answer of the review «🔎 №N» | the number and «the answer is ready»; a Reply to it still goes on with that conversation | the full text |
+| The morning audio summary | the same one line, no audio file; `/pulse` sends the audio when you ask | the text |
+| Sign-in protection, changed rights, «allow this action?» answered in Telegram | as before, with the buttons: an answer may be needed at once. People's names become initials | — |
+| «Allow this action?» answered on the page | «an action waits for your answer» | the text and the answer |
+
+- What you ask the bot for yourself (`/who`, `/leads`, `/journal`, the answer to your own voice note) comes in full.
+- The team's own messages, matches of the channel watch and technical lines (updates, backup, health) do not change.
+- It works only when the page is there: `channels.enabled: true` and a person with `manager: true` who gets tasks. Without
+  them the setting does nothing. If the page cannot be written, the line says so.
+- What was sent before stays in the chat: clear the history in Telegram yourself.
+
 ## Work time: start, pause, end
 
 With `worktime.enabled` the team gets three buttons under the message field: ▶ Start (with one location point when
@@ -1319,7 +1340,7 @@ With `worktime.enabled` the team gets three buttons under the message field: ▶
 | Your Telegram account is taken over | BotFather hands over all your bots | turn on **Two-Step Verification** (cloud password), passkey, login e-mail; check **Active sessions** (below) |
 | Strangers write to the bot | spam, attempts to get data or press old buttons | `strangers: ignore` — they get nothing; buttons and commands work only for the team; a button press counts only from the person in whose chat it is |
 | An invite link is forwarded | a stranger joins the team | a link works once, for one person, until its date; a second person is refused and the managers are told; `/remove <chat id>` |
-| A task message is forwarded | names, sums go further | `protect_content`: tasks, leads and voice notes cannot be forwarded or saved; tasks hide e-mails, phones, IBANs, card numbers, personal codes (`mask_personal`) |
+| A task message is forwarded | names, sums go further | `protect_content`: tasks, leads and voice notes cannot be forwarded or saved; tasks hide e-mails, phones, IBANs, card numbers, personal codes (`mask_personal`); `short_messages` keeps the text out of Telegram altogether |
 | Fake BotFather | look-alike names ask for the token or money | only @BotFather with the blue check mark |
 | Bot added to strange groups | spam, data collection | works only in private chats; `/setjoingroups` → Disable |
 | Someone pretends to be the manager | wants to see leads | manager commands work only from `manager_chat_ids` |
@@ -3844,6 +3865,7 @@ own mail. The topic is a long random word per person. You can run your own ntfy 
 | `data/channels_mail_queue.jsonl` | tasks waiting for the next summary letter |
 | `data/.channels_secret` | the signing key for buttons |
 | `data/task_actions.jsonl` | the presses — the same file as for Telegram |
+| `data/telegram_short.json` | with `telegram.short_messages`: when the last ordinary line went to Telegram |
 | `data/page_guard.json` | the guard: known «country · device» per person (no IP), pending «Not me», closed or open, link age |
 | `data/passkeys.json` | sign-in protection: the public keys of the added devices, «Allow» requests, the «Close sign-ins now» counter |
 
