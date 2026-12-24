@@ -1,8 +1,8 @@
 # Security
 
 FLOKTRON reads text written by other people every day: e-mail replies, news feeds, registry data, web pages.
-Some of it may be written on purpose to trick a script or an AI agent. This page says what FLOKTRON protects
-against, how, and what it cannot protect against.
+Some of it may be written on purpose to trick a script or an AI agent. This page says what FLOKTRON does about
+that, how, and where its limits are.
 
 ## For security reviewers — start here
 Where to look first for the company's, its team's and its customers' data:

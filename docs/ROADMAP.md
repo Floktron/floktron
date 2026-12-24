@@ -21,12 +21,6 @@
 | F3.7 Calendar | **done 19.11.2026 (0.13.0)** | Read any .ics calendar (Proton, Google, Outlook, iCloud) into the morning message; due dates as .ics attachment; meeting files — docs/CALENDAR.md. Two-way sync (writing into calendars) deliberately later |
 | F6 Site module | Q1–Q2 2027 | Telegram/WhatsApp bot for workers, storage layout, hash log |
 
-## Blockchain — decision 18.11.2026
-**Not needed inside one company.** A hash chain in `logs/hash_log.csv` (see STORAGE.md) already proves that records were not changed later, at zero cost.
-Blockchain adds value only when several parties who do not trust each other (client, general contractor, subcontractors, bank) must share one record — e.g. milestone acceptance that triggers payment.
-Keep as option **F7**: anchor the daily hash to a public chain on client request. Nothing to build now.
-An AI assistant is not a smart contract: it advises and reminds, it is not deterministic. Money and acceptance stay with fixed rules + human confirmation.
-
 ## Quantum computers — plan 29.11.2026 (scenario, not a promise)
 Quantum computers are growing. A large one could one day break today's public-key cryptography; it does not weaken
 the symmetric part much. So FLOKTRON keeps watch on what it uses and changes when the standards and the tools are ready.
