@@ -27,6 +27,7 @@ import receipts as RC  # noqa: E402
 import team as TM  # noqa: E402
 import team_chat as TC  # noqa: E402
 import week as WK  # noqa: E402
+import who_where as WW  # noqa: E402
 import worktime as WT  # noqa: E402
 from test_receipts import cfg, feed, hand_in, serve  # noqa: E402,F401
 
@@ -45,8 +46,8 @@ def c(cfg):  # noqa: F811
     return cfg
 
 
-def do(c, who, op, today=T, **k):
-    return LV.act(c, C.people(c)[who], dict(k, op=op), today)
+def do(c, by, op, today=T, **k):
+    return LV.act(c, C.people(c)[by], dict(k, op=op), today)
 
 
 def iso(a, b):
@@ -63,7 +64,7 @@ def one(c):
 # ------------------------------------------------------------------ the request and the answer
 def test_request_then_the_manager_takes_two_days_off(c):
     assert do(c, "w1", "ask", days=JAN) == ""
-    assert feed(c, "boss") == [LV.NT["en"]["ask"]] and not feed(c, "lead1") and not AB.load(c)[0]      # nothing is written before the answer
+    assert feed(c, "boss") == [LV.NT["en"]["ask"]] and feed(c, "lead1") == [LV.NT["en"]["team"]] and not AB.load(c)[0]      # nothing is written before the answer
     a = one(c)
     assert do(c, "w1", "ans", id=a["id"], no=[]) == EN["e_who"] and do(c, "lead1", "ans", id=a["id"], no=[]) == EN["e_who"]
     assert do(c, "boss", "ans", id=a["id"], no=["2027-01-20"]) == EN["e_days"]
@@ -287,12 +288,52 @@ def test_the_head_of_the_card_and_the_first_day_from_the_team_form(c, monkeypatc
     assert "/m/leave" not in RC.page_list(c, C.people(c)["w1"], "") + WK.page_me(c, C.people(c)["w1"], D(2026, 11, 30)) and "starts" not in TM.http(c, "GET")[1]
 
 
+def test_who_is_where_shows_a_lead_only_their_own_people(c):
+    c["channels"]["people"]["w2"].update(reports_to="lead1", team=c["channels"]["people"]["w1"]["team"])
+    TC.sync(c)
+    P = C.people(c)
+    assert WW.scope(c, P["boss"]) >= {"w1", "w2", "lead1"} and "w1" in WW.scope(c, P["lead1"]) and "boss" not in WW.scope(c, P["lead1"])
+    assert WW.scope(c, P["w1"]) == set() and WW.leads_of(c, "w1") == ["lead1"]
+    c["channels"]["people"]["w9"] = {"name": "Uldis TEST (fictional)", "channel": "web", "chat": True, "role": "worker", "team": "Other TEST", "reports_to": "boss"}
+    TC.sync(c)
+    P = C.people(c)
+    assert do(c, "w1", "ask", days=iso(D(2027, 1, 11), D(2027, 1, 12))) == ""
+    assert feed(c, "lead1") == [LV.NT["en"]["team"]] and "leave" not in feed(c, "lead1")[0]
+    a = one(c)
+    assert do(c, "w2", "cover", id=a["id"], who="w2") == EN["e_gone"] and do(c, "lead1", "cover", id=a["id"], who="w1") == WW.TX["en"]["e_cover"] == do(c, "lead1", "cover", id=a["id"], who="w9")
+    assert do(c, "lead1", "cover", id=a["id"], who="w2") == "" and do(c, "lead1", "ans", id=a["id"], no=[]) == EN["e_who"]
+    assert do(c, "lead1", "trip", pid="w2", a="2027-01-12") == EN["e_who"] and do(c, "boss", "trip", pid="w2", a="2027-01-12", b="2027-01-15") == ""
+    page = LV.page_team(c, P["boss"], T)
+    n = P["w2"]["name"]
+    assert "stands in: " + n in page and "is away too: 12.01.2027" in page
+    page = WW.page(c, P["lead1"], "2027-01-12", T)
+    assert "asks for days" in page and "Business trip until 15.01.2027" in page and "/m/books/person" not in page and "Uldis" not in page and 'data-op="trip"' not in page
+    assert "Uldis" in WW.page(c, P["boss"], "2027-01-12", T) and "<small>−1?</small>" in page
+    assert do(c, "boss", "ans", id=a["id"], no=[]) == "" and "stands in: " + n in WW.page(c, P["lead1"], "2027-01-11", T)
+    b0 = AB.balance(c, {"date": D(2026, 6, 1), "days": 0.0, "norm": 28}, [r for r in AB.load(c)[0].values() if r["pid"] == "w2"], D(2027, 1, 31))
+    assert b0 == round(28 * 245 / 365, 1)                                          # a trip takes no leave
+
+
+def test_a_lead_does_not_learn_that_somebody_is_ill(c):
+    c["channels"]["people"]["w2"].update(reports_to="lead1")
+    TC.sync(c)
+    assert do(c, "w1", "sick") == "" and feed(c, "lead1") == [LV.NT["en"]["who"]]
+    P = C.people(c)
+    for d in ("", "2026-12-01", "zz", "2050-01-01"):
+        page = WW.page(c, P["lead1"], d, T)
+        assert "ick leave" not in page and "🤒" not in page and " · away" in page
+    assert "Sick leave" in WW.page(c, P["boss"], "", T)
+    assert AB.act(c, "acc", {"op": "add", "pid": "w2", "kind": "unpaid", "a": "2026-12-01", "b": "2026-12-04"}, T) == ""
+    assert "npaid" not in WW.page(c, P["lead1"], "", T) and "04.12.2026" not in WW.page(c, P["lead1"], "", T).split('id="day"')[1]
+
+
 def test_who_may_open_what(c, monkeypatch):
     srv, req = serve(c, monkeypatch)
     api = "/m/leave/api"
     try:
         for who in ("w1", "lead1", "acc"):
             st, body, hd = req("GET", "/m/leave", who)
+            assert req("GET", "/m/leave/who?d=2027-01-12", who)[0] == (200 if who == "lead1" else 404) and (b"/m/leave/who" in body) == (who == "lead1")
             assert st == 200 and "script-src 'nonce-" in hd["Content-Security-Policy"] and b'href="/m/leave"' in req("GET", "/m", who)[1] and req("GET", "/m/leave/team", who)[0] == 404
         assert req("GET", "/m/leave", "out")[0] == 404 and req("POST", api, "out", {"op": "sick"})[0] == 404
         assert req("GET", "/m/leave/team", "boss")[0] == 200 and b'href="/m/leave/team"' in req("GET", "/m", "boss")[1]
@@ -315,7 +356,7 @@ def test_who_may_open_what(c, monkeypatch):
 
 
 def test_every_language_has_every_text():
-    for TX in (LV.TX, LV.NT, PCD.TX):
+    for TX in (LV.TX, LV.NT, PCD.TX, WW.TX):
         for L in ("ru", "lv"):
             assert set(TX[L]) == set(TX["en"])
             for k, v in TX["en"].items():

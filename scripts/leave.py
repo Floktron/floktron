@@ -32,8 +32,8 @@ import team_chat as TC  # noqa: E402
 
 MAX_DAYS, MAX_OPEN = 62, 5             # days in one request, open requests of one person
 KEY = ("boss", "head", "lead")         # roles whose absence the crew feels first
-PATHS = ("/m/leave", "/m/leave/team")
-GO_RX = re.compile(r"^/m/leave(/team)?$")
+PATHS = ("/m/leave", "/m/leave/team", "/m/leave/who")
+GO_RX = re.compile(r"^/m/leave(/team|/who)?$")
 _TICK = {}
 
 TX = {
@@ -94,9 +94,9 @@ TX = {
 }
 # the only lines that leave the page: no name, no kind of absence
 NT = {
-    "en": dict(ask="🏖 A request waits for your decision", ans="🏖 There is an answer to your request", new="🗓 A new record in «Leave and sick days»", soon="🏖 From {d} you can ask for your first leave", now="🏖 You can pick the days of your leave now", part="🏖 Until {d} you have to take two weeks of leave in a row", later="🏖 You asked to be reminded about your leave"),
-    "ru": dict(ask="🏖 Заявка ждёт вашего решения", ans="🏖 Есть ответ на вашу заявку", new="🗓 Новая запись в «Отпусках и больничных»", soon="🏖 С {d} вы можете просить первый отпуск", now="🏖 Теперь можно выбрать дни отпуска", part="🏖 До {d} нужно отдохнуть две недели подряд", later="🏖 Вы просили напомнить об отпуске"),
-    "lv": dict(ask="🏖 Pieteikums gaida jūsu lēmumu", ans="🏖 Ir atbilde uz jūsu pieteikumu", new="🗓 Jauns ieraksts sadaļā «Atvaļinājumi un slimības lapas»", soon="🏖 No {d} varat lūgt pirmo atvaļinājumu", now="🏖 Tagad varat izvēlēties atvaļinājuma dienas", part="🏖 Līdz {d} jāizmanto divas atvaļinājuma nedēļas pēc kārtas", later="🏖 Jūs lūdzāt atgādināt par atvaļinājumu"),
+    "en": dict(ask="🏖 A request waits for your decision", ans="🏖 There is an answer to your request", team="📅 One of your people asks for days", who="📅 There is a change in «Who is where»", new="🗓 A new record in «Leave and sick days»", soon="🏖 From {d} you can ask for your first leave", now="🏖 You can pick the days of your leave now", part="🏖 Until {d} you have to take two weeks of leave in a row", later="🏖 You asked to be reminded about your leave"),
+    "ru": dict(ask="🏖 Заявка ждёт вашего решения", ans="🏖 Есть ответ на вашу заявку", team="📅 Ваш человек просит дни", who="📅 Изменение в «Кто где»", new="🗓 Новая запись в «Отпусках и больничных»", soon="🏖 С {d} вы можете просить первый отпуск", now="🏖 Теперь можно выбрать дни отпуска", part="🏖 До {d} нужно отдохнуть две недели подряд", later="🏖 Вы просили напомнить об отпуске"),
+    "lv": dict(ask="🏖 Pieteikums gaida jūsu lēmumu", ans="🏖 Ir atbilde uz jūsu pieteikumu", team="📅 Jūsu cilvēks lūdz dienas", who="📅 Izmaiņas sadaļā «Kas kur ir»", new="🗓 Jauns ieraksts sadaļā «Atvaļinājumi un slimības lapas»", soon="🏖 No {d} varat lūgt pirmo atvaļinājumu", now="🏖 Tagad varat izvēlēties atvaļinājuma dienas", part="🏖 Līdz {d} jāizmanto divas atvaļinājuma nedēļas pēc kārtas", later="🏖 Jūs lūdzāt atgādināt par atvaļinājumu"),
 }
 
 
@@ -129,6 +129,8 @@ def state(cfg, log=None):
             later.pop(str(j["pid"]), None)
         elif op == "ans" and i in asks:
             asks[i].update(st="done", ok=[AB._day(x) for x in j["ok"]], no=[AB._day(x) for x in j["no"]], how=str(j.get("how") or ""))
+        elif op == "cover" and i in asks:
+            asks[i]["cover"] = str(j.get("who") or "")
         elif op == "drop" and i in asks:
             asks[i]["st"] = "gone"
         elif op == "busy":
@@ -287,7 +289,7 @@ def tell(cfg, pid, key, **kw):
     if pid not in C.people(cfg):
         return
     text = (NT.get(C.lang_of(cfg)) or NT["en"])[key].format(**kw)
-    to = "/m/leave/team" if key == "ask" else "/m/leave"
+    to = {"ask": "/m/leave/team", "team": "/m/leave/who", "who": "/m/leave/who"}.get(key, "/m/leave")
     rec = {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": pid, "text": text, "buttons": []}
     try:
         C._append(C.paths(cfg)["feed"], rec if key == "new" else dict(rec, go=to))
@@ -305,6 +307,14 @@ def _new(cfg, but):
     for k, v in C.people(cfg).items():
         if AB.can(cfg, v) and k != but:
             tell(cfg, k, "new")
+
+
+def _lead(cfg, pid, key, but):
+    """The heads and leads above a person hear that something changed — without a name and without the kind of days."""
+    import who_where as WW
+    for k in WW.leads_of(cfg, pid):
+        if k != but:
+            tell(cfg, k, key)
 
 
 def tick(cfg, now=None, force=False):
@@ -349,8 +359,14 @@ def act(cfg, u, d, today=None):
     """One step of a person or a manager → "" or the text of the refusal."""
     t, today, pid = tx(cfg), today or datetime.date.today(), u["id"]
     op, rules, mgr = d.get("op"), CR.of(cfg), bool(u.get("manager"))
-    if op in ("ans", "busy", "free") and not mgr:
+    if op in ("ans", "busy", "free", "trip") and not mgr:
         return t["e_who"]
+    if op == "trip":                                       # a business trip: the person works, but is not on the site
+        who = str(d.get("pid") or "")
+        err = AB.act(cfg, pid, {"op": "add", "kind": "trip", "pid": who, "a": d.get("a"), "b": d.get("b") or d.get("a")}, today)
+        if not err:
+            _lead(cfg, who, "who", pid)
+        return err
     with AB._L:
         log = AB.ops(cfg)
         if log[1] or at_rest.state() == "lost":
@@ -378,11 +394,21 @@ def act(cfg, u, d, today=None):
             rid = "R-" + secrets.token_hex(4)
             AB._append(cfg, pid, {"op": "ask", "id": rid, "pid": pid, "name": P[pid]["name"], "kind": "leave" if op == "ask" else "personal", "days": [x.isoformat() for x in days]})
             told = [(k, "ask") for k in managers(cfg, pid)]
+            _lead(cfg, pid, "team", pid)
         elif op == "drop":
             if not ask or ask["pid"] != pid or ask["st"] != "wait":
                 return t["e_gone"]
             put(id=rid, pid=pid)
             told = []
+        elif op == "cover":                                # who stands in: the manager or a lead of this person says it
+            import who_where as WW
+            who, mine = str(d.get("who") or ""), WW.scope(cfg, u)
+            if not ask or ask["st"] == "gone" or ask["days"][-1] < today or ask["pid"] not in mine:
+                return t["e_gone"]
+            if who and (who == ask["pid"] or who not in mine | {pid}):
+                return WW.tx(cfg)["e_cover"]
+            put(id=rid, who=who)
+            told = [(who, "who")] if who and who != pid and WW.scope(cfg, P[who]) else []
         elif op == "later":
             m = d.get("m")
             if m not in (1, 3, 6):
@@ -423,6 +449,7 @@ def act(cfg, u, d, today=None):
                 new.append({"id": "A-" + secrets.token_hex(4), "kind": how if ask["kind"] == "personal" else "leave", "a": a.isoformat(), "b": b.isoformat()})
             put(id=rid, pid=ask["pid"], name=ask["name"], ok=[x.isoformat() for x in ok], no=[x.isoformat() for x in no], how=how if ask["kind"] == "personal" else "", recs=new)
             told = [(ask["pid"], "ans")]
+            _lead(cfg, ask["pid"], "who", pid)
         elif op == "busy":
             a, b, text, team = AB._day(d.get("a")), AB._day(d.get("b") or d.get("a")), " ".join(str(d.get("text") or "").split()), str(d.get("team") or "")
             if not a or not b or b < a or b < today or (b - a).days > 60 or (b - today).days > AB.AHEAD:
@@ -444,6 +471,7 @@ def act(cfg, u, d, today=None):
     JN.write(cfg, pid, "days", rid)
     if told == "new":
         _new(cfg, pid)
+        _lead(cfg, pid, "who", pid)
         told = []
     for who, key in told:
         tell(cfg, who, key)
@@ -524,7 +552,7 @@ def page_me(cfg, u, today=None):
         left = round(left - sum(CR.leave_days(rules, max(r["a"], today + datetime.timedelta(days=1)), r["b"]) for r in mine if r["kind"] == "leave" and r["b"] and r["b"] > today), 1)
     first = CR.first_leave(rules, (st.get(pid) or {}).get("date"))
     say = t["first"].format(d=dmy(first)) if first and first > today else t["now"] if left is not None else t["unknown"]
-    H = [f'<div class="muted"><a href="/m">←</a> {escape(u["name"])}</div>']
+    H = [f'<div class="muted"><a href="/m">←</a> {escape(u["name"])}</div>{who_link(cfg, u)}']
     if S["later"].get(pid) and S["later"][pid] > today:
         say = t["put"].format(d=dmy(S["later"][pid]))
     end, ys, d, dn = today + datetime.timedelta(days=AB.AHEAD), [], today, lambda n: escape(AB.tx(cfg)["days"].format(n=AB.num(n, L)))
@@ -581,7 +609,8 @@ def page_team(cfg, u, today=None):
     recs, bal, _ = AB.load(cfg, log)
     S, st = state(cfg, log), AB.starts(cfg, log)
     name = lambda x: str((P.get(x["pid"]) or x)["name"])  # noqa: E731
-    H = [f'<div class="muted"><a href="/m">←</a> {escape(u["name"])}</div><h2>{t["team"]}</h2>']
+    H = [f'<div class="muted"><a href="/m">←</a> {escape(u["name"])}</div>{who_link(cfg, u)}<h2>{t["team"]}</h2>']
+    import who_where as WW
     asks = sorted((x for x in S["asks"].values() if x["st"] == "wait"), key=lambda x: (x["kind"] != "personal", x["days"][0]))
     for x in asks:
         hints = check(cfg, x, recs, S, bal, st, today)
@@ -595,6 +624,7 @@ def page_team(cfg, u, today=None):
             z = year(cfg, x["pid"], recs, bal, st, x["days"][0], today, waiting(S, x["pid"]))
             head += f'<div class="muted">{escape(t["p_done"] if y["done"] else t["p_in"] if z["done"] else t["p_yet"]).format(n=n, d=dmy(y["b"]))}</div>'
             solid = y["need"] and all(broken(cfg, x["pid"], recs, bal, st, S, [d for d in x["days"] if d != one], today, x["id"]) for one in x["days"])
+        head += WW.cover_line(cfg, x, recs, today)
         if x["pid"] == u["id"]:
             btn = f'<div class="muted">{t["e_self"]}</div>'
         elif x["kind"] == "personal":
@@ -615,6 +645,12 @@ def page_team(cfg, u, today=None):
              f'<label>{t["busy_team"]}<select name="team">{opts}</select></label><div class="two"><label>{t["a"]}<input type="date" name="a" min="{today}"></label><label>{t["b"]}<input type="date" name="b" min="{today}"></label></div>'
              f'<div class="er"></div><div style="margin-top:10px">{_btn("busy", t["busy_add"])}</div></details></div>')
     return "".join(H)
+
+
+def who_link(cfg, u):
+    """«📅 Who is where» — for those who lead people."""
+    import who_where as WW
+    return f'<a class="q" style="display:block;box-sizing:border-box;text-align:center;text-decoration:none;margin:8px 0;padding-top:12px" href="{WW.PATH}">{escape(WW.tx(cfg)["title"])}</a>' if WW.scope(cfg, u) else ""
 
 
 def link(cfg, u):
@@ -639,7 +675,8 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
     """/m/leave… — called by scripts/channels_web.py after the private key, the guard and the sign-in check."""
     def J(code, d):
         return h._send(code, json.dumps(d, ensure_ascii=False), "application/json; charset=utf-8")
-    if not can_ask(cfg, u) or (path == "/m/leave/team" and not u.get("manager")) or path not in PATHS + ("/m/leave/api",):
+    import who_where as WW
+    if not can_ask(cfg, u) or (path == "/m/leave/team" and not u.get("manager")) or path not in PATHS + ("/m/leave/api",) or (path == "/m/leave/who" and not WW.scope(cfg, u)):
         return h._send(404, "not found", "text/plain")
     if tunnel and not pk.enabled(u["id"]):                     # from outside — only with sign-in protection
         return h._send(200, TC.lock_page(cfg, shell)) if method == "GET" and path in PATHS else TC.locked(h, method)
@@ -659,9 +696,13 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
         return J(400, {"ok": False, "err": err}) if err else J(200, {"ok": True})
     if method != "GET":
         return h._send(405, "method not allowed", "text/plain")
-    inner, data = (page_team(cfg, u), None) if path == "/m/leave/team" else page_me(cfg, u)
+    if path == WW.PATH:
+        q = urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query)
+        inner, data = WW.page(cfg, u, (q.get("d") or [""])[0]), None
+    else:
+        inner, data = (page_team(cfg, u), None) if path == "/m/leave/team" else page_me(cfg, u)
     nonce = secrets.token_urlsafe(12)
     words = dict({k: t[k] for k in ("sure", "n0", "n1", "sum", "approve", "wd", "mon", "pick", "pick_b", "blk", "nofit", "only", "more")}, part=t["approve_part"], fail=AB.tx(cfg)["fail"], offline=AB.tx(cfg)["offline"])
     js = JS % (TC._js(u["key"]), TC._js(words), TC._js(data))
     csp = f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
-    return h._send(200, shell(cfg, t["title"], f'<div class="lv">{inner}</div><script nonce="{nonce}">{js}</script>', f"<style>{CSS}</style>"), extra={"Content-Security-Policy": csp})
+    return h._send(200, shell(cfg, WW.tx(cfg)["title"] if path == WW.PATH else t["title"], f'<div class="lv">{inner}</div><script nonce="{nonce}">{js}</script>', f"<style>{CSS}</style>"), extra={"Content-Security-Policy": csp})

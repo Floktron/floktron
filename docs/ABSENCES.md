@@ -1,12 +1,13 @@
 # Leave and sick days — the person, the manager, the accountant
 
-`scripts/absences.py`, `scripts/leave.py`, `scripts/person_card.py`, `scripts/country_rules.py`.
+`scripts/absences.py`, `scripts/leave.py`, `scripts/who_where.py`, `scripts/person_card.py`, `scripts/country_rules.py`.
 Off by default: `absences: {enabled: true}` in `config.yaml` turns it on.
 
 | Who | Page | What they do |
 |---|---|---|
 | every person | «🏖 Leave», `/m/leave`; also from «🧾 Receipts» and «🗓 Week» | see how many days are left, pick days, put leave off, say «I am ill» |
 | the manager | «🏖 Leave», `/m/leave/team` | approve a request or take single days off |
+| a lead or a head, the manager | «📅 Who is where», `/m/leave/who` | see who is away on a day and say who stands in |
 | the chief accountant and the manager | «📒 Accounting» → «🗓 Leave and sick days», `/m/books/people` | open the card of a person, download the documents |
 
 ## A request for leave
@@ -44,6 +45,18 @@ leave may be asked for, and on that day — each once. `ask_by` (20) is only a l
 there is a new record. A slip can be taken off the same day. **«Something urgent, personal»** asks for one day; the
 manager answers: as leave, without pay, or not possible. There is no field for a reason. Notifications never carry a name
 or the kind of absence.
+
+## Who is where
+
+One calendar for those who lead people (`scripts/who_where.py`). The manager sees everyone; a head and a lead see only the
+people below them. A day shows how many are away; a tap shows by crews who is on leave, on a business trip or away, until
+when, and who stands in.
+
+- A lead hears at once that one of their people asks for days, before the decision. The lead chooses **who stands in**; the
+  manager sees it next to the request, with a warning when that person is away too. The manager decides, not the lead.
+- **Sick leave, unpaid leave and personal days are only «away» for a lead**, without the last day: health and private reasons
+  stay with the manager and the accountant.
+- **A business trip** is entered by the manager. It takes no leave and does not change the hours.
 
 ## The card of a person
 

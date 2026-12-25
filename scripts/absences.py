@@ -32,7 +32,7 @@ import country_rules as CR  # noqa: E402
 import invoices_page as IP  # noqa: E402
 import journal as JN  # noqa: E402
 
-KINDS = ("leave", "sick", "unpaid")
+KINDS = ("leave", "sick", "unpaid", "trip")      # trip — a business trip: the person works, but is not on the site
 MAX_LEN = 400                          # the longest record, days
 BACK, AHEAD = 3 * 366, 400             # how far from today a record may begin / end
 PER_HOUR = 200
@@ -41,7 +41,7 @@ _HITS = {}
 
 TX = {
     "en": dict(title="🗓 People: leave and sick days", back="← Accounting", tile="Leave and sick days", prev="← earlier", next="later →",
-               k=dict(leave="🏖 Leave", sick="🤒 Sick leave", unpaid="⏸ Unpaid leave"),
+               k=dict(leave="🏖 Leave", sick="🤒 Sick leave", unpaid="⏸ Unpaid leave", trip="🧳 Business trip"),
                n_all="people", n_off="on leave today", n_sick="sick today", n_ask="requests wait", left_s="leave left: {n} d.", find="Find a person", month="Records of the month",
                add="Add days", who="Person", choose="— choose —", kind="What", a="First day", b="Last day",
                b_hint="Sick leave not closed yet — leave the last day empty.", save="Save",
@@ -58,7 +58,7 @@ TX = {
                e_rule="The balance is not calculated for this country.", e_many="Too many steps within an hour — try later.", e_site="Not saved: it was not sent from the FLOKTRON page. Refresh the page.",
                fail="Did not work", offline="No connection"),
     "ru": dict(title="🗓 Люди: отпуск и больничные", back="← Бухгалтерия", tile="Отпуска и больничные", prev="← раньше", next="позже →",
-               k=dict(leave="🏖 Отпуск", sick="🤒 Больничный", unpaid="⏸ Отпуск без оплаты"),
+               k=dict(leave="🏖 Отпуск", sick="🤒 Больничный", unpaid="⏸ Отпуск без оплаты", trip="🧳 Командировка"),
                n_all="людей", n_off="в отпуске сегодня", n_sick="болеют сегодня", n_ask="заявок ждут", left_s="отпуск: {n} дн.", find="Найти человека", month="Записи за месяц",
                add="Добавить дни", who="Человек", choose="— выберите —", kind="Что", a="Первый день", b="Последний день",
                b_hint="Больничный ещё не закрыт — оставьте последний день пустым.", save="Сохранить",
@@ -75,7 +75,7 @@ TX = {
                e_rule="Для этой страны остаток не считается.", e_many="Слишком много действий за час — попробуйте позже.", e_site="Не сохранено: отправлено не со страницы FLOKTRON. Обновите страницу.",
                fail="Не получилось", offline="Нет связи"),
     "lv": dict(title="🗓 Cilvēki: atvaļinājumi un slimības lapas", back="← Grāmatvedība", tile="Atvaļinājumi un slimības lapas", prev="← agrāk", next="vēlāk →",
-               k=dict(leave="🏖 Atvaļinājums", sick="🤒 Darbnespēja", unpaid="⏸ Atvaļinājums bez algas"),
+               k=dict(leave="🏖 Atvaļinājums", sick="🤒 Darbnespēja", unpaid="⏸ Atvaļinājums bez algas", trip="🧳 Komandējums"),
                n_all="cilvēki", n_off="šodien atvaļinājumā", n_sick="šodien slimo", n_ask="pieteikumi gaida", left_s="atvaļinājums: {n} d.", find="Atrast cilvēku", month="Mēneša ieraksti",
                add="Pievienot dienas", who="Cilvēks", choose="— izvēlieties —", kind="Kas", a="Pirmā diena", b="Pēdējā diena",
                b_hint="Darbnespēja vēl nav noslēgta — pēdējo dienu atstājiet tukšu.", save="Saglabāt",
@@ -101,7 +101,7 @@ W = {
     "h_abs": (("Person", "What", "First day", "Last day", "Calendar days in the period", "Leave days in the period", "Working days (Mon–Fri) in the period", "Note"),
               ("Cilvēks", "Kas", "Pirmā diena", "Pēdējā diena", "Kalendārās dienas periodā", "Atvaļinājuma dienas periodā", "Darba dienas (P–Pk) periodā", "Piezīme"),
               ("Человек", "Что", "Первый день", "Последний день", "Календарных дней в периоде", "Дней отпуска в периоде", "Рабочих дней (пн–пт) в периоде", "Примечание")),
-    "k_leave": ("Leave", "Atvaļinājums", "Отпуск"), "k_sick": ("Sick leave", "Darbnespēja", "Больничный"), "k_unpaid": ("Unpaid leave", "Atvaļinājums bez algas", "Отпуск без оплаты"),
+    "k_leave": ("Leave", "Atvaļinājums", "Отпуск"), "k_sick": ("Sick leave", "Darbnespēja", "Больничный"), "k_unpaid": ("Unpaid leave", "Atvaļinājums bez algas", "Отпуск без оплаты"), "k_trip": ("Business trip", "Komandējums", "Командировка"),
     "open": ("not closed, counted to {d}", "nav noslēgta, skaitīts līdz {d}", "не закрыт, посчитан по {d}"),
     "n_wk": ("Hours are taken from «🗓 Week»: lunch is taken off, extra hours are added.",
              "Stundas ņemtas no «🗓 Nedēļa»: pusdienas atskaitītas, papildu stundas pieskaitītas.",
@@ -471,7 +471,7 @@ def page(cfg, u, ym="", today=None):
     if bad or at_rest.state() == "lost":
         H.append(f'<div class="card">⚠️ {escape(t["lost"])}</div>')
     H.append('<div class="abt">' + "".join(f"<div><b>{n}</b>{escape(x)}</div>" for n, x in (
-        (len(P), t["n_all"]), (sum(k != "sick" for k in now.values()), t["n_off"]), (sum(k == "sick" for k in now.values()), t["n_sick"]), (len(asks), t["n_ask"]))) + "</div>")
+        (len(P), t["n_all"]), (sum(k in ("leave", "unpaid") for k in now.values()), t["n_off"]), (sum(k == "sick" for k in now.values()), t["n_sick"]), (len(asks), t["n_ask"]))) + "</div>")
     ppl = []
     for pid, x in sorted(P.items(), key=lambda z: z[1]["name"].casefold()):
         left = balance(cfg, base(cfg, pid, bal, st, today), [r for r in recs.values() if r["pid"] == pid], today)
