@@ -4,27 +4,48 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
-## 1.1.34 — 24.12.2026 · Security: a mailed reply counts only when the mail server confirmed who sent it; the price of one item is no longer taken for the total of a receipt
-Block: Order and protection, Money and documents
+## 1.1.34 — 26.12.2026 · Security: a mailed reply counts only when the mail server confirmed who sent it; changing keys of private messages; one page of a receipt
+Block: Order and protection, Channels, Money and documents
 Security: important — a reply to the morning message with the right address in «From» was accepted also when the mail server had
 checked nothing, so whoever knew a person's address and the subject could answer in their name; who: companies that read the
 replies to the morning letters; affects 0.8.0–1.1.33; what to do: update to 1.1.34.
-- **What** ([docs/LOOKALIKE.md](docs/LOOKALIKE.md) → Who really sent the reply) — the reply changes a task only when the company's
-  own mail server confirmed the sender: `dmarc=pass`, or a DKIM signature or SPF pass of the same domain. A pass of another
-  domain and results that came with the letter itself do not count.
-- **Not confirmed** — a line in «Receipts», nothing changes, and the manager gets one letter per run, without the text of the
-  reply. A failed check is refused as before.
-- **To know before the update** — if your mail server writes no check results, or a person's domain has no DKIM / SPF, replies by
-  mail stop counting: the person answers on their page, or `mail.unchecked_sender: accept` returns the old behaviour. Letters
-  inside one company on Microsoft 365 are recognised (`mail.provider: outlook`).
-- **The limit** — a stolen mailbox passes every check: whoever has it can answer for that one person, not for others.
-- **The total of a receipt** ([docs/RECEIPTS.md](docs/RECEIPTS.md))
-  - **Why** — when the price and the sum of one item stood in one row, and the receipt had a bottle deposit and cash with change,
-    the price of that item could pass for the confirmed total. The person who typed the right amount was told it was too high.
-  - **What** — an amount counts as repeated only in two different rows; the tax is looked for with the rates printed on the
-    receipt; «received» is the largest amount, and the change is not the total. When the total was not read, the person is not
-    stopped. Photos are read again by the new rules when a receipt is opened.
-- **Tests** — tests/test_sender_check.py (24 new), tests/test_receipt_photo.py (3 new).
+- **Who sent the reply** ([docs/LOOKALIKE.md](docs/LOOKALIKE.md) → Who really sent the reply)
+  - **What** — the reply changes a task only when the company's own mail server confirmed the sender: `dmarc=pass`, or a DKIM
+    signature or SPF pass of the same domain. A pass of another domain and results that came with the letter itself do not count.
+  - **Not confirmed** — a line in «Receipts», nothing changes, and the manager gets one letter per run, without the text of the
+    reply. A failed check is refused as before.
+  - **To know before the update** — if your mail server writes no check results, or a person's domain has no DKIM / SPF, replies by
+    mail stop counting: the person answers on their page, or `mail.unchecked_sender: accept` returns the old behaviour. Letters
+    inside one company on Microsoft 365 are recognised (`mail.provider: outlook`).
+  - **The limit** — a stolen mailbox passes every check: whoever has it can answer for that one person, not for others.
+- **A new device** ([docs/CHANNELS.md](docs/CHANNELS.md)) — the manager gets the «new device» line whichever page of a person's link
+  is opened first. Before, a device that opened the chat page first saw only the sign-in screen, and the line came when it opened
+  the first page. One line for one device, as before.
+- **Private messages: changing keys** ([docs/TEAM_CHAT.md](docs/TEAM_CHAT.md#private-conversations--how-the-encryption-works-and-its-limit))
+  - **What** — a device makes a new key every 7 days, when the page is opened, and signs it; the old one is erased from the device
+    one day after the time limit of the conversations has run out. A key that does not pass the check is not used and the page
+    says why. People press nothing.
+  - **Files** — a private message with a file now goes with the time limit of its conversation; `dm_days` above 30 counts as 30.
+  - **The limit** — a device not opened for months changes its key only when it is opened again; messages written before the
+    update stay under the earlier key until they are deleted; after a return to 1.1.33, messages written meanwhile do not open.
+- **Receipts** ([docs/RECEIPTS.md](docs/RECEIPTS.md))
+  - **One page of one receipt** — a notification, a line in «Today» and «🧾 Open receipt» open that receipt: the photo, large
+    buttons, the whole way with days and times, and «💬 Write», from where «← Back» returns to it. After a closed sign-in the
+    same receipt opens.
+  - **Once more** — a declined receipt can be handed in again until the end of that month and is marked in red; the second refusal
+    is final, the receipt stays in the archive. The manager decides at any step; «Decline» is on the manager's page only.
+  - **The date on the receipt** — receipts of this month and the one before are taken (`channels.receipts.past_months: 1`, `-1` =
+    no limit). The form asks whether the date matches, and whether a receipt like a declined one is the same one.
+  - **Food** — no longer among the default kinds; `food` in `channels.receipts.categories` brings it back.
+  - **The total** — when the price and the sum of one item stood in one row, that price could pass for the total. Now an amount
+    counts as repeated only in two different rows, the tax is looked for with the rates printed on the receipt, and when the total
+    was not read, the person is not stopped. Photos are read again when a receipt is opened.
+- **Pages on the phone** ([docs/CHANNELS.md](docs/CHANNELS.md)) — one «← Back», which returns to the page the person came from;
+  the first page is «🏠 Today» everywhere; the week before and after are two large keys; «Still at work?» stands at the working
+  time and goes away once it is answered or the day ends.
+- **Not tried** — the mail check on live mailboxes of Gmail and Microsoft 365; these pages on real phones.
+- **Tests** — test_sender_check, test_new_device_any_page, test_chat_key_change, test_receipts_again, test_receipts_history,
+  test_receipts_link, test_receipts_month, test_receipts_page, test_back_button, test_ask_and_back (new), test_receipt_photo (more).
 
 ## 1.1.33 — 24.12.2026 · Security: letters only inform, one mailbox answers for one person; the sign-in stays when the program restarts
 Block: Channels, Order and protection
