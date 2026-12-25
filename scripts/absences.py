@@ -351,7 +351,7 @@ def sheets(cfg, data, a, b, L="en", today=None):
 
 
 # ---------------------------------------------------------------- the page
-CSS = (".ab label{display:block;margin:10px 0 0;font-size:13px;color:var(--mut)}.ab select,.ab input{width:100%;box-sizing:border-box;margin-top:4px;font-size:16px;font-family:inherit;padding:9px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}.ab .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}"
+CSS = (".ab label{display:block;margin:10px 0 0;font-size:13px;color:var(--mut)}.ab select,.ab input{width:100%;box-sizing:border-box;margin-top:4px;font-size:16px;font-family:inherit;padding:9px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}.ab .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ab .two label{min-width:0}.ab input{min-width:0}"
        ".ab .er{color:#C53030;margin-top:8px;font-weight:600}@media (prefers-color-scheme:dark){.ab .er{color:#FC8181}}.abr{padding:10px 0;border-bottom:1px solid var(--line)}.abr:last-child{border-bottom:0}"
        ".abr .rm{width:auto;background:none;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:14px;color:var(--ink)}.abr .rm[data-sure]{color:#C53030;border-color:#C53030}"
        ".abr .ac{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}.abr .ac input{width:auto}"
