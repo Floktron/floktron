@@ -943,7 +943,9 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
             import team_chat as TC
             ver = hashlib.sha256(inner.encode()).hexdigest()[:16]
             if h.headers.get("X-Floktron-Part"):                # the page asks for its own content: fresh without a reload
-                return J(200, {"v": ver, "html": inner})
+                import page_guide as GD
+                k = "team_week" if path == "/m/week/team" else "year" if path == "/m/week/year" else "week"
+                return J(200, {"v": ver, "html": GD.bare(cfg, k, inner) if C.lang_of(cfg) in GD.T else inner})
             nonce = secrets.token_urlsafe(12)
             inner = f'<div id="wkp">{inner}</div>'
             js = ask_field.JS + JS % (TC._js(u["key"]), TC._js(JS_T.get(C.lang_of(cfg)) or JS_T["en"]), TC._js(ver))

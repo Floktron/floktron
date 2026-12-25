@@ -43,9 +43,13 @@ replies to the morning letters; affects 0.8.0–1.1.33; what to do: update to 1.
 - **Pages on the phone** ([docs/CHANNELS.md](docs/CHANNELS.md)) — one «← Back», which returns to the page the person came from;
   the first page is «🏠 Today» everywhere; the week before and after are two large keys; «Still at work?» stands at the working
   time and goes away once it is answered or the day ends.
+- **«📖 Guide» at the bottom of every page** ([docs/CHANNELS.md](docs/CHANNELS.md)) — closed until it is pressed: how this page works, for
+  this person's role, in EN, LV and RU. «📋 Copy for the assistant» copies the text for one's own AI assistant; nothing from the page
+  itself goes with it. A conversation, printing and the sign-in screens have none.
 - **Not tried** — the mail check on live mailboxes of Gmail and Microsoft 365; these pages on real phones.
 - **Tests** — test_sender_check, test_new_device_any_page, test_chat_key_change, test_receipts_again, test_receipts_history,
-  test_receipts_link, test_receipts_month, test_receipts_page, test_back_button, test_ask_and_back (new), test_receipt_photo (more).
+  test_receipts_link, test_receipts_month, test_receipts_page, test_back_button, test_ask_and_back,
+  test_page_guide (new), test_receipt_photo (more).
 
 ## 1.1.33 — 24.12.2026 · Security: letters only inform, one mailbox answers for one person; the sign-in stays when the program restarts
 Block: Channels, Order and protection
