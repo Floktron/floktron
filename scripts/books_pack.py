@@ -7,7 +7,8 @@ For an accountant who works outside the company and wants a file, not one more p
     English, Latvian or Russian — the language is chosen on the page, statuses are named the way accounting programs
     name them: Paid, Unpaid, Paid in cash, Credit note, Not payable.
   • «📦 Month pack» — a ZIP for one month: the same workbook with a sheet «VAT», a DRAFT of the Latvian VAT return
-    as XML (DokPVNv7, for the manual upload in EDS) and a short note. The draft is built only when company.country is
+    as XML (DokPVNv7, for the manual upload in EDS) and a short note; with absences.enabled — the sheets «People»
+    and «Absences» (scripts/absences.py). The draft is built only when company.country is
     LV and invoices.our_vat is filled in; the accountant checks it and uploads it themselves.
 Data only: no photos and no files of documents. Only what has passed the checks: invoices the manager still holds
 back and receipts not confirmed yet are not in the table — one line in Notes says how many.
@@ -27,6 +28,7 @@ from html import escape
 from xml.sax.saxutils import escape as xesc
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import absences as AB  # noqa: E402  (people: hours, leave, sick days — when switched on)
 import channels as C  # noqa: E402
 import invoices_page as IP  # noqa: E402
 import journal as JN  # noqa: E402
@@ -400,11 +402,11 @@ def _vat_sheet(sheet, R, has_xml, L):
     return P
 
 
-def pack(cfg, name, docs, claims, out, a, b, L="en"):
+def pack(cfg, name, docs, claims, out, a, b, L="en", data=None):
     """ZIP: the workbook (with the sheet «VAT») + the XML draft (one month, Latvia) + a short note. → (bytes, file name)."""
     L = L if L in LANGS else "en"
     x, sheet, R = vat(cfg, docs, a, b)
-    xl = xlsx(name, docs, claims, out, a, b, L, extra=[(w("s_vat", L), _vat_sheet(sheet, R, x is not None, L), (36, 30, 8, 14, 22, 11, 11, 10, 26))])
+    xl = xlsx(name, docs, claims, out, a, b, L, extra=[(w("s_vat", L), _vat_sheet(sheet, R, x is not None, L), (36, 30, 8, 14, 22, 11, 11, 10, 26))] + AB.sheets(cfg, data, a, b, L))
     per = f"{a:%Y-%m}" if (a.day == 1 and (a.year, a.month) == (b.year, b.month)) else f"{a:%Y-%m-%d}_{b:%Y-%m-%d}"
     fx, fm = f"Accounting_{per}.xlsx", f"PVN_{per}_draft.xml"
     bio = io.BytesIO()
@@ -467,7 +469,7 @@ def handle(h, cfg, u, method, path, shell, data):
     docs, claims, out = rows(cfg, data, a, b)
     line = f"{name}, {len(docs)} + {len(claims)}, {L.upper()}"
     if path.endswith(".zip"):
-        body, fn = pack(cfg, name, docs, claims, out, a, b, L)
+        body, fn = pack(cfg, name, docs, claims, out, a, b, L, data)
         JN.write(cfg, u["id"], "pack", line)
         return 200, body, "application/zip", {"Content-Disposition": f'attachment; filename="{fn}"'}
     JN.write(cfg, u["id"], "xlsx", line)

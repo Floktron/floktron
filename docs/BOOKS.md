@@ -52,6 +52,9 @@ on in their own way.
   with reverse charge — only for suppliers the accountant listed in `invoices.vat_cards`. Everything else is on the
   sheet «VAT» as «the accountant decides». The accountant checks the draft and uploads it in EDS themselves.
 
+With `absences.enabled` the pack also has the sheets «People» (hours, leave and sick days of every person) and
+«Absences» — see [ABSENCES.md](ABSENCES.md).
+
 What is in the table: only documents the manager has let through and receipts that were confirmed. Data only — no
 photos and no files of documents. One line in «Notes» says how many documents and receipts stayed out.
 
@@ -67,7 +70,7 @@ are switched on. Nobody else opens the page or the file.
 
 ## What it does not do
 
-- It changes nothing: every action is on the page a tile leads to.
+- The summary changes nothing: every action is on the page a tile leads to.
 - It pays nobody, keeps no ledger and gives no tax advice — it is a summary, not an accounting program.
 - The downloaded table is made so that a spreadsheet never runs a cell as a formula.
 - Network: none. From outside the page opens only with the sign-in protection, as receipts do.

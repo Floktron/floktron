@@ -1142,34 +1142,40 @@ def remind_buttons(lang):
 
 
 # ---------------------------------------------------------------- the month for the accountant
+def totals(cfg, a, b, data=None, now=None):
+    """The hours of the days a…b ("YYYY-MM-DD", both inside) → (shifts, names, {who: {name, days, m, over, night, wk,
+    noend, fix}}) — minutes, one source for the month table and for the accountant's pack."""
+    now = now or datetime.datetime.now()
+    w = wcfg(cfg)
+    hol = {str(h) for h in (w.get("holidays") or [])}
+    rows = [r for r in days(read(events_path(cfg, data)), now, w, hol, links(cfg)) if a <= r["date"] <= b]
+    names, tot = people(cfg, events_path(cfg, data)), {}
+    for r in rows:
+        if r.get("twin_of"):                     # the same person twice — only on «Days», with 0 hours and a note
+            continue
+        t = tot.setdefault(r["who"], dict(name=names.get(r["who"], r["name"]), days=0, m=0, over=0, night=0, wk=0, noend=0, fix=0))
+        t["days"] += 1
+        t["m"] += r["worked"]
+        t["over"] += r["over"]
+        t["night"] += r["night"]
+        t["wk"] += r["worked"] if r["weekend"] else 0
+        t["noend"] += r["state"] == "noend"
+        t["fix"] += any(f[0] == "fix" for f in r["flags"])
+    return rows, names, tot
+
+
 def month_xlsx(cfg, out, month, data=None, now=None):
     import openpyxl
     import safe_xlsx  # noqa: F401 — every script that writes .xlsx
     from openpyxl.styles import Font, PatternFill
-    now = now or datetime.datetime.now()
-    w = wcfg(cfg)
-    hol = {str(h) for h in (w.get("holidays") or [])}
-    rows = [r for r in days(read(events_path(cfg, data)), now, w, hol, links(cfg)) if r["date"].startswith(month)]
-    names = people(cfg, events_path(cfg, data))
+    rows, names, tot = totals(cfg, month + "-01", month + "-31", data, now)
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Month"
     head = ["Person", "Days", "Hours", "Overtime h", "Night h", "Weekend/holiday h", "Days without end mark", "Corrected days"]
     ws.append(head)
-    tot = {}
-    for r in rows:
-        if r.get("twin_of"):                     # the same person twice — only on «Days», with 0 hours and a note
-            continue
-        t = tot.setdefault(r["who"], [names.get(r["who"], r["name"]), 0, 0, 0, 0, 0, 0, 0])
-        t[1] += 1
-        t[2] += r["worked"]
-        t[3] += r["over"]
-        t[4] += r["night"]
-        t[5] += r["worked"] if r["weekend"] else 0
-        t[6] += r["state"] == "noend"
-        t[7] += any(f[0] == "fix" for f in r["flags"])
-    for t in sorted(tot.values(), key=lambda x: x[0]):
-        ws.append([t[0], t[1], hdec(t[2]), hdec(t[3]), hdec(t[4]), hdec(t[5]), t[6], t[7]])
+    for t in sorted(tot.values(), key=lambda x: x["name"]):
+        ws.append([t["name"], t["days"], hdec(t["m"]), hdec(t["over"]), hdec(t["night"]), hdec(t["wk"]), t["noend"], t["fix"]])
     ds = wb.create_sheet("Days")
     ds.append(["Date", "Person", "Start", "End", "Pause min", "Hours", "Night h", "Weekend/holiday", "Site", "Distance m", "Notes"])
     for r in rows:

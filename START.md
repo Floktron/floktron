@@ -3249,6 +3249,8 @@ Sheet **Month**: person, days, hours, overtime, night, weekend/holiday, days wit
 Sheet **Days**: every shift with start, end, pause, hours, site and notes. Your accountant applies your own rules
 (summed working time, rates, rest periods) — FLOKTRON gives the facts, it does not calculate pay.
 
+With `absences.enabled` the hours also go into the month pack, next to leave and sick days ([ABSENCES.md](ABSENCES.md)).
+
 ## Setup
 
 In `config/config.yaml`:
@@ -4710,7 +4712,7 @@ this does **not** do.
 | Team chat files (`…/team_chat/files/`) | photos, PDF, voice messages | each file whole |
 | Receipts (`~/.floktron/receipts/`) | notes, the text read from a photo, the photos | values and files |
 | Sites (`~/.floktron/sites/`) | records, notes, the history of changes, passport files | values and files |
-| Hours (`data/worktime.jsonl`), place marks, the week journal | every line | each line separately |
+| Hours (`data/worktime.jsonl`), place marks, the week journal, leave and sick days (`data/absences.jsonl`) | every line | each line separately |
 | The phone | a private message that waits until the other person opens the app | AES-256-GCM with a key of this browser that a script cannot export |
 
 Not encrypted in 1.1.8 (planned next): what is taken from mail into `data/`, notes, «About me», partners, department

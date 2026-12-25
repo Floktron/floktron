@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import channels as C  # noqa: E402
 import invoices_page as IP  # noqa: E402
 import receipts as RC  # noqa: E402
+import absences as AB  # noqa: E402  (leave and sick days)
 import books_pack as BP  # noqa: E402  (1.0.9: the export for the accountant)
 
 TX = {
@@ -58,7 +59,7 @@ def can(u):
 
 def tab(cfg, u):
     """In the row of tabs: the accountant always; the manager — when receipts are on (invoices are on the dashboard)."""
-    return bool(u.get("accountant") or (u.get("manager") and RC.enabled(cfg)))
+    return bool(u.get("accountant") or (u.get("manager") and (RC.enabled(cfg) or AB.enabled(cfg))))
 
 
 def _ym(v, today=None):
@@ -114,6 +115,9 @@ def page(cfg, u, data, ym="", today=None):
         body += f'<h2>{t["month"]}</h2><div class="card">{nav}{tbl}<div class="muted" style="margin-top:10px">{t["rule"]}</div></div>'
     else:
         body = f'<div class="card muted">{t["off"]}</div>'
+    if AB.can(cfg, u):
+        at, today_ = AB.tx(cfg), datetime.date.today()
+        tiles += tile("/m/books/people", sum(1 for r in AB.load(cfg)[0].values() if AB.clip(r, today_, today_, today_)), "🗓 " + at["tile"], today_.strftime("%d.%m"))
     bt = BP.ui(cfg)
     more = "".join(f'<a class="card" href="{href}" style="display:block;text-decoration:none;color:inherit;margin-top:10px"><b>{escape(lab)}</b></a>'
                    for ok, href, lab in ((chief, "/m/books/export", bt["link"]), (bool(u.get("manager")), "/m/journal", bt["jr"])) if ok)
@@ -122,9 +126,12 @@ def page(cfg, u, data, ym="", today=None):
 
 
 def handle(h, cfg, u, method, path, shell, data):
-    """→ (code, body, ctype, extra). Read-only: GET only."""
+    """→ (code, body, ctype, extra). Read-only: GET only — except /m/books/people/api (scripts/absences.py)."""
     if not can(u):
         return 404, "not found", "text/plain", {}
+    if path == "/m/books/people" or path.startswith("/m/books/people/"):
+        q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query).items()}
+        return AB.handle(h, cfg, u, method, path, q, shell)
     if method != "GET":
         return 405, "method not allowed", "text/plain", {}
     q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query).items()}

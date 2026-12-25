@@ -17,7 +17,7 @@ this does **not** do.
 | Team chat files (`…/team_chat/files/`) | photos, PDF, voice messages | each file whole |
 | Receipts (`~/.floktron/receipts/`) | notes, the text read from a photo, the photos | values and files |
 | Sites (`~/.floktron/sites/`) | records, notes, the history of changes, passport files | values and files |
-| Hours (`data/worktime.jsonl`), place marks, the week journal | every line | each line separately |
+| Hours (`data/worktime.jsonl`), place marks, the week journal, leave and sick days (`data/absences.jsonl`) | every line | each line separately |
 | The phone | a private message that waits until the other person opens the app | AES-256-GCM with a key of this browser that a script cannot export |
 
 Not encrypted in 1.1.8 (planned next): what is taken from mail into `data/`, notes, «About me», partners, department

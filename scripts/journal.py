@@ -35,7 +35,7 @@ MAX_DAYS = 366
 _L = threading.RLock()
 TOK = re.compile(r"[A-Za-z0-9_\-]{24,}")
 SECRET = re.compile(r"(?i)((?:pass(?:word)?|parol\w*|пароль|token|secret|key|ключ|atslēga|parole)\s*[:=]\s*)(\S+)")
-KINDS = ("doc", "refused", "xlsx", "pack", "print", "journal", "level")
+KINDS = ("doc", "refused", "xlsx", "pack", "print", "journal", "level", "days")
 
 TX = {
     "en": dict(title="📜 Journal of actions", back="← Accounting", today="Today", yest="Yesterday", d7="7 days", d30="Month", own="Own period",
@@ -43,7 +43,7 @@ TX = {
                head=("Day", "Time", "Where", "Who", "What"), system="system",
                sec=dict(books="Accounting", receipts="Receipts", week="Week", team="Team"),
                k=dict(doc="opened the document {x}", refused="refused: an old document {x} (assistant accountant)", xlsx="downloaded the table: {x}",
-                      pack="downloaded the month pack: {x}", print="opened the page for print: {x}", journal="downloaded the journal: {x}", level="{x}"),
+                      pack="downloaded the month pack: {x}", print="opened the page for print: {x}", journal="downloaded the journal: {x}", level="{x}", days="days of people: {x}"),
                rc="receipt {n}: {what}", wk=dict(submit="week {w} submitted", approve="week {w} approved", note="note to the day {w}", bonus="extra hours added, {w}",
                                               bonus_rm="extra hours taken off", paid="week {w} marked as paid", unpaid="week {w}: «paid» taken off"),
                wk_ret="week {w} returned", of="of {n}"),
@@ -52,7 +52,7 @@ TX = {
                head=("День", "Время", "Где", "Кто", "Что"), system="система",
                sec=dict(books="Бухгалтерия", receipts="Чеки", week="Неделя", team="Команда"),
                k=dict(doc="открыл документ {x}", refused="отказ: старый документ {x} (помощник бухгалтера)", xlsx="скачал таблицу: {x}",
-                      pack="скачал пакет месяца: {x}", print="открыл страницу для печати: {x}", journal="скачал журнал: {x}", level="{x}"),
+                      pack="скачал пакет месяца: {x}", print="открыл страницу для печати: {x}", journal="скачал журнал: {x}", level="{x}", days="дни людей: {x}"),
                rc="чек {n}: {what}", wk=dict(submit="неделя {w} подана", approve="неделя {w} утверждена", note="пояснение ко дню {w}", bonus="добавлены часы, {w}",
                                             bonus_rm="добавленные часы сняты", paid="неделя {w} отмечена оплаченной", unpaid="неделя {w}: отметка «оплачено» снята"),
                wk_ret="неделя {w} возвращена", of="для {n}"),
@@ -61,7 +61,7 @@ TX = {
                head=("Diena", "Laiks", "Kur", "Kas", "Ko"), system="sistēma",
                sec=dict(books="Grāmatvedība", receipts="Čeki", week="Nedēļa", team="Komanda"),
                k=dict(doc="atvēra dokumentu {x}", refused="atteikts: vecs dokuments {x} (grāmatveža palīgs)", xlsx="lejupielādēja tabulu: {x}",
-                      pack="lejupielādēja mēneša paketi: {x}", print="atvēra drukas lapu: {x}", journal="lejupielādēja žurnālu: {x}", level="{x}"),
+                      pack="lejupielādēja mēneša paketi: {x}", print="atvēra drukas lapu: {x}", journal="lejupielādēja žurnālu: {x}", level="{x}", days="cilvēku dienas: {x}"),
                rc="čeks {n}: {what}", wk=dict(submit="nedēļa {w} iesniegta", approve="nedēļa {w} apstiprināta", note="paskaidrojums dienai {w}", bonus="pieliktas stundas, {w}",
                                             bonus_rm="pieliktās stundas noņemtas", paid="nedēļa {w} atzīmēta kā apmaksāta", unpaid="nedēļa {w}: atzīme «apmaksāts» noņemta"),
                wk_ret="nedēļa {w} atgriezta", of="— {n}"),
