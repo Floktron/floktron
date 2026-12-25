@@ -80,10 +80,10 @@ One rule without exceptions, by the date **on the receipt**: this calendar month
   It is not a timer: it closes when somebody opens the first page or «Receipts».
 - What was handed in before this rule came is not refused by its date.
 
-## Food
+## Personal purchases
 
-Receipts for food are not taken: «Food» is not among the kinds and the form says to keep them for oneself. Plain water for
-the work goes under «Materials». A company with another rule names `food` in `channels.receipts.categories`.
+Receipts for personal purchases are not taken, and food counts as personal: «Food» is not among the kinds, and the form says to keep
+the receipt for oneself. Plain water for the work goes under «Materials». A company with another rule names `food` in `channels.receipts.categories`.
 What it does not do yet: goods are not read line by line, so food handed in under another kind is seen by the one who decides.
 
 ## A declined receipt

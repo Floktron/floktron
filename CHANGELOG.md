@@ -36,7 +36,8 @@ replies to the morning letters; affects 0.8.0–1.1.33; what to do: update to 1.
     is final, the receipt stays in the archive. The manager decides at any step; «Decline» is on the manager's page only.
   - **The date on the receipt** — receipts of this month and the one before are taken (`channels.receipts.past_months: 1`, `-1` =
     no limit). The form asks whether the date matches, and whether a receipt like a declined one is the same one.
-  - **Food** — no longer among the default kinds; `food` in `channels.receipts.categories` brings it back.
+  - **Personal purchases** — not taken, and the form says so. Food counts as personal and is no longer among the default kinds;
+    `food` in `channels.receipts.categories` brings it back.
   - **The total** — when the price and the sum of one item stood in one row, that price could pass for the total. Now an amount
     counts as repeated only in two different rows, the tax is looked for with the rates printed on the receipt, and when the total
     was not read, the person is not stopped. Photos are read again when a receipt is opened.
