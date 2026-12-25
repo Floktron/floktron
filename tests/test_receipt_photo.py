@@ -17,6 +17,7 @@ import receipts as RC  # noqa: E402
 def any_day(cfg):
     """The papers here carry fixed dates; which dates are taken is checked in test_receipts_month.py."""
     cfg["channels"]["receipts"]["past_months"] = -1
+    cfg["channels"]["receipts"]["categories"] = list(RC.CATS)      # a company that takes food
 
 
 def L(*t):

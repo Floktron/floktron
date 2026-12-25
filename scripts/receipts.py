@@ -54,11 +54,13 @@ QUIET_MIN = 10                        # 1.0.1: after a «new receipt» line the 
 ASSIST_DAYS = 60                      # 1.0.9: how far back an assistant accountant sees
 DRAFT_HOURS = 24                      # a receipt whose photo never arrived is dropped after a day
 CATS = ("fuel", "materials", "tools", "workwear", "transport", "food", "office", "other")
+ON_REQUEST = ("food",)                # food is private: taken only when the settings name it
 STATES = ("new", "q", "ok", "no", "paid")
 _L = threading.RLock()
 
 TEXT = {
     "en": dict(
+        no_food="Receipts for food are not handed in here: keep them for yourself. Plain water for the work goes under «Materials».",
         e_old="The system does not take a receipt of {x}: it takes receipts from {d} on. To keep it on record, send it to the accountant by e-mail. If the receipt shows another date, take the photo again so that the date is easy to read.",
         h_old="Receipts are taken from {d} on, by the date on the receipt.",
         w_old="Not accepted: the date on the receipt is too old for the system. To keep it on record, send it to the accountant by e-mail.",
@@ -130,6 +132,7 @@ TEXT = {
         bk_found="the receipt itself may be in the company's documents: {x}",
         m_pdf="the payment from the bank"),
     "ru": dict(
+        no_food="Чеки за питание сюда не подаются: сохраните их у себя. Простая вода для работы идёт в «Материалы».",
         e_old="Чек от {x} система не примет: принимаются чеки с {d}. Для учёта отправьте его бухгалтеру письмом. Если на чеке другая дата, переснимите его так, чтобы дату было хорошо видно.",
         h_old="Принимаются чеки с {d}, по дате на самом чеке.",
         w_old="Не принят: дата на чеке слишком старая для системы. Для учёта отправьте его бухгалтеру письмом.",
@@ -201,6 +204,7 @@ TEXT = {
         bk_found="сам чек, возможно, есть в документах фирмы: {x}",
         m_pdf="платёж из банка"),
     "lv": dict(
+        no_food="Čekus par ēdināšanu šeit neiesniedz: saglabājiet tos pie sevis. Parasts ūdens darbam ir «Materiāli».",
         e_old="Čeku ar datumu {x} sistēma nepieņem: tiek pieņemti čeki no {d}. Uzskaitei nosūtiet to grāmatvedim e-pastā. Ja uz čeka ir cits datums, nofotografējiet to vēlreiz tā, lai datums būtu labi redzams.",
         h_old="Tiek pieņemti čeki no {d} pēc datuma uz paša čeka.",
         w_old="Nav pieņemts: datums uz čeka sistēmai ir pārāk vecs. Uzskaitei nosūtiet to grāmatvedim e-pastā.",
@@ -289,7 +293,7 @@ def scfg(cfg):
         per = PER_HOUR
     past = r.get("past_months", PAST_MONTHS)
     past = past if isinstance(past, int) and not isinstance(past, bool) and -1 <= past <= 24 else PAST_MONTHS
-    return {"past_months": past, "enabled": r.get("enabled") is True, "categories": cats or list(CATS), "currency": str(r.get("currency") or "€")[:4],
+    return {"past_months": past, "enabled": r.get("enabled") is True, "categories": cats or [c for c in CATS if c not in ON_REQUEST], "currency": str(r.get("currency") or "€")[:4],
             "per_hour": per if 0 <= per <= 1000 else PER_HOUR, "photo_check": r.get("photo_check") is not False,
             "scanner": r.get("scanner") is not False,
             "acc_new": r.get("acc_new") is not False,
@@ -1568,6 +1572,7 @@ def page_new(cfg, u):
     t, sc = tx(cfg), scfg(cfg)
     cats = "".join(f'<button type="button" data-c="{c}">{escape(t["cats"][c])}</button>' for c in sc["categories"])
     opts = "".join(f'<option value="{escape(p, True)}">' for p in places(cfg, u["id"]))
+    no_food = f'<div class="muted" style="margin-top:8px">{escape(t["no_food"])}</div>' if "food" not in sc["categories"] else ""
     today, first = datetime.date.today().isoformat(), taken_from(cfg)
     lowest = f' min="{first}"' if first else ""
     lang = C.lang_of(cfg)
@@ -1577,7 +1582,7 @@ def page_new(cfg, u):
             f'<h3 id="h1">{t["s1"]}</h3>{scan[0]}<input type="file" id="f" accept="image/jpeg,image/png,application/pdf" aria-label="{escape(t["pick"], True)}">{scan[1]}<img id="prev" alt="">'
             f'<label><input type="checkbox" id="bk"> {escape(t["bank_cb"])}</label><div class="muted" id="bkh" style="display:none">{escape(t["bank_hint"])}</div>'
             f'<h3>{t["s2"]}</h3><input id="am" inputmode="decimal" maxlength="10" placeholder="0{"." if C.lang_of(cfg) == "en" else ","}00 {escape(sc["currency"])}">'
-            f'<h3>{t["s3"]}</h3><div class="cg">{cats}</div><input id="ot" maxlength="60" placeholder="{escape(t["other_ph"], True)}" style="display:none;margin-top:8px">'
+            f'<h3>{t["s3"]}</h3><div class="cg">{cats}</div>{no_food}<input id="ot" maxlength="60" placeholder="{escape(t["other_ph"], True)}" style="display:none;margin-top:8px">'
             f'<h3>{t["s4"]}</h3><input id="pl" list="pls" maxlength="80" placeholder="{escape(t["place_ph"], True)}"><datalist id="pls">{opts}</datalist>'
             f'<div id="dw"><div class="muted" style="margin-top:12px">{t["day"]}</div><input id="dy" type="date" value="{today}"{lowest} max="{today}"></div>'
             f'<input id="nt" maxlength="200" placeholder="{escape(t["note"], True)}" style="margin-top:8px">'

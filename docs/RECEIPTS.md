@@ -65,6 +65,12 @@ One rule without exceptions, by the date **on the receipt**: this calendar month
   It is not a timer: it closes when somebody opens the first page or «Receipts».
 - What was handed in before this rule came is not refused by its date.
 
+## Food
+
+Receipts for food are not taken: «Food» is not among the kinds and the form says to keep them for oneself. Plain water for
+the work goes under «Materials». A company with another rule names `food` in `channels.receipts.categories`.
+What it does not do yet: goods are not read line by line, so food handed in under another kind is seen by the one who decides.
+
 ## A declined receipt
 
 - The person gets a line and sees on the card that the receipt was not accepted, the reason if there is one, and what can
@@ -243,7 +249,7 @@ channels:
     enabled: true
     dir: ""                # the base and the photos; default ~/.floktron/receipts — keep it outside synced cloud folders
     past_months: 1         # this month and the one before, by the date on the receipt
-    categories: []         # empty = all: fuel, materials, tools, workwear, transport, food, office, other
+    categories: []         # empty = fuel, materials, tools, workwear, transport, office, other; food is taken only when it is named here
     currency: "€"
 ```
 

@@ -137,3 +137,12 @@ def test_a_link_for_another_account_says_so(cfg):
 def test_the_line_of_today_leaves_when_explained(cfg, lang):
     text = RC.TEXT[lang]["n_xd"].format(d="31.12")
     assert RC._says(text, "n_xd") and not RC._says(text, "n_none")
+
+
+def test_food_is_taken_only_when_the_settings_name_it(cfg):
+    assert RC.add(cfg, "w1", dict(GOOD, cat="food"))[1] == T["e_cat"]
+    form = RC.page_new(cfg, {"id": "w1"})
+    assert 'data-c="food"' not in form and T["no_food"] in form and 'data-c="materials"' in form
+    cfg["channels"]["receipts"]["categories"] = ["fuel", "food"]
+    form = RC.page_new(cfg, {"id": "w1"})
+    assert RC.add(cfg, "w1", dict(GOOD, cat="food"))[1] == "" and 'data-c="food"' in form and T["no_food"] not in form
