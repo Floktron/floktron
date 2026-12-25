@@ -1429,8 +1429,8 @@ def make_handler(cfg):
             def pshell(c_, title, inner, head=""):        # 0.68.1: every page of this person carries the manifest with the key
                 self._bind = pk.bind_js(u) if PG.tunnel(self) else ""
                 return shell(c_, title, note + inner, head + man_head(u) + self._bind)
-            if method == "GET" and path == "/m":
-                guard.seen(self, u)
+            if method == "GET" and (path in ("/m", "/m/chat", "/m/chat/c", "/m/chat/prefs") or "text/html" in (self.headers.get("Accept") or "")):
+                guard.seen(self, u)                       # a new device is noticed on any page of the link, not only on the first one
             if path.startswith("/m/pk/"):                 # sign-in protection: turn on / open (scripts/passkey.py)
                 if method != "POST" or not self.headers.get("X-Floktron-Key"):
                     return self._send(403, "forbidden", "text/plain")
