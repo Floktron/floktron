@@ -114,7 +114,9 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   keep the plain header.
 - Every page but «Today» has one «← Back» at the top. It returns to the page the person came from and to the same place on it;
   opened from a notification, it goes one page up. The weeks or months of one page count as one step. The trail is kept only in
-  this browser tab.
+  this browser tab. A section opened from the bar at the top has no «← Back»: the bar is right there.
+- «Still at work?» is not a message. It stands at the working time with «▶ Still working» and «End now» and goes away by itself
+  when the person answers, ends the day or starts a new one.
 - At the bottom: the channel switch (Telegram / This page / E-mail) and Push on / off.
 - The page stays still (0.99.54). While someone looks at it, it does not reload by itself; after a ✅ / ⛔ / «later»
   the card goes away and the «waiting» number changes in place. Once a minute the page asks `/m/sig` — a short

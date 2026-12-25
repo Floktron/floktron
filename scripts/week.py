@@ -45,7 +45,7 @@ _L = threading.Lock()
 TX = {
     "en": dict(title="My week", note_b="💬 Explain a day", note_ph="e.g. drove between three sites, 2 h on the road", note_send="Save the note", note_ok="Note saved ✓", note_l="💬 {x}", yr="📚 My year", yr_h="📚 Year {y}",
                yr_tot="Hours {t} · weeks waiting for a check {a} · waiting for pay {p}", yr_none="No weeks with marks this year.", yr_keep="Your weeks stay here — you can come back to any week of the year.",
-               team="Team week", back="← Tasks", prev="← prev.", next="next →", me="🗓 My week", tm="👷 Team week",
+               team="Team week", back="← Tasks", prev="← Previous week", next="Next week →", me="🗓 My week", tm="👷 Team week",
                sub="📤 Submit the week", sub_ok="Week submitted ✓", appr="✅ Approve", ret="↩ Return", ret_ask="What is wrong? (the member sees it)",
                paid="💶 Paid", unpaid="↺ Not paid", paid_ok="Marked: paid", fix="✏️ Correct a day", fix_why="Reason (the member sees it)",
                bonus="➕ Extra hours", bonus_why="For what (the member sees it)", rm="✖ remove", rm_ask="Why remove?",
@@ -59,7 +59,7 @@ TX = {
                people="People", w_sub="waiting for a check", w_pay="waiting for pay", start="start", end="end", tg="🗓 Week {a}–{b}: {w} worked{bo} · {st}{pay}", tg_bo=" + {b} extra", tg_more="More: {u}"),
     "ru": dict(title="Моя неделя", note_b="💬 Пояснить день", note_ph="напр.: ездил между тремя объектами, 2 ч в дороге", note_send="Сохранить пояснение", note_ok="Пояснение сохранено ✓", note_l="💬 {x}", yr="📚 Мой год", yr_h="📚 Год {y}",
                yr_tot="Часов {t} · недель ждут проверки {a} · ждут оплаты {p}", yr_none="В этом году недель с отметками нет.", yr_keep="Твои недели остаются здесь — к любой неделе года можно вернуться.",
-               team="Неделя бригады", back="← Дела", prev="← пред.", next="след. →", me="🗓 Моя неделя", tm="👷 Неделя бригады",
+               team="Неделя бригады", back="← Дела", prev="← Прошлая неделя", next="Следующая неделя →", me="🗓 Моя неделя", tm="👷 Неделя бригады",
                sub="📤 Подать неделю", sub_ok="Неделя подана ✓", appr="✅ Утвердить неделю", ret="↩ Вернуть", ret_ask="Что не так? (участник увидит)",
                paid="💶 Выплачено", unpaid="↺ Не выплачено", paid_ok="Отмечено: выплачено", fix="✏️ Исправить день", fix_why="Причина (участник увидит)",
                bonus="➕ Доп. часы", bonus_why="За что (участник увидит)", rm="✖ убрать", rm_ask="Почему убрать?",
@@ -73,7 +73,7 @@ TX = {
                people="Люди", w_sub="ждут проверки", w_pay="ждут оплаты", start="начало", end="конец", tg="🗓 Неделя {a}–{b}: отработано {w}{bo} · {st}{pay}", tg_bo=" + доп. {b}", tg_more="Подробно: {u}"),
     "lv": dict(title="Mana nedēļa", note_b="💬 Paskaidrot dienu", note_ph="piem.: braucu starp trim objektiem, 2 st. ceļā", note_send="Saglabāt paskaidrojumu", note_ok="Paskaidrojums saglabāts ✓", note_l="💬 {x}", yr="📚 Mans gads", yr_h="📚 Gads {y}",
                yr_tot="Stundas {t} · nedēļas gaida pārbaudi {a} · gaida izmaksu {p}", yr_none="Šajā gadā nedēļu ar atzīmēm nav.", yr_keep="Tavas nedēļas paliek šeit — pie jebkuras gada nedēļas var atgriezties.",
-               team="Brigādes nedēļa", back="← Uzdevumi", prev="← iepr.", next="nāk. →", me="🗓 Mana nedēļa", tm="👷 Brigādes nedēļa",
+               team="Brigādes nedēļa", back="← Uzdevumi", prev="← Iepriekšējā nedēļa", next="Nākamā nedēļa →", me="🗓 Mana nedēļa", tm="👷 Brigādes nedēļa",
                sub="📤 Iesniegt nedēļu", sub_ok="Nedēļa iesniegta ✓", appr="✅ Apstiprināt", ret="↩ Atgriezt", ret_ask="Kas nav pareizi? (dalībnieks redzēs)",
                paid="💶 Izmaksāts", unpaid="↺ Nav izmaksāts", paid_ok="Atzīmēts: izmaksāts", fix="✏️ Labot dienu", fix_why="Iemesls (dalībnieks redzēs)",
                bonus="➕ Papildu stundas", bonus_why="Par ko (dalībnieks redzēs)", rm="✖ noņemt", rm_ask="Kāpēc noņemt?",
@@ -579,7 +579,10 @@ CSS = (".wr{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)}.wr span{m
        ".wr.hit{background:rgba(139,92,246,.14);border-radius:8px;padding-left:6px}.st.ok{background:#e7f5e1;color:#2f6b14}.st.ret,.st.chg{background:#fdecec;color:#991b1b}.st.sub{background:#fff7e0;color:#7a5a00}.st.pay{background:#ede9fe;color:#5b21b6}"
        "button.sm{margin:6px 6px 0 0;padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:14px}"
        ".fm input,.fm select{display:block;width:100%;margin:6px 0;padding:8px;font-size:16px;box-sizing:border-box}"
-       ".two{display:flex;gap:6px}.two input{flex:1}.nav2{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}")
+       ".two{display:flex;gap:6px}.two input{flex:1}.nav2{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}"
+       # the way to the week or the year before and after: two big keys for a thumb, not two small words
+       ".wnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}.wnav a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:56px;padding:6px 10px;"
+       "border:2px solid var(--acc,#8B5CF6);border-radius:12px;background:var(--card);color:var(--ink);font-size:17px;font-weight:700;line-height:1.2;text-decoration:none}")
 
 JS = """(function(){var K=%s,T=%s,V=%s;function post(d){return fetch('/m/week/api',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){if(r.status===403){location.reload();return {ok:false,err:T.signin}}return r.json()})}
 var mt=0;function msg(s){var m=document.getElementById('msg');if(!m){alert(s);return}m.textContent=s;m.style.display='flex';clearTimeout(mt);mt=setTimeout(function(){m.style.display='none'},3000)}
@@ -607,7 +610,7 @@ def page_me(cfg, u, wk):
     lead = bool(my_people(cfg, u))
     head = (f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week/team?w={wk.isoformat()}">{t["tm"]}</a>' if lead else "") + f'<a href="/m/week/year?y={wk.year}">{t["yr"]}</a></div>'
             f'<h2>{t["me"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
-            f'<div class="nav2"><a href="/m/week?w={pv}">{t["prev"]}</a><a href="/m/week?w={nx}">{t["next"]}</a></div>')
+            f'<div class="wnav"><a href="/m/week?w={pv}">{t["prev"]}</a><a href="/m/week?w={nx}">{t["next"]}</a></div>')
     btn = _op({"op": "submit", "wk": r["wk"]}, t["sub"], "b y") if r["status"] in ("draft", "ret") and r["rows"] else ""
     dates = sorted({x["date"] for x in r["rows"]})
     nform = ""
@@ -628,7 +631,7 @@ def page_year(cfg, u, pid, y):
     own = pid == u["id"]
     q = "" if own else "&pid=" + urllib.parse.quote(pid)
     out = [f'<div class="nav2"><a href="/m/week">{t["me"]}</a></div><h2>{t["yr_h"].format(y=y)}{"" if own else " · " + esc(name)}</h2>'
-           f'<div class="nav2"><a href="/m/week/year?y={y - 1}{q}">← {y - 1}</a>' + (f'<a href="/m/week/year?y={y + 1}{q}">{y + 1} →</a>' if y < datetime.date.today().year else "") + "</div>"]
+           f'<div class="wnav"><a href="/m/week/year?y={y - 1}{q}">← {y - 1}</a>' + (f'<a href="/m/week/year?y={y + 1}{q}">{y + 1} →</a>' if y < datetime.date.today().year else "") + "</div>"]
     if not W_:
         out.append(f'<div class="card muted">{t["yr_none"]}</div>')
     else:
@@ -651,7 +654,7 @@ def page_team(cfg, u, wk):
     L, D = read(cfg), all_days(cfg)
     out = [f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week?w={wk.isoformat()}">{t["me"]}</a>' if u.get("time") else "") + "</div>"
            + f'<h2>{t["tm"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
-           f'<div class="nav2"><a href="/m/week/team?w={pv}">{t["prev"]}</a><a href="/m/week/team?w={nx}">{t["next"]}</a></div>']
+           f'<div class="wnav"><a href="/m/week/team?w={pv}">{t["prev"]}</a><a href="/m/week/team?w={nx}">{t["next"]}</a></div>']
     lt = LP_T.get(C.lang_of(cfg)) or LP_T["en"]
     if P:
         out.append(f'<div class="lph"><b>{esc(lt["ppl"].format(n=len(P)))}</b> <span class="muted" id="lpn"></span></div>'
@@ -854,6 +857,13 @@ def dash(cfg, today=None):
                          "lvl": "wait" if r["status"] in ("sub", "chg") or r["pay"] == "wait" else "ok" if r["status"] == "ok" else "idle"})
     n = counts(cfg, mgr, today)
     return {"n": n, "rows": rows, "port": int(C.ccfg(cfg)["web"]["port"]), "L": d, "wait": n["sub"]}
+
+
+def line_done(cfg, u, it):
+    """The line «a week waits for your check» has done its job when no week waits for this person any more."""
+    if it.get("buttons") or it.get("go") != TELL_TO["sub"] or not any(str(it.get("text") or "") == L["sub"] for L in NT.values()):
+        return False
+    return not counts(cfg, u)["sub"]
 
 
 def card(cfg, u):

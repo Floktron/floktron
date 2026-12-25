@@ -292,8 +292,16 @@ TS = {    # the person's own state under the three buttons — so a tap is never
 
 
 def my_feed(cfg, u):
-    """The person's feed without the lines that asked for a step on a receipt which is already made (receipts.line_done)."""
-    items = C.feed(cfg, u["id"])
+    """The person's feed without the lines that asked for a step which is already made: on a receipt (receipts.line_done),
+    on a week (week.line_done). «Still at work?» is never a message here: the question stands at the working time itself, with
+    its two answers, and only while it is a question (time_ask)."""
+    import worktime
+    items = [i for i in C.feed(cfg, u["id"]) if i.get("closed") or i.get("buttons") or not worktime.is_ask(i.get("text"))]
+    try:
+        if any(i.get("go") == WK.TELL_TO["sub"] for i in items):
+            items = [i for i in items if i.get("closed") or not WK.line_done(cfg, u, i)]
+    except Exception:  # noqa: BLE001 — never breaks the page: the lines stay
+        pass
     try:
         if not RC.enabled(cfg) or not any(RC.GO_RX.match(str(i.get("go") or "")) for i in items):
             return items
@@ -337,6 +345,19 @@ def time_now(cfg, u, now=None):
     return dict(state=st, text=txt, m=r["worked"], tpl=tpl, u="|".join(worktime.UNITS[lg]))
 
 
+def time_ask(cfg, u):
+    """«Still at work?» at the person's own working time — with «▶ Still working» next to «End»; "" when nothing is asked."""
+    import worktime
+    try:
+        if not u["time"] or not (cfg.get("worktime") or {}).get("enabled") or not worktime.asked(worktime.events_path(cfg), u["worktime_who"]):
+            return ""
+        t = worktime.texts(C.lang_of(cfg))
+        return (f'<div id="tq" style="border:2px solid #8B5CF6;border-radius:12px;padding:12px;margin-bottom:10px"><b>{escape(t["remind"].split("?", 1)[0])}?</b>'
+                f'<div class="row"><button class="b y" data-t="keep">{escape(t["still"])}</button><button class="b w" data-t="end">{escape(t["stop_now"])}</button></div></div>')
+    except Exception:  # noqa: BLE001 — never breaks the page
+        return ""
+
+
 REFRESH_HOURS = (1, 2, 4, 8, 24)
 
 
@@ -374,7 +395,7 @@ def page_sig(cfg, u):
         if u.get("manager"):
             import action_gate
             q = [x[0] for x in action_gate.waiting(cfg)] + [x[0] for x in PK.Passkeys(cfg).dev_waiting()]
-        raw = json.dumps([my_feed(cfg, u), q, rc_wait(cfg, u)[0]], sort_keys=True, default=str, ensure_ascii=False)
+        raw = json.dumps([my_feed(cfg, u), q, rc_wait(cfg, u)[0], bool(time_ask(cfg, u))], sort_keys=True, default=str, ensure_ascii=False)
     except Exception as e:  # noqa: BLE001 — never breaks the page
         print(f"channels_web: page fingerprint — {str(e)[:80]}", file=sys.stderr)
         raw = ""
@@ -676,8 +697,13 @@ BACKBTN_JS = ("(function(){var K='fk-trail',P=location.pathname+location.search,
             "function save(){try{sessionStorage.setItem(K,JSON.stringify(S.slice(-30)))}catch(e){}}"
             "var n=S.length,y=0;if(P==='/m')S=[];else if(n>1&&S[n-2].u===P){S.pop();S.pop()}else if(n&&same(S[n-1].u)===same(P))S.pop();"
             "try{var r=JSON.parse(sessionStorage.getItem('fk-trail-y')||'null');sessionStorage.removeItem('fk-trail-y');if(r&&r.u===P)y=r.y}catch(e){}"
-            "S.push({u:P,y:y});save();if(y)setTimeout(function(){scrollTo(0,y)},0);"
-            "addEventListener('pagehide',function(){S[S.length-1].y=Math.round(scrollY);save()});"
+            "S.push({u:P,y:y});save();"
+            # a section opened from the pinned bar is not «inside» anything: there is nothing to go back from, the bar is right there
+            "var B=[].map.call(document.querySelectorAll('nav.fkn a'),function(a){return a.pathname});"
+            "if(S.length<2&&B.indexOf(location.pathname)>=0)document.querySelectorAll('a.fkb').forEach(function(a){a.style.display='none'});"
+            "document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('nav.fkn a,a.fkl');if(a&&!e.metaKey&&!e.ctrlKey){S=[];save()}},true);"
+            "if(y)setTimeout(function(){scrollTo(0,y)},0);"
+            "addEventListener('pagehide',function(){if(!S.length)return;S[S.length-1].y=Math.round(scrollY);save()});"
             "document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a.fkb');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||S.length<2)return;"
             "e.preventDefault();var b=S[S.length-2];try{sessionStorage.setItem('fk-trail-y',JSON.stringify(b))}catch(x){}location.href=b.u})})();")
 
@@ -1172,7 +1198,7 @@ def page(cfg, u, protect=""):
         on = {k: (" on" if ts["state"] == k else "") for k in ("work", "pause", "done")}
         tst = (f'<div id="tst" data-s="{ts["state"]}" data-m="{ts["m"]}" data-tpl="{escape(ts["tpl"])}" data-u="{escape(ts["u"])}"'
                f' style="font-weight:700;margin-bottom:8px">{escape(ts["text"])}</div>')
-        tm = (f'<h2>{t["time"]}</h2><div class="card">{tst}<div class="row" style="margin-top:0"><button class="b y{on["work"]}" data-t="start">{t["start"]}</button>'
+        tm = (f'<h2>{t["time"]}</h2><div class="card">{tst}<div id="tqb">{time_ask(cfg, u)}</div><div class="row" style="margin-top:0"><button class="b y{on["work"]}" data-t="start">{t["start"]}</button>'
               f'<button class="b p{on["pause"]}" data-t="pause">{t["pause"]}</button><button class="b w{on["done"]}" data-t="end">{t["end"]}</button></div>'
               f'<div class="muted" id="tmsg" style="margin-top:8px">{t["geo"]}</div></div>')
     try:
@@ -1260,7 +1286,7 @@ def page(cfg, u, protect=""):
           "var Q='fq:'+K,qb=false;function ql(){try{var q=JSON.parse(localStorage.getItem(Q)||'[]');return Array.isArray(q)?q:[]}catch(e){return[]}}"
           "function qs(q){try{localStorage.setItem(Q,JSON.stringify(q.slice(-20)))}catch(e){}}"
           "function tshow(s){var e=document.getElementById('tmsg');if(e)e.textContent=s;msg(s,null,4000)}"
-          "function tst(r){var e=document.getElementById('tst');if(!e||!r||!r.st)return;e.textContent=r.st;e.setAttribute('data-s',r.s);e.setAttribute('data-m',r.m||0);e.setAttribute('data-tpl',r.tpl||'');e.setAttribute('data-u',r.u||'');"
+          "function tst(r){var q=document.getElementById('tqb');if(q&&r&&r.ok)q.textContent='';var e=document.getElementById('tst');if(!e||!r||!r.st)return;e.textContent=r.st;e.setAttribute('data-s',r.s);e.setAttribute('data-m',r.m||0);e.setAttribute('data-tpl',r.tpl||'');e.setAttribute('data-u',r.u||'');"
           "var m={start:'work',pause:'pause',end:'done'};document.querySelectorAll('button[data-t]').forEach(function(b){b.classList.toggle('on',m[b.getAttribute('data-t')]===r.s)})}"
           "setInterval(function(){var e=document.getElementById('tst');if(!e||e.getAttribute('data-s')!=='work')return;var tp=e.getAttribute('data-tpl'),u=(e.getAttribute('data-u')||'h|min').split('|');if(!tp)return;"
           "var m=(+e.getAttribute('data-m')||0)+1;e.setAttribute('data-m',m);e.textContent=tp.replace('{h}',m>=60?Math.floor(m/60)+' '+u[0]+' '+('0'+m%%60).slice(-2)+' '+u[1]:m+' '+u[1])},60000);"
@@ -1270,10 +1296,10 @@ def page(cfg, u, protect=""):
           "function qflush(){var q=ql();if(qb||!q.length)return;qb=true;send(q[0]).then(function(r){qb=false;if(r===null)return;var z=ql();z.shift();qs(z);"
           "if(r&&r.msg)tshow(r.msg+(z.length?'':' · '+T.qsent));tst(r);qflush()})}"
           "window.addEventListener('online',qflush);setInterval(qflush,30000);qflush();"
-          "document.querySelectorAll('button[data-t]').forEach(function(b){b.onclick=function(){var a=b.getAttribute('data-t'),t0=Date.now();b.disabled=true;"
+          "document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('button[data-t]');if(b&&!b.disabled)(function(){var a=b.getAttribute('data-t'),t0=Date.now();b.disabled=true;"
           "function go(l){var it={a:a,l:l,t:t0};b.disabled=false;if(ql().length){qadd(it);return}"
           "send(it).then(function(r){if(r===null)qadd(it);else if(r){tshow(r.msg);tst(r)}})}"
-          "if(a==='start'&&navigator.geolocation){navigator.geolocation.getCurrentPosition(function(q){go({lat:q.coords.latitude,lon:q.coords.longitude,acc:q.coords.accuracy})},function(){go(null)},{timeout:8000,maximumAge:60000})}else go(null)}});"
+          "if(a==='start'&&navigator.geolocation){navigator.geolocation.getCurrentPosition(function(q){go({lat:q.coords.latitude,lon:q.coords.longitude,acc:q.coords.accuracy})},function(){go(null)},{timeout:8000,maximumAge:60000})}else go(null)})()});"
           "if('serviceWorker' in navigator){navigator.serviceWorker.register('/m/sw.js?v=2',{scope:'/m'}).catch(function(){})}"
           "var au=document.getElementById('au');"
           "function idle(){return document.getElementById('msg').style.display!=='flex'&&!(au&&!au.paused)&&!(window.fkCall&&fkCall.busy())}"
@@ -1295,7 +1321,7 @@ def page(cfg, u, protect=""):
           "Object.keys(have).forEach(function(k){var c=have[k];if(!now[k]&&!c.classList.contains('gone'))c.classList.add('gone')});"
           "var em=z.querySelector('.card.muted');if(em&&(z.querySelector('.card[data-k]:not(.gone)')||nz.querySelector('#fkrc a')))em.remove();"
           "var nw=d.getElementById('fkw'),w=document.getElementById('fkw');if(nw&&w){var v=nw.getAttribute('data-d');w.setAttribute('data-d',v);['fkwn','fkwz'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=v})}"
-          "['fkdm','fkban','fkinf','fkrc'].forEach(function(i){var a=document.getElementById(i),b=d.getElementById(i);if(a&&b&&a.innerHTML!==b.innerHTML){a.innerHTML=b.innerHTML;a.classList.remove('fkin');void a.offsetWidth;a.classList.add('fkin');bind(a)}});"
+          "['fkdm','fkban','fkinf','fkrc','tqb'].forEach(function(i){var a=document.getElementById(i),b=d.getElementById(i);if(a&&b&&a.innerHTML!==b.innerHTML){a.innerHTML=b.innerHTML;a.classList.remove('fkin');void a.offsetWidth;a.classList.add('fkin');bind(a)}});"
           "if(n&&!z.open)z.open=true;window.scrollTo(0,y);RZ.sig=s;var u=document.getElementById('fkupd');if(u)u.remove()}).catch(function(){pill()})}"
           "function typing(){return Array.prototype.some.call(document.querySelectorAll('.zr,.ar'),function(e){return e.style.display==='flex'})}"
           "function pill(){if(document.getElementById('fkupd'))return;var b=document.createElement('button');b.id='fkupd';b.textContent=T.new_b;"
@@ -1347,6 +1373,9 @@ def time_mark(cfg, u, action, loc, at=None):
             location = {"latitude": float(loc["lat"]), "longitude": float(loc["lon"]), "horizontal_accuracy": float(loc.get("acc") or 0)}
         except (KeyError, TypeError, ValueError):
             location = None
+    if action == "keep":                             # «▶ Still working»: this shift is not ended automatically
+        lg = C.lang_of(cfg)
+        return worktime.texts(lg)["keep"] if worktime.auto_keep(worktime.events_path(cfg), u["worktime_who"]) else worktime.texts(lg)["no_done"]
     text, _ = worktime.mark(cfg, worktime.events_path(cfg), u["worktime_who"], u["name"], action, location=location,
                             lang=C.lang_of(cfg), by="web", at=tap_at(at))
     return text
@@ -1769,7 +1798,7 @@ def make_handler(cfg):
                 return self._send(200 if not err else 400, json.dumps({"ok": not err, "err": err}, ensure_ascii=False), "application/json")
             if path == "/m/time":
                 act = d.get("action")
-                if act not in ("start", "pause", "end") or not u["time"] or not (cfg.get("worktime") or {}).get("enabled"):
+                if act not in ("start", "pause", "end", "keep") or not u["time"] or not (cfg.get("worktime") or {}).get("enabled"):
                     return self._send(400, "bad request", "text/plain")
                 m = time_mark(cfg, u, act, d.get("loc"), d.get("at"))
                 ts = time_now(cfg, u)                     # the state under the buttons is drawn again at once

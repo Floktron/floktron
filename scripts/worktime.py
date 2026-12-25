@@ -1071,6 +1071,23 @@ def auto_buttons(lang, kind):
     return [[{"text": L["ok_btn"], "callback_data": "wt:auto:ok"}]]
 
 
+def is_ask(text):
+    """Is this line the «Still at work?» question (the reminder or the one at the contract end), in any language."""
+    s = str(text or "")
+    return any(s.startswith(L[k].split("{", 1)[0].split("?", 1)[0] + "?") for L in TEXT.values() for k in ("remind", "auto_ask"))
+
+
+def asked(path, who, now=None):
+    """The person's shift that was asked «Still at work?» and is still an open question: work goes on right now, and nobody
+    pressed «▶ Still working» for it. An ended or forgotten shift and an answered question → None."""
+    now = now or datetime.datetime.now()
+    r = next((x for x in reversed(days(read(path), now)) if x["who"] == str(who) and not x.get("twin_of")), None)
+    if not r or r["state"] != "work":
+        return None
+    a = _auto_state(path).get(f'{who}:{r["date"]} {r["start"]}')
+    return r if a == "asked" or (a != "keep" and f'{who}:{r["date"]}' in _read_json(path + ".remind.json")) else None
+
+
 def remind_page(cfg, who, text, outbox=None):
     """0.47: the «Still at work?» reminder for a person who marks time on their own page (channels, channel «web»):
     one message on the page + a push with the same line. → True when the person was found there (then no Telegram).
