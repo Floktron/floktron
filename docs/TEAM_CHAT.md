@@ -346,9 +346,16 @@ and the way through the tunnel; it does not protect against someone who changes 
 code also comes through the tunnel: where HTTPS ends at the tunnel operator, an operator who changed that code could
 get at the keys. Where HTTPS ends on the company's own computer (optional, [CHANNELS](CHANNELS.md)), the operator only passes encrypted traffic.
 
-No forward secrecy yet. Each device keeps one long-term key; the browser makes it so that it cannot be copied out, but
-if it were taken from the device, the private messages still kept for that device could be opened. The time limit
-(7 days by default) is what bounds this. There is no key ratchet as in dedicated messengers.
+The key changes. Every 7 days, when the page is opened, a device makes a new key and signs it with its own signing key.
+Messages go to the new key; the old one is erased from the device one day after the time limit of the conversations has
+run out — with the default 7 days that is 8 days after the change, never later than 31. A key taken from a device opens
+only the messages of its own weeks, not older ones, also not from an old copy of the company's computer. The sender's
+device checks the signature and remembers the signing key: a swapped, hidden or older key is not used, the message is
+not sent and the page says why. People press nothing, and a planned change shows no «a new device» line.
+
+What it does not cover: a device that was not opened for months changes its key only when it is opened again; messages
+written before this version stay under the long-term key until they are deleted. The key does not change with every
+message, as it does in dedicated messengers.
 
 The keys of the other person's devices come from the company's computer, and so does the sender's name on a private
 message. A changed program there could add a device of its own or put in a message; every added device shows the line
