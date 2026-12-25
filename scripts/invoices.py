@@ -191,18 +191,11 @@ CSV_COLS = {  # header aliases (lower case) → field
 
 
 def read_csv(path):
-    with open(path, "rb") as f:
-        data = f.read()
-    try:
-        raw = data.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        raw = data.decode("cp1257", errors="replace")                  # a bank's file in the Baltic code page
+    raw = open(path, encoding="utf-8-sig", errors="replace").read()
     dialect = csv.Sniffer().sniff(raw[:4000], delimiters=";,\t")
     rows = list(csv.reader(raw.splitlines(), dialect))
     if not rows:
         return []
-    if len(rows[0]) >= 10 and IBAN_CELL.match(rows[0][0]) and to_date(rows[0][2]):
-        return read_bank_csv(rows)                                     # the signed export (.asice): the same columns, no header
     head = [h.strip().lower() for h in rows[0]]
     ix = {k: next((head.index(a) for a in al if a in head), None) for k, al in CSV_COLS.items()}
     if ix["date"] is None or ix["amount"] is None:
@@ -227,27 +220,6 @@ def read_csv(path):
         count[key] = count.get(key, 0) + 1
         out.append(dict(date=date, cp=g(r, "cp"), amount=abs(amt), cur=cur, details=g(r, "details"), code="CSV",
                         arch="|".join(map(str, key)) + f"|{count[key]}"))
-    return out
-
-
-IBAN_CELL = re.compile(r"[A-Z]{2}\d{2}[A-Z0-9]{9,28}$")
-CARD_LINE = re.compile(r"PIRKUMS \S+ (\d\d\.\d\d\.\d{4}) \d[\d \u00a0\u202f]*[.,]\d\d [A-Z]{3} \(\d+\)\s*(.*)", re.S)
-
-
-def read_bank_csv(rows):
-    """account; type of line (20 = a payment); date; counterparty | bank | account; details; amount; currency; D/K; archive no.; code."""
-    out = []
-    for r in rows:
-        if len(r) < 10 or r[1].strip() != "20" or r[7].strip().upper() != "D" or r[9].strip() == "KOM":
-            continue
-        date, amt = to_date(r[2]), to_float(r[5], True)
-        if not date or amt is None:
-            continue
-        cp, details = r[3].split("|")[0].strip(), r[4].strip()
-        c = CARD_LINE.match(details)
-        if c:                                                          # a card payment: the day of the purchase and the seller stand in the details
-            date, cp, details = to_date(c.group(1)) or date, re.sub(r"\s+", " ", c.group(2)).strip(), "card"
-        out.append(dict(date=date, cp=cp, amount=abs(amt), cur=(r[6].strip().upper() or "EUR")[:3], details=details, code="CSV", arch=r[8].strip()))
     return out
 
 

@@ -10,7 +10,6 @@ The accountant does not look for their work in several places. The tab «📒 Ac
 | 💶 Receipts to refund | confirmed receipts that wait for a refund, and their total | «For the accountant» in receipts ([RECEIPTS.md](RECEIPTS.md)) |
 | ⏳ Receipts not confirmed yet | handed in, wait for the person above | the same list |
 | ❓ Money not arrived | refunded, but the person says the money has not come | the same list |
-| 👀 Payments to look at | payments of the company with an open question (when switched on) | [PAYMENT_WATCH.md](PAYMENT_WATCH.md) |
 
 Under the tiles — **the receipts of the month**: one line for each kind of expense (how many receipts, the amount,
 how much is refunded) and the total. «← earlier» opens the month before. «⬇ Download the table» gives the same month

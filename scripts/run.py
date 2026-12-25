@@ -203,13 +203,6 @@ def main():
                     f.write(f"--- exit {g.returncode}\n")
                 except subprocess.TimeoutExpired:
                     f.write("--- gateways: timeout\n")
-                f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} payment watch\n")   # payments worth a look (nothing while payment_watch.enabled is false)
-                f.flush()
-                try:
-                    pw = logged([sys.executable, os.path.join(HERE, "payment_watch.py")], f, timeout=300)
-                    f.write(f"--- exit {pw.returncode}\n")
-                except subprocess.TimeoutExpired:
-                    f.write("--- payment watch: timeout\n")
                 f.write(f"=== {datetime.datetime.now():%Y-%m-%d %H:%M} subscriptions\n")   # renewals → a quiet note (nothing while subscriptions.enabled is false)
                 f.flush()
                 try:
