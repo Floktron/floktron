@@ -43,6 +43,7 @@ RX_NOT_TOTAL = re.compile(r"PVN|PVM|\bVAT\b|MwSt|KM\b|НДС|bez\s+atlaid|ietaup
 RX_TAX_RATE = re.compile(r"(?<![^\W\d_])[A-Za-z]\s?=\s?$")
 RX_NR = re.compile(r"(?:[CČcč]eka\s+numurs|Dokuments|Kv[iī]ts|Receipt\s+(?:no|nr|number)|Beleg(?:-?\s?Nr)?|Чек\s*№|Kviitung\s+nr|Kvito\s+nr)\.?\s*:?\s*#?\s*(\d{3,12})", re.I)
 RX_FUEL = re.compile(r"EUR\s*/\s*L\b|€\s*/\s*l\b|d[iī]ze[lļ]|diesel|benz[iī]n|petrol|\bmiles\b|futura|\bLPG\b|adblue|\b9[58]\s?E?\b\s*(?:oct)?|дизел|бензин|\bДТ\b", re.I)
+RX_PUMP = re.compile(r"(?<![^\W_])(?:s[uoi]kn[il1][s5]|[dpo]?[il1]ze[l1jt\]!|i]{1,2} ?d)(?![^\W_])", re.I)      # «Sūknis 6», «Dīzeļd.» read badly
 RX_DATE = re.compile(r"(?<!\d)(\d{2})[./](\d{2})[./](20\d{2})(?!\d)|(?<!\d)(20\d{2})-(\d{2})-(\d{2})(?!\d)")
 RX_TIME = re.compile(r"(?<!\d)([01]\d|2[0-3]):[0-5]\d(?!\d)")
 # a tax number of a company: the letters of the country and its own number of digits
@@ -291,6 +292,27 @@ def fuel_sum(L):
     return None
 
 
+def fuel_litres(L):
+    """Fuel without its name — the word was not read. Litres × price per litre = an amount of the receipt, both numbers with
+    three decimals (10.851 × 1.844 = 20.01), as pumps print them → that amount, else None. Goods sold by weight look alike:
+    a receipt with «kg», one of a grocery, building shop or pharmacy, or one where that amount is the smaller part, is no fuel."""
+    T = [_nrm(t) for cf, y, t in L if cf >= 0.3]
+    txt = " | ".join(T)
+    if re.search(r"(?<![^\W\d_])kg(?![^\W\d_])", txt, re.I) or shop_kind(L)[0] in ("grocery", "building", "pharmacy"):
+        return None
+    N = [float(a + "." + b) for a, b in re.findall(r"(?<![\d.,])(\d{1,3})[.,](\d{3})(?![\d.,])", txt)]
+    A = {float(m.group(1) + "." + m.group(2)) for t in T for m in RX_AMT.finditer(t)}
+    total = total2(L)[0] or 0
+    hit = [a for i, p in enumerate(N) for j, lt in enumerate(N) for a in A
+           if i != j and 0.4 <= p <= 3.5 and 1 <= lt <= 400 and abs(p * lt - a) <= 0.0151 and a * 2 >= total]
+    return max(hit) if hit else None
+
+
+def _pump(L):
+    """At a filling station the line of the pump is enough, when the name of the fuel was not read."""
+    return shop_kind(L)[0] == "station" and bool(RX_PUMP.search(" | ".join(_nrm(t) for cf, y, t in L if cf >= 0.3)))
+
+
 def sure_total(r):
     """The total two things confirm, or None."""
     return r.get("tot2") if r and len(r.get("ev") or []) >= 2 else None
@@ -480,7 +502,7 @@ def parse(L):
     return {"sums": sorted(cnt, reverse=True)[:40], "tot": tot[:6], "date": date, "day": day_of(L),
             "time": next((m.group(0) for cf, y, t in L for m in [RX_TIME.search(t)] if m), ""),
             "nr": next((m.group(1) for cf, y, t in L for m in [RX_NR.search(t)] if m), ""),
-            "fuel": any(RX_FUEL.search(t) for cf, y, t in L), "shop": shop[:40], "country": country(L), "towns": towns(L),
+            "fuel": any(RX_FUEL.search(t) for cf, y, t in L) or bool(fuel_litres(L)) or _pump(L), "shop": shop[:40], "country": country(L), "towns": towns(L),
             "n": len(L), "v": VERSION, **_more(L)}
 
 
@@ -489,7 +511,7 @@ def _more(L):
     try:
         t, ev = total2(L)
         k, w = shop_kind(L)
-        return {"tot2": t, "ev": ev, "kind": k, "word": w, "fuel_sum": fuel_sum(L)}
+        return {"tot2": t, "ev": ev, "kind": k, "word": w, "fuel_sum": fuel_sum(L) or fuel_litres(L)}
     except Exception:  # noqa: BLE001
         return {}
 

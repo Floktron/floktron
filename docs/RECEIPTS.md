@@ -179,13 +179,15 @@ The one who confirms or refunds a receipt sees one more line on its card — wha
 
 - «✓ the amount matches the total of the receipt», or «⚠ the amount is on the photo, but it is not the total», or
   «⚠ the amount is not on the photo» with the amounts that are there;
-- handed in as fuel, but no fuel is seen; the receipt is older than 30 days; the date on the receipt is later than the
+- handed in as fuel, but no fuel is seen (when the word is unreadable, fuel is known by the count: litres × price per litre
+  = an amount of the receipt); the receipt is older than 30 days; the date on the receipt is later than the
   day of the purchase; the receipt is from another country (compared with `company.country`);
 - «the same receipt is already in the system» with who handed it in and when — also against refunded receipts;
 - **the total without the word «total» (1.0.7)** — on a crumpled receipt the total is found by what confirms it: net +
   tax, «EUR» after the amount, received − change, the amount standing in two different rows. Only a total two things confirm is used;
 - **above the total (1.0.7)** — «8.00 € is handed in — more than the total of the receipt, 6.94 €». The person who hands
-  the receipt in sees it at once and corrects the amount; the same amount sent again goes on with this note;
+  the receipt in sees it at once and corrects the amount; the same amount sent again goes on with this note
+  straight to the one who decides — also with `explain`, unless something else on the photo needs an explanation;
 - **the kind of the shop (1.0.7)** — «handed in as «Workwear», but the receipt is from a grocery shop»: workwear, tools
   or materials from a grocery shop, a café or a pharmacy. Known shops are built in; your own:
   `channels.receipts.shops: {building: ["your shop"], grocery: [...], station: [...], cafe: [...], pharmacy: [...]}`;

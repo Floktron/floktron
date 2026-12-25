@@ -40,6 +40,9 @@ replies to the morning letters; affects 0.8.0–1.1.33; what to do: update to 1.
   - **The total** — when the price and the sum of one item stood in one row, that price could pass for the total. Now an amount
     counts as repeated only in two different rows, the tax is looked for with the rates printed on the receipt, and when the total
     was not read, the person is not stopped. Photos are read again when a receipt is opened.
+  - **An amount sent again** — with `explain: true` an amount above the total, sent again as it is, came back to the person for an
+    explanation. Now it goes to the one who decides, with the mark; any other mismatch still waits for an explanation.
+  - **Fuel** — when the word is unreadable, fuel is known by litres × price per litre = an amount of the receipt.
 - **Pages on the phone** ([docs/CHANNELS.md](docs/CHANNELS.md)) — one «← Back», which returns to the page the person came from;
   the first page is «🏠 Today» everywhere; the week before and after are two large keys; «Still at work?» stands at the working
   time and goes away once it is answered or the day ends.

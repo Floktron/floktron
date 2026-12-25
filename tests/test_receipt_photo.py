@@ -257,3 +257,93 @@ def test_a_reading_by_older_rules_still_tells_the_same_receipt(cfg, monkeypatch)
     RC._q(cfg, "UPDATE photo SET v=1 WHERE rc=?", (a,))
     b = RC.get(cfg, hand_in(cfg, "w2", amount="18,84", cat="fuel", day="2026-12-09"))
     assert f"same:{a}" in RC._flags(cfg, b, RC.photo(cfg, b, wait=True))
+
+
+def test_fuel_is_known_by_the_count_when_the_word_is_not_read():
+    """Litres × price per litre = an amount of the receipt: a pale receipt of a pump without «diesel», «L» or «EUR/L»."""
+    pale = L("STACIJA TEST", "Sukn!s 4", "10.851 x 1.844", "20.01", "Bez PVN 16.54", "PVN 21% 3.47", "KOPA 20.01 EUR")
+    r = RP.parse(pale)
+    assert r["fuel"] is True and r["fuel_sum"] == 20.01 and RP.flags(r, "fuel", "", amount=20.01) == []
+    assert RP.parse(L("STACIJA TEST", "10,851", "1,844", "KOPA 20,01 EUR"))["fuel"] is True             # each number in its own row
+    more = RP.parse(L("STACIJA TEST", "10.851 x 1.844", "20.01", "Kafija 2.50", "Bez PVN 18.60", "PVN 21% 3.91", "KOPA 22.51 EUR"))
+    assert RP.flags(more, "fuel", "", amount=20.01) == ["mixed:20.01|2.50|0"]
+
+
+def test_goods_by_weight_are_not_fuel():
+    goods = [L("VEIKALS TEST", "Aboli 1.250 kg x 1.992", "2.49", "KOPA 2.49 EUR"),                       # weight × price per kilogram
+             L("RIMI TEST", "Aboli 1.250 x 1.992", "2.49", "KOPA 2.49 EUR"),                              # «kg» not read, the shop is known
+             L("BODE TEST", "Aboli 1.250 x 1.992", "2.49", "Siers 9.80", "Bez PVN 10.16", "PVN 21% 2.13", "KOPA 12.29 EUR"),   # a small part of the receipt
+             L("BODE TEST", "Aboli 1.250 x 1,99", "2.49", "KOPA 2.49 EUR"),                               # a price with two decimals
+             L("BODE TEST", "Nr. 1.250 1.992", "KOPA 7.10 EUR")]                                          # the numbers do not make an amount
+    for x in goods:
+        r = RP.parse(x)
+        assert r["fuel"] is False and r["fuel_sum"] is None and "fuel" in RP.flags(r, "fuel", ""), x
+
+
+
+def test_sent_again_the_same_way_goes_on_with_the_note(cfg, monkeypatch):
+    """The person was told «more than on the receipt» and sent it again the same way: the promise is that it goes on with
+    a note, so with receipts.explain it is not held for an explanation once more."""
+    cfg["channels"]["receipts"].update(photo_check=True, explain=True)
+    monkeypatch.setattr(RP, "reader", lambda: "test")
+    monkeypatch.setattr(RP, "lines", lambda path, folder=None: CRUMPLED)
+    monkeypatch.setattr(RP, "start", lambda key, job: job() or True)
+
+    def send(amount):
+        rid, _ = RC.add(cfg, "w1", dict(GOOD, amount=amount, cat="food"))
+        return rid, RC.attach(cfg, "w1", rid, JPEG)
+    rid, err = send("8,00")
+    assert "more than on the receipt" in err and RC.get(cfg, rid)["state"] == "draft"
+    rid, err = send("8,00")
+    assert err == "" and RC.get(cfg, rid)["state"] == "new" and rid in [x["id"] for x in RC.to_confirm(cfg, "boss")]
+    assert "more than the total of the receipt, 6.94 €" in RC.page_list(cfg, {"id": "lead1"}, "team")
+    assert "more than on the receipt" in send("9,00")[1]                              # another amount is asked about anew
+    rid, err = send("3,49")                                                           # found only after the handing-in — still explained
+    assert err == "" and RC.get(cfg, rid)["state"] == "x"
+
+
+def test_a_declined_paper_receipt_does_not_pass_by_sending_twice(cfg, monkeypatch):
+    cfg["channels"]["receipts"].update(photo_check=True, explain=True)
+    monkeypatch.setattr(RP, "reader", lambda: "test")
+    monkeypatch.setattr(RP, "lines", lambda path, folder=None: FUEL)
+    monkeypatch.setattr(RP, "start", lambda key, job: job() or True)
+    rid = hand_in(cfg, "w2", amount="3,27", day="2026-12-09")
+    assert RC.act(cfg, "w2", rid, "explain", {"text": "for work"}) == "" and RC.act(cfg, "acc", rid, "no", {"text": ""}) == ""
+    monkeypatch.setattr(RP, "over", lambda *a, **k: 18.84)
+
+    def twice():
+        for said in (True, False):
+            r, _ = RC.add(cfg, "w2", dict(GOOD, amount="20,00", day="2026-12-09"))
+            assert bool(RC.attach(cfg, "w2", r, JPEG)) is said
+        return r
+    rid = twice()
+    assert RC.get(cfg, rid)["state"] == "xa" and RC.refusals(RC.get(cfg, rid)) == 1       # the second try, straight to the decision
+    assert RC.act(cfg, "acc", rid, "no", {"text": ""}) == "" and RC.get(cfg, twice())["state"] == "no"     # final — not a third time
+
+
+def test_fuel_on_a_pale_receipt():
+    """The word was not read: litres × price per litre = an amount of the receipt; at a station — the line of the pump."""
+    head = ("CIRCLE K TEST", "Parauga iela 6 Riga LV-1013")
+    tail = ("KOPA 18.10 EUR", "09/12/2026 20:19")
+
+    def fuel(*t):
+        return RP.parse(L(*head, *t, *tail))["fuel"]
+    assert fuel("p zc d. M ies", "10.000", "18.44 A", "S kn s 6 Cena 1.844 EU l")
+    assert fuel("p zc d. M ies", "18.44 A", "Suknis 6 Cena")
+    assert not fuel("Kafija latte", "2.50 A") and not fuel("Prece", "10.000", "12.00 A", "1.844")
+    assert not RP.parse(L("DEPO TEST", "Suknis udens", "45.00 A", "KOPA 45.00"))["fuel"]
+    assert not RP.parse(L("RIMI TEST", "Siers", "0.456", "x 8.99 EUR/kg", "4.10 A", "KOPA 4.10"))["fuel"]
+
+
+def test_sent_again_with_another_mismatch_is_still_held(cfg, monkeypatch):
+    """The amount was confirmed, the kind of the shop was not: that one is explained, and only it stands in the reason."""
+    cfg["channels"]["receipts"].update(photo_check=True, explain=True)
+    monkeypatch.setattr(RP, "reader", lambda: "test")
+    monkeypatch.setattr(RP, "lines", lambda path, folder=None: CRUMPLED)
+    monkeypatch.setattr(RP, "start", lambda key, job: job() or True)
+    for said in (True, False):
+        rid, _ = RC.add(cfg, "w1", dict(GOOD, amount="8,00", cat="workwear"))
+        assert bool(RC.attach(cfg, "w1", rid, JPEG)) is said
+    assert RC.get(cfg, rid)["state"] == "x"
+    why = RC.history(cfg, rid)[-1]["text"]
+    assert "grocery" in why and "6.94" not in why
