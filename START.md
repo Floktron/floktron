@@ -4228,9 +4228,16 @@ and the way through the tunnel; it does not protect against someone who changes 
 code also comes through the tunnel: where HTTPS ends at the tunnel operator, an operator who changed that code could
 get at the keys. Where HTTPS ends on the company's own computer (optional, [CHANNELS](CHANNELS.md)), the operator only passes encrypted traffic.
 
-No forward secrecy yet. Each device keeps one long-term key; the browser makes it so that it cannot be copied out, but
-if it were taken from the device, the private messages still kept for that device could be opened. The time limit
-(7 days by default) is what bounds this. There is no key ratchet as in dedicated messengers.
+The key changes. Every 7 days, when the page is opened, a device makes a new key and signs it with its own signing key.
+Messages go to the new key; the old one is erased from the device one day after the time limit of the conversations has
+run out — with the default 7 days that is 8 days after the change, never later than 31. A key taken from a device opens
+only the messages of its own weeks, not older ones, also not from an old copy of the company's computer. The sender's
+device checks the signature and remembers the signing key: a swapped, hidden or older key is not used, the message is
+not sent and the page says why. People press nothing, and a planned change shows no «a new device» line.
+
+What it does not cover: a device that was not opened for months changes its key only when it is opened again; messages
+written before this version stay under the long-term key until they are deleted. The key does not change with every
+message, as it does in dedicated messengers.
 
 The keys of the other person's devices come from the company's computer, and so does the sender's name on a private
 message. A changed program there could add a device of its own or put in a message; every added device shows the line
@@ -4545,6 +4552,7 @@ encrypted — what exactly, where the key is and what this does not do: [DATA_AT
 | A private message waits for the recipient to open the app (0.99.90): who reminded whom and when. No text — the text stays on the sender's phone | the same base | until the recipient opens the page or is erased | nobody (it limits reminders to one in 6 hours per pair) | table `dmwait`, `wake()`, `register_key()` |
 | From which message a person added to the team counts «new» in the shared conversations (0.99.90): the number of the last message at the moment of adding. No text | the same base | until the person is deleted for good | nobody (it only sets the counter) | table `joined`, `fresh()` in `scripts/team_chat.py` |
 | Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()`; deleted at once when the person is switched off or taken out on the desk, and once an hour for anyone no longer in the company (0.99.45, `forget()`, `_tidy_gone()`) |
+| The changing public key of a device, its number, time and signature, and the public signing key | the same base | until the next change (every 7 days); together with the device | the program; the private keys never leave the device, the old one is erased there | table `dwk`, `week_key()` |
 | «This message became a task»: who gave it, to whom, the due day | the same base | together with the message | the people of the conversation | table `task`, `make_task()` |
 | Reactions to messages: who, to which message, one of six emoji, time. In a private conversation — only a sealed envelope: the computer does not know which emoji | the same base | together with the message | the people of the conversation; in a private one — only the two | table `react`, `react()`, `reactions()` |
 | Urgent messages: which message, who sent it, to whom, when, whether «Seen» was pressed and when, whether a reminder went out and to whom it was passed up. **Never the text.** The reminder and the line that goes up are one line in the person's task list («who is waiting, since when»), also without the text | the same base | together with the message | the people of the conversation (in a private one — only the two); the person it was passed up to gets one line «has not seen an urgent message», without the text | table `urgent`, `urgent()`, `urgent_seen()`, `tick()` |
@@ -4680,7 +4688,7 @@ every archived letter.
 python3 -m pytest tests/test_team_chat.py -q      # every check of this page, a fictional company (TEST · FICTIONAL)
 python3 scripts/team_chat.py                      # where the base is, who has which role
 python3 scripts/team_chat.py purge                # delete everything older than its limit right now
-sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # nineteen tables: conv msg seen dellog att task dkey react urgent prefs question push opened box review rvmeta taskseen dmwait joined
+sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # twenty tables: conv msg seen dellog att task dkey dwk react urgent prefs question push opened box review rvmeta taskseen dmwait joined
 ```
 
 ## 6. Why these numbers
