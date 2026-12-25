@@ -161,7 +161,7 @@ def test_above_the_total_is_said_at_the_moment_of_handing_in(cfg, monkeypatch):
 
 def test_a_mismatch_waits_for_an_explanation_and_the_accountant_decides(cfg, monkeypatch):
     """1.1.0 (receipts.explain, off by default): a receipt with a mismatch goes back to the person, not up; after one
-    explanation the accountant decides; declined after it — the same paper receipt is not taken again."""
+    explanation the accountant decides; declined — the same paper receipt may come once more, and not a third time."""
     from test_receipts import feed
     t = RC.TEXT["en"]
     cfg["channels"]["receipts"].update(photo_check=True, explain=True)
@@ -186,13 +186,19 @@ def test_a_mismatch_waits_for_an_explanation_and_the_accountant_decides(cfg, mon
     assert "With an explanation — your decision · 1" in page and RC.waiting(cfg, "acc") >= 1
     assert RC.act(cfg, "acc", rid, "no", {"text": ""}) == "" and RC.get(cfg, rid)["state"] == "no"
     again = hand_in(cfg, "w2", amount="3,27", cat="food", day="2026-12-09")         # the same paper receipt once more
-    assert RC.get(cfg, again)["state"] == "no" and "cannot be handed in again" in RC.history(cfg, again)[-1]["text"]
+    assert RC.get(cfg, again)["state"] == "xa" and RC.get(cfg, rid)["next"] == again    # the second try: straight to the decision, not to an explanation
+    assert any("once more" in x for x in feed(cfg, "acc")) and "second time, the last one" in RC.page_list(cfg, {"id": "acc"}, "acc")
+    assert RC.act(cfg, "w2", rid, "again", {"text": "and the old one"}) == t["e_no_again"]
+    assert RC.act(cfg, "acc", again, "no") == "" and not RC.can_again(cfg, RC.get(cfg, again))
+    last = hand_in(cfg, "w2", amount="3,27", cat="food", day="2026-12-09")          # a third time — not taken, nobody is disturbed
+    n = len(feed(cfg, "acc"))
+    assert RC.get(cfg, last)["state"] == "no" and "cannot be handed in again" in RC.history(cfg, last)[-1]["text"] and len(feed(cfg, "acc")) == n
     third = hand_in(cfg, "w1", amount="3,27", cat="food", day="2026-12-09")         # another person — explains and is approved
     assert RC.get(cfg, third)["state"] == "x" and RC.act(cfg, "w1", third, "explain", {"text": "two receipts in one"}) == ""
     assert RC.act(cfg, "acc", third, "ok") == "" and RC.get(cfg, third)["state"] == "ok"
     assert RC.history(cfg, third)[-1]["text"] == "approved with an explanation" and RC.act(cfg, "acc", third, "paid") == ""
     cfg["channels"]["receipts"]["explain"] = False                                  # off — a hint only, as before
-    assert RC.get(cfg, hand_in(cfg, "w2", amount="2,00", cat="food", day="2026-12-09"))["state"] == "new"
+    assert RC.get(cfg, hand_in(cfg, "w1", amount="2,00", cat="food", day="2026-12-09"))["state"] == "new"
 
 
 def rows(*rr):

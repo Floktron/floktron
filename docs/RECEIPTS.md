@@ -12,7 +12,7 @@ pocket, then in a chat, and at the end of the month nobody remembers what was co
    the photo of the receipt, the amount, what it was for, where it belongs (a site, an address or a place).
    The page says what is still missing; a receipt is not sent without the photo, the amount and the place.
 2. **Someone above the person confirms it** — the crew leader, the head or the manager: «✅ Confirm»,
-   «❓ Question» or «⛔ Decline» with a reason in one line. Nobody confirms their own receipt.
+   «❓ Question»; «⛔ Decline» is on the manager's page only, the reason is optional. Nobody confirms their own receipt.
    The manager's own receipt, and the receipt of a person with nobody above them, goes straight to the accountant.
 3. **The accountant refunds** — «💶 Refunded» for the whole amount, «✂ Part of the amount» with a reason, or
    «❓ Question». The accountant is a person with `accountant: true`; with none, the manager does this step.
@@ -33,6 +33,33 @@ to the nearest lead only. Every line about a receipt also signals the devices wh
 
 A question goes back to the person; their answer (they may correct the amount) returns the receipt to the step the
 question came from, not to the start.
+
+## Where the receipt is now
+
+Every card, on every page, shows the same three steps with their days — handed in, confirmed, refunded — and one line under
+them: what happens now and whose step it is («Waits for the decision: Jānis», «Answer the question, and the receipt goes
+on», «Refunded in full. The path is finished, the receipt is in the archive»). What the computer read from the photo stands
+one thing per line: what fits is green, what does not is marked ⚠.
+
+«My receipts» is sorted by whose step it is: «Your step is needed», «Being checked», «Confirmed, waiting for the refund»,
+«Not accepted»; what is finished folds under «Closed receipts».
+
+**When a receipt could not be sent**, the reason stays in a red box above the button of the form until something is changed.
+
+## A declined receipt
+
+- The person gets a line and sees on the card that the receipt was not accepted, the reason if there is one, and what can
+  still be done.
+- **Once more, until the end of the month** in which it was declined: «🔁 Hand in once more» with one line, why it is a work
+  receipt. It goes straight to «With an explanation — your decision», marked «second time, the last one».
+- **The second refusal is final.** The receipt goes to the archive: it is not deleted, the accountant and the manager
+  still see it with its photo and history, and it cannot be handed in a third time.
+- A new photo of the same paper receipt counts too, when the photo can be read: after the first refusal it is the second
+  try, after the second one it is not taken and nobody gets a line about it.
+- Pressing «Decline» twice is one refusal. What the manager declines of their own is final at once.
+- Not handed in again, a declined receipt stays in sight until the 15th of the next month, then folds into the archive.
+
+What it does not do: a photo that cannot be read, or a PDF, is not recognised as the same receipt.
 
 ## What each person sees
 
@@ -68,7 +95,7 @@ The month by kind of expense and the table to download are on «📒 Accounting�
   the next 10 minutes further receipts are only counted, and then one line follows — «N more new receipts». What it
   does not do: the second line is not sent by a timer — it goes when somebody opens «Receipts» or hands in a receipt
   after those 10 minutes; lines about a confirmation, a question or a refund are not joined.
-- **A confirmed receipt is declined by the manager only.** In «For the accountant» the manager has «⛔ Decline» on a
+- **A receipt is declined by the manager only.** In «For the accountant» the manager has «⛔ Decline» on a
   receipt that waits for a refund; the reason is optional. The accountant does not decline — they refund it or send it
   back with «❓ Question». A declined receipt stays in «For the accountant» with its photo and history; the person and
   the one who confirmed it each get a line. A refunded receipt cannot be declined.
@@ -125,7 +152,8 @@ The one who confirms or refunds a receipt sees one more line on its card — wha
   company elsewhere lists its own: `channels.receipts.towns: ["Tallinn", "Tartu"]`. Receipts read before 1.0.7 are
   not compared.
 
-It is a hint for a person: nothing is blocked and nothing is declined by it. The person who handed the receipt in does
+It is a hint for a person: nothing is blocked and nothing is declined by it (except a receipt whose refusal is final — see
+above). The person who handed the receipt in does
 not see the line.
 
 The photo is read by what the computer already has — nothing is installed and nothing is sent anywhere: on macOS and on
@@ -140,9 +168,8 @@ on macOS only; on Windows and Linux it was not tried yet. `photo_check: false` t
 moment it is handed in. When the computer finds a mismatch (the amount is not the total, the kind of the shop, the town,
 the same receipt twice…), the receipt does not go to the people above or to the accountant: it comes back to the person
 as «needs your explanation». One explanation, up to 150 characters; then the receipt goes to the accountant (with none —
-the manager) under «With an explanation — your decision»: approve or decline. A crew leader does not decide it. The same
-paper receipt, declined after an explanation, handed in again by the same person is declined at once: it cannot go
-through the system again; the person contacts support. With `explain: false` the line stays a hint, as before.
+the manager) under «With an explanation — your decision»: approve or decline. A crew leader does not decide it. A declined
+one follows «A declined receipt» above. With `explain: false` the line stays a hint, as before.
 
 ## A lost receipt — the bank's confirmation of one payment
 
@@ -177,8 +204,8 @@ at all is the accountant's decision — FLOKTRON only shows the path.
   folded, those further on the way and the closed ones of the last 60 days.
 - «For the accountant»: refunded and declined receipts are folded under «🗄»; the record stays. A manager confirms a new
   receipt right there. «📒 Accounting» lists every receipt that still needs somebody's step.
-- «My receipts»: a question stays on top with «✏ Answer»; a declined receipt shows its reason for 7 days, then folds
-  with the closed ones (60 days in all). The record itself is not deleted.
+- «My receipts»: a question stays on top with «✏ Answer»; a declined receipt shows its reason and what can still be
+  done; closed ones fold (60 days in all). The record itself is not deleted.
 - A line in «Today» that asked for a step («confirm», «refund», «answer») leaves by itself once the step is made.
 - What is typed (a question, a reason, a new receipt without its photo) is kept in the browser's session storage of that phone
   until it is sent or the app is closed; it survives a closed sign-in, and after the sign-in the same list opens again. On a shared

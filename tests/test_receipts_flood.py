@@ -27,7 +27,7 @@ def test_only_the_manager_declines_a_confirmed_receipt(cfg):
     r = RC.get(cfg, rid)
     assert r["state"] == "no" and r["ok_by"] == "lead1"                               # who confirmed stays on the record
     assert [h["what"] for h in RC.history(cfg, rid)][-1] == "no"
-    assert any("declined" in x for x in feed(cfg, "w1")) and any("you confirmed" in x for x in feed(cfg, "lead1"))
+    assert any("not accepted" in x for x in feed(cfg, "w1")) and any("you confirmed" in x for x in feed(cfg, "lead1"))
     assert rid in [x["id"] for x in RC.for_accountant(cfg, "acc")]                    # the accountant still sees it
     n = len(RC.history(cfg, rid))
     RC.act(cfg, "boss", rid, "no")
