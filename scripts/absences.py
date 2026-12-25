@@ -198,7 +198,7 @@ def load(cfg, log=None):
         elif op == "off":
             recs.pop(str(j.get("id")), None)
         elif op == "bal" and _day(j.get("date")):
-            bal[str(j["pid"])] = {"date": _day(j["date"]), "days": float(j["days"]), "norm": int(j["norm"]), "name": str(j.get("name") or j["pid"])}
+            bal[str(j["pid"])] = {"date": _day(j["date"]), "days": float(j["days"]), "norm": int(j["norm"]), "part": bool(j.get("part")), "name": str(j.get("name") or j["pid"])}
     return recs, bal, bad
 
 
@@ -294,7 +294,7 @@ def act(cfg, by, d, today=None):
                 return t["e_num"]
             if int(n.group(0)) < rules["leave_days"]:
                 return t["e_norm"].format(n=rules["leave_days"])
-            _append(cfg, by, {"op": "bal", "pid": pid, "name": P[pid]["name"], "date": day.isoformat(), "days": float(m.group(0).replace(",", ".")), "norm": int(n.group(0))})
+            _append(cfg, by, {"op": "bal", "pid": pid, "name": P[pid]["name"], "date": day.isoformat(), "days": float(m.group(0).replace(",", ".")), "norm": int(n.group(0)), "part": str(d.get("part") or "") == "1"})
         elif op == "start":
             pid, day, trial, rid = str(d.get("pid") or ""), _day(d.get("date")), _day(d.get("trial")) if d.get("trial") else None, "start"
             if pid not in P:

@@ -131,9 +131,67 @@ def test_the_hint_about_law_and_balance(c):
     assert AB.act(c, "acc", {"op": "start", "pid": "w2", "date": "2026-08-03", "trial": "2026-11-02"}, T) == ""
     assert do(c, "w2", "ask", days=iso(D(2027, 1, 4), D(2027, 1, 18))) == ""
     h = [x for x, _ in hints(c)]
-    assert EN["h_early"].format(d="03.02.2027") in h and any(x.startswith("More days than left: 15 asked, 9") for x in h) and len(h) == 2      # 15 days in a row: the long part is there
-    assert do(c, "w2", "drop", id=one(c)["id"]) == "" and do(c, "w2", "ask", days=iso(D(2027, 3, 1), D(2027, 3, 10)) + iso(D(2027, 4, 5), D(2027, 4, 9))) == ""
-    assert EN["h_part"].format(n=14) in [x for x, _ in hints(c)]
+    assert EN["h_early"].format(d="03.02.2027") in h and any(x.startswith("Part of it is taken in advance: 15 asked, 9") for x in h) and len(h) == 2      # 15 days in a row: the long part is there
+
+
+def start(c, pid="w1", day="2026-06-01"):
+    assert AB.act(c, "acc", {"op": "start", "pid": pid, "date": day}, T) == ""
+
+
+def yr(c, pid="w1", day=T, today=T):
+    log = AB.ops(c)
+    recs, bal, _ = AB.load(c, log)
+    return LV.year(c, pid, recs, bal, AB.starts(c, log), day, today, LV.waiting(LV.state(c, log), pid))
+
+
+def test_single_days_run_out_and_two_weeks_stay_whole(c):
+    start(c)
+    y = yr(c)
+    assert (y["a"], y["b"], y["left"], y["free"], y["need"]) == (D(2026, 6, 1), D(2027, 5, 31), 28, 14, True)
+    assert do(c, "w1", "ask", days=iso(D(2026, 12, 7), D(2026, 12, 8))) == "" and yr(c)["free"] == 12     # a request that waits already counts
+    assert do(c, "boss", "ans", id=one(c)["id"], no=[]) == "" and yr(c)["free"] == 12
+    assert do(c, "w1", "ask", days=iso(D(2027, 2, 1), D(2027, 2, 12))) == "" and yr(c)["free"] == 0
+    assert do(c, "boss", "ans", id=one(c)["id"], no=[]) == ""
+    no = EN["only"].format(f=0, n=14, d="31.05.2027")
+    assert do(c, "w1", "ask", days=["2027-01-20"]) == no and do(c, "w1", "ask", days=iso(D(2027, 1, 18), D(2027, 1, 30))) == no
+    assert do(c, "w1", "ask", days=iso(D(2027, 5, 25), D(2027, 6, 7))) == no                              # half of it would fall into the next year
+    assert do(c, "w1", "ask", days=iso(D(2027, 1, 4), D(2027, 1, 17))) == ""
+    a = one(c)
+    html = LV.page_team(c, C.people(c)["boss"], T)
+    assert EN["p_in"].format(n=14) in html and EN["e_solid"].format(n=14) in html and 'class="lvd" hidden' in html
+    assert do(c, "boss", "ans", id=a["id"], no=["2027-01-04"]) == EN["e_solid"].format(n=14)
+    assert do(c, "boss", "ans", id=a["id"], no=[]) == "" and yr(c)["done"] and yr(c)["left"] == 0
+    assert EN["y_done"].format(n=14) in LV.page_me(c, C.people(c)["w1"], T)[0]
+
+
+def test_two_weeks_first_then_the_rest_is_free(c):
+    start(c)
+    html, data = LV.page_me(c, C.people(c)["w1"], T)
+    assert 'data-mode="b"' in html and data["n"] == 14 and data["years"][0] == {"a": "2026-06-01", "b": "2027-05-31", "need": True, "free": 14, "left": 28}
+    assert do(c, "w1", "ask", days=iso(D(2026, 12, 21), D(2027, 1, 8))) == ""                             # 5 holidays inside do not break the row
+    assert len(one(c)["days"]) == 14 and do(c, "boss", "ans", id=one(c)["id"], no=[]) == ""
+    assert yr(c)["done"] and yr(c)["free"] == 14 and 'data-mode="b"' not in LV.page_me(c, C.people(c)["w1"], T)[0]
+    assert do(c, "w1", "ask", days=["2027-02-01"]) == ""
+
+
+def test_an_urgent_day_does_not_eat_the_two_weeks(c):
+    start(c)
+    assert AB.act(c, "acc", {"op": "add", "pid": "w1", "kind": "leave", "a": "2026-11-02", "b": "2026-11-13"}, T) == ""
+    assert AB.act(c, "acc", {"op": "add", "pid": "w1", "kind": "leave", "a": "2026-11-16", "b": "2026-11-17"}, T) == "" and yr(c)["free"] == 0
+    assert do(c, "w1", "personal", day="2026-12-02") == "" and do(c, "boss", "ans", id=one(c)["id"], how="leave") == EN["e_nofree"].format(n=14)
+    assert do(c, "boss", "ans", id=one(c)["id"], how="unpaid") == ""
+
+
+def test_the_accountant_says_that_the_two_weeks_were_taken(c):
+    start(c, day="2020-06-01")
+    assert yr(c) is None and do(c, "w1", "ask", days=["2027-02-01"]) == ""                                # no balance: nothing to count from
+    assert AB.act(c, "acc", {"op": "bal", "pid": "w1", "date": "2026-12-01", "days": "-4", "norm": "28"}, T) == ""
+    assert yr(c)["odd"] and not yr(c)["need"] and "too few days are left" in PCD.page(c, C.people(c)["acc"], "w1", "2026-12", T)
+    assert AB.act(c, "acc", {"op": "bal", "pid": "w1", "date": "2026-12-01", "days": "-4", "norm": "28", "part": "1"}, T) == ""
+    assert yr(c)["done"] and "too few days" not in PCD.page(c, C.people(c)["acc"], "w1", "2026-12", T) and yr(c, day=D(2027, 7, 1))["need"]
+    late = D(2027, 5, 25)                                                                                # 14 days do not fit into the year any more: nothing is forced
+    start(c, "w2")
+    assert not yr(c, "w2", late, late)["need"] and yr(c, "w2", D(2027, 5, 18), D(2027, 5, 18))["need"]
 
 
 # ------------------------------------------------------------------ illness, a personal day, later
@@ -162,7 +220,7 @@ def test_reminders_come_once(c):
     assert at(D(2026, 10, 30)) == 0 and at(D(2026, 11, 1)) == 1 and at(D(2026, 11, 2)) == 0 and at(T) == 1 and at(D(2026, 12, 2)) == 0
     assert feed(c, "w1") == [LV.NT["en"]["soon"].format(d="01.12.2026"), LV.NT["en"]["now"]]
     assert do(c, "w1", "later", m=2) == EN["e_days"] and do(c, "w1", "later", m=3) == "" and "01.03.2027" in LV.page_me(c, C.people(c)["w1"], T)[0]
-    assert at(D(2027, 2, 28)) == 0 and at(D(2027, 3, 1)) == 1 and at(D(2027, 3, 2)) == 0
+    assert at(D(2027, 2, 28)) == 0 and at(D(2027, 3, 1)) == 1 and at(D(2027, 3, 2)) == 1 and at(D(2027, 3, 3)) == 0 and feed(c, "w1")[-1] == LV.NT["en"]["part"].format(d="31.05.2027")
     c["absences"]["enabled"] = False
     assert LV.tick(c, force=True) == 0 and LV.dash(c) is None
 
@@ -196,7 +254,7 @@ def test_card_and_file_of_one_person(c):
     assert WK.act(c, C.people(c)["boss"], {"op": "approve", "pid": "w1", "wk": "2026-11-02"})[0] in ("", None)
     page = PCD.page(c, acc, "w1", "2026-11", T)
     assert "Everything is here" in page and "<b>8</b><small>all approved</small>" in page           # 8:30 less half an hour of lunch
-    assert "<b>14.1 d.</b>" in page and "<b>3 d.</b><small>11.11.2026 – 13.11.2026</small>" in page and "probation is over" in page
+    assert "<b>28 d.</b>" in page and "Leave left until 31.05.2027" in page and "<b>3 d.</b><small>11.11.2026 – 13.11.2026</small>" in page and "probation is over" in page
     hand_in(c)
     day = RC.mine(c, "w1")[0]["day"]
     m = D.fromisoformat(day).replace(day=1)

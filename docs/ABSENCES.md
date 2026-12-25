@@ -14,11 +14,28 @@ Off by default: `absences: {enabled: true}` in `config.yaml` turns it on.
 1. The person taps the first and the last day in a calendar. Several pieces fit in one request. A dot marks important
    days at work; they may be asked for too.
 2. The manager gets the request with a hint: others of the same role are away («1 of 3 stay»), important days of the crew
-   (a handover, concrete), more days than are left, earlier than the first leave is due, no room for one part of 14 days
-   in a row. **The hint never forbids.** A worker is compared with the same crew, a lead with the leads under the same head.
+   (a handover, concrete), more days than are left, days taken in advance, earlier than the first leave is due.
+   **The hint never forbids.** A worker is compared with the same crew, a lead with the leads under the same head.
 3. The manager approves all days or taps the ones that do not fit. Approved days are leave records at once; the others
    stay with the person. The person's own request is decided by another manager; the only manager enters their own days
    on the card.
+
+### Two weeks in a row
+
+The law asks for one part of the leave of a working year that is not shorter than two weeks in a row. FLOKTRON keeps it
+whole; this is the one rule that is not a hint:
+
+- 28 days of a year are 14 days in a row and 14 days that may be taken one by one, in any order.
+- In «14 days in a row» one tap on the first day sets all of them. When the single days have run out, every tap does so.
+- A request that would leave no room for the 14 days is not sent. The manager cannot cross single days out of them, and an
+  urgent personal day cannot be taken from them.
+- After them the rest is free: by days, or moved to the next year — only with the written consent of the person and for one
+  year. FLOKTRON does not make that paper.
+- The person hears it once, 90 days before the working year ends; the card of the person shows it too.
+
+The working year begins on the first working day of the person. Without that day or a balance nothing is forced. If the two
+weeks were taken before FLOKTRON, the accountant says so together with the balance. When 14 days do not fit into the year
+any more, nothing is forced either. Entries by hand are facts and are never refused.
 
 «Remind me later» puts leave off for 1, 3 or 6 months. A new person hears it `remind_days` (30) days before the first
 leave may be asked for, and on that day — each once. `ask_by` (20) is only a line on the page.
@@ -78,6 +95,8 @@ is one country now — **Latvia** (`company.country: "LV"`), checked on 25.12.20
 | sickness gives the right to leave, unpaid leave only up to four weeks a year | [LV portāls](https://lvportals.lv/e-konsultacijas/32739-laiks-kas-dod-tiesibas-uz-ikgadejo-apmaksato-atvalinajumu-2024) |
 | the first leave may be demanded after six full months, and the whole of it | [LV portāls](https://lvportals.lv/e-konsultacijas/17790-atvalinajums-pec-sesiem-darba-menesiem-2019) |
 | one part of the leave of a year is not shorter than two weeks in a row; single days are the employer's good will | [LV portāls](https://lvportals.lv/e-konsultacijas/37500-ikgadeja-atvalinajuma-izmantosana-pa-dienam-ir-darba-deveja-noteikta-privilegija-2025) |
+| the year of leave is the working year of the person, not the calendar year | [LV portāls](https://lvportals.lv/e-konsultacijas/36167-darbinieka-atvalinajums-izmantojams-individualaja-darba-gada-2025) |
+| a part may move to the next year with written consent, for one year; at least two weeks in a row stay in this year | [LV portāls](https://lvportals.lv/e-konsultacijas/39186-par-atvalinajuma-dalas-izmantosanu-2026) |
 | probation up to three months, with all the rights of ordinary work | [LV portāls](https://lvportals.lv/skaidrojumi/352541-parbaudes-laiks-darba-attiecibas-kas-darbiniekam-jazina-2023) |
 | the list of public holidays | [likumi.lv](https://likumi.lv/ta/id/72608) |
 

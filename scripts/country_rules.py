@@ -38,6 +38,8 @@ RULES = {
                     "https://lvportals.lv/e-konsultacijas/32739-laiks-kas-dod-tiesibas-uz-ikgadejo-apmaksato-atvalinajumu-2024",
                     "https://lvportals.lv/e-konsultacijas/17790-atvalinajums-pec-sesiem-darba-menesiem-2019",
                     "https://lvportals.lv/e-konsultacijas/37500-ikgadeja-atvalinajuma-izmantosana-pa-dienam-ir-darba-deveja-noteikta-privilegija-2025",
+                    "https://lvportals.lv/e-konsultacijas/36167-darbinieka-atvalinajums-izmantojams-individualaja-darba-gada-2025",
+                    "https://lvportals.lv/e-konsultacijas/39186-par-atvalinajuma-dalas-izmantosanu-2026",
                     "https://lvportals.lv/skaidrojumi/352541-parbaudes-laiks-darba-attiecibas-kas-darbiniekam-jazina-2023",
                     "https://likumi.lv/ta/id/72608"),
     },
