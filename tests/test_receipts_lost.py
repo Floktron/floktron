@@ -124,7 +124,7 @@ def test_the_day_is_the_day_of_the_payment(cfg, monkeypatch):
     assert RC.attach(cfg, "w1", rid, PDF) == "" and RC.get(cfg, rid)["day"] == "2026-12-02"
     monkeypatch.setattr(LR, "text_of", lambda data, mime: "Maksājuma uzdevums (TEST)\nSumma: 18,84 EUR\n")
     rid, _ = RC.add(cfg, "w1", dict(GOOD, bank=True, day=""))
-    assert "could not be read — choose the day" in RC.attach(cfg, "w1", rid, PDF) and RC.get(cfg, rid)["state"] == "draft"
+    assert "could not be read and is not chosen" in RC.attach(cfg, "w1", rid, PDF) and RC.get(cfg, rid)["state"] == "draft"
     rid, _ = RC.add(cfg, "w1", dict(GOOD, bank=True, day="2026-12-03"))           # the person chose the day
     assert RC.attach(cfg, "w1", rid, PDF) == "" and RC.get(cfg, rid)["day"] == "2026-12-03"
     monkeypatch.setattr(LR, "text_of", lambda data, mime: "Card payment (TEST)\nDate: 30 Nov 2026\nAmount: 18,84 EUR\n")

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""🔴 Urgent names who sent it (1.0.8): the device signal «🔴 Urgent from Jānis — open the conversation» opens that conversation,
+"""🔴 Urgent names who sent it (1.0.8): the device signal «🔴 Urgent message from Jānis» opens that conversation,
 the pinned bar shows «🔴 Jānis», a tap on a notification moves an open page there. Never the message text; the ntfy line stays fixed;
 channels.chat.urgent.sender_in_push: false brings back the one fixed line. TEST · FICTIONAL — no network."""
 import json
@@ -38,7 +38,7 @@ def test_the_device_signal_names_the_sender_and_opens_the_conversation(tmp_path)
     assert TC.urgent(c, "lead1", mid, "w1") == ""
     w = [x["payload"] for x in _wp(c) if "w1" in x["url"] and x["payload"]["k"] == "u"]
     to = "/m/chat/c?id=" + urllib.parse.quote(tid)
-    assert len(w) == 1 and w[0]["k"] == "u" and w[0]["b"] == "🔴 Urgent from Jānis — open the conversation" and w[0]["to"] == to
+    assert len(w) == 1 and w[0]["k"] == "u" and w[0]["b"] == "🔴 Urgent message from Jānis" and w[0]["to"] == to
     assert w[0]["notification"]["body"] == w[0]["b"] and w[0]["notification"]["navigate"] == "https://" + HOST + to
     assert MARK not in json.dumps(_wp(c) + _ntfy(c), ensure_ascii=False)
     assert all("Jānis" not in json.dumps(x, ensure_ascii=False) for x in _ntfy(c))          # the ntfy server reads its line — no name there
@@ -54,7 +54,7 @@ def test_the_reminder_and_the_way_up_name_who_and_from_whom(tmp_path):
     t0 = time.time()
     assert TC.tick(c, now=t0 + 305) == 1
     w = [x["payload"] for x in _wp(c) if "w1" in x["url"] and x["payload"]["k"] == "u"]
-    assert len(w) == 2 and w[1]["b"].startswith("🔴 Urgent from Jānis") and w[1]["to"].endswith(urllib.parse.quote(tid))
+    assert len(w) == 2 and w[1]["b"].startswith("🔴 Urgent message from Jānis") and w[1]["to"].endswith(urllib.parse.quote(tid))
     assert TC.tick(c, now=t0 + 610) == 1
     h = [x["payload"] for x in _wp(c) if "head" in x["url"] and x["payload"]["k"] == "u"]
     assert len(h) == 1 and "Pēteris has not seen an urgent message from Jānis" in h[0]["b"] and MARK not in json.dumps(h)
@@ -81,7 +81,7 @@ def test_the_switch_keeps_the_fixed_line(tmp_path):
     mid, _ = TC.post(c, "lead1", tid, MARK)
     assert TC.urgent(c, "lead1", mid, "w1") == ""
     w = [x["payload"] for x in _wp(c) if "w1" in x["url"] and x["payload"]["k"] == "u"]
-    assert w[0]["b"] == "🔴 Urgent — open the team chat" and "Jānis" not in json.dumps(w, ensure_ascii=False)
+    assert w[0]["b"] == "🔴 Urgent message" and "Jānis" not in json.dumps(w, ensure_ascii=False)
     assert w[0]["to"].startswith("/m/chat/c?id=")                       # the tap still opens the conversation
 
 

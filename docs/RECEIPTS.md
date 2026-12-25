@@ -82,8 +82,8 @@ One rule without exceptions, by the date **on the receipt**: this calendar month
 
 ## Personal purchases
 
-Receipts for personal purchases are not taken, and food counts as personal: «Food» is not among the kinds, and the form says to keep
-the receipt for oneself. Plain water for the work goes under «Materials». A company with another rule names `food` in `channels.receipts.categories`.
+Receipts for personal purchases are not taken, and food counts as personal: «Food» is not among the kinds, and the guide of the
+page says so. Plain water for the work goes under «Materials». A company with another rule names `food` in `channels.receipts.categories`.
 What it does not do yet: goods are not read line by line, so food handed in under another kind is seen by the one who decides.
 
 ## A declined receipt

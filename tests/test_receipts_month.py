@@ -60,7 +60,7 @@ def test_the_latest_date_that_is_not_in_the_future_counts():
 
 def test_a_typed_old_day_is_refused_and_nothing_is_written(cfg):
     rid, err = RC.add(cfg, "w1", dict(GOOD, day=OLD.isoformat()))
-    assert rid is None and f"{OLD:%d.%m.%Y}" in err and f"{FIRST:%d.%m.%Y}" in err and "e-mail" in err
+    assert rid is None and f"{OLD:%d.%m.%Y}" in err and f"{FIRST:%d.%m.%Y}" in err
     assert RC._q(cfg, "SELECT * FROM rc") == []
     assert RC.add(cfg, "w1", dict(GOOD, day=FIRST.isoformat()))[1] == ""
     assert f'min="{FIRST}"' in RC.page_new(cfg, {"id": "w1"}) and f"{FIRST:%d.%m.%Y}" in RC.page_new(cfg, {"id": "w1"})
@@ -142,7 +142,7 @@ def test_the_line_of_today_leaves_when_explained(cfg, lang):
 def test_food_is_taken_only_when_the_settings_name_it(cfg):
     assert RC.add(cfg, "w1", dict(GOOD, cat="food"))[1] == T["e_cat"]
     form = RC.page_new(cfg, {"id": "w1"})
-    assert 'data-c="food"' not in form and T["no_food"] in form and 'data-c="materials"' in form
+    assert 'data-c="food"' not in form and 'data-c="materials"' in form
     cfg["channels"]["receipts"]["categories"] = ["fuel", "food"]
     form = RC.page_new(cfg, {"id": "w1"})
-    assert RC.add(cfg, "w1", dict(GOOD, cat="food"))[1] == "" and 'data-c="food"' in form and T["no_food"] not in form
+    assert RC.add(cfg, "w1", dict(GOOD, cat="food"))[1] == "" and 'data-c="food"' in form

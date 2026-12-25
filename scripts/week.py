@@ -54,11 +54,11 @@ TX = {
                day=["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], worked="worked", lunch="🍽 lunch −{m}", fixed="✏️ corrected: {why}", noend="⚠️ no end mark — the lead corrects it",
                open="⏱ still on", total="Worked {w} · extra {b} · total {t}", over="over the norm {o} (norm {n})", nothing="No marks this week.",
                bonus_l="➕ {h} · {d} · {why} ({by})", who_ret="↩ returned: {why}",
-               note="The record is kept for pay: marks, corrections with a reason. It is kept on the company's computer. Something wrong — «↩» is not needed: write to your lead in the chat.",
-               e_closed="The week is approved and closed — only the manager changes it.", e_self="Your own hours are corrected and approved by your lead or the manager.", e_right="Not yours to change.", e_bad="Not understood.", e_min="From 15 minutes to 8 hours, in steps of 15 minutes.", e_why="Write the reason.", e_time="Time as HH:MM.", e_done="Done already.",
+               note="The record is kept for pay: marks, corrections with a reason. It is kept on the company's computer.",
+               e_closed="The week is approved and closed — only the manager changes it.", e_self="Your own hours are corrected and approved by your lead or the manager.", e_right="Not yours to change.", e_bad="Not understood.", e_min="From 15 minutes to 8 hours, in steps of 15 minutes.", e_why="The reason is missing.", e_time="Time as HH:MM.", e_done="Done already.",
                people="People", w_sub="waiting for a check", w_pay="waiting for pay", start="start", end="end", tg="🗓 Week {a}–{b}: {w} worked{bo} · {st}{pay}", tg_bo=" + {b} extra", tg_more="More: {u}"),
     "ru": dict(title="Моя неделя", note_b="💬 Пояснить день", note_ph="напр.: ездил между тремя объектами, 2 ч в дороге", note_send="Сохранить пояснение", note_ok="Пояснение сохранено ✓", note_l="💬 {x}", yr="📚 Мой год", yr_h="📚 Год {y}",
-               yr_tot="Часов {t} · недель ждут проверки {a} · ждут оплаты {p}", yr_none="В этом году недель с отметками нет.", yr_keep="Твои недели остаются здесь — к любой неделе года можно вернуться.",
+               yr_tot="Часов {t} · недель ждут проверки {a} · ждут оплаты {p}", yr_none="В этом году недель с отметками нет.", yr_keep="Ваши недели остаются здесь — к любой неделе года можно вернуться.",
                team="Неделя бригады", back="← Дела", prev="← Прошлая неделя", next="Следующая неделя →", me="🗓 Моя неделя", tm="👷 Неделя бригады",
                sub="📤 Подать неделю", sub_ok="Неделя подана ✓", appr="✅ Утвердить неделю", ret="↩ Вернуть", ret_ask="Что не так? (участник увидит)",
                paid="💶 Выплачено", unpaid="↺ Не выплачено", paid_ok="Отмечено: выплачено", fix="✏️ Исправить день", fix_why="Причина (участник увидит)",
@@ -68,11 +68,11 @@ TX = {
                day=["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"], worked="отработано", lunch="🍽 обед −{m}", fixed="✏️ исправлено: {why}", noend="⚠️ нет отметки ухода — исправит бригадир",
                open="⏱ идёт", total="Отработано {w} · доп. часы {b} · к учёту {t}", over="сверх нормы {o} (норма {n})", nothing="Отметок за эту неделю нет.",
                bonus_l="➕ {h} · {d} · {why} ({by})", who_ret="↩ возвращена: {why}",
-               note="Учёт ведётся для оплаты: отметки, правки с причиной. Хранится на компьютере фирмы. Что-то не так — напиши бригадиру в «Связи».",
-               e_closed="Неделя утверждена и закрыта — изменить её может только управляющий.", e_self="Свои часы исправляет и утверждает бригадир или управляющий.", e_right="Это не в твоих правах.", e_bad="Не понял запрос.", e_min="От 15 минут до 8 часов, шаг 15 минут.", e_why="Напиши причину.", e_time="Время в виде ЧЧ:ММ.", e_done="Уже сделано.",
+               note="Учёт ведётся для оплаты: отметки, правки с причиной. Хранится на компьютере фирмы.",
+               e_closed="Неделя утверждена и закрыта — изменить её может только управляющий.", e_self="Свои часы исправляет и утверждает бригадир или управляющий.", e_right="Это действие вам недоступно.", e_bad="Не понял запрос.", e_min="От 15 минут до 8 часов, шаг 15 минут.", e_why="Причина не указана.", e_time="Время в виде ЧЧ:ММ.", e_done="Уже сделано.",
                people="Люди", w_sub="ждут проверки", w_pay="ждут оплаты", start="начало", end="конец", tg="🗓 Неделя {a}–{b}: отработано {w}{bo} · {st}{pay}", tg_bo=" + доп. {b}", tg_more="Подробно: {u}"),
     "lv": dict(title="Mana nedēļa", note_b="💬 Paskaidrot dienu", note_ph="piem.: braucu starp trim objektiem, 2 st. ceļā", note_send="Saglabāt paskaidrojumu", note_ok="Paskaidrojums saglabāts ✓", note_l="💬 {x}", yr="📚 Mans gads", yr_h="📚 Gads {y}",
-               yr_tot="Stundas {t} · nedēļas gaida pārbaudi {a} · gaida izmaksu {p}", yr_none="Šajā gadā nedēļu ar atzīmēm nav.", yr_keep="Tavas nedēļas paliek šeit — pie jebkuras gada nedēļas var atgriezties.",
+               yr_tot="Stundas {t} · nedēļas gaida pārbaudi {a} · gaida izmaksu {p}", yr_none="Šajā gadā nedēļu ar atzīmēm nav.", yr_keep="Jūsu nedēļas paliek šeit — pie jebkuras gada nedēļas var atgriezties.",
                team="Brigādes nedēļa", back="← Uzdevumi", prev="← Iepriekšējā nedēļa", next="Nākamā nedēļa →", me="🗓 Mana nedēļa", tm="👷 Brigādes nedēļa",
                sub="📤 Iesniegt nedēļu", sub_ok="Nedēļa iesniegta ✓", appr="✅ Apstiprināt", ret="↩ Atgriezt", ret_ask="Kas nav pareizi? (dalībnieks redzēs)",
                paid="💶 Izmaksāts", unpaid="↺ Nav izmaksāts", paid_ok="Atzīmēts: izmaksāts", fix="✏️ Labot dienu", fix_why="Iemesls (dalībnieks redzēs)",
@@ -82,8 +82,8 @@ TX = {
                day=["P", "O", "T", "C", "Pk", "S", "Sv"], worked="nostrādāts", lunch="🍽 pusdienas −{m}", fixed="✏️ labots: {why}", noend="⚠️ nav beigu atzīmes — labos brigadieris",
                open="⏱ notiek", total="Nostrādāts {w} · papildu {b} · kopā {t}", over="virs normas {o} (norma {n})", nothing="Šajā nedēļā atzīmju nav.",
                bonus_l="➕ {h} · {d} · {why} ({by})", who_ret="↩ atgriezta: {why}",
-               note="Uzskaite tiek veikta samaksai: atzīmes, labojumi ar iemeslu. Glabājas uzņēmuma datorā. Kaut kas nav pareizi — raksti brigadierim čatā.",
-               e_closed="Nedēļa apstiprināta un slēgta — mainīt to var tikai vadītājs.", e_self="Savas stundas labo un apstiprina brigadieris vai vadītājs.", e_right="Tas nav tavās tiesībās.", e_bad="Pieprasījums nav saprasts.", e_min="No 15 minūtēm līdz 8 stundām, solis 15 minūtes.", e_why="Uzraksti iemeslu.", e_time="Laiks formā HH:MM.", e_done="Jau izdarīts.",
+               note="Uzskaite tiek veikta samaksai: atzīmes, labojumi ar iemeslu. Glabājas uzņēmuma datorā.",
+               e_closed="Nedēļa apstiprināta un slēgta — mainīt to var tikai vadītājs.", e_self="Savas stundas labo un apstiprina brigadieris vai vadītājs.", e_right="Šī darbība jums nav pieejama.", e_bad="Pieprasījums nav saprasts.", e_min="No 15 minūtēm līdz 8 stundām, solis 15 minūtes.", e_why="Iemesls nav norādīts.", e_time="Laiks formā HH:MM.", e_done="Jau izdarīts.",
                people="Cilvēki", w_sub="gaida pārbaudi", w_pay="gaida izmaksu", start="sākums", end="beigas", tg="🗓 Nedēļa {a}–{b}: nostrādāts {w}{bo} · {st}{pay}", tg_bo=" + papildu {b}", tg_more="Sīkāk: {u}"),
 }
 
@@ -91,19 +91,19 @@ TX = {
 TX2 = {   # what changed after an approval
     "en": dict(
                st_auto="✅ accepted — the deadline passed", st_self="✅ approved at once — the manager's own week", corr="➕ Correction", corr_why="What is corrected (the member sees it)",
-               corr_l="✏️ correction for the week of {w}: {h} · {why} ({by})", e_corr="The week is closed — add a «➕ Correction»: it goes into the open week.",
+               corr_l="✏️ correction for the week of {w}: {h} · {why} ({by})", e_corr="The week is closed. A «➕ Correction» goes into the open week.",
                corr_h="The week is closed. A correction is a line in the open week — it goes into this month.",
                d_new="✏️ new after the approval — not checked yet", d_edit="✏️ changed after the approval — not checked yet",
                chg_l="✏️ after the approval: {d} — waiting for a check", chg_more="extra hours changed"),
     "ru": dict(
                st_auto="✅ принята — срок вышел", st_self="✅ утверждена сразу — неделя управляющего", corr="➕ Поправка", corr_why="Что исправляется (человек видит)",
-               corr_l="✏️ поправка к неделе {w}: {h} · {why} ({by})", e_corr="Неделя закрыта — внесите «➕ Поправку»: она пойдёт в открытую неделю.",
+               corr_l="✏️ поправка к неделе {w}: {h} · {why} ({by})", e_corr="Неделя закрыта. «➕ Поправка» попадает в открытую неделю.",
                corr_h="Неделя закрыта. Поправка — строка в открытой неделе, идёт в этот месяц.",
                d_new="✏️ новый день после утверждения", d_edit="✏️ изменён после утверждения",
                chg_l="✏️ после утверждения: {d}", chg_more="изменены доп. часы"),
     "lv": dict(
                st_auto="✅ pieņemta — termiņš beidzies", st_self="✅ apstiprināta uzreiz — vadītāja nedēļa", corr="➕ Labojums", corr_why="Kas tiek labots (cilvēks redz)",
-               corr_l="✏️ labojums nedēļai {w}: {h} · {why} ({by})", e_corr="Nedēļa slēgta — pievienojiet «➕ Labojumu»: tas ies atvērtajā nedēļā.",
+               corr_l="✏️ labojums nedēļai {w}: {h} · {why} ({by})", e_corr="Nedēļa slēgta. «➕ Labojums» nonāk atvērtajā nedēļā.",
                corr_h="Nedēļa slēgta. Labojums ir rinda atvērtajā nedēļā — tas iet šajā mēnesī.",
                d_new="✏️ jauna diena pēc apstiprināšanas — vēl nav pārbaudīta", d_edit="✏️ mainīta pēc apstiprināšanas — vēl nav pārbaudīta",
                chg_l="✏️ pēc apstiprināšanas: {d} — gaida pārbaudi", chg_more="mainītas papildu stundas"),
@@ -111,10 +111,10 @@ TX2 = {   # what changed after an approval
 NT = {    # one fixed line to the person who acts next — no names, hours or amounts
     "en": dict(sub="🗓 A week waits for your check — «Team week».", appr="🗓 Your week is approved.", ret="🗓 Your week was returned — see why in «My week».",
                paid="💶 Your week is marked paid."),
-    "ru": dict(sub="🗓 Неделя ждёт твоей проверки — «Неделя бригады».", appr="🗓 Твоя неделя утверждена и закрыта.", ret="🗓 Твою неделю вернули — причина в «Моей неделе».",
-               paid="💶 Твоя неделя отмечена как выплаченная."),
-    "lv": dict(sub="🗓 Nedēļa gaida tavu pārbaudi — «Brigādes nedēļa».", appr="🗓 Tava nedēļa apstiprināta.", ret="🗓 Tava nedēļa atgriezta — iemesls «Manā nedēļā».",
-               paid="💶 Tava nedēļa atzīmēta kā izmaksāta."),
+    "ru": dict(sub="🗓 Неделя ждёт вашей проверки — «Неделя бригады».", appr="🗓 Ваша неделя утверждена и закрыта.", ret="🗓 Вашу неделю вернули — причина в «Моей неделе».",
+               paid="💶 Ваша неделя отмечена как выплаченная."),
+    "lv": dict(sub="🗓 Nedēļa gaida jūsu pārbaudi — «Brigādes nedēļa».", appr="🗓 Jūsu nedēļa apstiprināta.", ret="🗓 Jūsu nedēļa atgriezta — iemesls «Manā nedēļā».",
+               paid="💶 Jūsu nedēļa atzīmēta kā izmaksāta."),
 }
 TELL_TO = {"sub": "/m/week/team", "appr": "/m/week", "ret": "/m/week", "paid": "/m/week"}   # the signal opens the place where the thing waits
 GO_RX = re.compile(r"^/m/week(/team)?$")   # 1.1.0: the line on the person's page leads to the same place (only these two paths)
@@ -694,13 +694,13 @@ def page_team(cfg, u, wk):
 
 # ---------------------------------------------------------------- the team page for 150–200 people: search, numbered tiles, write / call
 LP_T = {"en": dict(ppl="👷 People: {n}", find="🔎 Find: first or last name", find_h="Latin or Cyrillic letters, or a part of the name: «gul».",
-                   none="Nobody found. Try a part of the last name.", dn="days {n}", found="· found {n}", days="📅 Days of the week · marked {n} of 7",
+                   none="Nobody found.", dn="days {n}", found="· found {n}", days="📅 Days of the week · marked {n} of 7",
                    write="Write privately", call="Call", wait="🗓 waits for your check", opening="Opening the conversation…", call_q="Call: ", by="✅ Approved: {n} · {d} · 🔒 week closed", by0="✅ Approved · {d} · 🔒 week closed", me="Me", no_time="no work time kept", no_rc="No receipts of yours this week.", my="🗓 My week", self="nobody approves their own hours or receipts"),
         "ru": dict(ppl="👷 Людей: {n}", find="🔎 Найти: имя или фамилия", find_h="Можно латиницей или кириллицей, можно часть: «гул», «gul».",
-                   none="Никого не нашли. Попробуйте часть фамилии.", dn="дней {n}", found="· найдено {n}", days="📅 Дни недели · отмечено {n} из 7",
+                   none="Никого не найдено.", dn="дней {n}", found="· найдено {n}", days="📅 Дни недели · отмечено {n} из 7",
                    write="Написать лично", call="Позвонить", wait="🗓 ждёт проверки", opening="Открываю переписку…", call_q="Позвонить: ", by="✅ Утвердил(а): {n} · {d} · 🔒 неделя закрыта", by0="✅ Утверждено · {d} · 🔒 неделя закрыта", me="Я", no_time="без учёта часов", no_rc="Своих чеков за эту неделю нет.", my="🗓 Моя неделя", self="себе никто ничего не подтверждает"),
         "lv": dict(ppl="👷 Cilvēki: {n}", find="🔎 Meklēt: vārds vai uzvārds", find_h="Var latīņu vai kirilicas burtiem, var daļu: «gul».",
-                   none="Neviens nav atrasts. Pamēģiniet daļu no uzvārda.", dn="dienas {n}", found="· atrasti {n}", days="📅 Nedēļas dienas · atzīmētas {n} no 7",
+                   none="Neviens nav atrasts.", dn="dienas {n}", found="· atrasti {n}", days="📅 Nedēļas dienas · atzīmētas {n} no 7",
                    write="Rakstīt privāti", call="Zvanīt", wait="🗓 gaida pārbaudi", opening="Atveru saraksti…", call_q="Zvanīt: ", by="✅ Apstiprināja: {n} · {d} · 🔒 nedēļa slēgta", by0="✅ Apstiprināts · {d} · 🔒 nedēļa slēgta", me="Es", no_time="darba laiks netiek uzskaitīts", no_rc="Šonedēļ jūsu čeku nav.", my="🗓 Mana nedēļa", self="sev neviens neko neapstiprina")}
 
 

@@ -45,7 +45,7 @@ def test_limit_per_hour_and_two_lines_instead_of_many(cfg):
     assert RC.scfg(cfg)["per_hour"] == 20
     ids = [hand_in(cfg, "w2") for _ in range(20)]
     rid, err = RC.add(cfg, "w2", GOOD)
-    assert rid is None and "that is the limit" in err and "after" in err and "manager" in err
+    assert rid is None and "that is the limit" in err and "after" in err
     assert len(RC.mine(cfg, "w2")) == 20                                             # nothing stored for the refused one
     assert len([x for x in feed(cfg, "boss") if "handed in a receipt" in x]) == 1    # one line at once, the rest counted
     assert hand_in(cfg, "w1")                                                        # the limit is per person

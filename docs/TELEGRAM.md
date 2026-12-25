@@ -62,8 +62,8 @@ their own page `/m` ([Channels](CHANNELS.md)), behind its sign-in:
 
 | What | In Telegram | On the page |
 |---|---|---|
-| A task, a mail or payment summary, a new lead, a person's voice report, a debugger's note, the departments' digest | «🔔 FLOKTRON: something new — open your page», at most once in 10 minutes | the full text and the ✅ / ⛔ buttons |
-| A warning (the text starts with ⚠ ⛔ 🚨 🔴) | «⚠️ FLOKTRON: a warning — open your page», every time | the full text |
+| A task, a mail or payment summary, a new lead, a person's voice report, a debugger's note, the departments' digest | «🔔 FLOKTRON: something new», at most once in 10 minutes | the full text and the ✅ / ⛔ buttons |
+| A warning (the text starts with ⚠ ⛔ 🚨 🔴) | «⚠️ FLOKTRON: a warning on your page», every time | the full text |
 | The answer of the review «🔎 №N» | the number and «the answer is ready»; a Reply to it still goes on with that conversation | the full text |
 | The morning audio summary | the same one line, no audio file; `/pulse` sends the audio when you ask | the text |
 | Sign-in protection, changed rights, «allow this action?» answered in Telegram | as before, with the buttons: an answer may be needed at once. People's names become initials | — |

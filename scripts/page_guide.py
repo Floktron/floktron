@@ -27,7 +27,7 @@ EN = {
         "Icon on an iPhone: «Share», then «Add to Home Screen».",
         "Icon on Android: the ⋮ menu in Chrome, «Install app»."])]),
 "chat": ("Chat", [
-    ("Conversations", ["The conversations of the team and the crews on top, people below.", "To write privately, tap a person in the list.", "The search looks by name, position, crew and conversation."]),
+    ("Conversations", ["The conversations of the team and the crews on top, people below.", "To write privately, tap the person's name in the list.", "The search looks by name, position, crew and conversation."]),
     ("Message", [
         "Text, a photo, a PDF and a voice message up to 2 minutes.",
         "A message of a work conversation can become a task: choose the person and the date.",
@@ -62,7 +62,7 @@ EN = {
 "mine": ("My receipts", [
     ("Hand in", [
         "«New receipt»: the photo, the amount, what for, where it belongs, the date on the receipt.",
-        "«Scan the receipt»: the frame finds the receipt and takes the picture.",
+        "«Scan the receipt»: the frame finds the receipt and takes the picture. Until the receipt is sent, the picture stays on the phone.",
         "The date is today: one button. Otherwise choose another date."]),
     ("Receipt lost", ["Tick «Receipt lost» and attach the bank's confirmation.", "One payment as a PDF, not the whole statement."]),
     ("Which are taken", ["Receipts from {since} on, by the date on the receipt.", "Send an older one to the accountant by e-mail."], "since"),
@@ -105,14 +105,14 @@ EN = {
     ("Keeping", ["The record is kept for pay, on the company's computer.", "Something is wrong: write to your crew leader in «Chat»."]),
     ("My year", ["Every week of the year stays there, you can come back to any."])]),
 "team_week": ("Team week", [
-    ("Check", ["A person's tile: hours, days and receipts. Tap to open.", "The search finds a part of a name, in Latin and Cyrillic letters."]),
+    ("Check", ["The tile with a person's name: hours, days and receipts. Tap it to open.", "The search finds a part of a name, in Latin and Cyrillic letters."]),
     ("Correct", ["«Correct a day»: start, end and the reason. The person sees the reason.", "«Extra hours»: from 15 minutes to 8 hours, on a line of their own.", "The earlier mark is kept."]),
     ("Approve", ["«Approve» closes the week.", "«Return»: write what is wrong. The person submits the week again.", "Nobody approves their own hours. The manager's week is approved when submitted."]),
     ("Deadline", ["On Tuesday at 00:00 a week not approved is accepted by itself.", "A correction of a closed week goes as a line into the open week."], "auto"),
     ("Pay", ["The accountant or the manager marks «Paid».", "The system does not count rates and pay."])]),
-"year": ("Year", [("What is here", ["Every week of the year: hours, what is approved, what is paid.", "Tap a week, it opens."])]),
+"year": ("Year", [("What is here", ["Every week of the year: hours, what is approved, what is paid.", "Tap the line of a week, it opens."])]),
 "sites": ("Sites", [
-    ("List", ["Tap a site or a vehicle: its page opens.", "You see only those you have access to."]),
+    ("List", ["Tap the name of a site or a vehicle: its page opens.", "You see only those you have access to."]),
     ("New site", ["The manager or a head of department adds a site.", "Its conversation and passport appear together with it.", "«Vehicle»: the plate or inventory number, make and model."], "lead"),
     ("Keeping", ["The conversation is kept through the building and the warranty, then {site} months after the final act.", "The passport is kept until the manager deletes it."]),
     ("The archive of sites", ["A site put away is at the bottom of the list. It can be brought back."], "boss")]),
@@ -132,7 +132,7 @@ EN = {
     ("Document deadlines", ["The date is typed from the document.", "The manager is reminded 30 days before, 7 days before and when the date has passed."]),
     ("Written off", ["«Written off»: the conversation is kept {site} months more.", "The passport stays."], "lead")]),
 "team": ("Team", [
-    ("People and nodes", ["A node: a site, a crew or a department. Tap it, its people open.", "«People»: everyone accepted. Tap a name, the card opens."]),
+    ("People and nodes", ["A node: a site, a crew or a department. Tap its name, its people open.", "«People»: everyone accepted. Tap the person's name, the card opens."]),
     ("Take a person on", ["«Add a member»: the form, the role, who they report to.", "Send the ready message to the person privately, not to a group.", "The invite to the bot works for 24 hours. Expired: «New invite».", "The person confirms the phone and the e-mail themselves."]),
     ("Node", ["«New node»: the kind, the name, the people, the lead.", "One person can be on several nodes.", "The conversation of a node appears in «Chat» by itself; a site also gets a passport."]),
     ("Hours by the contract", ["«Work time»: yes or no.", "Hours a day are needed for overtime, lunch is taken off by the contract."]),
@@ -155,7 +155,7 @@ EN = {
     ("Format", ["«Excel»: a table of the period.", "«Month pack»: an archive for the accountant."]),
     ("After the export", ["Every export is written into the journal.", "The system files nothing with the tax office."])]),
 "invoices": ("Supplier invoices", [
-    ("List", ["Only the invoices the manager let through.", "A new supplier first waits for the manager.", "Tap an invoice: the amount, the date due, the way of the document."]),
+    ("List", ["Only the invoices the manager let through.", "A new supplier first waits for the manager.", "Tap the line of an invoice: the amount, the date due, the way of the document."]),
     ("Decide", ["The company's, personal or not accepted.", "The chief accountant or the manager decides. A decision can be undone.", "The system pays nothing."])]),
 "journal": ("Journal of actions", [
     ("What is here", ["Who did what: receipts, weeks, decisions. Only the manager sees it."]),
@@ -192,7 +192,7 @@ LV = {
         "Ikona iPhone tālrunī: «Kopīgot», tad «Pievienot sākuma ekrānam».",
         "Ikona Android tālrunī: Chrome izvēlne ⋮, «Instalēt lietotni»."])]),
 "chat": ("Čats", [
-    ("Sarunas", ["Augšā komandas un brigāžu sarunas, zemāk cilvēki.", "Lai rakstītu personīgi, pieskarieties cilvēkam sarakstā.", "Meklē pēc vārda, amata, brigādes un sarunas."]),
+    ("Sarunas", ["Augšā komandas un brigāžu sarunas, zemāk cilvēki.", "Lai rakstītu personīgi, pieskarieties lietotāja vārdam sarakstā.", "Meklē pēc vārda, amata, brigādes un sarunas."]),
     ("Ziņa", [
         "Var sūtīt tekstu, foto, PDF un balss ziņu līdz 2 minūtēm.",
         "Darba sarunas ziņu var pārvērst uzdevumā: izvēlieties cilvēku un termiņu.",
@@ -227,7 +227,7 @@ LV = {
 "mine": ("Mani čeki", [
     ("Iesniegšana", [
         "«Jauns čeks»: foto, summa, kam, kur attiecināt, datums uz čeka.",
-        "«Skenēt čeku»: rāmis pats atrod čeku un uzņem attēlu.",
+        "«Skenēt čeku»: rāmis pats atrod čeku un uzņem attēlu. Līdz čeka nosūtīšanai attēls paliek tālrunī.",
         "Datums ir šodienas: viena poga. Citādi izvēlieties citu datumu."]),
     ("Čeks pazaudēts", ["Atzīmējiet «Čeks pazaudēts» un pievienojiet bankas apstiprinājumu.", "Vajadzīgs viens maksājums PDF formātā, nevis viss izraksts."]),
     ("Kurus pieņem", ["Čekus no {since}, pēc datuma uz čeka.", "Vecāku čeku nosūtiet grāmatvedim pa e-pastu."], "since"),
@@ -270,14 +270,14 @@ LV = {
     ("Glabāšana", ["Uzskaite ir vajadzīga samaksai un glabājas uzņēmuma datorā.", "Kaut kas nav pareizi: rakstiet brigadierim sadaļā «Čats»."]),
     ("Mans gads", ["Visas gada nedēļas paliek tur, pie jebkuras var atgriezties."])]),
 "team_week": ("Brigādes nedēļa", [
-    ("Pārbaudīt", ["Cilvēka flīze: stundas, dienas un čeki. Pieskarieties, lai atvērtu.", "Meklēšana saprot vārda daļu, latīņu un kirilicas burtiem."]),
+    ("Pārbaudīt", ["Flīze ar lietotāja vārdu: stundas, dienas un čeki. Pieskarieties tai, lai atvērtu.", "Meklēšana saprot vārda daļu, latīņu un kirilicas burtiem."]),
     ("Labot", ["«Labot dienu»: sākums, beigas un iemesls. Iemeslu redz dalībnieks.", "«Papildu stundas»: no 15 minūtēm līdz 8 stundām, atsevišķā rindā.", "Iepriekšējā atzīme saglabājas."]),
     ("Apstiprināt", ["«Apstiprināt» slēdz nedēļu.", "«Atgriezt»: uzrakstiet, kas nav pareizi. Dalībnieks iesniegs nedēļu vēlreiz.", "Savas stundas neviens neapstiprina. Vadītāja nedēļa tiek apstiprināta iesniedzot."]),
     ("Termiņš", ["Otrdien plkst. 00:00 neapstiprināta nedēļa tiek pieņemta pati.", "Slēgtas nedēļas labojums ir rinda atvērtajā nedēļā."], "auto"),
     ("Samaksa", ["«Izmaksāts» atzīmē grāmatvedis vai vadītājs.", "Likmes un algu sistēma neaprēķina."])]),
-"year": ("Gads", [("Kas šeit ir", ["Visas gada nedēļas: stundas, kas apstiprināts, kas izmaksāts.", "Pieskarieties nedēļai, tā atvērsies."])]),
+"year": ("Gads", [("Kas šeit ir", ["Visas gada nedēļas: stundas, kas apstiprināts, kas izmaksāts.", "Pieskarieties nedēļas rindai, tā atvērsies."])]),
 "sites": ("Objekti", [
-    ("Saraksts", ["Pieskarieties objektam vai auto: atvērsies lapa.", "Redzami tikai tie, kuriem jums ir piekļuve."]),
+    ("Saraksts", ["Pieskarieties objekta vai auto nosaukumam: atvērsies lapa.", "Redzami tikai tie, kuriem jums ir piekļuve."]),
     ("Jauns objekts", ["Objektu izveido vadītājs vai nodaļas vadītājs.", "Kopā ar objektu parādās saruna un pase.", "«Auto»: valsts vai inventāra numurs, marka un modelis."], "lead"),
     ("Glabāšana", ["Sarakste glabājas visu būvniecības un garantijas laiku, tad vēl {site} mēn. pēc galīgā akta.", "Pase glabājas, kamēr to neizdzēš vadītājs."]),
     ("Objektu arhīvs", ["Noņemtais objekts ir saraksta apakšā. To var atgriezt."], "boss")]),
@@ -297,7 +297,7 @@ LV = {
     ("Dokumentu termiņi", ["Datumu ieraksta no dokumenta.", "Vadītājs saņem atgādinājumu 30 dienas iepriekš, 7 dienas iepriekš un kad termiņš pagājis."]),
     ("Norakstīšana", ["«Norakstīts»: sarakste glabājas vēl {site} mēn.", "Pase paliek."], "lead")]),
 "team": ("Komanda", [
-    ("Cilvēki un mezgli", ["Mezgls: objekts, brigāde vai nodaļa. Pieskarieties, atvērsies tā cilvēki.", "«Cilvēki»: visi pieņemtie. Pieskarieties vārdam, atvērsies kartīte."]),
+    ("Cilvēki un mezgli", ["Mezgls: objekts, brigāde vai nodaļa. Pieskarieties tā nosaukumam, atvērsies tā cilvēki.", "«Cilvēki»: visi pieņemtie. Pieskarieties lietotāja vārdam, atvērsies kartīte."]),
     ("Pieņemt cilvēku", ["«Pievienot dalībnieku»: anketa, loma, kam pakļauts.", "Gatavo ziņu nosūtiet cilvēkam personīgi, nevis grupā.", "Ielūgums botā darbojas 24 stundas. Beidzies: «Jauns ielūgums».", "Tālruni un e-pastu apstiprina pats cilvēks."]),
     ("Mezgls", ["«Jauns mezgls»: tips, nosaukums, cilvēki, vecākais.", "Viens cilvēks var būt vairākos mezglos.", "Mezgla saruna sadaļā «Čats» parādās pati, objektam arī pase."]),
     ("Stundas pēc līguma", ["«Darba laika uzskaite»: jā vai nē.", "Stundas dienā vajadzīgas virsstundām, pusdienas atskaita pēc līguma."]),
@@ -320,7 +320,7 @@ LV = {
     ("Formāts", ["«Excel»: perioda tabula.", "«Mēneša pakete»: arhīvs grāmatvedim."]),
     ("Pēc izguves", ["Katra izguve tiek ierakstīta žurnālā.", "Sistēma nodokļu iestādei neko neiesniedz."])]),
 "invoices": ("Piegādātāju rēķini", [
-    ("Saraksts", ["Tikai rēķini, ko vadītājs ir izlaidis.", "Jauns piegādātājs vispirms gaida vadītāja lēmumu.", "Pieskarieties rēķinam: summa, termiņš, dokumenta ceļš."]),
+    ("Saraksts", ["Tikai rēķini, ko vadītājs ir izlaidis.", "Jauns piegādātājs vispirms gaida vadītāja lēmumu.", "Pieskarieties rēķina rindai: summa, termiņš, dokumenta ceļš."]),
     ("Izlemt", ["Uzņēmuma, personīgs vai nav pieņemts.", "Lemj galvenais grāmatvedis vai vadītājs. Lēmumu var atsaukt.", "Sistēma neko neapmaksā."])]),
 "journal": ("Darbību žurnāls", [
     ("Kas šeit ir", ["Kas ko izdarīja: čeki, nedēļas, lēmumi. Redz tikai vadītājs."]),
@@ -344,7 +344,7 @@ RU = {
     ("Обзор", [
         "«Нужно решить»: дела, которые ждут вашего ответа.",
         "«Сообщения»: новости за 3 дня, отвечать на них не нужно.",
-        "Нажмите плитку, откроется её список."]),
+        "Нажмите на плитку, откроется её список."]),
     ("Решить дело", [
         "Смахните вправо: сделано. Влево: не нужно. Кнопки делают то же.",
         "Ошиблись: «Отменить» внизу экрана. Позже: плитка «Закрыто недавно».",
@@ -362,7 +362,7 @@ RU = {
 "chat": ("Связь", [
     ("Разговоры", [
         "Сверху разговоры команды и бригад, ниже люди.",
-        "Написать лично: нажмите на человека в списке.",
+        "Написать лично: нажмите на имя пользователя в списке.",
         "Поиск ищет по имени, должности, бригаде и разговору."]),
     ("Сообщение", [
         "Можно отправить текст, фото, PDF и голосовое до 2 минут.",
@@ -378,7 +378,7 @@ RU = {
         "Срок личного разговора меняют его участники: 1, 7 или 30 дней."]),
     ("Для управляющего", [
         "Личные разговоры команды: видно, что разговор идёт. Содержание не видно.",
-        "Разговор можно убрать в архив и вернуть. «Удалить» стирает его насовсем."], "boss")]),
+        "Разговор можно убрать в архив и вернуть. После удаления вернуть его нельзя."], "boss")]),
 "prefs": ("Уведомления", [
     ("Включить", [
         "Нажмите «Включить уведомления на этом устройстве» и разрешите.",
@@ -397,17 +397,17 @@ RU = {
 "mine": ("Мои чеки", [
     ("Подача", [
         "«Новый чек»: фото, сумма, на что, куда отнести, число на чеке.",
-        "«Сканировать чек»: рамка сама находит чек и делает снимок.",
+        "«Сканировать чек»: рамка сама находит чек и делает снимок. До отправки чека снимок остаётся в телефоне.",
         "Число совпадает с сегодняшним: одна кнопка. Иначе выберите другое число."]),
     ("Чек потерян", ["Отметьте «Чек потерян» и приложите подтверждение банка.", "Нужен один платёж в PDF, не вся выписка."]),
     ("Какие принимаются", ["Чеки с {since}, по дате на чеке.", "Более старый отправьте бухгалтеру письмом."], "since"),
     ("Личное", ["Личные покупки сюда не подаются. Обычная вода для работы идёт в «Материалы»."], "nofood"),
-    ("Расхождение", ["Система сверяет фото с тем, что вы вписали.", "Сумма больше итога, но верная: подайте ещё раз так же. Чек уйдёт на проверку с пометкой.",
-        "Другое расхождение: нажмите «Пояснить». Без пояснения чек не движется.",
+    ("Расхождение", ["Система сверяет фото с тем, что вы указали.", "Сумма больше итога, но верная: подайте ещё раз так же. Чек уйдёт на проверку с пометкой.",
+        "Другое расхождение: нажмите «Пояснить». Без пояснения чек не рассматривается.",
         "Если в чеке назван последний день, после него чек закроется сам."], "explain"),
     ("Решение", [
         "Чек подтверждает руководитель или управляющий. Свой чек никто не подтверждает.",
-        "На вопрос ответьте в самом чеке. До ответа он не движется.",
+        "На вопрос ответьте в самом чеке. До ответа он ожидает.",
         "Не принят: подать ещё раз можно один раз, до конца месяца отказа, с пояснением.",
         "Второй отказ окончательный."]),
     ("Возмещение", [
@@ -430,7 +430,7 @@ RU = {
         "«Вопрос» возвращает чек участнику. До ответа чек ждёт.",
         "«Отклонить» может управляющий, после пояснения и бухгалтер. Участник получит уведомление.",
         "«Написать» открывает личный чат, «Назад» возвращает к чеку."]),
-    ("Расхождение", ["Система сверяет фото с тем, что вписано.", "Сумма больше итога, поданная ещё раз так же, приходит к вам с пометкой.",
+    ("Расхождение", ["Система сверяет фото с тем, что указано.", "Сумма больше итога, поданная ещё раз так же, приходит к вам с пометкой.",
         "Другое расхождение: участник даёт пояснение. Такой чек решает бухгалтер, без него управляющий.",
         "Если в чеке назван последний день, после него чек закроется сам."], "explain"),
     ("Повторная подача", [
@@ -454,7 +454,7 @@ RU = {
     ("Хранение", ["Учёт ведётся для оплаты и хранится на компьютере фирмы.", "Что-то не так: напишите бригадиру в «Связи»."]),
     ("Мой год", ["Все недели года остаются там, к любой можно вернуться."])]),
 "team_week": ("Неделя бригады", [
-    ("Проверить", ["Плитка человека: часы, дни и чеки. Нажмите, чтобы открыть.", "Поиск понимает часть имени, латиницей и кириллицей."]),
+    ("Проверить", ["Плитка с именем пользователя: часы, дни и чеки. Нажмите на неё, чтобы открыть.", "Поиск понимает часть имени, латиницей и кириллицей."]),
     ("Исправить", [
         "«Исправить день»: начало, конец и причина. Причину видит участник.",
         "«Доп. часы»: от 15 минут до 8 часов, отдельной строкой.",
@@ -465,14 +465,14 @@ RU = {
         "Свои часы никто не утверждает. Неделя управляющего утверждается при подаче."]),
     ("Срок", ["Во вторник в 00:00 неутверждённая неделя принимается сама.", "Поправка закрытой недели идёт строкой в открытую неделю."], "auto"),
     ("Оплата", ["«Выплачено» отмечает бухгалтер или управляющий.", "Ставки и суммы система не считает."])]),
-"year": ("Год", [("Что здесь", ["Все недели года: часы, что утверждено, что оплачено.", "Нажмите неделю, она откроется."])]),
+"year": ("Год", [("Что здесь", ["Все недели года: часы, что утверждено, что оплачено.", "Нажмите на строку недели, она откроется."])]),
 "sites": ("Объекты", [
-    ("Список", ["Нажмите объект или машину: откроется страница.", "Видны только те, к которым у вас есть доступ."]),
-    ("Новый объект", ["Объект заводит управляющий или руководитель отдела.", "Вместе с объектом появляются разговор и паспорт.", "«Машина»: госномер или инвентарный номер, марка и модель."], "lead"),
+    ("Список", ["Нажмите на название объекта или машины: откроется страница.", "Видны только те, к которым у вас есть доступ."]),
+    ("Новый объект", ["Объект добавляет управляющий или руководитель отдела.", "Вместе с объектом появляются разговор и паспорт.", "«Машина»: госномер или инвентарный номер, марка и модель."], "lead"),
     ("Хранение", [
         "Переписка хранится всю стройку и гарантию, затем {site} мес. после окончательного акта.",
         "Паспорт хранится, пока его не удалит управляющий."]),
-    ("Архив объектов", ["Убранный объект лежит внизу списка. Его можно вернуть."], "boss")]),
+    ("Архив объектов", ["Объект из архива находится внизу списка. Его можно вернуть."], "boss")]),
 "site": ("Объект", [
     ("Новая запись", [
         "Что сделано, привязка рулеткой, фото.",
@@ -486,14 +486,14 @@ RU = {
         "«Окончательно закрыт»: с даты акта переписка хранится {site} мес."], "lead"),
     ("Для управляющего", [
         "«В архив»: объект уходит из списка, ничего не стирается.",
-        "«Удалить насовсем»: только из архива. Стираются паспорт, фото и переписка, вернуть нельзя."], "boss")]),
+        "«Удалить навсегда»: только из архива. Паспорт, фото и переписка удаляются, вернуть их нельзя."], "boss")]),
 "car": ("Машина", [
-    ("Паспорт машины", ["Записывайте выдачу, возврат, обслуживание и повреждения, с фото.", "Укажите пробег или моточасы и топливо.", "Снимайте стороны в одном порядке: тогда их можно сравнить."]),
-    ("До и после", ["Две записи с фото стоят рядом.", "По умолчанию: последняя выдача и последний возврат.", "Сравнивает человек. Система повреждения не ищет."]),
-    ("Сроки документов", ["Дату вносят с документа.", "Напоминание приходит управляющему за 30 дней, за 7 дней и когда срок пройдёт."]),
+    ("Паспорт машины", ["Записывайте выдачу, возврат, обслуживание и повреждения, с фото.", "Укажите пробег или моточасы и топливо.", "Фотографируйте стороны машины в одном и том же порядке: тогда снимки можно сравнить."]),
+    ("До и после", ["Две записи с фото стоят рядом.", "По умолчанию: последняя выдача и последний возврат.", "Сравнение выполняет человек. Система повреждения не определяет."]),
+    ("Сроки документов", ["Укажите дату, которая стоит в документе.", "Напоминание приходит управляющему за 30 дней, за 7 дней и когда срок пройдёт."]),
     ("Списание", ["«Снята с учёта»: переписка хранится ещё {site} мес.", "Паспорт машины остаётся."], "lead")]),
 "team": ("Команда", [
-    ("Люди и узлы", ["Узел: объект, бригада или отдел. Нажмите узел, откроются его люди.", "«Люди»: все принятые. Нажмите имя, откроется карточка."]),
+    ("Люди и узлы", ["Узел: объект, бригада или отдел. Нажмите на название узла, откроются его люди.", "«Люди»: все принятые. Нажмите на имя пользователя, откроется карточка."]),
     ("Принять человека", [
         "«Добавить участника»: анкета, роль, кому подчиняется.",
         "Готовое сообщение отправьте человеку лично, не в группу.",
@@ -504,7 +504,7 @@ RU = {
     ("Сменил или потерял телефон", ["«Новая ссылка»: старая сразу перестаёт работать."]),
     ("Отключить человека", [
         "Страница, «Связь» и бот закрываются сразу.",
-        "Личные разговоры и карточка «О себе» стираются, вернуть их нельзя.",
+        "Личные разговоры и карточка «О себе» удаляются, вернуть их нельзя.",
         "Имя, часы, чеки и рабочая переписка остаются."])]),
 "nodes": ("Мои группы", [
     ("Группа", ["«Новый узел»: тип, название, люди, старший.", "Подключить можно только своих, уже принятых людей.", "Общий чат группы появляется сам."]),
@@ -527,7 +527,7 @@ RU = {
     ("Формат", ["«Excel»: таблица за период.", "«Пакет месяца»: архив для бухгалтера."]),
     ("После выгрузки", ["Каждая выгрузка записывается в журнал.", "Система в налоговую ничего не подаёт."])]),
 "invoices": ("Счета поставщиков", [
-    ("Список", ["Только счета, которые управляющий пропустил.", "Новый поставщик сначала ждёт его решения.", "Нажмите счёт: сумма, срок, путь документа."]),
+    ("Список", ["Только счета, которые управляющий пропустил.", "Новый поставщик сначала ждёт его решения.", "Нажмите на строку счёта: сумма, срок, путь документа."]),
     ("Решить", ["«Фирма», «Личное» или «Не принято».", "Решает главный бухгалтер или управляющий. Решение можно вернуть.", "Система ничего не оплачивает."])]),
 "journal": ("Журнал действий", [
     ("Что здесь", ["Кто что сделал: чеки, недели, решения. Видит только управляющий."]),

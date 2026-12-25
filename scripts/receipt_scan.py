@@ -22,7 +22,7 @@ import json
 
 TEXT = {
     "en": dict(
-        btn="📷 Scan the receipt", btn_hint="The frame finds the receipt and takes the picture itself. Nothing leaves the phone until you send the receipt.",
+        btn="📷 Scan the receipt",
         attached="📷 The scan is attached", title="Receipt scanner", close="Close", ready="Ready", manual="Take the picture now",
         again="Retake", keep="Save to the phone", use="Use this scan", pic="The scan of the receipt",
         allow="Allow the camera", nocam="The camera is not available. Allow it in the settings of the browser, or choose a photo on the page.",
@@ -30,7 +30,7 @@ TEXT = {
         shape="Four edges are not seen — flatten the receipt", far="Bring the phone closer", blur="Not sharp — hold the phone steady",
         hold="Hold still…", work="One moment…", whole="The sheet was not found — the whole picture is taken"),
     "ru": dict(
-        btn="📷 Сканировать чек", btn_hint="Рамка сама находит чек и делает снимок. С телефона ничего не уходит, пока вы не отправите чек.",
+        btn="📷 Сканировать чек",
         attached="📷 Скан приложен", title="Сканер чека", close="Закрыть", ready="Готово", manual="Снять сейчас",
         again="Переснять", keep="Сохранить на телефон", use="Взять этот скан", pic="Скан чека",
         allow="Разрешите доступ к камере", nocam="Камера недоступна. Разрешите её в настройках браузера или выберите фото на странице.",
@@ -38,7 +38,7 @@ TEXT = {
         shape="Не видно четырёх краёв — расправьте чек", far="Поднесите телефон ближе", blur="Не резко — держите телефон ровно",
         hold="Держите ровно…", work="Одну секунду…", whole="Лист не найден — взят весь снимок"),
     "lv": dict(
-        btn="📷 Skenēt čeku", btn_hint="Rāmis pats atrod čeku un uzņem attēlu. No tālruņa nekas netiek nosūtīts, kamēr neiesniedzat čeku.",
+        btn="📷 Skenēt čeku",
         attached="📷 Skenējums pievienots", title="Čeka skeneris", close="Aizvērt", ready="Gatavs", manual="Uzņemt tagad",
         again="Uzņemt vēlreiz", keep="Saglabāt tālrunī", use="Izmantot šo skenējumu", pic="Čeka skenējums",
         allow="Atļaujiet piekļuvi kamerai", nocam="Kamera nav pieejama. Atļaujiet to pārlūka iestatījumos vai izvēlieties foto lapā.",
@@ -60,8 +60,7 @@ def _e(s):
 def button(lang):
     """The button and its hint for step 1 of «＋ New receipt»."""
     t = tx(lang)
-    return (f'<div id="rsw"><button type="button" class="b w" id="rsgo" style="width:100%">{_e(t["btn"])}</button>'
-            f'<div class="muted" id="rsn" style="margin:6px 0 8px">{_e(t["btn_hint"])}</div></div>')
+    return (f'<div id="rsw"><button type="button" class="b w" id="rsgo" style="width:100%">{_e(t["btn"])}</button></div>')
 
 
 def overlay(lang):

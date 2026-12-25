@@ -50,7 +50,7 @@ TX = {
                done="Nosūtīts. Paldies — lapu var aizvērt.", again="Jau nosūtīts pirms minūtes.",
                bad="Poga ir novecojusi vai saite mainīta. Lūdzu, atbildiet uz vēstuli ar «Atbildēt».",
                fail="Atbildi neizdevās saglabāt. Lūdzu, atbildiet uz vēstuli ar «Atbildēt»."),
-    "ru": dict(OK="✅ Принимаю", Q="❓ Есть вопрос", NO="⛔ Сегодня не получится", **{"T+": "+ Сделано", "T-": "− Не вышло"},
+    "ru": dict(OK="✅ Принимаю", Q="❓ Есть вопрос", NO="⛔ Сегодня не получится", **{"T+": "+ Сделано", "T-": "− Не получилось"},
                cm="Комментарий (по желанию)", need="Ваш вопрос", letter="письмо", task="задача",
                done="Отправлено. Спасибо — страницу можно закрыть.", again="Уже отправлено минуту назад.",
                bad="Кнопка устарела или ссылка изменена. Ответьте на письмо обычным «Ответить».",

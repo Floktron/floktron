@@ -36,7 +36,7 @@ replies to the morning letters; affects 0.8.0–1.1.33; what to do: update to 1.
     is final, the receipt stays in the archive. The manager decides at any step; «Decline» is on the manager's page only.
   - **The date on the receipt** — receipts of this month and the one before are taken (`channels.receipts.past_months: 1`, `-1` =
     no limit). The form asks whether the date matches, and whether a receipt like a declined one is the same one.
-  - **Personal purchases** — not taken, and the form says so. Food counts as personal and is no longer among the default kinds;
+  - **Personal purchases** — not taken, and the guide says so. Food counts as personal and is no longer among the default kinds;
     `food` in `channels.receipts.categories` brings it back.
   - **The total** — when the price and the sum of one item stood in one row, that price could pass for the total. Now an amount
     counts as repeated only in two different rows, the tax is looked for with the rates printed on the receipt, and when the total
@@ -50,6 +50,8 @@ replies to the morning letters; affects 0.8.0–1.1.33; what to do: update to 1.
 - **«📖 Guide» at the bottom of every page** ([docs/CHANNELS.md](docs/CHANNELS.md)) — closed until it is pressed: how this page works, for
   this person's role, in EN, LV and RU. «📋 Copy for the assistant» copies the text for one's own AI assistant; nothing from the page
   itself goes with it. A conversation, printing and the sign-in screens have none.
+- **Words** — the pages and notifications give the state, the data and the buttons, in plain and polite words; explanations stand in
+  «📖 Guide». In Latvian and Russian people are addressed with «jūs» / «вы» everywhere. The rules have not changed.
 - **Not tried** — the mail check on live mailboxes of Gmail and Microsoft 365; these pages on real phones.
 - **Tests** — test_sender_check, test_new_device_any_page, test_chat_key_change, test_receipts_again, test_receipts_history,
   test_receipts_link, test_receipts_month, test_receipts_page, test_back_button, test_ask_and_back,

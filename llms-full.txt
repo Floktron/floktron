@@ -1308,8 +1308,8 @@ their own page `/m` ([Channels](CHANNELS.md)), behind its sign-in:
 
 | What | In Telegram | On the page |
 |---|---|---|
-| A task, a mail or payment summary, a new lead, a person's voice report, a debugger's note, the departments' digest | «🔔 FLOKTRON: something new — open your page», at most once in 10 minutes | the full text and the ✅ / ⛔ buttons |
-| A warning (the text starts with ⚠ ⛔ 🚨 🔴) | «⚠️ FLOKTRON: a warning — open your page», every time | the full text |
+| A task, a mail or payment summary, a new lead, a person's voice report, a debugger's note, the departments' digest | «🔔 FLOKTRON: something new», at most once in 10 minutes | the full text and the ✅ / ⛔ buttons |
+| A warning (the text starts with ⚠ ⛔ 🚨 🔴) | «⚠️ FLOKTRON: a warning on your page», every time | the full text |
 | The answer of the review «🔎 №N» | the number and «the answer is ready»; a Reply to it still goes on with that conversation | the full text |
 | The morning audio summary | the same one line, no audio file; `/pulse` sends the audio when you ask | the text |
 | Sign-in protection, changed rights, «allow this action?» answered in Telegram | as before, with the buttons: an answer may be needed at once. People's names become initials | — |
@@ -3992,8 +3992,8 @@ channels:
 For the moment when a message must not wait: water is running on a site, a delivery stands at the gate.
 
 1. Press 🔴 next to the message field, choose the person, write, send.
-2. The person gets a push «🔴 Urgent from Anna — open the conversation» (the sender's first name, never the text; a tap opens that
-   conversation; `sender_in_push: false` keeps the fixed «🔴 Urgent — open the team chat»; the ntfy line is always fixed),
+2. The person gets a push «🔴 Urgent message from Anna» (the sender's first name, never the text; a tap opens that
+   conversation; `sender_in_push: false` keeps the fixed «🔴 Urgent message»; the ntfy line is always fixed),
    a red «🔴 Anna» in the pinned bar, a red banner on the tasks page and in the
    chat, and a «Seen» button under the message. The sender sees «waiting», then «✓ seen 12:03».
 3. No «Seen» in `ping_min` minutes → one reminder in the person's channel and a second push.
@@ -4064,7 +4064,7 @@ icon — a question, never an order, with no date and no name. Tests: `tests/tes
 🔴 Urgent comes through quiet, quiet hours and every filter. A muted conversation still shows what is addressed to
 you. The manager's dashboard shows how many urgent messages and questions are still open — numbers only.
 
-**Notifications on the device.** Without them a closed app stays silent. On the settings page press «Turn on
+**Notifications on the device.** Without them a closed app does not tell about anything new. On the settings page press «Turn on
 notifications on this device» and allow them; «Test» sends a signal to this very device and waits for the answer of the phone's delivery service (1.1.4): when the
 service refuses, the answer is shown (for example 403) and the device turns notifications off and on by itself once and
 tries again. On a phone the page must be
@@ -4145,7 +4145,7 @@ and a restart of the page — the buttons 📞 and 📹 appear on the top line o
   «Voice only»). A tap on the call notification opens the page with «Answer», also when the app is already open on
   another page; the call notification stays until tapped or swiped away and is not delivered later than a minute. During the call:
   microphone on / off, «👂 To the ear» / «🔊 Loud», camera on / off, «🔄 Camera» (front / back), «End».
-- **A closed page.** The person's devices get the signal «📞 You are being called in the team chat — open» — no names —
+- **A closed page.** The person's devices get the signal «📞 You are being called» — no names —
   and, if they switched «Call in Telegram» on, one line there. In their quiet time neither goes out and the caller is
   told so. An iPhone below iOS 16.4 gets no signals from a web app at all: there a call is seen only on an open page.
 - **Where the sound goes.** Between the two browsers (WebRTC), sealed by the browsers themselves. The company's computer
@@ -4580,7 +4580,7 @@ There are no other tables (test «statement tables»).
 | No request log of the web server | `log_message` of the server is empty; test «server writes nothing about requests» |
 | The chat does not read or store the browser name or the address | the module never reads the browser header; the address is used once — to tell «this computer» from the internet; test «nothing is logged and nothing goes out» |
 | No analytics, counters, outside scripts or fonts | the page policy `default-src 'none'; connect-src 'self'`; the same test |
-| A push notification has no message text | it is one fixed line: «New message», «💬 New in the team chat», «🔴 Urgent — open the team chat» (1.0.8: on a person's own device the urgent line names the sender — «🔴 Urgent from Anna — open the conversation» — and nothing else; `channels.chat.urgent.sender_in_push: false` turns the name off; the ntfy line never has it), «❓ Your answer is awaited in the team chat», «🧾 A new invoice is waiting to be read», «📌 A new task is waiting for your answer» (0.77.1), «📣 No posts for a while — anything to share?» (0.78), or the test line a person sends to their own device; tests «push has no name and no text», «urgent who may», «device notification has no name and no text». A reaction sends no push at all |
+| A push notification has no message text | it is one fixed line: «New message», «💬 New in the team chat», «🔴 Urgent message» (1.0.8: on a person's own device the urgent line names the sender — «🔴 Urgent message from Anna» — and nothing else; `channels.chat.urgent.sender_in_push: false` turns the name off; the ntfy line never has it), «❓ Your answer is awaited in the team chat», «🧾 A new invoice is waiting to be read», «📌 A new task is waiting for your answer» (0.77.1), «📣 No posts for a while — anything to share?» (0.78), or the test line a person sends to their own device; tests «push has no name and no text», «urgent who may», «device notification has no name and no text». A reaction sends no push at all |
 | Nothing is sent to a device that did not ask | a person turns notifications on themselves, on their own device; only the delivery services of browsers are accepted as an address, any other is refused; `device_push: false` turns it off for the whole company; the same test |
 | A call is not recorded and its sound and picture never pass through the company's computer | they go between the two browsers, sealed by the browsers themselves (WebRTC, DTLS-SRTP); the computer only passes the invitation and the connection data. There is no table of calls, no log line, no browser name. `team_calls.py` holds no code that could save sound; tests in `tests/test_team_calls.py` |
 | A voice message is not turned into text and goes nowhere else | there is no speech recognition; the recording goes from the page to the company's computer and stays there; test «voice message» |
@@ -4837,7 +4837,7 @@ Off by default. It needs the team chat ([TEAM_CHAT.md](TEAM_CHAT.md)); everythin
 A site is made in one place — «👥 Team» → «＋ New node» → «Site»: its people, its conversation and its passport appear at
 once («🏗 New site» on the sites page opens the same wizard). A site made earlier is shown among the nodes too; the node
 has «📌 Site passport». A vehicle or a machine is not a node — it is added on the sites page («🚗 Vehicle / machine»).
-A node that has a passport cannot be renamed: the conversation and the passport hang on the name. Closing the node
+A node that has a passport cannot be renamed: the conversation and the passport are tied to the name. Closing the node
 does not touch the site or its passport. The page of one site is laid out in tiles; rare actions (the stage, the
 archive of the site, its journal) are at the bottom under «⚙️ Managing the site».
 

@@ -155,7 +155,7 @@ def test_above_the_total_is_said_at_the_moment_of_handing_in(cfg, monkeypatch):
     monkeypatch.setattr(RP, "start", lambda key, job: job() or True)
     rid, _ = RC.add(cfg, "w1", dict(GOOD, amount="8,00", cat="workwear"))
     err = RC.attach(cfg, "w1", rid, JPEG)
-    assert "The total on the receipt is 6.94 €, and you wrote 8.00 €" in err and RC.get(cfg, rid)["state"] == "draft"
+    assert "The total on the receipt is 6.94 €, and 8.00 € is given" in err and RC.get(cfg, rid)["state"] == "draft"
     rid, _ = RC.add(cfg, "w1", dict(GOOD, amount="8,00", cat="workwear"))
     assert RC.attach(cfg, "w1", rid, JPEG) == "" and RC.get(cfg, rid)["state"] == "new"
     page = RC.page_list(cfg, {"id": "lead1"}, "team")
@@ -183,13 +183,13 @@ def test_a_mismatch_waits_for_an_explanation_and_the_accountant_decides(cfg, mon
     rid = hand_in(cfg, "w2", amount="3,27", cat="food", day="2026-12-09")           # not the total, and the same receipt
     r = RC.get(cfg, rid)
     assert r["state"] == "x" and [x["id"] for x in RC.to_confirm(cfg, "boss")] == [good]
-    assert any("explain it" in x for x in feed(cfg, "w2")) and not any("Olga" in x for x in feed(cfg, "boss") + feed(cfg, "acc"))
+    assert any("mismatch was found" in x for x in feed(cfg, "w2")) and not any("Olga" in x for x in feed(cfg, "boss") + feed(cfg, "acc"))
     mine = RC.page_list(cfg, {"id": "w2"}, "mine")
     assert "needs your explanation" in mine and "is not the total of the receipt" in mine and 'data-op="explain"' in mine
     assert RC.waiting(cfg, "w2") == 1
     assert RC.act(cfg, "lead1", rid, "ok") == t["e_state"] and RC.act(cfg, "acc", rid, "explain", {"text": "mine"}) == t["e_right"]
     assert RC.act(cfg, "w2", rid, "explain", {"text": "x" * 400}) == "" and len(RC.history(cfg, rid)[-1]["text"]) == 150
-    assert RC.get(cfg, rid)["state"] == "xa" and any("explained a receipt" in x for x in feed(cfg, "acc"))
+    assert RC.get(cfg, rid)["state"] == "xa" and any("with an explanation" in x for x in feed(cfg, "acc"))
     assert RC.act(cfg, "lead1", rid, "ok") == t["e_right"]                          # a crew leader does not decide it
     page = RC.page_list(cfg, {"id": "acc"}, "acc")
     assert "With an explanation — your decision · 1" in page and RC.waiting(cfg, "acc") >= 1

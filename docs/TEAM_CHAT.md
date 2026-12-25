@@ -113,8 +113,8 @@ channels:
 For the moment when a message must not wait: water is running on a site, a delivery stands at the gate.
 
 1. Press 🔴 next to the message field, choose the person, write, send.
-2. The person gets a push «🔴 Urgent from Anna — open the conversation» (the sender's first name, never the text; a tap opens that
-   conversation; `sender_in_push: false` keeps the fixed «🔴 Urgent — open the team chat»; the ntfy line is always fixed),
+2. The person gets a push «🔴 Urgent message from Anna» (the sender's first name, never the text; a tap opens that
+   conversation; `sender_in_push: false` keeps the fixed «🔴 Urgent message»; the ntfy line is always fixed),
    a red «🔴 Anna» in the pinned bar, a red banner on the tasks page and in the
    chat, and a «Seen» button under the message. The sender sees «waiting», then «✓ seen 12:03».
 3. No «Seen» in `ping_min` minutes → one reminder in the person's channel and a second push.
@@ -185,7 +185,7 @@ icon — a question, never an order, with no date and no name. Tests: `tests/tes
 🔴 Urgent comes through quiet, quiet hours and every filter. A muted conversation still shows what is addressed to
 you. The manager's dashboard shows how many urgent messages and questions are still open — numbers only.
 
-**Notifications on the device.** Without them a closed app stays silent. On the settings page press «Turn on
+**Notifications on the device.** Without them a closed app does not tell about anything new. On the settings page press «Turn on
 notifications on this device» and allow them; «Test» sends a signal to this very device and waits for the answer of the phone's delivery service (1.1.4): when the
 service refuses, the answer is shown (for example 403) and the device turns notifications off and on by itself once and
 tries again. On a phone the page must be
@@ -266,7 +266,7 @@ and a restart of the page — the buttons 📞 and 📹 appear on the top line o
   «Voice only»). A tap on the call notification opens the page with «Answer», also when the app is already open on
   another page; the call notification stays until tapped or swiped away and is not delivered later than a minute. During the call:
   microphone on / off, «👂 To the ear» / «🔊 Loud», camera on / off, «🔄 Camera» (front / back), «End».
-- **A closed page.** The person's devices get the signal «📞 You are being called in the team chat — open» — no names —
+- **A closed page.** The person's devices get the signal «📞 You are being called» — no names —
   and, if they switched «Call in Telegram» on, one line there. In their quiet time neither goes out and the caller is
   told so. An iPhone below iOS 16.4 gets no signals from a web app at all: there a call is seen only on an open page.
 - **Where the sound goes.** Between the two browsers (WebRTC), sealed by the browsers themselves. The company's computer

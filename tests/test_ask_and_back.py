@@ -9,7 +9,7 @@ import channels_web as W  # noqa: E402
 import week as WK  # noqa: E402
 import worktime as T  # noqa: E402
 
-ASK = "⏰ Ты ещё на работе? Начало 08:00, уже 9 ч 00 мин."
+ASK = "⏰ Вы ещё на работе? Начало 08:00, уже 9 ч 00 мин."
 
 
 def make(tmp_path):
@@ -50,7 +50,7 @@ def test_open_question_stands_at_the_time_with_two_answers(tmp_path):
     assert W.time_ask(cfg, u) == ""
     ask(cfg, p, at)
     h = W.page(cfg, u)
-    assert ASK not in h and 'data-t="keep"' in h and "Ты ещё на работе?" in h and W.my_feed(cfg, u) == []
+    assert ASK not in h and 'data-t="keep"' in h and "Вы ещё на работе?" in h and W.my_feed(cfg, u) == []
     assert W.page_sig(cfg, u) != s0
     assert W.time_mark(cfg, u, "keep", None) == T.TEXT["ru"]["keep"]
     assert W.time_ask(cfg, u) == "" and T.state_of(T.read(p), "b", datetime.datetime.now())[0] == "work"
