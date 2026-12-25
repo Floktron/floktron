@@ -49,6 +49,17 @@ them — also when a second notification within ten minutes was not sent.
 
 **When a receipt could not be sent**, the reason stays in a red box above the button of the form until something is changed.
 
+## The page of one receipt
+
+A notification about a receipt, a line in «Today» and «📍 The whole path» on a card all open the page of that receipt
+(`/m/receipts?id=…`), whatever step it is at by then. On it: the step and whose turn it is, the photo, the buttons of the one
+who looks, and the whole path with days and times. It opens for the person themselves, the people above them and the
+accountant; anybody else reads who is signed in and that the receipt is not open to them.
+
+**The manager decides at any step.** While the receipt is with the person (a question, an explanation), the manager may accept it
+without waiting, ask, or decline it. This refusal is counted as any other: after the first one the person can hand the receipt
+in once more. While the person has the receipt, the step is called «With the person», not «Check».
+
 ## Which receipts are taken
 
 One rule without exceptions, by the date **on the receipt**: this calendar month and the one before
@@ -231,7 +242,7 @@ at all is the accountant's decision — FLOKTRON only shows the path.
   receipt right there. «📒 Accounting» lists every receipt that still needs somebody's step.
 - «My receipts»: a question stays on top with «✏ Answer»; a declined receipt shows its reason and what can still be
   done; closed ones fold (60 days in all). The record itself is not deleted.
-- A notification opens the very receipt it is about. Opened under another account, the page says who is signed in and who
+- A notification opens the page of the receipt it is about. Opened under another account, the page says who is signed in and who
   sees that list, instead of showing one's own receipts.
 - A line in «Today» that asked for a step («confirm», «refund», «answer») leaves by itself once the step is made.
 - What is typed (a question, a reason, a new receipt without its photo) is kept in the browser's session storage of that phone

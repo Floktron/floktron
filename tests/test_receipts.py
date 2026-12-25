@@ -237,7 +237,7 @@ def test_pages_and_api(cfg, monkeypatch):
         assert req("GET", f"/m/receipts/f/{fid}", "w2")[0] == 404 and req("GET", f"/m/receipts/f/{fid}", "acc")[0] == 200
         assert req("GET", "/m/receipts/f/" + "0" * 32, "w1")[0] == 404 and req("GET", "/m/receipts/f/../receipts.db", "w1")[0] == 404
         home = req("GET", "/m", "lead1")[1].decode()
-        assert 'href="/m/receipts?g=team#r1"' in home and "Open receipts" in home
+        assert 'href="/m/receipts?id=1"' in home and "Open receipts" in home
         st, body, _ = req("GET", "/m/receipts", "lead1")
         assert st == 200 and b"To confirm" in body and b"18.84" in body and b"For the accountant" not in body
         page = req("GET", "/m/receipts?g=acc", "w1")[1]
@@ -251,8 +251,8 @@ def test_pages_and_api(cfg, monkeypatch):
         mine_ = req("GET", "/m/receipts?g=mine", "w1")[1]                  # 1.1.0: refunded in full — the end of the path, folded
         assert b"Money arrived" not in mine_ and "🗄 Closed receipts · 1".encode() in mine_
         home = req("GET", "/m", "acc")[1].decode()                        # a notification leads to the list where one can react
-        assert 'href="/m/receipts?g=acc#r1"' not in home                    # the step is made — the line has left
-        assert 'href="/m/receipts?g=team#r1"' not in req("GET", "/m", "lead1")[1].decode() and 'href="/m/receipts?g=mine#r1"' in req("GET", "/m", "w1")[1].decode()
+        assert 'href="/m/receipts?id=1"' not in home                    # the step is made — the line has left
+        assert 'href="/m/receipts?id=1"' not in req("GET", "/m", "lead1")[1].decode() and 'href="/m/receipts?id=1"' in req("GET", "/m", "w1")[1].decode()
         cn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=10)      # a press from another site is refused
         cn.request("POST", "/m/receipts/api", body=b"{}", headers={"Host": "127.0.0.1", "X-Floktron-Key": C.people(cfg)["w1"]["key"], "Origin": "https://evil.example"})
         assert cn.getresponse().status == 403
@@ -273,7 +273,7 @@ def test_a_notification_carries_only_a_fixed_link(cfg):
     hand_in(cfg)
     with open(C.paths(cfg)["feed"], encoding="utf-8") as f:
         go = [json.loads(x).get("go") for x in f if x.strip()]
-    assert go == ["/m/receipts?g=team#r1", "/m/receipts?g=team#r1", "/m/receipts?g=acc#r1"] and all(RC.GO_RX.match(g) for g in go)
+    assert go == ["/m/receipts?id=1", "/m/receipts?id=1", "/m/receipts?id=1"] and all(RC.GO_RX.match(g) for g in go)
     for bad in ("/m/receipts?g=x", "//evil.example/m/receipts?g=acc", "/m/receipts?g=acc&x=1", "/m/receipts?g=acc#x", "/m/receipts?g=acc#r1\"x", "javascript:alert(1)", ""):
         assert not RC.GO_RX.match(bad)
 
@@ -339,7 +339,7 @@ def test_a_new_receipt_signals_the_devices_with_one_fixed_line(cfg):
         got = [json.loads(x) for x in f]
     assert sorted(x["url"][-1] for x in got) == ["0", "1"]
     for x in got:
-        assert x["payload"]["b"] == RC.TEXT["en"]["push"] and x["payload"]["to"] == "/m/receipts?g=team#r1"
+        assert x["payload"]["b"] == RC.TEXT["en"]["push"] and x["payload"]["to"] == "/m/receipts?id=1"
         assert "TEST" not in json.dumps(x["payload"]) and "18" not in x["payload"]["b"]
 
 
@@ -380,7 +380,7 @@ def test_a_receipt_stays_in_sight_after_the_question_and_folds_when_closed(cfg):
     acc = RC.page_list(cfg, P["boss"], "acc")
     before, _, folded = acc.partition("<details class=\"rcz\">")
     assert "22.22" not in before and "22.22" in folded and "33.33" in before
-    assert before.count('data-op="ok"') == 1                                               # the manager confirms a new receipt right here
+    assert before.count('data-op="ok"') == 2                                               # the manager confirms a new receipt right here, and need not wait for an answer
     assert 'data-op="ok"' not in RC.page_list(cfg, P["acc"], "acc")                        # the accountant does not
     assert [r[0]["id"] for r in RC.open_rows(cfg, "boss")][0] == c and len(RC.open_rows(cfg, "boss")) == 2
     assert RC.open_rows(cfg, "lead1") == [] and RC.open_rows(cfg, "w1") == []

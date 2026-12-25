@@ -187,7 +187,7 @@ def test_a_mismatch_waits_for_an_explanation_and_the_accountant_decides(cfg, mon
     mine = RC.page_list(cfg, {"id": "w2"}, "mine")
     assert "needs your explanation" in mine and "is not the total of the receipt" in mine and 'data-op="explain"' in mine
     assert RC.waiting(cfg, "w2") == 1
-    assert RC.act(cfg, "boss", rid, "ok") == t["e_state"] and RC.act(cfg, "acc", rid, "explain", {"text": "mine"}) == t["e_right"]
+    assert RC.act(cfg, "lead1", rid, "ok") == t["e_state"] and RC.act(cfg, "acc", rid, "explain", {"text": "mine"}) == t["e_right"]
     assert RC.act(cfg, "w2", rid, "explain", {"text": "x" * 400}) == "" and len(RC.history(cfg, rid)[-1]["text"]) == 150
     assert RC.get(cfg, rid)["state"] == "xa" and any("explained a receipt" in x for x in feed(cfg, "acc"))
     assert RC.act(cfg, "lead1", rid, "ok") == t["e_right"]                          # a crew leader does not decide it

@@ -60,6 +60,14 @@ _L = threading.RLock()
 
 TEXT = {
     "en": dict(
+        h_one="Receipt",
+        back_all="← Receipts",
+        path_all="The whole path",
+        path_go="📍 The whole path",
+        b_ok_now="✅ Accept without waiting",
+        s_per="With the person",
+        ok_now="accepted without waiting for the answer",
+        only_one="You are signed in as {n}. There is no such receipt, or it is not open to you. If the notification was meant for another account, sign in with it.",
         no_food="Receipts for food are not handed in here: keep them for yourself. Plain water for the work goes under «Materials».",
         e_old="The system does not take a receipt of {x}: it takes receipts from {d} on. To keep it on record, send it to the accountant by e-mail. If the receipt shows another date, take the photo again so that the date is easy to read.",
         h_old="Receipts are taken from {d} on, by the date on the receipt.",
@@ -132,6 +140,14 @@ TEXT = {
         bk_found="the receipt itself may be in the company's documents: {x}",
         m_pdf="the payment from the bank"),
     "ru": dict(
+        h_one="Чек",
+        back_all="← Чеки",
+        path_all="Весь путь чека",
+        path_go="📍 Весь путь",
+        b_ok_now="✅ Принять, не дожидаясь",
+        s_per="У участника",
+        ok_now="принят, не дожидаясь ответа",
+        only_one="Вы вошли как {n}. Такого чека нет, или он вам не открыт. Если уведомление было для другого входа, войдите под ним.",
         no_food="Чеки за питание сюда не подаются: сохраните их у себя. Простая вода для работы идёт в «Материалы».",
         e_old="Чек от {x} система не примет: принимаются чеки с {d}. Для учёта отправьте его бухгалтеру письмом. Если на чеке другая дата, переснимите его так, чтобы дату было хорошо видно.",
         h_old="Принимаются чеки с {d}, по дате на самом чеке.",
@@ -204,6 +220,14 @@ TEXT = {
         bk_found="сам чек, возможно, есть в документах фирмы: {x}",
         m_pdf="платёж из банка"),
     "lv": dict(
+        h_one="Čeks",
+        back_all="← Čeki",
+        path_all="Viss čeka ceļš",
+        path_go="📍 Viss ceļš",
+        b_ok_now="✅ Pieņemt, negaidot",
+        s_per="Pie dalībnieka",
+        ok_now="pieņemts, negaidot atbildi",
+        only_one="Jūs esat pieteicies kā {n}. Šāda čeka nav, vai arī tas jums nav pieejams. Ja paziņojums bija citam lietotājam, piesakieties ar to.",
         no_food="Čekus par ēdināšanu šeit neiesniedz: saglabājiet tos pie sevis. Parasts ūdens darbam ir «Materiāli».",
         e_old="Čeku ar datumu {x} sistēma nepieņem: tiek pieņemti čeki no {d}. Uzskaitei nosūtiet to grāmatvedim e-pastā. Ja uz čeka ir cits datums, nofotografējiet to vēlreiz tā, lai datums būtu labi redzams.",
         h_old="Tiek pieņemti čeki no {d} pēc datuma uz paša čeka.",
@@ -374,21 +398,22 @@ def _log(cfg, rid, by, what, text=""):
     _q(cfg, "INSERT INTO rlog(rc,ts,by,what,text) VALUES(?,?,?,?,?)", (rid, time.time(), by, what, _one(text, 300)))
 
 
-GO_RX = re.compile(r"^/m/receipts\?g=(mine|team|acc)(#r\d{1,9})?$")      # the only links a notification of this module may carry
+GO_RX = re.compile(r"^/m/receipts\?(g=(mine|team|acc)(#r\d{1,9})?|id=\d{1,9})$")      # the only links a notification of this module may carry
 
 
 def _notify(cfg, pid, text, g="mine", rc=0):
     """One short line in the person's own channel (no amount) and a push with one fixed line.
-    g — the list the line leads to: the notification opens the place where the person can react; rc — the very receipt."""
+    rc — the very receipt: the notification opens its own page, whatever step it is at by then; g — the list, when there is no single receipt."""
+    to = f"/m/receipts?id={int(rc)}" if rc else "/m/receipts?g=" + g
     u = C.people(cfg).get(pid)
     if not u:
         return
     p = C.paths(cfg)
-    C._append(p["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": pid, "text": text[:500], "buttons": [], "go": f"/m/receipts?g={g}" + (f"#r{rc}" if rc else "")})
+    C._append(p["feed"], {"id": secrets.token_hex(5), "ts": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "person": pid, "text": text[:500], "buttons": [], "go": to})
     if u["channel"] == "email" and u["email"]:
         C._append(p["queue"], {"person": pid, "text": text[:500], "buttons": []})
     try:                                                      # 1.1.32: the person's own devices, as for a week or a message; «quiet» is respected
-        if pid in TC.people(cfg) and not TC.quiet(cfg, pid) and TC._wpush(cfg, pid, "d", body=tx(cfg)["push"], to="/m/receipts?g=" + g + (f"#r{rc}" if rc else "")):
+        if pid in TC.people(cfg) and not TC.quiet(cfg, pid) and TC._wpush(cfg, pid, "d", body=tx(cfg)["push"], to=to):
             return                                            # the phone has the signal — not a second one through ntfy
     except Exception:  # noqa: BLE001  # nosec B110 — a silent device never stops the receipt; the line is on the page anyway
         pass
@@ -987,6 +1012,35 @@ def _step(cfg, r, state, sets="", args=()):
             con.close()
 
 
+def _boss_now(cfg, r, pid, op, text, P):
+    """The manager decides while the receipt is with the person (a question, an explanation), or asks once more after an
+    explanation. → error text or ''. A refusal here is counted as any other: the first one leaves one more try."""
+    t, who, now = tx(cfg), r["who"], time.time()
+    if op == "ok":
+        if not _step(cfg, r, "ok", ", ok_by=?, ok_ts=?", (pid, now)):
+            return t["e_state"]
+        _log(cfg, r["id"], pid, "ok", t["ok_now"])
+        for a in accountants(cfg, P):
+            if a != pid:
+                _notify(cfg, a, t["n_acc"].format(n=_name(cfg, who, P)), "acc", rc=r["id"])
+        return ""
+    if op == "no":
+        if not _refuse(cfg, r, pid, text):
+            return t["e_state"]
+        if r["ok_by"] not in (who, pid, None, ""):
+            _notify(cfg, r["ok_by"], t["n_no_ok"].format(n=_name(cfg, who, P)), "team", rc=r["id"])
+        return ""
+    if r["state"] == "q":                                      # one question at a time
+        return t["e_state"]
+    if not text:
+        return t["e_q"]
+    if not _step(cfg, r, "q", ", back=?", ("xa",)):            # the answer is the explanation: it comes back for the decision
+        return t["e_state"]
+    _log(cfg, r["id"], pid, "q", text)
+    _notify(cfg, who, t["n_q"], rc=r["id"])
+    return ""
+
+
 def act(cfg, pid, rid, op, d=None):
     """One press on a receipt. → error text or ''."""
     d, t, P = d or {}, tx(cfg), TC.people(cfg)
@@ -998,6 +1052,8 @@ def act(cfg, pid, rid, op, d=None):
         last = (history(cfg, r["id"]) or [{}])[-1]
         if last.get("by") == pid and last.get("what") == op and (last.get("text") or "") == text and now - (last.get("ts") or 0) < 600:
             return ""
+    if op in ("ok", "no", "q") and (r["state"] in ("x", "q") or (op == "q" and r["state"] == "xa")) and pid == boss_id(cfg, P) and pid != who:
+        return _boss_now(cfg, r, pid, op, text, P)             # the manager does not have to wait for the person
     if op in ("ok", "no", "q") and r["state"] == "new":
         if pid == who:
             return t["e_own"]
@@ -1066,11 +1122,12 @@ def act(cfg, pid, rid, op, d=None):
                 return t["e_sum"]
             sets, args = ", amount=?", (amount,)
             text = (text + " · " if text else "") + fmt(cfg, amount)
-        back = r["back"] if r["back"] in ("new", "ok") else "new"
+        back = r["back"] if r["back"] in ("new", "ok", "xa") else "new"
         if not _step(cfg, r, back, sets, args):
             return t["e_state"]
         _log(cfg, r["id"], pid, "a", text)
-        for a in (above(cfg, who, P)[:1] if back == "new" else accountants(cfg, P)):
+        asked = next((h["by"] for h in reversed(history(cfg, r["id"])) if h["what"] == "q"), "")
+        for a in dict.fromkeys((above(cfg, who, P)[:1] if back == "new" else accountants(cfg, P)) + ([asked] if back == "xa" and asked in P else [])):
             if a != pid:
                 _notify(cfg, a, t["n_a"].format(n=_name(cfg, who, P)), "team" if back == "new" else "acc", rc=r["id"])
         return ""
@@ -1202,6 +1259,7 @@ ol.pt{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);margin:12
 .rc form{display:none;gap:8px;margin-top:8px;flex-wrap:wrap}.rc form.on{display:flex}
 .rc input,.nw input:not([type=checkbox]),.nw select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-width:0}
 .rc form input{flex:1 1 60%}.rc form input.s{flex:0 1 110px}
+.rc .fpic{display:block;max-width:100%;max-height:300px;border-radius:10px;border:1px solid var(--line);margin:14px 0 0}.rc .pg{margin:6px 0 2px;font-size:14px}.rc .fp div{font-size:14px;line-height:1.4;padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 details.h summary{margin:6px 0 2px;font-size:13px}details.h div{font-size:13px;color:var(--mut)}
 .nw h3{margin:14px 0 6px;font-size:16px}.nw input:not([type=checkbox]),.nw select{width:100%}.nw .cg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .nw .cg button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:11px 6px;font-size:15px}
@@ -1222,7 +1280,7 @@ function fe(f,x){f.querySelector('.fe').textContent=x||''}
 document.querySelectorAll('.rc button[data-op]').forEach(function(b){b.addEventListener('click',function(){var c=b.closest('.rc'),id=c.getAttribute('data-id'),need=b.getAttribute('data-need');
 if(need){c.querySelectorAll('form').forEach(function(f){var on=f.getAttribute('data-for')===b.getAttribute('data-op')+(b.getAttribute('data-part')?'p':'')&&!f.classList.contains('on');f.classList.toggle('on',on);if(on)f.querySelector('input').focus()});return}
 b.disabled=true;post('/m/receipts/api',{op:b.getAttribute('data-op'),id:id}).then(function(r){if(r.ok)location.reload();else{b.disabled=false;say(r.err||T.fail)}}).catch(function(){b.disabled=false;say(T.offline)})})});
-var hr=/^#r\\d+$/.test(location.hash)&&document.getElementById(location.hash.slice(1));if(hr){var hz=hr.closest('details.rcz');if(hz)hz.open=true;hr.scrollIntoView({block:'center'})}addEventListener('hashchange',function(){location.reload()});
+var hr=/^#r\\d+$/.test(location.hash)&&document.getElementById(location.hash.slice(1));if(hr){var hz=hr.closest('details.rcz');if(hz)hz.open=true;hr.scrollIntoView({block:'center'})}else if(/^#r\\d+$/.test(location.hash))location.replace('/m/receipts?id='+location.hash.slice(2));addEventListener('hashchange',function(){location.reload()});
 var D=ls();document.querySelectorAll('.rc form').forEach(function(f){var I=f.querySelectorAll('input'),v=D[dk(f)];
 if(v){I.forEach(function(i){i.value=v[i.name]||''});f.classList.add('on');fe(f,T.draft)}
 f.addEventListener('input',function(){var o={},any=0;I.forEach(function(i){o[i.name]=i.value;if(i.value)any=1});fe(f,'');keep(dk(f),any?o:null)});
@@ -1324,7 +1382,7 @@ def _cat(cfg, r):
     return r["cat_txt"] if r["cat"] == "other" and r["cat_txt"] else t["cats"].get(r["cat"], r["cat"])
 
 
-def _hist_html(cfg, r, P):
+def _hist_html(cfg, r, P, full=False):
     """The person's own note is always seen; the last question or reason — in bold only while it waits for an answer
     (or the receipt is declined); everything earlier folds under «history · N»."""
     t, H = tx(cfg), history(cfg, r["id"])
@@ -1333,8 +1391,11 @@ def _hist_html(cfg, r, P):
     last = next((h for h in reversed(H) if h["what"] in keys and h["text"]), None)
     if last:
         out += f'<div><b>{escape(t["l_" + last["what"]])}: {escape(last["text"])}</b> <span class="muted">· {escape(_name(cfg, last["by"], P))}</span></div>'
-    if len(H) > 1:
-        rows = "".join(f'<div>{_dt(h["ts"])} · {escape(_name(cfg, h["by"], P))} · {escape(t["l_" + h["what"]])}' + (f': {escape(h["text"])}' if h["text"] else "") + "</div>" for h in H)
+    if full or len(H) > 1:
+        when = (lambda ts: datetime.datetime.fromtimestamp(ts).strftime("%d.%m.%Y %H:%M") if ts else "") if full else _dt
+        rows = "".join(f'<div>{when(h["ts"])} · {escape(_name(cfg, h["by"], P))} · {escape(t["l_" + h["what"]])}' + (f': {escape(h["text"])}' if h["text"] else "") + "</div>" for h in H)
+        if full:                                               # the page of one receipt: the whole path is open
+            return out, f'<h3 style="margin:14px 0 4px;font-size:15px">{escape(t["path_all"])}</h3><div class="fp">{rows}</div>'
         out += f'<details class="h"><summary>{escape(t["hist"].format(n=len(H)))}</summary>{rows}</details>'
     return out
 
@@ -1371,7 +1432,7 @@ def _path_html(cfg, r, pid, P, view):
     first = next((h["ts"] for h in H if h["what"] == "add"), r["ts"])
     done = st in ("ok", "paid")
     steps = [("d", t["s_add"], _dt(first)),
-             ("d", t["s_ok"], _dt(r["ok_ts"] or first)) if done else ("r", t["s_no"], _dt(r.get("no_ts"))) if st == "no" else ("n", t["s_chk"], ""),
+             ("d", t["s_ok"], _dt(r["ok_ts"] or first)) if done else ("r", t["s_no"], _dt(r.get("no_ts"))) if st == "no" else ("n", t["s_per"] if st in ("q", "x") else t["s_chk"], ""),
              ("n" if part else "d", t["s_part"] if part else t["s_paid"], _dt(r["paid_ts"])) if st == "paid" else ("n" if st == "ok" else "", t["s_pay"], "")]
     bar = "".join(f'<li class="{c}"{" aria-current=step" if c == "n" else ""}><i>{"✓" if c == "d" else "✕" if c == "r" else k}</i><span>{escape(x)}</span><small>{d}</small></li>' for k, (c, x, d) in enumerate(steps, 1))
     if st == "new":
@@ -1396,8 +1457,8 @@ def _path_html(cfg, r, pid, P, view):
     return f'<ol class="pt">{bar}</ol>' + (f'<div class="now {kind}">{escape(now)}</div>' if now else "")
 
 
-def row_html(cfg, r, pid, P, view):
-    """One receipt as a card. view: mine | team | acc — which buttons are offered."""
+def row_html(cfg, r, pid, P, view, full=False):
+    """One receipt as a card. view: mine | team | acc — which buttons are offered; full — on its own page, with the whole path."""
     t = tx(cfg)
     cls = {"new": "w", "q": "w", "ok": "", "no": "r", "paid": "g", "x": "r", "xa": "w"}[r["state"]]
     tag = t["st"][r["state"]]
@@ -1451,8 +1512,22 @@ def row_html(cfg, r, pid, P, view):
             forms = _form("answer", [("text", t["a_ph"], "", 300, ""), ("amount", t["sum_ph"], "s", 10, ' inputmode="decimal"')], t)
         elif r["state"] == "paid" and not r["got_ts"] and not closed(r):     # 1.1.0: only a part refunded still asks
             btn = f'<button class="b y" data-op="got">{t["b_got"]}</button>' + ("" if r["claim_ts"] else f'<button class="b n" data-op="claim">{t["b_claim"]}</button>')
-    return (f'<div class="card rc" data-id="{r["id"]}" id="r{r["id"]}">{head}{_path_html(cfg, r, pid, P, view)}{_hist_html(cfg, r, P)}'
-            + (f'<div class="row">{btn}</div>' if btn else "") + forms + "</div>")
+    if view != "mine" and r["state"] in ("x", "q", "xa") and pid == boss_id(cfg, P) and pid != r["who"]:      # the manager may decide at any step
+        ask = f'<button class="b p" data-op="q" data-need="1">{t["b_q"]}</button>' if r["state"] != "q" else ""
+        if r["state"] == "xa":
+            btn += ask if btn else ""
+        else:
+            btn = f'<button class="b y full" data-op="ok">{t["b_ok_now"]}</button>{ask}<button class="b n" data-op="no" data-need="1">{t["b_no"]}</button>'
+            forms = _form("no", [("text", t["why_opt"], "", 300, "")], t)
+        forms += _form("q", [("text", t["q_ph"], "", 300, "")], t, req=t["e_q"]) if ask and btn else ""
+    act_ = (f'<div class="row">{btn}</div>' if btn else "") + forms
+    top = f'<div class="card rc" data-id="{r["id"]}" id="r{r["id"]}">{head}{_path_html(cfg, r, pid, P, view)}'
+    if full:                                                   # first what can be done, then how it came here
+        said, way = _hist_html(cfg, r, P, full=True)
+        pic = (f'<a href="/m/receipts/f/{r["fid"]}" target="_blank" rel="noopener"><img class="fpic" src="/m/receipts/f/{r["fid"]}" alt="{escape(t["open"], True)}"></a>'
+               if r["fid"] and str(r["mime"] or "").startswith("image/") else "")
+        return top + said + act_ + pic + way + "</div>"
+    return top + _hist_html(cfg, r, P) + f'<div class="pg"><a href="/m/receipts?id={r["id"]}">{t["path_go"]}</a></div>' + act_ + "</div>"
 
 
 def _says(text, key):
@@ -1466,7 +1541,7 @@ def line_done(cfg, pid, it, P=None):
     go, text = str(it.get("go") or ""), str(it.get("text") or "")
     if it.get("buttons") or not GO_RX.match(go):
         return False
-    m = re.search(r"#r(\d+)$", go)
+    m = re.search(r"(?:#r|\?id=)(\d+)$", go)
     r = get(cfg, m.group(1)) if m else None
     if m and not r:
         return False
@@ -1498,7 +1573,7 @@ def open_rows(cfg, pid, P=None):
     t = tx(cfg)
     rs = [r for r in for_accountant(cfg, pid, P) if not closed(r)]
     rs.sort(key=lambda r: 0 if r["state"] == "new" and can_confirm(cfg, pid, r, P) else 1 if r["state"] in ("ok", "xa") and can_refund(cfg, pid, r, P) else 2)
-    return [(r, f'/m/receipts?g=acc#r{r["id"]}', _name(cfg, r["who"], P), t["st"][r["state"]]) for r in rs]
+    return [(r, f'/m/receipts?id={r["id"]}', _name(cfg, r["who"], P), t["st"][r["state"]]) for r in rs]
 
 
 def page_list(cfg, u, g=""):
@@ -1554,6 +1629,27 @@ def page_list(cfg, u, g=""):
         body += _part(t["g_not"], [r for r in op if r["state"] == "no"], row)
         body += _part(t["h_closed"], [r for r in M if r not in op and (r["paid_ts"] or r.get("no_ts") or r["ts"] or 0) >= edge], row, fold=True)
     return f'<div class="muted"><a href="/m">{t["back"]}</a></div><div class="tl">{tiles}</div>{body}'
+
+
+def page_one(cfg, u, rid):
+    """One receipt: where it is, whose step it is, the decision right here and the whole path. A notification leads here, so
+    it never leads to a list where the receipt is no longer seen."""
+    t, pid, P = tx(cfg), u["id"], TC.people(cfg)
+    _tail(cfg)
+    sweep(cfg)
+    r = get(cfg, rid) if re.fullmatch(r"\d{1,9}", str(rid)) else None
+    if r and r["state"] != "draft":
+        up = pid != r["who"] and pid in above(cfg, r["who"], P)
+        seen = r["who"] == pid or up or sees_all(cfg, pid, P)
+        if seen and assistant(cfg, pid, P) and r["who"] != pid and not up:
+            seen = (r["ts"] or 0) >= time.time() - ASSIST_DAYS * 86400
+        if seen:
+            view = "mine" if r["who"] == pid and not (r["state"] in ("ok", "xa") and can_refund(cfg, pid, r, P)) else \
+                "team" if up and (r["state"] == "new" or not sees_all(cfg, pid, P)) else "acc"
+            return (f'<div class="muted"><a href="/m/receipts?g={view}">{t["back_all"]}</a></div><h2>{t["h_one"]} · {escape(_name(cfg, r["who"], P))}</h2>'
+                    + row_html(cfg, r, pid, P, view, full=True))
+    return (f'<div class="muted"><a href="/m/receipts">{t["back_all"]}</a></div><h2>{t["h_one"]}</h2>'
+            f'<div class="card">{escape(t["only_one"].format(n=_name(cfg, pid, P)))}</div>')
 
 
 def places(cfg, pid):
@@ -1615,7 +1711,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
     q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query).items()}
     if method == "GET":
         if path == "/m/receipts":
-            return _send_page(h, cfg, u, shell, page_list(cfg, u, q.get("g") or ""))
+            return _send_page(h, cfg, u, shell, page_one(cfg, u, q["id"]) if q.get("id") else page_list(cfg, u, q.get("g") or ""))
         if path == "/m/receipts/new":
             return _send_page(h, cfg, u, shell, page_new(cfg, u), scan=True)
         m = re.match(r"^/m/receipts/f/([0-9a-f]{32})$", path)
