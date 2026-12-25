@@ -8,6 +8,7 @@ Sick leave: only the dates. No diagnosis, no number and no picture of the sick-l
 The balance: the accountant gives the balance on a day (from their own program); from that day FLOKTRON adds the yearly
 norm day by day and takes off the leave written down here. It is an estimate for planning; the accountant's program
 decides. Rules of the country: scripts/country_rules.py; no rules for the country — no balance.
+Requests of the people themselves («🏖 Leave», /m/leave) — scripts/leave.py; the card of one person — scripts/person_card.py.
 Every step is a line in data/absences.jsonl (append-only, encrypted like the hours); a mistake is taken off by a new line.
 Who: the chief accountant (accountant: true without acc_level: 1) and the manager. Nobody else, an assistant neither.
 What it does not do: no amounts, rates or taxes, no pay, nothing is sent to anyone. Off by default: absences.enabled.
@@ -20,6 +21,7 @@ import secrets
 import sys
 import threading
 import time
+import urllib.parse
 from html import escape
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -40,6 +42,7 @@ _HITS = {}
 TX = {
     "en": dict(title="🗓 People: leave and sick days", back="← Accounting", tile="Leave and sick days", prev="← earlier", next="later →",
                k=dict(leave="🏖 Leave", sick="🤒 Sick leave", unpaid="⏸ Unpaid leave"),
+               n_all="people", n_off="on leave today", n_sick="sick today", n_ask="requests wait", left_s="leave left: {n} d.", find="Find a person", month="Records of the month",
                add="Add days", who="Person", choose="— choose —", kind="What", a="First day", b="Last day",
                b_hint="Sick leave not closed yet — leave the last day empty.", save="Save",
                xl="⬇ Hours and days of the month, Excel", none="Nothing in this month.", days="{n} d.", ld="leave days: {n}", wd="working days (Mon–Fri): {n}", open="not closed", rm="Take off", sure="Take off?", end="Close with this day",
@@ -56,6 +59,7 @@ TX = {
                fail="Did not work", offline="No connection"),
     "ru": dict(title="🗓 Люди: отпуск и больничные", back="← Бухгалтерия", tile="Отпуска и больничные", prev="← раньше", next="позже →",
                k=dict(leave="🏖 Отпуск", sick="🤒 Больничный", unpaid="⏸ Отпуск без оплаты"),
+               n_all="людей", n_off="в отпуске сегодня", n_sick="болеют сегодня", n_ask="заявок ждут", left_s="отпуск: {n} дн.", find="Найти человека", month="Записи за месяц",
                add="Добавить дни", who="Человек", choose="— выберите —", kind="Что", a="Первый день", b="Последний день",
                b_hint="Больничный ещё не закрыт — оставьте последний день пустым.", save="Сохранить",
                xl="⬇ Часы и дни за месяц, Excel", none="В этом месяце записей нет.", days="{n} дн.", ld="дней отпуска: {n}", wd="рабочих дней (пн–пт): {n}", open="не закрыт", rm="Убрать", sure="Точно убрать?", end="Закрыть этим днём",
@@ -72,6 +76,7 @@ TX = {
                fail="Не получилось", offline="Нет связи"),
     "lv": dict(title="🗓 Cilvēki: atvaļinājumi un slimības lapas", back="← Grāmatvedība", tile="Atvaļinājumi un slimības lapas", prev="← agrāk", next="vēlāk →",
                k=dict(leave="🏖 Atvaļinājums", sick="🤒 Darbnespēja", unpaid="⏸ Atvaļinājums bez algas"),
+               n_all="cilvēki", n_off="šodien atvaļinājumā", n_sick="šodien slimo", n_ask="pieteikumi gaida", left_s="atvaļinājums: {n} d.", find="Atrast cilvēku", month="Mēneša ieraksti",
                add="Pievienot dienas", who="Cilvēks", choose="— izvēlieties —", kind="Kas", a="Pirmā diena", b="Pēdējā diena",
                b_hint="Darbnespēja vēl nav noslēgta — pēdējo dienu atstājiet tukšu.", save="Saglabāt",
                xl="⬇ Mēneša stundas un dienas, Excel", none="Šajā mēnesī ierakstu nav.", days="{n} d.", ld="atvaļinājuma dienas: {n}", wd="darba dienas (P–Pk): {n}", open="nav noslēgta", rm="Noņemt", sure="Tiešām noņemt?", end="Noslēgt ar šo dienu",
@@ -98,6 +103,9 @@ W = {
               ("Человек", "Что", "Первый день", "Последний день", "Календарных дней в периоде", "Дней отпуска в периоде", "Рабочих дней (пн–пт) в периоде", "Примечание")),
     "k_leave": ("Leave", "Atvaļinājums", "Отпуск"), "k_sick": ("Sick leave", "Darbnespēja", "Больничный"), "k_unpaid": ("Unpaid leave", "Atvaļinājums bez algas", "Отпуск без оплаты"),
     "open": ("not closed, counted to {d}", "nav noslēgta, skaitīts līdz {d}", "не закрыт, посчитан по {d}"),
+    "n_wk": ("Hours are taken from «🗓 Week»: lunch is taken off, extra hours are added.",
+             "Stundas ņemtas no «🗓 Nedēļa»: pusdienas atskaitītas, papildu stundas pieskaitītas.",
+             "Часы взяты из «🗓 Недели»: обед вычтен, дополнительные часы прибавлены."),
     "n_ot": ("Hours over the daily norm are counted day by day. For summed working time the accountant counts overtime for the whole reference period.",
              "Stundas virs dienas normas skaitītas pa dienām. Summētajam darba laikam virsstundas par visu pārskata periodu aprēķina grāmatvedis.",
              "Часы сверх нормы посчитаны по дням. При суммированном учёте сверхурочные за весь отчётный период считает бухгалтер."),
@@ -153,14 +161,14 @@ def num(n, lang="en"):
 
 
 # ---------------------------------------------------------------- the log
-def load(cfg):
-    """→ (records {id: {id, pid, name, kind, a, b or None}}, balances {pid: {date, days, norm}}, lines that cannot be opened)."""
-    recs, bal, bad = {}, {}, 0
+def ops(cfg):
+    """→ (every step of the log in its order, how many lines cannot be opened)."""
+    out, bad = [], 0
     try:
         with open(path(cfg), encoding="utf-8") as f:
             lines = f.read().splitlines()
     except FileNotFoundError:
-        return recs, bal, 0
+        return out, 0
     for ln in lines:
         if not ln.strip():
             continue
@@ -169,8 +177,21 @@ def load(cfg):
         except ValueError:
             bad += 1
             continue
-        op = j.get("op") if isinstance(j, dict) else None
-        if op == "add" and j.get("kind") in KINDS and _day(j.get("a")):
+        if isinstance(j, dict):
+            out.append(j)
+    return out, bad
+
+
+def load(cfg, log=None):
+    """→ (records {id: {id, pid, name, kind, a, b or None}}, balances {pid: {date, days, norm}}, lines that cannot be opened)."""
+    recs, bal = {}, {}
+    L, bad = log if log is not None else ops(cfg)
+    for j in L:
+        op = j.get("op")
+        if op == "ans":                                         # an approved request (scripts/leave.py): one line answers and writes the days
+            for x in j.get("recs") or []:
+                recs[str(x["id"])] = {"id": str(x["id"]), "pid": str(j["pid"]), "name": str(j.get("name") or j["pid"]), "kind": x["kind"], "a": _day(x["a"]), "b": _day(x["b"])}
+        elif op == "add" and j.get("kind") in KINDS and _day(j.get("a")):
             recs[str(j["id"])] = {"id": str(j["id"]), "pid": str(j["pid"]), "name": str(j.get("name") or j["pid"]), "kind": j["kind"], "a": _day(j["a"]), "b": _day(j.get("b"))}
         elif op == "end" and str(j.get("id")) in recs:
             recs[str(j["id"])]["b"] = _day(j.get("b"))
@@ -179,6 +200,24 @@ def load(cfg):
         elif op == "bal" and _day(j.get("date")):
             bal[str(j["pid"])] = {"date": _day(j["date"]), "days": float(j["days"]), "norm": int(j["norm"]), "name": str(j.get("name") or j["pid"])}
     return recs, bal, bad
+
+
+def starts(cfg, log=None):
+    """{pid: {"date": first working day, "trial": last day of the probation period or None}} — given by the accountant."""
+    out = {}
+    for j in (log if log is not None else ops(cfg))[0]:
+        if j.get("op") == "start" and _day(j.get("date")):
+            out[str(j["pid"])] = {"date": _day(j["date"]), "trial": _day(j.get("trial")), "name": str(j.get("name") or j["pid"])}
+    return out
+
+
+def base(cfg, pid, bal, st, today):
+    """What the balance is counted from: the balance given by the accountant, else — for whoever began within a year — the
+    first working day with 0 days. Longer ago FLOKTRON does not know what was used before: None."""
+    rules, s = CR.of(cfg), st.get(pid)
+    if bal.get(pid) or not rules or not s or not 0 <= (today - s["date"]).days <= 366:
+        return bal.get(pid)
+    return {"date": s["date"], "days": 0.0, "norm": rules["leave_days"], "name": s["name"], "auto": True}
 
 
 def _append(cfg, by, rec):
@@ -256,9 +295,16 @@ def act(cfg, by, d, today=None):
             if int(n.group(0)) < rules["leave_days"]:
                 return t["e_norm"].format(n=rules["leave_days"])
             _append(cfg, by, {"op": "bal", "pid": pid, "name": P[pid]["name"], "date": day.isoformat(), "days": float(m.group(0).replace(",", ".")), "norm": int(n.group(0))})
+        elif op == "start":
+            pid, day, trial, rid = str(d.get("pid") or ""), _day(d.get("date")), _day(d.get("trial")) if d.get("trial") else None, "start"
+            if pid not in P:
+                return t["e_who"]
+            if not day or (day - today).days > 92 or day.year < 1960 or (d.get("trial") and not (trial and 0 <= (trial - day).days <= 184)):
+                return t["e_day"]
+            _append(cfg, by, {"op": "start", "pid": pid, "name": P[pid]["name"], "date": day.isoformat(), "trial": trial.isoformat() if trial else ""})
         else:
             return t["fail"]
-    JN.write(cfg, by, "days", {"add": "+ ", "end": "= ", "off": "− ", "bal": ""}[op] + rid)
+    JN.write(cfg, by, "days", {"add": "+ ", "end": "= ", "off": "− ", "bal": "", "start": ""}[op] + rid)
     return ""
 
 
@@ -307,14 +353,36 @@ def unpaid_over(cfg, recs, year, today):
     return n if rules and n > rules["unpaid_free"] else 0
 
 
+def week_hours(cfg, pid, a, b, L=None, D=None):
+    """The hours of a person by weeks inside a…b, as they are approved in «🗓 Week»: lunch taken off, extra hours added.
+    → [{wk, days, m, status, notes}] or None when weeks are not kept for this person."""
+    import week as WK
+    if not WK.enabled(cfg) or pid not in WK.people(cfg):
+        return None
+    out, wk, L, D = [], WK.monday(a), WK.read(cfg) if L is None else L, WK.all_days(cfg) if D is None else D
+    while wk <= b:
+        r = WK.week(cfg, pid, wk, L=L, D=D)
+        rows = [x for x in r["rows"] if a.isoformat() <= x["date"] <= b.isoformat() and not x.get("twin_of")]
+        extra = [x for x in r["bonus"] if a.isoformat() <= x["date"] <= b.isoformat()]
+        if rows or extra:
+            out.append({"wk": wk, "days": len({x["date"] for x in rows}), "m": sum(x["net"] for x in rows) + sum(x["min"] for x in extra), "status": r["status"], "noend": sum(x["state"] == "noend" for x in rows),
+                        "notes": [(x["date"], x["note"]) for x in rows if x["note"]]})
+        wk += datetime.timedelta(days=7)
+    return out
+
+
 # ---------------------------------------------------------------- the workbook
-def sheets(cfg, data, a, b, L="en", today=None):
-    """[(sheet name, rows, widths)] for the month pack: «People» and «Absences». [] when the module is off."""
+def sheets(cfg, data, a, b, L="en", today=None, only=None):
+    """[(sheet name, rows, widths)] for the month pack: «People» and «Absences». [] when the module is off. only — one person."""
     if not enabled(cfg):
         return []
+    import week as WK
     import worktime as WT
     today = today or datetime.date.today()
-    recs, bal, bad = load(cfg)
+    log = ops(cfg)
+    recs, bal, bad = load(cfg, log)
+    st = starts(cfg, log)
+    bal = {pid: x for pid in set(bal) | set(st) for x in [base(cfg, pid, bal, st, today)] if x}
     P, by = C.people(cfg), {}
     for r in recs.values():
         by.setdefault(r["pid"], []).append(r)
@@ -328,11 +396,20 @@ def sheets(cfg, data, a, b, L="en", today=None):
             o = rows.setdefault(pid or "wt:" + who, [P[pid]["name"] if pid else x["name"], dict.fromkeys(("days", "m", "over", "night", "wk", "noend"), 0), pid])
             for k in o[1]:
                 o[1][k] += x[k]
+        if WK.enabled(cfg):                    # the week is what was approved and paid: lunch taken off, extra hours added
+            wl, wd = WK.read(cfg), WK.all_days(cfg)
+            for pid in WK.people(cfg):
+                h = week_hours(cfg, pid, a, b, wl, wd)
+                if h:
+                    o = rows.setdefault(pid, [P[pid]["name"], dict.fromkeys(("days", "m", "over", "night", "wk", "noend"), 0), pid])
+                    o[1]["m"] = sum(x["m"] for x in h)
     for pid in set(by) | set(bal):
         if pid in bal or any(clip(r, a, b, today) for r in by[pid]):
             nm = (P.get(pid) or bal.get(pid) or by[pid][-1])["name"]
             rows.setdefault(pid, [nm, None, pid])
     blank = lambda v: "" if v is None else v  # noqa: E731
+    if only is not None:
+        rows = {k: v for k, v in rows.items() if v[2] == only}
     ppl, ab = [list(w("h_ppl", L))], [list(w("h_abs", L))]
     for nm, h, pid in sorted(rows.values(), key=lambda x: x[0].casefold()):
         mine, s = sorted(by.get(pid, []), key=lambda r: r["a"]), {k: 0 for k in KINDS}
@@ -344,7 +421,7 @@ def sheets(cfg, data, a, b, L="en", today=None):
             ab.append([nm, w("k_" + r["kind"], L), _dmy(r["a"]), _dmy(r["b"]) if r["b"] else "", c["cal"], blank(c["leave"]), c["work"], "" if r["b"] else w("open", L).format(d=_dmy(min(b, today)))])
         hrs = [h["days"]] + [WT.hdec(h[k]) for k in ("m", "over", "night", "wk")] + [h["noend"]] if h else [""] * 6
         ppl.append([nm] + hrs + [blank(s["leave"]), s["sick"], s["unpaid"], blank(balance(cfg, bal.get(pid), mine, b))])
-    ppl += [[], [w("n_ot", L)], [w("n_hol", L)], [w("n_est", L)]]
+    ppl += [[]] + ([[w("n_wk", L)]] if WK.enabled(cfg) else []) + [[w("n_ot", L)], [w("n_hol", L)], [w("n_est", L)]]
     if bad:
         ab.append([TX[L]["lost"]])
     return [(w("s_ppl", L), ppl, (28, 12, 10, 20, 10, 18, 16, 14, 18, 18, 22)), (w("s_abs", L), ab, (28, 24, 13, 13, 18, 18, 20, 30))]
@@ -355,13 +432,16 @@ CSS = (".ab label{display:block;margin:10px 0 0;font-size:13px;color:var(--mut)}
        ".ab .er{color:#C53030;margin-top:8px;font-weight:600}@media (prefers-color-scheme:dark){.ab .er{color:#FC8181}}.abr{padding:10px 0;border-bottom:1px solid var(--line)}.abr:last-child{border-bottom:0}"
        ".abr .rm{width:auto;background:none;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:14px;color:var(--ink)}.abr .rm[data-sure]{color:#C53030;border-color:#C53030}"
        ".abr .ac{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}.abr .ac input{width:auto}"
+       ".abt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.abt div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}.abt b{display:block;font-size:24px;line-height:1.2}"
+       ".abp{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;padding:8px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}.abp .muted{text-align:right}.abp[hidden]{display:none}"
        ".abm{display:flex;justify-content:space-between;align-items:center;gap:8px}")
 JS = """(function(K,T){function go(d,b,e){b.disabled=true;e.textContent='';
 fetch('/m/books/people/api',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)})
 .then(function(r){return r.json()}).then(function(r){if(r.ok)location.reload();else{b.disabled=false;e.textContent=r.err||T.fail}}).catch(function(){b.disabled=false;e.textContent=T.offline})}
 document.querySelectorAll('[data-op]').forEach(function(b){b.addEventListener('click',function(){var x=b.closest('[data-box]'),e=x.querySelector('.er'),d={op:b.getAttribute('data-op'),id:x.getAttribute('data-box')};
 if(d.op==='off'&&!b.getAttribute('data-sure')){b.setAttribute('data-sure','1');b.textContent=T.sure;return}
-x.querySelectorAll('[name]').forEach(function(i){d[i.name]=i.value});go(d,b,e)})})})(%s,%s);"""
+x.querySelectorAll('[name]').forEach(function(i){d[i.name]=i.value});go(d,b,e)})});
+var q=document.getElementById('abq');if(q)q.addEventListener('input',function(){var v=q.value.trim().toLowerCase();document.querySelectorAll('.abp').forEach(function(a){a.hidden=a.getAttribute('data-n').indexOf(v)<0})})})(%s,%s);"""
 
 
 def _ym(v, today):
@@ -370,55 +450,58 @@ def _ym(v, today):
 
 
 def page(cfg, u, ym="", today=None):
+    """Everybody at a glance: tiles, then the people — each opens their own card (scripts/person_card.py); the records of
+    the month are folded."""
+    import leave as LV
     t, L = tx(cfg), C.lang_of(cfg)
     today = today or datetime.date.today()
     a = _ym(ym, today)
     nxt = (a + datetime.timedelta(days=32)).replace(day=1)
     prv, b = (a - datetime.timedelta(days=1)).replace(day=1), nxt - datetime.timedelta(days=1)
-    recs, bal, bad = load(cfg)
-    P, rules = C.people(cfg), CR.of(cfg)
+    log = ops(cfg)
+    recs, bal, bad = load(cfg, log)
+    st, asks, P = starts(cfg, log), LV.open_asks(cfg, log), C.people(cfg)
     name = lambda r, pid: (P.get(pid) or r)["name"]  # noqa: E731
-    opts = f'<option value="">{escape(t["choose"])}</option>' + "".join(f'<option value="{escape(p, True)}">{escape(x["name"])}</option>' for p, x in sorted(P.items(), key=lambda z: z[1]["name"].casefold()))
+    now = {r["pid"]: r["kind"] for r in recs.values() if clip(r, today, today, today)}
     H = [f'<div class="muted"><a href="/m/books">{t["back"]}</a> · {escape(u["name"])}</div>']
     if bad or at_rest.state() == "lost":
         H.append(f'<div class="card">⚠️ {escape(t["lost"])}</div>')
-    H.append(f'<div class="card"><div class="abm"><a href="/m/books/people?m={prv:%Y-%m}">{t["prev"]}</a><b>{a:%m.%Y}</b><a href="/m/books/people?m={nxt:%Y-%m}">{t["next"]}</a></div>')
-    n = 0
+    H.append('<div class="abt">' + "".join(f"<div><b>{n}</b>{escape(x)}</div>" for n, x in (
+        (len(P), t["n_all"]), (sum(k != "sick" for k in now.values()), t["n_off"]), (sum(k == "sick" for k in now.values()), t["n_sick"]), (len(asks), t["n_ask"]))) + "</div>")
+    ppl = []
+    for pid, x in sorted(P.items(), key=lambda z: z[1]["name"].casefold()):
+        left = balance(cfg, base(cfg, pid, bal, st, today), [r for r in recs.values() if r["pid"] == pid], today)
+        bits = ([t["k"][now[pid]]] if pid in now else []) + ([t["left_s"].format(n=num(left, L))] if left is not None else [])
+        ppl.append(f'<a class="abp" data-n="{escape(x["name"].casefold(), True)}" href="/m/books/person?pid={urllib.parse.quote(pid)}&amp;m={a:%Y-%m}"><b>{escape(x["name"])}</b><span class="muted">{escape(" · ".join(bits))}</span></a>')
+    H.append(f'<div class="card"><label style="margin-top:0">{t["find"]}<input id="abq" type="search" autocomplete="off"></label>{"".join(ppl)}</div>')
+    rows = []
     for r in sorted(recs.values(), key=lambda r: (r["a"], name(r, r["pid"]))):
-        c = count(cfg, r, a, b, today)
-        if not c:
-            continue
-        n += 1
-        what = [t["days"].format(n=c["cal"])] + ([t["ld"].format(n=c["leave"])] if c["leave"] is not None else []) + [t["wd"].format(n=c["work"])]
-        end = "" if r["b"] else (f'<input type="date" name="b" value="{today}" min="{r["a"]}" aria-label="{escape(t["b"], True)}"><button type="button" class="b p" data-op="end">{escape(t["end"])}</button>')
-        H.append(f'<div class="abr" data-box="{escape(r["id"], True)}"><b>{escape(name(r, r["pid"]))}</b> · {escape(t["k"][r["kind"]])}<div>{_dmy(r["a"])} – {_dmy(r["b"]) if r["b"] else escape(t["open"])}</div>'
-                 f'<div class="muted">{escape(" · ".join(what))}</div><div class="ac">{end}<button type="button" class="rm" data-op="off">{escape(t["rm"])}</button></div><div class="er"></div></div>')
-    H.append((f'<div class="muted" style="margin-top:8px">{t["none"]}</div>' if not n else "")
-             + f'<div style="margin-top:12px"><a class="b p" style="display:block;text-align:center;text-decoration:none" href="/m/books/people/people.xlsx?m={a:%Y-%m}">{escape(t["xl"])}</a></div></div>')
-    kinds = "".join(f'<option value="{k}">{escape(t["k"][k])}</option>' for k in KINDS)
-    H.append(f'<h2>{t["add"]}</h2><div class="card" data-box="new"><label>{t["who"]}<select name="pid">{opts}</select></label><label>{t["kind"]}<select name="kind">{kinds}</select></label>'
-             f'<div class="two"><label>{t["a"]}<input type="date" name="a"></label><label>{t["b"]}<input type="date" name="b"></label></div><div class="muted" style="margin-top:8px">{escape(t["b_hint"])} {escape(t["priv"])}</div>'
-             f'<div class="er"></div><button type="button" class="b y" data-op="add" style="width:100%;margin-top:10px">{t["save"]}</button></div>')
-    H.append(f'<h2>{t["bal"]}</h2>')
-    if not rules:
-        H.append(f'<div class="card muted">{escape(t["norule"])}</div>')
-    else:
-        out = []
-        for pid, s in sorted(bal.items(), key=lambda z: name(z[1], z[0]).casefold()):
-            mine = [r for r in recs.values() if r["pid"] == pid]
-            left, over = balance(cfg, s, mine, today), unpaid_over(cfg, mine, today.year, today)
-            warn = ([t["much"]] if left is not None and left > s["norm"] else []) + ([t["unp"].format(y=today.year, n=over, m=rules["unpaid_free"])] if over else [])
-            out.append(f'<div class="abr"><b>{escape(name(s, pid))}</b> · {escape(t["bal_line"].format(n=num(left, L), d=_dmy(today)))}<div class="muted">{escape(t["bal_from"].format(n=num(s["days"], L), d=_dmy(s["date"]), y=s["norm"]))}</div>'
-                       + "".join(f"<div>⚠️ {escape(x)}</div>" for x in warn) + "</div>")
-        H.append('<div class="card">' + ("".join(out) or f'<div class="muted">{escape(t["bal_none"])}</div>') + f'<div class="muted" style="margin-top:8px">{escape(t["rule"].format(n=rules["leave_days"], d=_dmy(_day(rules["checked"]))))}</div></div>')
-        H.append(f'<details class="card" data-box="bal"><summary><b>{t["bal_set"]}</b></summary><label>{t["who"]}<select name="pid">{opts}</select></label><label>{t["on"]}<input type="date" name="date" value="{today}" max="{today}"></label>'
-                 f'<div class="two"><label>{t["left"]}<input name="days" inputmode="decimal" maxlength="6"></label><label>{t["norm"]}<input name="norm" inputmode="numeric" maxlength="2" value="{rules["leave_days"]}"></label></div>'
-                 f'<div class="er"></div><button type="button" class="b y" data-op="bal" style="width:100%;margin-top:10px">{t["save"]}</button></details>')
+        if count(cfg, r, a, b, today):
+            rows.append(rec_html(cfg, r, a, b, today, name(r, r["pid"])))
+    H.append(f'<details class="card"{" open" if ym else ""}><summary><b>{t["month"]} · {a:%m.%Y}</b></summary><div class="abm"><a href="/m/books/people?m={prv:%Y-%m}">{t["prev"]}</a><b>{a:%m.%Y}</b><a href="/m/books/people?m={nxt:%Y-%m}">{t["next"]}</a></div>'
+             + ("".join(rows) or f'<div class="muted" style="margin-top:8px">{t["none"]}</div>')
+             + f'<div style="margin-top:12px"><a class="b p" style="display:block;text-align:center;text-decoration:none" href="/m/books/people/people.xlsx?m={a:%Y-%m}">{escape(t["xl"])}</a></div></details>')
     return f'<style>{CSS}</style><div class="ab">{"".join(H)}</div>'
 
 
+def rec_html(cfg, r, a, b, today, name=""):
+    """One record with «Take off» (and «Close with this day» for an open sick leave)."""
+    t, c = tx(cfg), count(cfg, r, a, b, today)
+    what = [t["days"].format(n=c["cal"])] + ([t["ld"].format(n=c["leave"])] if c["leave"] is not None else []) + [t["wd"].format(n=c["work"])]
+    end = "" if r["b"] else (f'<input type="date" name="b" value="{today}" min="{r["a"]}" aria-label="{escape(t["b"], True)}"><button type="button" class="b p" data-op="end">{escape(t["end"])}</button>')
+    return (f'<div class="abr" data-box="{escape(r["id"], True)}"><b>{escape(name + " · " if name else "")}{escape(t["k"][r["kind"]])}</b><div>{_dmy(r["a"])} – {_dmy(r["b"]) if r["b"] else escape(t["open"])}</div>'
+            f'<div class="muted">{escape(" · ".join(what))}</div><div class="ac">{end}<button type="button" class="rm" data-op="off">{escape(t["rm"])}</button></div><div class="er"></div></div>')
+
+
+def person_xlsx(cfg, u, pid, a, b):
+    """The month of one person as a file: hours, leave and sick days, receipts. Nothing else of the person's card."""
+    import person_card as PCD
+    L = C.lang_of(cfg) if C.lang_of(cfg) in LANGS else "en"
+    return sheets(cfg, C.data_dir(cfg), a, b, L, only=pid) + PCD.receipt_sheet(cfg, u, pid, a, b, L)
+
+
 def handle(h, cfg, u, method, path_, q, shell):
-    """→ (code, body, ctype, extra) for /m/books/people and /m/books/people/api."""
+    """→ (code, body, ctype, extra) for /m/books/people, /m/books/people/api and the card /m/books/person."""
     import team_chat as TC
     if not can(cfg, u):
         return 404, "not found", "text/plain", {}
@@ -437,7 +520,10 @@ def handle(h, cfg, u, method, path_, q, shell):
             d = None
         err = act(cfg, u["id"], d) if isinstance(d, dict) else t["fail"]
         return J(400, {"ok": False, "err": err}) if err else J(200, {"ok": True})
-    if path_ not in ("/m/books/people", "/m/books/people/people.xlsx"):
+    one = q.get("pid") if path_ in ("/m/books/person", "/m/books/people/people.xlsx") else None
+    if (path_ == "/m/books/person" or one is not None) and one not in C.people(cfg) and one not in {r["pid"] for r in load(cfg)[0].values()}:
+        return 404, "not found", "text/plain", {}
+    if path_ not in ("/m/books/people", "/m/books/people/people.xlsx", "/m/books/person"):
         return 404, "not found", "text/plain", {}
     if method != "GET":
         return 405, "method not allowed", "text/plain", {}
@@ -449,9 +535,13 @@ def handle(h, cfg, u, method, path_, q, shell):
         b = (a + datetime.timedelta(days=32)).replace(day=1) - datetime.timedelta(days=1)
         L = C.lang_of(cfg) if C.lang_of(cfg) in LANGS else "en"
         JN.write(cfg, u["id"], "xlsx", f"{a:%m.%Y}, {w('s_ppl', L)}, {L.upper()}")
-        return (200, JN.book(sheets(cfg, C.data_dir(cfg), a, b, L)), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                {"Content-Disposition": f'attachment; filename="People_{a:%Y-%m}.xlsx"'})
+        return (200, JN.book(person_xlsx(cfg, u, one, a, b) if one else sheets(cfg, C.data_dir(cfg), a, b, L)), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                {"Content-Disposition": f'attachment; filename="{"Person" if one else "People"}_{a:%Y-%m}.xlsx"'})
     nonce = secrets.token_urlsafe(12)
     js = JS % (TC._js(u.get("key") or ""), TC._js({k: t[k] for k in ("fail", "offline", "sure")}))
     csp = f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
-    return 200, shell(cfg, t["title"], page(cfg, u, q.get("m")) + f'<script nonce="{nonce}">{js}</script>'), "text/html; charset=utf-8", {"Content-Security-Policy": csp}
+    import person_card as PCD
+    inner = PCD.page(cfg, u, one, q.get("m")) if one else page(cfg, u, q.get("m"))
+    if one:
+        js += PCD.JS
+    return 200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>'), "text/html; charset=utf-8", {"Content-Security-Policy": csp}

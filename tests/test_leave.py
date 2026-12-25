@@ -1,0 +1,247 @@
+# -*- coding: utf-8 -*-
+"""Leave asked for by a person and decided by the manager, the card of one person (scripts/leave.py, scripts/person_card.py).
+TEST · FICTIONAL — a fictional company and fictional people; no network."""
+import datetime
+import io
+import json
+import os
+import re
+import sys
+
+import openpyxl
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import absences as AB  # noqa: E402
+import at_rest  # noqa: E402
+import books_pack as BP  # noqa: E402
+import channels as C  # noqa: E402
+import country_rules as CR  # noqa: E402
+import dashboard  # noqa: E402,F401
+import journal as JN  # noqa: E402
+import leave as LV  # noqa: E402
+import person_card as PCD  # noqa: E402
+import receipts as RC  # noqa: E402
+import team_chat as TC  # noqa: E402
+import week as WK  # noqa: E402
+import worktime as WT  # noqa: E402
+from test_receipts import cfg, feed, hand_in, serve  # noqa: E402,F401
+
+D = datetime.date
+T = D(2026, 12, 1)
+EN = LV.TX["en"]
+
+
+@pytest.fixture
+def c(cfg):  # noqa: F811
+    cfg["absences"] = {"enabled": True}
+    cfg["company"]["country"] = "LV"
+    AB._HITS.clear()
+    BP._HITS.clear()
+    LV._TICK.clear()
+    return cfg
+
+
+def do(c, who, op, today=T, **k):
+    return LV.act(c, C.people(c)[who], dict(k, op=op), today)
+
+
+def iso(a, b):
+    return [x.isoformat() for x in CR.span(a, b)]
+
+
+JAN = iso(D(2027, 1, 5), D(2027, 1, 14))
+
+
+def one(c):
+    return LV.open_asks(c)[0]
+
+
+# ------------------------------------------------------------------ the request and the answer
+def test_request_then_the_manager_takes_two_days_off(c):
+    assert do(c, "w1", "ask", days=JAN) == ""
+    assert feed(c, "boss") == [LV.NT["en"]["ask"]] and not feed(c, "lead1") and not AB.load(c)[0]      # nothing is written before the answer
+    a = one(c)
+    assert do(c, "w1", "ans", id=a["id"], no=[]) == EN["e_who"] and do(c, "lead1", "ans", id=a["id"], no=[]) == EN["e_who"]
+    assert do(c, "boss", "ans", id=a["id"], no=["2027-01-20"]) == EN["e_days"]
+    assert do(c, "boss", "ans", id=a["id"], no=["2027-01-11", "2027-01-12"]) == ""
+    assert sorted((r["a"], r["b"], r["kind"], r["pid"]) for r in AB.load(c)[0].values()) == [(D(2027, 1, 5), D(2027, 1, 10), "leave", "w1"), (D(2027, 1, 13), D(2027, 1, 14), "leave", "w1")]
+    assert feed(c, "w1") == [LV.NT["en"]["ans"]] and do(c, "boss", "ans", id=a["id"], no=[]) == EN["e_gone"]
+    html, data = LV.page_me(c, C.people(c)["w1"], T)
+    assert EN["part"] in html and "11.01 – 12.01.2027" in html and "2027-01-11" not in data["taken"] and "2027-01-05" in data["taken"]
+
+
+def test_refused_request_writes_no_leave_and_own_request_needs_another_manager(c):
+    assert do(c, "w1", "ask", days=JAN) == "" and do(c, "boss", "ans", id=one(c)["id"], no=JAN) == ""
+    assert not AB.load(c)[0] and EN["no"] in LV.page_me(c, C.people(c)["w1"], T)[0]
+    assert do(c, "boss", "ask", days=JAN) == "" and do(c, "boss", "ans", id=one(c)["id"], no=[]) == EN["e_self"]
+
+
+def test_days_are_checked(c):
+    for bad in (None, [], "2027-01-05", ["x"], [5], ["2026-11-30"], ["2029-01-01"], iso(D(2027, 1, 4), D(2027, 4, 4))):
+        assert do(c, "w1", "ask", days=bad) == EN["e_days"], bad
+    assert do(c, "w1", "ask", days=["2027-01-01"]) == EN["e_days"]                 # a public holiday alone is not a leave day
+    assert do(c, "w1", "ask", days=JAN) == "" and "05.01.2027" in do(c, "w1", "ask", days=["2027-01-05"])
+    assert do(c, "w2", "drop", id=one(c)["id"]) == EN["e_gone"] and do(c, "w1", "drop", id=one(c)["id"]) == "" and not LV.open_asks(c)
+    assert do(c, "w1", "ask", days=JAN) == ""                                      # days taken back are free again
+    assert AB.act(c, "acc", {"op": "add", "pid": "w1", "kind": "leave", "a": "2027-01-06", "b": "2027-01-06"}, T) == ""
+    assert "already" in do(c, "boss", "ans", id=one(c)["id"], no=[]) and len(AB.load(c)[0]) == 1       # written meanwhile by the accountant
+    for n in range(LV.MAX_OPEN - 1):
+        assert do(c, "w1", "ask", days=[f"2027-02-{n + 1:02d}"]) == ""
+    assert do(c, "w1", "ask", days=["2027-02-20"]) == EN["e_open"]
+
+
+def test_a_holiday_inside_does_not_break_the_leave(c):
+    assert do(c, "w1", "ask", days=iso(D(2026, 12, 21), D(2027, 1, 3))) == ""
+    a = one(c)
+    assert len(a["days"]) == 9 and do(c, "boss", "ans", id=a["id"], no=[]) == ""   # 24–26, 31 December and 1 January are not leave days
+    r = list(AB.load(c)[0].values())
+    assert [(x["a"], x["b"]) for x in r] == [(D(2026, 12, 21), D(2027, 1, 3))] and AB.count(c, r[0], D(2026, 12, 1), D(2027, 1, 31), T)["leave"] == 9
+
+
+# ------------------------------------------------------------------ the hint
+def hints(c, today=T):
+    log = AB.ops(c)
+    recs, bal, _ = AB.load(c, log)
+    return LV.check(c, one(c), recs, LV.state(c, log), bal, AB.starts(c, log), today)
+
+
+def test_the_hint_sees_crew_and_important_days_but_forbids_nothing(c):
+    P = c["channels"]["people"]
+    for k in ("lead2", "lead3"):
+        P[k] = {"name": k + " TEST (fictional)", "channel": "web", "chat": True, "role": "lead", "team": k, "reports_to": "boss"}
+    TC.sync(c)
+    assert do(c, "lead1", "ask", days=JAN) == "" and hints(c) == []
+    assert AB.act(c, "acc", {"op": "add", "pid": "lead2", "kind": "leave", "a": "2027-01-11", "b": "2027-01-17"}, T) == ""
+    assert do(c, "w1", "busy", a="2027-01-11", text="Handover") == EN["e_who"] and do(c, "boss", "busy", a="2027-01-11", b="2027-01-12", text="H") == EN["e_text"]
+    assert do(c, "boss", "busy", a="2027-01-11", b="2027-01-12", text="Handover <b>", team="Crew TEST") == ""
+    assert [h for h, _ in hints(c)] == [EN["h_few"].format(d="11.01 – 14.01.2027", n=1, m=3), EN["h_busy"].format(d="11.01 – 12.01.2027", x="Handover <b>")]
+    html = LV.page_team(c, C.people(c)["boss"], T)
+    assert "Handover &lt;b&gt;" in html and "<b>." not in html and html.count('class="d"') == 4
+    assert "2027-01-11" in LV.page_me(c, C.people(c)["w1"], T)[1]["busy"] and LV.page_me(c, C.people(c)["w2"], T)[1]["busy"] == []
+    assert "Handover" not in LV.page_me(c, C.people(c)["w1"], T)[0]                # people see only the dot
+    assert do(c, "boss", "ans", id=one(c)["id"], no=[]) == ""                      # the manager may approve all the same
+    bid = next(iter(LV.state(c)["busy"]))
+    assert do(c, "boss", "free", id=bid) == "" and do(c, "boss", "free", id=bid) == EN["e_gone"]
+
+
+def test_the_hint_about_law_and_balance(c):
+    assert AB.act(c, "acc", {"op": "start", "pid": "w2", "date": "2026-08-03", "trial": "2026-11-02"}, T) == ""
+    assert do(c, "w2", "ask", days=iso(D(2027, 1, 4), D(2027, 1, 18))) == ""
+    h = [x for x, _ in hints(c)]
+    assert EN["h_early"].format(d="03.02.2027") in h and any(x.startswith("More days than left: 15 asked, 9") for x in h) and len(h) == 2      # 15 days in a row: the long part is there
+    assert do(c, "w2", "drop", id=one(c)["id"]) == "" and do(c, "w2", "ask", days=iso(D(2027, 3, 1), D(2027, 3, 10)) + iso(D(2027, 4, 5), D(2027, 4, 9))) == ""
+    assert EN["h_part"].format(n=14) in [x for x, _ in hints(c)]
+
+
+# ------------------------------------------------------------------ illness, a personal day, later
+def test_illness_is_only_a_day(c):
+    assert do(c, "w1", "sick", diagnosis="flu") == ""
+    r = next(iter(AB.load(c)[0].values()))
+    assert (r["kind"], r["a"], r["b"]) == ("sick", T, None) and "flu" not in json.dumps(AB.ops(c)[0])
+    assert feed(c, "boss") == feed(c, "acc") == [LV.NT["en"]["new"]] and "ill" not in feed(c, "boss")[0].lower().split()
+    assert "already" in do(c, "w1", "sick") and do(c, "w2", "unsick", id=r["id"]) == EN["e_gone"]
+    assert do(c, "w1", "unsick", id=r["id"], today=T + datetime.timedelta(days=1)) == EN["e_gone"] and do(c, "w1", "unsick", id=r["id"]) == "" and not AB.load(c)[0]
+    assert AB.act(c, "acc", {"op": "add", "pid": "w1", "kind": "sick", "a": "2026-12-01"}, T) == ""
+    assert do(c, "w1", "unsick", id=next(iter(AB.load(c)[0]))) == EN["e_gone"]     # the accountant's line is not the person's to take off
+
+
+def test_a_personal_day_is_decided_by_the_manager(c):
+    assert do(c, "w1", "personal", day="2027-01-20") == EN["e_days"] and do(c, "w1", "personal", day="2026-12-02") == ""
+    assert do(c, "boss", "ans", id=one(c)["id"], no=[]) == EN["e_days"] and do(c, "boss", "ans", id=one(c)["id"], how="unpaid") == ""
+    assert [(r["kind"], r["a"], r["b"]) for r in AB.load(c)[0].values()] == [("unpaid", D(2026, 12, 2), D(2026, 12, 2))]
+    assert do(c, "w1", "personal", day="2026-12-03") == "" and do(c, "boss", "ans", id=one(c)["id"], how="no") == "" and len(AB.load(c)[0]) == 1
+
+
+def test_reminders_come_once(c):
+    assert CR.first_leave(CR.RULES["LV"], D(2026, 8, 31)) == D(2027, 2, 28)
+    assert AB.act(c, "acc", {"op": "start", "pid": "w1", "date": "2026-06-01"}, T) == ""
+    at = lambda d: LV.tick(c, datetime.datetime.combine(d, datetime.time(9)), force=True)  # noqa: E731
+    assert at(D(2026, 10, 30)) == 0 and at(D(2026, 11, 1)) == 1 and at(D(2026, 11, 2)) == 0 and at(T) == 1 and at(D(2026, 12, 2)) == 0
+    assert feed(c, "w1") == [LV.NT["en"]["soon"].format(d="01.12.2026"), LV.NT["en"]["now"]]
+    assert do(c, "w1", "later", m=2) == EN["e_days"] and do(c, "w1", "later", m=3) == "" and "01.03.2027" in LV.page_me(c, C.people(c)["w1"], T)[0]
+    assert at(D(2027, 2, 28)) == 0 and at(D(2027, 3, 1)) == 1 and at(D(2027, 3, 2)) == 0
+    c["absences"]["enabled"] = False
+    assert LV.tick(c, force=True) == 0 and LV.dash(c) is None
+
+
+def test_log_is_encrypted_and_the_journal_has_no_names(c, monkeypatch):
+    assert do(c, "w1", "ask", days=JAN) == "" and LV.dash(c)["wait"] == 1
+    with open(JN.path(c), encoding="utf-8") as f:
+        j = f.read()
+    assert "R-" in j and "Pēteris" not in j and "leave" not in j.lower()
+    if at_rest.on():
+        with open(AB.path(c), encoding="utf-8") as f:
+            assert "w1" not in f.read()
+    monkeypatch.setattr(at_rest, "state", lambda: "lost")
+    assert do(c, "w2", "ask", days=JAN) == AB.TX["en"]["lost"]
+
+
+# ------------------------------------------------------------------ the card of one person
+def test_card_and_file_of_one_person(c):
+    wt = c["worktime"] = {"enabled": True, "week": True, "file": os.path.join(C.data_dir(c), "worktime.jsonl"), "lunch_min": 30}
+    c["channels"]["people"]["w1"]["time"] = True
+    TC.sync(c)
+    for who, nm in (("w1", "Pēteris TEST (fictional)"), ("w2", "Olga TEST (fictional)")):
+        WT.add(wt["file"], who, nm, "start", "2026-11-03 08:00")
+        WT.add(wt["file"], who, nm, "end", "2026-11-03 16:30")
+    acc = C.people(c)["acc"]
+    page = PCD.page(c, acc, "w1", "2026-11", T)
+    assert "Missing: 2" in page and "The first working day is not entered." in page and "Week from 02.11.2026: not submitted." in page
+    assert AB.act(c, "acc", {"op": "start", "pid": "w1", "date": "2026-06-01", "trial": "2026-08-31"}, T) == ""
+    assert AB.act(c, "acc", {"op": "start", "pid": "w1", "date": "2026-06-01", "trial": "2027-08-31"}, T) == AB.TX["en"]["e_day"]
+    assert AB.act(c, "acc", {"op": "add", "pid": "w1", "kind": "sick", "a": "2026-11-11", "b": "2026-11-13"}, T) == ""
+    assert WK.act(c, C.people(c)["boss"], {"op": "approve", "pid": "w1", "wk": "2026-11-02"})[0] in ("", None)
+    page = PCD.page(c, acc, "w1", "2026-11", T)
+    assert "Everything is here" in page and "<b>8</b><small>all approved</small>" in page           # 8:30 less half an hour of lunch
+    assert "<b>14.1 d.</b>" in page and "<b>3 d.</b><small>11.11.2026 – 13.11.2026</small>" in page and "probation is over" in page
+    hand_in(c)
+    day = RC.mine(c, "w1")[0]["day"]
+    m = D.fromisoformat(day).replace(day=1)
+    page = PCD.page(c, acc, "w1", f"{m:%Y-%m}", D.fromisoformat(day))
+    assert "1 more not finished" in page and re.search(r"Receipt [\d.]+, [\d.]+ .+: waits for confirmation\.", page)
+    end = (m + datetime.timedelta(days=32)).replace(day=1) - datetime.timedelta(days=1)
+    wb = openpyxl.load_workbook(io.BytesIO(JN.book(AB.person_xlsx(c, acc, "w1", min(m, D(2026, 11, 1)), max(end, D(2026, 11, 30))))))
+    S = {s.title: [list(r) for r in s.iter_rows(values_only=True)] for s in wb}
+    assert set(S) == {"People", "Absences", "Receipts"} and S["People"][1][:3] == ["Pēteris TEST (fictional)", 1, 8] and S["People"][1][8] == 3
+    assert "Olga" not in str(S) and len(S["Receipts"]) == 2 and len(S["Absences"]) == 2
+
+
+def test_who_may_open_what(c, monkeypatch):
+    srv, req = serve(c, monkeypatch)
+    api = "/m/leave/api"
+    try:
+        for who in ("w1", "lead1", "acc"):
+            st, body, hd = req("GET", "/m/leave", who)
+            assert st == 200 and "script-src 'nonce-" in hd["Content-Security-Policy"] and b'href="/m/leave"' in req("GET", "/m", who)[1] and req("GET", "/m/leave/team", who)[0] == 404
+        assert req("GET", "/m/leave", "out")[0] == 404 and req("POST", api, "out", {"op": "sick"})[0] == 404
+        assert req("GET", "/m/leave/team", "boss")[0] == 200 and b'href="/m/leave/team"' in req("GET", "/m", "boss")[1]
+        for hd in ({"Origin": "https://evil.example"}, {"Sec-Fetch-Site": "cross-site"}):
+            assert req("POST", api, "w1", {"op": "sick"}, headers=hd)[0] == 403
+        assert req("POST", api, "w1", raw=b"[1]")[0] == 400 and req("POST", api, "w1", {"op": "zz"})[0] == 400 and req("GET", api, "w1")[0] == 403 and not AB.load(c)[0]
+        day = (D.today() + datetime.timedelta(days=40)).isoformat()
+        assert json.loads(req("POST", api, "w1", {"op": "ask", "days": [day]})[1]) == {"ok": True} or CR.leave_days(CR.RULES["LV"], D.fromisoformat(day), D.fromisoformat(day)) == 0
+        assert b'href="/m/leave/team"' in req("GET", "/m", "boss")[1]
+        for who in ("w1", "lead1"):
+            assert req("GET", "/m/books/person?pid=w1", who)[0] == 404 and req("GET", "/m/books/people/people.xlsx?pid=w1", who)[0] == 404
+        assert req("GET", "/m/books/person?pid=w1", "acc")[0] == 200 and req("GET", "/m/books/person?pid=w1", "boss")[0] == 200
+        assert req("GET", "/m/books/person?pid=nobody", "acc")[0] == 404 and req("GET", "/m/books/person", "acc")[0] == 404
+        st, _, hd = req("GET", "/m/books/people/people.xlsx?pid=w1&m=2026-11", "acc")
+        assert st == 200 and "Person_2026-11.xlsx" in hd["Content-Disposition"]
+        c["absences"]["enabled"] = False
+        assert req("GET", "/m/leave", "w1")[0] == 404 and b'href="/m/leave"' not in req("GET", "/m", "w1")[1]
+    finally:
+        srv.shutdown()
+
+
+def test_every_language_has_every_text():
+    for TX in (LV.TX, LV.NT, PCD.TX):
+        for L in ("ru", "lv"):
+            assert set(TX[L]) == set(TX["en"])
+            for k, v in TX["en"].items():
+                if isinstance(v, str):
+                    assert sorted(re.findall(r"{\w+}", v)) == sorted(re.findall(r"{\w+}", TX[L][k])), (L, k)
+                else:
+                    assert len(v) == len(TX[L][k])

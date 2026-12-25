@@ -52,6 +52,7 @@ import about_me as AM  # noqa: E402  («👤 About me»: every person about them
 import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
 import debug_desk as DD  # noqa: E402  (0.99.56: «🐞 Debuggers» on the manager's own page)
 import dept_desk as DPD  # noqa: E402  (0.99.61: «🗂 Departments» on the manager's own page)
+import leave as LV  # noqa: E402  («🏖 Leave»: a person picks days, the manager decides)
 import week as WK  # noqa: E402  («🗓 Week»: hours, approval, extra hours, pay status)
 import triage  # noqa: E402  (0.99.56: where the screenshots of the debuggers are)
 import update_check  # noqa: E402  (0.99.56: the version for «✉️ Ask FLOKTRON» — local only)
@@ -239,19 +240,19 @@ W2 = {   # 0.41: swipe and the manager's block
                b_meet='🎥 Next meeting', b_nomeet='No online meetings with a link in the next 7 days.', b_att='⚠ Needs attention',
                b_calm='Nothing urgent 👍', b_at='as of', b_more='a kind with › opens where it is solved; the details — on the dashboard on the office computer', b_desk='solved on the dashboard on the office computer', b_live='Now',
                b_today_at='Today {t}', b_tom_at='Tomorrow {t}',
-               cats={'systems': 'Systems', 'tasks': 'Rays and tasks', 'bills': 'Invoices', 'mail': 'Mail', 'due': 'Deadlines', 'worktime': 'Work time', 'cameras': 'Cameras', 'meetings': 'Meetings', 'chat': 'Team chat', 'sites': 'Sites', 'content': 'Posts', 'other': 'Other'}),
+               cats={'leave': 'Leave', 'systems': 'Systems', 'tasks': 'Rays and tasks', 'bills': 'Invoices', 'mail': 'Mail', 'due': 'Deadlines', 'worktime': 'Work time', 'cameras': 'Cameras', 'meetings': 'Meetings', 'chat': 'Team chat', 'sites': 'Sites', 'content': 'Posts', 'other': 'Other'}),
     'lv': dict(undo_b='Atcelt',
                back='Atcelts — uzdevums ir atpakaļ', s_y='✅ izdarīts', s_n='⛔ nav vajadzīgs', boss='Vadītājam', b_work='⏱ Darbā', b_of='no',
                b_today='šodien', b_nomarks='Šodien atzīmju nav.', b_meet='🎥 Tuvākā tikšanās',
                b_nomeet='Tuvākajās 7 dienās tiešsaistes tikšanos ar saiti nav.', b_att='⚠ Jāpievērš uzmanība', b_calm='Nekā steidzama 👍', b_at='uz',
                b_more='veids ar › atver vietu, kur to risina; sīkāk — panelī biroja datorā', b_desk='risina panelī biroja datorā', b_live='Tagad', b_today_at='Šodien {t}', b_tom_at='Rīt {t}',
-               cats={'systems': 'Sistēmas', 'tasks': 'Stari un uzdevumi', 'bills': 'Rēķini', 'mail': 'Pasts', 'due': 'Termiņi', 'worktime': 'Darba laiks', 'cameras': 'Kameras', 'meetings': 'Tikšanās', 'chat': 'Komandas čats', 'sites': 'Objekti', 'content': 'Ieraksti', 'other': 'Cits'}),
+               cats={'leave': 'Atvaļinājumi', 'systems': 'Sistēmas', 'tasks': 'Stari un uzdevumi', 'bills': 'Rēķini', 'mail': 'Pasts', 'due': 'Termiņi', 'worktime': 'Darba laiks', 'cameras': 'Kameras', 'meetings': 'Tikšanās', 'chat': 'Komandas čats', 'sites': 'Objekti', 'content': 'Ieraksti', 'other': 'Cits'}),
     'ru': dict(undo_b='Отменить',
                back='Отменено — дело вернулось', s_y='✅ решено', s_n='⛔ не нужно', boss='Для управляющего', b_work='⏱ На работе', b_of='из',
                b_today='сегодня', b_nomarks='Сегодня отметок нет.', b_meet='🎥 Ближайшая встреча', b_nomeet='Онлайн-встреч со ссылкой на 7 дней нет.',
                b_att='⚠ Требует внимания', b_calm='Ничего срочного 👍', b_at='на', b_more='вид со › открывает место, где это решается; подробно — на дашборде на компьютере офиса', b_desk='решается на дашборде на компьютере офиса',
                b_live='Идёт сейчас', b_today_at='Сегодня в {t}', b_tom_at='Завтра в {t}',
-               cats={'systems': 'Системы', 'tasks': 'Лучи и задачи', 'bills': 'Счета', 'mail': 'Письма', 'due': 'Сроки', 'worktime': 'Учёт времени', 'cameras': 'Камеры', 'meetings': 'Встречи', 'chat': 'Командный чат', 'sites': 'Объекты', 'content': 'Соцсети', 'other': 'Прочее'}),
+               cats={'leave': 'Отпуск', 'systems': 'Системы', 'tasks': 'Лучи и задачи', 'bills': 'Счета', 'mail': 'Письма', 'due': 'Сроки', 'worktime': 'Учёт времени', 'cameras': 'Камеры', 'meetings': 'Встречи', 'chat': 'Командный чат', 'sites': 'Объекты', 'content': 'Соцсети', 'other': 'Прочее'}),
 }
 for _k, _v in W2.items():
     W[_k].update(_v)
@@ -427,7 +428,7 @@ def boss_att(cfg):
         return None
 
 
-ATT_GO = {"chat": "/m/chat", "sites": "/m/site", "bills": "/m/invoices", "worktime": "/m/work", "week": "/m/week/team"}   # 0.99.57
+ATT_GO = {"chat": "/m/chat", "sites": "/m/site", "bills": "/m/invoices", "worktime": "/m/work", "week": "/m/week/team", "leave": "/m/leave/team"}   # 0.99.57
 
 
 def work_on(cfg, u):
@@ -672,9 +673,9 @@ def shell(cfg, title, inner, head=""):
 # Only links: what a person may open is still decided by each section itself.
 HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
 NAV_T = {
-    'en': dict(week='🗓 Week', work='🛠 Work', books='📒 Accounting', receipts='🧾 Receipts', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', me='👤 About me', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 {n}', nav='Sections'),
-    'lv': dict(week='🗓 Nedēļa', work='🛠 Darbs', books='📒 Grāmatvedība', receipts='🧾 Čeki', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', me='👤 Par mani', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 {n}', nav='Sadaļas'),
-    'ru': dict(week='🗓 Неделя', work='🛠 Работа', books='📒 Бухгалтерия', receipts='🧾 Чеки', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', me='👤 О себе', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 {n}', nav='Разделы'),
+    'en': dict(leave='🏖 Leave', week='🗓 Week', work='🛠 Work', books='📒 Accounting', receipts='🧾 Receipts', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', me='👤 About me', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 {n}', nav='Sections'),
+    'lv': dict(leave='🏖 Atvaļinājums', week='🗓 Nedēļa', work='🛠 Darbs', books='📒 Grāmatvedība', receipts='🧾 Čeki', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', me='👤 Par mani', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 {n}', nav='Sadaļas'),
+    'ru': dict(leave='🏖 Отпуск', week='🗓 Неделя', work='🛠 Работа', books='📒 Бухгалтерия', receipts='🧾 Чеки', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', me='👤 О себе', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 {n}', nav='Разделы'),
 }
 NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;'
            'margin:0 -16px 10px;padding:8px 0 8px 12px;background:#1A365D;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}'
@@ -718,6 +719,7 @@ def nav_links(cfg, u, path):
         out.append(("/m/chat", t["chat"], ""))
     for ok, href, key in ((lambda: not guest and work_on(cfg, u), "/m/work", "work"),   # 0.99.57: who is at work and «Confirm place» — a tab of its own
                           (lambda: WK.enabled(cfg) and (u["id"] in WK.people(cfg) or bool(WK.my_people(cfg, u))), "/m/week" if u.get("time") else "/m/week/team", "week"),   # «🗓 Week»: hours, approval, pay status
+                          (lambda: not guest and bool(LV.nav(cfg, u)), LV.nav(cfg, u), "leave"),   # «🏖 Leave»: one's own days; the manager — the requests
                           (lambda: chat and bool(ST.card(cfg, u)), "/m/site", "sites"),
                           (lambda: chat and not guest and RC.enabled(cfg), "/m/receipts", "receipts"),   # 1.0: hand in a receipt, confirm, refund   # only with a site to see or to manage — as the card
                           (lambda: not guest and bool(u.get("manager")) and TM.phone_on(cfg), "/m/team", "team"),   # 0.88.1
@@ -930,6 +932,8 @@ def info_card(cfg, it, txt, later=None):
         btns = f'<a class="b" href="{escape(go, True)}" style="background:#7c3aed;text-decoration:none;text-align:center">{escape(RC.tx(cfg)["go_open"])}</a>' + btns
     elif WK.GO_RX.match(go) and WK.enabled(cfg):   # 1.1.0: a line about a week opens «My week» or «Team week», where the person acts
         btns = f'<a class="b" href="{escape(go, True)}" style="background:#7c3aed;text-decoration:none;text-align:center">{escape(WK.GO_T.get(C.lang_of(cfg)) or WK.GO_T["en"])}</a>' + btns
+    elif LV.GO_RX.match(go) and LV.AB.enabled(cfg):
+        btns = f'<a class="b" href="{escape(go, True)}" style="background:#7c3aed;text-decoration:none;text-align:center">{escape(LV.tx(cfg)["go"])}</a>' + btns
     if later is True:
         btns += ('<button class="b" data-z="1" style="flex:0 0 56px;min-width:56px;background:#e8edf5;color:#1A365D;border:1px solid #b9c4d4">💤</button></div><div class="row zr" style="display:none">'
                  + "".join(f'<button class="b p" data-zd="{n}" style="min-width:0">{t[x]}</button>' for n, x in ((1, "z1"), (3, "z3"), (7, "z7"))))
@@ -1496,6 +1500,8 @@ def make_handler(cfg):
                 if not ST.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
                 return ST.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
+            if path == "/m/leave" or path.startswith("/m/leave/"):   # «🏖 Leave» (scripts/leave.py)
+                return LV.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
             if path == "/m/week" or path.startswith("/m/week/"):     # «🗓 Week» (scripts/week.py)
                 return WK.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
             if path == "/m/work":                         # 0.99.57: «🛠 Work» — who is at work, «📍 Confirm place»

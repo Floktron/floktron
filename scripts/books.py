@@ -129,7 +129,7 @@ def handle(h, cfg, u, method, path, shell, data):
     """→ (code, body, ctype, extra). Read-only: GET only — except /m/books/people/api (scripts/absences.py)."""
     if not can(u):
         return 404, "not found", "text/plain", {}
-    if path == "/m/books/people" or path.startswith("/m/books/people/"):
+    if path in ("/m/books/people", "/m/books/person") or path.startswith("/m/books/people/"):
         q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query).items()}
         return AB.handle(h, cfg, u, method, path, q, shell)
     if method != "GET":

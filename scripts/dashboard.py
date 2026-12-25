@@ -699,6 +699,12 @@ def collect(cfg, data=DATA, now=None):
         D["week"] = week.dash(cfg)
     except Exception:  # noqa: BLE001 — the dashboard never falls because of it
         D["week"] = None
+    D["leave"] = None      # «🏖 Leave» (scripts/leave.py): only how many requests wait — never names
+    try:
+        import leave
+        D["leave"] = leave.dash(cfg)
+    except Exception:  # noqa: BLE001 — the dashboard never falls because of it
+        D["leave"] = None
     # 0.51 — partners and the company profile (scripts/partners.py): names of linked companies and counters, never keys
     D["partners"] = None
     try:
@@ -733,6 +739,8 @@ def collect(cfg, data=DATA, now=None):
         wkd = D["week"]
         D["attention"].append(dict(cat="week", lvl="wait", act="", text=f'{wkd["L"]["title"]}: ' + " · ".join(
             f'{wkd["L"][k]} — {wkd["n"][k]}' for k in ("sub",) if wkd["n"][k])))
+    if D["leave"] and D["leave"]["wait"]:
+        D["attention"].append(dict(cat="leave", lvl="wait", act="", text=D["leave"]["text"]))
     # site cameras (config cameras:, frames from scripts/cameras.py snap — docs/CAMERAS.md)
     D["cameras"] = None
     if (cfg.get("cameras") or {}).get("enabled"):

@@ -21,6 +21,7 @@ import books_pack as BP  # noqa: E402
 import channels as C  # noqa: E402
 import country_rules as CR  # noqa: E402
 import journal as JN  # noqa: E402
+import person_card as PCD  # noqa: E402
 import worktime as WT  # noqa: E402
 from test_books_pack import helper  # noqa: E402
 from test_receipts import cfg, serve  # noqa: E402,F401
@@ -134,7 +135,7 @@ def test_unpaid_leave_over_four_weeks_is_said(c):
     assert add(c, "w1", "unpaid", "2026-04-01", "2026-04-01") == ""
     assert AB.unpaid_over(c, list(AB.load(c)[0].values()), 2026, T) == 29
     assert AB.act(c, "acc", {"op": "bal", "pid": "w1", "date": "2026-01-01", "days": "40"}, T) == ""
-    page = AB.page(c, C.people(c)["acc"], "2026-04", T)
+    page = PCD.page(c, C.people(c)["acc"], "w1", "2026-04", T)
     assert "unpaid leave in 2026: 29 days" in page and EN["much"].replace("'", "&#x27;") in page
 
 
