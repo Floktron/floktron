@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import channels as C  # noqa: E402
 import invoices_page as IP  # noqa: E402
 import receipts as RC  # noqa: E402
+import payment_watch as PW  # noqa: E402  (payments worth a look)
 import books_pack as BP  # noqa: E402  (1.0.9: the export for the accountant)
 
 TX = {
@@ -90,6 +91,9 @@ def page(cfg, u, data, ym="", today=None):
         cls = ' class="hot"' if hot and num else ""
         return f'<a href="{href}"{cls}><b>{num}</b>{escape(label)}' + (f"<span>{escape(sub)}</span>" if sub else "") + "</a>"
     tiles = tile("/m/invoices", s["inv"], "🧾 " + t["inv"], t["inv_s"], True)
+    pw = PW.tile(cfg, u)
+    if pw:
+        tiles += tile(PW.URL, *pw, True)
     body = ""
     rc = s["rc"]
     if rc is not None:
@@ -122,9 +126,11 @@ def page(cfg, u, data, ym="", today=None):
 
 
 def handle(h, cfg, u, method, path, shell, data):
-    """→ (code, body, ctype, extra). Read-only: GET only."""
+    """→ (code, body, ctype, extra). Read-only: GET only (the answers about payments — scripts/payment_watch.py)."""
     if not can(u):
         return 404, "not found", "text/plain", {}
+    if path == PW.URL or path.startswith(PW.URL + "/"):
+        return PW.handle(h, cfg, u, method, path, shell)
     if method != "GET":
         return 405, "method not allowed", "text/plain", {}
     q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query).items()}

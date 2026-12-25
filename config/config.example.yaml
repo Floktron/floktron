@@ -196,6 +196,15 @@ gateways:                  # optional: every card payment finds its document —
   first_days: 30
   days: 4
 
+payment_watch:             # optional: payments of the company worth a look — asked, never blocked (docs/PAYMENT_WATCH.md)
+  enabled: false           # reads the same statements as the invoice check (invoices.statements)
+  big_from: 1000           # EUR; a payment from this amount up is marked «large payment», no question; 0 = off; also typed on the page
+  doc_days: 3              # no invoice and no receipt after N days → a question
+  days: 45                 # payments of the last N days are looked at
+  fits: []                 # kinds that are usual for your company, never asked: leisure, beauty, clothes, animals, games, gifts, grocery
+  ok_words: []             # your sellers that are always fine, e.g. ["Fictional Rental"]
+  ask_words: []            # words in a payment you want to be asked about, e.g. ["souvenir"]
+
 subscriptions:             # optional (0.80): a quiet note before a subscription renews (docs/SUBSCRIPTIONS.md)
   enabled: false
   notify: telegram         # telegram | mail | none — each note with ✅ Keep / ⛔ Already cancelled

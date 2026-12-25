@@ -45,6 +45,7 @@ import invoices_page as IP  # noqa: E402  (0.58: supplier invoices for the accou
 import branch_summary as BS  # noqa: E402  (1.0.9: numbers for the head office's desk, behind its own key)
 import journal as JN  # noqa: E402  (1.0.9: «📜 Journal of actions» — the manager only)
 import books as BK  # noqa: E402  (1.0: «📒 Accounting» — the accountant's one door: invoices, receipts, the month)
+import payment_watch as PW  # noqa: E402  (a payment of the company worth a look: asked, never blocked)
 import team_chat as TC  # noqa: E402
 import team_calls as TCL  # noqa: E402
 import team as TM  # noqa: E402  (0.88.1: «Team» on the manager's own page)
@@ -295,6 +296,7 @@ def my_feed(cfg, u):
     """The person's feed without the lines that asked for a step on a receipt which is already made (receipts.line_done)."""
     items = C.feed(cfg, u["id"])
     try:
+        items = [i for i in items if i.get("closed") or not PW.line_done(cfg, i)]
         if not RC.enabled(cfg) or not any(RC.GO_RX.match(str(i.get("go") or "")) for i in items):
             return items
         P = TC.people(cfg)
@@ -308,7 +310,8 @@ def rc_wait(cfg, u):
     refund, an explanation or an answer is a thing to decide, also after its line in the messages is gone."""
     try:
         n = RC.waiting(cfg, u["id"]) if RC.enabled(cfg) and RC.can_use(cfg, u["id"]) else 0
-        return n, RC.card(cfg, u) if n else ""
+        p = PW.waiting(cfg, u)                         # a payment of the company worth a look (scripts/payment_watch.py)
+        return n + p, (RC.card(cfg, u) if n else "") + (PW.card(cfg, u) if p else "")
     except Exception:  # noqa: BLE001 — never breaks the page
         return 0, ""
 
@@ -938,6 +941,8 @@ def info_card(cfg, it, txt, later=None):
         btns = f'<a class="b" href="{escape(go, True)}" style="background:#7c3aed;text-decoration:none;text-align:center">{escape(TC.tx(cfg)["wake_open"])}</a>' + btns
     elif RC.GO_RX.match(go) and RC.enabled(cfg):   # 1.0: a line about a receipt opens the list where the person can react
         btns = f'<a class="b" href="{escape(go, True)}" style="background:#7c3aed;text-decoration:none;text-align:center">{escape(RC.tx(cfg)["go_open"])}</a>' + btns
+    elif PW.GO_RX.match(go) and PW.enabled(cfg):   # a line about a payment opens the list where the person answers
+        btns = f'<a class="b" href="{escape(go, True)}" style="background:#7c3aed;text-decoration:none;text-align:center">{escape(PW.tx(cfg)["open"])}</a>' + btns
     elif WK.GO_RX.match(go) and WK.enabled(cfg):   # 1.1.0: a line about a week opens «My week» or «Team week», where the person acts
         btns = f'<a class="b" href="{escape(go, True)}" style="background:#7c3aed;text-decoration:none;text-align:center">{escape(WK.GO_T.get(C.lang_of(cfg)) or WK.GO_T["en"])}</a>' + btns
     if later is True:
@@ -1644,7 +1649,7 @@ def make_handler(cfg):
                 if not PT.enabled(cfg):
                     return self._send(404, "not found", "text/plain")
                 return PT.handle(self, cfg, u, method, path, pk, pshell, PG.tunnel(self))
-            if path == "/m/books" or path.startswith("/m/books/"):   # 1.0: «📒 Accounting» (scripts/books.py) — read-only
+            if path == "/m/books" or path.startswith("/m/books/"):   # 1.0: «📒 Accounting» (scripts/books.py) — read-only, except the answers about payments
                 if not BK.can(u):
                     return self._send(404, "not found", "text/plain")
                 if PG.tunnel(self) and not pk.enabled(u["id"]):   # amounts — from outside only with sign-in protection
