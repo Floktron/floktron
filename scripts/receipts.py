@@ -599,8 +599,9 @@ def _flags(cfg, r, res):
     return RP.flags(res, r["cat"], r["day"], others, str((cfg.get("company") or {}).get("country") or ""), r["place"], r["amount"])
 
 
-def photo_items(cfg, r, P=None):
-    """[(text, warning?)] — what the computer read from the photo against what was typed, one thing per line; [] — nothing to say."""
+def photo_items(cfg, r, P=None, sure=False):
+    """[(text, warning?)] — what the computer read from the photo against what was typed, one thing per line; [] — nothing to say.
+    sure — the person has already seen that the amount is above the total and sent it again: that line is no warning then."""
     res = photo(cfg, r)
     if not res:
         return []
@@ -616,13 +617,13 @@ def photo_items(cfg, r, P=None):
     elif (RP.sure_total(res) or 0) + 0.004 < r["amount"] and RP.sure_total(res):
         pass                                            # 1.0.7: «above the total» below says it in one line
     else:
-        out.append((t["ph_no"].format(a=fmt(cfg, r["amount"]), s=" · ".join(fmt(cfg, v) for v in res["sums"][:4])), True))
+        out.append((t["ph_no"].format(a=fmt(cfg, r["amount"]), s=" · ".join(fmt(cfg, v) for v in res["sums"][:4])), not sure))
     for f in _flags(cfg, r, res):
         k, _, v = f.partition(":")
         if k in ("over", "kind", "mixed"):              # 1.0.7: the total, the kind of the shop, fuel and other purchases
             a, _, b = v.partition("|")
             if k == "over":
-                out.append((t["ph_over"].format(a=fmt(cfg, r["amount"]), b=fmt(cfg, float(a))), True))
+                out.append((t["ph_over"].format(a=fmt(cfg, r["amount"]), b=fmt(cfg, float(a))), not sure))
             elif k == "kind":
                 out.append((t["ph_kind"].format(c=_cat(cfg, r), k=t["kinds"].get(a, a), w=b), True))
             else:
@@ -860,7 +861,7 @@ def attach(cfg, pid, rid, data):
         if tot and _AGAIN.get(me) != ("over", r["amount"]):                                                # 1.0.7: above the total of the receipt — the person sees it at once
             _AGAIN[me] = ("over", r["amount"])
             return t["e_over"].format(a=fmt(cfg, r["amount"]), b=fmt(cfg, tot))
-    _AGAIN.pop(me, None)
+    sure = _AGAIN.pop(me, None) == ("over", r["amount"])       # the same amount sent again: it was seen and is meant
     if mime == "image/jpeg":
         data = TC.strip_jpeg(data)
     elif mime == "image/png":
@@ -884,7 +885,7 @@ def attach(cfg, pid, rid, data):
     if bank is None and scfg(cfg)["photo_check"] and mime != "application/pdf" and _same_declined(cfg, get(cfg, r["id"]), pid, P):
         return ""
     if bank is None and scfg(cfg)["explain"] and mime != "application/pdf":
-        hold = _hold(cfg, get(cfg, r["id"]), pid, P)          # 1.1.0: read now — a mismatch goes back to the person first
+        hold = _hold(cfg, get(cfg, r["id"]), pid, P, sure)          # 1.1.0: read now — a mismatch goes back to the person first
     elif bank is None:
         photo(cfg, get(cfg, r["id"]))                         # 1.0.2: the photo is read in the background right away
     if hold:
@@ -1034,13 +1035,15 @@ def _tell_again(cfg, r, pid, P):
             _notify(cfg, a, tx(cfg)["n_again"].format(n=_name(cfg, pid, P)), "acc", rc=r["id"])
 
 
-def _hold(cfg, r, pid, P):
+def _hold(cfg, r, pid, P, sure=False):
     """1.1.0 (receipts.explain): the photo is read at once; a mismatch (amount, kind, town, the same receipt twice…)
-    keeps the receipt with the person — «needs your explanation». Nobody above and no accountant is disturbed by it."""
+    keeps the receipt with the person — «needs your explanation». Nobody above and no accountant is disturbed by it.
+    sure — the amount above the total was shown at the hand-in and sent again: only other mismatches hold it now, and the
+    one who decides still sees the amount marked."""
     photo(cfg, r, wait=True)
     if get(cfg, r["id"])["state"] != r["state"]:               # the date was read and it is too old: closed already
         return True
-    bad = [x for x, w in photo_items(cfg, r, P) if w]
+    bad = [x for x, w in photo_items(cfg, r, P, sure) if w]
     if not bad:
         return False
     if not _step(cfg, r, "x", ", back=?", (r["state"],)):
