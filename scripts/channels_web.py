@@ -685,18 +685,21 @@ BACKBTN_JS = ("(function(){var K='fk-trail',P=location.pathname+location.search,
 def back_button(cfg, body, path):
     """The first «← …» link of the page becomes «← Back»; a page without one gets it under the pinned bar. The tasks page has none,
     and neither has the first page of a guest (a guest has no tasks page)."""
-    home = re.search(r'<nav class="fkn"[^>]*><a href="([^"]+)"', body)
-    if path == "/m" or not home or "</header>" not in body:
+    if path == "/m" or "</header>" not in body:
+        return body
+    links = body.partition('<nav class="fkn"')[2].partition("</nav>")[0]      # plain search: the page also carries text people typed
+    home = links.partition('<a href="')[2].partition('"')[0]
+    if not home:
         return body
     t = BACKBTN_T.get(C.lang_of(cfg)) or BACKBTN_T["en"]
     top, rest = body.split("</header>", 1)
     m = re.search(r'<a (?:class="lk" )?href="(/m(?:/(?!week/year)[^"]*)?)">←[^<]*</a>', rest[:rest.find("<script") if "<script" in rest else None])
     if m:
         rest = rest[:m.start()] + f'<a class="fkb" href="{m.group(1)}">{t}</a>' + rest[m.end():]
-    elif path != urllib.parse.urlsplit(home.group(1)).path:
+    elif path != urllib.parse.urlsplit(home).path:
         up = path.rsplit("/", 1)[0] if path.count("/") > 2 else "/m"
-        if up == "/m" and '"/m" class=' not in body:
-            up = home.group(1)
+        if up == "/m" and 'href="/m" class=' not in links:
+            up = home
         rest = f'<div class="fkbw"><a class="fkb" href="{escape(up, True)}">{t}</a></div>' + rest
     else:
         return body
