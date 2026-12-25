@@ -67,7 +67,7 @@ TEXT = {
         b_ok_now="✅ Accept without waiting",
         s_per="With the person",
         ok_now="accepted without waiting for the answer",
-        only_one="You are signed in as {n}. There is no such receipt, or it is not open to you. If the notification was meant for another account, sign in with it.",
+        only_one="You are signed in as {n}. There is no such receipt, or it is not open to you. If the notification was meant for another account, open its personal link in this same tab: after the sign-in the receipt opens by itself.",
         no_food="Receipts for food are not handed in here: keep them for yourself. Plain water for the work goes under «Materials».",
         e_old="The system does not take a receipt of {x}: it takes receipts from {d} on. To keep it on record, send it to the accountant by e-mail. If the receipt shows another date, take the photo again so that the date is easy to read.",
         h_old="Receipts are taken from {d} on, by the date on the receipt.",
@@ -80,8 +80,8 @@ TEXT = {
         x_until_o=" The answer is awaited until {d}, after that the receipt closes by itself.",
         ph_noday="the date on the receipt could not be read — look at the photo whether the receipt is recent",
         g_person="👤 With the person — we wait for their answer",
-        only_team="You are signed in as {n}. This list belongs to those who confirm receipts, so there is nothing for you here. If the notification was meant for another account, sign in with it.",
-        only_acc="You are signed in as {n}. This list is seen by the accountant and the manager, so there is nothing for you here. If the notification was meant for another account, sign in with it.",
+        only_team="You are signed in as {n}. This list belongs to those who confirm receipts, so there is nothing for you here. If the notification was meant for another account, open its personal link in this same tab: after the sign-in the receipt opens by itself.",
+        only_acc="You are signed in as {n}. This list is seen by the accountant and the manager, so there is nothing for you here. If the notification was meant for another account, open its personal link in this same tab: after the sign-in the receipt opens by itself.",
         b_again="🔁 Hand in once more", again_ph="why it is a work receipt — up to 150 characters", l_again="handed in once more", l_newphoto="handed in once more with a new photo", second="second time, the last one",
         n_no_can="🧾 Your receipt was not accepted. You can hand it in once more until {d} — «Receipts».", n_no_fin="🧾 Your receipt was not accepted. It is in the archive and cannot be handed in again — «Receipts».", n_again="🧾 {n} handed in a declined receipt once more — your decision in «Receipts».",
         e_late="The time has passed: this receipt could be handed in once more until {d}.", not_sent="⛔ The receipt was not sent.",
@@ -147,7 +147,7 @@ TEXT = {
         b_ok_now="✅ Принять, не дожидаясь",
         s_per="У участника",
         ok_now="принят, не дожидаясь ответа",
-        only_one="Вы вошли как {n}. Такого чека нет, или он вам не открыт. Если уведомление было для другого входа, войдите под ним.",
+        only_one="Вы вошли как {n}. Такого чека нет, или он вам не открыт. Если уведомление было для другого входа, откройте его личную ссылку в этой же вкладке: после входа чек откроется сам.",
         no_food="Чеки за питание сюда не подаются: сохраните их у себя. Простая вода для работы идёт в «Материалы».",
         e_old="Чек от {x} система не примет: принимаются чеки с {d}. Для учёта отправьте его бухгалтеру письмом. Если на чеке другая дата, переснимите его так, чтобы дату было хорошо видно.",
         h_old="Принимаются чеки с {d}, по дате на самом чеке.",
@@ -160,8 +160,8 @@ TEXT = {
         x_until_o=" Ответа ждём до {d}, потом чек закроется сам.",
         ph_noday="дата на чеке не прочиталась — посмотрите на фото, что чек свежий",
         g_person="👤 У участника — ждём его ответа",
-        only_team="Вы вошли как {n}. Этот список видят те, кто подтверждает чеки, поэтому для вас здесь ничего нет. Если уведомление было для другого входа, войдите под ним.",
-        only_acc="Вы вошли как {n}. Этот список видят бухгалтер и управляющий, поэтому для вас здесь ничего нет. Если уведомление было для другого входа, войдите под ним.",
+        only_team="Вы вошли как {n}. Этот список видят те, кто подтверждает чеки, поэтому для вас здесь ничего нет. Если уведомление было для другого входа, откройте его личную ссылку в этой же вкладке: после входа чек откроется сам.",
+        only_acc="Вы вошли как {n}. Этот список видят бухгалтер и управляющий, поэтому для вас здесь ничего нет. Если уведомление было для другого входа, откройте его личную ссылку в этой же вкладке: после входа чек откроется сам.",
         b_again="🔁 Подать ещё раз", again_ph="почему чек рабочий — до 150 знаков", l_again="подан ещё раз", l_newphoto="подан ещё раз новым фото", second="вторая подача, последняя",
         n_no_can="🧾 Ваш чек не принят. Подать его ещё раз можно до {d} — «Чеки».", n_no_fin="🧾 Ваш чек не принят. Он в архиве, подать его снова нельзя — «Чеки».", n_again="🧾 {n}: отклонённый чек подан ещё раз — решение за вами в «Чеках».",
         e_late="Срок прошёл: подать этот чек ещё раз можно было до {d}.", not_sent="⛔ Чек не отправлен.",
@@ -227,7 +227,7 @@ TEXT = {
         b_ok_now="✅ Pieņemt, negaidot",
         s_per="Pie dalībnieka",
         ok_now="pieņemts, negaidot atbildi",
-        only_one="Jūs esat pieteicies kā {n}. Šāda čeka nav, vai arī tas jums nav pieejams. Ja paziņojums bija citam lietotājam, piesakieties ar to.",
+        only_one="Jūs esat pieteicies kā {n}. Šāda čeka nav, vai arī tas jums nav pieejams. Ja paziņojums bija citam lietotājam, atveriet viņa personīgo saiti šajā pašā cilnē: pēc pieteikšanās čeks atvērsies pats.",
         no_food="Čekus par ēdināšanu šeit neiesniedz: saglabājiet tos pie sevis. Parasts ūdens darbam ir «Materiāli».",
         e_old="Čeku ar datumu {x} sistēma nepieņem: tiek pieņemti čeki no {d}. Uzskaitei nosūtiet to grāmatvedim e-pastā. Ja uz čeka ir cits datums, nofotografējiet to vēlreiz tā, lai datums būtu labi redzams.",
         h_old="Tiek pieņemti čeki no {d} pēc datuma uz paša čeka.",
@@ -240,8 +240,8 @@ TEXT = {
         x_until_o=" Atbildi gaidām līdz {d}, pēc tam čeks aizvērsies pats.",
         ph_noday="datumu uz čeka nevarēja nolasīt — apskatiet foto, vai čeks ir nesens",
         g_person="👤 Pie dalībnieka — gaidām atbildi",
-        only_team="Jūs esat pieteicies kā {n}. Šo sarakstu redz tie, kas apstiprina čekus, tāpēc jums šeit nekā nav. Ja paziņojums bija citam lietotājam, piesakieties ar to.",
-        only_acc="Jūs esat pieteicies kā {n}. Šo sarakstu redz grāmatvedis un vadītājs, tāpēc jums šeit nekā nav. Ja paziņojums bija citam lietotājam, piesakieties ar to.",
+        only_team="Jūs esat pieteicies kā {n}. Šo sarakstu redz tie, kas apstiprina čekus, tāpēc jums šeit nekā nav. Ja paziņojums bija citam lietotājam, atveriet viņa personīgo saiti šajā pašā cilnē: pēc pieteikšanās čeks atvērsies pats.",
+        only_acc="Jūs esat pieteicies kā {n}. Šo sarakstu redz grāmatvedis un vadītājs, tāpēc jums šeit nekā nav. Ja paziņojums bija citam lietotājam, atveriet viņa personīgo saiti šajā pašā cilnē: pēc pieteikšanās čeks atvērsies pats.",
         b_again="🔁 Iesniegt vēlreiz", again_ph="kāpēc tas ir darba čeks — līdz 150 zīmēm", l_again="iesniegts vēlreiz", l_newphoto="iesniegts vēlreiz ar jaunu foto", second="otrā iesniegšana, pēdējā",
         n_no_can="🧾 Jūsu čeks nav pieņemts. To var iesniegt vēlreiz līdz {d} — «Čeki».", n_no_fin="🧾 Jūsu čeks nav pieņemts. Tas ir arhīvā, atkārtoti iesniegt nevar — «Čeki».", n_again="🧾 {n}: noraidīts čeks iesniegts vēlreiz — lēmums jūsu sadaļā «Čeki».",
         e_late="Termiņš ir pagājis: šo čeku varēja iesniegt vēlreiz līdz {d}.", not_sent="⛔ Čeks nav nosūtīts.",
@@ -1576,6 +1576,11 @@ def open_rows(cfg, pid, P=None):
     return [(r, f'/m/receipts?id={r["id"]}', _name(cfg, r["who"], P), t["st"][r["state"]]) for r in rs]
 
 
+def _alien(back, pid, text):
+    """Opened under an account it is not for: said plainly; after a sign-in with another account in the same tab `back` opens (channels_web.BACK_JS)."""
+    return f'<div class="card" id="alien" data-back="{escape(back, True)}" data-n="{escape(str(pid), True)}">{escape(text)}</div>'
+
+
 def page_list(cfg, u, g=""):
     t, pid, P = tx(cfg), u["id"], TC.people(cfg)
     _tail(cfg)
@@ -1597,7 +1602,7 @@ def page_list(cfg, u, g=""):
     if all_:
         tiles += tile("acc", "/m/receipts?g=acc", n_a, t["t_acc"], n_a)
     if alien:
-        body = f'<div class="card">{escape(t["only_" + g].format(n=_name(cfg, pid, P)))}</div>'
+        body = _alien(f"/m/receipts?g={g}", pid, t["only_" + g].format(n=_name(cfg, pid, P)))
     elif g == "team":
         body = f'<h2>{t["h_team"]}</h2>' + ("".join(row_html(cfg, r, pid, P, "team") for r in Tm) or f'<div class="card muted">{t["none_team"]}</div>')
         W, edge = on_the_way(cfg, pid, P), time.time() - CLOSED_DAYS * 86400     # a receipt does not vanish after the question or the decision
@@ -1649,7 +1654,7 @@ def page_one(cfg, u, rid):
             return (f'<div class="muted"><a href="/m/receipts?g={view}">{t["back_all"]}</a></div><h2>{t["h_one"]} · {escape(_name(cfg, r["who"], P))}</h2>'
                     + row_html(cfg, r, pid, P, view, full=True))
     return (f'<div class="muted"><a href="/m/receipts">{t["back_all"]}</a></div><h2>{t["h_one"]}</h2>'
-            f'<div class="card">{escape(t["only_one"].format(n=_name(cfg, pid, P)))}</div>')
+            + _alien(f"/m/receipts?id={rid}" if re.fullmatch(r"\d{1,9}", str(rid)) else "/m/receipts", pid, t["only_one"].format(n=_name(cfg, pid, P))))
 
 
 def places(cfg, pid):
@@ -1690,6 +1695,8 @@ def _send_page(h, cfg, u, shell, inner, scan=False):
     nonce = secrets.token_urlsafe(12)
     keys = ("fail", "offline", "miss", "m_photo", "m_pdf", "m_sum", "m_cat", "m_place", "sending", "send", "kept", "draft", "draft_new", "not_sent", "e_bank_day", "s1", "s1b")
     js = JS % (TC._js(u["key"]), TC._js({**{k: t[k] for k in keys}, "who": u["id"]})) + TC._calls().js(cfg, u)   # 1.1.4: a call is answered here too
+    js += ("(function(){var a=document.getElementById('alien');if(a)try{sessionStorage.setItem('fk-back',JSON.stringify({u:a.getAttribute('data-back'),n:a.getAttribute('data-n'),t:Date.now()}))}"
+           "catch(e){}})();")
     css = CSS
     if scan and scfg(cfg)["scanner"]:                          # 1.1.14: the scanner comes first — the form calls it; no new source in the policy below
         js, css = RS.js(C.lang_of(cfg)) + js, CSS + RS.CSS

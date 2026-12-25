@@ -658,7 +658,9 @@ PTR_JS = ("(function(){var sa=navigator.standalone===true||(window.matchMedia&&m
 
 
 # The sign-in closed while something was being typed on «Receipts»: after the sign-in the same list opens again (once, within 15 minutes).
-BACK_JS = ("(function(){try{var b=JSON.parse(sessionStorage.getItem('fk-back')||'null');sessionStorage.removeItem('fk-back');"
+# The same way back for a notification opened while the sign-in is closed (team_chat.locked). b.n: the page was opened under an account
+# it is not open to (scripts/receipts.py) — it waits for another account, this one stays where it is.
+BACK_JS = ("(function(){try{var b=JSON.parse(sessionStorage.getItem('fk-back')||'null');if(b&&b.n&&b.n===@ME@)return;sessionStorage.removeItem('fk-back');"
            "if(b&&Date.now()-b.t<9e5&&/^\\/m\\/receipts(\\/new)?(\\?(g=(mine|team|acc)|id=\\d+))?(#r\\d+)?$/.test(b.u))location.replace(b.u)}catch(e){}})();")
 
 
@@ -1272,7 +1274,7 @@ def page(cfg, u, protect=""):
         js += ("(function(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(!r||!r.ok)return;"
                "document.title=(r.n?'('+r.n+') ':'')+document.title.replace(/^\\(\\d+\\) /,'');"
                "if(navigator.setAppBadge){if(r.n)navigator.setAppBadge(r.n).catch(function(){});else navigator.clearAppBadge().catch(function(){})}}).catch(function(){})})();")
-    js += BACK_JS
+    js += BACK_JS.replace("@ME@", json.dumps(str(u["id"])).replace("<", "\\u003c"))
     js += AUDIO_JS % json.dumps(t["au"], ensure_ascii=False).replace("<", "\\u003c")
     if chat:
         js += TCL.js(cfg, u)                          # 0.90: «you are being called» is seen on the page of tasks too (off by default)

@@ -55,6 +55,8 @@ A notification about a receipt, a line in «Today» and «📍 The whole path» 
 (`/m/receipts?id=…`), whatever step it is at by then. On it: the step and whose turn it is, the photo, the buttons of the one
 who looks, and the whole path with days and times. It opens for the person themselves, the people above them and the
 accountant; anybody else reads who is signed in and that the receipt is not open to them.
+If the sign-in is closed when the notification is pressed, the same page opens right after it; the same holds when another
+account signs in in the same tab within 15 minutes.
 
 **The manager decides at any step.** While the receipt is with the person (a question, an explanation), the manager may accept it
 without waiting, ask, or decline it. This refusal is counted as any other: after the first one the person can hand the receipt

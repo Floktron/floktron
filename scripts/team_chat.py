@@ -3656,6 +3656,10 @@ def locked(h, method):
     """0.49: a link opened while the entrance is closed leads to the sign-in screen /m; files, audio and requests of the page
     itself get 403 as before."""
     if method == "GET" and "text/html" in (h.headers.get("Accept") or ""):
+        if re.fullmatch(r"/m/receipts(\?(g=(mine|team|acc)|id=[0-9]{1,9}))?", h.path):   # a notification about a receipt: after the sign-in it opens, not the home page
+            return h._send(200, '<!DOCTYPE html><meta charset="utf-8"><title>FLOKTRON</title><script>try{sessionStorage.setItem("fk-back",'
+                                f'JSON.stringify({{u:"{h.path}",t:Date.now()}}))}}catch(e){{}}location.replace("/m")</script>'
+                                '<noscript><a href="/m">FLOKTRON</a></noscript>')
         return h._send(303, "", "text/plain", {"Location": "/m"})
     return h._send(403, json.dumps({"ok": False, "error": "locked"}), "application/json")
 
