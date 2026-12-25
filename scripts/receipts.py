@@ -48,6 +48,7 @@ import team_chat as TC  # noqa: E402
 
 MAX_MB = 15
 MAX_SUM = 100000.0
+PAST_MONTHS = 1                       # receipts of this month and of so many months before it are taken, by the date on the receipt
 PER_HOUR = 20                         # 1.0.1: receipts one person may hand in within an hour (channels.receipts.per_hour; 0 — no limit)
 QUIET_MIN = 10                        # 1.0.1: after a «new receipt» line the same person gets no second one for this long — then one «N more»
 ASSIST_DAYS = 60                      # 1.0.9: how far back an assistant accountant sees
@@ -58,6 +59,19 @@ _L = threading.RLock()
 
 TEXT = {
     "en": dict(
+        e_old="The system does not take a receipt of {x}: it takes receipts from {d} on. To keep it on record, send it to the accountant by e-mail. If the receipt shows another date, take the photo again so that the date is easy to read.",
+        h_old="Receipts are taken from {d} on, by the date on the receipt.",
+        w_old="Not accepted: the date on the receipt is too old for the system. To keep it on record, send it to the accountant by e-mail.",
+        w_none="Closed: no explanation came until {d}. It cannot be handed in again through the system.",
+        n_old="🧾 Your receipt of {x} was not accepted: its date is too old for the system. Send it to the accountant by e-mail — «Receipts».",
+        n_none="🧾 Your receipt is closed: no explanation came in time — «Receipts».",
+        n_xd="🧾 The computer found a mismatch in your receipt — explain it until {d}, then it closes: «Receipts».",
+        x_until=" Explain it until {d}, after that the receipt closes by itself.",
+        x_until_o=" The answer is awaited until {d}, after that the receipt closes by itself.",
+        ph_noday="the date on the receipt could not be read — look at the photo whether the receipt is recent",
+        g_person="👤 With the person — we wait for their answer",
+        only_team="You are signed in as {n}. This list belongs to those who confirm receipts, so there is nothing for you here. If the notification was meant for another account, sign in with it.",
+        only_acc="You are signed in as {n}. This list is seen by the accountant and the manager, so there is nothing for you here. If the notification was meant for another account, sign in with it.",
         b_again="🔁 Hand in once more", again_ph="why it is a work receipt — up to 150 characters", l_again="handed in once more", l_newphoto="handed in once more with a new photo", second="second time, the last one",
         n_no_can="🧾 Your receipt was not accepted. You can hand it in once more until {d} — «Receipts».", n_no_fin="🧾 Your receipt was not accepted. It is in the archive and cannot be handed in again — «Receipts».", n_again="🧾 {n} handed in a declined receipt once more — your decision in «Receipts».",
         e_late="The time has passed: this receipt could be handed in once more until {d}.", not_sent="⛔ The receipt was not sent.",
@@ -69,7 +83,7 @@ TEXT = {
         w_paid="Refunded in full. The path is finished, the receipt is in the archive.", w_part="A part is refunded. {n} marks whether the money arrived.", w_part_me="A part is refunded. Mark whether the money arrived.",
         w_can="Not accepted. {n} can hand it in once more until {d}.", w_can_me="Not accepted. You can hand it in once more, until {d}. If it is declined again, the decision is final.",
         w_fin="Declined twice. The receipt is in the archive: it is not deleted, and it cannot be handed in a third time.", w_late="Not accepted. It could be handed in once more until {d}. The receipt is in the archive.", w_moved="Handed in once more with a new photo. This record is in the archive.",
-        none_team="Nothing waits for your decision.", g_asked="❓ Question asked — waiting for the answer", g_after="Further on the way", e_q="Write your question here", kept="The sign-in has closed. Your text is saved: confirm the sign-in, the receipt opens again.", draft="Saved on this phone, not sent yet", draft_new="What you typed is back. Add the photo again.",
+        none_team="Nothing waits for your decision.", g_after="Further on the way", e_q="Write your question here", kept="The sign-in has closed. Your text is saved: confirm the sign-in, the receipt opens again.", draft="Saved on this phone, not sent yet", draft_new="What you typed is back. Add the photo again.",
         arch="switched off", arch_since="switched off {d}",
         title="Receipts", card="🧾 Receipts", card_wait="waiting for you: {n}", card_sub="hand in a receipt", back="← Today", push="🧾 Receipts: there is news",
         t_new="＋ New receipt", t_mine="My receipts", t_team="To confirm", t_acc="For the accountant",
@@ -116,6 +130,19 @@ TEXT = {
         bk_found="the receipt itself may be in the company's documents: {x}",
         m_pdf="the payment from the bank"),
     "ru": dict(
+        e_old="Чек от {x} система не примет: принимаются чеки с {d}. Для учёта отправьте его бухгалтеру письмом. Если на чеке другая дата, переснимите его так, чтобы дату было хорошо видно.",
+        h_old="Принимаются чеки с {d}, по дате на самом чеке.",
+        w_old="Не принят: дата на чеке слишком старая для системы. Для учёта отправьте его бухгалтеру письмом.",
+        w_none="Чек закрыт: пояснения не было до {d}. Через систему его больше не подать.",
+        n_old="🧾 Ваш чек от {x} не принят: дата слишком старая для системы. Отправьте его бухгалтеру письмом — «Чеки».",
+        n_none="🧾 Ваш чек закрыт: пояснения не было в срок — «Чеки».",
+        n_xd="🧾 В вашем чеке компьютер нашёл расхождение — поясните до {d}, иначе чек закроется: «Чеки».",
+        x_until=" Поясните до {d}, потом чек закроется сам.",
+        x_until_o=" Ответа ждём до {d}, потом чек закроется сам.",
+        ph_noday="дата на чеке не прочиталась — посмотрите на фото, что чек свежий",
+        g_person="👤 У участника — ждём его ответа",
+        only_team="Вы вошли как {n}. Этот список видят те, кто подтверждает чеки, поэтому для вас здесь ничего нет. Если уведомление было для другого входа, войдите под ним.",
+        only_acc="Вы вошли как {n}. Этот список видят бухгалтер и управляющий, поэтому для вас здесь ничего нет. Если уведомление было для другого входа, войдите под ним.",
         b_again="🔁 Подать ещё раз", again_ph="почему чек рабочий — до 150 знаков", l_again="подан ещё раз", l_newphoto="подан ещё раз новым фото", second="вторая подача, последняя",
         n_no_can="🧾 Ваш чек не принят. Подать его ещё раз можно до {d} — «Чеки».", n_no_fin="🧾 Ваш чек не принят. Он в архиве, подать его снова нельзя — «Чеки».", n_again="🧾 {n}: отклонённый чек подан ещё раз — решение за вами в «Чеках».",
         e_late="Срок прошёл: подать этот чек ещё раз можно было до {d}.", not_sent="⛔ Чек не отправлен.",
@@ -127,7 +154,7 @@ TEXT = {
         w_paid="Возмещён полностью. Путь закончен, чек в архиве.", w_part="Возмещена часть. Приход денег отмечает участник: {n}.", w_part_me="Возмещена часть. Отметьте, пришли ли деньги.",
         w_can="Не принят. Участник может подать его ещё раз до {d}: {n}.", w_can_me="Не принят. Подать ещё раз можно один раз, до {d}. Если отклонят снова, решение окончательное.",
         w_fin="Не принят два раза. Чек в архиве: он не удалён, но подать его в третий раз нельзя.", w_late="Не принят. Подать ещё раз можно было до {d}. Чек в архиве.", w_moved="Подан ещё раз новым фото. Эта запись в архиве.",
-        none_team="Решать сейчас нечего.", g_asked="❓ Вопрос задан — ждём ответа", g_after="Дальше в работе", e_q="Напишите вопрос здесь", kept="Вход закрылся. Текст сохранён: подтвердите вход, и чек откроется снова.", draft="Сохранено на этом телефоне, ещё не отправлено", draft_new="Набранное на месте. Добавьте фото ещё раз.",
+        none_team="Решать сейчас нечего.", g_after="Дальше в работе", e_q="Напишите вопрос здесь", kept="Вход закрылся. Текст сохранён: подтвердите вход, и чек откроется снова.", draft="Сохранено на этом телефоне, ещё не отправлено", draft_new="Набранное на месте. Добавьте фото ещё раз.",
         arch="отключён", arch_since="отключён {d}",
         title="Чеки", card="🧾 Чеки", card_wait="ждут вас: {n}", card_sub="подать чек", back="← Сегодня", push="🧾 Чеки: есть новое",
         t_new="＋ Новый чек", t_mine="Мои чеки", t_team="Подтвердить", t_acc="Для бухгалтера",
@@ -174,6 +201,19 @@ TEXT = {
         bk_found="сам чек, возможно, есть в документах фирмы: {x}",
         m_pdf="платёж из банка"),
     "lv": dict(
+        e_old="Čeku ar datumu {x} sistēma nepieņem: tiek pieņemti čeki no {d}. Uzskaitei nosūtiet to grāmatvedim e-pastā. Ja uz čeka ir cits datums, nofotografējiet to vēlreiz tā, lai datums būtu labi redzams.",
+        h_old="Tiek pieņemti čeki no {d} pēc datuma uz paša čeka.",
+        w_old="Nav pieņemts: datums uz čeka sistēmai ir pārāk vecs. Uzskaitei nosūtiet to grāmatvedim e-pastā.",
+        w_none="Čeks ir slēgts: līdz {d} paskaidrojuma nebija. Sistēmā to vairs iesniegt nevar.",
+        n_old="🧾 Jūsu čeks ar datumu {x} nav pieņemts: sistēmai tas ir pārāk vecs. Nosūtiet to grāmatvedim e-pastā — «Čeki».",
+        n_none="🧾 Jūsu čeks ir slēgts: paskaidrojums netika saņemts laikā — «Čeki».",
+        n_xd="🧾 Dators jūsu čekā atrada neatbilstību — paskaidrojiet līdz {d}, citādi čeks tiks slēgts: «Čeki».",
+        x_until=" Paskaidrojiet līdz {d}, pēc tam čeks aizvērsies pats.",
+        x_until_o=" Atbildi gaidām līdz {d}, pēc tam čeks aizvērsies pats.",
+        ph_noday="datumu uz čeka nevarēja nolasīt — apskatiet foto, vai čeks ir nesens",
+        g_person="👤 Pie dalībnieka — gaidām atbildi",
+        only_team="Jūs esat pieteicies kā {n}. Šo sarakstu redz tie, kas apstiprina čekus, tāpēc jums šeit nekā nav. Ja paziņojums bija citam lietotājam, piesakieties ar to.",
+        only_acc="Jūs esat pieteicies kā {n}. Šo sarakstu redz grāmatvedis un vadītājs, tāpēc jums šeit nekā nav. Ja paziņojums bija citam lietotājam, piesakieties ar to.",
         b_again="🔁 Iesniegt vēlreiz", again_ph="kāpēc tas ir darba čeks — līdz 150 zīmēm", l_again="iesniegts vēlreiz", l_newphoto="iesniegts vēlreiz ar jaunu foto", second="otrā iesniegšana, pēdējā",
         n_no_can="🧾 Jūsu čeks nav pieņemts. To var iesniegt vēlreiz līdz {d} — «Čeki».", n_no_fin="🧾 Jūsu čeks nav pieņemts. Tas ir arhīvā, atkārtoti iesniegt nevar — «Čeki».", n_again="🧾 {n}: noraidīts čeks iesniegts vēlreiz — lēmums jūsu sadaļā «Čeki».",
         e_late="Termiņš ir pagājis: šo čeku varēja iesniegt vēlreiz līdz {d}.", not_sent="⛔ Čeks nav nosūtīts.",
@@ -185,7 +225,7 @@ TEXT = {
         w_paid="Atmaksāts pilnībā. Ceļš pabeigts, čeks ir arhīvā.", w_part="Atmaksāta daļa. Naudas saņemšanu atzīmē dalībnieks: {n}.", w_part_me="Atmaksāta daļa. Atzīmējiet, vai nauda ir saņemta.",
         w_can="Nav pieņemts. Dalībnieks var to iesniegt vēlreiz līdz {d}: {n}.", w_can_me="Nav pieņemts. To var iesniegt vēlreiz vienu reizi, līdz {d}. Ja noraidīs vēlreiz, lēmums ir galīgs.",
         w_fin="Nav pieņemts divas reizes. Čeks ir arhīvā: tas nav izdzēsts, bet trešo reizi iesniegt nevar.", w_late="Nav pieņemts. Iesniegt vēlreiz varēja līdz {d}. Čeks ir arhīvā.", w_moved="Iesniegts vēlreiz ar jaunu foto. Šis ieraksts ir arhīvā.",
-        none_team="Šobrīd nav nekā izlemjama.", g_asked="❓ Jautājums uzdots — gaidām atbildi", g_after="Tālāk darbā", e_q="Rakstiet jautājumu šeit", kept="Pieteikšanās ir aizvērusies. Teksts ir saglabāts: apstipriniet pieteikšanos, un čeks atvērsies vēlreiz.", draft="Saglabāts šajā telefonā, vēl nav nosūtīts", draft_new="Ievadītais ir vietā. Pievienojiet foto vēlreiz.",
+        none_team="Šobrīd nav nekā izlemjama.", g_after="Tālāk darbā", e_q="Rakstiet jautājumu šeit", kept="Pieteikšanās ir aizvērusies. Teksts ir saglabāts: apstipriniet pieteikšanos, un čeks atvērsies vēlreiz.", draft="Saglabāts šajā telefonā, vēl nav nosūtīts", draft_new="Ievadītais ir vietā. Pievienojiet foto vēlreiz.",
         arch="atslēgts", arch_since="atslēgts {d}",
         title="Čeki", card="🧾 Čeki", card_wait="gaida jūs: {n}", card_sub="iesniegt čeku", back="← Šodien", push="🧾 Čeki: ir jaunumi",
         t_new="＋ Jauns čeks", t_mine="Mani čeki", t_team="Apstiprināt", t_acc="Grāmatvedim",
@@ -247,7 +287,9 @@ def scfg(cfg):
         per = int(r.get("per_hour", PER_HOUR))
     except (TypeError, ValueError):
         per = PER_HOUR
-    return {"enabled": r.get("enabled") is True, "categories": cats or list(CATS), "currency": str(r.get("currency") or "€")[:4],
+    past = r.get("past_months", PAST_MONTHS)
+    past = past if isinstance(past, int) and not isinstance(past, bool) and -1 <= past <= 24 else PAST_MONTHS
+    return {"past_months": past, "enabled": r.get("enabled") is True, "categories": cats or list(CATS), "currency": str(r.get("currency") or "€")[:4],
             "per_hour": per if 0 <= per <= 1000 else PER_HOUR, "photo_check": r.get("photo_check") is not False,
             "scanner": r.get("scanner") is not False,
             "acc_new": r.get("acc_new") is not False,
@@ -286,6 +328,7 @@ def _db(cfg):
         CREATE TABLE IF NOT EXISTS rlog(id INTEGER PRIMARY KEY AUTOINCREMENT, rc INTEGER, ts REAL, by TEXT, what TEXT, text TEXT);
         CREATE TABLE IF NOT EXISTS photo(rc INTEGER PRIMARY KEY, k TEXT, v INTEGER, data TEXT);
         CREATE TABLE IF NOT EXISTS quiet(pid TEXT PRIMARY KEY, ts REAL, n INTEGER, g TEXT);
+        CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v INTEGER);
         CREATE INDEX IF NOT EXISTS rc_who ON rc(who, ts);
         CREATE INDEX IF NOT EXISTS rlog_rc ON rlog(rc, id);
     """)
@@ -294,6 +337,10 @@ def _db(cfg):
     if "no_n" not in {c[1] for c in con.execute("PRAGMA table_info(rc)")}:   # how many times declined, when, and the record that took its place
         for c in ("no_n INTEGER", "no_ts REAL", "next INTEGER"):
             con.execute("ALTER TABLE rc ADD COLUMN " + c)
+    if "shut" not in {c[1] for c in con.execute("PRAGMA table_info(rc)")}:   # closed by the system: old — the date, none — no explanation in time
+        con.execute("ALTER TABLE rc ADD COLUMN shut TEXT")
+    con.execute("INSERT OR IGNORE INTO kv(k, v) SELECT 'days_from', COALESCE(MAX(id), 0) FROM rc")     # what was handed in before this rule is not refused by its date
+    con.execute("INSERT OR IGNORE INTO kv(k, v) VALUES('days_ts', ?)", (int(time.time()),))
     if new:
         try:
             os.chmod(path, 0o600)
@@ -337,7 +384,7 @@ def _notify(cfg, pid, text, g="mine", rc=0):
     if u["channel"] == "email" and u["email"]:
         C._append(p["queue"], {"person": pid, "text": text[:500], "buttons": []})
     try:                                                      # 1.1.32: the person's own devices, as for a week or a message; «quiet» is respected
-        if pid in TC.people(cfg) and not TC.quiet(cfg, pid) and TC._wpush(cfg, pid, "d", body=tx(cfg)["push"], to="/m/receipts?g=" + g):
+        if pid in TC.people(cfg) and not TC.quiet(cfg, pid) and TC._wpush(cfg, pid, "d", body=tx(cfg)["push"], to="/m/receipts?g=" + g + (f"#r{rc}" if rc else "")):
             return                                            # the phone has the signal — not a second one through ntfy
     except Exception:  # noqa: BLE001  # nosec B110 — a silent device never stops the receipt; the line is on the page anyway
         pass
@@ -367,6 +414,91 @@ def _ocr(cfg):
     return lambda data, mime: "\n".join(t for cf, y, t in (RP.read_now(data, mime, _reader_dir(cfg)) or []) if cf >= 0.3)
 
 
+# ---------- which receipts are taken: by the date on the receipt, one rule without exceptions ----------
+def _month(d, n):
+    """The first day of the month n months away."""
+    k = d.year * 12 + d.month - 1 + n
+    return datetime.date(k // 12, k % 12 + 1, 1)
+
+
+def taken_from(cfg, today=None):
+    """The earliest date a receipt may carry, or None — no limit (channels.receipts.past_months: -1)."""
+    n = scfg(cfg)["past_months"]
+    return None if n < 0 else _month(today or datetime.date.today(), -n)
+
+
+def lives_until(cfg, d):
+    """The last day on which a receipt of the day d is still taken and can be explained, or None — no limit."""
+    n = scfg(cfg)["past_months"]
+    return None if n < 0 else _month(d, n + 1) - datetime.timedelta(days=1)
+
+
+def _too_old(cfg, day):
+    """→ the line for the person, or ''. day — a date or its text; an unreadable one is not judged."""
+    first = taken_from(cfg)
+    try:
+        d = day if isinstance(day, datetime.date) else datetime.date.fromisoformat(str(day or ""))
+    except ValueError:
+        return ""
+    return tx(cfg)["e_old"].format(x=f"{d:%d.%m.%Y}", d=f"{first:%d.%m.%Y}") if first and d < first else ""
+
+
+def _rule_id(cfg):
+    """The last receipt handed in before this rule came."""
+    return (_q(cfg, "SELECT v FROM kv WHERE k='days_from'", one=True) or {"v": 0})["v"]
+
+
+def _paper_day(cfg, r):
+    """The date read from the photo of this receipt, or None. Never starts a reading; receipts older than the rule are not judged."""
+    if r.get("bank") or r["id"] <= _rule_id(cfg):
+        return None
+    q = _q(cfg, "SELECT k, data FROM photo WHERE rc=?", (r["id"],), one=True)
+    try:
+        return datetime.date.fromisoformat(json.loads(q["data"]).get("day") or "") if q and str(q["k"]).startswith((r["fid"] or "-") + "|") else None
+    except ValueError:
+        return None
+
+
+def explain_until(cfg, r):
+    """The last day the person can explain a receipt held by the computer, or None — no limit.
+    What was held before this rule gets the full time from the day the rule came: nobody loses a receipt without a warning."""
+    since = (_q(cfg, "SELECT v FROM kv WHERE k='days_ts'", one=True) or {"v": 0})["v"]
+    return lives_until(cfg, _paper_day(cfg, r) or datetime.date.fromtimestamp(max(r["ts"] or 0, since if r["id"] <= _rule_id(cfg) else 0) or time.time()))
+
+
+def _shut(cfg, r, why, text, note):
+    """The system closes a receipt: final, the record stays, no decision of a person is asked."""
+    if not _step(cfg, r, "no", ", back=?, no_n=2, no_ts=?, shut=?", (r["state"], time.time(), why)):
+        return False
+    _log(cfg, r["id"], "⚙", "no", text)
+    _notify(cfg, r["who"], note, rc=r["id"])
+    return True
+
+
+def _shut_old(cfg, r):
+    """A receipt whose date was read only after it was handed in, and the date is too old."""
+    d = _paper_day(cfg, r) if r and r["state"] in ("new", "ok", "x") and not r["ok_by"] and not r.get("no_n") else None
+    end = lives_until(cfg, d) if d else None
+    if not end or datetime.date.fromtimestamp(r["ts"] or 0) <= end:
+        return False
+    t = tx(cfg)
+    return _shut(cfg, r, "old", t["w_old"], t["n_old"].format(x=f"{d:%d.%m.%Y}"))
+
+
+def _shut_late(cfg, r, today=None):
+    """A receipt that waited for an explanation longer than it may."""
+    end = explain_until(cfg, r) if r["state"] == "x" else None
+    if not end or (today or datetime.date.today()) <= end:
+        return False
+    t = tx(cfg)
+    return _shut(cfg, r, "none", t["w_none"].format(d=f"{end:%d.%m}"), t["n_none"])
+
+
+def sweep(cfg, today=None):
+    """Closes what nobody explained in time. Called when somebody opens the receipts or the first page. → how many."""
+    return sum(_shut_late(cfg, r, today) for r in _q(cfg, "SELECT * FROM rc WHERE state='x'"))
+
+
 _AGAIN = {}                            # 1.0.7: who was already told «above the total» / «not a payment» → what they sent
 
 
@@ -384,6 +516,7 @@ def _read_photo(cfg, r):
             res = RP.check(fp, r["amount"], os.path.join(home(cfg), "reader")) if fp else None   # 1.1.8: a plain copy only while it is read
     if res is not None:
         _q(cfg, "INSERT OR REPLACE INTO photo(rc, k, v, data) VALUES(?,?,?,?)", (r["id"], _pkey(r), RP.VERSION, json.dumps(res, ensure_ascii=False)))
+        _shut_old(cfg, get(cfg, r["id"]))
 
 
 def photo(cfg, r, wait=False):
@@ -451,6 +584,8 @@ def photo_items(cfg, r, P=None):
             o = get(cfg, int(v))
             v = (f'{_name(cfg, o["who"], P)}, {_dt(o["ts"])}, {t["st"].get(o["state"], "")}' if o else "")
         out.append((t["ph_" + k].format(x=v), k != "old"))   # an old receipt is a calm note: most often it was simply forgotten
+    if res.get("day") == "" and scfg(cfg)["past_months"] >= 0:
+        out.append((t["ph_noday"], False))
     return out
 
 
@@ -607,6 +742,8 @@ def add(cfg, pid, d):
     day = _day(d.get("day") or datetime.date.today().isoformat())
     if not day:
         return None, t["e_day"]
+    if _too_old(cfg, day):
+        return None, _too_old(cfg, day)
     _q(cfg, "DELETE FROM rc WHERE state='draft' AND ts<?", (time.time() - DRAFT_HOURS * 3600,))
     rid = _q(cfg, "INSERT INTO rc(who,day,cat,cat_txt,place,amount,note,state,ts,bank) VALUES(?,?,?,?,?,?,?,?,?,?)",
              (pid, day, cat, cat_txt if cat == "other" else "", place, amount, _one(d.get("note"), 200), "draft", time.time(),
@@ -639,11 +776,16 @@ def attach(cfg, pid, rid, data):
         if '"day"' not in (r.get("bank") or ""):               # the day is the day of the payment
             if not bank.get("date"):
                 return t["e_bank_day"]
+            if _too_old(cfg, bank["date"]):
+                return _too_old(cfg, bank["date"])
             _q(cfg, "UPDATE rc SET day=? WHERE id=? AND state='draft'", (bank["date"], r["id"]))
     elif mime != "application/pdf" and scfg(cfg)["photo_check"]:
         _own_lists(cfg)
-        tot = None if _AGAIN.get(me) == ("over", r["amount"]) else RP.over(data, mime, r["amount"], _reader_dir(cfg))
-        if tot:                                                # 1.0.7: above the total of the receipt — the person sees it at once
+        said = {}
+        tot = RP.over(data, mime, r["amount"], _reader_dir(cfg), said=said)
+        if _too_old(cfg, said.get("day")):                     # not taken and not written down
+            return _too_old(cfg, said["day"])
+        if tot and _AGAIN.get(me) != ("over", r["amount"]):                                                # 1.0.7: above the total of the receipt — the person sees it at once
             _AGAIN[me] = ("over", r["amount"])
             return t["e_over"].format(a=fmt(cfg, r["amount"]), b=fmt(cfg, tot))
     _AGAIN.pop(me, None)
@@ -817,13 +959,16 @@ def _hold(cfg, r, pid, P):
     """1.1.0 (receipts.explain): the photo is read at once; a mismatch (amount, kind, town, the same receipt twice…)
     keeps the receipt with the person — «needs your explanation». Nobody above and no accountant is disturbed by it."""
     photo(cfg, r, wait=True)
+    if get(cfg, r["id"])["state"] != r["state"]:               # the date was read and it is too old: closed already
+        return True
     bad = [x for x, w in photo_items(cfg, r, P) if w]
     if not bad:
         return False
     if not _step(cfg, r, "x", ", back=?", (r["state"],)):
         return False
     _log(cfg, r["id"], "⚙", "hold", " · ".join(bad)[:300])
-    _notify(cfg, pid, tx(cfg)["n_x"], rc=r["id"])
+    end = explain_until(cfg, r)
+    _notify(cfg, pid, tx(cfg)["n_xd"].format(d=f"{end:%d.%m}") if end else tx(cfg)["n_x"], rc=r["id"])
     return True
 
 
@@ -928,6 +1073,8 @@ def act(cfg, pid, rid, op, d=None):
     if op == "explain" and r["state"] == "x":                  # 1.1.0: one explanation; then the accountant decides
         if pid != who:
             return t["e_right"]
+        if _shut_late(cfg, r):
+            return t["w_none"].format(d=f"{explain_until(cfg, r):%d.%m}")
         text = _one(d.get("text"), 150)
         if len(text) < 2:
             return t["e_why"]
@@ -1012,6 +1159,7 @@ def for_accountant(cfg, pid, P=None, today=None):
 def waiting(cfg, pid, P=None):
     """How many receipts wait for this person's own press."""
     P = P if P is not None else TC.people(cfg)
+    sweep(cfg)
     n = len(to_confirm(cfg, pid, P))
     n += sum(1 for r in mine(cfg, pid) if r["state"] in ("q", "x") or (r["state"] == "paid" and not r["got_ts"] and not r["claim_ts"] and not closed(r)))
     if sees_all(cfg, pid, P):
@@ -1062,7 +1210,7 @@ function say(x){m=m||document.getElementById('msg');if(!m)return;m.textContent=x
 function ls(){try{var d=JSON.parse(sessionStorage.getItem('fk-rc')||'{}')||{};if(d.who===T.who)return d;sessionStorage.removeItem('fk-rc')}catch(e){}return {who:T.who}}
 function keep(k,v){try{var d=ls();if(v)d[k]=v;else delete d[k];sessionStorage.setItem('fk-rc',JSON.stringify(d))}catch(e){}}
 function post(u,b,raw){return fetch(u,{method:'POST',headers:raw?{'X-Floktron-Key':K}:{'X-Floktron-Key':K,'Content-Type':'application/json'},body:raw?b:JSON.stringify(b)}).then(function(r){
-if(r.status===403){say(T.kept);try{sessionStorage.setItem('fk-back',JSON.stringify({u:location.pathname+location.search,t:Date.now()}))}catch(e){}setTimeout(function(){location.reload()},3500);return {ok:false,err:T.kept}}return r.json()})}
+if(r.status===403){say(T.kept);try{sessionStorage.setItem('fk-back',JSON.stringify({u:location.pathname+location.search+location.hash,t:Date.now()}))}catch(e){}setTimeout(function(){location.reload()},3500);return {ok:false,err:T.kept}}return r.json()})}
 var pt=Date.now();function live(){if(Date.now()-pt<60000)return;pt=Date.now();fetch('/m/sig',{cache:'no-store',credentials:'same-origin'}).catch(function(){})}
 document.addEventListener('input',live);document.addEventListener('click',live);
 function dk(f){return f.closest('.rc').getAttribute('data-id')+'|'+f.getAttribute('data-for')}
@@ -1070,7 +1218,7 @@ function fe(f,x){f.querySelector('.fe').textContent=x||''}
 document.querySelectorAll('.rc button[data-op]').forEach(function(b){b.addEventListener('click',function(){var c=b.closest('.rc'),id=c.getAttribute('data-id'),need=b.getAttribute('data-need');
 if(need){c.querySelectorAll('form').forEach(function(f){var on=f.getAttribute('data-for')===b.getAttribute('data-op')+(b.getAttribute('data-part')?'p':'')&&!f.classList.contains('on');f.classList.toggle('on',on);if(on)f.querySelector('input').focus()});return}
 b.disabled=true;post('/m/receipts/api',{op:b.getAttribute('data-op'),id:id}).then(function(r){if(r.ok)location.reload();else{b.disabled=false;say(r.err||T.fail)}}).catch(function(){b.disabled=false;say(T.offline)})})});
-var hr=/^#r\\d+$/.test(location.hash)&&document.getElementById(location.hash.slice(1));if(hr){var hz=hr.closest('details.rcz');if(hz)hz.open=true;hr.scrollIntoView({block:'center'})}
+var hr=/^#r\\d+$/.test(location.hash)&&document.getElementById(location.hash.slice(1));if(hr){var hz=hr.closest('details.rcz');if(hz)hz.open=true;hr.scrollIntoView({block:'center'})}addEventListener('hashchange',function(){location.reload()});
 var D=ls();document.querySelectorAll('.rc form').forEach(function(f){var I=f.querySelectorAll('input'),v=D[dk(f)];
 if(v){I.forEach(function(i){i.value=v[i.name]||''});f.classList.add('on');fe(f,T.draft)}
 f.addEventListener('input',function(){var o={},any=0;I.forEach(function(i){o[i.name]=i.value;if(i.value)any=1});fe(f,'');keep(dk(f),any?o:null)});
@@ -1226,12 +1374,16 @@ def _path_html(cfg, r, pid, P, view):
         now = t["w_new_me"] if can_confirm(cfg, pid, r, P) else t["w_new"].format(n=_name(cfg, above(cfg, r["who"], P)[0], P))
     elif st in ("q", "x"):
         now = t[f"w_{st}_me" if me else f"w_{st}"].format(n=n, a=a)
+        end = explain_until(cfg, r) if st == "x" else None
+        now += t["x_until" if me else "x_until_o"].format(d=f"{end:%d.%m}") if end else ""
     elif st in ("xa", "ok"):
         now = t[f"w_{st}_me" if view == "acc" and can_refund(cfg, pid, r, P) else f"w_{st}"].format(a=a)
     elif st == "paid":
         now = t["w_part_me" if me else "w_part"].format(n=n) if part and not r["got_ts"] else t["w_paid"] if not part else ""
     elif r.get("next"):
         now = t["w_moved"]
+    elif r.get("shut"):
+        now = t["w_old"] if r["shut"] == "old" else t["w_none"].format(d=f"{explain_until(cfg, r) or datetime.date.fromtimestamp(r['no_ts']):%d.%m}")
     elif can_again(cfg, r):
         now = t["w_can_me" if me else "w_can"].format(n=n, d=f"{again_until(cfg, r):%d.%m}")
     else:
@@ -1301,11 +1453,7 @@ def row_html(cfg, r, pid, P, view):
 
 def _says(text, key):
     """Is this line of «Today» the text `key` of this module, in any of its languages?"""
-    for t in TEXT.values():
-        a, _, b = t[key].partition("{n}")
-        if text.startswith(a) and text.endswith(b) and (b or text == a):
-            return True
-    return False
+    return any(re.fullmatch(re.sub(r"\\\{\w+\\\}", ".*", re.escape(t[key])), text) for t in TEXT.values())
 
 
 def line_done(cfg, pid, it, P=None):
@@ -1322,7 +1470,7 @@ def line_done(cfg, pid, it, P=None):
     new = lambda x: x["state"] == "new" and can_confirm(cfg, pid, x, P)
     pay = lambda x: x["state"] in ("ok", "xa") and can_refund(cfg, pid, x, P)
     for keys, step in ((("n_new",), new), (("n_acc_new",), lambda x: x["state"] == "new"), (("n_acc", "n_xa", "n_again"), pay), (("n_a", "n_more"), lambda x: new(x) or pay(x)),
-                       (("n_q",), lambda x: x["state"] == "q" and x["who"] == pid), (("n_x",), lambda x: x["state"] == "x" and x["who"] == pid)):
+                       (("n_q",), lambda x: x["state"] == "q" and x["who"] == pid), (("n_x", "n_xd"), lambda x: x["state"] == "x" and x["who"] == pid)):
         if any(_says(text, k) for k in keys):
             return not any(step(x) for x in ([r] if r else _q(cfg, "SELECT * FROM rc WHERE state IN ('new', 'ok', 'xa', 'q', 'x')")))
     return False
@@ -1352,12 +1500,14 @@ def open_rows(cfg, pid, P=None):
 def page_list(cfg, u, g=""):
     t, pid, P = tx(cfg), u["id"], TC.people(cfg)
     _tail(cfg)
+    sweep(cfg)
     M, Tm, A = mine(cfg, pid), to_confirm(cfg, pid, P), for_accountant(cfg, pid, P)
     is_up = bool(Tm) or P[pid]["role"] in ("boss", "head", "lead")
     all_ = sees_all(cfg, pid, P)
     n_m = sum(1 for r in M if r["state"] in ("q", "x") or (r["state"] == "paid" and not r["got_ts"] and not r["claim_ts"] and not closed(r)))
     n_a = sum(1 for r in A if r["state"] in ("ok", "xa") and can_refund(cfg, pid, r, P))
-    if g not in ("mine", "team", "acc") or (g == "team" and not is_up) or (g == "acc" and not all_):
+    alien = (g == "team" and not is_up) or (g == "acc" and not all_)      # a link meant for another account: said plainly, the own list is not shown instead
+    if g not in ("mine", "team", "acc"):
         g = "team" if Tm else ("acc" if n_a else "mine")
 
     def tile(key, href, num, label, hot):
@@ -1367,16 +1517,18 @@ def page_list(cfg, u, g=""):
         tiles += tile("team", "/m/receipts?g=team", len(Tm), t["t_team"], len(Tm))
     if all_:
         tiles += tile("acc", "/m/receipts?g=acc", n_a, t["t_acc"], n_a)
-    if g == "team":
+    if alien:
+        body = f'<div class="card">{escape(t["only_" + g].format(n=_name(cfg, pid, P)))}</div>'
+    elif g == "team":
         body = f'<h2>{t["h_team"]}</h2>' + ("".join(row_html(cfg, r, pid, P, "team") for r in Tm) or f'<div class="card muted">{t["none_team"]}</div>')
         W, edge = on_the_way(cfg, pid, P), time.time() - CLOSED_DAYS * 86400     # a receipt does not vanish after the question or the decision
-        body += _part(t["g_asked"], [r for r in W if r["state"] == "q"], lambda r: row_html(cfg, r, pid, P, "team"))
-        body += _part(t["g_after"], [r for r in W if r["state"] != "q" and not closed(r)], lambda r: row_html(cfg, r, pid, P, "team"), fold=True)
+        body += _part(t["g_person"], [r for r in W if r["state"] in ("q", "x")], lambda r: row_html(cfg, r, pid, P, "team"))
+        body += _part(t["g_after"], [r for r in W if r["state"] not in ("q", "x") and not closed(r)], lambda r: row_html(cfg, r, pid, P, "team"), fold=True)
         body += _part(t["h_closed"], [r for r in W if closed(r) and (r["paid_ts"] or r["ts"] or 0) >= edge], lambda r: row_html(cfg, r, pid, P, "team"), fold=True)
     elif g == "acc":
         body = f'<h2>{t["h_acc"]}</h2>'
         op = [r for r in A if not closed(r)]
-        for key, pick in (("g_x", ("xa",)), ("g_ok", ("ok",)), ("g_before", ("new", "q", "x")), ("g_paid", ("paid",))):
+        for key, pick in (("g_x", ("xa",)), ("g_ok", ("ok",)), ("g_before", ("new",)), ("g_person", ("q", "x")), ("g_paid", ("paid",))):
             rs = [r for r in op if r["state"] in pick]
             tot = f' · {t["total"]} {fmt(cfg, sum(r["amount"] for r in rs))}' if rs and key == "g_ok" else ""
             if rs or key == "g_ok":                            # whoever may confirm a new receipt does it right here
@@ -1416,16 +1568,18 @@ def page_new(cfg, u):
     t, sc = tx(cfg), scfg(cfg)
     cats = "".join(f'<button type="button" data-c="{c}">{escape(t["cats"][c])}</button>' for c in sc["categories"])
     opts = "".join(f'<option value="{escape(p, True)}">' for p in places(cfg, u["id"]))
-    today = datetime.date.today().isoformat()
+    today, first = datetime.date.today().isoformat(), taken_from(cfg)
+    lowest = f' min="{first}"' if first else ""
     lang = C.lang_of(cfg)
     scan = (RS.button(lang), '<div id="rsok"></div>', RS.overlay(lang)) if sc["scanner"] else ("", "", "")   # 1.1.14
     return (f'<div class="muted"><a href="/m/receipts">← {t["title"]}</a></div><div class="card nw" id="nw">'
+            + (f'<div class="muted">{escape(t["h_old"].format(d=f"{first:%d.%m.%Y}"))}</div>' if first else "") +
             f'<h3 id="h1">{t["s1"]}</h3>{scan[0]}<input type="file" id="f" accept="image/jpeg,image/png,application/pdf" aria-label="{escape(t["pick"], True)}">{scan[1]}<img id="prev" alt="">'
             f'<label><input type="checkbox" id="bk"> {escape(t["bank_cb"])}</label><div class="muted" id="bkh" style="display:none">{escape(t["bank_hint"])}</div>'
             f'<h3>{t["s2"]}</h3><input id="am" inputmode="decimal" maxlength="10" placeholder="0{"." if C.lang_of(cfg) == "en" else ","}00 {escape(sc["currency"])}">'
             f'<h3>{t["s3"]}</h3><div class="cg">{cats}</div><input id="ot" maxlength="60" placeholder="{escape(t["other_ph"], True)}" style="display:none;margin-top:8px">'
             f'<h3>{t["s4"]}</h3><input id="pl" list="pls" maxlength="80" placeholder="{escape(t["place_ph"], True)}"><datalist id="pls">{opts}</datalist>'
-            f'<div id="dw"><div class="muted" style="margin-top:12px">{t["day"]}</div><input id="dy" type="date" value="{today}" max="{today}"></div>'
+            f'<div id="dw"><div class="muted" style="margin-top:12px">{t["day"]}</div><input id="dy" type="date" value="{today}"{lowest} max="{today}"></div>'
             f'<input id="nt" maxlength="200" placeholder="{escape(t["note"], True)}" style="margin-top:8px">'
             f'<div id="miss"></div><div id="err" role="alert"></div><button class="b y" id="go" style="width:100%">{t["send"]}</button></div>{scan[2]}')
 

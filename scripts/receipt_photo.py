@@ -332,11 +332,14 @@ def read_now(data, mime, folder=None, wait=12):
     return box.get("L")
 
 
-def over(data, mime, amount, folder=None, wait=12):
+def over(data, mime, amount, folder=None, wait=12, said=None):
     """At the moment of handing in: the confirmed total of the receipt when the typed amount is ABOVE it; else None
-    (all is well, or the photo could not be read with confidence — then nothing is said)."""
+    (all is well, or the photo could not be read with confidence — then nothing is said).
+    said — a dict that gets the day read from the same picture, so that it is read once."""
     try:
         L = read_now(data, mime, folder, wait)
+        if said is not None and L:
+            said["day"] = day_of(L)
         t, ev = total2(L) if L else (None, [])
         return t if t and len(ev) >= 2 and float(amount) > t + 0.004 and not maybe_items(amount, t, ev, L) else None
     except Exception:  # noqa: BLE001
@@ -433,6 +436,21 @@ def country(L):
     return m.group(1) if m else ""
 
 
+def day_of(L):
+    """The day of the receipt, YYYY-MM-DD: the latest date on the photo that is not in the future («valid until …» does not count); "" — not read."""
+    last, D = datetime.date.today() + datetime.timedelta(days=1), []
+    for cf, y, t in L or []:
+        for m in RX_DATE.finditer(t):
+            g = m.groups()
+            try:
+                d = datetime.date(int(g[2]), int(g[1]), int(g[0])) if g[0] else datetime.date(int(g[3]), int(g[4]), int(g[5]))
+            except ValueError:
+                continue
+            if d <= last:
+                D.append(d)
+    return max(D).isoformat() if D else ""
+
+
 def parse(L):
     """What the lines of a photo say: the amounts (large first), the total, the date and time, the number, fuel, the country."""
     cnt = {}
@@ -459,7 +477,7 @@ def parse(L):
             if x not in tot:
                 tot.append(x)
     shop = next((t for cf, y, t in L[:6] if cf >= 0.9 and len(re.findall(r"[^\W\d_]", t)) >= 4), "")
-    return {"sums": sorted(cnt, reverse=True)[:40], "tot": tot[:6], "date": date,
+    return {"sums": sorted(cnt, reverse=True)[:40], "tot": tot[:6], "date": date, "day": day_of(L),
             "time": next((m.group(0) for cf, y, t in L for m in [RX_TIME.search(t)] if m), ""),
             "nr": next((m.group(1) for cf, y, t in L for m in [RX_NR.search(t)] if m), ""),
             "fuel": any(RX_FUEL.search(t) for cf, y, t in L), "shop": shop[:40], "country": country(L), "towns": towns(L),

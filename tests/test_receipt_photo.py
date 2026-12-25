@@ -5,10 +5,18 @@ the reader of the computer is not started. TEST · FICTIONAL."""
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_receipts import GOOD, JPEG, cfg  # noqa: E402,F401
 import receipt_photo as RP  # noqa: E402
 import receipts as RC  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def any_day(cfg):
+    """The papers here carry fixed dates; which dates are taken is checked in test_receipts_month.py."""
+    cfg["channels"]["receipts"]["past_months"] = -1
 
 
 def L(*t):

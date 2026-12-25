@@ -49,6 +49,22 @@ them — also when a second notification within ten minutes was not sent.
 
 **When a receipt could not be sent**, the reason stays in a red box above the button of the form until something is changed.
 
+## Which receipts are taken
+
+One rule without exceptions, by the date **on the receipt**: this calendar month and the one before
+(`channels.receipts.past_months: 1`; 0 — this month only, -1 — no limit).
+
+- **An older one is not taken at once.** The form says why and from which date receipts are taken; the photo is not kept
+  and nobody above gets a line. To keep such a receipt on record, it goes to the accountant by e-mail.
+- **Several dates on the photo** — the latest one counts, a date in the future («valid until …») does not. This needs
+  `photo_check`; without it, and for a PDF, only the date typed by the person is checked.
+- **The date could not be read** — the receipt is taken, and the one who decides sees a calm line to look at the photo.
+- **Read only after it was handed in** and too old — the system closes it under «Not accepted» with the reason.
+- **No explanation in time.** With `explain: true` a receipt with a mismatch says «Explain it until …»: the last day on which
+  a receipt of that date is still taken. After that day it closes by itself and cannot be handed in again.
+  It is not a timer: it closes when somebody opens the first page or «Receipts».
+- What was handed in before this rule came is not refused by its date.
+
 ## A declined receipt
 
 - The person gets a line and sees on the card that the receipt was not accepted, the reason if there is one, and what can
@@ -203,12 +219,14 @@ at all is the accountant's decision — FLOKTRON only shows the path.
 
 ## What stays in sight (1.1.32)
 
-- «To confirm»: below the receipts that wait, the ones already asked («waiting for the answer», with the question), and,
+- «To confirm»: below the receipts that wait, «With the person — we wait for their answer» (a question or an explanation), and,
   folded, those further on the way and the closed ones of the last 60 days.
 - «For the accountant»: refunded and declined receipts are folded under «🗄»; the record stays. A manager confirms a new
   receipt right there. «📒 Accounting» lists every receipt that still needs somebody's step.
 - «My receipts»: a question stays on top with «✏ Answer»; a declined receipt shows its reason and what can still be
   done; closed ones fold (60 days in all). The record itself is not deleted.
+- A notification opens the very receipt it is about. Opened under another account, the page says who is signed in and who
+  sees that list, instead of showing one's own receipts.
 - A line in «Today» that asked for a step («confirm», «refund», «answer») leaves by itself once the step is made.
 - What is typed (a question, a reason, a new receipt without its photo) is kept in the browser's session storage of that phone
   until it is sent or the app is closed; it survives a closed sign-in, and after the sign-in the same list opens again. On a shared
@@ -224,6 +242,7 @@ channels:
   receipts:
     enabled: true
     dir: ""                # the base and the photos; default ~/.floktron/receipts — keep it outside synced cloud folders
+    past_months: 1         # this month and the one before, by the date on the receipt
     categories: []         # empty = all: fuel, materials, tools, workwear, transport, food, office, other
     currency: "€"
 ```

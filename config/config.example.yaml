@@ -440,6 +440,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
     dir: ""                     # the base and the photos; default ~/.floktron/receipts — keep it outside synced cloud folders
     categories: []              # empty = all: fuel, materials, tools, workwear, transport, food, office, other
     currency: "€"
+    past_months: 1              # receipts of this month and the one before are taken, by the date on the receipt; 0 = this month only, -1 = no limit
     per_hour: 20                # 1.0.1 — receipts one person may hand in within an hour; 0 = no limit
     towns: []                   # 1.0.7 — your own towns for «the town on the receipt» (the towns of Latvia are built in)
     shops: {}                   # 1.0.7 — your own shops by kind: {building: ["name"], grocery: [], station: [], cafe: [], pharmacy: []}

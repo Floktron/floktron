@@ -339,7 +339,7 @@ def test_a_new_receipt_signals_the_devices_with_one_fixed_line(cfg):
         got = [json.loads(x) for x in f]
     assert sorted(x["url"][-1] for x in got) == ["0", "1"]
     for x in got:
-        assert x["payload"]["b"] == RC.TEXT["en"]["push"] and x["payload"]["to"] == "/m/receipts?g=team"
+        assert x["payload"]["b"] == RC.TEXT["en"]["push"] and x["payload"]["to"] == "/m/receipts?g=team#r1"
         assert "TEST" not in json.dumps(x["payload"]) and "18" not in x["payload"]["b"]
 
 
@@ -372,7 +372,7 @@ def test_a_receipt_stays_in_sight_after_the_question_and_folds_when_closed(cfg):
     a, b, c = (hand_in(cfg, amount=x) for x in ("11,11", "22,22", "33,33"))
     assert RC.act(cfg, "lead1", a, "q", {"text": "which site?"}) == "" and RC.act(cfg, "boss", b, "no", {"text": "private"}) == ""
     page = RC.page_list(cfg, P["lead1"], "team")
-    top, _, rest = page.partition(t["g_asked"])
+    top, _, rest = page.partition(t["g_person"])
     assert "33.33" in top and "11.11" not in top and "22.22" not in top
     asked, _, shut = rest.partition("<details class=\"rcz\">")
     assert "11.11" in asked and "which site?" in asked and "22.22" in shut and t["h_closed"] + " · 1" in shut

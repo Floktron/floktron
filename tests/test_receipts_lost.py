@@ -7,6 +7,8 @@ import os
 import sqlite3
 import sys
 
+import pytest
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(os.path.dirname(ROOT), "scripts"))
@@ -21,6 +23,12 @@ ONE = ("Maksājuma uzdevums (TEST)\nDarījuma datums: 02.12.2026\nSaņēmējs: S
        "Summa: 18,84 EUR\n")
 STATEMENT = ("Konta izraksts (TEST)\nSākuma atlikums 100,00\n01.12.2026 RIMI TEST 3,10\n02.12.2026 BŪVMATERIĀLI TEST 18,84\n"
              "03.12.2026 NESTE TEST 40,00\n04.12.2026 OTHER TEST 1,00\n")
+
+
+@pytest.fixture(autouse=True)
+def any_day(cfg):
+    """The papers here carry fixed dates; which dates are taken is checked in test_receipts_month.py."""
+    cfg["channels"]["receipts"]["past_months"] = -1
 
 
 def lost(c, who="w1", text=ONE, mp=None, **kw):
