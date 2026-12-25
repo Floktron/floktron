@@ -58,9 +58,9 @@ def _e(s):
 
 
 def button(lang):
-    """The button and its hint for step 1 of «＋ New receipt»."""
+    """The button for step 1 of «＋ New receipt»."""
     t = tx(lang)
-    return (f'<div id="rsw"><button type="button" class="b w" id="rsgo" style="width:100%">{_e(t["btn"])}</button></div>')
+    return (f'<div id="rsw" style="margin-bottom:8px"><button type="button" class="b w" id="rsgo" style="width:100%">{_e(t["btn"])}</button></div>')
 
 
 def overlay(lang):

@@ -1299,7 +1299,7 @@ CSS = """.tl{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px
 .ph{margin:2px 0}.ph.w{color:var(--wrn,#b45309);font-weight:600}.ph.k{color:#3b7a21}@media (prefers-color-scheme:dark){.ph.k{color:#8fd070}}
 .nw #err{display:none;background:#B3261E;color:#fff;border-radius:10px;padding:12px 14px;margin:12px 0 8px;font-size:15.5px;line-height:1.4;font-weight:600}
 .tag.w{background:rgba(214,158,46,.2)}.tag.g{background:rgba(74,153,40,.18)}.tag.r{background:rgba(197,48,48,.15)}
-.rc .row .b{min-width:0;font-size:14px;padding:10px 3px}.rc .row .b:nth-last-child(4),.rc .row .b:nth-last-child(4)~.b{flex-basis:45%}@media (max-width:380px){.rc .row .b{font-size:12.5px;padding:10px 2px}}.rc form .fe{flex-basis:100%;font-size:13.5px;color:var(--wrn,#b45309);font-weight:600}.rc form .fe:empty{display:none}
+.rc .row .b{min-width:0;font-size:14px;padding:10px 3px}.rc .row .b:nth-last-child(4),.rc .row .b:nth-last-child(4)~.b{flex-basis:45%}@media (max-width:380px){.rc .row .b{font-size:12.5px;padding:10px 2px}}@media (max-width:350px){.rc .row .b{flex:1 1 45%;font-size:14px}}.rc form .fe{flex-basis:100%;font-size:13.5px;color:var(--wrn,#b45309);font-weight:600}.rc form .fe:empty{display:none}
 .rc:target{border-color:var(--acc)}details.rcz{margin-top:12px}details.rcz>summary{font-weight:600;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin:0 0 10px}.rc .full{flex-basis:100%}
 .rc form{display:none;gap:8px;margin-top:8px;flex-wrap:wrap}.rc form.on{display:flex}
 .rc input,.nw input:not([type=checkbox]),.nw select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-width:0}
