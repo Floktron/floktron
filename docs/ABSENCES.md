@@ -5,7 +5,7 @@ Off by default: `absences: {enabled: true}` in `config.yaml` turns it on.
 
 | Who | Page | What they do |
 |---|---|---|
-| every person | «🏖 Leave», `/m/leave` | see how many days are left, pick days, put leave off, say «I am ill» |
+| every person | «🏖 Leave», `/m/leave`; also from «🧾 Receipts» and «🗓 Week» | see how many days are left, pick days, put leave off, say «I am ill» |
 | the manager | «🏖 Leave», `/m/leave/team` | approve a request or take single days off |
 | the chief accountant and the manager | «📒 Accounting» → «🗓 Leave and sick days», `/m/books/people` | open the card of a person, download the documents |
 
@@ -47,9 +47,13 @@ or the kind of absence.
 
 ## The card of a person
 
-`/m/books/person?pid=…` shows one month. First what is missing: a week not approved, a day without an end mark, a receipt
-that is not finished, an open sick leave, the first working day. Then tiles: hours, receipts to refund, leave left, sick
-leave, works from. A tap opens the lines.
+`/m/books/person?pid=…` shows one month. On top: the name, the role and the crew, the first working day, «Write» (a private
+conversation in the team chat) and «Call» (the number the person gave in «👤 About me», else the one written in «👥 Team»).
+Then what is missing: a week not approved, a day without an end mark, a receipt that is not finished, an open sick leave, the
+first working day. Then four tiles: hours, receipts to refund, leave left, sick leave. A tap opens the lines; a receipt that is
+not finished opens itself. Days are written down inside their own tile: sick leave in «Sick leave», leave in «Leave left».
+
+The first working day is one field in «👥 Team» when a person is added; the card reads the same date.
 
 - **Hours** come from «🗓 Week» when it is on: lunch taken off, extra hours added ([WORKTIME.md](WORKTIME.md)).
 - **Receipts** are refunded only in money. They are never turned into hours: hours are pay and are taxed as pay.

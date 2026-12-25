@@ -211,6 +211,10 @@ def starts(cfg, log=None):
     return out
 
 
+def start_ok(day, today=None):
+    return bool(day) and (day - (today or datetime.date.today())).days <= 92 and day.year >= 1960
+
+
 def base(cfg, pid, bal, st, today):
     """What the balance is counted from: the balance given by the accountant, else — for whoever began within a year — the
     first working day with 0 days. Longer ago FLOKTRON does not know what was used before: None."""
@@ -299,7 +303,7 @@ def act(cfg, by, d, today=None):
             pid, day, trial, rid = str(d.get("pid") or ""), _day(d.get("date")), _day(d.get("trial")) if d.get("trial") else None, "start"
             if pid not in P:
                 return t["e_who"]
-            if not day or (day - today).days > 92 or day.year < 1960 or (d.get("trial") and not (trial and 0 <= (trial - day).days <= 184)):
+            if not start_ok(day, today) or (d.get("trial") and not (trial and 0 <= (trial - day).days <= 184)):
                 return t["e_day"]
             _append(cfg, by, {"op": "start", "pid": pid, "name": P[pid]["name"], "date": day.isoformat(), "trial": trial.isoformat() if trial else ""})
         else:
@@ -543,5 +547,5 @@ def handle(h, cfg, u, method, path_, q, shell):
     import person_card as PCD
     inner = PCD.page(cfg, u, one, q.get("m")) if one else page(cfg, u, q.get("m"))
     if one:
-        js += PCD.JS
+        js += PCD.JS % (TC._js(u.get("key") or ""), TC._js(t["fail"]))
     return 200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>'), "text/html; charset=utf-8", {"Content-Security-Policy": csp}

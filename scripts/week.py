@@ -579,7 +579,8 @@ CSS = (".wr{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)}.wr span{m
        ".wr.hit{background:rgba(139,92,246,.14);border-radius:8px;padding-left:6px}.st.ok{background:#e7f5e1;color:#2f6b14}.st.ret,.st.chg{background:#fdecec;color:#991b1b}.st.sub{background:#fff7e0;color:#7a5a00}.st.pay{background:#ede9fe;color:#5b21b6}"
        "button.sm{margin:6px 6px 0 0;padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:14px}"
        ".fm input,.fm select{display:block;width:100%;margin:6px 0;padding:8px;font-size:16px;box-sizing:border-box}"
-       ".two{display:flex;gap:6px}.two input{flex:1}.nav2{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}")
+       ".two{display:flex;gap:6px}.two input{flex:1}.nav2{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}"
+       ".nav3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.nav3 a,.lvgo{display:flex;align-items:center;justify-content:center;min-height:48px;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-weight:600;text-decoration:none}.lvgo{margin:8px 0}")
 
 JS = """(function(){var K=%s,T=%s,V=%s;function post(d){return fetch('/m/week/api',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){if(r.status===403){location.reload();return {ok:false,err:T.signin}}return r.json()})}
 var mt=0;function msg(s){var m=document.getElementById('msg');if(!m){alert(s);return}m.textContent=s;m.style.display='flex';clearTimeout(mt);mt=setTimeout(function(){m.style.display='none'},3000)}
@@ -605,9 +606,10 @@ def page_me(cfg, u, wk):
     r = week(cfg, u["id"], wk)
     pv, nx = (wk - datetime.timedelta(days=7)).isoformat(), (wk + datetime.timedelta(days=7)).isoformat()
     lead = bool(my_people(cfg, u))
+    import leave as LV
     head = (f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week/team?w={wk.isoformat()}">{t["tm"]}</a>' if lead else "") + f'<a href="/m/week/year?y={wk.year}">{t["yr"]}</a></div>'
             f'<h2>{t["me"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
-            f'<div class="nav2"><a href="/m/week?w={pv}">{t["prev"]}</a><a href="/m/week?w={nx}">{t["next"]}</a></div>')
+            f'<div class="nav3"><a href="/m/week?w={pv}">{t["prev"]}</a><a href="/m/week?w={nx}">{t["next"]}</a></div>')
     btn = _op({"op": "submit", "wk": r["wk"]}, t["sub"], "b y") if r["status"] in ("draft", "ret") and r["rows"] else ""
     dates = sorted({x["date"] for x in r["rows"]})
     nform = ""
@@ -617,7 +619,7 @@ def page_me(cfg, u, wk):
                  f'<input name="text" maxlength="300" placeholder="{esc(t["note_ph"])}">' + _op({"op": "note", "wk": r["wk"]}, t["note_send"], "b v", form="ntf") + "</div></details>")
     form = nform
     return (head + f'<div class="card">{status_html(cfg, r)}' + week_html(cfg, r, u) + (f'<div class="row">{btn}</div>' if btn else "") + "</div>"
-            + form + f'<div class="muted" style="margin-top:10px">{t["note"]}</div>')
+            + LV.link(cfg, u) + form + f'<div class="muted" style="margin-top:10px">{t["note"]}</div>')
 
 
 def page_year(cfg, u, pid, y):
@@ -651,7 +653,7 @@ def page_team(cfg, u, wk):
     L, D = read(cfg), all_days(cfg)
     out = [f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week?w={wk.isoformat()}">{t["me"]}</a>' if u.get("time") else "") + "</div>"
            + f'<h2>{t["tm"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
-           f'<div class="nav2"><a href="/m/week/team?w={pv}">{t["prev"]}</a><a href="/m/week/team?w={nx}">{t["next"]}</a></div>']
+           f'<div class="nav3"><a href="/m/week/team?w={pv}">{t["prev"]}</a><a href="/m/week/team?w={nx}">{t["next"]}</a></div>']
     lt = LP_T.get(C.lang_of(cfg)) or LP_T["en"]
     if P:
         out.append(f'<div class="lph"><b>{esc(lt["ppl"].format(n=len(P)))}</b> <span class="muted" id="lpn"></span></div>'

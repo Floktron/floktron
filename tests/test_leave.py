@@ -24,6 +24,7 @@ import journal as JN  # noqa: E402
 import leave as LV  # noqa: E402
 import person_card as PCD  # noqa: E402
 import receipts as RC  # noqa: E402
+import team as TM  # noqa: E402
 import team_chat as TC  # noqa: E402
 import week as WK  # noqa: E402
 import worktime as WT  # noqa: E402
@@ -265,6 +266,25 @@ def test_card_and_file_of_one_person(c):
     S = {s.title: [list(r) for r in s.iter_rows(values_only=True)] for s in wb}
     assert set(S) == {"People", "Absences", "Receipts"} and S["People"][1][:3] == ["Pēteris TEST (fictional)", 1, 8] and S["People"][1][8] == 3
     assert "Olga" not in str(S) and len(S["Receipts"]) == 2 and len(S["Absences"]) == 2
+
+
+def test_the_head_of_the_card_and_the_first_day_from_the_team_form(c, monkeypatch):
+    acc = C.people(c)["acc"]
+    page = PCD.page(c, acc, "w1", "2026-12", T)
+    assert "Enter the first working day" in page and 'data-dm="w1"' in page and "tel:" not in page and PCD.TX["en"]["nophone"] in page and "/m/receipts?g=acc\"" not in page
+    assert TM.http(c, "GET")[1]["starts"] == {} and "starts" not in (TM.lead_view(c, "lead1") or {})
+    new = {"op": "add", "name": "Zane Nova TEST", "phone": "+371 20000000", "role": "worker", "start": "2026-06-01"}
+    assert TM.http(c, "POST", dict(new, start="1900-01-01"))[1]["error"] == "start"
+    st, r = TM.http(c, "POST", new)
+    assert st == 200 and AB.starts(c)[r["id"]]["date"] == D(2026, 6, 1) and TM.http(c, "GET")[1]["starts"] == {r["id"]: "2026-06-01"}
+    page = PCD.page(c, acc, r["id"], "2026-12", T)
+    assert 'href="tel:+37120000000"' in page and "Works from <b>01.06.2026</b>" in page
+    n = len(AB.ops(c)[0])
+    assert TM.http(c, "POST", dict(new, op="edit", id=r["id"]))[0] == 200 and len(AB.ops(c)[0]) == n                   # the same day is not written twice
+    assert "+37120000000" not in str(AB.person_xlsx(c, acc, r["id"], D(2026, 12, 1), D(2026, 12, 31)))
+    assert 'href="/m/leave"' in RC.page_list(c, C.people(c)["w1"], "") and "/m/leave" in WK.page_me(c, C.people(c)["w1"], D(2026, 11, 30))
+    c["absences"]["enabled"] = False
+    assert "/m/leave" not in RC.page_list(c, C.people(c)["w1"], "") + WK.page_me(c, C.people(c)["w1"], D(2026, 11, 30)) and "starts" not in TM.http(c, "GET")[1]
 
 
 def test_who_may_open_what(c, monkeypatch):

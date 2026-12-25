@@ -37,7 +37,7 @@ GO_RX = re.compile(r"^/m/leave(/team)?$")
 _TICK = {}
 
 TX = {
-    "en": dict(title="🏖 Leave", nav="🏖 Leave", go="🏖 Open", hello="Pick your leave", left="Leave left", sent_t="Your requests", mon=("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"),
+    "en": dict(title="🏖 Leave", nav="🏖 Leave", go="🏖 Open", plan="Plan your leave", hello="Pick your leave", left="Leave left", sent_t="Your requests", mon=("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"),
                wd=("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
                first="From {d} you can ask for your first leave. Earlier — by agreement.", now="You can ask for leave.", unknown="The accountant has not entered your balance yet. You can still ask for days.",
                by="For the next month ask by the {n}th.", pick="Tap the first day, then the last one. You can pick several pieces. Tap a picked day to take it off.", dot="important days at work: you may ask, the manager decides",
@@ -48,14 +48,14 @@ TX = {
                ill_note="Only the day is sent. See a doctor: the doctor opens the sick leave.", p_leave="Personal day", k_no="not possible",
                team="Requests", none="No requests now.", asks="asks for leave", asks_p="has something urgent, personal", ok="No overlaps", hint="Look before you decide",
                h_one="{d}: nobody else has the same role.", h_few="{d}: others with the same role are away too, {n} of {m} stay.", h_busy="{d}: {x}.", h_over="More days than left: {n} asked, {m} left.", h_early="Asked before the first leave is due ({d}).",
-               h_note="The system only hints. You decide.", tapd="Tap a day that does not fit", approve="Approve", approve_part="Approve the rest, return the crossed out", refuse="Return the request", as_leave="As leave", as_unpaid="Without pay", as_no="Not possible",
+               h_note="The system only hints. You decide.", tapd="These are the days the person asks for. Tap a day that does not fit.", approve="Approve", approve_part="Approve the rest, return the crossed out", refuse="Return the request", as_leave="As leave", as_unpaid="Without pay", as_no="Not possible",
                busy="Important days", busy_h="Handover, concrete, a big delivery. People see a dot on these days, without the text.", busy_x="What it is", busy_team="Crew", busy_all="everyone", busy_add="Add", a="First day", b="Last day", away="Away today", nobody="Everyone is in.", cards="Person cards",
                y_t="Leave until {d}", y_free="By single days, when it suits you", y_part="{n} days in a row", y_must="you have to take them", y_done="✓ {n} days in a row are picked", y_rest="The rest can be taken by days or, if you agree with the company, moved to the next year.", y_earn="Earned by today: {n}",
                m_part="{n} days in a row", m_days="Single days · up to {n}", pick_b="Tap the first day. The system sets all {n} days itself.", blk="{n} days in a row: {a} – {b}", nofit="{n} days in a row do not fit from this day. Pick another one.",
                only="By single days there are {f} left. The law asks for {n} days in a row until {d}: tap the first day and all of them are set.", e_solid="{n} days in a row may not be split: approve them whole or return the request.", e_nofree="No free days of leave are left, only the {n} days in a row. Choose «Without pay».",
                p_in="{n} days in a row are in this request.", p_yet="{n} days in a row are not picked yet, until {d}.", p_done="{n} days in a row are already picked this year.", h_ahead="Part of it is taken in advance: {n} asked, {m} earned by today.",
                e_days="Check the days.", e_taken="These days already have a record or a request: {d}.", e_open="Too many open requests.", e_gone="This request is already closed.", e_self="Another manager decides your own request.", e_who="This is not for you.", e_text="Write what it is, up to 80 characters."),
-    "ru": dict(title="🏖 Отпуск", nav="🏖 Отпуск", go="🏖 Открыть", hello="Выберите отпуск", left="Осталось отпуска", sent_t="Ваши заявки", mon=("Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"),
+    "ru": dict(title="🏖 Отпуск", nav="🏖 Отпуск", go="🏖 Открыть", plan="Запланировать отпуск", hello="Выберите отпуск", left="Осталось отпуска", sent_t="Ваши заявки", mon=("Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"),
                wd=("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"),
                first="С {d} вы можете просить первый отпуск. Раньше — по договорённости.", now="Отпуск можно выбирать.", unknown="Бухгалтер ещё не внёс ваш остаток. Попросить дни всё равно можно.",
                by="На следующий месяц заявку подают до {n}-го числа.", pick="Нажмите первый день, потом последний. Можно набрать несколько кусочков. Нажмите на выбранный день, чтобы убрать его.", dot="важные дни на работе: попросить можно, решит управляющий",
@@ -66,14 +66,14 @@ TX = {
                ill_note="Передаётся только день. Обратитесь к врачу: больничный открывает врач.", p_leave="Личный день", k_no="не получится",
                team="Заявки", none="Заявок сейчас нет.", asks="просит отпуск", asks_p="срочное личное дело", ok="Пересечений нет", hint="Обратите внимание",
                h_one="{d}: больше никого с этой ролью нет.", h_few="{d}: другие с этой ролью тоже отсутствуют, остаётся {n} из {m}.", h_busy="{d}: {x}.", h_over="Дней больше, чем осталось: просит {n}, осталось {m}.", h_early="Просит раньше срока первого отпуска ({d}).",
-               h_note="Система только подсказывает. Решаете вы.", tapd="Нажмите день, который не подходит", approve="Одобрить", approve_part="Одобрить остальные, зачёркнутые вернуть", refuse="Вернуть заявку", as_leave="Как отпуск", as_unpaid="Без оплаты", as_no="Не получится",
+               h_note="Система только подсказывает. Решаете вы.", tapd="Это дни, которые просит человек. Нажмите день, который не подходит.", approve="Одобрить", approve_part="Одобрить остальные, зачёркнутые вернуть", refuse="Вернуть заявку", as_leave="Как отпуск", as_unpaid="Без оплаты", as_no="Не получится",
                busy="Важные дни", busy_h="Сдача объекта, бетон, большая поставка. Люди видят на этих днях точку, без текста.", busy_x="Что это", busy_team="Бригада", busy_all="все", busy_add="Добавить", a="Первый день", b="Последний день", away="Сегодня отсутствуют", nobody="Все на месте.", cards="Карточки людей",
                y_t="Отпуск до {d}", y_free="По дням, когда удобно", y_part="{n} дней подряд", y_must="отдохнуть обязательно", y_done="✓ {n} дней подряд выбраны", y_rest="Остальное можно брать по дням или, если договоритесь с фирмой, перенести на следующий год.", y_earn="Накоплено на сегодня: {n}",
                m_part="{n} дней подряд", m_days="Отдельные дни · до {n}", pick_b="Нажмите первый день. Все {n} дней система поставит сама.", blk="{n} дней подряд: {a} – {b}", nofit="С этого числа {n} дней подряд не помещаются. Выберите другое.",
                only="Отдельными днями осталось: {f}. По закону до {d} нужно отдохнуть {n} дней подряд: нажмите первый день, и встанут все сразу.", e_solid="{n} дней подряд делить нельзя: одобрите целиком или верните заявку.", e_nofree="Свободных дней отпуска нет, остались только {n} дней подряд. Выберите «Без оплаты».",
                p_in="В этой заявке есть {n} дней подряд.", p_yet="{n} дней подряд ещё не выбраны, срок до {d}.", p_done="{n} дней подряд в этом году уже выбраны.", h_ahead="Часть отпуска берётся вперёд: просит {n}, накоплено на сегодня {m}.",
                e_days="Проверьте дни.", e_taken="На эти дни уже есть запись или заявка: {d}.", e_open="Слишком много открытых заявок.", e_gone="Эта заявка уже закрыта.", e_self="Вашу заявку решает другой управляющий.", e_who="Это не для вас.", e_text="Напишите, что это, до 80 знаков."),
-    "lv": dict(title="🏖 Atvaļinājums", nav="🏖 Atvaļinājums", go="🏖 Atvērt", hello="Izvēlieties atvaļinājumu", left="Atlicis atvaļinājums", sent_t="Jūsu pieteikumi", mon=("Janvāris", "Februāris", "Marts", "Aprīlis", "Maijs", "Jūnijs", "Jūlijs", "Augusts", "Septembris", "Oktobris", "Novembris", "Decembris"),
+    "lv": dict(title="🏖 Atvaļinājums", nav="🏖 Atvaļinājums", go="🏖 Atvērt", plan="Ieplānot atvaļinājumu", hello="Izvēlieties atvaļinājumu", left="Atlicis atvaļinājums", sent_t="Jūsu pieteikumi", mon=("Janvāris", "Februāris", "Marts", "Aprīlis", "Maijs", "Jūnijs", "Jūlijs", "Augusts", "Septembris", "Oktobris", "Novembris", "Decembris"),
                wd=("Pr", "Ot", "Tr", "Ce", "Pk", "Se", "Sv"),
                first="No {d} varat lūgt pirmo atvaļinājumu. Agrāk — pēc vienošanās.", now="Atvaļinājumu var izvēlēties.", unknown="Grāmatvedis vēl nav ievadījis jūsu atlikumu. Dienas lūgt tomēr var.",
                by="Nākamajam mēnesim piesakieties līdz {n}. datumam.", pick="Nospiediet pirmo dienu, tad pēdējo. Var izvēlēties vairākas daļas. Nospiediet izvēlētu dienu, lai to noņemtu.", dot="svarīgas dienas darbā: lūgt var, lemj vadītājs",
@@ -84,7 +84,7 @@ TX = {
                ill_note="Tiek nosūtīta tikai diena. Vērsieties pie ārsta: darbnespējas lapu atver ārsts.", p_leave="Personīga diena", k_no="nav iespējams",
                team="Pieteikumi", none="Pieteikumu pašlaik nav.", asks="lūdz atvaļinājumu", asks_p="steidzama personīga lieta", ok="Pārklāšanās nav", hint="Pievērsiet uzmanību",
                h_one="{d}: neviena cita ar šo lomu nav.", h_few="{d}: arī citi ar šo lomu ir prom, paliek {n} no {m}.", h_busy="{d}: {x}.", h_over="Dienu vairāk, nekā atlicis: lūdz {n}, atlicis {m}.", h_early="Lūdz pirms pirmā atvaļinājuma termiņa ({d}).",
-               h_note="Sistēma tikai norāda. Lemjat jūs.", tapd="Nospiediet dienu, kas neder", approve="Apstiprināt", approve_part="Apstiprināt pārējās, nosvītrotās atgriezt", refuse="Atgriezt pieteikumu", as_leave="Kā atvaļinājumu", as_unpaid="Bez algas", as_no="Nav iespējams",
+               h_note="Sistēma tikai norāda. Lemjat jūs.", tapd="Šīs dienas cilvēks lūdz. Nospiediet dienu, kas neder.", approve="Apstiprināt", approve_part="Apstiprināt pārējās, nosvītrotās atgriezt", refuse="Atgriezt pieteikumu", as_leave="Kā atvaļinājumu", as_unpaid="Bez algas", as_no="Nav iespējams",
                busy="Svarīgas dienas", busy_h="Objekta nodošana, betons, liela piegāde. Cilvēki šajās dienās redz punktu, bez teksta.", busy_x="Kas tas ir", busy_team="Brigāde", busy_all="visi", busy_add="Pievienot", a="Pirmā diena", b="Pēdējā diena", away="Šodien prom", nobody="Visi ir uz vietas.", cards="Cilvēku kartītes",
                y_t="Atvaļinājums līdz {d}", y_free="Pa dienām, kad ērti", y_part="{n} dienas pēc kārtas", y_must="jāatpūšas obligāti", y_done="✓ {n} dienas pēc kārtas ir izvēlētas", y_rest="Pārējo var ņemt pa dienām vai, vienojoties ar uzņēmumu, pārcelt uz nākamo gadu.", y_earn="Uzkrāts līdz šodienai: {n}",
                m_part="{n} dienas pēc kārtas", m_days="Atsevišķas dienas · līdz {n}", pick_b="Nospiediet pirmo dienu. Visas {n} dienas sistēma ieliks pati.", blk="{n} dienas pēc kārtas: {a} – {b}", nofit="No šī datuma {n} dienas pēc kārtas neietilpst. Izvēlieties citu.",
@@ -615,6 +615,11 @@ def page_team(cfg, u, today=None):
              f'<label>{t["busy_team"]}<select name="team">{opts}</select></label><div class="two"><label>{t["a"]}<input type="date" name="a" min="{today}"></label><label>{t["b"]}<input type="date" name="b" min="{today}"></label></div>'
              f'<div class="er"></div><div style="margin-top:10px">{_btn("busy", t["busy_add"])}</div></details></div>')
     return "".join(H)
+
+
+def link(cfg, u):
+    """«🏖 Plan your leave» on the page of the week."""
+    return f'<a class="lvgo" href="/m/leave">🏖 {escape(tx(cfg)["plan"])}</a>' if can_ask(cfg, u) else ""
 
 
 def nav(cfg, u):

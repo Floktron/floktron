@@ -4468,7 +4468,9 @@ them, position, work phone and e-mail, a few lines about themselves, trades and 
   are changed in `config.yaml`, and on the desk they get «✉️ Message» and «🔗 New link». The same id in both — the one in
   `config.yaml` wins.
 
-Contacts written on the desk are not shown on anyone's page and do not leave the computer; what a person writes about
+Contacts written on the desk are not shown on the pages of colleagues and do not leave the computer. With `absences.enabled`
+the chief accountant and the manager see the phone behind «Call» on the card of the person ([ABSENCES.md](ABSENCES.md)), and
+the form has one more field, the first working day (kept with the leave, not in `team.json`); what a person writes about
 themselves in «👤 About me» (0.99.90) is seen by the people who may write to them. See [DATA_AND_LOGS.md](DATA_AND_LOGS.md).
 
 ## Without the bot or the pages
