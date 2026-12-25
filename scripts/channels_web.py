@@ -664,11 +664,50 @@ BACK_JS = ("(function(){try{var b=JSON.parse(sessionStorage.getItem('fk-back')||
            "if(b&&Date.now()-b.t<9e5&&/^\\/m\\/receipts(\\/new)?(\\?(g=(mine|team|acc)|id=\\d+))?(#r\\d+)?$/.test(b.u))location.replace(b.u)}catch(e){}})();")
 
 
+# «← Back» — one on every page of the phone, always the same word, and it returns exactly where the person came from.
+# The server writes the link to the page one level up (works without scripts); the trail of this tab (sessionStorage, only
+# paths of /m) sends the tap to the previous page and to the same place on it. Weeks, months and years of one page are one step.
+BACKBTN_T = {"en": "← Back", "ru": "← Назад", "lv": "← Atpakaļ"}
+BACKBTN_CSS = ('a.fkb{display:inline-block;background:#1A365D;color:#fff!important;border-radius:10px;padding:9px 16px;margin:2px 6px 8px 0;font-size:16px;'
+             'font-weight:700;line-height:1.2;text-decoration:none}@media print{a.fkb{display:none}}')
+BACKBTN_JS = ("(function(){var K='fk-trail',P=location.pathname+location.search,S=[];try{S=JSON.parse(sessionStorage.getItem(K)||'[]')}catch(e){}if(!Array.isArray(S))S=[];"
+            "S=S.filter(function(x){return x&&/^\\/m([\\/?]|$)/.test(x.u)});"
+            "function same(u){var a=u.split('?');return a[0]+'?'+(a[1]||'').split('&').filter(function(x){return x&&!/^(w|y|m|ym|d)=/.test(x)}).join('&')}"
+            "function save(){try{sessionStorage.setItem(K,JSON.stringify(S.slice(-30)))}catch(e){}}"
+            "var n=S.length,y=0;if(P==='/m')S=[];else if(n>1&&S[n-2].u===P){S.pop();S.pop()}else if(n&&same(S[n-1].u)===same(P))S.pop();"
+            "try{var r=JSON.parse(sessionStorage.getItem('fk-trail-y')||'null');sessionStorage.removeItem('fk-trail-y');if(r&&r.u===P)y=r.y}catch(e){}"
+            "S.push({u:P,y:y});save();if(y)setTimeout(function(){scrollTo(0,y)},0);"
+            "addEventListener('pagehide',function(){S[S.length-1].y=Math.round(scrollY);save()});"
+            "document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a.fkb');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||S.length<2)return;"
+            "e.preventDefault();var b=S[S.length-2];try{sessionStorage.setItem('fk-trail-y',JSON.stringify(b))}catch(x){}location.href=b.u})})();")
+
+
+def back_button(cfg, body, path):
+    """The first «← …» link of the page becomes «← Back»; a page without one gets it under the pinned bar. The tasks page has none,
+    and neither has the first page of a guest (a guest has no tasks page)."""
+    home = re.search(r'<nav class="fkn"[^>]*><a href="([^"]+)"', body)
+    if path == "/m" or not home or "</header>" not in body:
+        return body
+    t = BACKBTN_T.get(C.lang_of(cfg)) or BACKBTN_T["en"]
+    top, rest = body.split("</header>", 1)
+    m = re.search(r'<a (?:class="lk" )?href="(/m(?:/(?!week/year)[^"]*)?)">←[^<]*</a>', rest[:rest.find("<script") if "<script" in rest else None])
+    if m:
+        rest = rest[:m.start()] + f'<a class="fkb" href="{m.group(1)}">{t}</a>' + rest[m.end():]
+    elif path != urllib.parse.urlsplit(home.group(1)).path:
+        up = path.rsplit("/", 1)[0] if path.count("/") > 2 else "/m"
+        if up == "/m" and '"/m" class=' not in body:
+            up = home.group(1)
+        rest = f'<div class="fkbw"><a class="fkb" href="{escape(up, True)}">{t}</a></div>' + rest
+    else:
+        return body
+    return top + f"</header><style>{BACKBTN_CSS}</style>" + rest
+
+
 def with_clear(inner):
     """0.99.75: a page with its own nonce script (team chat) gets the clearing inside it; any other page gets its own
     <script>, which page_csp() gives a nonce."""
     m = re.search(r'<script nonce="[\w\-]+">', inner)
-    return inner[:m.end()] + CLEAR_JS + PTR_JS + inner[m.end():] if m else inner + "<script>" + CLEAR_JS + PTR_JS + "</script>"
+    return inner[:m.end()] + CLEAR_JS + PTR_JS + BACKBTN_JS + inner[m.end():] if m else inner + "<script>" + CLEAR_JS + PTR_JS + BACKBTN_JS + "</script>"
 
 
 def shell(cfg, title, inner, head=""):
@@ -684,9 +723,9 @@ def shell(cfg, title, inner, head=""):
 # Only links: what a person may open is still decided by each section itself.
 HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
 NAV_T = {
-    'en': dict(week='🗓 Week', work='🛠 Work', books='📒 Accounting', receipts='🧾 Receipts', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', me='👤 About me', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 {n}', nav='Sections'),
-    'lv': dict(week='🗓 Nedēļa', work='🛠 Darbs', books='📒 Grāmatvedība', receipts='🧾 Čeki', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', me='👤 Par mani', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 {n}', nav='Sadaļas'),
-    'ru': dict(week='🗓 Неделя', work='🛠 Работа', books='📒 Бухгалтерия', receipts='🧾 Чеки', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', me='👤 О себе', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 {n}', nav='Разделы'),
+    'en': dict(week='🗓 Week', work='🛠 Work', books='📒 Accounting', receipts='🧾 Receipts', tasks='🏠 Today', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', me='👤 About me', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 {n}', nav='Sections'),
+    'lv': dict(week='🗓 Nedēļa', work='🛠 Darbs', books='📒 Grāmatvedība', receipts='🧾 Čeki', tasks='🏠 Šodien', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', me='👤 Par mani', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 {n}', nav='Sadaļas'),
+    'ru': dict(week='🗓 Неделя', work='🛠 Работа', books='📒 Бухгалтерия', receipts='🧾 Чеки', tasks='🏠 Сегодня', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', me='👤 О себе', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 {n}', nav='Разделы'),
 }
 NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;'
            'margin:0 -16px 10px;padding:8px 0 8px 12px;background:#1A365D;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}'
@@ -1274,6 +1313,7 @@ def page(cfg, u, protect=""):
         js += ("(function(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(!r||!r.ok)return;"
                "document.title=(r.n?'('+r.n+') ':'')+document.title.replace(/^\\(\\d+\\) /,'');"
                "if(navigator.setAppBadge){if(r.n)navigator.setAppBadge(r.n).catch(function(){});else navigator.clearAppBadge().catch(function(){})}}).catch(function(){})})();")
+    js += BACKBTN_JS
     js += BACK_JS.replace("@ME@", json.dumps(str(u["id"])).replace("<", "\\u003c"))
     js += AUDIO_JS % json.dumps(t["au"], ensure_ascii=False).replace("<", "\\u003c")
     if chat:
@@ -1337,6 +1377,7 @@ def make_handler(cfg):
         def _send(self, code, body, ctype="text/html; charset=utf-8", extra=None):
             if self._nav and isinstance(body, str) and ctype.startswith("text/html") and HDR in body:
                 body = body.replace(HDR, self._nav, 1)     # 0.88.6: the pinned bar with the quick links
+                body = back_button(cfg, body, urllib.parse.urlsplit(self.path).path.rstrip("/") or "/m")
             if isinstance(body, str) and ctype.startswith("text/html"):
                 body = theme_apply(cfg, body, theme_of(self.headers.get("Cookie")))   # 0.99.57: the theme chosen on this phone
             own = re.search(r"script-src 'nonce-([\w\-]+)'", str((extra or {}).get("Content-Security-Policy", "")))

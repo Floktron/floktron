@@ -107,11 +107,14 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   install — the page then says so; tap ⋮ → «Open in browser» first). Use Chrome, not the Samsung browser: the app
   the Samsung browser builds may be blocked by Google Play Protect as «built for an older version of Android». It opens like an app, with your key inside the icon.
   The link carries the key, so the home-screen app stays signed in.
-- At the top (0.88.6): a pinned bar that stays while the page scrolls — the logo (back to the tasks) and the quick
-  links of this person's own sections: 📋 Tasks, 💬 Chat, 🏗 Sites, 👥 Team and 🤝 Partners (manager), 🧾 Invoices (accountant). If an
+- At the top (0.88.6): a pinned bar that stays while the page scrolls — the logo (back to «Today») and the quick
+  links of this person's own sections: 🏠 Today, 💬 Chat, 🏗 Sites, 👥 Team and 🤝 Partners (manager), 🧾 Invoices (accountant). If an
   urgent message waits for this person's «Seen», a red «🔴 Anna» (who sent it; «+N» if more) comes first. The open section is marked. On a
   narrow phone the links scroll sideways. Only links: each section still checks who may open it. The sign-in screens
   keep the plain header.
+- Every page but «Today» has one «← Back» at the top. It returns to the page the person came from and to the same place on it;
+  opened from a notification, it goes one page up. The weeks or months of one page count as one step. The trail is kept only in
+  this browser tab.
 - At the bottom: the channel switch (Telegram / This page / E-mail) and Push on / off.
 - The page stays still (0.99.54). While someone looks at it, it does not reload by itself; after a ✅ / ⛔ / «later»
   the card goes away and the «waiting» number changes in place. Once a minute the page asks `/m/sig` — a short
