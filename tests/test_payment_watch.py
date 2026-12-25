@@ -210,3 +210,53 @@ def test_off_by_default_and_file_rights(cfg, pw, tmp_path):  # noqa: F811
     assert not PW.enabled({}) and not PW.enabled({"payment_watch": {"enabled": "yes"}}) and PW.card({}, {"manager": True, "id": "x"}) == ""
     assert {tuple(sorted(v)) for v in PW.TX.values()} == {tuple(sorted(PW.TX["en"]))}
     assert all(set(v["kind"]) == set(PW.KINDS) | {"own"} for v in PW.TX.values())
+
+
+def test_one_card_for_one_seller(pw):
+    c, run = pw
+    u = C.people(c)["boss"]
+    assert run([(AGO(5 + n), f"RIDE.TEST/R/26112{n}", "7.00", "EUR", "card purchase") for n in range(4)] + [BOAT, (AGO(5), "Other TEST", "3.00", "EUR", "card purchase")])["open"] == 6
+    g = PW.groups(c)
+    assert sorted(len(x) for x in g) == [1, 1, 4] and PW.reasons(g[0][0]) == ["kind:leisure"] and PW.waiting(c, u) == 3
+    ride = next(x for x in g if len(x) == 4)[0]["id"]
+    html = PW.page(c, u)
+    assert "4 payments" in html and "28.00" in html
+    assert PW.act(c, u, {"id": ride, "op": "all"})[0] == 200 and PW.waiting(c, u) == 2
+    assert PW.act(c, u, {"id": ride, "op": "all"})[0] == 409
+
+
+def test_seller_key():
+    assert PW.key_of("BOLT.EU/R/2611281147 10134") == PW.key_of("BOLT.EU/ R/2612021717") == "bolt eu"
+    assert PW.key_of("SIA 4shop TEST") == "4shop" and PW.key_of("SIA Alpha TEST") != PW.key_of("SIA Beta TEST") and PW.key_of("") == ""
+    assert PW.seller_of("44 PHONE TEST SIA LV00TEST0000000000000 Bill 1") == "PHONE TEST SIA"
+
+
+def test_the_bank_file_without_a_header(pw, tmp_path):
+    import invoices as IV
+    d = datetime.date.today()
+    row = lambda *a: ";".join(f'"{x}"' for x in a)  # noqa: E731
+    A, D = "LV00TEST0000000000000", f"{d:%d.%m.%Y}"
+    f = tmp_path / "statement.csv"
+    f.write_bytes("\r\n".join([
+        row(A, "10", D, "", "Opening balance", "235,63", "EUR", "K", "", "AS", "", ""),
+        row(A, "20", D, "", "PIRKUMS 0000******0000 " + AGO(2)[8:] + "." + AGO(2)[5:7] + "." + AGO(2)[:4] + " 1 015.00 EUR (1) LAIVU NOMA TEST   Riga", "1015,00", "EUR", "D", "1", "CTX", "", ""),
+        row(A, "20", D, "Anna TEST | X | LV1", "Aizdevums saskaņā ar līgumu", "70,00", "EUR", "K", "2", "INB", "", ""),
+        row(A, "20", D, "Zaļā TEST SIA | X | LV2", "Rēķins 1", "43,56", "EUR", "D", "3", "IZP", "", ""),
+        row(A, "20", D, "", "Komisija", "0,57", "EUR", "D", "3", "KOM", "", "")]).encode("cp1257"))
+    got = IV.read_csv(str(f))
+    assert [(x["cp"], x["amount"], x["date"].isoformat()) for x in got] == [("LAIVU NOMA TEST Riga", 1015.0, AGO(2)), ("Zaļā TEST SIA", 43.56, d.isoformat())]
+
+
+def test_money_that_came_in_is_not_a_payment(tmp_path):
+    canvas = pytest.importorskip("reportlab.pdfgen.canvas")
+    p = canvas.Canvas(str(tmp_path / "s.pdf"))
+    p.setFont("Helvetica", 7)
+    put = lambda x, y, s: p.drawString(x, y, s)  # noqa: E731
+    put(60, 800, "IBAN: LV00TEST0000000000000 Account statement")
+    put(468.1, 779, "Debit")
+    put(519.2, 779, "Credit")
+    for n, (y, amount, right) in enumerate(((745, "13.91", 513), (719, "150.00", 565), (690, "2 000.00", 565), (660, "12 000.00", 513))):
+        put(56.7, y, f"20260617002791{n:02d}")
+        p.drawRightString(right, y, amount)
+    p.save()
+    assert PW.money_in(str(tmp_path)) == {"2026061700279101", "2026061700279102"}

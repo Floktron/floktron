@@ -66,7 +66,7 @@ TX = {
                kind=dict(leisure="leisure", beauty="beauty and care", clothes="clothes", animals="animals", games="games", gifts="jewellery and gifts", grocery="groceries", own="your own list"),
                r_kind="Does not look like a purchase of the company: {k}. Perhaps the wrong card was used.", r_doc="No document found: neither an invoice nor a receipt.",
                d_ok="The document is found: {d}.", d_wait="The document is not here yet, it is still expected.",
-               ok="✅ Fits the company", ok_doc="✅ In order, no document needed", always="✅ Fits, do not ask about this seller again", pers="💳 Personal, the money comes back",
+               ok="✅ Fits the company", ok_doc="✅ In order, no document needed", always="✅ Fits, do not ask about this seller again", g_n="{n} payments · {s}", g_ok="✅ All in order, no documents needed", g_show="Show the payments", pers="💳 Personal, the money comes back",
                ph="Personal: waiting for the money back", p_do="Return the amount to the company account.", back_ok="💶 The money is back",
                bh="Large payments · from {v}", b_note="Only marked. These payments are not forbidden and need no answer.", b_none="No large payments in the last {n} days.", big="large payment",
                dh="Answered", st=dict(ok="fits the company", personal="personal", back="the money is back"), undo="↩ Ask again",
@@ -78,7 +78,7 @@ TX = {
                kind=dict(leisure="отдых и развлечения", beauty="красота и уход", clothes="одежда", animals="животные", games="игры", gifts="украшения и подарки", grocery="продукты", own="ваш список"),
                r_kind="Не похоже на трату компании: {k}. Возможно, оплатили не той картой.", r_doc="Документ не найден: нет ни счёта, ни чека.",
                d_ok="Документ есть: {d}.", d_wait="Документа пока нет, ещё ждём.",
-               ok="✅ По делу", ok_doc="✅ Всё в порядке, документа не будет", always="✅ По делу, про этого продавца больше не спрашивать", pers="💳 Личное, деньги вернут",
+               ok="✅ По делу", ok_doc="✅ Всё в порядке, документа не будет", always="✅ По делу, про этого продавца больше не спрашивать", g_n="платежей: {n} · {s}", g_ok="✅ Всё в порядке, документов не будет", g_show="Показать платежи", pers="💳 Личное, деньги вернут",
                ph="Личное: ждём возврата денег", p_do="Верните сумму на счёт компании.", back_ok="💶 Деньги вернулись",
                bh="Крупные платежи · от {v}", b_note="Просто пометка. Эти платежи не запрещены, отвечать не нужно.", b_none="За последние {n} дней крупных платежей нет.", big="крупный платёж",
                dh="Уже отвечено", st=dict(ok="по делу", personal="личное", back="деньги вернулись"), undo="↩ Спросить снова",
@@ -90,7 +90,7 @@ TX = {
                kind=dict(leisure="atpūta un izklaide", beauty="skaistumkopšana", clothes="apģērbs", animals="dzīvnieki", games="spēles", gifts="rotaslietas un dāvanas", grocery="pārtika", own="jūsu saraksts"),
                r_kind="Neizskatās pēc uzņēmuma tēriņa: {k}. Varbūt samaksāts ar nepareizo karti.", r_doc="Dokuments nav atrasts: nav ne rēķina, ne čeka.",
                d_ok="Dokuments ir: {d}.", d_wait="Dokumenta vēl nav, to vēl gaidām.",
-               ok="✅ Uzņēmuma vajadzībām", ok_doc="✅ Viss kārtībā, dokumenta nebūs", always="✅ Uzņēmuma vajadzībām, par šo pārdevēju vairs nejautāt", pers="💳 Personīgi, naudu atmaksās",
+               ok="✅ Uzņēmuma vajadzībām", ok_doc="✅ Viss kārtībā, dokumenta nebūs", always="✅ Uzņēmuma vajadzībām, par šo pārdevēju vairs nejautāt", g_n="maksājumi: {n} · {s}", g_ok="✅ Viss kārtībā, dokumentu nebūs", g_show="Rādīt maksājumus", pers="💳 Personīgi, naudu atmaksās",
                ph="Personīgi: gaidām naudas atmaksu", p_do="Atmaksājiet summu uzņēmuma kontā.", back_ok="💶 Nauda ir atpakaļ",
                bh="Lieli maksājumi · no {v}", b_note="Tikai atzīme. Šie maksājumi nav aizliegti, atbilde nav vajadzīga.", b_none="Pēdējās {n} dienās lielu maksājumu nav.", big="liels maksājums",
                dh="Jau atbildēts", st=dict(ok="uzņēmuma vajadzībām", personal="personīgi", back="nauda ir atpakaļ"), undo="↩ Jautāt vēlreiz",
@@ -184,10 +184,26 @@ def _has(text, word):
     return bool(w) and re.search(r"\b" + re.escape(w) + (r"\b" if whole else ""), text) is not None
 
 
-def kind_of(text, p, sure=()):
-    """The kind that does not look like the company, or "" — also for a seller nobody knows. sure — sellers a person has let through."""
+FORMS = {"sia", "vsia", "as", "ik", "ltd", "llc", "inc", "gmbh", "ou", "uab", "ab", "oy", "sl", "sa"}
+WHO = 4
+
+
+def key_of(seller, n=2):
+    """One seller under one key: «BOLT.EU/R/2611» and «BOLT.EU/R/2612» → «bolt eu». The first words before a number, without the legal
+    form: two for one card, four (WHO) for «do not ask about this seller again» — so that «Boat Rental A» does not open the way to «Boat Rental B»."""
+    words = [w for w in norm(seller).split() if w not in FORMS]
+    head = []
+    for w in words[:n]:
+        if re.search(r"\d", w):
+            break
+        head.append(w)
+    return " ".join(head or words[:1])
+
+
+def kind_of(text, p):
+    """The kind that does not look like the company, or "" — also for a seller nobody knows."""
     n = norm(text)
-    if any(_has(n, "=" + w) for w in p["ok_words"]) or any(_has(n, "=" + s) for s in sure):
+    if any(_has(n, "=" + w) for w in p["ok_words"]):
         return ""
     if any(_has(n, w) for w in p["ask_words"]):
         return "own"
@@ -197,20 +213,55 @@ def kind_of(text, p, sure=()):
     return ""
 
 
+def money_in(folder):
+    """The archive numbers of money that CAME IN, from the PDF statements. The plain text of a PDF loses the columns «Debit» and
+    «Credit», so a refund or a deposit would look like a payment: here the amount is measured against the heads of the columns."""
+    try:
+        from pypdf import PdfReader
+    except ImportError:
+        return set()
+    out = set()
+    for root, _, files in os.walk(folder) if folder and os.path.isdir(folder) else ():
+        for fn in files:
+            if not fn.lower().endswith(".pdf") or "privat" in fn.lower():
+                continue
+            try:
+                for page in PdfReader(os.path.join(root, fn)).pages:
+                    bits = []
+                    page.extract_text(visitor_text=lambda t, cm, tm, f, size, b=bits: b.append(
+                        (tm[4] * cm[0] + cm[4], tm[5] * cm[3] + cm[5], t.strip(), abs(size or 0) * abs(tm[0] or 1) * abs(cm[0] or 1))) if t.strip() else None)
+                    head = [x for x, _, t, _ in bits if t in ("Credit", "Kredīts")]
+                    rows = [(y, t[:16]) for _, y, t, _ in bits if re.match(r"\d{16}$", t)]
+                    for x, y, t, size in bits:
+                        if head and re.fullmatch(r"\d{1,3}(?:[ \u00a0\u202f]?\d{3})*[.,]\d\d", t):
+                            right = x + size * sum(0.556 if c.isdigit() else 0.278 for c in t)      # the amounts stand at the right edge of their column
+                            if right > head[0]:
+                                out.update(arch for ay, arch in rows if abs(ay - y) < 2)
+            except Exception:  # noqa: BLE001 — an unreadable page never stops the check
+                continue
+    return out
+
+
+def seller_of(cp):
+    """The name without the number of the payment order before it and the account after it."""
+    s = re.sub(r"\s+", " ", str(cp or "")).strip()
+    return re.sub(r"\s+[A-Z]{2}\d{2}[A-Z0-9]{9,28}\b.*$", "", re.sub(r"^\d{1,6} (?=\D)", "", s)).strip()
+
+
 def payments(folder, our_iban, since, gaps):
     """Money out from the statements: [{id, day, seller, text, amount, cur, eur, card}] — card payments of a PDF in their own
     currency (gateways), everything else as the invoice check reads it (invoices). The same payment from a PDF and a CSV counts once."""
     import gateways as GW
     import invoices as IV
-    pdf, table = [], []
+    pdf, table, came = [], [], money_in(folder)
     for t in GW.read_cards(folder, our_iban, gaps):
-        if t["file"].lower().endswith(".pdf"):
+        if t["file"].lower().endswith(".pdf") and t["key"].split("/")[0] not in came:
             pdf.append(dict(key=t["key"], date=t["date"], seller=t["desc"], text=t["desc"], amount=t["orig"], cur=t["cur"], eur=t["eur"], card=1))
     for t in IV.read_statements(folder, our_iban, gaps)[0]:
-        if t["code"] == "CTX":
-            continue                                                    # a card payment of a PDF — already taken above
+        if t["code"] == "CTX" or t["arch"] in came:
+            continue                                                    # a card payment of a PDF — already taken above; money that came in
         both = f'{t["cp"]} {t["details"]}'
-        d = dict(key=t["arch"], date=t["date"], seller=t["cp"] or t["details"], text=both, amount=abs(t["amount"]), cur=t["cur"],
+        d = dict(key=t["arch"], date=t["date"], seller=seller_of(t["cp"]) or t["details"], text=both, amount=abs(t["amount"]), cur=t["cur"],
                  eur=abs(t["amount"]) if t["cur"] == "EUR" else None, card=int(t["code"] == "CSV" and bool(GW.CARD_WORDS.search(both))))
         (table if t["code"] == "CSV" else pdf).append(d)
     seen = {}
@@ -309,7 +360,7 @@ def scan(cfg, folder, base, today=None, gaps=None):
     for x in pays:
         doc, said = docs.get(x["id"], ("", False))
         why = []
-        k = "" if said else kind_of(x["text"], p, sure)
+        k = "" if said or key_of(x["seller"], WHO) in sure else kind_of(x["text"], p)
         if k:
             why.append("kind:" + k)
         age = (today - datetime.date.fromisoformat(x["day"])).days
@@ -351,6 +402,18 @@ def questions(cfg):
     return [r for r in _q(cfg, "SELECT * FROM pay WHERE state='open' AND why<>'' ORDER BY day DESC, id") if reasons(r)]
 
 
+def groups(cfg):
+    """What a person sees: a payment that does not look like the company — alone and first; payments that only lack their document —
+    one card for one seller, however many they are."""
+    first, by = [], {}
+    for r in questions(cfg):
+        if reasons(r) == ["doc"]:
+            by.setdefault(key_of(r["seller"]), []).append(r)
+        else:
+            first.append([r])
+    return first + list(by.values())
+
+
 def personal(cfg):
     return _q(cfg, "SELECT * FROM pay WHERE state='personal' ORDER BY day DESC, id")
 
@@ -378,7 +441,7 @@ def tell(cfg):
 
 
 def waiting(cfg, u):
-    return len(questions(cfg)) if can(cfg, u) else 0
+    return len(groups(cfg)) if can(cfg, u) else 0
 
 
 def line_done(cfg, it):
@@ -415,6 +478,12 @@ def act(cfg, u, d):
         JN.write(cfg, u["id"], "level", f"large payments are marked from {int(s)} EUR")
         return 200, {"ok": True}
     r = next(iter(_q(cfg, "SELECT * FROM pay WHERE id=?", (str(d.get("id") or "")[:40],))), None)
+    if r and op == "all":                                                # every payment of this seller that only lacks its document
+        same = [x for x in questions(cfg) if reasons(x) == ["doc"] and key_of(x["seller"]) == key_of(r["seller"])]
+        n = sum(_q(cfg, "UPDATE pay SET state='ok', ok_for=why, by=?, ts=?, told=1 WHERE id=? AND state='open'", (u["id"], time.time(), x["id"])) for x in same)
+        if n:
+            JN.write(cfg, u["id"], "level", f'payments {r["seller"][:40]} ({n}): no document needed')
+        return (200, {"ok": True}) if n else (409, {"ok": False, "err": t["e_state"]})
     if not r or op not in ("ok", "always", "personal", "back", "undo"):
         return 400, {"ok": False, "err": t["fail"]}
     new, was = {"ok": "ok", "always": "ok", "personal": "personal", "back": "back", "undo": "open"}[op], {"back": ("personal",), "undo": ("ok", "personal", "back")}.get(op, ("open",))
@@ -425,11 +494,11 @@ def act(cfg, u, d):
     if not _q(cfg, "UPDATE pay SET state=?, ok_for=?, by=?, ts=?, told=1 WHERE id=? AND state=?", (new, ok_for, u["id"], time.time(), r["id"], r["state"])):
         return 409, {"ok": False, "err": t["e_state"]}
     if op in ("always", "undo"):
-        s = [x for x in json.loads(_kv(cfg, "sellers", "[]")) if x != norm(r["seller"])]
-        _set(cfg, "sellers", json.dumps((s + [norm(r["seller"])] if op == "always" and norm(r["seller"]) else s)[-500:], ensure_ascii=False))
+        s = [x for x in json.loads(_kv(cfg, "sellers", "[]")) if x != key_of(r["seller"], WHO)]
+        _set(cfg, "sellers", json.dumps((s + [key_of(r["seller"], WHO)] if op == "always" and key_of(r["seller"], WHO) else s)[-500:], ensure_ascii=False))
         if op == "always":                                              # the other open questions about this seller: only the kind is answered
             for x in questions(cfg):
-                if norm(x["seller"]) == norm(r["seller"]):
+                if key_of(x["seller"], WHO) == key_of(r["seller"], WHO):
                     _q(cfg, "UPDATE pay SET why=? WHERE id=?", (",".join(w for w in x["why"].split(",") if not w.startswith("kind:")), x["id"]))
     JN.write(cfg, u["id"], "level", f'payment {r["day"]} {r["seller"][:40]}: ' + ("ask again" if op == "undo" else TX["en"]["st"][new]) + (", seller remembered" if op == "always" else ""))
     return 200, {"ok": True}
@@ -463,17 +532,24 @@ def page(cfg, u, today=None):
         return (f'<div class="card pw">{head(r)}{sub(r)}' + "".join(f"<p>{escape(s)}</p>" for s in say)
                 + btn(r, "ok", t["ok_doc"] if "doc" in ws else t["ok"], "y") + (btn(r, "always", t["always"]) if kind else "") + btn(r, "personal", t["pers"]) + "</div>")
 
+    def many(g):
+        cur = {r["cur"] for r in g}
+        total = " + ".join(_sum(cfg, sum(r["amount"] for r in g if r["cur"] == c), c) for c in sorted(cur))
+        small = lambda r: "".join(f'<button type="button" data-op="{o}" data-id="{r["id"]}">{escape(lab)}</button> ' for o, lab in (("ok", t["ok_doc"]), ("personal", t["pers"])))
+        return (f'<div class="card pw"><div class="h"><span>{escape(g[0]["seller"])}</span></div><div class="muted">{t["g_n"].format(n=len(g), s=total)}</div><p>{escape(t["r_doc"])}</p>'
+                f'<details><summary>{t["g_show"]}</summary>' + "".join(row(r, small(r)) for r in g) + "</details>" + btn(g[0], "all", t["g_ok"], "y") + "</div>")
+
     def row(r, tail=""):
         return f'<div class="pwl">{head(r)}{sub(r)}{tail}</div>'
 
     def said(r):
         who = (P.get(r["by"]) or {}).get("name") or r["by"] or ""
         return f'<div class="muted">{escape(t["st"][r["state"]])} · {escape(str(who))}</div>'
-    op, pers, bigs = questions(cfg), personal(cfg), large(cfg, today)
+    op, pers, bigs = groups(cfg), personal(cfg), large(cfg, today)
     done = _q(cfg, "SELECT * FROM pay WHERE state IN ('ok', 'back') ORDER BY ts DESC LIMIT 30")
     read = _kv(cfg, "read")
     html = (f'<style>{CSS}</style><div class="muted"><a href="/m/books">{t["back"]}</a> · {escape(t["upd"].format(d=read) if read else t["no_st"])}</div>'
-            f'<h2>{t["h"]} · {len(op)}</h2>' + ("".join(ask(r) for r in op) or f'<div class="card muted">{t["none"] if read else t["no_st"]}</div>'))
+            f'<h2>{t["h"]} · {len(op)}</h2>' + ("".join(ask(g[0]) if len(g) == 1 else many(g) for g in op) or f'<div class="card muted">{t["none"] if read else t["no_st"]}</div>'))
     if pers:
         html += f'<h2>{t["ph"]} · {len(pers)}</h2>' + "".join(
             f'<div class="card pw">{head(r)}{sub(r)}<p>{t["p_do"]}</p>{btn(r, "back", t["back_ok"], "y")}{btn(r, "undo", t["undo"])}</div>' for r in pers)

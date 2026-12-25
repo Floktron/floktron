@@ -14,6 +14,9 @@ accountant see a question. Nothing is blocked, returned or paid.
 | **No document** | after `doc_days` days (3) there is no invoice, no payment-gateway message and no receipt for the payment | a question |
 | **Large payment** | the amount is at or above your limit (1000 € to begin with) | only a mark, in a list of its own; no question |
 
+- Payments to one seller that only lack their documents stand on **one card**, with one button for all of them.
+- Money that came in (a deposit, a refund, a loan) is not a payment: in a PDF statement the columns «Debit» and «Credit» are
+  told apart by where the amount stands.
 - A seller FLOKTRON does not know is **not** a question.
 - A purchase whose receipt was already confirmed in [Receipts](RECEIPTS.md) is not asked about.
 - Pay, taxes, loans, bank fees and transfers between own accounts have no invoice, so a missing document is not a question there.
@@ -45,6 +48,7 @@ Then `python3 scripts/payment_watch.py`, or wait: it runs with the other automat
 
 ## Limits
 
+- Tried on one real Swedbank statement (PDF and the signed CSV) and on made-up ones. A PDF of another bank is not read.
 - The kind is guessed from the **name** in the statement. A shop with an unusual name is not recognised, and a name can
   mislead. That is why it is a question.
 - It sees a payment only when the statement is in the folder: how fresh the statement is, that fresh is the question.
