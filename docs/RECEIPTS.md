@@ -41,6 +41,9 @@ them: what happens now and whose step it is («Waits for the decision: Jānis»,
 on», «Refunded in full. The path is finished, the receipt is in the archive»). What the computer read from the photo stands
 one thing per line: what fits is green, what does not is marked ⚠.
 
+The first page of a person counts the receipts that wait for their own press under «Needs you», with one card that opens
+them — also when a second notification within ten minutes was not sent.
+
 «My receipts» is sorted by whose step it is: «Your step is needed», «Being checked», «Confirmed, waiting for the refund»,
 «Not accepted»; what is finished folds under «Closed receipts».
 

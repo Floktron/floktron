@@ -303,6 +303,16 @@ def my_feed(cfg, u):
         return items
 
 
+def rc_wait(cfg, u):
+    """(how many receipts wait for this person's own press, the card that opens them): a receipt that waits for a decision, a
+    refund, an explanation or an answer is a thing to decide, also after its line in the messages is gone."""
+    try:
+        n = RC.waiting(cfg, u["id"]) if RC.enabled(cfg) and RC.can_use(cfg, u["id"]) else 0
+        return n, RC.card(cfg, u) if n else ""
+    except Exception:  # noqa: BLE001 — never breaks the page
+        return 0, ""
+
+
 def time_now(cfg, u, now=None):
     """The person's own shift right now: {state: work|pause|done|noend|none, text, m (minutes worked), since}."""
     import worktime
@@ -364,7 +374,7 @@ def page_sig(cfg, u):
         if u.get("manager"):
             import action_gate
             q = [x[0] for x in action_gate.waiting(cfg)] + [x[0] for x in PK.Passkeys(cfg).dev_waiting()]
-        raw = json.dumps([my_feed(cfg, u), q], sort_keys=True, default=str, ensure_ascii=False)
+        raw = json.dumps([my_feed(cfg, u), q, rc_wait(cfg, u)[0]], sort_keys=True, default=str, ensure_ascii=False)
     except Exception as e:  # noqa: BLE001 — never breaks the page
         print(f"channels_web: page fingerprint — {str(e)[:80]}", file=sys.stderr)
         raw = ""
@@ -1131,12 +1141,14 @@ def page(cfg, u, protect=""):
         hot_cls = ' class="hot"' if hot and num else ""           # 1.0.2: kept outside the f-string — Python 3.11
         num_id = ' id="fkwn"' if g == "w" else ""
         return f'<a href="#{g}" data-g="{g}"{ident}{hot_cls}><b{num_id}>{num}</b>{escape(label)}</a>'
-    tiles = ('<div class="tg" id="fktg">' + tile("w", len(open_), "🔔 " + t["tg"]["w"], True, f' id="fkw" data-d="{len(open_)}"')
+    rcn, rcc = rc_wait(cfg, u)
+    n_w = len(open_) + rcn
+    tiles = ('<div class="tg" id="fktg">' + tile("w", n_w, "🔔 " + t["tg"]["w"], True, f' id="fkw" data-d="{n_w}"')
              + tile("i", len(info[:10]), "💬 " + t["tg"]["i"]) + (tile("z", len(later_), "💤 " + t["tg"]["z"]) if later_ else "")
              + (tile("c", len(done) + len(more), "✅ " + t["tg"]["c"]) if done else "") + (tile("a", len(arh_), t["tg"]["a"].join(("📦 ", ""))) if arh_ else "")
              + tile("s", "⚙", t["tg"]["s"]) + "</div>")
-    wait = (f'<details id="zhd" open><summary style="font-size:17px;font-weight:700;color:var(--ink)">{t["waiting"]} · <span id="fkwz">{len(open_)}</span></summary>'
-            + ("".join(card(cfg, i, chat, zz) for i in open_) or f'<div class="card muted">{t["none"]}</div>') + "</details>")
+    wait = (f'<details id="zhd" open><summary style="font-size:17px;font-weight:700;color:var(--ink)">{t["waiting"]} · <span id="fkwz">{n_w}</span></summary>'
+            + f'<div id="fkrc">{rcc}</div>' + ("".join(card(cfg, i, chat, zz) for i in open_) or ("" if rcc else f'<div class="card muted">{t["none"]}</div>')) + "</details>")
     put_off = (f'<section class="tgs" data-g="z"><details open><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details></section>" if later_ else "")
     inner = (act_card(cfg, u)                        # a question that waits for «Allow / No» stands on top of the page, above everything
              + '<style>#fkdm>.card{border-left:5px solid #8B5CF6;background:rgba(139,92,246,.14)}' + TILES_CSS + AT_CSS + '</style><div id="fkdm">' + "".join(card(cfg, i, later=zz) for i in dm_) + '</div>'
@@ -1237,9 +1249,9 @@ def page(cfg, u, protect=""):
           "nz.querySelectorAll('.card[data-k]').forEach(function(c){var k=c.getAttribute('data-k');now[k]=1;if(have[k])return;var w=document.createElement('div');w.appendChild(document.importNode(c,true));var x=w.firstChild;bind(w);x.classList.add('fkin');"
           "if(top)z.insertBefore(x,top);else z.appendChild(x);n++});"
           "Object.keys(have).forEach(function(k){var c=have[k];if(!now[k]&&!c.classList.contains('gone'))c.classList.add('gone')});"
-          "var em=z.querySelector('.card.muted');if(em&&z.querySelector('.card[data-k]:not(.gone)'))em.remove();"
+          "var em=z.querySelector('.card.muted');if(em&&(z.querySelector('.card[data-k]:not(.gone)')||nz.querySelector('#fkrc a')))em.remove();"
           "var nw=d.getElementById('fkw'),w=document.getElementById('fkw');if(nw&&w){var v=nw.getAttribute('data-d');w.setAttribute('data-d',v);['fkwn','fkwz'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=v})}"
-          "['fkdm','fkban','fkinf'].forEach(function(i){var a=document.getElementById(i),b=d.getElementById(i);if(a&&b&&a.innerHTML!==b.innerHTML){a.innerHTML=b.innerHTML;a.classList.remove('fkin');void a.offsetWidth;a.classList.add('fkin');bind(a)}});"
+          "['fkdm','fkban','fkinf','fkrc'].forEach(function(i){var a=document.getElementById(i),b=d.getElementById(i);if(a&&b&&a.innerHTML!==b.innerHTML){a.innerHTML=b.innerHTML;a.classList.remove('fkin');void a.offsetWidth;a.classList.add('fkin');bind(a)}});"
           "if(n&&!z.open)z.open=true;window.scrollTo(0,y);RZ.sig=s;var u=document.getElementById('fkupd');if(u)u.remove()}).catch(function(){pill()})}"
           "function typing(){return Array.prototype.some.call(document.querySelectorAll('.zr,.ar'),function(e){return e.style.display==='flex'})}"
           "function pill(){if(document.getElementById('fkupd'))return;var b=document.createElement('button');b.id='fkupd';b.textContent=T.new_b;"

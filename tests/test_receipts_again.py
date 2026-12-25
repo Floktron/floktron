@@ -105,3 +105,18 @@ def test_what_was_not_sent_is_said_in_the_form(cfg, monkeypatch):
         assert req("POST", "/m/receipts/api", "w1", {"op": "again", "id": rid, "text": "for work"})[0] == 200
     finally:
         srv.shutdown()
+
+
+def test_a_waiting_receipt_is_a_thing_to_decide_on_the_first_page(cfg):
+    """A second receipt within ten minutes sends no second line — «Needs you» still shows it, for whoever has to press."""
+    import channels as C
+    import channels_web as CW
+    P = C.people(cfg)
+    assert "waiting for you" not in CW.page(cfg, P["boss"])
+    a, b = hand_in(cfg), hand_in(cfg, amount="5,00")
+    sig = CW.page_sig(cfg, P["boss"])
+    home = CW.page(cfg, P["boss"])
+    assert "waiting for you: 2" in home and 'id="fkwz">2<' in home and "waiting for you" not in CW.page(cfg, P["w1"])
+    assert RC.act(cfg, "boss", a, "ok") == "" and RC.act(cfg, "lead1", b, "q", {"text": "which site?"}) == ""
+    assert CW.page_sig(cfg, P["boss"]) != sig and "waiting for you: 1" in CW.page(cfg, P["w1"])
+    assert "waiting for you: 1" in CW.page(cfg, P["acc"]) and "waiting for you" not in CW.page(cfg, P["lead1"])
