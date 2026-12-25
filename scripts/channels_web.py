@@ -49,6 +49,7 @@ import team_chat as TC  # noqa: E402
 import team_calls as TCL  # noqa: E402
 import team as TM  # noqa: E402  (0.88.1: «Team» on the manager's own page)
 import about_me as AM  # noqa: E402  («👤 About me»: every person about themselves)
+import page_guide as GD  # noqa: E402  («📖 Guide» at the bottom of every page)
 import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
 import debug_desk as DD  # noqa: E402  (0.99.56: «🐞 Debuggers» on the manager's own page)
 import dept_desk as DPD  # noqa: E402  (0.99.61: «🗂 Departments» on the manager's own page)
@@ -1409,7 +1410,13 @@ def make_handler(cfg):
         def _send(self, code, body, ctype="text/html; charset=utf-8", extra=None):
             if self._nav and isinstance(body, str) and ctype.startswith("text/html") and HDR in body:
                 body = body.replace(HDR, self._nav, 1)     # 0.88.6: the pinned bar with the quick links
-                body = back_button(cfg, body, urllib.parse.urlsplit(self.path).path.rstrip("/") or "/m")
+                at = urllib.parse.urlsplit(self.path)
+                body = back_button(cfg, body, at.path.rstrip("/") or "/m")
+                if code == 200:
+                    try:
+                        body = GD.put(cfg, self._u, at.path.rstrip("/") or "/m", at.query, body, (extra or {}).get("Content-Security-Policy", ""))
+                    except Exception as e:  # noqa: BLE001 — never breaks the page
+                        print(f"channels_web: guide — {str(e)[:80]}", file=sys.stderr)
             if isinstance(body, str) and ctype.startswith("text/html"):
                 body = theme_apply(cfg, body, theme_of(self.headers.get("Cookie")))   # 0.99.57: the theme chosen on this phone
             own = re.search(r"script-src 'nonce-([\w\-]+)'", str((extra or {}).get("Content-Security-Policy", "")))
@@ -1453,6 +1460,7 @@ def make_handler(cfg):
             """0.43: first the guard (only requests from outside), then the page."""
             self._pk_cookie = ""
             self._nav = self._bind = ""
+            self._u = None
             with C.request_scope():                       # 0.69.2: the guard and the page share one look at the people
                 g = guard.enter(self)
                 if g:
@@ -1559,7 +1567,7 @@ def make_handler(cfg):
                 if not (path == "/m/manifest.webmanifest" or path == "/m/site" or path.startswith("/m/site/") or path == "/m/chat" or path.startswith("/m/chat/")):
                     return self._send(404, "not found", "text/plain")
             try:                                          # 0.88.6: only now — the sign-in screens keep the plain header
-                self._nav = nav_bar(cfg, u, path)
+                self._nav, self._u = nav_bar(cfg, u, path), u
             except Exception as e:  # noqa: BLE001 — never breaks the page
                 print(f"channels_web: pinned bar — {str(e)[:80]}", file=sys.stderr)
             if path in ("/m/act/opts", "/m/act/answer"):      # 0.72: a manager's signed «yes / no» (scripts/action_gate.py)

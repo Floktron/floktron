@@ -250,7 +250,7 @@ def test_pages_and_api(cfg, monkeypatch):
         assert st == 200 and b"To refund \xc2\xb7 1 \xc2\xb7 total 18.84" in body and b"Refunded" in body
         assert req("POST", "/m/receipts/api", "acc", {"op": "paid", "id": rid})[0] == 200
         mine_ = req("GET", "/m/receipts?g=mine", "w1")[1]                  # 1.1.0: refunded in full — the end of the path, folded
-        assert b"Money arrived" not in mine_ and "🗄 Closed receipts · 1".encode() in mine_
+        assert b"Money arrived" not in mine_.split(b'id="guide"')[0] and "🗄 Closed receipts · 1".encode() in mine_
         home = req("GET", "/m", "acc")[1].decode()                        # a notification leads to the list where one can react
         assert 'href="/m/receipts?id=1"' not in home                    # the step is made — the line has left
         assert 'href="/m/receipts?id=1"' not in req("GET", "/m", "lead1")[1].decode() and 'href="/m/receipts?id=1"' in req("GET", "/m", "w1")[1].decode()

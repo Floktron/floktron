@@ -115,6 +115,10 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
 - Every page but «Today» has one «← Back» at the top. It returns to the page the person came from and to the same place on it;
   opened from a notification, it goes one page up. The weeks or months of one page count as one step. The trail is kept only in
   this browser tab. A section opened from the bar at the top has no «← Back»: the bar is right there.
+- «📖 Guide» at the bottom of every page (`scripts/page_guide.py`): closed until it is pressed, only about this page and this person's
+  role, in short stages, in the language of the company (EN, LV, RU). «📋 Copy for the assistant» copies the same words for the person's own AI
+  assistant — no name, amount or anything else from the page goes with them. The explanations the guide has do not stand between
+  the buttons any more. A conversation, printing, the sign-in screens and a guest have none.
 - «Still at work?» is not a message. It stands at the working time with «▶ Still working» and «End now» and goes away by itself
   when the person answers, ends the day or starts a new one.
 - At the bottom: the channel switch (Telegram / This page / E-mail) and Push on / off.

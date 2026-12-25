@@ -187,7 +187,7 @@ def test_work_name_form_says_who_sees_the_real_name(cfg, monkeypatch):
     srv, req = serve(cfg, monkeypatch)
     try:
         body = req("GET", "/m/me?edit=1", "w1")[1].decode()
-        assert "Work name" in body and "only by the manager and the accountant" in body
+        assert "Work name" in body and "Only the manager and the accountant see the name of the contract." in body      # in «📖 Guide» of this page
         assert about_me.save(cfg, "w1", {"name": "TEST-plitka"})[0] == 200
         assert "looks like your real name" in req("GET", "/m/me", "w1")[1].decode()
     finally:
