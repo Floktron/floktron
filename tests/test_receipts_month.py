@@ -108,7 +108,7 @@ def test_without_an_explanation_it_closes_by_itself(cfg, photo):
     rid = hand_in(cfg)
     r = RC.get(cfg, rid)
     assert r["state"] == "x" and f"until {NEXT_END:%d.%m}" in feed(cfg, "w1")[0]
-    assert f"Explain it until {NEXT_END:%d.%m}" in page(cfg, "w1")
+    assert 'data-op="explain"' in page(cfg, "w1")
     top = page(cfg, "acc", "acc").partition(T["g_person"])
     assert top[1] and "18.84" in top[2] and "18.84" not in top[0] and T["g_person"] in page(cfg, "lead1", "team")    # seen: whose answer is awaited
     assert RC.sweep(cfg, NEXT_END) == 0 and RC.sweep(cfg, NEXT_END + datetime.timedelta(days=1)) == 1

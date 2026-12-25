@@ -36,10 +36,10 @@ question came from, not to the start.
 
 ## Where the receipt is now
 
-Every card, on every page, shows the same three steps with their days — handed in, confirmed, refunded — and one line under
-them: what happens now and whose step it is («Waits for the decision: Jānis», «Answer the question, and the receipt goes
-on», «Refunded in full. The path is finished, the receipt is in the archive»). What the computer read from the photo stands
-one thing per line: what fits is green, what does not is marked ⚠.
+A card says the state in one word and, while it matters, the last question or reason. No explanations stand around it. What
+the computer read from the photo stands one thing per line while a decision is awaited: what fits is green, what does not is
+marked ⚠. A receipt declined once and handed in again is marked in red — «❗ Handed in for the second time» — until it is
+decided. «🧾 Open receipt» leads to the page of that receipt.
 
 The first page of a person counts the receipts that wait for their own press under «Needs you», with one card that opens
 them — also when a second notification within ten minutes was not sent.
@@ -51,16 +51,18 @@ them — also when a second notification within ten minutes was not sent.
 
 ## The page of one receipt
 
-A notification about a receipt, a line in «Today» and «📍 The whole path» on a card all open the page of that receipt
-(`/m/receipts?id=…`), whatever step it is at by then. On it: the step and whose turn it is, the photo, the buttons of the one
-who looks, and the whole path with days and times. It opens for the person themselves, the people above them and the
-accountant; anybody else reads who is signed in and that the receipt is not open to them.
+A notification about a receipt, a line in «Today» and «🧾 Open receipt» on a card all open the page of that receipt
+(`/m/receipts?id=…`), whatever step it is at by then. On it, in this order: the person, for what, where, the amount and the
+state; the photo; the buttons of the one who looks; and once, the whole way of the receipt, one event a line with the day, the
+time and the name: receipt issued, handed in, declined, handed in once more, declined for the second time. «💬 Write» opens the
+private chat with the person. The page opens for the person themselves, the people above them and the accountant; anybody
+else reads who is signed in and that the receipt is not open to them.
 If the sign-in is closed when the notification is pressed, the same page opens right after it; the same holds when another
 account signs in in the same tab within 15 minutes.
 
 **The manager decides at any step.** While the receipt is with the person (a question, an explanation), the manager may accept it
 without waiting, ask, or decline it. This refusal is counted as any other: after the first one the person can hand the receipt
-in once more. While the person has the receipt, the step is called «With the person», not «Check».
+in once more.
 
 ## Which receipts are taken
 
@@ -86,15 +88,18 @@ What it does not do yet: goods are not read line by line, so food handed in unde
 
 ## A declined receipt
 
-- The person gets a line and sees on the card that the receipt was not accepted, the reason if there is one, and what can
-  still be done.
+- The person gets a line — until which day the receipt can be handed in once more, or that it is final — and sees on the card
+  «not accepted» and the reason, if there is one.
 - **Once more, until the end of the month** in which it was declined: «🔁 Hand in once more» with one line, why it is a work
-  receipt. It goes straight to «With an explanation — your decision», marked «second time, the last one».
+  receipt. It goes straight to «With an explanation — your decision», marked in red «❗ Handed in for the second time».
+- **The same paper photographed again.** The form sees a declined receipt with the same day and amount and asks whether it is the
+  same one. «The same one» asks why it is a work receipt and continues the same way; «a different receipt» is written into the
+  way of the receipt for the one who decides.
 - **The second refusal is final.** The receipt goes to the archive: it is not deleted, the accountant and the manager
   still see it with its photo and history, and it cannot be handed in a third time.
 - A new photo of the same paper receipt counts too, when the photo can be read: after the first refusal it is the second
   try, after the second one it is not taken and nobody gets a line about it.
-- Pressing «Decline» twice is one refusal. What the manager declines of their own is final at once.
+- Pressing «Decline» twice is one refusal.
 - Not handed in again, a declined receipt stays in sight until the 15th of the next month, then folds into the archive.
 
 What it does not do: a photo that cannot be read, or a PDF, is not recognised as the same receipt.
@@ -108,7 +113,8 @@ What it does not do: a photo that cannot be read, or a PDF, is not recognised as
 | Accountant, manager | also «For the accountant» — to refund, not confirmed yet, refunded in the last 2 months, declined |
 
 A card shows the current state of the receipt. The person's own note is always seen; a question or a reason is shown
-in bold only while it waits for an answer; everything earlier folds under «history · N».
+in bold only while it waits for an answer; the whole way is on the page of the receipt. The date on the receipt is chosen on
+purpose in the form: «✅ The date matches» for a receipt of today, or «📅 Another date»; the time is optional.
 
 The month by kind of expense and the table to download are on «📒 Accounting» ([BOOKS.md](BOOKS.md)).
 

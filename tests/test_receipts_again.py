@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """scripts/receipts.py: a declined receipt may be handed in once more until the end of the month, a second refusal is final;
-every card says where the receipt is and whose step it is. TEST · FICTIONAL — invented people, no network."""
+a card says it in one word, without explanations. TEST · FICTIONAL — invented people, no network."""
 import datetime
 import os
 import re
@@ -31,16 +31,16 @@ def test_declined_once_more_and_then_final(cfg):
     assert RC.refusals(r) == 1 and RC.can_again(cfg, r) and RC.again_until(cfg, r) == month_end()                # is one refusal
     assert any(f"once more until {month_end():%d.%m}" in x for x in feed(cfg, "w1"))
     mine = page(cfg, "w1")
-    assert 'data-op="again"' in mine and T["g_not"] in mine and "the decision is final" in mine and "rcz" not in mine
+    assert 'data-op="again"' in mine and T["g_not"] in mine and "rcz" not in mine
     assert RC.act(cfg, "lead1", rid, "again", {"text": "mine"}) == T["e_right"] and RC.act(cfg, "w1", rid, "again") == T["e_why"]
     assert RC.act(cfg, "w1", rid, "again", {"text": "gloves for work (TEST)"}) == ""
     assert RC.get(cfg, rid)["state"] == "xa" and any("once more" in x for x in feed(cfg, "acc"))
     acc = page(cfg, "acc", "acc")
-    assert "gloves for work (TEST)" in acc and T["second"] in acc and T["w_xa_me"] in acc
+    assert "gloves for work (TEST)" in acc and T["twice"] in acc and T["st"]["xa"] in acc
     assert RC.act(cfg, "w1", rid, "again", {"text": "again"}) != "" and RC.act(cfg, "lead1", rid, "ok") == T["e_right"]
     assert RC.act(cfg, "acc", rid, "no", {"text": "a private purchase"}) == "" and RC.refusals(RC.get(cfg, rid)) == 2
     top, _, arch = page(cfg, "w1").partition("rcz")
-    assert "18.84" not in top and "18.84" in arch and T["w_fin"] in arch and 'data-op="again"' not in arch       # in the archive, not deleted
+    assert "18.84" not in top and "18.84" in arch and 'data-op="again"' not in arch       # in the archive, not deleted
     assert RC.act(cfg, "w1", rid, "again", {"text": "a third time"}) == T["e_no_again"]
     assert any("cannot be handed in again" in x for x in feed(cfg, "w1"))
     assert T["g_arch"] + " · 1" in page(cfg, "acc", "acc") and rid in [x["id"] for x in RC.for_accountant(cfg, "acc")]
@@ -52,7 +52,7 @@ def test_accepted_the_second_time(cfg):
     assert RC.act(cfg, "w1", rid, "again", {"text": "for the site"}) == "" and not RC.get(cfg, rid)["ok_by"]
     assert RC.act(cfg, "acc", rid, "ok") == "" and RC.act(cfg, "acc", rid, "paid") == ""
     top, _, shut = page(cfg, "w1").partition("rcz")
-    assert "18.84" not in top and T["w_paid"] in shut and f"refunded {datetime.date.today():%d.%m}" in shut
+    assert "18.84" not in top and T["st"]["paid"] in shut
     assert "arrival not confirmed" not in shut and "Money arrived" not in shut                                   # a full refund asks nothing more
 
 
@@ -76,18 +76,19 @@ def test_records_made_before_the_count(cfg):
     assert RC.can_again(cfg, RC.get(cfg, a)) and RC.refusals(RC.get(cfg, b)) == 2 and not RC.can_again(cfg, RC.get(cfg, b))
 
 
-def test_every_card_says_where_the_receipt_is(cfg):
-    def now(who, g):
-        return re.findall(r'<div class="now[^"]*">([^<]+)</div>', page(cfg, who, g))
+def test_a_card_is_short_in_every_step(cfg):
     rid = hand_in(cfg)
-    assert T["w_new_me"] in now("lead1", "team") and T["w_new_me"] in now("boss", "team") and any("Jānis" in x for x in now("w1", "mine"))
-    assert RC.act(cfg, "lead1", rid, "q", {"text": "which site?"}) == ""
-    assert now("w1", "mine") == [T["w_q_me"]] and "Pēteris" in now("lead1", "team")[0] and T["g_do"] + " · 1" in page(cfg, "w1")
-    assert RC.act(cfg, "w1", rid, "answer", {"text": "Teika"}) == "" and RC.act(cfg, "lead1", rid, "ok") == ""
-    assert now("acc", "acc") == [T["w_ok_me"]] and "Ilze" in now("w1", "mine")[0] and T["g_pay"] in page(cfg, "w1")
-    assert RC.act(cfg, "acc", rid, "paid") == ""
-    for who, g in (("w1", "mine"), ("lead1", "team"), ("acc", "acc"), ("boss", "acc")):
-        assert now(who, g) == [T["w_paid"]] and page(cfg, who, g).count('<li class="d">') == 3
+    steps = (("lead1", "q", {"text": "which site?"}), ("w1", "answer", {"text": "Teika"}), ("lead1", "ok", {}), ("acc", "paid", {}))
+    for who, op, d in ((None, None, None),) + steps:
+        assert not op or RC.act(cfg, who, rid, op, d) == ""
+        for w, g in (("w1", "mine"), ("boss", "acc")):
+            p = page(cfg, w, g)
+            assert p.count(T["st"][RC.get(cfg, rid)["state"]] + "</span>") == 1 and T["b_open"] in p
+            assert T["hist"] not in p and 'class="now' not in p and "<ol" not in p                    # one word; the whole way is on the page of the receipt
+    assert T["h_closed"] + " · 1" in page(cfg, "w1")
+
+
+def test_the_texts_are_the_same_in_every_language():
     for t in RC.TEXT.values():                                                       # the same keys and the same places for names in every language
         assert set(t) == set(T)
         for k, v in T.items():

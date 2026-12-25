@@ -196,7 +196,7 @@ def test_a_mismatch_waits_for_an_explanation_and_the_accountant_decides(cfg, mon
     assert RC.act(cfg, "acc", rid, "no", {"text": ""}) == "" and RC.get(cfg, rid)["state"] == "no"
     again = hand_in(cfg, "w2", amount="3,27", cat="food", day="2026-12-09")         # the same paper receipt once more
     assert RC.get(cfg, again)["state"] == "xa" and RC.get(cfg, rid)["next"] == again    # the second try: straight to the decision, not to an explanation
-    assert any("once more" in x for x in feed(cfg, "acc")) and "second time, the last one" in RC.page_list(cfg, {"id": "acc"}, "acc")
+    assert any("once more" in x for x in feed(cfg, "acc")) and t["twice"] in RC.page_list(cfg, {"id": "acc"}, "acc")
     assert RC.act(cfg, "w2", rid, "again", {"text": "and the old one"}) == t["e_no_again"]
     assert RC.act(cfg, "acc", again, "no") == "" and not RC.can_again(cfg, RC.get(cfg, again))
     last = hand_in(cfg, "w2", amount="3,27", cat="food", day="2026-12-09")          # a third time — not taken, nobody is disturbed

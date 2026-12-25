@@ -160,7 +160,8 @@ def test_question_answer_decline_and_part(cfg):
     r = RC.get(cfg, rid)
     assert r["state"] == "paid" and r["paid"] == 5.0
     html = RC.row_html(cfg, r, "w1", TC.people(cfg), "mine")
-    assert "refunded 5.00 € of 5.78 € · not refunded 0.78 €" in html and "history · 7" in html and "Money arrived" in html
+    assert "refunded 5.00 € of 5.78 € · not refunded 0.78 €" in html and "Money arrived" in html and t["hist"] not in html
+    assert RC.row_html(cfg, r, "w1", TC.people(cfg), "mine", full=True).count(t["hist"]) == 1
     r2 = hand_in(cfg, "w2")
     assert RC.act(cfg, "boss", r2, "no", {"text": "<script>private</script> (TEST)"}) == ""
     assert RC.get(cfg, r2)["state"] == "no" and any("not accepted" in x for x in feed(cfg, "w2"))
@@ -438,9 +439,9 @@ def test_a_line_leaves_when_the_receipt_is_decided(cfg):
     assert not RC.line_done(cfg, "lead1", {"text": "a task", "go": "/m/receipts?g=team"})
 
 
-def test_what_the_manager_declined_of_their_own_folds_at_once(cfg):
+def test_the_manager_goes_the_whole_way_with_their_own(cfg):
     del cfg["channels"]["people"]["acc"]["accountant"]
     rid = hand_in(cfg, who="boss")
     assert RC.get(cfg, rid)["state"] == "ok" and RC.act(cfg, "boss", rid, "no") == ""
-    before, _, folded = RC.page_list(cfg, C.people(cfg)["boss"], "mine").partition("rcz")
-    assert "18.84" not in before and "18.84" in folded
+    assert 'data-op="again"' in RC.page_list(cfg, C.people(cfg)["boss"], "mine")                  # once more, like everybody
+    assert RC.act(cfg, "boss", rid, "again", {"text": "for the site"}) == "" and RC.get(cfg, rid)["state"] == "xa"
