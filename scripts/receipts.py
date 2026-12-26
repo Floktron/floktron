@@ -361,6 +361,7 @@ def _db(cfg):
     new = not os.path.exists(path)
     con = sqlite3.connect(path, timeout=10, isolation_level=None)
     con.row_factory = sqlite3.Row
+    con.execute("PRAGMA secure_delete=ON")
     con.executescript("""
         CREATE TABLE IF NOT EXISTS rc(id INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT, day TEXT, cat TEXT, cat_txt TEXT, place TEXT,
             amount REAL, note TEXT, fid TEXT, mime TEXT, state TEXT, back TEXT, ts REAL, ok_by TEXT, ok_ts REAL, paid_by TEXT,

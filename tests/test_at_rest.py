@@ -26,6 +26,8 @@ def box(tmp_path, monkeypatch):
     store = {"ok": True, "v": {}}
     monkeypatch.delenv(at_rest.SERVICE, raising=False)
     monkeypatch.delenv("CREDENTIALS_DIRECTORY", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.setenv("FLOKTRON_AT_REST_DIR", str(tmp_path / "state"))
     monkeypatch.setattr(secret_store, "get", lambda s, *a, **k: store["v"].get(s, "") if store["ok"] else "")
     monkeypatch.setattr(secret_store, "where", lambda s, *a, **k: "test store" if s in store["v"] else "")
@@ -173,6 +175,149 @@ def write_cfg(cfg, tmp_path):
     with open(p, "w", encoding="utf-8") as f:
         yaml.safe_dump({k: v for k, v in cfg.items() if not k.startswith("_")}, f, allow_unicode=True)
     return p
+
+
+def bases(cfg):
+    """The three bases with one text column each, opened the way the program opens them."""
+    import receipts
+    import sites
+    return [(TC, "chat.db", "msg", "text"), (receipts, "receipts.db", "rlog", "text"), (sites, "sites.db", "entry", "text")]
+
+
+def many(M, cfg, tab, col, n=120):
+    for i in range(n):
+        con = M._db(cfg)
+        con.execute(f"INSERT INTO {tab}({col}) VALUES(?)", (MARK + "x" * (i * 37 % 2500),))
+        con.execute(f"UPDATE {tab} SET {col}=? WHERE rowid=?", (MARK + " again", i // 2 + 1))
+        con.close()
+
+
+def test_every_base_keeps_only_the_encrypted_form(box, tmp_path, monkeypatch):
+    cfg = make_cfg(tmp_path)
+    for M, name, tab, col in bases(cfg):
+        many(M, cfg, tab, col)
+        assert MARK.encode() not in raw(os.path.join(M.home(cfg), name)), name
+
+
+def test_a_base_made_earlier_is_written_anew_once(box, tmp_path, monkeypatch):
+    cfg = make_cfg(tmp_path)
+    for M, name, tab, col in bases(cfg):
+        p = os.path.join(M.home(cfg), name)
+        M._db(cfg).close()
+        con = at_rest.attach(sqlite3.connect(p, isolation_level=None), {tab: (col,)})
+        con.execute("PRAGMA secure_delete=OFF")                             # as a base of an earlier version
+        for i in range(60):
+            con.execute(f"INSERT INTO {tab}({col}) VALUES(?)", (MARK + "x" * (i * 137 % 2500),))
+        con.close()
+        assert MARK.encode() in raw(p), name
+    rows = {name: len(M._q(cfg, f"SELECT * FROM {tab}")) for M, name, tab, _ in bases(cfg)[1:]}
+    real, busy = sqlite3.connect, []
+    for M, name, *_ in bases(cfg):                                         # busy: nothing falls, the next start does it
+        c = real(os.path.join(M.home(cfg), name), isolation_level=None)
+        c.execute("BEGIN IMMEDIATE")
+        busy.append(c)
+    with monkeypatch.context() as mp:
+        mp.setattr(sqlite3, "connect", lambda p, timeout=0, **k: real(p, timeout=0.05, **k))
+        at_rest.start(cfg)
+    for c in busy:
+        c.execute("ROLLBACK")
+        c.close()
+    at_rest.start(cfg)
+    for M, name, tab, _ in bases(cfg):
+        p = os.path.join(M.home(cfg), name)
+        assert MARK.encode() not in raw(p), name
+        if name in rows:
+            got = M._q(cfg, f"SELECT * FROM {tab}")
+            assert len(got) == rows[name] and all(r["text"].startswith(MARK) for r in got)
+        before = raw(p)
+        at_rest.start(cfg)
+        assert raw(p) == before                                             # once
+        assert at_rest.status(cfg)["plain"] == 0
+
+
+def left_copy(box, tmp_path, monkeypatch):
+    """An old installation whose first conversion was cut off: the base is as it was, its plain copy lies next to it."""
+    cfg, tid = old_install(box, tmp_path)
+    with monkeypatch.context() as mp:
+        def cut(*a, **k):
+            raise OSError("cut off")
+        mp.setattr(at_rest, "_db_pass", cut)
+        at_rest.start(cfg)
+    db = os.path.join(TC.home(cfg), "chat.db")
+    (d,) = at_rest._copies(db)
+    assert MARK.encode() in raw(os.path.join(d, "chat.db")) and at_rest.status(cfg)["copies"] == 1
+    return cfg, tid, db, d
+
+
+def test_the_copy_of_an_unfinished_conversion_goes_after_the_check(box, tmp_path, monkeypatch):
+    cfg, tid, db, d = left_copy(box, tmp_path, monkeypatch)
+    at_rest.start(cfg)
+    assert not os.path.exists(d) and at_rest.status(cfg) == dict(at_rest.status(cfg), copies=0, plain=0, locked=0)
+    assert TC.messages(cfg, "lead1", tid)[-1]["text"] == MARK
+
+
+@pytest.mark.parametrize("why", ["record missing", "copy damaged", "another file", "value locked", "another base"])
+def test_the_copy_stays_when_anything_is_in_doubt(box, tmp_path, monkeypatch, why):
+    cfg, tid, db, d = left_copy(box, tmp_path, monkeypatch)
+    cp = os.path.join(d, "chat.db")
+    con = sqlite3.connect(db, isolation_level=None)
+    if why == "record missing":
+        con.execute("DELETE FROM msg WHERE text=?", (MARK,))
+    elif why == "value locked":
+        con.execute("INSERT INTO msg(conv, uid, ts, text) SELECT conv, uid, ts, ? FROM msg LIMIT 1", ("enc1:00000000:" + "A" * 60,))
+    elif why == "another base":                                            # begun anew: the same numbers, other records
+        c2 = sqlite3.connect(cp, isolation_level=None)
+        c2.execute("UPDATE msg SET ts=ts-9000000, text='another'")
+        c2.close()
+    elif why == "copy damaged":
+        with open(cp, "r+b") as f:
+            f.truncate(5000)
+    else:
+        open(os.path.join(d, "note.txt"), "w").close()
+    con.close()
+    before = raw(cp)
+    at_rest.start(cfg)
+    at_rest.start(cfg)
+    assert raw(cp) == before and at_rest.status(cfg)["copies"] == 1 and at_rest.status(cfg)["plain"] == 0
+
+
+@pytest.mark.parametrize("n", [0, 1, 2])
+def test_a_copy_is_told_from_a_copy_of_another_base(box, tmp_path, monkeypatch, n):
+    """For each of the three bases: its own older copy is recognised, one with the same numbers and other records is not."""
+    import shutil
+    cfg = make_cfg(tmp_path)
+    M, name, tab, col = bases(cfg)[n]
+    spec = [at_rest.CHAT, at_rest.RECEIPTS, at_rest.SITES][n]
+    assert set(spec) <= set(at_rest.FIXED)
+    con = M._db(cfg)
+    for i in range(3):
+        con.execute(f"INSERT INTO {tab}({col}, ts) VALUES(?, ?)", (MARK, 1000.5 + i))
+    con.close()
+    p, cp = os.path.join(M.home(cfg), name), str(tmp_path / "copy.db")
+    shutil.copy(p, cp)
+    con = M._db(cfg)
+    con.execute(f"INSERT INTO {tab}({col}, ts) VALUES(?, 2000)", (MARK,))
+    con.close()
+    assert at_rest._holds_all(p, cp, spec)
+    con = sqlite3.connect(cp, isolation_level=None)
+    con.execute(f"UPDATE {tab} SET ts=ts+1 WHERE rowid=(SELECT MAX(rowid) FROM {tab})")
+    con.close()
+    assert not at_rest._holds_all(p, cp, spec)
+
+
+def test_a_start_after_a_cut_write_puts_the_base_back(box, tmp_path):
+    """A process killed in the middle of a write leaves a journal; the start uses it and goes on."""
+    import subprocess
+    cfg, tid = old_install(box, tmp_path)
+    db = os.path.join(TC.home(cfg), "chat.db")
+    code = ("import os, sqlite3, sys\nc = sqlite3.connect(sys.argv[1], isolation_level=None)\nc.execute('PRAGMA cache_size=1')\n"
+            "c.execute('BEGIN')\nc.execute('CREATE TABLE junk(x)')\nc.execute(\"UPDATE msg SET text='lost'\")\n"
+            "c.executemany('INSERT INTO junk VALUES(?)', [('y' * 3000,)] * 300)\nos._exit(9)\n")
+    assert subprocess.run([sys.executable, "-c", code, db]).returncode == 9 and os.path.getsize(db + "-journal") > 0
+    at_rest.start(cfg)
+    s = at_rest.status(cfg)
+    assert s["plain"] == 0 and s["copies"] == 0 and TC.messages(cfg, "lead1", tid)[-1]["text"] == MARK
+    assert not os.path.exists(db + "-journal")
 
 
 def test_failed_check_leaves_the_base_as_it_was(box, tmp_path, monkeypatch):
