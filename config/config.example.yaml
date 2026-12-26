@@ -124,6 +124,12 @@ invoices:                  # optional: supplier invoices → accounting (docs/IN
                            #   - {name: "Example Ltd", country: IE, vat_no: "1234567AB", rule: rc, match: ["example"]}   rc = EU service, reverse charge; lv = purchase in Latvia
   whitelist: true          # 0.58: invoices of suppliers you never paid wait for the manager: ✅ expected / ⛔ not ordered (docs/INVOICES.md)
 
+absences:                  # leave and sick days of people for the accountant (docs/ABSENCES.md): dates only, no pay, no diagnosis
+  enabled: false           # true: «📒 Accounting» → «Leave and sick days» for the chief accountant and the manager; sheets «People» and «Absences» in the month pack
+                           # and «🏖 Leave»: people pick days, the manager decides day by day
+  remind_days: 30          # the person hears this many days before the first leave may be asked for (0 — only on the day)
+  ask_by: 20               # «for the next month ask by the 20th» — shown to people, nothing is refused after it
+
 snapshot:                  # optional: company snapshot → PDF + JSON (docs/SNAPSHOT.md, prompts/51_snapshot.md)
   facts: data/snapshot/facts.json
   out: data/snapshot/out

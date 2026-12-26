@@ -115,6 +115,8 @@ Sheet **Month**: person, days, hours, overtime, night, weekend/holiday, days wit
 Sheet **Days**: every shift with start, end, pause, hours, site and notes. Your accountant applies your own rules
 (summed working time, rates, rest periods) — FLOKTRON gives the facts, it does not calculate pay.
 
+With `absences.enabled` the hours also go into the month pack, next to leave and sick days ([ABSENCES.md](ABSENCES.md)).
+
 ## Setup
 
 In `config/config.yaml`:

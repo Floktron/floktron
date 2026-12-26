@@ -3,7 +3,7 @@
 
 What is encrypted: the text of team chat messages and the chat's files; receipts (the note, the history, what was read
 from the photo) and their photos; site records (the text, the person's own words, the change history, the notes of
-deadlines) and their files; the lines of worktime.jsonl, place_checks.jsonl and week.jsonl (hours and places).
+deadlines) and their files; the lines of worktime.jsonl, place_checks.jsonl, week.jsonl (hours and places) and absences.jsonl (leave, sick days).
 
 How: AES-256-GCM (package `cryptography`), one key of 32 random bytes per company. A new key is made on the first start
 and kept in the system store (scripts/secret_store.py: macOS Keychain, Windows Credential Manager, Linux Secret Service),
@@ -625,6 +625,11 @@ def targets(cfg, root=None):
     try:
         import week
         out.append(("lines", week.log_path(cfg), None))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import absences
+        out.append(("lines", absences.path(cfg), None))
     except Exception:  # noqa: BLE001
         pass
     seen, uniq = set(), []

@@ -3250,6 +3250,8 @@ Sheet **Month**: person, days, hours, overtime, night, weekend/holiday, days wit
 Sheet **Days**: every shift with start, end, pause, hours, site and notes. Your accountant applies your own rules
 (summed working time, rates, rest periods) — FLOKTRON gives the facts, it does not calculate pay.
 
+With `absences.enabled` the hours also go into the month pack, next to leave and sick days ([ABSENCES.md](ABSENCES.md)).
+
 ## Setup
 
 In `config/config.yaml`:
@@ -4483,7 +4485,9 @@ them, position, work phone and e-mail, a few lines about themselves, trades and 
   are changed in `config.yaml`, and on the desk they get «✉️ Message» and «🔗 New link». The same id in both — the one in
   `config.yaml` wins.
 
-Contacts written on the desk are not shown on anyone's page and do not leave the computer; what a person writes about
+Contacts written on the desk are not shown on the pages of colleagues and do not leave the computer. With `absences.enabled`
+the chief accountant and the manager see the phone behind «Call» on the card of the person ([ABSENCES.md](ABSENCES.md)), and
+the form has one more field, the first working day (kept with the leave, not in `team.json`); what a person writes about
 themselves in «👤 About me» (0.99.90) is seen by the people who may write to them. See [DATA_AND_LOGS.md](DATA_AND_LOGS.md).
 
 ## Without the bot or the pages
@@ -4728,7 +4732,7 @@ this does **not** do.
 | Team chat files (`…/team_chat/files/`) | photos, PDF, voice messages | each file whole |
 | Receipts (`~/.floktron/receipts/`) | notes, the text read from a photo, the photos | values and files |
 | Sites (`~/.floktron/sites/`) | records, notes, the history of changes, passport files | values and files |
-| Hours (`data/worktime.jsonl`), place marks, the week journal | every line | each line separately |
+| Hours (`data/worktime.jsonl`), place marks, the week journal, leave and sick days (`data/absences.jsonl`) | every line | each line separately |
 | The phone | a private message that waits until the other person opens the app | AES-256-GCM with a key of this browser that a script cannot export |
 
 Not encrypted in 1.1.8 (planned next): what is taken from mail into `data/`, notes, «About me», partners, department

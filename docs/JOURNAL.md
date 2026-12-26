@@ -9,7 +9,7 @@ file — for today, yesterday, 7 days, a month, or your own period from–to (up
 
 | Where | What is written down | Kept by |
 |---|---|---|
-| Accounting | a supplier document opened; a table or a month pack downloaded; an assistant accountant refused an old document; the journal itself downloaded | `data/journal.jsonl` (this module) |
+| Accounting | a supplier document opened; a table or a month pack downloaded; an assistant accountant refused an old document; the journal itself downloaded; days of people added, closed or taken off (the number of the record only, no name and no kind) | `data/journal.jsonl` (this module) |
 | Receipts | every step of a receipt: handed in, confirmed, declined, question, answer, refunded, money arrived / not arrived | the history of `scripts/receipts.py` |
 | Week | submitted, approved, returned, extra hours, paid | `data/week.jsonl` |
 | Team | what «👥 Team» wrote down: a link made, an address confirmed, a member taken out | `data/team.log` |

@@ -1683,6 +1683,9 @@ def page_list(cfg, u, g="", note=""):
         tiles += tile("team", "/m/receipts?g=team", len(Tm), t["t_team"], len(Tm))
     if all_:
         tiles += tile("acc", "/m/receipts?g=acc", n_a, t["t_acc"], n_a)
+    import leave as LV                                     # «🏖 Plan your leave» next to the receipts — opens the calendar
+    if LV.can_ask(cfg, u):
+        tiles += tile("leave", "/m/leave", "🏖", LV.tx(cfg)["plan"], False)
     if g == "team":
         body = f'<h2>{t["h_team"]}</h2>' + ("".join(row_html(cfg, r, pid, P, "team") for r in Tm) or f'<div class="card muted">{t["none_team"]}</div>')
         W, edge = on_the_way(cfg, pid, P), time.time() - CLOSED_DAYS * 86400     # a receipt does not vanish after the question or the decision

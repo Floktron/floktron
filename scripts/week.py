@@ -608,6 +608,7 @@ def page_me(cfg, u, wk):
     r = week(cfg, u["id"], wk)
     pv, nx = (wk - datetime.timedelta(days=7)).isoformat(), (wk + datetime.timedelta(days=7)).isoformat()
     lead = bool(my_people(cfg, u))
+    import leave as LV
     head = (f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week/team?w={wk.isoformat()}">{t["tm"]}</a>' if lead else "") + f'<a href="/m/week/year?y={wk.year}">{t["yr"]}</a></div>'
             f'<h2>{t["me"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
             f'<div class="wnav"><a href="/m/week?w={pv}">{t["prev"]}</a><a href="/m/week?w={nx}">{t["next"]}</a></div>')
@@ -620,7 +621,7 @@ def page_me(cfg, u, wk):
                  f'<input name="text" maxlength="300" placeholder="{esc(t["note_ph"])}">' + _op({"op": "note", "wk": r["wk"]}, t["note_send"], "b v", form="ntf") + "</div></details>")
     form = nform
     return (head + f'<div class="card">{status_html(cfg, r)}' + week_html(cfg, r, u) + (f'<div class="row">{btn}</div>' if btn else "") + "</div>"
-            + form + f'<div class="muted" style="margin-top:10px">{t["note"]}</div>')
+            + LV.link(cfg, u) + form + f'<div class="muted" style="margin-top:10px">{t["note"]}</div>')
 
 
 def page_year(cfg, u, pid, y):

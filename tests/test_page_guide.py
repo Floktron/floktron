@@ -29,6 +29,7 @@ def make(tmp_path, lang="ru"):
          "telegram": {"data_dir": str(tmp_path / "data"), "manager_chat_ids": ["111"]},
          "worktime": {"enabled": True, "week": True, "file": str(tmp_path / "data" / "worktime.jsonl")},
          "partners": {"enabled": True, "dir": str(tmp_path / "partners")},
+         "absences": {"enabled": True},
          "channels": {"enabled": True, "people": people, "web": {"port": 0, "public_url": "https://tasks.fictional.example", "guard": {"per_ip_min": 100000}, "passkey": {"required": False}},
                       "chat": {"enabled": True, "dir": str(tmp_path / "chat"), "keep_days": 21},
                       "receipts": {"enabled": True, "dir": str(tmp_path / "receipts"), "photo_check": False},
@@ -64,7 +65,7 @@ def test_every_page_of_the_manager_has_one_guide_at_its_bottom(web):
     c, get = web
     sid, _ = ST.create(c, "boss", "House TEST", "Crew TEST")
     car, _ = ST.create(c, "boss", "Van TEST", "Crew 2 TEST", "vehicle", "TT-0000", "TEST")
-    urls = [p for p in GD.PATHS if not p.startswith("/m/site/") and p != "/m/nodes"] + [f"/m/site/o?id={sid}", f"/m/site/a?id={sid}", f"/m/site/o?id={car}", f"/m/site/cmp?id={car}"]
+    urls = [p for p in GD.PATHS if not p.startswith("/m/site/") and p not in ("/m/nodes", "/m/books/person")] + ["/m/books/person?pid=w1&m=2026-11", f"/m/site/o?id={sid}", f"/m/site/a?id={sid}", f"/m/site/o?id={car}", f"/m/site/cmp?id={car}"]
     for u in urls:
         st, b, csp = get("boss", u)
         assert st == 200 and b.count('id="guide"') == 1, u

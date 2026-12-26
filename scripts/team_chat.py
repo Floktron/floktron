@@ -2066,6 +2066,7 @@ def start_ticker(cfg, every=30):
                 qtick(cfg)
                 rtick(cfg)
                 _calls().tick(cfg)
+                _leave().tick(cfg)
             except Exception:  # noqa: BLE001  # nosec B110 — the next round tries again; nothing about a message is logged
                 pass
     threading.Thread(target=loop, daemon=True).start()
@@ -3549,6 +3550,12 @@ def _calls():
     """0.90: voice and video calls of a private conversation — scripts/team_calls.py (it imports this module, so it is taken late)."""
     import team_calls
     return team_calls
+
+
+def _leave():
+    """Reminders about leave — scripts/leave.py (it imports this module, so it is taken late)."""
+    import leave
+    return leave
 
 
 STK_JS = ("(function(){var h=document.querySelector('.fkh');function f(){document.documentElement.style.setProperty('--fkt',(h?h.offsetHeight:0)+'px')}"
