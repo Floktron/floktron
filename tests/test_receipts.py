@@ -423,7 +423,7 @@ def test_a_line_leaves_when_the_receipt_is_decided(cfg):
     def lines(who):
         return [i["text"] for i in CW.my_feed(cfg, P[who])]
     rid = hand_in(cfg)
-    assert any("handed in" in x for x in lines("lead1")) and any("handed in" in x for x in lines("boss")) and any("handed in" in x for x in lines("acc"))
+    assert any("handed in" in x for x in lines("lead1")) and any("handed in" in x for x in lines("boss")) and any("A new receipt" in x for x in lines("acc"))
     sig = CW.page_sig(cfg, P["boss"])
     assert RC.act(cfg, "lead1", rid, "q", {"text": "?"}) == ""
     assert not any("handed in" in x for w in ("lead1", "boss", "acc") for x in lines(w)) and CW.page_sig(cfg, P["boss"]) != sig

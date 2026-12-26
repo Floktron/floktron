@@ -44,12 +44,12 @@ def test_bank_pdf_one_payment_goes_the_usual_way(cfg, monkeypatch):
     r = RC.get(cfg, rid)
     assert r["state"] == "new" and r["mime"] == "application/pdf"
     line, warn = RC.bank_line(cfg, r)
-    assert line.startswith("📎 no receipt — a file is attached instead") and "18.84" in line and "02.12.2026" in line and "BŪVMATERIĀLI TEST" in line
+    assert line.startswith("📎 no receipt, a file is attached, not checked") and "18.84" in line and "02.12.2026" in line and "BŪVMATERIĀLI TEST" in line
     assert "LV00TEST" not in line and not warn                                     # no IBAN kept, nothing to warn about
     P = TC.people(cfg)
     html = RC.row_html(cfg, r, "lead1", P, "team")
-    assert "📎 no receipt — a file is attached instead" in html and "✅ Confirm" in html
-    assert "📎 no receipt — a file is attached instead" in RC.row_html(cfg, r, "w1", P, "mine")
+    assert "📎 no receipt, a file is attached" in html and "✅ Confirm" in html
+    assert "📎 no receipt, a file is attached" in RC.row_html(cfg, r, "w1", P, "mine")
     assert RC.act(cfg, "lead1", rid, "ok") == ""
     assert RC.act(cfg, "acc", rid, "paid", {"part": "12,00", "text": "water and chocolate at the till — not refunded (TEST)"}) == ""
     r = RC.get(cfg, rid)

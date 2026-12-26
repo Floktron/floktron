@@ -80,7 +80,7 @@ TEXT = {
         e_tm="The time is wrong",
         x_other="the person says it is a different receipt than the declined one: {d}, {a}",
         back_all="← Receipts",
-        only_one="You are signed in as {n}. There is no such receipt, or it is not open to you. If the notification was meant for another account, open its personal link in this same tab: after the sign-in the receipt opens by itself.",
+        only_one="The receipt is not available",
         e_old="The receipt of {x} is not accepted: receipts are taken from {d} on.",
         h_old="Receipts are taken from {d} on, by the date on the receipt.",
         w_old="Not accepted: the date on the receipt is too old for the system.",
@@ -90,10 +90,8 @@ TEXT = {
         n_xd="🧾 A mismatch was found in your receipt. It waits for an explanation until {d}.",
         ph_noday="the date on the receipt could not be read",
         g_person="👤 With the person — we wait for their answer",
-        only_team="You are signed in as {n}. This list belongs to those who confirm receipts, so there is nothing for you here. If the notification was meant for another account, open its personal link in this same tab: after the sign-in the receipt opens by itself.",
-        only_acc="You are signed in as {n}. This list is seen by the accountant and the manager, so there is nothing for you here. If the notification was meant for another account, open its personal link in this same tab: after the sign-in the receipt opens by itself.",
         b_again="🔁 Hand in once more", again_ph="why it is a work receipt — up to 150 characters", l_again="handed in once more",
-        n_no_can="🧾 Your receipt was not accepted. You can hand it in once more until {d} — «Receipts».", n_no_fin="🧾 Your receipt was not accepted. It is in the archive and cannot be handed in again — «Receipts».", n_again="🧾 {n}: a declined receipt is handed in once more and waits for a decision — «Receipts».",
+        n_no_can="🧾 Your receipt was not accepted. It can be handed in once more until {d}.", n_no_fin="🧾 Your receipt was not accepted. The decision is final.", n_again="🧾 {n}: a receipt is handed in a second time. Waiting for a decision.",
         e_late="The time has passed: this receipt could be handed in once more until {d}.", not_sent="⛔ The receipt was not sent.",
         g_do="❗ Your step is needed", g_new="◷ Being checked", g_pay="✓ Confirmed, waiting for the refund", g_not="✕ Not accepted", g_arch="🗄 Archive: not accepted",
 
@@ -116,28 +114,28 @@ TEXT = {
         a_ph="your answer", sum_ph="amount", part_of="refunded {a} of {b} · not refunded {c}", claim="the person: money has not arrived",
         g_wait="Waiting for a decision", g_ok="To refund", g_before="Not confirmed yet",
         g_paid="Refunded in the last 2 months", g_no="Declined", total="total",
-        b_explain="✏ Explain", x_ph="your explanation — up to 150 characters", g_x="With an explanation — your decision", l_x="explanation", l_hold="held by the computer", ok_x="approved with an explanation", n_x="🧾 A mismatch was found in your receipt. It waits for an explanation.", n_xa="🧾 A receipt with an explanation ({n}) waits for a decision — «Receipts».", e_no_again="The decision on this receipt is final: it cannot be handed in again.", l_add="handed in", l_ok="confirmed", l_no="declined", l_q="question", l_a="answer", l_paid="refunded", l_got="money arrived", l_claim="money not arrived",
-        n_acc_new="🧾 {n} handed in a receipt — it waits for confirmation. You see its path in «Receipts».", n_new="🧾 {n} handed in a receipt. Waiting for confirmation.", n_acc="🧾 A confirmed receipt of {n} waits for a refund — «Receipts».",
+        b_explain="✏ Explain", x_ph="your explanation — up to 150 characters", g_x="With an explanation", l_x="explanation", l_hold="held by the computer", ok_x="approved with an explanation", n_x="🧾 A mismatch was found in your receipt. It waits for an explanation.", n_xa="🧾 A receipt with an explanation ({n}) waits for a decision.", e_no_again="The decision on this receipt is final.", l_add="handed in", l_ok="confirmed", l_no="declined", l_q="question", l_a="answer", l_paid="refunded", l_got="money arrived", l_claim="money not arrived",
+        n_acc_new="🧾 A new receipt ({n}) waits for confirmation.", n_new="🧾 {n} handed in a receipt. Waiting for confirmation.", n_acc="🧾 A confirmed receipt of {n} waits for a refund — «Receipts».",
         n_q="🧾 A question about your receipt. Waiting for your answer.",
         n_a="🧾 {n} answered the question about a receipt — «Receipts».", n_paid="🧾 Your receipt is marked refunded — «Receipts».",
         n_claim="🧾 {n}: the refund has not arrived — «Receipts».",
         ok="Done", fail="Did not work", offline="No connection",
         e_sum="The amount: a number above 0", e_place="The site, address or place is missing", e_cat="The kind of expense is not chosen",
         e_cat_txt="«Other»: it is not said what it was for", e_day="The day does not look right", e_type="Only a photo (JPEG, PNG) or a PDF",
-        e_boss="Only the manager declines a receipt — everyone else asks with «❓ Question»", e_limit="{n} receipts from you within the last hour — that is the limit. The next one can be handed in after {t}.",
+        e_boss="Only the manager declines a receipt.", e_limit="{n} receipts from you within the last hour — that is the limit. The next one can be handed in after {t}.",
         n_more="🧾 {n} more new receipts — «Receipts».", n_no_ok="🧾 A receipt of {n} that you confirmed was declined by the manager — «Receipts».", why_opt="the reason — optional",
         ph_total="✓ the amount matches the total of the receipt", ph_ok="✓ the amount is on the photo", ph_part="{a} is on the photo, but it is not the total of the receipt: the total is {b}", ph_no="the amount {a} is not on the photo · the photo shows {s}",
         ph_unread="the photo could not be read", ph_fuel="handed in as fuel, but no fuel is seen on the receipt", ph_old="the receipt is of {x} — older than 30 days", ph_later="the date on the receipt, {x}, is later than the day of the purchase",
         ph_same="the same receipt is already in the system: {x}", ph_abroad="the receipt is from another country: {x}", ph_town="the town on the receipt is {x}, and the receipt belongs to: {y}",
         e_big="The file is larger than {n} MB", e_right="This step is not yours", e_state="The receipt has already changed, this page is out of date",
         e_why="The reason is missing", e_part="A part is less than the whole amount and above 0", e_own="Nobody confirms their own receipt",
-        bank_cb="🏦 Receipt lost — I hand in the bank's confirmation of this ONE payment",
-        bank_hint="One payment from the bank's history, PDF. The day is taken from the payment.",
-        bank_tag="📎 no receipt — a file is attached instead",
-        ph_over='{a} is handed in — more than the total of the receipt, {b}', ph_kind="handed in as «{c}», but the receipt is from {k} ({w})", ph_mixed='besides fuel there are other purchases on the receipt: fuel {a}, the rest {b}', ph_mixed_over=' — more is handed in than the fuel costs', kinds={'grocery': 'a grocery shop', 'cafe': 'a café', 'pharmacy': 'a pharmacy', 'station': 'a fuel station', 'building': 'a building-materials shop'}, e_over="The total on the receipt is {b}, and {a} is given — more than on the receipt. Sent again without changes, the receipt goes on with a note.", e_not_pay="This looks like an invoice or a shop's receipt, not a payment from the bank. Sent again without changes, it goes on with a note.", e_bank_day="The date of the payment could not be read and is not chosen.", locked="The sign-in has closed: the page was open too long. The receipt was not sent.", s1b='1 · Payment from the bank', bk_doc="the file looks like an invoice or a shop's receipt, not a payment from the bank", bk_kind='handed in as «{c}», but the payee in the file is {k} ({w})',
+        bank_cb="🏦 Receipt lost: the bank's confirmation",
+        bank_hint="One payment, PDF",
+        bank_tag="📎 no receipt, a file is attached",
+        ph_over="{a} is given, the total of the receipt is {b}", ph_kind="handed in as «{c}», but the receipt is from {k} ({w})", ph_mixed='besides fuel there are other purchases on the receipt: fuel {a}, the rest {b}', ph_mixed_over=" — more is given than the fuel costs", kinds={'grocery': 'a grocery shop', 'cafe': 'a café', 'pharmacy': 'a pharmacy', 'station': 'a fuel station', 'building': 'a building-materials shop'}, e_over="The total on the receipt is {b}, {a} is given.", e_not_pay="This looks like an invoice or a shop's receipt, not a payment from the bank.", e_bank_day="The date of the payment could not be read and is not chosen.", locked="The sign-in has closed: the page was open too long. The receipt was not sent.", s1b='1 · Payment from the bank', bk_doc="the file looks like an invoice or a shop's receipt, not a payment from the bank", bk_kind='handed in as «{c}», but the payee in the file is {k} ({w})',
         e_bank_pdf="«Receipt lost»: the bank's confirmation as a PDF",
         e_stmt="This looks like a whole statement: it shows other payments. One payment is needed.",
-        bk_line="📎 no receipt — a file is attached instead, nobody has checked it",
+        bk_line="📎 no receipt, a file is attached, not checked",
         bk_read="the file says: {x}",
         bk_unread="the file could not be read",
         bk_sum="the bank shows {a}, handed in {b}",
@@ -166,7 +164,7 @@ TEXT = {
         e_tm="Время указано неверно",
         x_other="участник говорит, что это другой чек, не отклонённый {d}, {a}",
         back_all="← Чеки",
-        only_one="Вы вошли как {n}. Такого чека нет, или он вам не открыт. Если уведомление было для другого входа, откройте его личную ссылку в этой же вкладке: после входа чек откроется сам.",
+        only_one="Чек недоступен",
         e_old="Чек от {x} не принят: принимаются чеки с {d}.",
         h_old="Принимаются чеки с {d}, по дате на самом чеке.",
         w_old="Не принят: дата на чеке слишком старая для системы.",
@@ -176,10 +174,8 @@ TEXT = {
         n_xd="🧾 В вашем чеке найдено расхождение. Чек ждёт пояснения до {d}.",
         ph_noday="дата на чеке не прочиталась",
         g_person="👤 У участника — ждём его ответа",
-        only_team="Вы вошли как {n}. Этот список видят те, кто подтверждает чеки, поэтому для вас здесь ничего нет. Если уведомление было для другого входа, откройте его личную ссылку в этой же вкладке: после входа чек откроется сам.",
-        only_acc="Вы вошли как {n}. Этот список видят бухгалтер и управляющий, поэтому для вас здесь ничего нет. Если уведомление было для другого входа, откройте его личную ссылку в этой же вкладке: после входа чек откроется сам.",
         b_again="🔁 Подать ещё раз", again_ph="почему чек рабочий — до 150 знаков", l_again="подан ещё раз",
-        n_no_can="🧾 Ваш чек не принят. Подать его ещё раз можно до {d} — «Чеки».", n_no_fin="🧾 Ваш чек не принят. Он в архиве, подать его снова нельзя — «Чеки».", n_again="🧾 {n}: отклонённый чек подан ещё раз и ждёт решения — «Чеки».",
+        n_no_can="🧾 Ваш чек не принят. Повторная подача до {d}.", n_no_fin="🧾 Ваш чек не принят. Решение окончательное.", n_again="🧾 {n}: чек подан второй раз. Ждёт решения.",
         e_late="Срок прошёл: подать этот чек ещё раз можно было до {d}.", not_sent="⛔ Чек не отправлен.",
         g_do="❗ Нужно ваше действие", g_new="◷ На проверке", g_pay="✓ Подтверждены, ждут возмещения", g_not="✕ Не приняты", g_arch="🗄 Архив: не приняты",
 
@@ -202,28 +198,28 @@ TEXT = {
         a_ph="ваш ответ", sum_ph="сумма", part_of="возмещено {a} из {b} · не возмещено {c}", claim="участник: деньги не пришли",
         g_wait="Ждут решения", g_ok="К возмещению", g_before="Ещё не подтверждены",
         g_paid="Возмещено за 2 месяца", g_no="Отклонены", total="итого",
-        b_explain="✏ Пояснить", x_ph="ваше пояснение — до 150 знаков", g_x="Чеки с пояснением — решение за вами", l_x="пояснение", l_hold="задержан компьютером", ok_x="одобрен с пояснением", n_x="🧾 В вашем чеке найдено расхождение. Чек ждёт пояснения.", n_xa="🧾 Чек с пояснением ({n}) ждёт решения — «Чеки».", e_no_again="По этому чеку решение окончательное: повторная подача закрыта.", l_add="подан", l_ok="подтверждён", l_no="не принят", l_q="вопрос", l_a="ответ", l_paid="возмещён", l_got="деньги пришли", l_claim="деньги не пришли",
-        n_acc_new="🧾 {n} подал(а) чек — он ждёт подтверждения. Его путь виден в «Чеках».", n_new="🧾 {n} подал(а) чек. Ждёт подтверждения.", n_acc="🧾 Подтверждённый чек ({n}) ждёт возмещения — «Чеки».",
+        b_explain="✏ Пояснить", x_ph="ваше пояснение — до 150 знаков", g_x="С пояснением", l_x="пояснение", l_hold="задержан компьютером", ok_x="одобрен с пояснением", n_x="🧾 В вашем чеке найдено расхождение. Чек ждёт пояснения.", n_xa="🧾 Чек с пояснением ({n}) ждёт решения.", e_no_again="Решение по этому чеку окончательное.", l_add="подан", l_ok="подтверждён", l_no="не принят", l_q="вопрос", l_a="ответ", l_paid="возмещён", l_got="деньги пришли", l_claim="деньги не пришли",
+        n_acc_new="🧾 Новый чек ({n}) ждёт подтверждения.", n_new="🧾 {n} подал(а) чек. Ждёт подтверждения.", n_acc="🧾 Подтверждённый чек ({n}) ждёт возмещения — «Чеки».",
         n_q="🧾 Вопрос по вашему чеку. Ждёт вашего ответа.",
         n_a="🧾 {n} ответил(а) на вопрос по чеку — «Чеки».", n_paid="🧾 Ваш чек отмечен как возмещённый — «Чеки».",
         n_claim="🧾 {n}: возмещение не пришло — «Чеки».",
         ok="Готово", fail="Не получилось", offline="Нет связи",
         e_sum="Сумма: число больше 0", e_place="Не указан объект, адрес или место", e_cat="Не выбран вид расхода",
         e_cat_txt="«Другое»: не указано, на что", e_day="День указан неверно", e_type="Только фото (JPEG, PNG) или PDF",
-        e_boss="Отклоняет чек только управляющий — остальные спрашивают кнопкой «❓ Вопрос»", e_limit="За последний час от вас принято {n} чеков — это предел. Следующий можно подать после {t}.",
+        e_boss="Чек отклоняет только управляющий.", e_limit="За последний час от вас принято {n} чеков — это предел. Следующий можно подать после {t}.",
         n_more="🧾 Ещё новых чеков: {n} — «Чеки».", n_no_ok="🧾 Чек ({n}), который вы подтвердили, отклонён управляющим — «Чеки».", why_opt="причина — по желанию",
         ph_total="✓ сумма совпала с итогом чека", ph_ok="✓ сумма есть на фото", ph_part="{a} на фото есть, но это не итог чека: итог {b}", ph_no="суммы {a} на фото нет · на фото: {s}",
         ph_unread="фото не читается", ph_fuel="подан как топливо, а топлива на чеке не видно", ph_old="чек от {x} — старше 30 дней", ph_later="дата на чеке, {x}, позже дня покупки",
         ph_same="такой же чек уже есть в системе: {x}", ph_abroad="чек из другой страны: {x}", ph_town="город на чеке — {x}, а чек отнесён к: {y}",
         e_big="Файл больше {n} МБ", e_right="Этот шаг не ваш", e_state="Состояние чека уже изменилось, страница устарела",
         e_why="Причина не указана", e_part="Часть — меньше всей суммы и больше 0", e_own="Свой чек никто не подтверждает сам",
-        bank_cb="🏦 Чек потерян — подаю подтверждение банка об этом ОДНОМ платеже",
-        bank_hint="Один платёж из истории банка, PDF. День берётся из платежа.",
-        bank_tag="📎 чека нет — вместо него приложен файл",
-        ph_over='указано {a} — больше итога чека {b}', ph_kind="подан как «{c}», а чек — {k} ({w})", ph_mixed='на чеке кроме топлива есть другие покупки: топливо {a}, остальное {b}', ph_mixed_over=' — указано больше, чем стоит топливо', kinds={'grocery': 'из продуктового магазина', 'cafe': 'из кафе', 'pharmacy': 'из аптеки', 'station': 'с заправки', 'building': 'из строительного магазина'}, e_over="На чеке итог {b}, а указано {a} — больше, чем на чеке. Повторная отправка без изменений: чек уйдёт на проверку с пометкой.", e_not_pay="Это похоже на счёт или чек продавца, а не на платёж из банка. Повторная отправка без изменений: уйдёт на проверку с пометкой.", e_bank_day="Дата платежа не прочиталась и не выбрана.", locked="Вход закрылся: страница была открыта слишком долго. Чек не отправлен.", s1b='1 · Платёж из банка', bk_doc='файл похож на счёт или чек продавца, а не на платёж из банка', bk_kind='подан как «{c}», а получатель в файле — {k} ({w})',
+        bank_cb="🏦 Чек потерян: подтверждение банка",
+        bank_hint="Один платёж, PDF",
+        bank_tag="📎 чека нет, приложен файл",
+        ph_over="указано {a}, итог чека {b}", ph_kind="подан как «{c}», а чек — {k} ({w})", ph_mixed='на чеке кроме топлива есть другие покупки: топливо {a}, остальное {b}', ph_mixed_over=' — указано больше, чем стоит топливо', kinds={'grocery': 'из продуктового магазина', 'cafe': 'из кафе', 'pharmacy': 'из аптеки', 'station': 'с заправки', 'building': 'из строительного магазина'}, e_over="На чеке итог {b}, указано {a}.", e_not_pay="Это похоже на счёт или чек продавца, а не на платёж из банка.", e_bank_day="Дата платежа не прочиталась и не выбрана.", locked="Вход закрылся: страница была открыта слишком долго. Чек не отправлен.", s1b='1 · Платёж из банка', bk_doc='файл похож на счёт или чек продавца, а не на платёж из банка', bk_kind='подан как «{c}», а получатель в файле — {k} ({w})',
         e_bank_pdf="«Чек потерян»: подтверждение банка — в PDF",
         e_stmt="Похоже на всю выписку: в ней видны другие платежи. Нужен один платёж.",
-        bk_line="📎 чека нет — вместо него приложен файл, его никто не проверял",
+        bk_line="📎 чека нет, приложен файл, не проверен",
         bk_read="в файле написано: {x}",
         bk_unread="файл не читается",
         bk_sum="в банке {a}, подано {b}",
@@ -252,7 +248,7 @@ TEXT = {
         e_tm="Laiks norādīts nepareizi",
         x_other="dalībnieks saka, ka tas ir cits čeks, nevis noraidītais {d}, {a}",
         back_all="← Čeki",
-        only_one="Jūs esat pieteicies kā {n}. Šāda čeka nav, vai arī tas jums nav pieejams. Ja paziņojums bija citam lietotājam, atveriet viņa personīgo saiti šajā pašā cilnē: pēc pieteikšanās čeks atvērsies pats.",
+        only_one="Čeks nav pieejams",
         e_old="Čeks ar datumu {x} nav pieņemts: tiek pieņemti čeki no {d}.",
         h_old="Tiek pieņemti čeki no {d} pēc datuma uz paša čeka.",
         w_old="Nav pieņemts: datums uz čeka sistēmai ir pārāk vecs.",
@@ -262,10 +258,8 @@ TEXT = {
         n_xd="🧾 Jūsu čekā atrasta neatbilstība. Čeks gaida paskaidrojumu līdz {d}.",
         ph_noday="datumu uz čeka neizdevās nolasīt",
         g_person="👤 Pie dalībnieka — gaidām atbildi",
-        only_team="Jūs esat pieteicies kā {n}. Šo sarakstu redz tie, kas apstiprina čekus, tāpēc jums šeit nekā nav. Ja paziņojums bija citam lietotājam, atveriet viņa personīgo saiti šajā pašā cilnē: pēc pieteikšanās čeks atvērsies pats.",
-        only_acc="Jūs esat pieteicies kā {n}. Šo sarakstu redz grāmatvedis un vadītājs, tāpēc jums šeit nekā nav. Ja paziņojums bija citam lietotājam, atveriet viņa personīgo saiti šajā pašā cilnē: pēc pieteikšanās čeks atvērsies pats.",
         b_again="🔁 Iesniegt vēlreiz", again_ph="kāpēc tas ir darba čeks — līdz 150 zīmēm", l_again="iesniegts vēlreiz",
-        n_no_can="🧾 Jūsu čeks nav pieņemts. To var iesniegt vēlreiz līdz {d} — «Čeki».", n_no_fin="🧾 Jūsu čeks nav pieņemts. Tas ir arhīvā, atkārtoti iesniegt nevar — «Čeki».", n_again="🧾 {n}: noraidīts čeks iesniegts vēlreiz un gaida lēmumu — «Čeki».",
+        n_no_can="🧾 Jūsu čeks nav pieņemts. Atkārtota iesniegšana līdz {d}.", n_no_fin="🧾 Jūsu čeks nav pieņemts. Lēmums ir galīgs.", n_again="🧾 {n}: čeks iesniegts otrreiz. Gaida lēmumu.",
         e_late="Termiņš ir pagājis: šo čeku varēja iesniegt vēlreiz līdz {d}.", not_sent="⛔ Čeks nav nosūtīts.",
         g_do="❗ Vajadzīga jūsu rīcība", g_new="◷ Tiek pārbaudīti", g_pay="✓ Apstiprināti, gaida atmaksu", g_not="✕ Nav pieņemti", g_arch="🗄 Arhīvs: nav pieņemti",
 
@@ -288,28 +282,28 @@ TEXT = {
         a_ph="jūsu atbilde", sum_ph="summa", part_of="atmaksāts {a} no {b} · nav atmaksāts {c}", claim="dalībnieks: nauda nav saņemta",
         g_wait="Gaida lēmumu", g_ok="Atmaksājami", g_before="Vēl nav apstiprināti",
         g_paid="Atmaksāts pēdējos 2 mēnešos", g_no="Noraidīti", total="kopā",
-        b_explain="✏ Paskaidrot", x_ph="jūsu paskaidrojums — līdz 150 zīmēm", g_x="Čeki ar paskaidrojumu — lēmums jūsu", l_x="paskaidrojums", l_hold="aizturēts ar datoru", ok_x="apstiprināts ar paskaidrojumu", n_x="🧾 Jūsu čekā atrasta neatbilstība. Čeks gaida paskaidrojumu.", n_xa="🧾 Čeks ar paskaidrojumu ({n}) gaida lēmumu — «Čeki».", e_no_again="Lēmums par šo čeku ir galīgs: atkārtota iesniegšana ir slēgta.", l_add="iesniegts", l_ok="apstiprināts", l_no="noraidīts", l_q="jautājums", l_a="atbilde", l_paid="atmaksāts", l_got="nauda saņemta", l_claim="nauda nav saņemta",
-        n_acc_new="🧾 {n} iesniedza čeku — tas gaida apstiprinājumu. Tā ceļš redzams sadaļā «Čeki».", n_new="🧾 {n} iesniedza čeku. Gaida apstiprinājumu.", n_acc="🧾 Apstiprināts čeks ({n}) gaida atmaksu — «Čeki».",
+        b_explain="✏ Paskaidrot", x_ph="jūsu paskaidrojums — līdz 150 zīmēm", g_x="Ar paskaidrojumu", l_x="paskaidrojums", l_hold="aizturēts ar datoru", ok_x="apstiprināts ar paskaidrojumu", n_x="🧾 Jūsu čekā atrasta neatbilstība. Čeks gaida paskaidrojumu.", n_xa="🧾 Čeks ar paskaidrojumu ({n}) gaida lēmumu.", e_no_again="Lēmums par šo čeku ir galīgs.", l_add="iesniegts", l_ok="apstiprināts", l_no="noraidīts", l_q="jautājums", l_a="atbilde", l_paid="atmaksāts", l_got="nauda saņemta", l_claim="nauda nav saņemta",
+        n_acc_new="🧾 Jauns čeks ({n}) gaida apstiprinājumu.", n_new="🧾 {n} iesniedza čeku. Gaida apstiprinājumu.", n_acc="🧾 Apstiprināts čeks ({n}) gaida atmaksu — «Čeki».",
         n_q="🧾 Jautājums par jūsu čeku. Gaida jūsu atbildi.",
         n_a="🧾 {n} atbildēja uz jautājumu par čeku — «Čeki».", n_paid="🧾 Jūsu čeks atzīmēts kā atmaksāts — «Čeki».",
         n_claim="🧾 {n}: atmaksa nav saņemta — «Čeki».",
         ok="Gatavs", fail="Neizdevās", offline="Nav savienojuma",
         e_sum="Summa: skaitlis, lielāks par 0", e_place="Nav norādīts objekts, adrese vai vieta", e_cat="Nav izvēlēts izdevumu veids",
         e_cat_txt="«Cits»: nav norādīts, par ko", e_day="Diena neizskatās pareiza", e_type="Tikai foto (JPEG, PNG) vai PDF",
-        e_boss="Čeku noraida tikai vadītājs — pārējie jautā ar «❓ Jautājums»", e_limit="Pēdējā stundā no jums pieņemti {n} čeki — tā ir robeža. Nākamo var iesniegt pēc {t}.",
+        e_boss="Čeku noraida tikai vadītājs.", e_limit="Pēdējā stundā no jums pieņemti {n} čeki — tā ir robeža. Nākamo var iesniegt pēc {t}.",
         n_more="🧾 Vēl jauni čeki: {n} — «Čeki».", n_no_ok="🧾 Čeku ({n}), ko jūs apstiprinājāt, vadītājs ir noraidījis — «Čeki».", why_opt="iemesls — pēc izvēles",
         ph_total="✓ summa sakrīt ar čeka kopsummu", ph_ok="✓ summa ir redzama fotoattēlā", ph_part="{a} fotoattēlā ir, bet tā nav čeka kopsumma: kopsumma ir {b}", ph_no="summas {a} fotoattēlā nav · fotoattēlā: {s}",
         ph_unread="fotoattēlu neizdevās nolasīt", ph_fuel="iesniegts kā degviela, bet degviela čekā nav redzama", ph_old="čeks ir no {x} — vecāks par 30 dienām", ph_later="datums čekā, {x}, ir vēlāks par pirkuma dienu",
         ph_same="tāds pats čeks jau ir sistēmā: {x}", ph_abroad="čeks ir no citas valsts: {x}", ph_town="pilsēta čekā — {x}, bet čeks attiecināts uz: {y}",
         e_big="Fails ir lielāks par {n} MB", e_right="Šis solis nav jūsu", e_state="Čeka stāvoklis jau ir mainījies, lapa ir novecojusi",
         e_why="Iemesls nav norādīts", e_part="Daļa — mazāka par visu summu un lielāka par 0", e_own="Savu čeku neviens neapstiprina pats",
-        bank_cb="🏦 Čeks pazaudēts — iesniedzu bankas apstiprinājumu par šo VIENU maksājumu",
-        bank_hint="Viens maksājums no bankas vēstures, PDF. Diena tiek ņemta no maksājuma.",
-        bank_tag="📎 čeka nav — tā vietā pievienots fails",
-        ph_over='ierakstīts {a} — vairāk nekā čeka kopsumma {b}', ph_kind="iesniegts kā «{c}», bet čeks ir {k} ({w})", ph_mixed='čekā bez degvielas ir citi pirkumi: degviela {a}, pārējais {b}', ph_mixed_over=' — ierakstīts vairāk, nekā maksā degviela', kinds={'grocery': 'no pārtikas veikala', 'cafe': 'no kafejnīcas', 'pharmacy': 'no aptiekas', 'station': 'no degvielas uzpildes stacijas', 'building': 'no būvmateriālu veikala'}, e_over="Čekā kopsumma ir {b}, bet norādīts {a} — vairāk nekā čekā. Atkārtota iesniegšana bez izmaiņām: čeks aizies pārbaudei ar piezīmi.", e_not_pay="Tas izskatās pēc rēķina vai pārdevēja čeka, nevis bankas maksājuma. Atkārtota iesniegšana bez izmaiņām: aizies pārbaudei ar piezīmi.", e_bank_day="Maksājuma datumu neizdevās nolasīt, un tas nav izvēlēts.", locked="Pieteikšanās ir aizvērusies: lapa bija atvērta pārāk ilgi. Čeks nav nosūtīts.", s1b='1 · Maksājums no bankas', bk_doc='fails izskatās pēc rēķina vai pārdevēja čeka, nevis bankas maksājuma', bk_kind='iesniegts kā «{c}», bet saņēmējs failā ir {k} ({w})',
+        bank_cb="🏦 Čeks pazaudēts: bankas apstiprinājums",
+        bank_hint="Viens maksājums, PDF",
+        bank_tag="📎 čeka nav, pievienots fails",
+        ph_over="norādīts {a}, čeka kopsumma {b}", ph_kind="iesniegts kā «{c}», bet čeks ir {k} ({w})", ph_mixed='čekā bez degvielas ir citi pirkumi: degviela {a}, pārējais {b}', ph_mixed_over=" — norādīts vairāk, nekā maksā degviela", kinds={'grocery': 'no pārtikas veikala', 'cafe': 'no kafejnīcas', 'pharmacy': 'no aptiekas', 'station': 'no degvielas uzpildes stacijas', 'building': 'no būvmateriālu veikala'}, e_over="Čekā kopsumma ir {b}, norādīts {a}.", e_not_pay="Tas izskatās pēc rēķina vai pārdevēja čeka, nevis bankas maksājuma.", e_bank_day="Maksājuma datumu neizdevās nolasīt, un tas nav izvēlēts.", locked="Pieteikšanās ir aizvērusies: lapa bija atvērta pārāk ilgi. Čeks nav nosūtīts.", s1b='1 · Maksājums no bankas', bk_doc='fails izskatās pēc rēķina vai pārdevēja čeka, nevis bankas maksājuma', bk_kind='iesniegts kā «{c}», bet saņēmējs failā ir {k} ({w})',
         e_bank_pdf="«Čeks pazaudēts»: bankas apstiprinājums PDF formātā",
         e_stmt="Izskatās pēc visa konta izraksta: tajā redzami citi maksājumi. Vajadzīgs viens maksājums.",
-        bk_line="📎 čeka nav — tā vietā pievienots fails, to neviens nav pārbaudījis",
+        bk_line="📎 čeka nav, pievienots fails, nav pārbaudīts",
         bk_read="failā rakstīts: {x}",
         bk_unread="failu neizdevās nolasīt",
         bk_sum="bankā {a}, iesniegts {b}",
@@ -1607,11 +1601,12 @@ def row_html(cfg, r, pid, P, view, full=False):
 
 OLD_SAYS = {   # the wording before 26.12.2026: lines already written keep it
     "n_xd": ["🧾 The computer found a mismatch in your receipt — explain it until {d}, then it closes: «Receipts».", "🧾 В вашем чеке компьютер нашёл расхождение — поясните до {d}, иначе чек закроется: «Чеки».", "🧾 Dators jūsu čekā atrada neatbilstību — paskaidrojiet līdz {d}, citādi čeks tiks slēgts: «Čeki»."],
-    "n_again": ["🧾 {n} handed in a declined receipt once more — your decision in «Receipts».", "🧾 {n}: отклонённый чек подан ещё раз — решение за вами в «Чеках».", "🧾 {n}: noraidīts čeks iesniegts vēlreiz — lēmums jūsu sadaļā «Čeki»."],
+    "n_again": ["🧾 {n} handed in a declined receipt once more — your decision in «Receipts».", "🧾 {n}: отклонённый чек подан ещё раз — решение за вами в «Чеках».", "🧾 {n}: noraidīts čeks iesniegts vēlreiz — lēmums jūsu sadaļā «Čeki».", "🧾 {n}: a declined receipt is handed in once more and waits for a decision — «Receipts».", "🧾 {n}: отклонённый чек подан ещё раз и ждёт решения — «Чеки».", "🧾 {n}: noraidīts čeks iesniegts vēlreiz un gaida lēmumu — «Čeki»."],
     "n_x": ["🧾 The computer found a mismatch in your receipt — explain it in «Receipts».", "🧾 В вашем чеке компьютер нашёл расхождение — поясните в «Чеках».", "🧾 Dators jūsu čekā atrada neatbilstību — paskaidrojiet sadaļā «Čeki»."],
-    "n_xa": ["🧾 {n} explained a receipt — your decision in «Receipts».", "🧾 {n} пояснил(а) чек — решение за вами в «Чеках».", "🧾 {n} paskaidroja čeku — lēmums jūsu sadaļā «Čeki»."],
+    "n_xa": ["🧾 {n} explained a receipt — your decision in «Receipts».", "🧾 {n} пояснил(а) чек — решение за вами в «Чеках».", "🧾 {n} paskaidroja čeku — lēmums jūsu sadaļā «Čeki».", "🧾 A receipt with an explanation ({n}) waits for a decision — «Receipts».", "🧾 Чек с пояснением ({n}) ждёт решения — «Чеки».", "🧾 Čeks ar paskaidrojumu ({n}) gaida lēmumu — «Čeki»."],
     "n_new": ["🧾 {n} handed in a receipt — open «Receipts» to confirm.", "🧾 {n} подал(а) чек — откройте «Чеки», чтобы подтвердить.", "🧾 {n} iesniedza čeku — atveriet «Čeki», lai apstiprinātu."],
     "n_q": ["🧾 A question about your receipt — answer in «Receipts».", "🧾 Вопрос по вашему чеку — ответьте в «Чеках».", "🧾 Jautājums par jūsu čeku — atbildiet sadaļā «Čeki»."],
+    "n_acc_new": ["🧾 {n} handed in a receipt — it waits for confirmation. You see its path in «Receipts».", "🧾 {n} подал(а) чек — он ждёт подтверждения. Его путь виден в «Чеках».", "🧾 {n} iesniedza čeku — tas gaida apstiprinājumu. Tā ceļš redzams sadaļā «Čeki»."],
 }
 
 
@@ -1661,12 +1656,13 @@ def open_rows(cfg, pid, P=None):
     return [(r, f'/m/receipts?id={r["id"]}', _name(cfg, r["who"], P), t["st"][r["state"]]) for r in rs]
 
 
-def _alien(back, pid, text):
-    """Opened under an account it is not for: said plainly; after a sign-in with another account in the same tab `back` opens (channels_web.BACK_JS)."""
-    return f'<div class="card" id="alien" data-back="{escape(back, True)}" data-n="{escape(str(pid), True)}">{escape(text)}</div>'
+def _alien(back, pid, text=""):
+    """Opened under an account it is not for: a receipt gets one line, a list none; after a sign-in with another account in the same tab
+    `back` opens (channels_web.BACK_JS)."""
+    return f'<div class="card" id="alien" data-back="{escape(back, True)}" data-n="{escape(str(pid), True)}"{"" if text else " hidden"}>{escape(text)}</div>'
 
 
-def page_list(cfg, u, g=""):
+def page_list(cfg, u, g="", note=""):
     t, pid, P = tx(cfg), u["id"], TC.people(cfg)
     _tail(cfg)
     sweep(cfg)
@@ -1675,7 +1671,8 @@ def page_list(cfg, u, g=""):
     all_ = sees_all(cfg, pid, P)
     n_m = sum(1 for r in M if r["state"] in ("q", "x") or (r["state"] == "paid" and not r["got_ts"] and not r["claim_ts"] and not closed(r)))
     n_a = sum(1 for r in A if r["state"] in ("ok", "xa") and can_refund(cfg, pid, r, P))
-    alien = (g == "team" and not is_up) or (g == "acc" and not all_)      # a link meant for another account: said plainly, the own list is not shown instead
+    if (g == "team" and not is_up) or (g == "acc" and not all_):         # a list this person does not have: their own receipts, no words about it
+        g, note = "mine", _alien(f"/m/receipts?g={g}", pid)
     if g not in ("mine", "team", "acc"):
         g = "team" if Tm else ("acc" if n_a else "mine")
 
@@ -1686,9 +1683,7 @@ def page_list(cfg, u, g=""):
         tiles += tile("team", "/m/receipts?g=team", len(Tm), t["t_team"], len(Tm))
     if all_:
         tiles += tile("acc", "/m/receipts?g=acc", n_a, t["t_acc"], n_a)
-    if alien:
-        body = _alien(f"/m/receipts?g={g}", pid, t["only_" + g].format(n=_name(cfg, pid, P)))
-    elif g == "team":
+    if g == "team":
         body = f'<h2>{t["h_team"]}</h2>' + ("".join(row_html(cfg, r, pid, P, "team") for r in Tm) or f'<div class="card muted">{t["none_team"]}</div>')
         W, edge = on_the_way(cfg, pid, P), time.time() - CLOSED_DAYS * 86400     # a receipt does not vanish after the question or the decision
         body += _part(t["g_person"], [r for r in W if r["state"] in ("q", "x")], lambda r: row_html(cfg, r, pid, P, "team"))
@@ -1718,7 +1713,7 @@ def page_list(cfg, u, g=""):
         body += _part(t["g_pay"], [r for r in op if r["state"] == "ok" or (r["state"] == "paid" and not act_(r))], row)
         body += _part(t["g_not"], [r for r in op if r["state"] == "no"], row)
         body += _part(t["h_closed"], [r for r in M if r not in op and (r["paid_ts"] or r.get("no_ts") or r["ts"] or 0) >= edge], row, fold=True)
-    return f'<div class="muted"><a href="/m">{t["back"]}</a></div><div class="tl">{tiles}</div>{body}'
+    return f'<div class="muted"><a href="/m">{t["back"]}</a></div>{note}<div class="tl">{tiles}</div>{body}'
 
 
 def page_one(cfg, u, rid):
@@ -1738,8 +1733,7 @@ def page_one(cfg, u, rid):
                 "team" if up and (r["state"] == "new" or not sees_all(cfg, pid, P)) else "acc"
             return (f'<div class="muted"><a href="/m/receipts?g={view}">{t["back_all"]}</a></div>'
                     + row_html(cfg, r, pid, P, view, full=True))
-    return (f'<div class="muted"><a href="/m/receipts">{t["back_all"]}</a></div>'
-            + _alien(f"/m/receipts?id={rid}" if re.fullmatch(r"\d{1,9}", str(rid)) else "/m/receipts", pid, t["only_one"].format(n=_name(cfg, pid, P))))
+    return page_list(cfg, u, "mine", _alien(f"/m/receipts?id={rid}" if re.fullmatch(r"\d{1,9}", str(rid)) else "/m/receipts", pid, t["only_one"]))
 
 
 def places(cfg, pid):

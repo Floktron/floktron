@@ -31,7 +31,7 @@ replies to the morning letters; affects 0.8.0–1.1.33; what to do: update to 1.
 - **Receipts** ([docs/RECEIPTS.md](docs/RECEIPTS.md))
   - **One page of one receipt** — a notification, a line in «Today» and «🧾 Open receipt» open that receipt: the photo, large
     buttons, the whole way with days and times, and «💬 Write», from where «← Back» returns to it. After a closed sign-in the
-    same receipt opens.
+    same receipt opens. A list or a receipt meant for others is not shown: the person sees their own receipts.
   - **Once more** — a declined receipt can be handed in again until the end of that month and is marked in red; the second refusal
     is final, the receipt stays in the archive. The manager decides at any step; «Decline» is on the manager's page only.
   - **The date on the receipt** — receipts of this month and the one before are taken (`channels.receipts.past_months: 1`, `-1` =

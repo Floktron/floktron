@@ -40,7 +40,7 @@ def test_the_same_paper_with_a_new_photo(cfg):
     assert RC.twin(cfg, "w1", d)["id"] == a and RC.twin(cfg, "w2", d) is None and RC.twin(cfg, "w1", dict(d, amount="1,00")) is None
     assert RC.add(cfg, "w1", dict(d, same="yes", note=" "))[1] == RC.TEXT["en"]["twin_t"]
     b = hand_in(cfg, same="yes", note="tiles for House TEST 12")
-    assert RC.get(cfg, a)["next"] == b and RC.get(cfg, b)["state"] == "xa" and any("once more" in x for x in feed(cfg, "acc"))
+    assert RC.get(cfg, a)["next"] == b and RC.get(cfg, b)["state"] == "xa" and any("a second time" in x for x in feed(cfg, "acc"))
     assert whats(cfg, b) == ["slip", "add", "no", "again"] and whats(cfg, a)[-1] == "no"
     assert not RC.can_again(cfg, RC.get(cfg, a))
     assert RC.act(cfg, "acc", b, "no", {"text": "no (TEST)"}) == ""

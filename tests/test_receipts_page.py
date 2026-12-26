@@ -42,7 +42,7 @@ def test_only_those_who_may_see_it(cfg):
     rid = hand_in(cfg)
     for who, n in (("w2", rid), ("w1", 999), ("w1", "1 OR 1=1"), ("w1", "9" * 30), ("w1", "<b>")):
         p = one(cfg, who, n)
-        assert "18.84" not in p and "You are signed in as" in p and "<b>" not in p
+        assert ("18.84" in p) == (who == "w1") and f'data-id="{n}"' not in p and T["only_one"] in p and T["h_mine"] in p and "OR 1" not in p and "<b><" not in p
 
 
 @pytest.mark.parametrize("st", ["x", "q"])

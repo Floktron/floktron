@@ -125,12 +125,12 @@ def test_a_late_explanation_is_not_taken(cfg, photo, monkeypatch):
     assert "Closed" in RC.act(cfg, "w1", rid, "explain", {"text": "a day late"}) and RC.get(cfg, rid)["state"] == "no"
 
 
-def test_a_link_for_another_account_says_so(cfg):
+def test_a_link_for_another_account_shows_nothing_of_others(cfg):
     hand_in(cfg)
     for g in ("team", "acc"):
-        p = page(cfg, "w1", g)
-        assert "You are signed in as Pēteris TEST" in p and "18.84" not in p
-    assert "18.84" in page(cfg, "w1") and "You are signed in" not in page(cfg, "lead1", "team")
+        p = page(cfg, "w2", g)
+        assert "18.84" not in p and T["h_mine"] in p and "You are signed in" not in p
+    assert "18.84" in page(cfg, "w1") and "18.84" in page(cfg, "lead1", "team")
 
 
 @pytest.mark.parametrize("lang", ["en", "ru", "lv"])

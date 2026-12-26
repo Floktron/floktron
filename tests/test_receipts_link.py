@@ -42,6 +42,15 @@ def test_the_page_waits_for_the_right_account(cfg):
     assert "alien" not in RC.page_one(cfg, {"id": "w1"}, str(rid)) + RC.page_list(cfg, {"id": "boss"}, "acc") + RC.page_list(cfg, {"id": "w1"}, "mine")
 
 
+def test_a_list_of_others_shows_the_own_receipts_and_no_words(cfg):
+    rid = hand_in(cfg)
+    one, mine = RC.page_one(cfg, {"id": "w2"}, str(rid)), RC.page_list(cfg, {"id": "w1"}, "mine")
+    for g in ("team", "acc"):
+        p = RC.page_list(cfg, {"id": "w1"}, g)
+        assert p.replace(RC._alien(f"/m/receipts?g={g}", "w1"), "") == mine and " hidden>" in RC._alien("/m/receipts", "w1")
+    assert RC.tx(cfg)["only_one"] in one and f'data-id="{rid}"' not in one and "hidden" not in one.split("alien")[1][:80]
+
+
 def test_the_home_page_does_not_send_the_same_account_back(cfg):
     p = CW.page(cfg, {x["id"]: x for x in CW.C.people(cfg).values()}["w1"])
     assert 'b.n==="w1")return' in p and "@ME@" not in p

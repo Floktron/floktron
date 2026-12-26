@@ -34,7 +34,7 @@ def test_declined_once_more_and_then_final(cfg):
     assert 'data-op="again"' in mine and T["g_not"] in mine and "rcz" not in mine
     assert RC.act(cfg, "lead1", rid, "again", {"text": "mine"}) == T["e_right"] and RC.act(cfg, "w1", rid, "again") == T["e_why"]
     assert RC.act(cfg, "w1", rid, "again", {"text": "gloves for work (TEST)"}) == ""
-    assert RC.get(cfg, rid)["state"] == "xa" and any("once more" in x for x in feed(cfg, "acc"))
+    assert RC.get(cfg, rid)["state"] == "xa" and any("a second time" in x for x in feed(cfg, "acc"))
     acc = page(cfg, "acc", "acc")
     assert "gloves for work (TEST)" in acc and T["twice"] in acc and T["st"]["xa"] in acc
     assert RC.act(cfg, "w1", rid, "again", {"text": "again"}) != "" and RC.act(cfg, "lead1", rid, "ok") == T["e_right"]
@@ -42,7 +42,7 @@ def test_declined_once_more_and_then_final(cfg):
     top, _, arch = page(cfg, "w1").partition("rcz")
     assert "18.84" not in top and "18.84" in arch and 'data-op="again"' not in arch       # in the archive, not deleted
     assert RC.act(cfg, "w1", rid, "again", {"text": "a third time"}) == T["e_no_again"]
-    assert any("cannot be handed in again" in x for x in feed(cfg, "w1"))
+    assert any("The decision is final" in x for x in feed(cfg, "w1"))
     assert T["g_arch"] + " · 1" in page(cfg, "acc", "acc") and rid in [x["id"] for x in RC.for_accountant(cfg, "acc")]
 
 

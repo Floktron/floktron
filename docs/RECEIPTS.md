@@ -56,7 +56,7 @@ A notification about a receipt, a line in «Today» and «🧾 Open receipt» on
 state; the photo; the buttons of the one who looks; and once, the whole way of the receipt, one event a line with the day, the
 time and the name: receipt issued, handed in, declined, handed in once more, declined for the second time. «💬 Write» opens the
 private chat with the person. The page opens for the person themselves, the people above them and the accountant; anybody
-else reads who is signed in and that the receipt is not open to them.
+else reads «The receipt is not available» above their own receipts.
 If the sign-in is closed when the notification is pressed, the same page opens right after it; the same holds when another
 account signs in in the same tab within 15 minutes.
 
@@ -75,8 +75,9 @@ One rule without exceptions, by the date **on the receipt**: this calendar month
   `photo_check`; without it, and for a PDF, only the date typed by the person is checked.
 - **The date could not be read** — the receipt is taken, and the one who decides sees a calm line to look at the photo.
 - **Read only after it was handed in** and too old — the system closes it under «Not accepted» with the reason.
-- **No explanation in time.** With `explain: true` a receipt with a mismatch says «Explain it until …»: the last day on which
-  a receipt of that date is still taken. After that day it closes by itself and cannot be handed in again.
+- **No explanation in time.** With `explain: true` the notification about a mismatch names the last day for an explanation: the last day
+  on which a receipt of that date is still taken. With no explanation by then the receipt counts as not accepted: it is not
+  refunded and cannot be handed in again.
   It is not a timer: it closes when somebody opens the first page or «Receipts».
 - What was handed in before this rule came is not refused by its date.
 
@@ -91,7 +92,7 @@ What it does not do yet: goods are not read line by line, so food handed in unde
 - The person gets a line — until which day the receipt can be handed in once more, or that it is final — and sees on the card
   «not accepted» and the reason, if there is one.
 - **Once more, until the end of the month** in which it was declined: «🔁 Hand in once more» with one line, why it is a work
-  receipt. It goes straight to «With an explanation — your decision», marked in red «❗ Handed in for the second time».
+  receipt. It goes straight to «With an explanation», marked in red «❗ Handed in for the second time».
 - **The same paper photographed again.** The form sees a declined receipt with the same day and amount and asks whether it is the
   same one. «The same one» asks why it is a work receipt and continues the same way; «a different receipt» is written into the
   way of the receipt for the one who decides.
@@ -214,7 +215,7 @@ on macOS only; on Windows and Linux it was not tried yet. `photo_check: false` t
 moment it is handed in. When the computer finds a mismatch (the amount is not the total, the kind of the shop, the town,
 the same receipt twice…), the receipt does not go to the people above or to the accountant: it comes back to the person
 as «needs your explanation». One explanation, up to 150 characters; then the receipt goes to the accountant (with none —
-the manager) under «With an explanation — your decision»: approve or decline. A crew leader does not decide it. A declined
+the manager) under «With an explanation — »: approve or decline. A crew leader does not decide it. A declined
 one follows «A declined receipt» above. With `explain: false` the line stays a hint, as before.
 
 ## A lost receipt — the bank's confirmation of one payment
@@ -227,7 +228,7 @@ only when it could not be read); a screenshot from the bank is taken when this c
 shop's receipt handed in instead of the payment is said at once — sent again the same way, it goes on with a note.
 
 The receipt then goes the usual way (confirm → refund → «Money arrived»). The one who confirms and the accountant see
-the tag «📎 no receipt — a file is attached instead» and one line. The words do not say «from the bank»: any file or
+the tag «📎 no receipt, a file is attached» and one line. The words do not say «from the bank»: any file or
 screenshot can be attached, and FLOKTRON does not tell a real confirmation from a made one:
 
 - what the file says — the amount, the day, the payee (without account numbers); a PDF that cannot be read is said so;
@@ -252,8 +253,8 @@ at all is the accountant's decision — FLOKTRON only shows the path.
   receipt right there. «📒 Accounting» lists every receipt that still needs somebody's step.
 - «My receipts»: a question stays on top with «✏ Answer»; a declined receipt shows its reason and what can still be
   done; closed ones fold (60 days in all). The record itself is not deleted.
-- A notification opens the page of the receipt it is about. Opened under another account, the page says who is signed in and who
-  sees that list, instead of showing one's own receipts.
+- A notification opens the page of the receipt it is about. Opened under another account, it shows that
+  person's own receipts; the receipt or the list meant for others is not shown.
 - A line in «Today» that asked for a step («confirm», «refund», «answer») leaves by itself once the step is made.
 - What is typed (a question, a reason, a new receipt without its photo) is kept in the browser's session storage of that phone
   until it is sent or the app is closed; it survives a closed sign-in, and after the sign-in the same list opens again. On a shared

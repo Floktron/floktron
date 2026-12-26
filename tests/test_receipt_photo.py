@@ -155,11 +155,11 @@ def test_above_the_total_is_said_at_the_moment_of_handing_in(cfg, monkeypatch):
     monkeypatch.setattr(RP, "start", lambda key, job: job() or True)
     rid, _ = RC.add(cfg, "w1", dict(GOOD, amount="8,00", cat="workwear"))
     err = RC.attach(cfg, "w1", rid, JPEG)
-    assert "The total on the receipt is 6.94 €, and 8.00 € is given" in err and RC.get(cfg, rid)["state"] == "draft"
+    assert "The total on the receipt is 6.94 €, 8.00 € is given" in err and RC.get(cfg, rid)["state"] == "draft"
     rid, _ = RC.add(cfg, "w1", dict(GOOD, amount="8,00", cat="workwear"))
     assert RC.attach(cfg, "w1", rid, JPEG) == "" and RC.get(cfg, rid)["state"] == "new"
     page = RC.page_list(cfg, {"id": "lead1"}, "team")
-    assert "8.00 € is handed in — more than the total of the receipt, 6.94 €" in page
+    assert "8.00 € is given, the total of the receipt is 6.94 €" in page
     assert "is not on the photo" not in page                                          # said once, not twice
     assert "handed in as «🧤 Workwear», but the receipt is from a grocery shop (rimi)" in page
     assert hand_in(cfg, "w2", amount="6,94", cat="food")                              # not above — nothing is said
@@ -192,16 +192,16 @@ def test_a_mismatch_waits_for_an_explanation_and_the_accountant_decides(cfg, mon
     assert RC.get(cfg, rid)["state"] == "xa" and any("with an explanation" in x for x in feed(cfg, "acc"))
     assert RC.act(cfg, "lead1", rid, "ok") == t["e_right"]                          # a crew leader does not decide it
     page = RC.page_list(cfg, {"id": "acc"}, "acc")
-    assert "With an explanation — your decision · 1" in page and RC.waiting(cfg, "acc") >= 1
+    assert "With an explanation · 1" in page and RC.waiting(cfg, "acc") >= 1
     assert RC.act(cfg, "acc", rid, "no", {"text": ""}) == "" and RC.get(cfg, rid)["state"] == "no"
     again = hand_in(cfg, "w2", amount="3,27", cat="food", day="2026-12-09")         # the same paper receipt once more
     assert RC.get(cfg, again)["state"] == "xa" and RC.get(cfg, rid)["next"] == again    # the second try: straight to the decision, not to an explanation
-    assert any("once more" in x for x in feed(cfg, "acc")) and t["twice"] in RC.page_list(cfg, {"id": "acc"}, "acc")
+    assert any("a second time" in x for x in feed(cfg, "acc")) and t["twice"] in RC.page_list(cfg, {"id": "acc"}, "acc")
     assert RC.act(cfg, "w2", rid, "again", {"text": "and the old one"}) == t["e_no_again"]
     assert RC.act(cfg, "acc", again, "no") == "" and not RC.can_again(cfg, RC.get(cfg, again))
     last = hand_in(cfg, "w2", amount="3,27", cat="food", day="2026-12-09")          # a third time — not taken, nobody is disturbed
     n = len(feed(cfg, "acc"))
-    assert RC.get(cfg, last)["state"] == "no" and "cannot be handed in again" in RC.history(cfg, last)[-1]["text"] and len(feed(cfg, "acc")) == n
+    assert RC.get(cfg, last)["state"] == "no" and "this receipt is final" in RC.history(cfg, last)[-1]["text"] and len(feed(cfg, "acc")) == n
     third = hand_in(cfg, "w1", amount="3,27", cat="food", day="2026-12-09")         # another person — explains and is approved
     assert RC.get(cfg, third)["state"] == "x" and RC.act(cfg, "w1", third, "explain", {"text": "two receipts in one"}) == ""
     assert RC.act(cfg, "acc", third, "ok") == "" and RC.get(cfg, third)["state"] == "ok"
@@ -293,11 +293,11 @@ def test_sent_again_the_same_way_goes_on_with_the_note(cfg, monkeypatch):
         rid, _ = RC.add(cfg, "w1", dict(GOOD, amount=amount, cat="food"))
         return rid, RC.attach(cfg, "w1", rid, JPEG)
     rid, err = send("8,00")
-    assert "more than on the receipt" in err and RC.get(cfg, rid)["state"] == "draft"
+    assert "is given" in err and RC.get(cfg, rid)["state"] == "draft"
     rid, err = send("8,00")
     assert err == "" and RC.get(cfg, rid)["state"] == "new" and rid in [x["id"] for x in RC.to_confirm(cfg, "boss")]
-    assert "more than the total of the receipt, 6.94 €" in RC.page_list(cfg, {"id": "lead1"}, "team")
-    assert "more than on the receipt" in send("9,00")[1]                              # another amount is asked about anew
+    assert "the total of the receipt is 6.94 €" in RC.page_list(cfg, {"id": "lead1"}, "team")
+    assert "9.00 € is given" in send("9,00")[1]                              # another amount is asked about anew
     rid, err = send("3,49")                                                           # found only after the handing-in — still explained
     assert err == "" and RC.get(cfg, rid)["state"] == "x"
 
