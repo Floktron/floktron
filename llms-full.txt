@@ -4788,7 +4788,7 @@ So the thing to keep safe is the backup password, as before.
 Nothing to switch on. When the desk page starts, and once more with the morning run, FLOKTRON converts what is still
 plain: each base in one transaction, every value is opened again and compared with the original before the change is
 kept; each file is checked before it replaces the old one. A copy of each base is made first and removed after the
-check passes. A second start changes nothing. An interrupted conversion leaves the base as it was.
+check passes. Each base file is written anew once, the records stay as they are. A second start changes nothing. An interrupted conversion leaves the base as it was.
 
 ```
 python3 scripts/at_rest.py status     # state, where the key is, how many records are plain / encrypted

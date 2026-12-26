@@ -50,6 +50,7 @@ FMAGIC = b"FKT1"
 AAD_T = b"floktron-at-rest-t1"
 AAD_F = b"floktron-at-rest-f1"
 LOCKED = "🔒"
+TIDY = 1                                # PRAGMA user_version of a base written anew once by _db_pass
 TTL = 300                               # the key is read again from the store at most every 5 minutes
 STATE = "at_rest.json"                  # key id (not the key), off, conversions done — in ~/.floktron
 _L = threading.RLock()
@@ -416,6 +417,7 @@ def attach(con, spec):
     """A connection to a base: reading opens the encrypted values of any column; writing the columns of `spec`
     ({table: (columns)}) stores only the encrypted form (TEMP triggers of this connection)."""
     con.row_factory = _row
+    con.execute("PRAGMA secure_delete=ON")                      # every base opened here clears the space it frees
     st = state()
     if st not in ("on", "lost"):
         return con
@@ -510,6 +512,13 @@ def _db_pass(path, spec, to_plain=False):
             raise
         if n:
             con.execute("VACUUM")                                  # the old plain pages do not stay in the file
+        if not to_plain and con.execute("PRAGMA user_version").fetchone()[0] < TIDY:       # once per base, also an older one put back
+            try:
+                if not n:
+                    con.execute("VACUUM")
+                con.execute(f"PRAGMA user_version={TIDY}")
+            except sqlite3.OperationalError:                       # the base is busy: the next start does it
+                pass
     finally:
         con.close()
     return n

@@ -175,6 +175,68 @@ def write_cfg(cfg, tmp_path):
     return p
 
 
+def bases(cfg):
+    """The three bases with one text column each, opened the way the program opens them."""
+    import receipts
+    import sites
+    return [(TC, "chat.db", "msg", "text"), (receipts, "receipts.db", "rlog", "text"), (sites, "sites.db", "entry", "text")]
+
+
+def many(M, cfg, tab, col, n=120):
+    for i in range(n):
+        con = M._db(cfg)
+        con.execute(f"INSERT INTO {tab}({col}) VALUES(?)", (MARK + "x" * (i * 37 % 2500),))
+        con.execute(f"UPDATE {tab} SET {col}=? WHERE rowid=?", (MARK + " again", i // 2 + 1))
+        con.close()
+
+
+def test_every_base_keeps_only_the_encrypted_form(box, tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    cfg = make_cfg(tmp_path)
+    for M, name, tab, col in bases(cfg):
+        many(M, cfg, tab, col)
+        assert MARK.encode() not in raw(os.path.join(M.home(cfg), name)), name
+
+
+def test_a_base_made_earlier_is_written_anew_once(box, tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    cfg = make_cfg(tmp_path)
+    for M, name, tab, col in bases(cfg):
+        p = os.path.join(M.home(cfg), name)
+        M._db(cfg).close()
+        con = at_rest.attach(sqlite3.connect(p, isolation_level=None), {tab: (col,)})
+        con.execute("PRAGMA secure_delete=OFF")                             # as a base of an earlier version
+        for i in range(60):
+            con.execute(f"INSERT INTO {tab}({col}) VALUES(?)", (MARK + "x" * (i * 137 % 2500),))
+        con.close()
+        assert MARK.encode() in raw(p), name
+    rows = {name: len(M._q(cfg, f"SELECT * FROM {tab}")) for M, name, tab, _ in bases(cfg)[1:]}
+    real, busy = sqlite3.connect, []
+    for M, name, *_ in bases(cfg):                                         # busy: nothing falls, the next start does it
+        c = real(os.path.join(M.home(cfg), name), isolation_level=None)
+        c.execute("BEGIN IMMEDIATE")
+        busy.append(c)
+    with monkeypatch.context() as mp:
+        mp.setattr(sqlite3, "connect", lambda p, timeout=0, **k: real(p, timeout=0.05, **k))
+        at_rest.start(cfg)
+    for c in busy:
+        c.execute("ROLLBACK")
+        c.close()
+    at_rest.start(cfg)
+    for M, name, tab, _ in bases(cfg):
+        p = os.path.join(M.home(cfg), name)
+        assert MARK.encode() not in raw(p), name
+        if name in rows:
+            got = M._q(cfg, f"SELECT * FROM {tab}")
+            assert len(got) == rows[name] and all(r["text"].startswith(MARK) for r in got)
+        before = raw(p)
+        at_rest.start(cfg)
+        assert raw(p) == before                                             # once
+        assert at_rest.status(cfg)["plain"] == 0
+
+
 def test_failed_check_leaves_the_base_as_it_was(box, tmp_path, monkeypatch):
     cfg, tid = old_install(box, tmp_path)
     db = os.path.join(TC.home(cfg), "chat.db")
