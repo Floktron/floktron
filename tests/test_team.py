@@ -58,7 +58,7 @@ def test_checks_and_ids(tmp_path):
     assert st == 200 and r["id"] == "yaroslava" and channels.ccfg(cfg)["people"]["yaroslava"]["accountant"] is True
     assert add(cfg, name="Jānis Otrs TEST")[1]["id"] == "janis"
     assert add(cfg, name="Jānis Trešais TEST")[1]["id"] == "janis2"
-    assert "Привет, Ярослава" in team.message(cfg, "yaroslava", "ru") and "Hi Ярослава" in team.message(cfg, "yaroslava", "en")
+    assert "Здравствуйте, Ярослава" in team.message(cfg, "yaroslava", "ru") and "Hi Ярослава" in team.message(cfg, "yaroslava", "en")
 
 
 def test_username_is_optional_and_a_phone_there_becomes_the_phone(tmp_path):
@@ -76,7 +76,7 @@ def test_username_is_optional_and_a_phone_there_becomes_the_phone(tmp_path):
 def test_each_person_gets_messages_in_their_own_language(tmp_path):
     cfg = cfg_for(tmp_path)
     st, r = add(cfg, name="Viktors TEST", plang="ru")                     # the desk is in LV, the person reads Russian
-    assert st == 200 and "Привет, Viktors" in r["message"] and team.load(cfg)[r["id"]]["lang"] == "ru"
+    assert st == 200 and "Здравствуйте, Viktors" in r["message"] and team.load(cfg)[r["id"]]["lang"] == "ru"
     assert [p for p in team.view(cfg)["people"] if p["id"] == r["id"]][0]["lang"] == "ru"
     assert add(cfg, name="X TEST", plang="de")[1]["error"] == "plang"
     st, _ = team.op(cfg, {"op": "edit", "id": r["id"], "name": "Viktors TEST", "plang": ""})

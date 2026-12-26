@@ -90,7 +90,7 @@ def test_engage_only_posts_that_are_on_and_yesterday_extra():
     on, extra = cc.engage_posts(rows, D, told)
     assert [v[cc.PLAT] for v in on] == ["Facebook"] and [v[cc.PLAT] for v in extra] == ["Instagram"]
     subj, body = cc.engage_letter("Anna", "ru", on, extra)
-    assert body.startswith("Привет, Anna! 👋") and "09:00 · Facebook · Tips — «Clean water on site.»" in body
+    assert body.startswith("Здравствуйте, Anna!") and "09:00 · Facebook · Tips — «Clean water on site.»" in body
     assert "Вчера ещё вышло:" in body and "→ https://example.com/p/1" in body
     assert not any(w in body.lower() for w in ("срок", "задача", "deadline", "must"))
     assert cc.engage_posts([rows[1]], D, {}) == ([], [])   # nothing really on → no letter

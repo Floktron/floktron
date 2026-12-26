@@ -25,14 +25,14 @@ EVERY = 600        # seconds between two ordinary lines
 WARN = ("⚠", "⛔", "🚨", "🔴")
 HEAD = re.compile(r"^🔎 №\d+ ·")    # the answer of the review: a Reply to this line goes on with that conversation
 TEXT = {
-    "en": {"new": "🔔 FLOKTRON: something new — open your page.", "warn": "⚠️ FLOKTRON: a warning — open your page.",
-           "ready": "the answer is ready — open your page.", "act": "🔐 FLOKTRON: an action waits for your answer — open your page.",
+    "en": {"new": "🔔 FLOKTRON: something new.", "warn": "⚠️ FLOKTRON: a warning on your page.",
+           "ready": "the answer is ready, it is on your page.", "act": "🔐 FLOKTRON: an action waits for your answer.",
            "lost": "⚠️ FLOKTRON: something new, but it could not be written to your page — check the computer."},
-    "lv": {"new": "🔔 FLOKTRON: ir jaunumi — atveriet savu lapu.", "warn": "⚠️ FLOKTRON: brīdinājums — atveriet savu lapu.",
-           "ready": "atbilde gatava — atveriet savu lapu.", "act": "🔐 FLOKTRON: darbība gaida jūsu atbildi — atveriet savu lapu.",
+    "lv": {"new": "🔔 FLOKTRON: ir jaunumi.", "warn": "⚠️ FLOKTRON: brīdinājums jūsu lapā.",
+           "ready": "atbilde gatava, tā ir jūsu lapā.", "act": "🔐 FLOKTRON: darbība gaida jūsu atbildi.",
            "lost": "⚠️ FLOKTRON: ir jaunumi, bet tos neizdevās ierakstīt jūsu lapā — pārbaudiet datoru."},
-    "ru": {"new": "🔔 FLOKTRON: есть новое — откройте свою страницу.", "warn": "⚠️ FLOKTRON: предупреждение — откройте свою страницу.",
-           "ready": "ответ готов — откройте свою страницу.", "act": "🔐 FLOKTRON: действие ждёт вашего ответа — откройте свою страницу.",
+    "ru": {"new": "🔔 FLOKTRON: есть новое.", "warn": "⚠️ FLOKTRON: предупреждение на вашей странице.",
+           "ready": "ответ готов, он на вашей странице.", "act": "🔐 FLOKTRON: действие ждёт вашего ответа.",
            "lost": "⚠️ FLOKTRON: есть новое, но записать на страницу не удалось — проверьте компьютер."},
 }
 

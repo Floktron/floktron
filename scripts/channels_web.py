@@ -49,6 +49,7 @@ import team_chat as TC  # noqa: E402
 import team_calls as TCL  # noqa: E402
 import team as TM  # noqa: E402  (0.88.1: «Team» on the manager's own page)
 import about_me as AM  # noqa: E402  («👤 About me»: every person about themselves)
+import page_guide as GD  # noqa: E402  («📖 Guide» at the bottom of every page)
 import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
 import debug_desk as DD  # noqa: E402  (0.99.56: «🐞 Debuggers» on the manager's own page)
 import dept_desk as DPD  # noqa: E402  (0.99.61: «🗂 Departments» on the manager's own page)
@@ -67,7 +68,7 @@ W = {
                push="Push to the phone (a ring without the task text)", push_how="Push: ntfy app → «+» → address {u}. Only «new task» comes, no names or amounts.",
                home="To the phone screen: iPhone — Share → Add to Home Screen; Android — menu ⋮ → Add to Home screen.",
                time="Work time", start="▶ Start 📍", pause="⏸ Pause", end="⏹ End", geo="Location is one point, only at «Start», only if you allow it.",
-               i_rm="🗄 Remove", i_gone="🗄 Removed", i_hint="Read it — swipe right or «🗄 Remove», it goes away. 💤 — show again later. Removed ones are in «Closed recently».", ok_i="Removed 🗄", ok_y="Accepted ✅", ok_n="Declined ⛔", ok_u="Undone", a_btn="📦 To sort out", a_ph="A note: why (optional, up to 160 characters)", a_ok="Put aside 📦", a_back="↩ Back to closed", a_list="📦 To sort out", a_more="Show more", a_bad="The note is too long or has signs that cannot be kept", undo="undo", c_y="✅ Closed", c_n="⛔ Not needed", offline="No connection — try again", queued="No connection — the mark is kept on this phone with its time and goes by itself when the connection is back", qsent="Sent ✓",
+               i_rm="🗄 Remove", i_gone="🗄 Removed", i_hint="Read it — swipe right or «🗄 Remove», it goes away. 💤 — show again later. Removed ones are in «Closed recently».", ok_i="Removed 🗄", ok_y="Accepted ✅", ok_n="Declined ⛔", ok_u="Undone", a_btn="📦 To sort out", a_ph="A note: why (optional, up to 160 characters)", a_ok="Put aside 📦", a_back="↩ Back to closed", a_list="📦 To sort out", a_more="Show more", a_bad="The note is too long or has signs that cannot be kept", undo="undo", c_y="✅ Closed", c_n="⛔ Not needed", offline="No connection", queued="No connection — the mark is kept on this phone with its time and goes by itself when the connection is back", qsent="Sent ✓",
                no="This page opens only with your private link. If you opened FLOKTRON from its home-screen icon and see this, the icon was made without the key: open your private link again (in Chrome or Safari, not inside a messenger) and add the icon again — Android: ⋮ → «Install app», iPhone: Share → «Add to Home Screen». Still stuck — ask your manager for a new link.", samsung="⚠️ <b>You are in the Samsung browser.</b> To put FLOKTRON on the phone as an icon, open this same link in <b>Chrome</b> and tap ⋮ → <b>«Install app»</b> there. The Samsung browser builds an app that Google Play Protect may block as «built for an older version of Android».", inapp="⚠️ <b>This page is open inside another app</b> (for example, a messenger). Notifications, the home-screen icon and installing do not work here. Tap ⋮ at the top right → <b>«Open in browser»</b> (Chrome), and there — ⋮ → <b>«Install app»</b>.", inapp_ios="⚠️ <b>This page is open inside another app</b> (for example, WhatsApp or Telegram). On iPhone, notifications and the home-screen icon work only in <b>Safari</b>. Tap <b>···</b> or the compass icon → <b>«Open in Safari»</b>, and there — Share → <b>«Add to Home Screen»</b>.", home_ios="📲 <b>Put FLOKTRON on the Home Screen</b> — without it the iPhone does not show notifications about urgent tasks. Share (the square with the arrow) → <b>«Add to Home Screen»</b>, then open FLOKTRON from the icon.", hide="Hide", confirm="Confirm", yes="✅ Yes, close", not_needed="⛔ Not needed",
                done="Done — you can close this page.", bad="The button is old or the link was changed. Open your FLOKTRON page.",
                by={"telegram": "in Telegram", "web": "here", "email": "from mail"}, updated="updated", channel="Channel: "),
@@ -76,7 +77,7 @@ W = {
                push="Push uz tālruni (signāls bez uzdevuma teksta)", push_how="Push: lietotne ntfy → «+» → adrese {u}. Nāk tikai «jauns uzdevums», bez vārdiem un summām.",
                home="Uz tālruņa ekrāna: iPhone — Kopīgot → Pievienot sākuma ekrānam; Android — izvēlne ⋮ → Pievienot sākuma ekrānam.",
                time="Darba laiks", start="▶ Sāku 📍", pause="⏸ Pauze", end="⏹ Beidzu", geo="Atrašanās vieta — viens punkts, tikai pie «Sāku» un tikai ar jūsu atļauju.",
-               i_rm="🗄 Noņemt", i_gone="🗄 Noņemts", i_hint="Izlasījāt — pavelciet pa labi vai «🗄 Noņemt», ziņa pazudīs. 💤 — parādīt vēlāk. Noņemtās — «Nesen aizvērti».", ok_i="Noņemts 🗄", ok_y="Pieņemts ✅", ok_n="Noraidīts ⛔", ok_u="Atcelts", a_btn="📦 Jāizskata", a_ph="Piezīme: kāpēc (pēc izvēles, līdz 160 zīmēm)", a_ok="Nolikts malā 📦", a_back="↩ Atpakaļ uz aizvērtajiem", a_list="📦 Jāizskata", a_more="Rādīt vēl", a_bad="Piezīme ir par garu vai satur zīmes, ko nevar saglabāt", undo="atcelt", c_y="✅ Aizvērts", c_n="⛔ Nav vajadzīgs", offline="Nav savienojuma — mēģiniet vēlreiz", queued="Nav savienojuma — atzīme ar savu laiku saglabāta tālrunī un aizies pati, kad savienojums atjaunosies", qsent="Nosūtīts ✓",
+               i_rm="🗄 Noņemt", i_gone="🗄 Noņemts", i_hint="Izlasījāt — pavelciet pa labi vai «🗄 Noņemt», ziņa pazudīs. 💤 — parādīt vēlāk. Noņemtās — «Nesen aizvērti».", ok_i="Noņemts 🗄", ok_y="Pieņemts ✅", ok_n="Noraidīts ⛔", ok_u="Atcelts", a_btn="📦 Jāizskata", a_ph="Piezīme: kāpēc (pēc izvēles, līdz 160 zīmēm)", a_ok="Nolikts malā 📦", a_back="↩ Atpakaļ uz aizvērtajiem", a_list="📦 Jāizskata", a_more="Rādīt vēl", a_bad="Piezīme ir par garu vai satur zīmes, ko nevar saglabāt", undo="atcelt", c_y="✅ Aizvērts", c_n="⛔ Nav vajadzīgs", offline="Nav savienojuma", queued="Nav savienojuma — atzīme ar savu laiku saglabāta tālrunī un aizies pati, kad savienojums atjaunosies", qsent="Nosūtīts ✓",
                no="Šī lapa atveras tikai ar jūsu personīgo saiti. Ja atvērāt FLOKTRON no ikonas sākuma ekrānā un redzat šo, ikona izveidota bez atslēgas: atveriet savu personīgo saiti vēlreiz (Chrome vai Safari, nevis ziņapmaiņas lietotnē) un pievienojiet ikonu no jauna — Android: ⋮ → «Instalēt lietotni», iPhone: Kopīgot → «Pievienot sākuma ekrānam». Neizdodas — palūdziet vadītājam jaunu saiti.", samsung="⚠️ <b>Jūs esat Samsung pārlūkā.</b> Lai FLOKTRON ieliktu tālrunī kā ikonu, atveriet šo pašu saiti <b>Chrome</b> un tur pieskarieties ⋮ → <b>«Instalēt lietotni»</b>. Samsung pārlūks izveido lietotni, ko Google Play Protect var bloķēt kā «paredzētu vecākai Android versijai».", inapp="⚠️ <b>Lapa atvērta citas lietotnes iekšienē</b> (piemēram, ziņapmaiņā). Šeit nedarbojas paziņojumi, ikona sākuma ekrānā un instalēšana. Pieskarieties ⋮ augšā pa labi → <b>«Atvērt pārlūkā»</b> (Chrome), un tur — ⋮ → <b>«Instalēt lietotni»</b>.", inapp_ios="⚠️ <b>Lapa atvērta citas lietotnes iekšienē</b> (piemēram, WhatsApp vai Telegram). iPhone tālrunī paziņojumi un ikona sākuma ekrānā darbojas tikai <b>Safari</b>. Pieskarieties <b>···</b> vai kompasa ikonai → <b>«Atvērt Safari»</b>, un tur — Kopīgot → <b>«Pievienot sākuma ekrānam»</b>.", home_ios="📲 <b>Pievienojiet FLOKTRON sākuma ekrānam</b> — bez tā iPhone nerāda paziņojumus par steidzamiem uzdevumiem. Kopīgot (kvadrāts ar bultu) → <b>«Pievienot sākuma ekrānam»</b>, pēc tam atveriet FLOKTRON no ikonas.", hide="Paslēpt", confirm="Apstiprināt", yes="✅ Jā, aizvērt", not_needed="⛔ Nav vajadzīgs",
                done="Gatavs — lapu var aizvērt.", bad="Poga ir veca vai saite mainīta. Atveriet savu FLOKTRON lapu.",
                by={"telegram": "Telegram", "web": "šeit", "email": "no e-pasta"}, updated="atjaunots", channel="Kanāls: "),
@@ -85,7 +86,7 @@ W = {
                push="Push на телефон (звонок без текста дела)", push_how="Push: приложение ntfy → «+» → адрес {u}. Приходит только «новое дело», без имён и сумм.",
                home="На экран телефона: iPhone — «Поделиться» → «На экран Домой»; Android — меню ⋮ → «Добавить на главный экран».",
                time="Рабочее время", start="▶ Начал 📍", pause="⏸ Пауза", end="⏹ Закончил", geo="Место берётся одной точкой, только при «Начал» и только если вы разрешите.",
-               i_rm="🗄 Убрать", i_gone="🗄 Убрано", i_hint="Прочитали — смахните вправо или «🗄 Убрать», сообщение уйдёт. 💤 — показать позже. Убранные — в «Закрыто недавно».", ok_i="Убрано 🗄", ok_y="Принято ✅", ok_n="Отклонено ⛔", ok_u="Отменено", a_btn="📦 К разбору", a_ph="Заметка: зачем (необязательно, до 160 знаков)", a_ok="Отложено к разбору 📦", a_back="↩ Вернуть в закрытые", a_list="📦 К разбору", a_more="Показать ещё", a_bad="Заметка слишком длинная или в ней знаки, которые нельзя сохранить", undo="отменить", c_y="✅ Закрыто", c_n="⛔ Не нужно", offline="Нет связи — попробуйте ещё раз", queued="Нет связи — отметка со своим временем сохранена в телефоне и уйдёт сама, когда связь появится", qsent="Отправлено ✓",
+               i_rm="🗄 Убрать", i_gone="🗄 Убрано", i_hint="Прочитали — смахните вправо или «🗄 Убрать», сообщение уйдёт. 💤 — показать позже. Убранные — в «Закрыто недавно».", ok_i="Убрано 🗄", ok_y="Принято ✅", ok_n="Отклонено ⛔", ok_u="Отменено", a_btn="📦 К разбору", a_ph="Заметка: зачем (необязательно, до 160 знаков)", a_ok="Отложено к разбору 📦", a_back="↩ Вернуть в закрытые", a_list="📦 К разбору", a_more="Показать ещё", a_bad="Заметка слишком длинная или в ней знаки, которые нельзя сохранить", undo="отменить", c_y="✅ Закрыто", c_n="⛔ Не нужно", offline="Нет связи", queued="Нет связи — отметка со своим временем сохранена в телефоне и уйдёт сама, когда связь появится", qsent="Отправлено ✓",
                no="Эта страница открывается только по личной ссылке. Если вы открыли FLOKTRON со значка на экране телефона и видите это — значок создан без ключа: откройте свою личную ссылку ещё раз (в Chrome или Safari, не внутри мессенджера) и добавьте значок заново — Android: ⋮ → «Установить приложение», iPhone: Поделиться → «На экран Домой». Не получается — попросите у управляющего новую ссылку.", samsung="⚠️ <b>Вы в браузере Samsung.</b> Чтобы поставить FLOKTRON значком на телефон, откройте эту же ссылку в <b>Chrome</b> и там нажмите ⋮ → <b>«Установить приложение»</b>. Браузер Samsung собирает приложение, которое Google Play Защита может заблокировать как «для более ранней версии Android».", inapp="⚠️ <b>Страница открыта внутри другого приложения</b> (например, мессенджера). Здесь не работают уведомления, значок на экране и установка. Нажмите ⋮ вверху справа → <b>«Открыть в браузере»</b> (Chrome), а уже там — ⋮ → <b>«Установить приложение»</b>.", inapp_ios="⚠️ <b>Страница открыта внутри другого приложения</b> (например, WhatsApp или Telegram). На iPhone уведомления и значок на экране работают только в <b>Safari</b>. Нажмите <b>···</b> или значок компаса → <b>«Открыть в Safari»</b>, а там — Поделиться → <b>«На экран Домой»</b>.", home_ios="📲 <b>Добавьте FLOKTRON на экран Домой</b> — без этого iPhone не показывает уведомления о срочных делах. Поделиться (квадрат со стрелкой) → <b>«На экран „Домой“»</b>, потом открывайте FLOKTRON со значка.", hide="Скрыть", confirm="Подтвердите", yes="✅ Да, закрыть", not_needed="⛔ Не нужно",
                done="Готово — страницу можно закрыть.", bad="Кнопка устарела или ссылка изменена. Откройте свою страницу FLOKTRON.",
                by={"telegram": "в Telegram", "web": "здесь", "email": "из почты"}, updated="обновлено", channel="Канал: "),
@@ -283,17 +284,25 @@ def L(cfg):
 
 TS = {    # the person's own state under the three buttons — so a tap is never a guess
     "en": dict(work="▶ At work since {s} · {h}", pause="⏸ Pause since {p} · at work since {s} · {h} worked", done="⏹ Ended at {e} · today {h}",
-               noend="⚠️ The shift of {d} since {s} has no end — tap «End» or tell your lead", none="No marks today — tap «Start»"),
+               noend="⚠️ The shift of {d} since {s} is not closed", none="No marks today"),
     "ru": dict(work="▶ Работа идёт с {s} · {h}", pause="⏸ Пауза с {p} · работа с {s} · отработано {h}", done="⏹ Закончил в {e} · сегодня {h}",
-               noend="⚠️ Смена {d} с {s} без конца — нажми «Закончил» или скажи бригадиру", none="Сегодня отметок нет — нажми «Начал»"),
+               noend="⚠️ Смена {d} с {s} не закрыта", none="Сегодня отметок нет"),
     "lv": dict(work="▶ Darbā kopš {s} · {h}", pause="⏸ Pauze kopš {p} · darbā kopš {s} · nostrādāts {h}", done="⏹ Beidzu {e} · šodien {h}",
-               noend="⚠️ Maiņai {d} no {s} nav beigu — spied «Beidzu» vai pasaki brigadierim", none="Šodien atzīmju nav — spied «Sāku»"),
+               noend="⚠️ Maiņa {d} no {s} nav slēgta", none="Šodien atzīmju nav"),
 }
 
 
 def my_feed(cfg, u):
-    """The person's feed without the lines that asked for a step on a receipt which is already made (receipts.line_done)."""
-    items = C.feed(cfg, u["id"])
+    """The person's feed without the lines that asked for a step which is already made: on a receipt (receipts.line_done),
+    on a week (week.line_done). «Still at work?» is never a message here: the question stands at the working time itself, with
+    its two answers, and only while it is a question (time_ask)."""
+    import worktime
+    items = [i for i in C.feed(cfg, u["id"]) if i.get("closed") or i.get("buttons") or not worktime.is_ask(i.get("text"))]
+    try:
+        if any(i.get("go") == WK.TELL_TO["sub"] for i in items):
+            items = [i for i in items if i.get("closed") or not WK.line_done(cfg, u, i)]
+    except Exception:  # noqa: BLE001 — never breaks the page: the lines stay
+        pass
     try:
         if not RC.enabled(cfg) or not any(RC.GO_RX.match(str(i.get("go") or "")) for i in items):
             return items
@@ -301,6 +310,16 @@ def my_feed(cfg, u):
         return [i for i in items if i.get("closed") or not RC.line_done(cfg, u["id"], i, P)]
     except Exception:  # noqa: BLE001 — never breaks the page: the lines stay
         return items
+
+
+def rc_wait(cfg, u):
+    """(how many receipts wait for this person's own press, the card that opens them): a receipt that waits for a decision, a
+    refund, an explanation or an answer is a thing to decide, also after its line in the messages is gone."""
+    try:
+        n = RC.waiting(cfg, u["id"]) if RC.enabled(cfg) and RC.can_use(cfg, u["id"]) else 0
+        return n, RC.card(cfg, u) if n else ""
+    except Exception:  # noqa: BLE001 — never breaks the page
+        return 0, ""
 
 
 def time_now(cfg, u, now=None):
@@ -325,6 +344,19 @@ def time_now(cfg, u, now=None):
     # while work goes on, the phone counts the minutes itself: the text with {h} left open + the units
     tpl = t[st].format(h="{h}", **kw) if st == "work" else ""
     return dict(state=st, text=txt, m=r["worked"], tpl=tpl, u="|".join(worktime.UNITS[lg]))
+
+
+def time_ask(cfg, u):
+    """«Still at work?» at the person's own working time — with «▶ Still working» next to «End»; "" when nothing is asked."""
+    import worktime
+    try:
+        if not u["time"] or not (cfg.get("worktime") or {}).get("enabled") or not worktime.asked(worktime.events_path(cfg), u["worktime_who"]):
+            return ""
+        t = worktime.texts(C.lang_of(cfg))
+        return (f'<div id="tq" style="border:2px solid #8B5CF6;border-radius:12px;padding:12px;margin-bottom:10px"><b>{escape(t["remind"].split("?", 1)[0])}?</b>'
+                f'<div class="row"><button class="b y" data-t="keep">{escape(t["still"])}</button><button class="b w" data-t="end">{escape(t["stop_now"])}</button></div></div>')
+    except Exception:  # noqa: BLE001 — never breaks the page
+        return ""
 
 
 REFRESH_HOURS = (1, 2, 4, 8, 24)
@@ -364,7 +396,7 @@ def page_sig(cfg, u):
         if u.get("manager"):
             import action_gate
             q = [x[0] for x in action_gate.waiting(cfg)] + [x[0] for x in PK.Passkeys(cfg).dev_waiting()]
-        raw = json.dumps([my_feed(cfg, u), q], sort_keys=True, default=str, ensure_ascii=False)
+        raw = json.dumps([my_feed(cfg, u), q, rc_wait(cfg, u)[0], bool(time_ask(cfg, u))], sort_keys=True, default=str, ensure_ascii=False)
     except Exception as e:  # noqa: BLE001 — never breaks the page
         print(f"channels_web: page fingerprint — {str(e)[:80]}", file=sys.stderr)
         raw = ""
@@ -599,7 +631,7 @@ SW_JS = ("self.addEventListener('fetch',function(){});self.addEventListener('ins
          "var o={body:b,tag:'fk-'+(d.k||'m'),data:d.to||'/m/chat'};if(d.k==='c'){o.requireInteraction=true;o.renotify=true;o.vibrate=[500,200,500,200,500]}"
          "e.waitUntil(self.registration.showNotification(nt.title||d.ti||'FLOKTRON',o))});"
          "self.addEventListener('notificationclick',function(e){e.notification.close();var to=e.notification.data||'/m/chat',ab=new URL(to,self.location.origin).href,"
-         "go=/\\/c\\?id=|[?&]call=1|#at=/.test(to);e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
+         "go=/^\\/m\\/receipts\\?|\\/c\\?id=|[?&]call=1|#at=/.test(to);e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true})"
          ".then(function(cs){for(var i=0;i<cs.length;i++){var w=cs[i];if('focus' in w){if(go&&w.navigate&&w.url!==ab)return w.navigate(ab).then(function(x){return (x||w).focus()})"
          ".catch(function(){return w.focus()});return w.focus()}}return self.clients.openWindow(ab)}))});")
 
@@ -648,15 +680,64 @@ PTR_JS = ("(function(){var sa=navigator.standalone===true||(window.matchMedia&&m
 
 
 # The sign-in closed while something was being typed on «Receipts»: after the sign-in the same list opens again (once, within 15 minutes).
-BACK_JS = ("(function(){try{var b=JSON.parse(sessionStorage.getItem('fk-back')||'null');sessionStorage.removeItem('fk-back');"
-           "if(b&&Date.now()-b.t<9e5&&/^\\/m\\/receipts(\\/new)?(\\?g=(mine|team|acc))?$/.test(b.u))location.replace(b.u)}catch(e){}})();")
+# The same way back for a notification opened while the sign-in is closed (team_chat.locked). b.n: the page was opened under an account
+# it is not open to (scripts/receipts.py) — it waits for another account, this one stays where it is.
+BACK_JS = ("(function(){try{var b=JSON.parse(sessionStorage.getItem('fk-back')||'null');if(b&&b.n&&b.n===@ME@)return;sessionStorage.removeItem('fk-back');"
+           "if(b&&Date.now()-b.t<9e5&&/^\\/m\\/receipts(\\/new)?(\\?(g=(mine|team|acc)|id=\\d+))?(#r\\d+)?$/.test(b.u))location.replace(b.u)}catch(e){}})();")
+
+
+# «← Back» — one on every page of the phone, always the same word, and it returns exactly where the person came from.
+# The server writes the link to the page one level up (works without scripts); the trail of this tab (sessionStorage, only
+# paths of /m) sends the tap to the previous page and to the same place on it. Weeks, months and years of one page are one step.
+BACKBTN_T = {"en": "← Back", "ru": "← Назад", "lv": "← Atpakaļ"}
+BACKBTN_CSS = ('a.fkb{display:inline-block;background:#1A365D;color:#fff!important;border-radius:10px;padding:9px 16px;margin:2px 6px 8px 0;font-size:16px;'
+             'font-weight:700;line-height:1.2;text-decoration:none}@media print{a.fkb{display:none}}')
+BACKBTN_JS = ("(function(){var K='fk-trail',P=location.pathname+location.search,S=[];try{S=JSON.parse(sessionStorage.getItem(K)||'[]')}catch(e){}if(!Array.isArray(S))S=[];"
+            "S=S.filter(function(x){return x&&/^\\/m([\\/?]|$)/.test(x.u)});"
+            "function same(u){var a=u.split('?');return a[0]+'?'+(a[1]||'').split('&').filter(function(x){return x&&!/^(w|y|m|ym|d)=/.test(x)}).join('&')}"
+            "function save(){try{sessionStorage.setItem(K,JSON.stringify(S.slice(-30)))}catch(e){}}"
+            "var n=S.length,y=0;if(P==='/m')S=[];else if(n>1&&S[n-2].u===P){S.pop();S.pop()}else if(n&&same(S[n-1].u)===same(P))S.pop();"
+            "try{var r=JSON.parse(sessionStorage.getItem('fk-trail-y')||'null');sessionStorage.removeItem('fk-trail-y');if(r&&r.u===P)y=r.y}catch(e){}"
+            "S.push({u:P,y:y});save();"
+            # a section opened from the pinned bar is not «inside» anything: there is nothing to go back from, the bar is right there
+            "var B=[].map.call(document.querySelectorAll('nav.fkn a'),function(a){return a.pathname});"
+            "if(S.length<2&&B.indexOf(location.pathname)>=0)document.querySelectorAll('a.fkb').forEach(function(a){a.style.display='none'});"
+            "document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('nav.fkn a,a.fkl');if(a&&!e.metaKey&&!e.ctrlKey){S=[];save()}},true);"
+            "if(y)setTimeout(function(){scrollTo(0,y)},0);"
+            "addEventListener('pagehide',function(){if(!S.length)return;S[S.length-1].y=Math.round(scrollY);save()});"
+            "document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a.fkb');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||S.length<2)return;"
+            "e.preventDefault();var b=S[S.length-2];try{sessionStorage.setItem('fk-trail-y',JSON.stringify(b))}catch(x){}location.href=b.u})})();")
+
+
+def back_button(cfg, body, path):
+    """The first «← …» link of the page becomes «← Back»; a page without one gets it under the pinned bar. The tasks page has none,
+    and neither has the first page of a guest (a guest has no tasks page)."""
+    if path == "/m" or "</header>" not in body:
+        return body
+    links = body.partition('<nav class="fkn"')[2].partition("</nav>")[0]      # plain search: the page also carries text people typed
+    home = links.partition('<a href="')[2].partition('"')[0]
+    if not home:
+        return body
+    t = BACKBTN_T.get(C.lang_of(cfg)) or BACKBTN_T["en"]
+    top, rest = body.split("</header>", 1)
+    m = re.search(r'<a (?:class="lk" )?href="(/m(?:/(?!week/year)[^"]*)?)">←[^<]*</a>', rest[:rest.find("<script") if "<script" in rest else None])
+    if m:
+        rest = rest[:m.start()] + f'<a class="fkb" href="{m.group(1)}">{t}</a>' + rest[m.end():]
+    elif path != urllib.parse.urlsplit(home).path:
+        up = path.rsplit("/", 1)[0] if path.count("/") > 2 else "/m"
+        if up == "/m" and 'href="/m" class=' not in links:
+            up = home
+        rest = f'<div class="fkbw"><a class="fkb" href="{escape(up, True)}">{t}</a></div>' + rest
+    else:
+        return body
+    return top + f"</header><style>{BACKBTN_CSS}</style>" + rest
 
 
 def with_clear(inner):
     """0.99.75: a page with its own nonce script (team chat) gets the clearing inside it; any other page gets its own
     <script>, which page_csp() gives a nonce."""
     m = re.search(r'<script nonce="[\w\-]+">', inner)
-    return inner[:m.end()] + CLEAR_JS + PTR_JS + inner[m.end():] if m else inner + "<script>" + CLEAR_JS + PTR_JS + "</script>"
+    return inner[:m.end()] + CLEAR_JS + PTR_JS + BACKBTN_JS + inner[m.end():] if m else inner + "<script>" + CLEAR_JS + PTR_JS + BACKBTN_JS + "</script>"
 
 
 def shell(cfg, title, inner, head=""):
@@ -672,9 +753,9 @@ def shell(cfg, title, inner, head=""):
 # Only links: what a person may open is still decided by each section itself.
 HDR = '<header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>'
 NAV_T = {
-    'en': dict(week='🗓 Week', work='🛠 Work', books='📒 Accounting', receipts='🧾 Receipts', tasks='📋 Tasks', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', me='👤 About me', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 {n}', nav='Sections'),
-    'lv': dict(week='🗓 Nedēļa', work='🛠 Darbs', books='📒 Grāmatvedība', receipts='🧾 Čeki', tasks='📋 Uzdevumi', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', me='👤 Par mani', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 {n}', nav='Sadaļas'),
-    'ru': dict(week='🗓 Неделя', work='🛠 Работа', books='📒 Бухгалтерия', receipts='🧾 Чеки', tasks='📋 Дела', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', me='👤 О себе', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 {n}', nav='Разделы'),
+    'en': dict(week='🗓 Week', work='🛠 Work', books='📒 Accounting', receipts='🧾 Receipts', tasks='🏠 Today', chat='💬 Chat', team='👥 Team', nodes='🧩 My groups', me='👤 About me', sites='🏗 Sites', partners='🤝 Partners', invoices='🧾 Invoices', urgent='🔴 {n}', nav='Sections'),
+    'lv': dict(week='🗓 Nedēļa', work='🛠 Darbs', books='📒 Grāmatvedība', receipts='🧾 Čeki', tasks='🏠 Šodien', chat='💬 Čats', team='👥 Komanda', nodes='🧩 Manas grupas', me='👤 Par mani', sites='🏗 Objekti', partners='🤝 Partneri', invoices='🧾 Rēķini', urgent='🔴 {n}', nav='Sadaļas'),
+    'ru': dict(week='🗓 Неделя', work='🛠 Работа', books='📒 Бухгалтерия', receipts='🧾 Чеки', tasks='🏠 Сегодня', chat='💬 Связь', team='👥 Команда', nodes='🧩 Мои группы', me='👤 О себе', sites='🏗 Объекты', partners='🤝 Партнёры', invoices='🧾 Счета', urgent='🔴 {n}', nav='Разделы'),
 }
 NAV_CSS = ('.fkh{position:-webkit-sticky;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;'
            'margin:0 -16px 10px;padding:8px 0 8px 12px;background:#1A365D;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}'
@@ -747,9 +828,9 @@ def nav_bar(cfg, u, path):
 # (fk_th, only the look, no data); the server turns the dark rules on or off while it sends the page, so it works the same
 # on the pages with a strict script policy, before any script runs and without a flash.
 THEMES = ("auto", "light", "dark")
-THEME_T = {"en": {"auto": "Theme: as the phone. Tap — light", "light": "Theme: light. Tap — dark", "dark": "Theme: dark. Tap — as the phone"},
-           "ru": {"auto": "Тема: как на телефоне. Нажмите — светлая", "light": "Тема: светлая. Нажмите — тёмная", "dark": "Тема: тёмная. Нажмите — как на телефоне"},
-           "lv": {"auto": "Tēma: kā tālrunī. Pieskarieties — gaiša", "light": "Tēma: gaiša. Pieskarieties — tumša", "dark": "Tēma: tumša. Pieskarieties — kā tālrunī"}}
+THEME_T = {"en": {"auto": "Theme: as the phone", "light": "Theme: light", "dark": "Theme: dark"},
+           "ru": {"auto": "Тема: как на телефоне", "light": "Тема: светлая", "dark": "Тема: тёмная"},
+           "lv": {"auto": "Tēma: kā tālrunī", "light": "Tēma: gaiša", "dark": "Tēma: tumša"}}
 THEME_ICO = {"auto": "🌓", "light": "☀️", "dark": "🌙"}
 _DARK_Q = ("@media (prefers-color-scheme:dark)", "@media (prefers-color-scheme: dark)", "@media(prefers-color-scheme:dark)")
 
@@ -1118,7 +1199,7 @@ def page(cfg, u, protect=""):
         on = {k: (" on" if ts["state"] == k else "") for k in ("work", "pause", "done")}
         tst = (f'<div id="tst" data-s="{ts["state"]}" data-m="{ts["m"]}" data-tpl="{escape(ts["tpl"])}" data-u="{escape(ts["u"])}"'
                f' style="font-weight:700;margin-bottom:8px">{escape(ts["text"])}</div>')
-        tm = (f'<h2>{t["time"]}</h2><div class="card">{tst}<div class="row" style="margin-top:0"><button class="b y{on["work"]}" data-t="start">{t["start"]}</button>'
+        tm = (f'<h2>{t["time"]}</h2><div class="card">{tst}<div id="tqb">{time_ask(cfg, u)}</div><div class="row" style="margin-top:0"><button class="b y{on["work"]}" data-t="start">{t["start"]}</button>'
               f'<button class="b p{on["pause"]}" data-t="pause">{t["pause"]}</button><button class="b w{on["done"]}" data-t="end">{t["end"]}</button></div>'
               f'<div class="muted" id="tmsg" style="margin-top:8px">{t["geo"]}</div></div>')
     try:
@@ -1131,12 +1212,14 @@ def page(cfg, u, protect=""):
         hot_cls = ' class="hot"' if hot and num else ""           # 1.0.2: kept outside the f-string — Python 3.11
         num_id = ' id="fkwn"' if g == "w" else ""
         return f'<a href="#{g}" data-g="{g}"{ident}{hot_cls}><b{num_id}>{num}</b>{escape(label)}</a>'
-    tiles = ('<div class="tg" id="fktg">' + tile("w", len(open_), "🔔 " + t["tg"]["w"], True, f' id="fkw" data-d="{len(open_)}"')
+    rcn, rcc = rc_wait(cfg, u)
+    n_w = len(open_) + rcn
+    tiles = ('<div class="tg" id="fktg">' + tile("w", n_w, "🔔 " + t["tg"]["w"], True, f' id="fkw" data-d="{n_w}"')
              + tile("i", len(info[:10]), "💬 " + t["tg"]["i"]) + (tile("z", len(later_), "💤 " + t["tg"]["z"]) if later_ else "")
              + (tile("c", len(done) + len(more), "✅ " + t["tg"]["c"]) if done else "") + (tile("a", len(arh_), t["tg"]["a"].join(("📦 ", ""))) if arh_ else "")
              + tile("s", "⚙", t["tg"]["s"]) + "</div>")
-    wait = (f'<details id="zhd" open><summary style="font-size:17px;font-weight:700;color:var(--ink)">{t["waiting"]} · <span id="fkwz">{len(open_)}</span></summary>'
-            + ("".join(card(cfg, i, chat, zz) for i in open_) or f'<div class="card muted">{t["none"]}</div>') + "</details>")
+    wait = (f'<details id="zhd" open><summary style="font-size:17px;font-weight:700;color:var(--ink)">{t["waiting"]} · <span id="fkwz">{n_w}</span></summary>'
+            + f'<div id="fkrc">{rcc}</div>' + ("".join(card(cfg, i, chat, zz) for i in open_) or ("" if rcc else f'<div class="card muted">{t["none"]}</div>')) + "</details>")
     put_off = (f'<section class="tgs" data-g="z"><details open><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details></section>" if later_ else "")
     inner = (act_card(cfg, u)                        # a question that waits for «Allow / No» stands on top of the page, above everything
              + '<style>#fkdm>.card{border-left:5px solid #8B5CF6;background:rgba(139,92,246,.14)}' + TILES_CSS + AT_CSS + '</style><div id="fkdm">' + "".join(card(cfg, i, later=zz) for i in dm_) + '</div>'
@@ -1204,7 +1287,7 @@ def page(cfg, u, protect=""):
           "var Q='fq:'+K,qb=false;function ql(){try{var q=JSON.parse(localStorage.getItem(Q)||'[]');return Array.isArray(q)?q:[]}catch(e){return[]}}"
           "function qs(q){try{localStorage.setItem(Q,JSON.stringify(q.slice(-20)))}catch(e){}}"
           "function tshow(s){var e=document.getElementById('tmsg');if(e)e.textContent=s;msg(s,null,4000)}"
-          "function tst(r){var e=document.getElementById('tst');if(!e||!r||!r.st)return;e.textContent=r.st;e.setAttribute('data-s',r.s);e.setAttribute('data-m',r.m||0);e.setAttribute('data-tpl',r.tpl||'');e.setAttribute('data-u',r.u||'');"
+          "function tst(r){var q=document.getElementById('tqb');if(q&&r&&r.ok)q.textContent='';var e=document.getElementById('tst');if(!e||!r||!r.st)return;e.textContent=r.st;e.setAttribute('data-s',r.s);e.setAttribute('data-m',r.m||0);e.setAttribute('data-tpl',r.tpl||'');e.setAttribute('data-u',r.u||'');"
           "var m={start:'work',pause:'pause',end:'done'};document.querySelectorAll('button[data-t]').forEach(function(b){b.classList.toggle('on',m[b.getAttribute('data-t')]===r.s)})}"
           "setInterval(function(){var e=document.getElementById('tst');if(!e||e.getAttribute('data-s')!=='work')return;var tp=e.getAttribute('data-tpl'),u=(e.getAttribute('data-u')||'h|min').split('|');if(!tp)return;"
           "var m=(+e.getAttribute('data-m')||0)+1;e.setAttribute('data-m',m);e.textContent=tp.replace('{h}',m>=60?Math.floor(m/60)+' '+u[0]+' '+('0'+m%%60).slice(-2)+' '+u[1]:m+' '+u[1])},60000);"
@@ -1214,10 +1297,10 @@ def page(cfg, u, protect=""):
           "function qflush(){var q=ql();if(qb||!q.length)return;qb=true;send(q[0]).then(function(r){qb=false;if(r===null)return;var z=ql();z.shift();qs(z);"
           "if(r&&r.msg)tshow(r.msg+(z.length?'':' · '+T.qsent));tst(r);qflush()})}"
           "window.addEventListener('online',qflush);setInterval(qflush,30000);qflush();"
-          "document.querySelectorAll('button[data-t]').forEach(function(b){b.onclick=function(){var a=b.getAttribute('data-t'),t0=Date.now();b.disabled=true;"
+          "document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('button[data-t]');if(b&&!b.disabled)(function(){var a=b.getAttribute('data-t'),t0=Date.now();b.disabled=true;"
           "function go(l){var it={a:a,l:l,t:t0};b.disabled=false;if(ql().length){qadd(it);return}"
           "send(it).then(function(r){if(r===null)qadd(it);else if(r){tshow(r.msg);tst(r)}})}"
-          "if(a==='start'&&navigator.geolocation){navigator.geolocation.getCurrentPosition(function(q){go({lat:q.coords.latitude,lon:q.coords.longitude,acc:q.coords.accuracy})},function(){go(null)},{timeout:8000,maximumAge:60000})}else go(null)}});"
+          "if(a==='start'&&navigator.geolocation){navigator.geolocation.getCurrentPosition(function(q){go({lat:q.coords.latitude,lon:q.coords.longitude,acc:q.coords.accuracy})},function(){go(null)},{timeout:8000,maximumAge:60000})}else go(null)})()});"
           "if('serviceWorker' in navigator){navigator.serviceWorker.register('/m/sw.js?v=2',{scope:'/m'}).catch(function(){})}"
           "var au=document.getElementById('au');"
           "function idle(){return document.getElementById('msg').style.display!=='flex'&&!(au&&!au.paused)&&!(window.fkCall&&fkCall.busy())}"
@@ -1237,9 +1320,9 @@ def page(cfg, u, protect=""):
           "nz.querySelectorAll('.card[data-k]').forEach(function(c){var k=c.getAttribute('data-k');now[k]=1;if(have[k])return;var w=document.createElement('div');w.appendChild(document.importNode(c,true));var x=w.firstChild;bind(w);x.classList.add('fkin');"
           "if(top)z.insertBefore(x,top);else z.appendChild(x);n++});"
           "Object.keys(have).forEach(function(k){var c=have[k];if(!now[k]&&!c.classList.contains('gone'))c.classList.add('gone')});"
-          "var em=z.querySelector('.card.muted');if(em&&z.querySelector('.card[data-k]:not(.gone)'))em.remove();"
+          "var em=z.querySelector('.card.muted');if(em&&(z.querySelector('.card[data-k]:not(.gone)')||nz.querySelector('#fkrc a')))em.remove();"
           "var nw=d.getElementById('fkw'),w=document.getElementById('fkw');if(nw&&w){var v=nw.getAttribute('data-d');w.setAttribute('data-d',v);['fkwn','fkwz'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=v})}"
-          "['fkdm','fkban','fkinf'].forEach(function(i){var a=document.getElementById(i),b=d.getElementById(i);if(a&&b&&a.innerHTML!==b.innerHTML){a.innerHTML=b.innerHTML;a.classList.remove('fkin');void a.offsetWidth;a.classList.add('fkin');bind(a)}});"
+          "['fkdm','fkban','fkinf','fkrc','tqb'].forEach(function(i){var a=document.getElementById(i),b=d.getElementById(i);if(a&&b&&a.innerHTML!==b.innerHTML){a.innerHTML=b.innerHTML;a.classList.remove('fkin');void a.offsetWidth;a.classList.add('fkin');bind(a)}});"
           "if(n&&!z.open)z.open=true;window.scrollTo(0,y);RZ.sig=s;var u=document.getElementById('fkupd');if(u)u.remove()}).catch(function(){pill()})}"
           "function typing(){return Array.prototype.some.call(document.querySelectorAll('.zr,.ar'),function(e){return e.style.display==='flex'})}"
           "function pill(){if(document.getElementById('fkupd'))return;var b=document.createElement('button');b.id='fkupd';b.textContent=T.new_b;"
@@ -1260,7 +1343,8 @@ def page(cfg, u, protect=""):
         js += ("(function(){fetch('/m/chat/n',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(r){if(!r||!r.ok)return;"
                "document.title=(r.n?'('+r.n+') ':'')+document.title.replace(/^\\(\\d+\\) /,'');"
                "if(navigator.setAppBadge){if(r.n)navigator.setAppBadge(r.n).catch(function(){});else navigator.clearAppBadge().catch(function(){})}}).catch(function(){})})();")
-    js += BACK_JS
+    js += BACKBTN_JS
+    js += BACK_JS.replace("@ME@", json.dumps(str(u["id"])).replace("<", "\\u003c"))
     js += AUDIO_JS % json.dumps(t["au"], ensure_ascii=False).replace("<", "\\u003c")
     if chat:
         js += TCL.js(cfg, u)                          # 0.90: «you are being called» is seen on the page of tasks too (off by default)
@@ -1290,6 +1374,9 @@ def time_mark(cfg, u, action, loc, at=None):
             location = {"latitude": float(loc["lat"]), "longitude": float(loc["lon"]), "horizontal_accuracy": float(loc.get("acc") or 0)}
         except (KeyError, TypeError, ValueError):
             location = None
+    if action == "keep":                             # «▶ Still working»: this shift is not ended automatically
+        lg = C.lang_of(cfg)
+        return worktime.texts(lg)["keep"] if worktime.auto_keep(worktime.events_path(cfg), u["worktime_who"]) else worktime.texts(lg)["no_done"]
     text, _ = worktime.mark(cfg, worktime.events_path(cfg), u["worktime_who"], u["name"], action, location=location,
                             lang=C.lang_of(cfg), by="web", at=tap_at(at))
     return text
@@ -1323,6 +1410,13 @@ def make_handler(cfg):
         def _send(self, code, body, ctype="text/html; charset=utf-8", extra=None):
             if self._nav and isinstance(body, str) and ctype.startswith("text/html") and HDR in body:
                 body = body.replace(HDR, self._nav, 1)     # 0.88.6: the pinned bar with the quick links
+                at = urllib.parse.urlsplit(self.path)
+                body = back_button(cfg, body, at.path.rstrip("/") or "/m")
+                if code == 200:
+                    try:
+                        body = GD.put(cfg, self._u, at.path.rstrip("/") or "/m", at.query, body, (extra or {}).get("Content-Security-Policy", ""))
+                    except Exception as e:  # noqa: BLE001 — never breaks the page
+                        print(f"channels_web: guide — {str(e)[:80]}", file=sys.stderr)
             if isinstance(body, str) and ctype.startswith("text/html"):
                 body = theme_apply(cfg, body, theme_of(self.headers.get("Cookie")))   # 0.99.57: the theme chosen on this phone
             own = re.search(r"script-src 'nonce-([\w\-]+)'", str((extra or {}).get("Content-Security-Policy", "")))
@@ -1366,6 +1460,7 @@ def make_handler(cfg):
             """0.43: first the guard (only requests from outside), then the page."""
             self._pk_cookie = ""
             self._nav = self._bind = ""
+            self._u = None
             with C.request_scope():                       # 0.69.2: the guard and the page share one look at the people
                 g = guard.enter(self)
                 if g:
@@ -1429,8 +1524,8 @@ def make_handler(cfg):
             def pshell(c_, title, inner, head=""):        # 0.68.1: every page of this person carries the manifest with the key
                 self._bind = pk.bind_js(u) if PG.tunnel(self) else ""
                 return shell(c_, title, note + inner, head + man_head(u) + self._bind)
-            if method == "GET" and path == "/m":
-                guard.seen(self, u)
+            if method == "GET" and (path in ("/m", "/m/chat", "/m/chat/c", "/m/chat/prefs") or "text/html" in (self.headers.get("Accept") or "")):
+                guard.seen(self, u)                       # a new device is noticed on any page of the link, not only on the first one
             if path.startswith("/m/pk/"):                 # sign-in protection: turn on / open (scripts/passkey.py)
                 if method != "POST" or not self.headers.get("X-Floktron-Key"):
                     return self._send(403, "forbidden", "text/plain")
@@ -1472,7 +1567,7 @@ def make_handler(cfg):
                 if not (path == "/m/manifest.webmanifest" or path == "/m/site" or path.startswith("/m/site/") or path == "/m/chat" or path.startswith("/m/chat/")):
                     return self._send(404, "not found", "text/plain")
             try:                                          # 0.88.6: only now — the sign-in screens keep the plain header
-                self._nav = nav_bar(cfg, u, path)
+                self._nav, self._u = nav_bar(cfg, u, path), u
             except Exception as e:  # noqa: BLE001 — never breaks the page
                 print(f"channels_web: pinned bar — {str(e)[:80]}", file=sys.stderr)
             if path in ("/m/act/opts", "/m/act/answer"):      # 0.72: a manager's signed «yes / no» (scripts/action_gate.py)
@@ -1711,7 +1806,7 @@ def make_handler(cfg):
                 return self._send(200 if not err else 400, json.dumps({"ok": not err, "err": err}, ensure_ascii=False), "application/json")
             if path == "/m/time":
                 act = d.get("action")
-                if act not in ("start", "pause", "end") or not u["time"] or not (cfg.get("worktime") or {}).get("enabled"):
+                if act not in ("start", "pause", "end", "keep") or not u["time"] or not (cfg.get("worktime") or {}).get("enabled"):
                     return self._send(400, "bad request", "text/plain")
                 m = time_mark(cfg, u, act, d.get("loc"), d.get("at"))
                 ts = time_now(cfg, u)                     # the state under the buttons is drawn again at once

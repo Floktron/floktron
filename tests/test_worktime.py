@@ -196,7 +196,7 @@ def test_bot_reminder_buttons_and_who(bot):
     b, api, tmp = bot
     b.handle(msg(1, "▶ Начал работу"))
     b.handle({"update_id": 3, "callback_query": {"id": "q", "data": "wt:end", "from": {},
-                                                 "message": {"chat": {"id": 1}, "message_id": 7, "text": "⏰ Ты ещё на работе?"}}})
+                                                 "message": {"chat": {"id": 1}, "message_id": 7, "text": "⏰ Вы ещё на работе?"}}})
     assert any(m == "editMessageText" and "День закончен" in p["text"] for m, p in api.sent)
     b.handle(msg(999, "/who"))
     assert "Сейчас на работе никого" in api.sent[-1][1]["text"]
@@ -570,7 +570,7 @@ def test_bot_still_working_keeps_the_shift_open(tmp_path):
     put(p, "1", "start", "2026-12-03 08:00")
     assert wt.auto_buttons("ru", "closed") == [[{"text": "👍 Верно", "callback_data": "wt:auto:ok"}]]
     assert wt.auto_buttons("en", "ask")[0][1]["callback_data"] == "wt:keep"
-    assert "Твой день 03.12 закрыт автоматически в 17:30" in wt.texts("ru")["auto_closed"].format(d="03.12", e="17:30", h="9 ч")
+    assert "Ваш день 03.12 закрыт автоматически в 17:30" in wt.texts("ru")["auto_closed"].format(d="03.12", e="17:30", h="9 ч")
 
 
 def test_bot_sends_the_auto_end_and_keeps_a_shift_on_still_working(tmp_path, monkeypatch):

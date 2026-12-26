@@ -68,7 +68,7 @@ def test_a_new_site_node_gets_its_passport(cfg):
     assert team.op(cfg, {"op": "node_add", "name": "Office TEST", "kind": "office", "people": []})[0] == 200
     assert not [s for s in ST.sites(cfg) if s["team"] == "Office TEST"]   # only the kind «site»
     st, r = team.op(cfg, {"op": "node_set", "name": "Brīvības 12 TEST", "new": "Other TEST"})
-    assert st == 400 and r["error"] == "node_site"                       # the conversation and the passport hang on the name
+    assert st == 400 and r["error"] == "node_site"                       # the conversation and the passport are tied to the name
     assert team.op(cfg, {"op": "node_set", "name": "Brīvības 12 TEST", "kind": "site", "head": ""})[0] == 200
 
 

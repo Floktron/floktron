@@ -37,7 +37,7 @@ TX = {
     "ru": dict(all="Всё", hide="Скрыть блок", show="вернуть на место", hidden="Скрыто", pin="Показывать и на «Главном»",
                unpin="Убрать с «Главного»", move="Перенести в раздел", back="Вернуть в свой раздел", more="Блок: скрыть, перенести",
                empty="В этом разделе сейчас ничего нет.", wait="Ждёт внимания", wait0="Ничего не ждёт внимания",
-               names="Названия разделов", names_t="Свои слова вашей фирмы, до 24 знаков. Пусто — как было.", save="Сохранить", cancel="Отмена"),
+               names="Названия разделов", names_t="Свои слова вашей фирмы, до 24 знаков. Оставьте пустым, чтобы не менять.", save="Сохранить", cancel="Отмена"),
     "lv": dict(all="Viss", hide="Paslēpt bloku", show="atgriezt", hidden="Paslēpts", pin="Rādīt arī «Galvenajā»",
                unpin="Noņemt no «Galvenā»", move="Pārnest uz sadaļu", back="Atgriezt savā sadaļā", more="Bloks: paslēpt, pārnest",
                empty="Šajā sadaļā pašlaik nekā nav.", wait="Gaida uzmanību", wait0="Nekas negaida uzmanību",

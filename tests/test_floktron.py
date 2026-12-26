@@ -50,6 +50,7 @@ def base(tmp_path):
 def eml(folder, name, subject, body, sender="sales@t.lv"):
     m = EmailMessage()
     m["From"], m["Subject"], m["Date"], m["Message-ID"] = sender, subject, formatdate(localtime=True), make_msgid()
+    m["Authentication-Results"] = f"mx.t.lv; dmarc=pass header.from={sender.split('@')[1]}"
     m.set_content(body)
     (folder / name).write_bytes(bytes(m))
 
@@ -278,6 +279,7 @@ def test_report_table_and_lines(base, tmp_path):
     rep.mkdir()
     m = EmailMessage()
     m["From"], m["Subject"], m["Date"], m["Message-ID"] = "sales@t.lv", f"Re: FLOKTRON#{D}-L1 · Calls", formatdate(), make_msgid()
+    m["Authentication-Results"] = "mx.t.lv; dmarc=pass header.from=t.lv"
     m.set_content("see table")
     m.add_alternative("<table><tr><td>1</td><td>Mon</td><td>Client Alfa</td><td>+</td><td>meeting on Tuesday</td></tr>"
                       "<tr><td>2</td><td>Mon</td><td>Client Beta</td><td>-</td><td>left a voice message</td></tr>"

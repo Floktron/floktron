@@ -113,8 +113,8 @@ channels:
 For the moment when a message must not wait: water is running on a site, a delivery stands at the gate.
 
 1. Press 🔴 next to the message field, choose the person, write, send.
-2. The person gets a push «🔴 Urgent from Anna — open the conversation» (the sender's first name, never the text; a tap opens that
-   conversation; `sender_in_push: false` keeps the fixed «🔴 Urgent — open the team chat»; the ntfy line is always fixed),
+2. The person gets a push «🔴 Urgent message from Anna» (the sender's first name, never the text; a tap opens that
+   conversation; `sender_in_push: false` keeps the fixed «🔴 Urgent message»; the ntfy line is always fixed),
    a red «🔴 Anna» in the pinned bar, a red banner on the tasks page and in the
    chat, and a «Seen» button under the message. The sender sees «waiting», then «✓ seen 12:03».
 3. No «Seen» in `ping_min` minutes → one reminder in the person's channel and a second push.
@@ -185,7 +185,7 @@ icon — a question, never an order, with no date and no name. Tests: `tests/tes
 🔴 Urgent comes through quiet, quiet hours and every filter. A muted conversation still shows what is addressed to
 you. The manager's dashboard shows how many urgent messages and questions are still open — numbers only.
 
-**Notifications on the device.** Without them a closed app stays silent. On the settings page press «Turn on
+**Notifications on the device.** Without them a closed app does not tell about anything new. On the settings page press «Turn on
 notifications on this device» and allow them; «Test» sends a signal to this very device and waits for the answer of the phone's delivery service (1.1.4): when the
 service refuses, the answer is shown (for example 403) and the device turns notifications off and on by itself once and
 tries again. On a phone the page must be
@@ -266,7 +266,7 @@ and a restart of the page — the buttons 📞 and 📹 appear on the top line o
   «Voice only»). A tap on the call notification opens the page with «Answer», also when the app is already open on
   another page; the call notification stays until tapped or swiped away and is not delivered later than a minute. During the call:
   microphone on / off, «👂 To the ear» / «🔊 Loud», camera on / off, «🔄 Camera» (front / back), «End».
-- **A closed page.** The person's devices get the signal «📞 You are being called in the team chat — open» — no names —
+- **A closed page.** The person's devices get the signal «📞 You are being called» — no names —
   and, if they switched «Call in Telegram» on, one line there. In their quiet time neither goes out and the caller is
   told so. An iPhone below iOS 16.4 gets no signals from a web app at all: there a call is seen only on an open page.
 - **Where the sound goes.** Between the two browsers (WebRTC), sealed by the browsers themselves. The company's computer
@@ -346,9 +346,16 @@ and the way through the tunnel; it does not protect against someone who changes 
 code also comes through the tunnel: where HTTPS ends at the tunnel operator, an operator who changed that code could
 get at the keys. Where HTTPS ends on the company's own computer (optional, [CHANNELS](CHANNELS.md)), the operator only passes encrypted traffic.
 
-No forward secrecy yet. Each device keeps one long-term key; the browser makes it so that it cannot be copied out, but
-if it were taken from the device, the private messages still kept for that device could be opened. The time limit
-(7 days by default) is what bounds this. There is no key ratchet as in dedicated messengers.
+The key changes. Every 7 days, when the page is opened, a device makes a new key and signs it with its own signing key.
+Messages go to the new key; the old one is erased from the device one day after the time limit of the conversations has
+run out — with the default 7 days that is 8 days after the change, never later than 31. A key taken from a device opens
+only the messages of its own weeks, not older ones, also not from an old copy of the company's computer. The sender's
+device checks the signature and remembers the signing key: a swapped, hidden or older key is not used, the message is
+not sent and the page says why. People press nothing, and a planned change shows no «a new device» line.
+
+What it does not cover: a device that was not opened for months changes its key only when it is opened again; messages
+written before this version stay under the long-term key until they are deleted. The key does not change with every
+message, as it does in dedicated messengers.
 
 The keys of the other person's devices come from the company's computer, and so does the sender's name on a private
 message. A changed program there could add a device of its own or put in a message; every added device shows the line

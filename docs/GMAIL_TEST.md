@@ -42,4 +42,5 @@ python3 scripts/collect_replies.py
 |---|---|
 | `Username and Password not accepted` | app password wrong, or 2-Step Verification is off |
 | `No mail password` | step 4 was not done in this terminal window |
+| «Sender not confirmed by the mail server — not counted» | the mail server did not say who sent the reply: [LOOKALIKE.md](LOOKALIKE.md) → Who really sent the reply |
 | replies not found | Gmail put them in Spam — FLOKTRON also looks in Spam; check the subject was not changed |

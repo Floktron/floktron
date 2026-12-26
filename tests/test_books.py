@@ -20,7 +20,7 @@ def fill(c):
     a = hand_in(c, amount="18,84")                                   # fuel — confirmed and refunded in part
     b = hand_in(c, amount="6,00", cat="tools")                       # confirmed, waits for the refund
     hand_in(c, amount="99,00")                                       # not confirmed — not money of the month
-    d = hand_in(c, "w2", amount="50,00", cat="food")                 # declined — not money of the month
+    d = hand_in(c, "w2", amount="50,00", cat="office")                 # declined — not money of the month
     e = hand_in(c, amount="1,16", cat="other", cat_txt="=cmd|' /C calc'!A0")
     assert RC.act(c, "lead1", a, "ok") == "" and RC.act(c, "lead1", b, "ok") == "" and RC.act(c, "lead1", e, "ok") == ""
     assert RC.act(c, "boss", d, "no", {"text": "private (TEST)"}) == ""
