@@ -230,3 +230,14 @@ def test_bot_buttons(cfg):
     flat = [b for r in k for b in r]
     assert flat[0]["text"] == "19:00" and flat[-1]["callback_data"] == "wt:now" and all(len(b["callback_data"]) <= 64 for b in flat)
     assert SC.LEFT_RX.match(flat[0]["callback_data"]).groups() == ("19", "00", "2026-12-07", "18", "34")
+
+
+def test_from_leaves_closed_weeks(tmp_path):
+    c = make(tmp_path, confirm=True)
+    start(c, "2026-12-15 08:00")
+    start(c, "2026-12-25 18:34")
+    c["worktime"]["confirm"]["from"] = "2026-12-21"
+    old, new = SC.rows_of(c, "wrk", at("2026-12-26 15:00"))
+    assert (old["state"], old["held"], old["worked"]) == ("noend", "", 0) and new["held"] == "end"
+    c["worktime"]["confirm"]["from"] = "soon"                      # not a date: every shift is asked about
+    assert [r["held"] for r in SC.rows_of(c, "wrk", at("2026-12-26 15:00"))] == ["end", "end"]

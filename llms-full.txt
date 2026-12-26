@@ -3178,6 +3178,7 @@ real end is given: by the person (the time of leaving at the buttons on the page
 or the manager in «Week» — the manager's own shift too. **⏹ End** pressed more than `grace_min` (120) minutes after the
 question is not taken as the end: the time of leaving is asked. An end given later is flagged. A week with such a shift is
 not approved and not accepted by itself (`week_auto`). In the `quiet` hours no signal is sent: the question waits on the page.
+`from` (a date) leaves the shifts that started earlier as they were, so that switching this on does not reopen closed weeks.
 The question at `remind_at` is replaced; the end by the contract (`auto_end`) works as before.
 
 **A mark on a day of leave.** With `absences.enabled` ([absences](ABSENCES.md)) a shift that starts on a day of leave, sick

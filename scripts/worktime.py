@@ -300,6 +300,9 @@ def night_minutes(a, b, night):
 MAX_SHIFT_H = 20   # a start without an end for longer than this is a «no end mark» day, never counted
 
 
+RX_DAY = re.compile(r"^\d{4}-\d\d-\d\d$")
+
+
 def confirm_cfg(w):
     """worktime.confirm: {enabled, first_h, every_h, grace_min, quiet} → minutes, or None when it is off (the default).
     A shift that goes on longer than first_h after its start (every_h after the person's last mark) is asked about; without an
@@ -316,7 +319,14 @@ def confirm_cfg(w):
     q = c.get("quiet") or ["22:00", "07:00"]
     ok = isinstance(q, (list, tuple)) and len(q) == 2 and all(re.match(r"^([01]\d|2[0-3]):[0-5]\d$", str(x)) for x in q)
     return {"first": num("first_h", 10, 1, MAX_SHIFT_H), "every": num("every_h", 4, 1, MAX_SHIFT_H), "grace": num("grace_min", 120, 0, 600),
-            "quiet": [str(x) for x in q] if ok else ["22:00", "07:00"]}
+            "quiet": [str(x) for x in q] if ok else ["22:00", "07:00"],
+            "from": str(c.get("from")) if RX_DAY.match(str(c.get("from") or "")) else ""}
+
+
+def asks(w, date):
+    """Is a shift that started on this date asked about: confirm is on, and the day is not before confirm.from (older weeks stay as they were)."""
+    c = confirm_cfg(w)
+    return bool(c) and date >= c["from"]
 
 
 def last_sign(sh):
@@ -392,7 +402,7 @@ def days(evs, now=None, w=None, holidays=(), alias=None):
                 worked, nightm = 0, 0          # no end mark → hours are not made up; the manager fixes the day
             flags, held, unconf, sign = [], "", 0, last_sign(sh)
             due = _t(sign) + datetime.timedelta(minutes=(ask["first"] if sign == start["ts"] else ask["every"]) if ask else 0)
-            if ask and end is None and (not alive or now >= due):
+            if ask and d >= ask["from"] and end is None and (not alive or now >= due):
                 held, unconf, worked, nightm = "end", int(worked), 0, 0      # goes on, counts nothing until the real end is known
                 flags.append(("held", {"s": start["ts"][11:]}))
             elif state == "noend":

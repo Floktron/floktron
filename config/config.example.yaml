@@ -359,6 +359,7 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
     every_h: 4                  # …and this long after each «▶ Still working» (or another own mark)
     grace_min: 120              # «⏹ End» this long after the question is still taken as the end; later the time of leaving is asked
     quiet: ["22:00", "07:00"]   # no signal in these hours — the question waits on the page
+    # from: "2027-01-01"        # shifts that started before this day stay as they were (weeks already closed); empty = all
   day_hours: 8                  # more in one day = overtime
   night: ["22:00", "06:00"]
   holidays: []                  # your public holidays, "YYYY-MM-DD"
