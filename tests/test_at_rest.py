@@ -26,6 +26,8 @@ def box(tmp_path, monkeypatch):
     store = {"ok": True, "v": {}}
     monkeypatch.delenv(at_rest.SERVICE, raising=False)
     monkeypatch.delenv("CREDENTIALS_DIRECTORY", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.setenv("FLOKTRON_AT_REST_DIR", str(tmp_path / "state"))
     monkeypatch.setattr(secret_store, "get", lambda s, *a, **k: store["v"].get(s, "") if store["ok"] else "")
     monkeypatch.setattr(secret_store, "where", lambda s, *a, **k: "test store" if s in store["v"] else "")
@@ -191,8 +193,6 @@ def many(M, cfg, tab, col, n=120):
 
 
 def test_every_base_keeps_only_the_encrypted_form(box, tmp_path, monkeypatch):
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     cfg = make_cfg(tmp_path)
     for M, name, tab, col in bases(cfg):
         many(M, cfg, tab, col)
@@ -200,8 +200,6 @@ def test_every_base_keeps_only_the_encrypted_form(box, tmp_path, monkeypatch):
 
 
 def test_a_base_made_earlier_is_written_anew_once(box, tmp_path, monkeypatch):
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     cfg = make_cfg(tmp_path)
     for M, name, tab, col in bases(cfg):
         p = os.path.join(M.home(cfg), name)
@@ -258,7 +256,7 @@ def test_the_copy_of_an_unfinished_conversion_goes_after_the_check(box, tmp_path
     assert TC.messages(cfg, "lead1", tid)[-1]["text"] == MARK
 
 
-@pytest.mark.parametrize("why", ["record missing", "copy damaged", "another file", "value locked"])
+@pytest.mark.parametrize("why", ["record missing", "copy damaged", "another file", "value locked", "another base"])
 def test_the_copy_stays_when_anything_is_in_doubt(box, tmp_path, monkeypatch, why):
     cfg, tid, db, d = left_copy(box, tmp_path, monkeypatch)
     cp = os.path.join(d, "chat.db")
@@ -267,6 +265,10 @@ def test_the_copy_stays_when_anything_is_in_doubt(box, tmp_path, monkeypatch, wh
         con.execute("DELETE FROM msg WHERE text=?", (MARK,))
     elif why == "value locked":
         con.execute("INSERT INTO msg(conv, uid, ts, text) SELECT conv, uid, ts, ? FROM msg LIMIT 1", ("enc1:00000000:" + "A" * 60,))
+    elif why == "another base":                                            # begun anew: the same numbers, other records
+        c2 = sqlite3.connect(cp, isolation_level=None)
+        c2.execute("UPDATE msg SET ts=ts-9000000, text='another'")
+        c2.close()
     elif why == "copy damaged":
         with open(cp, "r+b") as f:
             f.truncate(5000)
@@ -277,6 +279,30 @@ def test_the_copy_stays_when_anything_is_in_doubt(box, tmp_path, monkeypatch, wh
     at_rest.start(cfg)
     at_rest.start(cfg)
     assert raw(cp) == before and at_rest.status(cfg)["copies"] == 1 and at_rest.status(cfg)["plain"] == 0
+
+
+@pytest.mark.parametrize("n", [0, 1, 2])
+def test_a_copy_is_told_from_a_copy_of_another_base(box, tmp_path, monkeypatch, n):
+    """For each of the three bases: its own older copy is recognised, one with the same numbers and other records is not."""
+    import shutil
+    cfg = make_cfg(tmp_path)
+    M, name, tab, col = bases(cfg)[n]
+    spec = [at_rest.CHAT, at_rest.RECEIPTS, at_rest.SITES][n]
+    assert set(spec) <= set(at_rest.FIXED)
+    con = M._db(cfg)
+    for i in range(3):
+        con.execute(f"INSERT INTO {tab}({col}, ts) VALUES(?, ?)", (MARK, 1000.5 + i))
+    con.close()
+    p, cp = os.path.join(M.home(cfg), name), str(tmp_path / "copy.db")
+    shutil.copy(p, cp)
+    con = M._db(cfg)
+    con.execute(f"INSERT INTO {tab}({col}, ts) VALUES(?, 2000)", (MARK,))
+    con.close()
+    assert at_rest._holds_all(p, cp, spec)
+    con = sqlite3.connect(cp, isolation_level=None)
+    con.execute(f"UPDATE {tab} SET ts=ts+1 WHERE rowid=(SELECT MAX(rowid) FROM {tab})")
+    con.close()
+    assert not at_rest._holds_all(p, cp, spec)
 
 
 def test_a_start_after_a_cut_write_puts_the_base_back(box, tmp_path):

@@ -63,6 +63,11 @@ CHAT = {"msg": ("text",)}
 RECEIPTS = {"rc": ("note",), "rlog": ("text",), "photo": ("data",)}
 SITES = {"entry": ("text", "tag_txt"), "ever": ("data",), "due": ("note", "what_txt")}
 
+# what does not change in a record once it is written: by this a copy of a base is told from a copy of another one with
+# the same numbers (a table that is not here is never taken as checked; a photo reading belongs to its receipt)
+FIXED = {"msg": ("uid", "ts"), "rc": ("who", "place", "amount"), "rlog": ("rc", "ts", "by"), "photo": (),
+         "entry": ("site", "ts", "by_pid"), "site": ("team", "created"), "ever": ("entry", "ts", "by"), "due": ("site", "ts", "by")}
+
 
 class NoKey(Exception):
     """The data is encrypted with a key that is not here: nothing is written in plain text over it."""
@@ -671,7 +676,8 @@ def _copies(p):
 
 
 def _holds_all(p, copy, spec):
-    """The base opens whole, every value in it opens and is encrypted, and every record of the copy is in it."""
+    """The base opens whole, every value in it opens and is encrypted, and every record of the copy is in it: the
+    same number and the same fields that never change (FIXED)."""
     a = sqlite3.connect(_uri(p), uri=True, timeout=10)
     b = sqlite3.connect(_uri(copy), uri=True, timeout=10)
     try:
@@ -685,10 +691,13 @@ def _holds_all(p, copy, spec):
         if not tb & set(spec):
             return False
         for tab in tb & set(spec):
-            if tab not in ta:
+            if tab not in ta or tab not in FIXED:
                 return False
-            ids = [{x[0] for x in c.execute(f"SELECT rowid FROM {tab}")} for c in (a, b)]   # nosec B608 — fixed names
-            if ids[1] - ids[0]:
+            if any(set(FIXED[tab]) - {x[1] for x in c.execute(f"PRAGMA table_info({tab})")} for c in (a, b)):   # nosec B608 — fixed names
+                return False
+            cols = ", ".join(["rowid"] + [f'"{x}"' for x in FIXED[tab]])
+            here, there = ({tuple(x) for x in c.execute(f"SELECT {cols} FROM {tab}")} for c in (a, b))          # nosec B608 — fixed names
+            if there - here:
                 return False
         return True
     finally:
