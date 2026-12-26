@@ -435,12 +435,10 @@ def act(cfg, viewer, d, now=None):
         if week(cfg, pid, wk, now)["status"] in ("ok", "chg"):      # 1.0.8: an approved week is closed — handed in once
             return t["e_closed"], ""
         r = week(cfg, pid, wk, now)
-        if any(x["held"] == "end" for x in r["held"]):
+        up = leads_of(cfg, pid)
+        if any(x["held"] == "end" for x in r["held"]) or (not up and r["held"]):   # refused before anything is written
             return _held_err(cfg, r), ""
         append(cfg, {"op": "submit", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"]})
-        up = leads_of(cfg, pid)
-        if not up and week(cfg, pid, wk, now)["held"]:
-            return _held_err(cfg, week(cfg, pid, wk, now)), ""
         if not up:                                     # 1.1.0: nobody above (the manager's own week) — approved at once
             r = week(cfg, pid, wk, now)
             append(cfg, {"op": "approve", "pid": pid, "wk": wk.isoformat(), "by": "⚙", "sig": r["sig"], "snap": _snap(r["rows"], r["bonus"])})

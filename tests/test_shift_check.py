@@ -241,3 +241,12 @@ def test_from_leaves_closed_weeks(tmp_path):
     assert (old["state"], old["held"], old["worked"]) == ("noend", "", 0) and new["held"] == "end"
     c["worktime"]["confirm"]["from"] = "soon"                      # not a date: every shift is asked about
     assert [r["held"] for r in SC.rows_of(c, "wrk", at("2026-12-26 15:00"))] == ["end", "end"]
+
+
+def test_refused_week_leaves_no_line(cfg):
+    absent(cfg, "leave", "2026-12-21", "2026-12-27", pid="boss")
+    start(cfg, "2026-12-22 08:00", who="boss")
+    W.add(W.events_path(cfg), "boss", "boss", "end", "2026-12-22 16:00", by="web")
+    boss = WK.people(cfg)["boss"]
+    err, _ = WK.act(cfg, dict(boss, id="boss"), {"op": "submit", "pid": "boss", "wk": "2026-12-21"}, at("2026-12-26 12:00"))
+    assert err and not [x for x in WK.read(cfg) if x.get("op") == "submit"]
