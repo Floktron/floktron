@@ -19,17 +19,18 @@ import calendar_days as CD  # noqa: E402
 import channels as C  # noqa: E402
 import country_rules as CR  # noqa: E402
 import leave as LV  # noqa: E402
+import page_tiles as TL  # noqa: E402
 import team as TM  # noqa: E402
 import team_chat as TC  # noqa: E402
 
 PATH = "/m/leave/who"
 TX = {
     "en": dict(title="📅 Who is where", now="today", here="Here", off="On leave", trip="On a trip", away="Away", of="{n} of {m}", asks="Ask for days", wait="waits for the manager", none="No requests now.", cover="Who stands in", nobody="not chosen", save="Save", stand="stands in: {x}", busy="{x} is away too: {d}.", till="until {d}", ask="asks for days",
-               day_off="A day off", all_in="Everyone is here.", crew="Crew", no_crew="No crew", free="Here: {x}", trip_t="Send on a business trip", person="Person", a="First day", b="Last day", dot="number — how many are away, ? — a request without an answer", dec="Decide", e_cover="Choose another person."),
+               day_off="A day off", all_in="Everyone is here.", crew="Crew", no_crew="No crew", free="Here: {x}", trip_t="Send on a business trip", person="Person", a="First day", b="Last day", dec="Decide", e_cover="This person cannot be chosen."),
     "ru": dict(title="📅 Кто где", now="сегодня", here="На месте", off="В отпуске", trip="В командировке", away="Отсутствуют", of="{n} из {m}", asks="Просят дни", wait="ждёт управляющего", none="Заявок сейчас нет.", cover="Кто заменит", nobody="не выбран", save="Сохранить", stand="заменит: {x}", busy="{x} тоже отсутствует: {d}.", till="до {d}", ask="просит дни",
-               day_off="Выходной", all_in="Все на месте.", crew="Бригада", no_crew="Без бригады", free="На месте: {x}", trip_t="Отправить в командировку", person="Человек", a="Первый день", b="Последний день", dot="число — сколько людей отсутствует, ? — заявка без ответа", dec="Решить", e_cover="Выберите другого человека."),
+               day_off="Выходной", all_in="Все на месте.", crew="Бригада", no_crew="Без бригады", free="На месте: {x}", trip_t="Отправить в командировку", person="Человек", a="Первый день", b="Последний день", dec="Решить", e_cover="Этого человека выбрать нельзя."),
     "lv": dict(title="📅 Kas kur ir", now="šodien", here="Uz vietas", off="Atvaļinājumā", trip="Komandējumā", away="Prombūtnē", of="{n} no {m}", asks="Lūdz dienas", wait="gaida vadītāju", none="Pieteikumu pašlaik nav.", cover="Kas aizvietos", nobody="nav izvēlēts", save="Saglabāt", stand="aizvietos: {x}", busy="{x} arī ir prom: {d}.", till="līdz {d}", ask="lūdz dienas",
-               day_off="Brīvdiena", all_in="Visi ir uz vietas.", crew="Brigāde", no_crew="Bez brigādes", free="Uz vietas: {x}", trip_t="Nosūtīt komandējumā", person="Cilvēks", a="Pirmā diena", b="Pēdējā diena", dot="skaitlis — cik cilvēku ir prom, ? — pieteikums bez atbildes", dec="Izlemt", e_cover="Izvēlieties citu cilvēku."),
+               day_off="Brīvdiena", all_in="Visi ir uz vietas.", crew="Brigāde", no_crew="Bez brigādes", free="Uz vietas: {x}", trip_t="Nosūtīt komandējumā", person="Cilvēks", a="Pirmā diena", b="Pēdējā diena", dec="Izlemt", e_cover="Šo cilvēku nevar izvēlēties."),
 }
 
 
@@ -118,7 +119,7 @@ def page(cfg, u, day="", today=None):
         y = a + datetime.timedelta(days=i)
         k, q = len(at(y)), any(y in x["days"] for x in asks)
         cells += f'<a href="{PATH}?d={y}#day" class="{"s " if y == d else ""}{"n " if k or q else ""}{"" if CD.is_working(y, cfg) else "o"}"><span>{i + 1}</span><small>{"−" + str(k) if k else ""}{"?" if q else ""}</small></a>'
-    H.append(f'<div class="card" style="margin-top:10px"><div class="wwm"><a href="{PATH}?d={prv}" aria-label="←">‹</a><b>{lt["mon"][a.month - 1]} {a.year}</b><a href="{PATH}?d={nxt}" aria-label="→">›</a></div><div class="wwc">{cells}</div><div class="muted">{escape(t["dot"])}</div></div>')
+    H.append(f'<div class="card" style="margin-top:10px"><div class="wwm"><a href="{PATH}?d={prv}" aria-label="←">‹</a><b>{lt["mon"][a.month - 1]} {a.year}</b><a href="{PATH}?d={nxt}" aria-label="→">›</a></div><div class="wwc">{cells}</div></div>')
     # the chosen day, by crews
     A, groups = at(d), {}
     for k in who:
@@ -143,5 +144,5 @@ def page(cfg, u, day="", today=None):
     H.append(f'<h2 id="day">{lt["wd"][d.weekday()]} {LV.dmy(d)}{"" if CD.is_working(d, cfg) else " · " + t["day_off"]}</h2><div class="card">{full}{body}</div>')
     if mgr:
         opts = "".join(f'<option value="{escape(k, True)}">{escape(name(k))}</option>' for k in sorted(who, key=lambda k: name(k).casefold()))
-        H.append(f'<div class="card"><details data-box="trip"><summary>{escape(t["trip_t"])}</summary><label>{t["person"]}<select name="pid">{opts}</select></label><div class="two"><label>{t["a"]}<input type="date" name="a" value="{d}"></label><label>{t["b"]}<input type="date" name="b" value="{d}"></label></div><div class="er"></div><div style="margin-top:10px">{LV._btn("trip", t["save"])}</div></details></div>')
+        H.append(TL.grid([LV.fold("trip", "🧳", t["trip_t"], f'<label>{t["person"]}<select name="pid">{opts}</select></label><div class="two"><label>{t["a"]}<input type="date" name="a" value="{d}"></label><label>{t["b"]}<input type="date" name="b" value="{d}"></label></div><div class="er"></div><div style="margin-top:10px">{LV._btn("trip", t["save"])}</div>')]))
     return f"<style>{CSS}</style>" + "".join(H)
