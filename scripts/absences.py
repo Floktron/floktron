@@ -369,7 +369,7 @@ def week_hours(cfg, pid, a, b, L=None, D=None):
         rows = [x for x in r["rows"] if a.isoformat() <= x["date"] <= b.isoformat() and not x.get("twin_of")]
         extra = [x for x in r["bonus"] if a.isoformat() <= x["date"] <= b.isoformat()]
         if rows or extra:
-            out.append({"wk": wk, "days": len({x["date"] for x in rows}), "m": sum(x["net"] for x in rows) + sum(x["min"] for x in extra), "status": r["status"], "noend": sum(x["state"] == "noend" for x in rows),
+            out.append({"wk": wk, "days": len({x["date"] for x in rows if not x["held"] and x["word"] != "no"}), "m": sum(x["net"] for x in rows) + sum(x["min"] for x in extra), "status": r["status"], "noend": sum(x["state"] == "noend" or bool(x["held"]) for x in rows),
                         "notes": [(x["date"], x["note"]) for x in rows if x["note"]]})
         wk += datetime.timedelta(days=7)
     return out
@@ -400,6 +400,7 @@ def sheets(cfg, data, a, b, L="en", today=None, only=None):
             o = rows.setdefault(pid or "wt:" + who, [P[pid]["name"] if pid else x["name"], dict.fromkeys(("days", "m", "over", "night", "wk", "noend"), 0), pid])
             for k in o[1]:
                 o[1][k] += x[k]
+            o[1]["noend"] += x["held"]         # a shift without its real end (or a decision) counts nothing yet: named with the days without an end mark
         if WK.enabled(cfg):                    # the week is what was approved and paid: lunch taken off, extra hours added
             wl, wd = WK.read(cfg), WK.all_days(cfg)
             for pid in WK.people(cfg):

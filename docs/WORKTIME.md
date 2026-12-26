@@ -42,6 +42,21 @@ be shorter or longer than the real day: the person sees it, and the manager corr
 Which rules apply (normal day, overtime, how long records are kept) is set by the company for its country — FLOKTRON
 counts by the settings it is given.
 
+**A forgotten counter (off by default).** With `worktime.confirm.enabled: true` a shift is asked *"Still at work?"* by the
+length of the silence, not by the clock: `first_h` (10) hours after the start and `every_h` (4) hours after each own mark.
+**▶ Still working** is one tap, a night shift too; a shift confirmed this way is not cut at 20 hours. Without an answer the
+shift goes on, marked **not confirmed**, and counts **nothing** in the week, the month and the accountant's file until its
+real end is given: by the person (the time of leaving at the buttons on the page, or the hours in the bot), by the crew lead
+or the manager in «Week» — the manager's own shift too. **⏹ End** pressed more than `grace_min` (120) minutes after the
+question is not taken as the end: the time of leaving is asked. An end given later is flagged. A week with such a shift is
+not approved and not accepted by itself (`week_auto`). In the `quiet` hours no signal is sent: the question waits on the page.
+`from` (a date) leaves the shifts that started earlier as they were, so that switching this on does not reopen closed weeks.
+The question at `remind_at` is replaced; the end by the contract (`auto_end`) works as before.
+
+**A mark on a day of leave.** With `absences.enabled` ([absences](ABSENCES.md)) a shift that starts on a day of leave, sick
+leave or unpaid leave waits for the manager: **Work** or **Not work**. Until then its hours are not counted. The first day of a
+sick leave and a business trip are not questioned. A crew lead sees only "away", not the reason. The code: `scripts/shift_check.py`.
+
 **The time of the tap, not the time of arrival (0.47).** If the computer with FLOKTRON was off or asleep, or the
 phone had no connection, a mark arrives later. The day keeps the time when the button was tapped (the time of the
 Telegram message, or the phone's clock on the page), and the log keeps both: `late` (minutes) and `got` (when it

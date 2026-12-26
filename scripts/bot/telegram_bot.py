@@ -1407,6 +1407,8 @@ class Bot:
             pass
         reply, st = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, msg.get("from") or {}), act,
                                   location=location, lang=lang, at=at)
+        if st == "ask":              # a long silence before «End»: the real end is asked (scripts/shift_check.py)
+            return self.wt_left(chat_id, reply)
         return self.send(chat_id, reply, markup=worktime.keyboard(lang, self.wt["worktime"].get("geo"), st), later=True)
 
     def wt_ask(self, chat_id, msg, act):
@@ -1720,8 +1722,14 @@ class Bot:
         toast = ""
         if self.wt_for(chat_id) and str(chat_id) in self.team and not self.flood(chat_id):
             data = str(q.get("data") or "")
-            if data == "wt:end":
-                reply, _ = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, q.get("from") or {}), "end", lang=lang)
+            ask = None
+            if data in ("wt:end", "wt:now"):
+                reply, ask = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, q.get("from") or {}), data[3:], lang=lang)
+            elif data.startswith("wt:left:"):
+                import shift_check
+                m = shift_check.LEFT_RX.match(data)
+                err, ok = shift_check.left(self.wt_full(), chat_id, m[3], f"{m[4]}:{m[5]}", f"{m[1]}:{m[2]}", "bot", lang, path=self.wt_path()) if m else ("—", "")
+                reply = err or ok
             elif data.startswith("wt:ok:") and data[6:] in ("start", "pause", "back", "end"):
                 at = None            # 0.64.2: the time of the person's own words (the message this question answers)
                 try:
@@ -1729,8 +1737,8 @@ class Bot:
                 except (KeyError, TypeError, ValueError, OverflowError, OSError):
                     pass
                 loc = self.pc_pend_loc(chat_id) if data == "wt:ok:start" else None      # 0.99.57
-                reply, _ = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, q.get("from") or {}),
-                                         data[6:], lang=lang, at=at, **({"location": loc} if loc else {}))
+                reply, ask = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, q.get("from") or {}),
+                                           data[6:], lang=lang, at=at, **({"location": loc} if loc else {}))
             elif data == "wt:no":
                 self.pc_pend_loc(chat_id)                                                   # 0.99.57
                 reply = worktime.texts(lang)["no_done"]
@@ -1743,8 +1751,27 @@ class Bot:
             if q["message"].get("message_id") is not None:   # the reminder turns into the answer, its buttons go away
                 self.later("editMessageText", chat_id=chat_id, message_id=q["message"]["message_id"],
                            text=((q["message"].get("text") or "") + "\n\n" + reply)[:4000])
+            if ask == "ask":
+                self.wt_left(chat_id, reply)
             toast = "✅"
         self.later("answerCallbackQuery", callback_query_id=q["id"], text=toast)
+
+    def wt_full(self):
+        """The whole config with the work time of the bot: the people of the page and the absences are read from it."""
+        import worktime
+        try:
+            full = worktime.load_cfg(self.config_path) if self.config_path else {}
+        except Exception as e:  # noqa: BLE001 — never stop the bot
+            print(f"{now_str()} worktime config: {e}")
+            full = {}
+        return {**full, "worktime": self.wt["worktime"], "company": self.wt["company"]}
+
+    def wt_left(self, chat_id, text):
+        """«When did it end?» with the hours to choose from (scripts/shift_check.py)."""
+        import shift_check
+        lang = self.wt["company"].get("language", "en")
+        r = shift_check.silent(self.wt_full(), self.wt_path(), chat_id)
+        return self.send(chat_id, text, keyboard=shift_check.left_buttons(self.wt_full(), lang, r, path=self.wt_path())) if r else None
 
     @staticmethod
     def parse_task(data):

@@ -98,6 +98,8 @@ EN = {
     ("Keeping", ["Refunded and declined receipts are under «🗄».", "The system does not delete the records and the photos."])]),
 "week": ("My week", [
     ("Marks", ["The hours come from the buttons «Start», «Pause» and «End».", "No end mark: the crew leader corrects the day.", "Lunch is taken off by the contract."]),
+    ("Not confirmed", ["A shift goes on for {first} h without a mark: «Still at work?» is asked. After «Still working» it is asked again in {every} h, at night too it is one tap.", "Without an answer the shift goes on, but its hours are not counted until the end of work is given.", "The person, the crew leader or the manager gives the time of leaving.", "A week with such a shift is not approved and is not accepted by itself."], "confirm"),
+    ("Marks on a day of leave", ["The start is on a day of leave or sick leave: the hours wait for the manager.", "«Work»: the hours are counted. «Not work»: they are not.", "On the first day of a sick leave the hours are counted as usual."], "away"),
     ("Explain a day", ["«Explain a day»: for example, the road between sites.", "The crew leader and the manager see it."]),
     ("Submit the week", ["Press «Submit the week» once, at the end of the week.", "The crew leader or the manager approves it.", "Returned: the reason is on the page, submit it again."]),
     ("Deadline", ["On Tuesday at 00:00 a week not approved is accepted by itself."], "auto"),
@@ -125,6 +127,8 @@ EN = {
     ("Documents", ["The file has hours, sick leave, leave and receipts, without phone, address, photo or messages.", "The program prepares the documents. The accountant checks and files them."])]),
 "team_week": ("Team week", [
     ("Check", ["The tile with a person's name: hours, days and receipts. Tap it to open.", "The search finds a part of a name, in Latin and Cyrillic letters."]),
+    ("Not confirmed", ["A shift goes on for {first} h without a mark: «Still at work?» is asked. After «Still working» it is asked again in {every} h, at night too it is one tap.", "Without an answer the shift goes on, but its hours are not counted until the end of work is given.", "The person, the crew leader or the manager gives the time of leaving.", "A week with such a shift is not approved and is not accepted by itself."], "confirm"),
+    ("Marks on a day of leave", ["The start is on a day of leave or sick leave: the hours wait for the manager.", "«Work»: the hours are counted. «Not work»: they are not.", "On the first day of a sick leave the hours are counted as usual."], "away"),
     ("Correct", ["«Correct a day»: start, end and the reason. The person sees the reason.", "«Extra hours»: from 15 minutes to 8 hours, on a line of their own.", "The earlier mark is kept."]),
     ("Approve", ["«Approve» closes the week.", "«Return»: write what is wrong. The person submits the week again.", "Nobody approves their own hours. The manager's week is approved when submitted."]),
     ("Deadline", ["On Tuesday at 00:00 a week not approved is accepted by itself.", "A correction of a closed week goes as a line into the open week."], "auto"),
@@ -282,6 +286,8 @@ LV = {
     ("Glabāšana", ["Atmaksātie un noraidītie čeki ir zem «🗄».", "Ierakstus un foto sistēma nedzēš."])]),
 "week": ("Mana nedēļa", [
     ("Atzīmes", ["Stundas nāk no pogām «Sāku», «Pauze» un «Beidzu».", "Nav beigu atzīmes: dienu izlabos brigadieris.", "Pusdienas atskaita pēc līguma."]),
+    ("Nav apstiprināts", ["Maiņa ilgst {first} st. bez atzīmēm: parādās jautājums «Vai vēl esat darbā?». Pēc «Vēl strādāju» tas atkārtojas pēc {every} st. Nakts maiņu apstiprina tāpat, ar vienu pieskārienu.", "Bez atbildes maiņa turpinās, bet tās stundas neskaita, kamēr nav norādīts beigu laiks.", "Beigu laiku norāda pats cilvēks, brigadieris vai vadītājs.", "Nedēļu ar šādu maiņu neapstiprina, un pati tā netiek pieņemta."], "confirm"),
+    ("Atzīme atvaļinājuma dienā", ["Maiņas sākums ir atvaļinājuma vai slimības dienā: stundas gaida vadītāju.", "«Darbs»: stundas skaita. «Nav darbs»: neskaita.", "Slimības lapas pirmajā dienā stundas skaita kā parasti."], "away"),
     ("Paskaidrot dienu", ["«Paskaidrot dienu»: piemēram, ceļš starp objektiem.", "Paskaidrojumu redz brigadieris un vadītājs."]),
     ("Iesniegt nedēļu", ["«Iesniegt nedēļu» spiež vienu reizi, nedēļas beigās.", "Nedēļu apstiprina brigadieris vai vadītājs.", "Atgriezta: iemesls ir lapā, iesniedziet vēlreiz."]),
     ("Termiņš", ["Otrdien plkst. 00:00 neapstiprināta nedēļa tiek pieņemta pati."], "auto"),
@@ -309,6 +315,8 @@ LV = {
     ("Dokumenti", ["Failā ir stundas, slimība, atvaļinājums un čeki. Tālruņa, adreses, foto un sarakstes tajā nav.", "Programma dokumentus sagatavo. Pārbauda un iesniedz grāmatvedis."])]),
 "team_week": ("Brigādes nedēļa", [
     ("Pārbaudīt", ["Flīze ar lietotāja vārdu: stundas, dienas un čeki. Pieskarieties tai, lai atvērtu.", "Meklēšana saprot vārda daļu, latīņu un kirilicas burtiem."]),
+    ("Nav apstiprināts", ["Maiņa ilgst {first} st. bez atzīmēm: parādās jautājums «Vai vēl esat darbā?». Pēc «Vēl strādāju» tas atkārtojas pēc {every} st. Nakts maiņu apstiprina tāpat, ar vienu pieskārienu.", "Bez atbildes maiņa turpinās, bet tās stundas neskaita, kamēr nav norādīts beigu laiks.", "Beigu laiku norāda pats cilvēks, brigadieris vai vadītājs.", "Nedēļu ar šādu maiņu neapstiprina, un pati tā netiek pieņemta."], "confirm"),
+    ("Atzīme atvaļinājuma dienā", ["Maiņas sākums ir atvaļinājuma vai slimības dienā: stundas gaida vadītāju.", "«Darbs»: stundas skaita. «Nav darbs»: neskaita.", "Slimības lapas pirmajā dienā stundas skaita kā parasti."], "away"),
     ("Labot", ["«Labot dienu»: sākums, beigas un iemesls. Iemeslu redz dalībnieks.", "«Papildu stundas»: no 15 minūtēm līdz 8 stundām, atsevišķā rindā.", "Iepriekšējā atzīme saglabājas."]),
     ("Apstiprināt", ["«Apstiprināt» slēdz nedēļu.", "«Atgriezt»: uzrakstiet, kas nav pareizi. Dalībnieks iesniegs nedēļu vēlreiz.", "Savas stundas neviens neapstiprina. Vadītāja nedēļa tiek apstiprināta iesniedzot."]),
     ("Termiņš", ["Otrdien plkst. 00:00 neapstiprināta nedēļa tiek pieņemta pati.", "Slēgtas nedēļas labojums ir rinda atvērtajā nedēļā."], "auto"),
@@ -485,6 +493,8 @@ RU = {
         "Часы идут от кнопок «Начал», «Пауза» и «Закончил».",
         "Нет отметки ухода: день исправит бригадир.",
         "Обед вычитается по договору."]),
+    ("Не подтверждено", ["Смена идёт {first} ч без отметок: появляется вопрос «Вы ещё на работе?». После «Ещё работаю» он повторится через {every} ч. Ночная смена подтверждается так же, одним нажатием.", "Без ответа смена продолжается, но её часы не считаются, пока не указано время ухода.", "Время ухода указывает сам человек, бригадир или управляющий.", "Неделя с такой сменой не утверждается и сама не принимается."], "confirm"),
+    ("Отметка в день отпуска", ["Начало смены приходится на отпуск или больничный: часы ждут управляющего.", "«Работа»: часы считаются. «Не работа»: не считаются.", "В первый день больничного часы считаются как обычно."], "away"),
     ("Пояснить день", ["«Пояснить день»: например, дорога между объектами.", "Пояснение видят бригадир и управляющий."]),
     ("Подать неделю", ["«Подать неделю» нажимают один раз, в конце недели.", "Неделю утверждает бригадир или управляющий.", "Вернули: причина написана на странице, подайте снова."]),
     ("Срок", ["Во вторник в 00:00 неутверждённая неделя принимается сама."], "auto"),
@@ -512,6 +522,8 @@ RU = {
     ("Документы", ["В файле часы, больничный, отпуск и чеки. Телефона, адреса, фото и переписки в нём нет.", "Программа готовит документы. Проверяет и подаёт их бухгалтер."])]),
 "team_week": ("Неделя бригады", [
     ("Проверить", ["Плитка с именем пользователя: часы, дни и чеки. Нажмите на неё, чтобы открыть.", "Поиск понимает часть имени, латиницей и кириллицей."]),
+    ("Не подтверждено", ["Смена идёт {first} ч без отметок: появляется вопрос «Вы ещё на работе?». После «Ещё работаю» он повторится через {every} ч. Ночная смена подтверждается так же, одним нажатием.", "Без ответа смена продолжается, но её часы не считаются, пока не указано время ухода.", "Время ухода указывает сам человек, бригадир или управляющий.", "Неделя с такой сменой не утверждается и сама не принимается."], "confirm"),
+    ("Отметка в день отпуска", ["Начало смены приходится на отпуск или больничный: часы ждут управляющего.", "«Работа»: часы считаются. «Не работа»: не считаются.", "В первый день больничного часы считаются как обычно."], "away"),
     ("Исправить", [
         "«Исправить день»: начало, конец и причина. Причину видит участник.",
         "«Доп. часы»: от 15 минут до 8 часов, отдельной строкой.",
@@ -653,12 +665,15 @@ def facts(cfg, u):
     import sites as ST
     import team_chat as TC
     import week as WK
+    import worktime as WT
+    import absences as AB
+    cc = WT.confirm_cfg(WT.wcfg(cfg))
     rc, first = RC.scfg(cfg), RC.taken_from(cfg)
     w, chat, role = cfg.get("worktime") or {}, TC.scfg(cfg), TC.people(cfg).get(u["id"]) or {}
     return {"boss": bool(u.get("manager")), "lead": bool(u.get("manager")) or role.get("role") in ("boss", "head", "lead"),
             "guest": bool(TC.is_guest(role)), "acc": bool(role) and RC.sees_all(cfg, u["id"], TC.people(cfg)),
             "time": bool(u.get("time")) and bool(w.get("enabled")), "place": (w.get("place_check") or {}).get("enabled") is True,
-            "explain": rc["explain"], "since": f"{first:%d.%m.%Y}" if first else "", "nofood": "food" not in rc["categories"], "auto": WK.auto(cfg), "keep": chat["keep_days"], "dm": chat["dm_days"],
+            "explain": rc["explain"], "since": f"{first:%d.%m.%Y}" if first else "", "nofood": "food" not in rc["categories"], "auto": WK.auto(cfg), "confirm": bool(cc), "first": cc["first"] // 60 if cc else "", "every": cc["every"] // 60 if cc else "", "away": AB.enabled(cfg), "keep": chat["keep_days"], "dm": chat["dm_days"],
             "urgent": TC.ucfg(cfg)["per_day"], "wait": TC.qcfg(cfg)["wait"], "site": ST.scfg(cfg)["keep_months"], "lang": C.lang_of(cfg), "askby": LV._set(cfg, "ask_by", 20, 1, 28)}
 
 

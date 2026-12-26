@@ -192,7 +192,7 @@ def test_dashboard_block_hours_and_statuses_no_amounts(env, monkeypatch):
     assert WK.dash(dict(cfg, worktime=dict(cfg["worktime"], week=False))) is None       # off → no block
     env["act"]("wrk", {"op": "submit"})
     d = WK.dash(cfg, datetime.date(2026, 12, 7))
-    assert d["n"]["sub"] == 1 and d["wait"] == 1 and set(d["n"]) == {"sub", "pay"}
+    assert d["n"]["sub"] == 1 and d["wait"] == 1 and set(d["n"]) == {"sub", "pay", "held"}
     row = next(r for r in d["rows"] if r["name"] == "Anna (TEST)" and r["wk"] == "last week")
     assert row["lvl"] == "wait" and "submitted" in row["st"]
     assert "41,50" not in json.dumps(d) and "SECRET-NOTE" not in json.dumps(d)
