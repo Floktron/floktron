@@ -636,8 +636,7 @@ CSS = (".wr{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)}.wr span{m
        ".two{display:flex;gap:6px}.two input{flex:1}.nav2{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}"
        # the way to the week or the year before and after: two big keys for a thumb, not two small words
        ".wnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}.wnav a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:56px;padding:6px 10px;"
-       "border:2px solid var(--acc,#8B5CF6);border-radius:12px;background:var(--card);color:var(--ink);font-size:17px;font-weight:700;line-height:1.2;text-decoration:none}"
-        ".lvgo{display:flex;align-items:center;justify-content:center;min-height:48px;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-weight:600;text-decoration:none;margin:8px 0}")
+       "border:2px solid var(--acc,#8B5CF6);border-radius:12px;background:var(--card);color:var(--ink);font-size:17px;font-weight:700;line-height:1.2;text-decoration:none}")
 
 JS = """(function(){var K=%s,T=%s,V=%s;function post(d){return fetch('/m/week/api',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify(d)}).then(function(r){if(r.status===403){location.reload();return {ok:false,err:T.signin}}return r.json()})}
 var mt=0;function msg(s){var m=document.getElementById('msg');if(!m){alert(s);return}m.textContent=s;m.style.display='flex';clearTimeout(mt);mt=setTimeout(function(){m.style.display='none'},3000)}

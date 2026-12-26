@@ -28,6 +28,7 @@ import at_rest  # noqa: E402
 import channels as C  # noqa: E402
 import country_rules as CR  # noqa: E402
 import journal as JN  # noqa: E402
+import page_tiles as TL  # noqa: E402
 import team_chat as TC  # noqa: E402
 
 MAX_DAYS, MAX_OPEN = 62, 5             # days in one request, open requests of one person
@@ -37,60 +38,60 @@ GO_RX = re.compile(r"^/m/leave(/team|/who)?$")
 _TICK = {}
 
 TX = {
-    "en": dict(title="🏖 Leave", nav="🏖 Leave", go="🏖 Open", plan="Plan your leave", hello="Pick your leave", left="Leave left", sent_t="Your requests", mon=("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"),
+    "en": dict(title="🏖 Leave", nav="🏖 Leave", go="🏖 Open", plan="Plan your leave", hello="Days of leave", left="Leave left", sent_t="Your requests", mon=("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"),
                wd=("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
-               first="From {d} you can ask for your first leave. Earlier — by agreement.", now="You can ask for leave.", unknown="The accountant has not entered your balance yet. You can still ask for days.",
-               by="For the next month ask by the {n}th.", pick="Tap the first day, then the last one. You can pick several pieces. Tap a picked day to take it off.", dot="important days at work: you may ask, the manager decides",
-               n0="Nothing picked yet", n1="Now tap the last day", sum="Picked: {n}", more="More than you have left. You may send it, the manager decides.", send="Send to the manager", clear="Clear",
-               later="Remind me later", l_1="in a month", l_3="in 3 months", l_6="in 6 months", put="Put off. We will remind you on {d}.",
+               first="The first leave: from {d}, earlier by agreement.", unknown="The balance is not entered yet.",
+               dot="important days at work",
+               n0="Nothing picked yet", n1="The last day is not picked yet", sum="Picked: {n}", more="More than you have left.", send="Send to the manager", clear="Clear",
+               later="Remind me later", l_1="in a month", l_3="in 3 months", l_6="in 6 months", put="Reminder: {d}.",
                wait="waits for the manager", yes="approved", part="approved in part", no="not approved", off="These days did not fit: {d}. They stay yours.", drop="Take back", sure="Sure?",
-               cant="I cannot come to work", ill="I am ill", urgent="Something urgent, personal", ill_on="You said you are ill from {d}. The manager and the accountant know. Nobody asks for a diagnosis.", ill_off="A mistake, take off", urg_t="Day", urg_go="Send",
-               ill_note="Only the day is sent. See a doctor: the doctor opens the sick leave.", p_leave="Personal day", k_no="not possible",
-               team="Requests", none="No requests now.", asks="asks for leave", asks_p="has something urgent, personal", ok="No overlaps", hint="Look before you decide",
+               cant="I cannot come to work", ill="I am ill", urgent="Something urgent, personal", ill_on="Ill from {d}. The manager and the accountant know.", ill_off="A mistake, take off", urg_t="Day", urg_go="Send",
+               p_leave="Personal day", k_no="not possible",
+               team="Requests", none="No requests now.", asks="asks for leave", asks_p="has something urgent, personal", ok="No overlaps", hint="Matches and limits",
                h_one="{d}: nobody else has the same role.", h_few="{d}: others with the same role are away too, {n} of {m} stay.", h_busy="{d}: {x}.", h_over="More days than left: {n} asked, {m} left.", h_early="Asked before the first leave is due ({d}).",
-               h_note="The system only hints. You decide.", tapd="These are the days the person asks for. Tap a day that does not fit.", approve="Approve", approve_part="Approve the rest, return the crossed out", refuse="Return the request", as_leave="As leave", as_unpaid="Without pay", as_no="Not possible",
-               busy="Important days", busy_h="Handover, concrete, a big delivery. People see a dot on these days, without the text.", busy_x="What it is", busy_team="Crew", busy_all="everyone", busy_add="Add", a="First day", b="Last day", away="Away today", nobody="Everyone is in.", cards="Person cards",
-               y_t="Leave until {d}", y_free="By single days, when it suits you", y_part="{n} days in a row", y_must="you have to take them", y_done="✓ {n} days in a row are picked", y_rest="The rest can be taken by days or, if you agree with the company, moved to the next year.", y_earn="Earned by today: {n}",
-               m_part="{n} days in a row", m_days="Single days · up to {n}", pick_b="Tap the first day. The system sets all {n} days itself.", blk="{n} days in a row: {a} – {b}", nofit="{n} days in a row do not fit from this day. Pick another one.",
-               only="By single days there are {f} left. The law asks for {n} days in a row until {d}: tap the first day and all of them are set.", e_solid="{n} days in a row may not be split: approve them whole or return the request.", e_nofree="No free days of leave are left, only the {n} days in a row. Choose «Without pay».",
+               approve="Approve", approve_part="Approve the rest, return the crossed out", refuse="Return the request", as_leave="As leave", as_unpaid="Without pay", as_no="Not possible",
+               busy="Important days", busy_x="What it is", busy_team="Crew", busy_all="everyone", busy_add="Add an important day", a="First day", b="Last day", away="Away today", nobody="Everyone is in.", cards="Person cards",
+               y_t="Leave until {d}", y_free="By single days, when it suits you", y_part="{n} days in a row", y_must="you have to take them", y_done="✓ {n} days in a row are picked", y_earn="Earned by today: {n}",
+               m_part="{n} days in a row", m_days="Single days · up to {n}", blk="{n} days in a row: {a} – {b}", nofit="{n} days in a row do not fit from this day.",
+               only="By single days there are {f} left: {n} days in a row are due by law until {d}.", e_solid="{n} days in a row may not be split: approve them whole or return the request.", e_nofree="No free days of leave are left, only the {n} days in a row. Choose «Without pay».",
                p_in="{n} days in a row are in this request.", p_yet="{n} days in a row are not picked yet, until {d}.", p_done="{n} days in a row are already picked this year.", h_ahead="Part of it is taken in advance: {n} asked, {m} earned by today.",
-               e_days="Check the days.", e_taken="These days already have a record or a request: {d}.", e_open="Too many open requests.", e_gone="This request is already closed.", e_self="Another manager decides your own request.", e_who="This is not for you.", e_text="Write what it is, up to 80 characters."),
-    "ru": dict(title="🏖 Отпуск", nav="🏖 Отпуск", go="🏖 Открыть", plan="Запланировать отпуск", hello="Выберите отпуск", left="Осталось отпуска", sent_t="Ваши заявки", mon=("Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"),
+               e_days="The dates do not fit.", e_taken="These days already have a record or a request: {d}.", e_open="Too many open requests.", e_gone="This request is already closed.", e_self="Another manager decides your own request.", e_who="This is not for you.", e_text="The text: 2 to 80 characters."),
+    "ru": dict(title="🏖 Отпуск", nav="🏖 Отпуск", go="🏖 Открыть", plan="Запланировать отпуск", hello="Дни отпуска", left="Осталось отпуска", sent_t="Ваши заявки", mon=("Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"),
                wd=("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"),
-               first="С {d} вы можете просить первый отпуск. Раньше — по договорённости.", now="Отпуск можно выбирать.", unknown="Бухгалтер ещё не внёс ваш остаток. Попросить дни всё равно можно.",
-               by="На следующий месяц заявку подают до {n}-го числа.", pick="Нажмите первый день, потом последний. Можно набрать несколько кусочков. Нажмите на выбранный день, чтобы убрать его.", dot="важные дни на работе: попросить можно, решит управляющий",
-               n0="Пока ничего не выбрано", n1="Теперь нажмите последний день", sum="Выбрано дней: {n}", more="Больше, чем осталось. Отправить можно, решит управляющий.", send="Отправить управляющему", clear="Очистить",
-               later="Напомнить позже", l_1="через месяц", l_3="через 3 месяца", l_6="через полгода", put="Отложено. Напомним {d}.",
+               first="Первый отпуск: с {d}, раньше по договорённости.", unknown="Остаток ещё не внесён.",
+               dot="важные дни на работе",
+               n0="Пока ничего не выбрано", n1="Последний день ещё не выбран", sum="Выбрано дней: {n}", more="Больше, чем осталось.", send="Отправить управляющему", clear="Очистить",
+               later="Напомнить позже", l_1="через месяц", l_3="через 3 месяца", l_6="через полгода", put="Напоминание: {d}.",
                wait="ждёт управляющего", yes="одобрено", part="одобрено частично", no="не одобрено", off="Эти дни не подошли: {d}. Они остались у вас.", drop="Забрать заявку", sure="Точно?",
-               cant="Не могу выйти на работу", ill="Заболел", urgent="Срочное личное", ill_on="Вы сообщили, что болеете с {d}. Управляющий и бухгалтер знают. Диагноз никто не спрашивает.", ill_off="Ошибся, убрать", urg_t="День", urg_go="Отправить",
-               ill_note="Передаётся только день. Обратитесь к врачу: больничный открывает врач.", p_leave="Личный день", k_no="не получится",
-               team="Заявки", none="Заявок сейчас нет.", asks="просит отпуск", asks_p="срочное личное дело", ok="Пересечений нет", hint="Обратите внимание",
+               cant="Не могу выйти на работу", ill="Заболел", urgent="Срочное личное", ill_on="Болезнь с {d}. Управляющий и бухгалтер знают.", ill_off="Ошибся, убрать", urg_t="День", urg_go="Отправить",
+               p_leave="Личный день", k_no="не получится",
+               team="Заявки", none="Заявок сейчас нет.", asks="просит отпуск", asks_p="срочное личное дело", ok="Пересечений нет", hint="Совпадения и ограничения",
                h_one="{d}: больше никого с этой ролью нет.", h_few="{d}: другие с этой ролью тоже отсутствуют, остаётся {n} из {m}.", h_busy="{d}: {x}.", h_over="Дней больше, чем осталось: просит {n}, осталось {m}.", h_early="Просит раньше срока первого отпуска ({d}).",
-               h_note="Система только подсказывает. Решаете вы.", tapd="Это дни, которые просит человек. Нажмите день, который не подходит.", approve="Одобрить", approve_part="Одобрить остальные, зачёркнутые вернуть", refuse="Вернуть заявку", as_leave="Как отпуск", as_unpaid="Без оплаты", as_no="Не получится",
-               busy="Важные дни", busy_h="Сдача объекта, бетон, большая поставка. Люди видят на этих днях точку, без текста.", busy_x="Что это", busy_team="Бригада", busy_all="все", busy_add="Добавить", a="Первый день", b="Последний день", away="Сегодня отсутствуют", nobody="Все на месте.", cards="Карточки людей",
-               y_t="Отпуск до {d}", y_free="По дням, когда удобно", y_part="{n} дней подряд", y_must="отдохнуть обязательно", y_done="✓ {n} дней подряд выбраны", y_rest="Остальное можно брать по дням или, если договоритесь с фирмой, перенести на следующий год.", y_earn="Накоплено на сегодня: {n}",
-               m_part="{n} дней подряд", m_days="Отдельные дни · до {n}", pick_b="Нажмите первый день. Все {n} дней система поставит сама.", blk="{n} дней подряд: {a} – {b}", nofit="С этого числа {n} дней подряд не помещаются. Выберите другое.",
-               only="Отдельными днями осталось: {f}. По закону до {d} нужно отдохнуть {n} дней подряд: нажмите первый день, и встанут все сразу.", e_solid="{n} дней подряд делить нельзя: одобрите целиком или верните заявку.", e_nofree="Свободных дней отпуска нет, остались только {n} дней подряд. Выберите «Без оплаты».",
+               approve="Одобрить", approve_part="Одобрить остальные, зачёркнутые вернуть", refuse="Вернуть заявку", as_leave="Как отпуск", as_unpaid="Без оплаты", as_no="Не получится",
+               busy="Важные дни", busy_x="Что это", busy_team="Бригада", busy_all="все", busy_add="Добавить важный день", a="Первый день", b="Последний день", away="Сегодня отсутствуют", nobody="Все на месте.", cards="Карточки людей",
+               y_t="Отпуск до {d}", y_free="По дням, когда удобно", y_part="{n} дней подряд", y_must="отдохнуть обязательно", y_done="✓ {n} дней подряд выбраны", y_earn="Накоплено на сегодня: {n}",
+               m_part="{n} дней подряд", m_days="Отдельные дни · до {n}", blk="{n} дней подряд: {a} – {b}", nofit="С этого числа {n} дней подряд не помещаются.",
+               only="Отдельными днями осталось: {f}. По закону {n} дней подряд обязательны до {d}.", e_solid="{n} дней подряд делить нельзя: одобрите целиком или верните заявку.", e_nofree="Свободных дней отпуска нет, остались только {n} дней подряд. Выберите «Без оплаты».",
                p_in="В этой заявке есть {n} дней подряд.", p_yet="{n} дней подряд ещё не выбраны, срок до {d}.", p_done="{n} дней подряд в этом году уже выбраны.", h_ahead="Часть отпуска берётся вперёд: просит {n}, накоплено на сегодня {m}.",
-               e_days="Проверьте дни.", e_taken="На эти дни уже есть запись или заявка: {d}.", e_open="Слишком много открытых заявок.", e_gone="Эта заявка уже закрыта.", e_self="Вашу заявку решает другой управляющий.", e_who="Это не для вас.", e_text="Напишите, что это, до 80 знаков."),
-    "lv": dict(title="🏖 Atvaļinājums", nav="🏖 Atvaļinājums", go="🏖 Atvērt", plan="Ieplānot atvaļinājumu", hello="Izvēlieties atvaļinājumu", left="Atlicis atvaļinājums", sent_t="Jūsu pieteikumi", mon=("Janvāris", "Februāris", "Marts", "Aprīlis", "Maijs", "Jūnijs", "Jūlijs", "Augusts", "Septembris", "Oktobris", "Novembris", "Decembris"),
+               e_days="Даты указаны неверно.", e_taken="На эти дни уже есть запись или заявка: {d}.", e_open="Слишком много открытых заявок.", e_gone="Эта заявка уже закрыта.", e_self="Вашу заявку решает другой управляющий.", e_who="Это не для вас.", e_text="Текст: от 2 до 80 знаков."),
+    "lv": dict(title="🏖 Atvaļinājums", nav="🏖 Atvaļinājums", go="🏖 Atvērt", plan="Ieplānot atvaļinājumu", hello="Atvaļinājuma dienas", left="Atlicis atvaļinājums", sent_t="Jūsu pieteikumi", mon=("Janvāris", "Februāris", "Marts", "Aprīlis", "Maijs", "Jūnijs", "Jūlijs", "Augusts", "Septembris", "Oktobris", "Novembris", "Decembris"),
                wd=("Pr", "Ot", "Tr", "Ce", "Pk", "Se", "Sv"),
-               first="No {d} varat lūgt pirmo atvaļinājumu. Agrāk — pēc vienošanās.", now="Atvaļinājumu var izvēlēties.", unknown="Grāmatvedis vēl nav ievadījis jūsu atlikumu. Dienas lūgt tomēr var.",
-               by="Nākamajam mēnesim piesakieties līdz {n}. datumam.", pick="Nospiediet pirmo dienu, tad pēdējo. Var izvēlēties vairākas daļas. Nospiediet izvēlētu dienu, lai to noņemtu.", dot="svarīgas dienas darbā: lūgt var, lemj vadītājs",
-               n0="Vēl nekas nav izvēlēts", n1="Tagad nospiediet pēdējo dienu", sum="Izvēlētas dienas: {n}", more="Vairāk, nekā atlicis. Nosūtīt var, lemj vadītājs.", send="Nosūtīt vadītājam", clear="Notīrīt",
-               later="Atgādināt vēlāk", l_1="pēc mēneša", l_3="pēc 3 mēnešiem", l_6="pēc pusgada", put="Atlikts. Atgādināsim {d}.",
+               first="Pirmais atvaļinājums: no {d}, agrāk pēc vienošanās.", unknown="Atlikums vēl nav ievadīts.",
+               dot="svarīgas dienas darbā",
+               n0="Vēl nekas nav izvēlēts", n1="Pēdējā diena vēl nav izvēlēta", sum="Izvēlētas dienas: {n}", more="Vairāk, nekā atlicis.", send="Nosūtīt vadītājam", clear="Notīrīt",
+               later="Atgādināt vēlāk", l_1="pēc mēneša", l_3="pēc 3 mēnešiem", l_6="pēc pusgada", put="Atgādinājums: {d}.",
                wait="gaida vadītāju", yes="apstiprināts", part="daļēji apstiprināts", no="nav apstiprināts", off="Šīs dienas nederēja: {d}. Tās paliek jums.", drop="Atsaukt", sure="Tiešām?",
-               cant="Nevaru ierasties darbā", ill="Saslimu", urgent="Steidzama personīga lieta", ill_on="Jūs paziņojāt, ka slimojat no {d}. Vadītājs un grāmatvedis zina. Diagnozi neviens neprasa.", ill_off="Kļūda, noņemt", urg_t="Diena", urg_go="Nosūtīt",
-               ill_note="Tiek nosūtīta tikai diena. Vērsieties pie ārsta: darbnespējas lapu atver ārsts.", p_leave="Personīga diena", k_no="nav iespējams",
-               team="Pieteikumi", none="Pieteikumu pašlaik nav.", asks="lūdz atvaļinājumu", asks_p="steidzama personīga lieta", ok="Pārklāšanās nav", hint="Pievērsiet uzmanību",
+               cant="Nevaru ierasties darbā", ill="Saslimu", urgent="Steidzama personīga lieta", ill_on="Slimība no {d}. Vadītājs un grāmatvedis zina.", ill_off="Kļūda, noņemt", urg_t="Diena", urg_go="Nosūtīt",
+               p_leave="Personīga diena", k_no="nav iespējams",
+               team="Pieteikumi", none="Pieteikumu pašlaik nav.", asks="lūdz atvaļinājumu", asks_p="steidzama personīga lieta", ok="Pārklāšanās nav", hint="Sakritības un ierobežojumi",
                h_one="{d}: neviena cita ar šo lomu nav.", h_few="{d}: arī citi ar šo lomu ir prom, paliek {n} no {m}.", h_busy="{d}: {x}.", h_over="Dienu vairāk, nekā atlicis: lūdz {n}, atlicis {m}.", h_early="Lūdz pirms pirmā atvaļinājuma termiņa ({d}).",
-               h_note="Sistēma tikai norāda. Lemjat jūs.", tapd="Šīs dienas cilvēks lūdz. Nospiediet dienu, kas neder.", approve="Apstiprināt", approve_part="Apstiprināt pārējās, nosvītrotās atgriezt", refuse="Atgriezt pieteikumu", as_leave="Kā atvaļinājumu", as_unpaid="Bez algas", as_no="Nav iespējams",
-               busy="Svarīgas dienas", busy_h="Objekta nodošana, betons, liela piegāde. Cilvēki šajās dienās redz punktu, bez teksta.", busy_x="Kas tas ir", busy_team="Brigāde", busy_all="visi", busy_add="Pievienot", a="Pirmā diena", b="Pēdējā diena", away="Šodien prom", nobody="Visi ir uz vietas.", cards="Cilvēku kartītes",
-               y_t="Atvaļinājums līdz {d}", y_free="Pa dienām, kad ērti", y_part="{n} dienas pēc kārtas", y_must="jāatpūšas obligāti", y_done="✓ {n} dienas pēc kārtas ir izvēlētas", y_rest="Pārējo var ņemt pa dienām vai, vienojoties ar uzņēmumu, pārcelt uz nākamo gadu.", y_earn="Uzkrāts līdz šodienai: {n}",
-               m_part="{n} dienas pēc kārtas", m_days="Atsevišķas dienas · līdz {n}", pick_b="Nospiediet pirmo dienu. Visas {n} dienas sistēma ieliks pati.", blk="{n} dienas pēc kārtas: {a} – {b}", nofit="No šī datuma {n} dienas pēc kārtas neietilpst. Izvēlieties citu.",
-               only="Atsevišķās dienās atlicis: {f}. Pēc likuma līdz {d} jāatpūšas {n} dienas pēc kārtas: nospiediet pirmo dienu, un tiks ieliktas visas.", e_solid="{n} dienas pēc kārtas nedrīkst dalīt: apstipriniet visas vai atgrieziet pieteikumu.", e_nofree="Brīvu atvaļinājuma dienu nav, palikušas tikai {n} dienas pēc kārtas. Izvēlieties «Bez algas».",
+               approve="Apstiprināt", approve_part="Apstiprināt pārējās, nosvītrotās atgriezt", refuse="Atgriezt pieteikumu", as_leave="Kā atvaļinājumu", as_unpaid="Bez algas", as_no="Nav iespējams",
+               busy="Svarīgas dienas", busy_x="Kas tas ir", busy_team="Brigāde", busy_all="visi", busy_add="Pievienot svarīgu dienu", a="Pirmā diena", b="Pēdējā diena", away="Šodien prom", nobody="Visi ir uz vietas.", cards="Cilvēku kartītes",
+               y_t="Atvaļinājums līdz {d}", y_free="Pa dienām, kad ērti", y_part="{n} dienas pēc kārtas", y_must="jāatpūšas obligāti", y_done="✓ {n} dienas pēc kārtas ir izvēlētas", y_earn="Uzkrāts līdz šodienai: {n}",
+               m_part="{n} dienas pēc kārtas", m_days="Atsevišķas dienas · līdz {n}", blk="{n} dienas pēc kārtas: {a} – {b}", nofit="No šī datuma {n} dienas pēc kārtas neietilpst.",
+               only="Atsevišķās dienās atlicis: {f}. Pēc likuma {n} dienas pēc kārtas ir obligātas līdz {d}.", e_solid="{n} dienas pēc kārtas nedrīkst dalīt: apstipriniet visas vai atgrieziet pieteikumu.", e_nofree="Brīvu atvaļinājuma dienu nav, palikušas tikai {n} dienas pēc kārtas. Izvēlieties «Bez algas».",
                p_in="Šajā pieteikumā ir {n} dienas pēc kārtas.", p_yet="{n} dienas pēc kārtas vēl nav izvēlētas, termiņš līdz {d}.", p_done="{n} dienas pēc kārtas šogad jau ir izvēlētas.", h_ahead="Daļa atvaļinājuma tiek ņemta uz priekšu: lūdz {n}, uzkrāts līdz šodienai {m}.",
-               e_days="Pārbaudiet dienas.", e_taken="Šīm dienām jau ir ieraksts vai pieteikums: {d}.", e_open="Pārāk daudz atvērtu pieteikumu.", e_gone="Šis pieteikums jau ir slēgts.", e_self="Jūsu pieteikumu izlemj cits vadītājs.", e_who="Tas nav jums.", e_text="Uzrakstiet, kas tas ir, līdz 80 zīmēm."),
+               e_days="Datumi nav derīgi.", e_taken="Šīm dienām jau ir ieraksts vai pieteikums: {d}.", e_open="Pārāk daudz atvērtu pieteikumu.", e_gone="Šis pieteikums jau ir slēgts.", e_self="Jūsu pieteikumu izlemj cits vadītājs.", e_who="Tas nav jums.", e_text="Teksts: no 2 līdz 80 zīmēm."),
 }
 # the only lines that leave the page: no name, no kind of absence
 NT = {
@@ -523,7 +524,7 @@ function draw(f){var h='',i,k,w=(new Date(Date.UTC(y,m,1)).getUTCDay()+6)%%7,n=n
 for(i=1;i<=n;i++){k=iso(y,m,i);h+='<button type="button" data-k="'+k+'" aria-label="'+i+' '+T.mon[m]+'" aria-pressed="'+(S.indexOf(k)>=0)+'" class="'+(S.indexOf(k)>=0||A===k?'s ':'')+(D.busy.indexOf(k)>=0?'d':'')+'"'+(free(k)?'':' disabled')+'>'+i+'</button>'}
 c.innerHTML=h;document.getElementById('lvt').textContent=T.mon[m]+' '+y;document.getElementById('lvp').disabled=y===y0&&m===m0;document.getElementById('lvn').disabled=iso(y,m,n)>=D.max;
 document.getElementById('lvs').textContent=M||(A?T.n1:S.length?(N&&rn().length===1&&S.length>=N?T.blk.replace('{a}',dm(S[0])).replace('{b}',dm(S[S.length-1])):T.sum).replace('{n}',S.length):T.n0);M='';
-var q0=tip(),e0=document.getElementById('lvx');e0.textContent=q0;e0.hidden=!q0;document.getElementById('lvi').textContent=B||(D.years[0]&&D.years[0].need&&!D.years[0].free)?T.pick_b.replace('{n}',N):T.pick;document.getElementById('lvg').disabled=!S.length||!!A;
+var q0=tip(),e0=document.getElementById('lvx');e0.textContent=q0;e0.hidden=!q0;document.getElementById('lvg').disabled=!S.length||!!A;
 if(f){var g=c.querySelector('[data-k="'+f+'"]');if(g)g.focus()}}
 c.addEventListener('click',function(e){var b=e.target.closest('[data-k]');if(!b||b.disabled)return;var k=b.getAttribute('data-k'),a,z,q=yr(k),r=rn().filter(function(l){return l.indexOf(k)>=0})[0];
 if(!A&&q&&q.need&&r&&big(r,q)){S=S.filter(function(x){return r.indexOf(x)<0});draw(k);return}
@@ -539,6 +540,11 @@ def _btn(op, text, cls="q", extra=""):
     return f'<button type="button" class="{cls}" data-op="{op}"{extra}>{escape(text)}</button>'
 
 
+def fold(box, icon, name, inner):
+    """A tile that opens its few fields right under itself."""
+    return f'<details data-box="{box}">{TL.tile(icon, name, tag="summary")}<div class="card" style="margin-top:8px">{inner}</div></details>'
+
+
 def page_me(cfg, u, today=None):
     """→ (html, data for the calendar)."""
     t, L, pid, today = tx(cfg), C.lang_of(cfg), u["id"], today or datetime.date.today()
@@ -551,7 +557,7 @@ def page_me(cfg, u, today=None):
     if left is not None:                                   # what is approved ahead is already spoken for
         left = round(left - sum(CR.leave_days(rules, max(r["a"], today + datetime.timedelta(days=1)), r["b"]) for r in mine if r["kind"] == "leave" and r["b"] and r["b"] > today), 1)
     first = CR.first_leave(rules, (st.get(pid) or {}).get("date"))
-    say = t["first"].format(d=dmy(first)) if first and first > today else t["now"] if left is not None else t["unknown"]
+    say = t["first"].format(d=dmy(first)) if first and first > today else "" if left is not None else t["unknown"]
     H = [f'<div class="muted"><a href="/m">←</a> {escape(u["name"])}</div>{who_link(cfg, u)}']
     if S["later"].get(pid) and S["later"][pid] > today:
         say = t["put"].format(d=dmy(S["later"][pid]))
@@ -569,14 +575,11 @@ def page_me(cfg, u, today=None):
         if y["need"]:
             big += (f'<div class="lvw"><span>{t["y_part"].format(n=n)}<small>{t["y_must"]}</small></span><b>{dn(n)}</b></div><div class="lvw"><span>{t["y_free"]}</span><b>{dn(y["free"])}</b></div>')
         elif y["done"]:
-            big += f'<div class="lvw"><span>{t["y_done"].format(n=n)}' + (f'<small>{t["y_rest"]}</small>' if y["left"] > 0 else "") + "</span></div>"
+            big += f'<div class="lvw"><span>{t["y_done"].format(n=n)}' + "</span></div>"
         big += f'<div class="muted">{escape(t["y_earn"].format(n=AB.num(max(0, left), L)))}</div>'
     else:
         big = f'<div class="muted">{t["left"]}</div><div class="big">{dn(left) if left is not None else "—"}</div>'
-    if y and y["left"] <= 0 and say == t["now"]:
-        say = ""
-    H.append(f'<div class="card hi" data-box="later">{big}<div>{escape(say)}</div>'
-             f'<details><summary>{t["later"]}</summary><div class="two">' + "".join(_btn("later", t[f"l_{m}"], extra=f' data-m="{m}"') for m in (1, 3, 6)) + '</div></details><div class="er"></div></div>')
+    H.append(f'<div class="card hi">{big}' + (f"<div>{escape(say)}</div>" if say else "") + "</div>")
     if asks:
         rows = []
         for x in asks[:12]:
@@ -586,17 +589,18 @@ def page_me(cfg, u, today=None):
                         + (f'<div style="margin-top:8px">{_btn("drop", t["drop"], extra=" data-ask")}</div><div class="er"></div>' if x["st"] == "wait" else "") + "</div>")
         H.append(f'<h2>{t["sent_t"]}</h2><div class="card">{"".join(rows)}</div>')
     mode = (f'<div class="lvk"><button type="button" class="q" data-mode="b" aria-pressed="true">{t["m_part"].format(n=n)}</button><button type="button" class="q" data-mode="d" aria-pressed="false">{t["m_days"].format(n=y["free"])}</button></div>') if y and y["need"] and y["free"] else ""
-    H.append(f'<h2>{t["hello"]}</h2><div class="card" data-box="new">{mode}<div id="lvi">{escape(t["pick"])}</div><div class="lvm" style="margin-top:8px"><button type="button" class="q" id="lvp" aria-label="←">‹</button><b id="lvt"></b><button type="button" class="q" id="lvn" aria-label="→">›</button></div>'
+    H.append(f'<h2>{t["hello"]}</h2><div class="card" data-box="new">{mode}<div class="lvm" style="margin-top:8px"><button type="button" class="q" id="lvp" aria-label="←">‹</button><b id="lvt"></b><button type="button" class="q" id="lvn" aria-label="→">›</button></div>'
              f'<div class="lvc" id="lvc"></div><div class="muted"><i class="lvo"></i>{escape(t["dot"])}</div><div style="margin-top:8px" aria-live="polite"><b id="lvs"></b><div id="lvx" class="muted" hidden>{escape(t["more"])}</div></div>'
-             f'<div class="muted" style="margin:6px 0">{escape(t["by"].format(n=_set(cfg, "ask_by", 20, 1, 28)))}</div><div class="er"></div>'
+             f'<div class="er"></div>'
              f'<button type="button" class="b y fu" data-op="ask" id="lvg">{t["send"]}</button><button type="button" class="q" id="lvz" style="margin-top:8px">{t["clear"]}</button></div>')
     ill = next((r for r in mine if r["kind"] == "sick" and r["b"] is None), None)
     if ill:
         body = f'<div data-box="{escape(ill["id"], True)}">{escape(t["ill_on"].format(d=dmy(ill["a"])))}' + (f'<div style="margin-top:8px">{_btn("unsick", t["ill_off"], extra=" data-ask")}</div>' if ill["a"] == today else "") + '<div class="er"></div></div>'
     else:
-        body = (f'<div data-box="ill">{_btn("sick", t["ill"], extra=" data-ask")}<div class="muted" style="margin-top:6px">{escape(t["ill_note"])}</div><div class="er"></div></div>'
-                f'<details data-box="urg"><summary>{t["urgent"]}</summary><label>{t["urg_t"]}<input type="date" name="day" value="{today}" min="{today}"></label><div class="er"></div><div style="margin-top:8px">{_btn("personal", t["urg_go"])}</div></details>')
-    H.append(f'<h2>{t["cant"]}</h2><div class="card">{body}</div>')
+        body = (fold("ill", "🤒", t["ill"], f'<b>{dmy(today)}</b><div class="er"></div><div style="margin-top:8px">{_btn("sick", t["urg_go"])}</div>')
+                + fold("urg", "⚡", t["urgent"], f'<label>{t["urg_t"]}<input type="date" name="day" value="{today}" min="{today}"></label><div class="er"></div><div style="margin-top:8px">{_btn("personal", t["urg_go"])}</div>'))
+    H.append(f'<h2>{t["cant"]}</h2>' + (f'<div class="card">{body}</div>' if ill else TL.grid([body])) + '<hr class="fkph">'
+             + TL.grid([fold("later", "⏰", t["later"], '<div class="two">' + "".join(_btn("later", t[f"l_{m}"], extra=f' data-m="{m}"') for m in (1, 3, 6)) + '</div><div class="er"></div>')]))
     near = lambda a, b: [x.isoformat() for x in CR.span(max(a, today), min(b, end))] if a <= end and b >= today else []  # noqa: E731
     hol = sorted(x.isoformat() for y in {today.year, end.year, today.year + 1} for x in (rules["holidays"](y) if rules else ()) if today <= x <= end)
     taken = sorted({x for r in mine for x in near(r["a"], r["b"] or today)} | {x.isoformat() for a in asks if a["st"] == "wait" for x in a["days"]})
@@ -617,7 +621,7 @@ def page_team(cfg, u, today=None):
         hot = {d for _, ds in hints for d in ds}
         card = f'/m/books/person?pid={urllib.parse.quote(x["pid"])}'
         head = f'<h3><a href="{card}" style="color:inherit">{escape(name(x))}</a> {t["asks_p"] if x["kind"] == "personal" else t["asks"]}</h3><div><b>{said(x["days"], rules)}</b> · {AB.tx(cfg)["days"].format(n=len(x["days"]))}</div>'
-        body = (f'<div class="card wa"><b>{t["hint"]}</b><ul>' + "".join(f"<li>{escape(h)}</li>" for h, _ in hints) + f'</ul><div class="muted">{t["h_note"]}</div></div>') if hints else f'<div class="muted" style="margin:8px 0">{t["ok"]}</div>'
+        body = (f'<div class="card wa"><b>{t["hint"]}</b><ul>' + "".join(f"<li>{escape(h)}</li>" for h, _ in hints) + '</ul></div>') if hints else f'<div class="muted" style="margin:8px 0">{t["ok"]}</div>'
         solid, n = False, (rules or {}).get("part_days")
         y = year(cfg, x["pid"], recs, bal, st, x["days"][0], today, waiting(S, x["pid"], x["id"])) if x["kind"] == "leave" else None
         if y and not y["odd"] and (y["need"] or y["done"]):
@@ -630,32 +634,32 @@ def page_team(cfg, u, today=None):
         elif x["kind"] == "personal":
             btn = f'<div class="two">{_btn("ans", t["as_leave"], extra=" data-how=leave")}{_btn("ans", t["as_unpaid"], extra=" data-how=unpaid")}</div><div style="margin-top:8px">{_btn("ans", t["as_no"], extra=" data-how=no data-ask")}</div>'
         else:
-            btn = (f'<div class="muted">{escape(t["e_solid"].format(n=n)) if solid else t["tapd"]}</div><div class="lvd"{" hidden" if solid else ""}>' + "".join(f'<button type="button" data-d="{d}" aria-pressed="false" class="{"d" if d in hot else ""}">{t["wd"][d.weekday()]} {d:%d.%m}</button>' for d in x["days"])
+            btn = ((f'<div class="muted">{escape(t["e_solid"].format(n=n))}</div>' if solid else "") + f'<div class="lvd"{" hidden" if solid else ""}>' + "".join(f'<button type="button" data-d="{d}" aria-pressed="false" class="{"d" if d in hot else ""}">{t["wd"][d.weekday()]} {d:%d.%m}</button>' for d in x["days"])
                    + f'</div><button type="button" class="b y fu" data-op="ans" data-go>{t["approve"]}</button><div style="margin-top:8px">{_btn("ans", t["refuse"], extra=" data-all data-ask")}</div>')
         H.append(f'<div class="card" data-box="{escape(x["id"], True)}">{head}{body}{btn}<div class="er"></div></div>')
     if not asks:
         H.append(f'<div class="card muted">{t["none"]}</div>')
     away = sorted(((name(r), r) for r in recs.values() if AB.clip(r, today, today, today)), key=lambda z: z[0].casefold())
     H.append(f'<h2>{t["away"]} · {len(away)}</h2><div class="card">' + ("".join(f'<div class="lvr"><a href="/m/books/person?pid={urllib.parse.quote(r["pid"])}" style="color:inherit"><b>{escape(n)}</b></a> · {escape(AB.tx(cfg)["k"][r["kind"]])}</div>' for n, r in away) or f'<div class="muted">{t["nobody"]}</div>')
-             + f'<div style="margin-top:10px"><a href="/m/books/people">{t["cards"]} →</a></div></div>')
+             + "</div>" + TL.grid([TL.tile("👤", t["cards"], "/m/books/people")]))
     rows = "".join(f'<div class="lvr" data-box="{escape(b["id"], True)}"><b>{said([b["a"]]) if b["a"] == b["b"] else dmy(b["a"]) + " – " + dmy(b["b"])}</b> · {escape(b["text"])}<div class="muted">{escape(b["team"] or t["busy_all"])}</div><div style="margin-top:6px">{_btn("free", AB.tx(cfg)["rm"], extra=" data-ask")}</div><div class="er"></div></div>'
                    for b in sorted(S["busy"].values(), key=lambda b: b["a"]) if b["b"] >= today)
     opts = f'<option value="">{t["busy_all"]}</option>' + "".join(f'<option value="{escape(x, True)}">{escape(x)}</option>' for x in crews(cfg))
-    H.append(f'<h2>{t["busy"]}</h2><div class="card"><div class="muted">{escape(t["busy_h"])}</div>{rows}<details data-box="busy"><summary>{t["busy_add"]}</summary><label>{t["busy_x"]}<input name="text" maxlength="80"></label>'
+    H.append(f'<h2>{t["busy"]}</h2>' + (f'<div class="card">{rows}</div>' if rows else "") + TL.grid([fold("busy", "📌", t["busy_add"], f'<label>{t["busy_x"]}<input name="text" maxlength="80"></label>'
              f'<label>{t["busy_team"]}<select name="team">{opts}</select></label><div class="two"><label>{t["a"]}<input type="date" name="a" min="{today}"></label><label>{t["b"]}<input type="date" name="b" min="{today}"></label></div>'
-             f'<div class="er"></div><div style="margin-top:10px">{_btn("busy", t["busy_add"])}</div></details></div>')
+             f'<div class="er"></div><div style="margin-top:10px">{_btn("busy", AB.tx(cfg)["save"])}</div>')]))
     return "".join(H)
 
 
 def who_link(cfg, u):
     """«📅 Who is where» — for those who lead people."""
     import who_where as WW
-    return f'<a class="q" style="display:block;box-sizing:border-box;text-align:center;text-decoration:none;margin:8px 0;padding-top:12px" href="{WW.PATH}">{escape(WW.tx(cfg)["title"])}</a>' if WW.scope(cfg, u) else ""
+    return TL.grid([TL.named(WW.tx(cfg)["title"], WW.PATH)]) if WW.scope(cfg, u) else ""
 
 
 def link(cfg, u):
     """«🏖 Plan your leave» on the page of the week."""
-    return f'<a class="lvgo" href="/m/leave">🏖 {escape(tx(cfg)["plan"])}</a>' if can_ask(cfg, u) else ""
+    return TL.grid([TL.tile("🏖", tx(cfg)["plan"], "/m/leave")]) if can_ask(cfg, u) else ""
 
 
 def nav(cfg, u):
@@ -702,7 +706,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
     else:
         inner, data = (page_team(cfg, u), None) if path == "/m/leave/team" else page_me(cfg, u)
     nonce = secrets.token_urlsafe(12)
-    words = dict({k: t[k] for k in ("sure", "n0", "n1", "sum", "approve", "wd", "mon", "pick", "pick_b", "blk", "nofit", "only", "more")}, part=t["approve_part"], fail=AB.tx(cfg)["fail"], offline=AB.tx(cfg)["offline"])
+    words = dict({k: t[k] for k in ("sure", "n0", "n1", "sum", "approve", "wd", "mon", "blk", "nofit", "only", "more")}, part=t["approve_part"], fail=AB.tx(cfg)["fail"], offline=AB.tx(cfg)["offline"])
     js = JS % (TC._js(u["key"]), TC._js(words), TC._js(data))
     csp = f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
     return h._send(200, shell(cfg, WW.tx(cfg)["title"] if path == WW.PATH else t["title"], f'<div class="lv">{inner}</div><script nonce="{nonce}">{js}</script>', f"<style>{CSS}</style>"), extra={"Content-Security-Policy": csp})

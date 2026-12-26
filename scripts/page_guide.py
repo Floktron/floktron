@@ -107,12 +107,14 @@ EN = {
     ("Keeping", ["The record is kept for pay, on the company's computer.", "Something is wrong: write to your crew leader in «Chat»."]),
     ("My year", ["Every week of the year stays there, you can come back to any."])]),
 "leave": ("My leave", [
-    ("Choose the days", ["14 days in a row: tap the first day, all the days are set at once.", "«Single days»: tap each day you need.", "The long part of the year stays whole. The single days run out before it."]),
-    ("Send the request", ["The manager decides. Your crew leader sees the request at once.", "The answer comes as a message.", "A red note under the calendar is only a hint: the manager sees it too."]),
-    ("The rest", ["You may take fewer days and go on working.", "What is left is seen on this page."])]),
+    ("Choose the days", ["14 days in a row: tap the first day, all the days are set at once.", "«Single days»: the first tap is the beginning, the second is the end. One day: tap it twice.", "Tap a picked day to take it off.", "The long part of the year stays whole. The single days run out before it."]),
+    ("Send the request", ["For the next month ask by the {askby}th.", "The manager decides. Your crew leader sees the request at once.", "The answer comes as a message.", "A dot in the calendar: an important day at work. You may ask for it, the manager decides."]),
+    ("The rest", ["You may take fewer days and go on working.", "The rest can be moved to the next year if the company agrees."]),
+    ("You cannot come to work", ["«I am ill»: only today's date is sent. Nobody asks for a diagnosis.", "See a doctor: the doctor opens the sick leave.", "«Something urgent, personal»: choose the day, no reason is needed."])]),
 "leave_team": ("Leave requests", [
-    ("Decide", ["Approve all the days or take some of them out.", "The 14 days in a row are approved or returned only as a whole.", "The person gets the answer at once."]),
-    ("Hints", ["The page says who else is away on these days and who stands in.", "A hint does not forbid: the decision is yours."])]),
+    ("Decide", ["Tap a day that does not fit, the rest are approved.", "The 14 days in a row are approved or returned only as a whole.", "The person gets the answer at once."]),
+    ("Matches", ["The page says who else is away on these days and who stands in.", "A match does not forbid: the decision is yours."]),
+    ("Important days", ["A handover, concrete, a big delivery: such days get a dot in the calendar of the people.", "People do not see your text."])]),
 "leave_who": ("Who is where", [
     ("The calendar", ["The number under a date: how many people are away.", "«?»: a request that has no answer yet.", "Tap a day to see the names."]),
     ("Who is seen", ["A crew leader sees only the people of their own crew.", "Sick leave is not named for a crew leader: the person is just «away»."]),
@@ -120,8 +122,9 @@ EN = {
     ("Business trip", ["Choose the person and the dates.", "Days on a trip do not lessen the leave."], "boss")]),
 "person": ("Card of a person", [
     ("What is here", ["Hours, receipts, leave and sick leave of one person for the month.", "«Missing» on top: what is not there yet for the documents.", "Tap a tile, its details open below."]),
+    ("Leave and sick leave", ["Probation is ordinary work: hours and leave count from the first day.", "A sick leave not closed yet: leave the last day empty.", "Only the dates are written down, never a diagnosis or the number of the certificate.", "The rest of the leave moves to the next year only with the written consent of the person, for one year."]),
     ("Contact", ["«Write» opens a private conversation, «Call» dials the number."]),
-    ("Documents", ["«Download documents»: hours, sick leave, leave and receipts.", "The program prepares the documents. The accountant checks and files them."])]),
+    ("Documents", ["The file has hours, sick leave, leave and receipts, without phone, address, photo or messages.", "The program prepares the documents. The accountant checks and files them."])]),
 "team_week": ("Team week", [
     ("Check", ["The tile with a person's name: hours, days and receipts. Tap it to open.", "The search finds a part of a name, in Latin and Cyrillic letters."]),
     ("Not confirmed", ["A shift goes on for {first} h without a mark: «Still at work?» is asked. After «Still working» it is asked again in {every} h, at night too it is one tap.", "Without an answer the shift goes on, but its hours are not counted until the end of work is given.", "The person, the crew leader or the manager gives the time of leaving.", "A week with such a shift is not approved and is not accepted by itself."], "confirm"),
@@ -283,7 +286,7 @@ LV = {
     ("Glabāšana", ["Atmaksātie un noraidītie čeki ir zem «🗄».", "Ierakstus un foto sistēma nedzēš."])]),
 "week": ("Mana nedēļa", [
     ("Atzīmes", ["Stundas nāk no pogām «Sāku», «Pauze» un «Beidzu».", "Nav beigu atzīmes: dienu izlabos brigadieris.", "Pusdienas atskaita pēc līguma."]),
-    ("Nav apstiprināts", ["Maiņa ilgst {first} st. bez atzīmēm: parādās jautājums «Vai vēl esat darbā?». Pēc «Vēl strādāju» tas atkārtojas pēc {every} st.. Nakts maiņu apstiprina tāpat, ar vienu pieskārienu.", "Bez atbildes maiņa turpinās, bet tās stundas neskaita, kamēr nav norādīts beigu laiks.", "Beigu laiku norāda pats cilvēks, brigadieris vai vadītājs.", "Nedēļu ar šādu maiņu neapstiprina, un pati tā netiek pieņemta."], "confirm"),
+    ("Nav apstiprināts", ["Maiņa ilgst {first} st. bez atzīmēm: parādās jautājums «Vai vēl esat darbā?». Pēc «Vēl strādāju» tas atkārtojas pēc {every} st. Nakts maiņu apstiprina tāpat, ar vienu pieskārienu.", "Bez atbildes maiņa turpinās, bet tās stundas neskaita, kamēr nav norādīts beigu laiks.", "Beigu laiku norāda pats cilvēks, brigadieris vai vadītājs.", "Nedēļu ar šādu maiņu neapstiprina, un pati tā netiek pieņemta."], "confirm"),
     ("Atzīme atvaļinājuma dienā", ["Maiņas sākums ir atvaļinājuma vai slimības dienā: stundas gaida vadītāju.", "«Darbs»: stundas skaita. «Nav darbs»: neskaita.", "Slimības lapas pirmajā dienā stundas skaita kā parasti."], "away"),
     ("Paskaidrot dienu", ["«Paskaidrot dienu»: piemēram, ceļš starp objektiem.", "Paskaidrojumu redz brigadieris un vadītājs."]),
     ("Iesniegt nedēļu", ["«Iesniegt nedēļu» spiež vienu reizi, nedēļas beigās.", "Nedēļu apstiprina brigadieris vai vadītājs.", "Atgriezta: iemesls ir lapā, iesniedziet vēlreiz."]),
@@ -292,12 +295,14 @@ LV = {
     ("Glabāšana", ["Uzskaite ir vajadzīga samaksai un glabājas uzņēmuma datorā.", "Kaut kas nav pareizi: rakstiet brigadierim sadaļā «Čats»."]),
     ("Mans gads", ["Visas gada nedēļas paliek tur, pie jebkuras var atgriezties."])]),
 "leave": ("Mans atvaļinājums", [
-    ("Izvēlēties dienas", ["14 dienas pēc kārtas: nospiediet pirmo dienu, visas dienas atzīmējas uzreiz.", "«Atsevišķas dienas»: nospiediet katru vajadzīgo dienu.", "Gada garā daļa paliek vesela. Atsevišķās dienas beidzas pirms tās."]),
-    ("Nosūtīt pieteikumu", ["Lemj vadītājs. Brigadieris pieteikumu redz uzreiz.", "Atbilde atnāk ziņojumā.", "Piezīme zem kalendāra ir tikai padoms: to redz arī vadītājs."]),
-    ("Atlikums", ["Var ņemt mazāk dienu un turpināt strādāt.", "Cik palicis, redzams šajā lapā."])]),
+    ("Izvēlēties dienas", ["14 dienas pēc kārtas: nospiediet pirmo dienu, visas dienas atzīmējas uzreiz.", "«Atsevišķas dienas»: pirmais spiediens ir sākums, otrais beigas. Viena diena: nospiediet to divreiz.", "Nospiediet izvēlētu dienu, lai to noņemtu.", "Gada garā daļa paliek vesela. Atsevišķās dienas beidzas pirms tās."]),
+    ("Nosūtīt pieteikumu", ["Nākamajam mēnesim piesakieties līdz {askby}. datumam.", "Lemj vadītājs. Brigadieris pieteikumu redz uzreiz.", "Atbilde atnāk ziņojumā.", "Punkts kalendārā: svarīga diena darbā. Lūgt to var, lemj vadītājs."]),
+    ("Atlikums", ["Var ņemt mazāk dienu un turpināt strādāt.", "Pārējo var pārcelt uz nākamo gadu, ja uzņēmums piekrīt."]),
+    ("Nevarat ierasties darbā", ["«Saslimu»: nosūta tikai šodienas datumu. Diagnozi neviens neprasa.", "Vērsieties pie ārsta: darbnespējas lapu atver ārsts.", "«Steidzama personīga lieta»: izvēlieties dienu, iemesls nav jāraksta."])]),
 "leave_team": ("Atvaļinājumu pieteikumi", [
-    ("Izlemt", ["Apstipriniet visas dienas vai dažas noņemiet.", "14 dienas pēc kārtas apstiprina vai atgriež tikai kopā.", "Cilvēks atbildi saņem uzreiz."]),
-    ("Padomi", ["Lapa parāda, kas vēl šajās dienās nebūs un kas aizvietos.", "Padoms neaizliedz: lēmums ir jūsu."])]),
+    ("Izlemt", ["Nospiediet dienu, kas neder. Pārējās tiek apstiprinātas.", "14 dienas pēc kārtas apstiprina vai atgriež tikai kopā.", "Cilvēks atbildi saņem uzreiz."]),
+    ("Sakritības", ["Lapa parāda, kas vēl šajās dienās nebūs un kas aizvietos.", "Sakritība neaizliedz: lēmums ir jūsu."]),
+    ("Svarīgas dienas", ["Objekta nodošana, betons, liela piegāde: šajās dienās dalībnieku kalendārā ir punkts.", "Jūsu tekstu dalībnieki neredz."])]),
 "leave_who": ("Kas kur ir", [
     ("Kalendārs", ["Skaitlis zem datuma: cik cilvēku nav.", "«?»: pieteikums, uz kuru vēl nav atbildes.", "Nospiediet dienu, lai redzētu vārdus."]),
     ("Ko var redzēt", ["Brigadieris redz tikai savus cilvēkus.", "Slimību brigadierim nenosauc: cilvēka vienkārši nav."]),
@@ -305,11 +310,12 @@ LV = {
     ("Komandējums", ["Izvēlieties cilvēku un datumus.", "Komandējuma dienas atvaļinājumu nesamazina."], "boss")]),
 "person": ("Cilvēka kartīte", [
     ("Kas šeit ir", ["Viena cilvēka stundas, čeki, atvaļinājums un slimība mēnesī.", "Augšā redzams, kā dokumentiem vēl trūkst.", "Nospiediet flīzi, sīkāk atvērsies zemāk."]),
+    ("Atvaļinājums un darbnespēja", ["Pārbaudes laiks ir parasts darbs: stundas un atvaļinājumu skaita no pirmās dienas.", "Darbnespēja vēl nav noslēgta: pēdējo dienu atstājiet tukšu.", "Ieraksta tikai datumus, bez diagnozes un lapas numura.", "Atlikumu pārceļ uz nākamo gadu tikai ar cilvēka rakstveida piekrišanu un uz vienu gadu."]),
     ("Sazināties", ["No kartītes var uzrakstīt privāti vai piezvanīt."]),
-    ("Dokumenti", ["Failā ir stundas, slimība, atvaļinājums un čeki.", "Programma dokumentus sagatavo. Pārbauda un iesniedz grāmatvedis."])]),
+    ("Dokumenti", ["Failā ir stundas, slimība, atvaļinājums un čeki. Tālruņa, adreses, foto un sarakstes tajā nav.", "Programma dokumentus sagatavo. Pārbauda un iesniedz grāmatvedis."])]),
 "team_week": ("Brigādes nedēļa", [
     ("Pārbaudīt", ["Flīze ar lietotāja vārdu: stundas, dienas un čeki. Pieskarieties tai, lai atvērtu.", "Meklēšana saprot vārda daļu, latīņu un kirilicas burtiem."]),
-    ("Nav apstiprināts", ["Maiņa ilgst {first} st. bez atzīmēm: parādās jautājums «Vai vēl esat darbā?». Pēc «Vēl strādāju» tas atkārtojas pēc {every} st.. Nakts maiņu apstiprina tāpat, ar vienu pieskārienu.", "Bez atbildes maiņa turpinās, bet tās stundas neskaita, kamēr nav norādīts beigu laiks.", "Beigu laiku norāda pats cilvēks, brigadieris vai vadītājs.", "Nedēļu ar šādu maiņu neapstiprina, un pati tā netiek pieņemta."], "confirm"),
+    ("Nav apstiprināts", ["Maiņa ilgst {first} st. bez atzīmēm: parādās jautājums «Vai vēl esat darbā?». Pēc «Vēl strādāju» tas atkārtojas pēc {every} st. Nakts maiņu apstiprina tāpat, ar vienu pieskārienu.", "Bez atbildes maiņa turpinās, bet tās stundas neskaita, kamēr nav norādīts beigu laiks.", "Beigu laiku norāda pats cilvēks, brigadieris vai vadītājs.", "Nedēļu ar šādu maiņu neapstiprina, un pati tā netiek pieņemta."], "confirm"),
     ("Atzīme atvaļinājuma dienā", ["Maiņas sākums ir atvaļinājuma vai slimības dienā: stundas gaida vadītāju.", "«Darbs»: stundas skaita. «Nav darbs»: neskaita.", "Slimības lapas pirmajā dienā stundas skaita kā parasti."], "away"),
     ("Labot", ["«Labot dienu»: sākums, beigas un iemesls. Iemeslu redz dalībnieks.", "«Papildu stundas»: no 15 minūtēm līdz 8 stundām, atsevišķā rindā.", "Iepriekšējā atzīme saglabājas."]),
     ("Apstiprināt", ["«Apstiprināt» slēdz nedēļu.", "«Atgriezt»: uzrakstiet, kas nav pareizi. Dalībnieks iesniegs nedēļu vēlreiz.", "Savas stundas neviens neapstiprina. Vadītāja nedēļa tiek apstiprināta iesniedzot."]),
@@ -496,12 +502,14 @@ RU = {
     ("Хранение", ["Учёт ведётся для оплаты и хранится на компьютере фирмы.", "Что-то не так: напишите бригадиру в «Связи»."]),
     ("Мой год", ["Все недели года остаются там, к любой можно вернуться."])]),
 "leave": ("Мой отпуск", [
-    ("Выбрать дни", ["14 дней подряд: нажмите первый день, все дни встанут сразу.", "«Отдельные дни»: нажмите каждый нужный день.", "Длинная часть года остаётся целой. Отдельные дни заканчиваются раньше неё."]),
-    ("Отправить заявку", ["Решает управляющий. Бригадир видит заявку сразу.", "Ответ придёт уведомлением.", "Пометка под календарём только подсказывает: её видит и управляющий."]),
-    ("Остаток", ["Можно взять меньше дней и работать дальше.", "Сколько осталось, видно на этой странице."])]),
+    ("Выбрать дни", ["14 дней подряд: нажмите первый день, все дни встанут сразу.", "«Отдельные дни»: первое нажатие задаёт начало, второе конец. Один день: нажмите его два раза.", "Нажмите на выбранный день, чтобы убрать его.", "Длинная часть года остаётся целой. Отдельные дни заканчиваются раньше неё."]),
+    ("Отправить заявку", ["На следующий месяц заявку подают до {askby}-го числа.", "Решает управляющий. Бригадир видит заявку сразу.", "Ответ придёт уведомлением.", "Точка в календаре: важный день на работе. Попросить его можно, решит управляющий."]),
+    ("Остаток", ["Можно взять меньше дней и работать дальше.", "Остальное можно перенести на следующий год, если фирма согласна."]),
+    ("Не можете выйти на работу", ["«Заболел»: отправляется только сегодняшняя дата. Диагноз никто не спрашивает.", "Обратитесь к врачу: больничный открывает врач.", "«Срочное личное»: выберите день, причину писать не нужно."])]),
 "leave_team": ("Заявки на отпуск", [
-    ("Решить", ["Одобрите все дни или снимите некоторые.", "14 дней подряд одобряют или возвращают только целиком.", "Человек получает ответ сразу."]),
-    ("Подсказки", ["Страница показывает, кого ещё нет в эти дни и кто заменит.", "Подсказка не запрещает: решение за вами."])]),
+    ("Решить", ["Нажмите день, который не подходит. Остальные одобряются.", "14 дней подряд одобряют или возвращают только целиком.", "Человек получает ответ сразу."]),
+    ("Совпадения", ["Страница показывает, кого ещё нет в эти дни и кто заменит.", "Совпадение не запрещает: решение за вами."]),
+    ("Важные дни", ["Сдача объекта, бетон, большая поставка: на этих днях в календаре участников стоит точка.", "Ваш текст участники не видят."])]),
 "leave_who": ("Кто где", [
     ("Календарь", ["Число под датой: сколько людей нет.", "«?»: заявка, на которую ещё нет ответа.", "Нажмите на день, чтобы увидеть имена."]),
     ("Что видно", ["Бригадир видит только своих людей.", "Болезнь бригадиру не называется: человек просто отсутствует."]),
@@ -509,8 +517,9 @@ RU = {
     ("Командировка", ["Выберите человека и даты.", "Дни командировки отпуск не уменьшают."], "boss")]),
 "person": ("Карточка человека", [
     ("Что здесь", ["Часы, чеки, отпуск и больничный одного человека за месяц.", "Наверху написано, чего ещё не хватает для документов.", "Нажмите плитку, подробности откроются ниже."]),
+    ("Отпуск и больничный", ["Испытательный срок — обычная работа: часы и отпуск считаются с первого дня.", "Больничный ещё не закрыт: оставьте последний день пустым.", "Вносят только даты, без диагноза и номера листа.", "Остаток отпуска переносят на следующий год только с письменного согласия человека и на один год."]),
     ("Связаться", ["«Написать» открывает личный разговор, «Позвонить» набирает номер."]),
-    ("Документы", ["В файле часы, больничный, отпуск и чеки.", "Программа готовит документы. Проверяет и подаёт их бухгалтер."])]),
+    ("Документы", ["В файле часы, больничный, отпуск и чеки. Телефона, адреса, фото и переписки в нём нет.", "Программа готовит документы. Проверяет и подаёт их бухгалтер."])]),
 "team_week": ("Неделя бригады", [
     ("Проверить", ["Плитка с именем пользователя: часы, дни и чеки. Нажмите на неё, чтобы открыть.", "Поиск понимает часть имени, латиницей и кириллицей."]),
     ("Не подтверждено", ["Смена идёт {first} ч без отметок: появляется вопрос «Вы ещё на работе?». После «Ещё работаю» он повторится через {every} ч. Ночная смена подтверждается так же, одним нажатием.", "Без ответа смена продолжается, но её часы не считаются, пока не указано время ухода.", "Время ухода указывает сам человек, бригадир или управляющий.", "Неделя с такой сменой не утверждается и сама не принимается."], "confirm"),
@@ -651,6 +660,7 @@ document.addEventListener('toggle',function(e){if(e.target.closest&&e.target.clo
 def facts(cfg, u):
     """What of this company and this person changes the text: the role, what is switched on, the terms."""
     import channels as C
+    import leave as LV
     import receipts as RC
     import sites as ST
     import team_chat as TC
@@ -664,7 +674,7 @@ def facts(cfg, u):
             "guest": bool(TC.is_guest(role)), "acc": bool(role) and RC.sees_all(cfg, u["id"], TC.people(cfg)),
             "time": bool(u.get("time")) and bool(w.get("enabled")), "place": (w.get("place_check") or {}).get("enabled") is True,
             "explain": rc["explain"], "since": f"{first:%d.%m.%Y}" if first else "", "nofood": "food" not in rc["categories"], "auto": WK.auto(cfg), "confirm": bool(cc), "first": cc["first"] // 60 if cc else "", "every": cc["every"] // 60 if cc else "", "away": AB.enabled(cfg), "keep": chat["keep_days"], "dm": chat["dm_days"],
-            "urgent": TC.ucfg(cfg)["per_day"], "wait": TC.qcfg(cfg)["wait"], "site": ST.scfg(cfg)["keep_months"], "lang": C.lang_of(cfg)}
+            "urgent": TC.ucfg(cfg)["per_day"], "wait": TC.qcfg(cfg)["wait"], "site": ST.scfg(cfg)["keep_months"], "lang": C.lang_of(cfg), "askby": LV._set(cfg, "ask_by", 20, 1, 28)}
 
 
 def key_of(path, body, f):
