@@ -237,6 +237,63 @@ def test_a_base_made_earlier_is_written_anew_once(box, tmp_path, monkeypatch):
         assert at_rest.status(cfg)["plain"] == 0
 
 
+def left_copy(box, tmp_path, monkeypatch):
+    """An old installation whose first conversion was cut off: the base is as it was, its plain copy lies next to it."""
+    cfg, tid = old_install(box, tmp_path)
+    with monkeypatch.context() as mp:
+        def cut(*a, **k):
+            raise OSError("cut off")
+        mp.setattr(at_rest, "_db_pass", cut)
+        at_rest.start(cfg)
+    db = os.path.join(TC.home(cfg), "chat.db")
+    (d,) = at_rest._copies(db)
+    assert MARK.encode() in raw(os.path.join(d, "chat.db")) and at_rest.status(cfg)["copies"] == 1
+    return cfg, tid, db, d
+
+
+def test_the_copy_of_an_unfinished_conversion_goes_after_the_check(box, tmp_path, monkeypatch):
+    cfg, tid, db, d = left_copy(box, tmp_path, monkeypatch)
+    at_rest.start(cfg)
+    assert not os.path.exists(d) and at_rest.status(cfg) == dict(at_rest.status(cfg), copies=0, plain=0, locked=0)
+    assert TC.messages(cfg, "lead1", tid)[-1]["text"] == MARK
+
+
+@pytest.mark.parametrize("why", ["record missing", "copy damaged", "another file", "value locked"])
+def test_the_copy_stays_when_anything_is_in_doubt(box, tmp_path, monkeypatch, why):
+    cfg, tid, db, d = left_copy(box, tmp_path, monkeypatch)
+    cp = os.path.join(d, "chat.db")
+    con = sqlite3.connect(db, isolation_level=None)
+    if why == "record missing":
+        con.execute("DELETE FROM msg WHERE text=?", (MARK,))
+    elif why == "value locked":
+        con.execute("INSERT INTO msg(conv, uid, ts, text) SELECT conv, uid, ts, ? FROM msg LIMIT 1", ("enc1:00000000:" + "A" * 60,))
+    elif why == "copy damaged":
+        with open(cp, "r+b") as f:
+            f.truncate(5000)
+    else:
+        open(os.path.join(d, "note.txt"), "w").close()
+    con.close()
+    before = raw(cp)
+    at_rest.start(cfg)
+    at_rest.start(cfg)
+    assert raw(cp) == before and at_rest.status(cfg)["copies"] == 1 and at_rest.status(cfg)["plain"] == 0
+
+
+def test_a_start_after_a_cut_write_puts_the_base_back(box, tmp_path):
+    """A process killed in the middle of a write leaves a journal; the start uses it and goes on."""
+    import subprocess
+    cfg, tid = old_install(box, tmp_path)
+    db = os.path.join(TC.home(cfg), "chat.db")
+    code = ("import os, sqlite3, sys\nc = sqlite3.connect(sys.argv[1], isolation_level=None)\nc.execute('PRAGMA cache_size=1')\n"
+            "c.execute('BEGIN')\nc.execute('CREATE TABLE junk(x)')\nc.execute(\"UPDATE msg SET text='lost'\")\n"
+            "c.executemany('INSERT INTO junk VALUES(?)', [('y' * 3000,)] * 300)\nos._exit(9)\n")
+    assert subprocess.run([sys.executable, "-c", code, db]).returncode == 9 and os.path.getsize(db + "-journal") > 0
+    at_rest.start(cfg)
+    s = at_rest.status(cfg)
+    assert s["plain"] == 0 and s["copies"] == 0 and TC.messages(cfg, "lead1", tid)[-1]["text"] == MARK
+    assert not os.path.exists(db + "-journal")
+
+
 def test_failed_check_leaves_the_base_as_it_was(box, tmp_path, monkeypatch):
     cfg, tid = old_install(box, tmp_path)
     db = os.path.join(TC.home(cfg), "chat.db")
