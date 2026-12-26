@@ -234,7 +234,7 @@ def test_log_is_encrypted_and_the_journal_has_no_names(c, monkeypatch):
     assert "R-" in j and "Pēteris" not in j and "leave" not in j.lower()
     if at_rest.on():
         with open(AB.path(c), encoding="utf-8") as f:
-            assert "w1" not in f.read()
+            assert '"w1"' not in f.read()            # with the quotes: cipher text may hold the two letters by chance
     monkeypatch.setattr(at_rest, "state", lambda: "lost")
     assert do(c, "w2", "ask", days=JAN) == AB.TX["en"]["lost"]
 

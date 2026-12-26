@@ -15,9 +15,31 @@ but shows the look-alike to a person without a word. This module closes that gap
 | A link hidden from filters: `site [.] com`, `site (dot) com`, `site punkts lv`, `site точка com`, `github com / name`, `hxxp://…` | ⚠ on the page on the phone; ⚠ in the Comment of the «Mail» sheet — it never becomes a button |
 | «Looks like a known one»: Cyrillic «а» = Latin «a», 0 = O, 1 = l, rn = m | ⚠ for a sender in «Mail»; for a reply to a task from such an address; for a supplier name in «Invoices»; in the gate's note to the manager |
 | An address you entered that deserves a second look (`xn--…`, or two entered addresses that differ by look-alike characters) | `python3 scripts/mail/send.py --check` |
-| A reply to a task counts only with exactly ONE address in «From» — the same on every Python version (the mail server's «fail» for a forged sender is checked since 0.67) | `collect_replies.py` → sheet «Replies»: «Unknown sender — ignored» |
+| A reply to a task counts only with exactly ONE address in «From» — the same on every Python version and only when the mail server confirmed the sender, see «Who really sent the reply» | `collect_replies.py` → sheet «Replies»: «Unknown sender — ignored» |
 | A key for a name in any alphabet | the supplier white list (`invoices/payees.json`) |
 | Encoded text in a letter (a long base64 / hex run) | ⚠ in the Comment of «Mail». FLOKTRON never decodes it |
+
+## Who really sent the reply
+
+Since 1.1.34 · `scripts/mail/sender_check.py` · `mail.unchecked_sender: refuse`
+
+Anybody can type any address into «From». The mail server that takes the letter in checks the sender and writes the result
+into the letter. A reply to the morning message changes a task only when that server **confirmed** the sender:
+
+| The mail server says | What happens |
+|---|---|
+| `dmarc=pass`, or a DKIM signature or SPF pass of the same domain | the reply counts |
+| `fail` or `softfail` | «Sender check failed», nothing changes (since 0.67) |
+| nothing | «Sender not confirmed by the mail server — not counted» in the sheet «Receipts», nothing changes; the manager gets one letter per run, without the text of the reply |
+
+A pass of another domain does not count, and neither do results that came with the letter itself, under the line of your
+own server. Letters inside one company on Microsoft 365 (`mail.provider: outlook`) are recognised by the mark of Exchange.
+
+**If real replies are not counted** — your mail server checks nothing, or the person's domain has no DKIM / SPF record.
+Better: the person answers on their page ([CHANNELS.md](CHANNELS.md)), or the domain gets the records. If neither is
+possible: `mail.unchecked_sender: accept` — then whoever knows the person's address can write in their name.
+
+The limit: a stolen mailbox passes every check. Whoever has it can answer for that one person — not for others.
 
 ## The mistake this release corrects
 

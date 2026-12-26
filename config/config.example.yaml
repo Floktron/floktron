@@ -29,6 +29,7 @@ mail:
   max_per_hour: 300       # letters in 60 minutes — a loop that went wrong stops here
   marker: "FLOKTRON#"      # subject tag of FLOKTRON messages; change it to run a second FLOKTRON in the same mailbox
   lead_may_answer: false  # true = the team lead and the manager may answer by mail for the person (not recommended: one opened mailbox then answers for everybody)
+  unchecked_sender: refuse # a reply counts only when your mail server confirmed the sender (DMARC, DKIM or SPF) | accept = also when it checked nothing (docs/LOOKALIKE.md)
   allow_any_sender: false # true = accept replies from any address (not recommended)
 
 colors:                    # message colours (company brand); remove to use the defaults
@@ -443,8 +444,9 @@ channels:                  # each person chooses where tasks come: Telegram, the
   receipts:                     # 1.0 — a receipt photographed on the phone: confirmed above, refunded by the accountant (docs/RECEIPTS.md)
     enabled: false              # needs chat.enabled (people, roles, «reports to»)
     dir: ""                     # the base and the photos; default ~/.floktron/receipts — keep it outside synced cloud folders
-    categories: []              # empty = all: fuel, materials, tools, workwear, transport, food, office, other
+    categories: []              # empty = fuel, materials, tools, workwear, transport, office, other; food is taken only when it is named here
     currency: "€"
+    past_months: 1              # receipts of this month and the one before are taken, by the date on the receipt; 0 = this month only, -1 = no limit
     per_hour: 20                # 1.0.1 — receipts one person may hand in within an hour; 0 = no limit
     towns: []                   # 1.0.7 — your own towns for «the town on the receipt» (the towns of Latvia are built in)
     shops: {}                   # 1.0.7 — your own shops by kind: {building: ["name"], grocery: [], station: [], cafe: [], pharmacy: []}

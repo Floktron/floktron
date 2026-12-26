@@ -29,7 +29,7 @@ import threading
 import time
 import unicodedata
 
-VERSION = 1
+VERSION = 2                            # 2 — the rules of the total of 1.1.34: photos read before are read again
 MAX_AGE_DAYS = 30
 TIMEOUT = 120
 _L = threading.RLock()
@@ -43,6 +43,7 @@ RX_NOT_TOTAL = re.compile(r"PVN|PVM|\bVAT\b|MwSt|KM\b|НДС|bez\s+atlaid|ietaup
 RX_TAX_RATE = re.compile(r"(?<![^\W\d_])[A-Za-z]\s?=\s?$")
 RX_NR = re.compile(r"(?:[CČcč]eka\s+numurs|Dokuments|Kv[iī]ts|Receipt\s+(?:no|nr|number)|Beleg(?:-?\s?Nr)?|Чек\s*№|Kviitung\s+nr|Kvito\s+nr)\.?\s*:?\s*#?\s*(\d{3,12})", re.I)
 RX_FUEL = re.compile(r"EUR\s*/\s*L\b|€\s*/\s*l\b|d[iī]ze[lļ]|diesel|benz[iī]n|petrol|\bmiles\b|futura|\bLPG\b|adblue|\b9[58]\s?E?\b\s*(?:oct)?|дизел|бензин|\bДТ\b", re.I)
+RX_PUMP = re.compile(r"(?<![^\W_])(?:s[uoi]kn[il1][s5]|[dpo]?[il1]ze[l1jt\]!|i]{1,2} ?d)(?![^\W_])", re.I)      # «Sūknis 6», «Dīzeļd.» read badly
 RX_DATE = re.compile(r"(?<!\d)(\d{2})[./](\d{2})[./](20\d{2})(?!\d)|(?<!\d)(20\d{2})-(\d{2})-(\d{2})(?!\d)")
 RX_TIME = re.compile(r"(?<!\d)([01]\d|2[0-3]):[0-5]\d(?!\d)")
 # a tax number of a company: the letters of the country and its own number of digits
@@ -170,21 +171,49 @@ def _nrm(s):
     return "".join(c for c in unicodedata.normalize("NFKD", str(s or "").translate(CYR)) if not unicodedata.combining(c))
 
 
+RX_RATE = re.compile(r"(?<![\d.,])(\d{1,2}(?:[.,]\d{1,2})?) ?%")
+ROW = 0.010                            # pieces of text closer than this (a part of the height of the photo) stand in one row
+
+
+def _rows(ys):
+    """In how many different rows of the receipt an amount stands: «price 2.19 · sum 2.19» in one row is one mention."""
+    n, last = 0, None
+    for y in sorted(ys):
+        if last is None or y - last > ROW:
+            n, last = n + 1, y
+    return n
+
+
+def maybe_items(amount, t, ev, L):
+    """The «total» t is held only by a repeat or a currency sign, and the typed amount is that number taken two or more
+    times, no more often than it stands on the photo: likely the price of equal goods, and the real total was not read."""
+    if not t or set(ev) & {"vat", "cash"}:
+        return False
+    n = sum(1 for cf, y, x in L if cf >= 0.3 for m in RX_AMT.finditer(_nrm(x)) if abs(float(m.group(1) + "." + m.group(2)) - t) < 0.005)
+    return any(abs(float(amount) - k * t) <= 0.011 for k in range(2, n + 1))
+
+
 def total2(L):
     """(the total, [what confirms it]) — from the whole text of the receipt, with no hope for even lines. What confirms:
-    repeat (the amount stands twice) · eur (it is followed by EUR / €) · vat (net + tax of a known rate give it) ·
+    repeat (the amount stands in two rows) · eur (it is followed by EUR / €) · vat (net + tax of a known rate give it) ·
     cash (received − change). A total with fewer than two confirmations is a guess — the caller treats it so."""
-    T = [_nrm(t) for cf, y, t in L if cf >= 0.3]
-    txt, cnt, eur = " | ".join(T), {}, set()
-    for t in T:
+    T = [(y, _nrm(t)) for cf, y, t in L if cf >= 0.3]
+    txt, at, eur, minus = " | ".join(t for _y, t in T), {}, set(), set()
+    for y, t in T:
         for m in RX_AMT.finditer(t):
             v, pre, post = float(m.group(1) + "." + m.group(2)), t[:m.start()], t[m.end():]
-            if re.match(r" ?(EUR|€)? ?/", post) or re.search(r"[xX*] ?$", pre) or pre.rstrip().endswith("-") or re.match(r" ?%", post):
-                continue                               # a price per unit, a multiplier, a discount, a rate
-            cnt[v] = cnt.get(v, 0) + 1
+            if pre.rstrip().endswith("-"):
+                minus.add(v)                           # a discount or the change given back
+                continue
+            if re.match(r" ?(EUR|€)? ?/", post) or re.search(r"[xX*] ?$", pre) or re.match(r" ?%", post):
+                continue                               # a price per unit, a multiplier, a rate
+            at.setdefault(v, []).append(y)
             if re.match(r" ?(EUR\b|€)", post):
                 eur.add(v)
+    cnt = {v: _rows(ys) for v, ys in at.items()}
     vals = sorted(v for v in cnt if v > 0)[-60:]
+    printed = {round(float(m.group(1).replace(",", ".")) / 100, 4) for m in RX_RATE.finditer(txt)} & set(VAT_RATES)
+    rates = printed | {max(VAT_RATES)} if printed else set(VAT_RATES)      # a deposit of 0.10 is not a tax of 5 % on 2.09
 
     def eq(a, b):
         return abs(a - b) <= 0.011
@@ -193,7 +222,7 @@ def total2(L):
         for b in vals:
             if b >= a:
                 continue
-            for k in VAT_RATES:
+            for k in rates:
                 if eq(b, round(a * k, 2)):
                     grp.add(round(a + b, 2))
                 if eq(b, round(a * k / (1 + k), 2)):
@@ -208,10 +237,10 @@ def total2(L):
                     vat.add(round(x + e, 2))           # a deposit for a bottle carries no tax
     cash = set()
     if re.search(r"skaidr|sk\.? ?nauda|\bcash\b", txt, re.I):
-        for a in vals:
-            for b in vals:
-                if b < a:
-                    cash.add(round(a - b, 2))
+        got = max(vals, default=0)                     # «received» is the largest amount; the change is not the total itself
+        for b in set(vals) | minus:
+            if b < got and not eq(got - b, b):
+                cash.add(round(got - b, 2))
     best = None
     for v in vals:
         ev = []
@@ -263,6 +292,27 @@ def fuel_sum(L):
     return None
 
 
+def fuel_litres(L):
+    """Fuel without its name — the word was not read. Litres × price per litre = an amount of the receipt, both numbers with
+    three decimals (10.851 × 1.844 = 20.01), as pumps print them → that amount, else None. Goods sold by weight look alike:
+    a receipt with «kg», one of a grocery, building shop or pharmacy, or one where that amount is the smaller part, is no fuel."""
+    T = [_nrm(t) for cf, y, t in L if cf >= 0.3]
+    txt = " | ".join(T)
+    if re.search(r"(?<![^\W\d_])kg(?![^\W\d_])", txt, re.I) or shop_kind(L)[0] in ("grocery", "building", "pharmacy"):
+        return None
+    N = [float(a + "." + b) for a, b in re.findall(r"(?<![\d.,])(\d{1,3})[.,](\d{3})(?![\d.,])", txt)]
+    A = {float(m.group(1) + "." + m.group(2)) for t in T for m in RX_AMT.finditer(t)}
+    total = total2(L)[0] or 0
+    hit = [a for i, p in enumerate(N) for j, lt in enumerate(N) for a in A
+           if i != j and 0.4 <= p <= 3.5 and 1 <= lt <= 400 and abs(p * lt - a) <= 0.0151 and a * 2 >= total]
+    return max(hit) if hit else None
+
+
+def _pump(L):
+    """At a filling station the line of the pump is enough, when the name of the fuel was not read."""
+    return shop_kind(L)[0] == "station" and bool(RX_PUMP.search(" | ".join(_nrm(t) for cf, y, t in L if cf >= 0.3)))
+
+
 def sure_total(r):
     """The total two things confirm, or None."""
     return r.get("tot2") if r and len(r.get("ev") or []) >= 2 else None
@@ -304,13 +354,16 @@ def read_now(data, mime, folder=None, wait=12):
     return box.get("L")
 
 
-def over(data, mime, amount, folder=None, wait=12):
+def over(data, mime, amount, folder=None, wait=12, said=None):
     """At the moment of handing in: the confirmed total of the receipt when the typed amount is ABOVE it; else None
-    (all is well, or the photo could not be read with confidence — then nothing is said)."""
+    (all is well, or the photo could not be read with confidence — then nothing is said).
+    said — a dict that gets the day read from the same picture, so that it is read once."""
     try:
         L = read_now(data, mime, folder, wait)
+        if said is not None and L:
+            said["day"] = day_of(L)
         t, ev = total2(L) if L else (None, [])
-        return t if t and len(ev) >= 2 and float(amount) > t + 0.004 else None
+        return t if t and len(ev) >= 2 and float(amount) > t + 0.004 and not maybe_items(amount, t, ev, L) else None
     except Exception:  # noqa: BLE001
         return None
 
@@ -405,6 +458,21 @@ def country(L):
     return m.group(1) if m else ""
 
 
+def day_of(L):
+    """The day of the receipt, YYYY-MM-DD: the latest date on the photo that is not in the future («valid until …» does not count); "" — not read."""
+    last, D = datetime.date.today() + datetime.timedelta(days=1), []
+    for cf, y, t in L or []:
+        for m in RX_DATE.finditer(t):
+            g = m.groups()
+            try:
+                d = datetime.date(int(g[2]), int(g[1]), int(g[0])) if g[0] else datetime.date(int(g[3]), int(g[4]), int(g[5]))
+            except ValueError:
+                continue
+            if d <= last:
+                D.append(d)
+    return max(D).isoformat() if D else ""
+
+
 def parse(L):
     """What the lines of a photo say: the amounts (large first), the total, the date and time, the number, fuel, the country."""
     cnt = {}
@@ -431,10 +499,10 @@ def parse(L):
             if x not in tot:
                 tot.append(x)
     shop = next((t for cf, y, t in L[:6] if cf >= 0.9 and len(re.findall(r"[^\W\d_]", t)) >= 4), "")
-    return {"sums": sorted(cnt, reverse=True)[:40], "tot": tot[:6], "date": date,
+    return {"sums": sorted(cnt, reverse=True)[:40], "tot": tot[:6], "date": date, "day": day_of(L),
             "time": next((m.group(0) for cf, y, t in L for m in [RX_TIME.search(t)] if m), ""),
             "nr": next((m.group(1) for cf, y, t in L for m in [RX_NR.search(t)] if m), ""),
-            "fuel": any(RX_FUEL.search(t) for cf, y, t in L), "shop": shop[:40], "country": country(L), "towns": towns(L),
+            "fuel": any(RX_FUEL.search(t) for cf, y, t in L) or bool(fuel_litres(L)) or _pump(L), "shop": shop[:40], "country": country(L), "towns": towns(L),
             "n": len(L), "v": VERSION, **_more(L)}
 
 
@@ -443,7 +511,7 @@ def _more(L):
     try:
         t, ev = total2(L)
         k, w = shop_kind(L)
-        return {"tot2": t, "ev": ev, "kind": k, "word": w, "fuel_sum": fuel_sum(L)}
+        return {"tot2": t, "ev": ev, "kind": k, "word": w, "fuel_sum": fuel_sum(L) or fuel_litres(L)}
     except Exception:  # noqa: BLE001
         return {}
 
@@ -461,9 +529,11 @@ def check(path, amount, folder=None):
     v = round(float(amount or 0), 2)
     t2 = sure_total(r)                                 # 1.0.7: the total of a crumpled receipt, confirmed by two things
     if t2 and abs(v - t2) <= 0.004:
-        return dict(r, st="ok", tot=r["tot"] or [t2])
-    if t2 and not r["tot"]:
-        r = dict(r, tot=[t2])
+        return dict(r, st="ok", tot=[t2])
+    if t2 and maybe_items(v, t2, r["ev"], L):
+        return dict(r, st="unread", tot=[], tot2=None, ev=[])              # the total was not read: nothing to say to the person
+    if t2:
+        r = dict(r, tot=[t2])                          # a confirmed total — not everything that stands next to the word «total»
     if r["tot"]:
         return dict(r, st="ok" if v in r["tot"] else ("part" if v in r["sums"] else "no"))
     return dict(r, st="ok" if v in r["sums"] else "no")

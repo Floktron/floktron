@@ -24,11 +24,13 @@ Private = end-to-end encrypted only. Keys (ECDH P-256, WebCrypto) are made on ea
                  computer keeps the devices' public keys and sealed envelopes (AES-GCM 256 per message, the message
                  key wrapped for every device of the two people: ephemeral ECDH → HKDF-SHA256). Plain text into a
                  private conversation is refused. A new device cannot read what was sent before it was added.
+                 Every 7 days a device makes a new key, signed by its own signing key, and erases the old one when the
+                 messages under it have run out (week_key).
                  Limit: the page itself comes from this computer — this does not protect against a changed page.
 
 Storage:         one SQLite file + a files folder in channels.chat.dir (default ~/.floktron/team_chat — keep it outside
                  any synced cloud folder), mode 0600, secure_delete on. Work messages live keep_days (30), messages
-                 with files file_days (90), private ones dm_days (7; the two people choose 1 / 7 / 30). The deletion
+                 with files file_days (90), private ones, files too, dm_days (7; the two people choose 1 / 7 / 30). The deletion
                  journal keeps who / when / how many — never the text — for log_days (365).
 Nothing is logged: this module writes no log line about a message, a file, a forward or a deletion, reads no
                  browser name and stores no address. A push carries one fixed line, never a name or a text. What is kept and for how long:
@@ -66,6 +68,8 @@ TASK_RX = re.compile(r"^[a-z]{1,10}:[\w\-.]{1,60}$")
 DEV_RX = re.compile(r"^[0-9a-f]{16}$")
 B64_RX = re.compile(r"^[A-Za-z0-9_\-]+={0,2}$")
 TTL_CHOICES = (1, 7, 30)
+PRIVATE_MAX = 30     # days: a private message, with its file, is never kept longer
+WID_RX = re.compile(r"^[0-9a-f]{16}$")
 MIMES = {"image/jpeg": ".jpg", "image/png": ".png", "application/pdf": ".pdf", "audio/mp4": ".m4a", "audio/webm": ".webm", "audio/ogg": ".ogg", "audio/wav": ".wav"}
 VOICE_MB = 4          # a voice message: up to 2 minutes; more is refused
 NOT_VOICE = (b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1", b"avif", b"avis", b"qt  ")   # pictures and films in the same container
@@ -84,7 +88,7 @@ TEXT = {
         roles={"boss": "Manager", "head": "Head of department", "lead": "Crew leader", "worker": "Worker", "acct": "Accountant", "guest": "Guest · workshop"},
         all="Whole team", empty="nothing yet", enc_last="🔒 encrypted", enc_msg="🔒 message", deleted="message deleted", file="file",
         device="device", no_access="no access", dm_plain="private conversations are encrypted only (reload the page)", empty_msg="empty message",
-        too_often="too often — wait a minute", conv_busy="this conversation is very busy right now — wait a minute", day_full="you have sent {mb} MB of files today — the limit; try tomorrow or ask the manager", disk_full="the computer has little free space — files are not taken until it is freed",
+        too_often="too often, possible again in a minute", conv_busy="this conversation is very busy right now — wait a minute", day_full="you have sent {mb} MB of files today — the limit; try tomorrow or ask the manager", disk_full="the computer has little free space — files are not taken until it is freed",
         urg_full="{n} already has {k} urgent messages today — write an ordinary message or call", q_full="{n} already has {k} open questions today — wait for an answer or ask in the conversation", empty_file="empty file", too_big="the file is larger than {mb} MB", bad_type="only photos (jpg, png) and pdf",
         fwd_dm="into a private conversation the page forwards by itself, encrypted", gone="the message is already deleted",
         fwd_e2e="an encrypted private message is not forwarded", no_assign="a task cannot be given to this person",
@@ -110,10 +114,10 @@ TEXT = {
         lock="🔐 From outside the team chat opens only with sign-in protection. Turn on «Sign-in protection» at the bottom of the tasks page "
         "(Face ID, fingerprint or the phone code) — and come back here.",
         d_open="Open the team chat →", d_none="No new messages", d_note="titles and counters only — the text stays in the chat", card="💬 Team chat", new="new", card_sub="· the team's conversation", write_task="💬 Write about this task", own="own", by_boss="manager", cleared="cleared",
-        urg_off="urgent messages are turned off", urg_old="only a new message can be made urgent", urg_who="an urgent message cannot be sent to this person", urg_dup="already urgent", urg_limit="no more than {n} urgent messages a day", urg_none="no such urgent message", urg_wait="waiting", urg_seen="✓ seen {t}", urg_pinged="not seen · reminded", urg_up="not seen · passed to: {n}", urg_push="🔴 Urgent — open the team chat", urg_push_from="🔴 Urgent from {n} — open the conversation",
-        urg_ping="🔴 Urgent: {n} has been waiting for you in the team chat since {t}. Open the conversation and press «Seen».", urg_raise="🔴 {w} has not seen an urgent message from {n} ({t}).", urg_raise_conv=" Conversation «{c}» in the team chat.", urg_raise_dm=" Contact them yourself.",
+        urg_off="urgent messages are turned off", urg_old="only a new message can be made urgent", urg_who="an urgent message cannot be sent to this person", urg_dup="already urgent", urg_limit="no more than {n} urgent messages a day", urg_none="no such urgent message", urg_wait="waiting", urg_seen="✓ seen {t}", urg_pinged="not seen · reminded", urg_up="not seen · passed to: {n}", urg_push="🔴 Urgent message", urg_push_from="🔴 Urgent message from {n}",
+        urg_ping="🔴 Urgent: {n} has been waiting for your answer since {t}.", urg_raise="🔴 {w} has not seen an urgent message from {n} ({t}).", urg_raise_conv=" Conversation «{c}» in the team chat.", urg_raise_dm="",
         urg_banner="🔴 Urgent from {n} · {t} — open", urgent="Urgent", you="You —",
-        js=dict(pw="⏳ {n} has not opened the app yet. Your message is kept on this phone and will be sent by itself as soon as they open FLOKTRON. A reminder has been sent to them.", pw_file="This person has not opened the app yet — a file can be sent after they open FLOKTRON. A reminder has been sent to them.", pw_sent="✓ Sent: the messages that were waiting", pw_mem="The message was not written to this phone — keep this page open, it will be sent by itself", st_on="🛡 Strict mode — turn on (blur and signature)", st_off="🛡 Strict mode — turn off", urg="🔴 Urgent → ", urg_btn="Seen", tk_btn="👁 Seen", tk_ok="Marked: seen", urg_arm=". Write and send.", urg_whom="Urgent — to whom", urg_ok="Urgent message sent 🔴", urg_fail="The message went out, but the «urgent» mark was not set", react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
+        js=dict(key_bad="the other person's key did not pass the check — the message was not sent", pw="⏳ {n} has not opened the app yet. Your message is kept on this phone and will be sent by itself as soon as they open FLOKTRON. A reminder has been sent to them.", pw_file="This person has not opened the app yet — a file can be sent after they open FLOKTRON. A reminder has been sent to them.", pw_sent="✓ Sent: the messages that were waiting", pw_mem="The message was not written to this phone — keep this page open, it will be sent by itself", st_on="🛡 Strict mode — turn on (blur and signature)", st_off="🛡 Strict mode — turn off", urg="🔴 Urgent → ", urg_btn="Seen", tk_btn="👁 Seen", tk_ok="Marked: seen", urg_arm=". Write and send.", urg_whom="Urgent — to whom", urg_ok="Urgent message sent 🔴", urg_fail="The message went out, but the «urgent» mark was not set", react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
                 priv_enc="Privately (will be encrypted)", fwd_ok="Forwarded ✅", encing="Encrypting…", fail="It did not work", fwd_to="Forward to…",
                 assign_to="Give the task to", due_for="Due date for ", today="Today", tomorrow="Tomorrow", no_due="No due date", task_ok="Task sent ✅",
                 make_task="Make it a task", fwd="↪ forwarded: ", hidden=" (an unknown file is hidden)",
@@ -128,7 +132,7 @@ TEXT = {
         roles={"boss": "Vadītājs", "head": "Nodaļas vadītājs", "lead": "Brigadieris", "worker": "Darbinieks", "acct": "Grāmatvedis", "guest": "Viesis · serviss"},
         all="Visa komanda", empty="vēl tukšs", enc_last="🔒 šifrēts", enc_msg="🔒 ziņa", deleted="ziņa dzēsta", file="fails",
         device="ierīce", no_access="nav piekļuves", dm_plain="privātās sarunas — tikai šifrētas (pārlādējiet lapu)", empty_msg="tukša ziņa",
-        too_often="pārāk bieži — uzgaidiet minūti", conv_busy="šajā sarunā šobrīd ļoti daudz ziņu — uzgaidiet minūti", day_full="šodien nosūtīti {mb} MB failu — tas ir limits; mēģiniet rīt vai jautājiet vadītājam", disk_full="datorā maz brīvas vietas — faili netiek pieņemti, kamēr vieta nav atbrīvota",
+        too_often="pārāk bieži, atkal varēs pēc minūtes", conv_busy="šajā sarunā šobrīd ļoti daudz ziņu — uzgaidiet minūti", day_full="šodien nosūtīti {mb} MB failu — tas ir limits; mēģiniet rīt vai jautājiet vadītājam", disk_full="datorā maz brīvas vietas — faili netiek pieņemti, kamēr vieta nav atbrīvota",
         urg_full="{n} šodien jau ir {k} steidzamas ziņas — uzrakstiet parastu ziņu vai piezvaniet", q_full="{n} šodien jau ir {k} atvērti jautājumi — pagaidiet atbildi vai jautājiet sarunā", empty_file="tukšs fails", too_big="fails lielāks par {mb} MB", bad_type="tikai foto (jpg, png) un pdf",
         fwd_dm="uz privāto sarunu lapa pārsūta pati, šifrēti", gone="ziņa jau dzēsta",
         fwd_e2e="šifrētu privāto ziņu nepārsūta", no_assign="šim cilvēkam uzdevumu dot nevar",
@@ -154,10 +158,10 @@ TEXT = {
         lock="🔐 No ārpuses sarakste atveras tikai ar ieejas aizsardzību. Ieslēdziet «Ieejas aizsardzība» uzdevumu lapas apakšā "
         "(Face ID, pirksta nospiedums vai tālruņa kods) — un atgriezieties šeit.",
         d_open="Atvērt komandas saraksti →", d_none="Jaunu ziņu nav", d_note="tikai nosaukumi un skaitītāji — teksts paliek sarakstē", card="💬 Komandas sarakste", new="jaunas", card_sub="· komandas saruna", write_task="💬 Rakstīt par šo uzdevumu", own="savs", by_boss="vadītājs", cleared="notīrīts",
-        urg_off="steidzamās ziņas ir izslēgtas", urg_old="par steidzamu var padarīt tikai jaunu ziņu", urg_who="šim cilvēkam steidzamu ziņu nosūtīt nevar", urg_dup="jau steidzama", urg_limit="ne vairāk kā {n} steidzamas ziņas diennaktī", urg_none="tādas steidzamas ziņas nav", urg_wait="gaida", urg_seen="✓ redzēja {t}", urg_pinged="nav redzējis · atgādināts", urg_up="nav redzējis · nodots: {n}", urg_push="🔴 Steidzami — atveriet saraksti", urg_push_from="🔴 Steidzami no {n} — atveriet sarunu",
-        urg_ping="🔴 Steidzami: {n} jūs gaida sarakstē kopš {t}. Atveriet sarunu un nospiediet «Redzēju».", urg_raise="🔴 {w} nav redzējis steidzamu ziņu no {n} ({t}).", urg_raise_conv=" Saruna «{c}» sarakstē.", urg_raise_dm=" Sazinieties ar viņu paši.",
+        urg_off="steidzamās ziņas ir izslēgtas", urg_old="par steidzamu var padarīt tikai jaunu ziņu", urg_who="šim cilvēkam steidzamu ziņu nosūtīt nevar", urg_dup="jau steidzama", urg_limit="ne vairāk kā {n} steidzamas ziņas diennaktī", urg_none="tādas steidzamas ziņas nav", urg_wait="gaida", urg_seen="✓ redzēja {t}", urg_pinged="nav redzējis · atgādināts", urg_up="nav redzējis · nodots: {n}", urg_push="🔴 Steidzama ziņa", urg_push_from="🔴 Steidzama ziņa no {n}",
+        urg_ping="🔴 Steidzami: {n} gaida jūsu atbildi kopš {t}.", urg_raise="🔴 {w} nav redzējis steidzamu ziņu no {n} ({t}).", urg_raise_conv=" Saruna «{c}» sarakstē.", urg_raise_dm="",
         urg_banner="🔴 Steidzami no {n} · {t} — atvērt", urgent="Steidzami", you="Jūs —",
-        js=dict(pw="⏳ {n} vēl nav atvēris lietotni. Jūsu ziņa glabājas šajā tālrunī un tiks nosūtīta pati, tiklīdz viņš atvērs FLOKTRON. Atgādinājums viņam nosūtīts.", pw_file="Šis cilvēks vēl nav atvēris lietotni — failu varēs nosūtīt, kad viņš atvērs FLOKTRON. Atgādinājums nosūtīts.", pw_sent="✓ Nosūtīts: ziņas, kas gaidīja", pw_mem="Ziņa netika ierakstīta šajā tālrunī — neaizveriet šo lapu, tā tiks nosūtīta pati", st_on="🛡 Stingrais režīms — ieslēgt (izpludinājums un paraksts)", st_off="🛡 Stingrais režīms — izslēgt", urg="🔴 Steidzami → ", urg_btn="Redzēju", tk_btn="👁 Redzēju", tk_ok="Atzīmēts: redzēju", urg_arm=". Uzrakstiet un nosūtiet.", urg_whom="Steidzami — kam", urg_ok="Steidzamā ziņa nosūtīta 🔴", urg_fail="Ziņa aizgāja, bet atzīme «steidzami» netika uzlikta", react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
+        js=dict(key_bad="otra cilvēka atslēga neizturēja pārbaudi — ziņa nav nosūtīta", pw="⏳ {n} vēl nav atvēris lietotni. Jūsu ziņa glabājas šajā tālrunī un tiks nosūtīta pati, tiklīdz viņš atvērs FLOKTRON. Atgādinājums viņam nosūtīts.", pw_file="Šis cilvēks vēl nav atvēris lietotni — failu varēs nosūtīt, kad viņš atvērs FLOKTRON. Atgādinājums nosūtīts.", pw_sent="✓ Nosūtīts: ziņas, kas gaidīja", pw_mem="Ziņa netika ierakstīta šajā tālrunī — neaizveriet šo lapu, tā tiks nosūtīta pati", st_on="🛡 Stingrais režīms — ieslēgt (izpludinājums un paraksts)", st_off="🛡 Stingrais režīms — izslēgt", urg="🔴 Steidzami → ", urg_btn="Redzēju", tk_btn="👁 Redzēju", tk_ok="Atzīmēts: redzēju", urg_arm=". Uzrakstiet un nosūtiet.", urg_whom="Steidzami — kam", urg_ok="Steidzamā ziņa nosūtīta 🔴", urg_fail="Ziņa aizgāja, bet atzīme «steidzami» netika uzlikta", react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
                 priv_enc="Privāti (tiks šifrēts)", fwd_ok="Pārsūtīts ✅", encing="Šifrēju…", fail="Neizdevās", fwd_to="Pārsūtīt uz…",
                 assign_to="Kam uzdot", due_for="Termiņš: ", today="Šodien", tomorrow="Rīt", no_due="Bez termiņa", task_ok="Uzdevums nosūtīts ✅",
                 make_task="Izveidot uzdevumu", fwd="↪ pārsūtīts: ", hidden=" (nezināms fails paslēpts)",
@@ -172,7 +176,7 @@ TEXT = {
         roles={"boss": "Управляющий", "head": "Руководитель отдела", "lead": "Бригадир", "worker": "Работник", "acct": "Бухгалтер", "guest": "Гость · автосервис"},
         all="Вся команда", empty="пока пусто", enc_last="🔒 зашифровано", enc_msg="🔒 сообщение", deleted="сообщение удалено", file="файл",
         device="устройство", no_access="нет доступа", dm_plain="личные — только с шифрованием (обновите страницу)", empty_msg="пустое сообщение",
-        too_often="слишком часто — подождите минуту", conv_busy="в этом разговоре сейчас очень много сообщений — подождите минуту", day_full="сегодня вы уже отправили {mb} МБ файлов — это предел; попробуйте завтра или спросите управляющего", disk_full="на компьютере мало свободного места — файлы не принимаются, пока его не освободят",
+        too_often="слишком часто, снова можно через минуту", conv_busy="в этом разговоре сейчас очень много сообщений — подождите минуту", day_full="сегодня вы уже отправили {mb} МБ файлов — это предел; попробуйте завтра или спросите управляющего", disk_full="на компьютере мало свободного места — файлы не принимаются, пока его не освободят",
         urg_full="у {n} сегодня уже {k} срочных — напишите обычное сообщение или позвоните", q_full="у {n} сегодня уже {k} открытых вопросов — дождитесь ответа или спросите в разговоре", empty_file="пустой файл", too_big="файл больше {mb} МБ", bad_type="можно только фото (jpg, png) и pdf",
         fwd_dm="в личный страница пересылает сама, с шифрованием", gone="сообщение уже удалено",
         fwd_e2e="зашифрованное личное не пересылается", no_assign="этому человеку поручить нельзя",
@@ -182,7 +186,7 @@ TEXT = {
         task_from="📌 Дело от {n}", due=" · срок {w} {d}", due_s=" · срок {d}", today="сегодня", tomorrow="завтра", see_file="см. файл",
         files="📎 файлов: {n} — в переписке", discuss="💬 Обсудить — «Написать по делу»", yes="✅ Сделано", no="⛔ Не нужно",
         assigned="📌 Поручено: {n}", st_y="✅ сделано", st_n="⛔ не нужно", st_w="⏳ в работе", st_new="⏳ не открыто", st_open="👁 открыл {t}", st_seen="👁 увидел {t}", tk_none="это дело поручено не вам или уже отмечено", seen_all="👁 видели все", seen_who="👁 видели: {n}",
-        tg_h="Зов в Telegram", tg_lbl="присылать в Telegram «новое во «Связи»»", tg_need="Чтобы бот мог звать вас в Telegram, откройте приглашение от руководителя и нажмите Start.",
+        tg_h="Сигнал в Telegram", tg_lbl="присылать в Telegram «новое во «Связи»»", tg_need="Чтобы бот мог отправлять вам сигналы в Telegram, откройте приглашение от руководителя и нажмите Start.",
         tg_note="Одна строка от бота — без текста, имён и ссылок: просто напоминание открыть FLOKTRON. Обычное — не чаще раза в 90 секунд; тишина и тихие часы действуют.",
         tg_no="бот вас ещё не знает: откройте приглашение в Telegram и нажмите Start", tg_m="💬 Новое во «Связи»", tg_v="❓ Ждут вашего ответа во «Связи»",
         tg_u="🔴 Срочно — вас ждут во «Связи»", tg_d="📌 Вам новое дело", tg_tail=" — откройте FLOKTRON на телефоне.", d_late="дело не открыто 2 ч",
@@ -198,10 +202,10 @@ TEXT = {
         lock="🔐 Переписка через интернет открывается только с защитой входа. Включите «Защита входа» внизу страницы дел "
         "(Face ID, отпечаток или код телефона) — и вернитесь сюда.",
         d_open="Открыть переписку →", d_none="Новых сообщений нет", d_note="только названия и счётчики — текст остаётся в переписке", card="💬 Переписка", new="нов.", card_sub="· переписка команды", write_task="💬 Написать по делу", own="своё", by_boss="управляющий", cleared="очистка",
-        urg_off="срочные сообщения выключены", urg_old="срочным можно сделать только новое сообщение", urg_who="этому человеку срочно написать нельзя", urg_dup="уже срочное", urg_limit="не больше {n} срочных в сутки", urg_none="нет такого срочного", urg_wait="ждёт", urg_seen="✓ видел {t}", urg_pinged="не увидел · напомнили", urg_up="не увидел · передано: {n}", urg_push="🔴 Срочно — откройте переписку", urg_push_from="🔴 Срочно от {n} — откройте разговор",
-        urg_ping="🔴 Срочно: {n} ждёт вас в переписке с {t}. Откройте разговор и нажмите «Видел».", urg_raise="🔴 {w} не увидел срочное сообщение от {n} ({t}).", urg_raise_conv=" Разговор «{c}» в переписке.", urg_raise_dm=" Свяжитесь с ним сами.",
+        urg_off="срочные сообщения выключены", urg_old="срочным можно сделать только новое сообщение", urg_who="этому человеку срочно написать нельзя", urg_dup="уже срочное", urg_limit="не больше {n} срочных в сутки", urg_none="нет такого срочного", urg_wait="ждёт", urg_seen="✓ видел {t}", urg_pinged="не увидел · напомнили", urg_up="не увидел · передано: {n}", urg_push="🔴 Срочное сообщение", urg_push_from="🔴 Срочное сообщение от {n}",
+        urg_ping="🔴 Срочно: {n} ждёт вашего ответа с {t}.", urg_raise="🔴 {w} не увидел срочное сообщение от {n} ({t}).", urg_raise_conv=" Разговор «{c}» в переписке.", urg_raise_dm="",
         urg_banner="🔴 Срочно от {n} · {t} — открыть", urgent="Срочно", you="Вы —",
-        js=dict(pw="⏳ {n} ещё не открывал приложение. Ваше сообщение хранится на этом телефоне и отправится само, как только он откроет FLOKTRON. Напоминание ему отправлено.", pw_file="Этот человек ещё не открывал приложение — файл можно будет отправить, когда он откроет FLOKTRON. Напоминание ему отправлено.", pw_sent="✓ Отправлено: сообщения, которые ждали", pw_mem="Сообщение не записалось в телефон — не закрывайте страницу, оно уйдёт само", st_on="🛡 Строгий режим — включить (размытие и подпись)", st_off="🛡 Строгий режим — выключить", urg="🔴 Срочно → ", urg_btn="Видел", tk_btn="👁 Увидел", tk_ok="Отмечено: увидел", urg_arm=". Напишите и отправьте.", urg_whom="Срочно — кому", urg_ok="Срочное отправлено 🔴", urg_fail="Сообщение ушло, но пометка «срочно» не поставилась", react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
+        js=dict(key_bad="ключ собеседника не прошёл проверку — сообщение не отправлено", pw="⏳ {n} ещё не открывал приложение. Ваше сообщение хранится на этом телефоне и отправится само, как только он откроет FLOKTRON. Напоминание ему отправлено.", pw_file="Этот человек ещё не открывал приложение — файл можно будет отправить, когда он откроет FLOKTRON. Напоминание ему отправлено.", pw_sent="✓ Отправлено: сообщения, которые ждали", pw_mem="Сообщение не записалось в телефон — не закрывайте страницу, оно уйдёт само", st_on="🛡 Строгий режим — включить (размытие и подпись)", st_off="🛡 Строгий режим — выключить", urg="🔴 Срочно → ", urg_btn="Видел", tk_btn="👁 Увидел", tk_ok="Отмечено: увидел", urg_arm=". Напишите и отправьте.", urg_whom="Срочно — кому", urg_ok="Срочное отправлено 🔴", urg_fail="Сообщение отправлено, но отметка «срочно» не сохранилась", react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
                 priv_enc="Лично (зашифруется)", fwd_ok="Переслано ✅", encing="Шифрую…", fail="Не получилось", fwd_to="Переслать в…",
                 assign_to="Кому поручить", due_for="Срок для ", today="Сегодня", tomorrow="Завтра", no_due="Без срока", task_ok="Дело отправлено ✅",
                 make_task="Сделать делом", fwd="↪ переслано: ", hidden=" (неизвестный файл скрыт)",
@@ -228,7 +232,7 @@ TEXT_48 = {
         q_conv=" Conversation «{c}» in the team chat.", q_wait="❓ Waiting for an answer: {n} · since {t}", q_via=" · passed on from: {n}",
         q_withdrawn="✓ question withdrawn {t}", q_solved="✓ solved · {n} {t}", q_banner="❓ Waiting for your answer: {n} · {t} — open",
         q_push="❓ Your answer is awaited in the team chat", wp_m="💬 New in the team chat", wp_t="🔔 Test: notifications work on this device",
-        dev_hint="🔔 Notifications are off on this device — a closed app stays silent.", wp_s="🧾 A new invoice is waiting to be read", wp_d="📌 A new task is waiting for your answer", wp_p="📣 No posts for a while — anything to share?",
+        dev_hint="🔔 Notifications are off on this device — a closed app does not tell about anything new.", wp_s="🧾 A new invoice is waiting to be read", wp_d="📌 A new task is waiting for your answer", wp_p="📣 No posts for a while — anything to share?",
         wp_off="notifications on the device are not available", wp_browser="this browser cannot receive notifications",
         wp_key="the device key was not accepted", wp_none="notifications are not turned on on this device yet", wp_refused="the notification service did not take the signal (answer {c}). Turn notifications off and on again on this device",
         ask="Needs an answer", notif="🔔 Notifications", quiet="Quiet", quiet_on="On now", quiet_off="Off now", sil_1h="For 1 hour",
@@ -268,7 +272,7 @@ TEXT_48 = {
         q_conv=" Saruna «{c}» sarakstē.", q_wait="❓ Gaida atbildi: {n} · kopš {t}", q_via=" · nodots no: {n}",
         q_withdrawn="✓ jautājums noņemts {t}", q_solved="✓ atrisināts · {n} {t}", q_banner="❓ Gaida jūsu atbildi: {n} · {t} — atvērt",
         q_push="❓ Sarakstē gaida jūsu atbildi", wp_m="💬 Jaunums sarakstē", wp_t="🔔 Pārbaude: paziņojumi šajā ierīcē darbojas",
-        dev_hint="🔔 Šajā ierīcē paziņojumi ir izslēgti — aizvērta lietotne klusē.", wp_s="🧾 Jauns rēķins gaida izlasīšanu", wp_d="📌 Jauns uzdevums gaida jūsu atbildi", wp_p="📣 Sen nav bijis ierakstu — ir ar ko padalīties?",
+        dev_hint="🔔 Šajā ierīcē paziņojumi ir izslēgti — aizvērta lietotne nepaziņos par jaunumiem.", wp_s="🧾 Jauns rēķins gaida izlasīšanu", wp_d="📌 Jauns uzdevums gaida jūsu atbildi", wp_p="📣 Sen nav bijis ierakstu — ir ar ko padalīties?",
         wp_off="paziņojumi ierīcē nav pieejami", wp_browser="šī pārlūkprogramma paziņojumus nesaņem",
         wp_key="ierīces atslēga netika pieņemta", wp_none="šajā ierīcē paziņojumi vēl nav ieslēgti", wp_refused="paziņojumu dienests signālu nepieņēma (atbilde {c}). Izslēdziet un atkal ieslēdziet paziņojumus šajā ierīcē",
         ask="Vajadzīga atbilde", notif="🔔 Paziņojumi", quiet="Klusums", quiet_on="Tagad ieslēgts", quiet_off="Tagad izslēgts", sil_1h="Uz 1 stundu",
@@ -308,7 +312,7 @@ TEXT_48 = {
         q_conv=" Разговор «{c}» в переписке.", q_wait="❓ Ждёт ответа: {n} · с {t}", q_via=" · передано от: {n}",
         q_withdrawn="✓ вопрос снят {t}", q_solved="✓ решено · {n} {t}", q_banner="❓ Ждёт вашего ответа: {n} · {t} — открыть",
         q_push="❓ Ждут вашего ответа в переписке", wp_m="💬 Новое в переписке", wp_t="🔔 Проверка: уведомления на этом устройстве работают",
-        dev_hint="🔔 На этом устройстве уведомления выключены — закрытое приложение молчит.", wp_s="🧾 Новый счёт ждёт чтения", wp_d="📌 Новое дело — ждёт ответа", wp_p="📣 Давно не было постов — есть чем поделиться?",
+        dev_hint="🔔 На этом устройстве уведомления выключены — закрытое приложение не сообщит о новом.", wp_s="🧾 Новый счёт ждёт чтения", wp_d="📌 Новое дело — ждёт ответа", wp_p="📣 Давно не было постов — есть чем поделиться?",
         wp_off="уведомления на устройство недоступны", wp_browser="этот браузер не подходит для уведомлений",
         wp_key="ключ устройства не принят", wp_none="на этом устройстве уведомления ещё не включены", wp_refused="служба уведомлений не приняла сигнал (ответ {c}). Выключите и снова включите уведомления на этом устройстве",
         ask="Нужен ответ", notif="🔔 Уведомления", quiet="Тишина", quiet_on="Сейчас включена", quiet_off="Сейчас выключена", sil_1h="На 1 час",
@@ -324,16 +328,16 @@ TEXT_48 = {
         dev_note="Когда приложение закрыто, устройство покажет «FLOKTRON» и число на значке. В сигнале нет ни текста, ни имён — только «пришло новое».",
         muted="уведомления выключены"),
         dict(ask="❓ Нужен ответ → ", ask_arm=". Напишите вопрос и отправьте.", ask_ok="Вопрос отправлен ❓",
-             ask_fail="Сообщение ушло, но пометка «нужен ответ» не поставилась", solved="Решено", withdraw="Снять вопрос", pass_up="Передать выше ↑",
+             ask_fail="Сообщение отправлено, но отметка «нужен ответ» не сохранилась", solved="Решено", withdraw="Снять вопрос", pass_up="Передать выше ↑",
              rec="● Запись ", rec_max=" · до 2:00", no_rec="На этом устройстве запись голоса недоступна",
              no_mic="Микрофон запрещён. iPhone: Настройки → Safari → Микрофон → «Спрашивать» или «Разрешить», потом закройте FLOKTRON и откройте снова. Android: замок в адресной строке → Разрешения → Микрофон.",
              mic_none="Микрофон на этом устройстве не найден", mic_busy="Микрофон занят другой программой (звонок, запись) — закройте её и попробуйте снова",
              rec_nostart="Запись не началась — закройте FLOKTRON и откройте снова",
-             rec_retry="Запись не сохранилась на этом телефоне. Нажмите 🎤 ещё раз — попробую другим способом.",
+             rec_retry="Запись не сохранилась на этом телефоне. Нажмите 🎤 ещё раз — программа попробует другой способ.",
              rec_dead="На этом телефоне запись голоса не работает: запись приходит пустой. Голосовые можно слушать, отвечать — текстом.", rec_dropped="Запись стёрта",
              rec_short="Слишком коротко — запись не отправлена", rec_long="Голосовое слишком длинное — до 2 минут", rec_bad="запись не распознана",
              voice="🎤 голосовое", voice_fail="🎤 голосовое — не загрузилось, обновите страницу", rec_title="Записать голосовое", send="Отправить",
-             saved="Сохранено", dev_ios="На этом iPhone iOS {v}: уведомления от веб-приложений iPhone показывает только с iOS 16.4. Включите выше «Зов в Telegram» — бот напишет одну строку, когда во «Связи» новое.", dev_no="Здесь уведомления недоступны. iPhone: откройте FLOKTRON со значка на главном экране (Поделиться → На экран «Домой»). Android: откройте страницу в Chrome, не внутри мессенджера — ⋮ → «Установить приложение», потом откройте со значка. Компьютер — как установленное приложение.",
+             saved="Сохранено", dev_ios="На этом iPhone iOS {v}: уведомления от веб-приложений iPhone показывает только с iOS 16.4. Включите выше «Сигнал в Telegram» — бот напишет одну строку, когда во «Связи» новое.", dev_no="Здесь уведомления недоступны. iPhone: откройте FLOKTRON со значка на главном экране (Поделиться → На экран «Домой»). Android: откройте страницу в Chrome, не внутри мессенджера — ⋮ → «Установить приложение», потом откройте со значка. Компьютер — как установленное приложение.",
              dev_ok="Включены на этом устройстве ✓", dev_denied="Уведомления запрещены в настройках устройства. iPhone: Настройки → Уведомления → FLOKTRON → разрешить. Android: Настройки → Приложения → FLOKTRON (или Chrome) → Уведомления → включить.",
              dev_fail="Не получилось включить", dev_retry=". Попробуйте ещё раз.", dev_hint="Нажмите кнопку и разрешите уведомления.", dev_wait="Включаю…",
              test_sent="Отправлено — сверните приложение, сигнал придёт через несколько секунд", bad_type="можно только фото (jpg, png), pdf и голосовое")),
@@ -400,7 +404,7 @@ def scfg(cfg):
         except (TypeError, ValueError):
             v = d
         return v if v > 0 else d
-    return {"enabled": s.get("enabled") is True, "keep_days": num("keep_days", 30), "file_days": num("file_days", 90), "dm_days": num("dm_days", 7),
+    return {"enabled": s.get("enabled") is True, "keep_days": num("keep_days", 30), "file_days": num("file_days", 90), "dm_days": min(PRIVATE_MAX, num("dm_days", 7)),
             "log_days": num("log_days", 365), "max_len": num("max_len", 2000), "per_min": num("per_min", 20), "max_mb": num("max_mb", 15.0, float),
             "conv_per_min": num("conv_per_min", 60), "day_mb": num("day_mb", 300.0, float), "min_free_gb": num("min_free_gb", 5.0, float)}
 
@@ -487,6 +491,8 @@ CREATE INDEX IF NOT EXISTS att_msg ON att(msg);
 CREATE TABLE IF NOT EXISTS task(key TEXT PRIMARY KEY, conv TEXT, msg INTEGER, by TEXT, who TEXT, due TEXT, created REAL);
 CREATE INDEX IF NOT EXISTS task_msg ON task(msg);
 CREATE TABLE IF NOT EXISTS dkey(uid TEXT, dev TEXT, pub TEXT, label TEXT, created REAL, PRIMARY KEY(uid, dev));
+CREATE TABLE IF NOT EXISTS dwk(uid TEXT, dev TEXT, s TEXT, id TEXT, pub TEXT, t INTEGER, g TEXT, ts REAL, PRIMARY KEY(uid, dev));
+CREATE TRIGGER IF NOT EXISTS dwk_del AFTER DELETE ON dkey BEGIN DELETE FROM dwk WHERE uid=OLD.uid AND dev=OLD.dev; END;
 CREATE TABLE IF NOT EXISTS dmwait(a TEXT, b TEXT, ts REAL, PRIMARY KEY(a, b));
 CREATE TABLE IF NOT EXISTS react(msg INTEGER, uid TEXT, e TEXT, ts REAL, PRIMARY KEY(msg, uid));
 CREATE TABLE IF NOT EXISTS urgent(msg INTEGER PRIMARY KEY, who TEXT, by TEXT, ts REAL, step INTEGER, next REAL, seen REAL, up TEXT);
@@ -1482,6 +1488,35 @@ def register_key(cfg, pid, dev, pub, label):
     return ""
 
 
+
+def week_key(cfg, pid, d):
+    """The changing key of a device: {dev, s, id, k, t, g}. s — the device's signing key (one for good), k — the key itself,
+    t — its time, g — the signature. The senders' devices check the signature; this computer only passes it on. The old
+    private key is erased by the phone `keep` days after the change. No «new device» line. → ({"id", "keep", "now"}, "")."""
+    tr = tx(cfg)
+    dev, s, k, i, t, g = (d.get(x) for x in ("dev", "s", "k", "id", "t", "g"))
+    if (pid not in people(cfg) or not DEV_RX.match(str(dev or "")) or not _jwk_ok(s) or not _jwk_ok(k) or not WID_RX.match(str(i or ""))
+            or type(t) is not int or not 0 < t < 2 ** 53 or not _b64ok(g, 100)):
+        return None, tr["bad_key"]
+    s, k = (json.dumps({"kty": "EC", "crv": "P-256", "x": x["x"], "y": x["y"]}, sort_keys=True) for x in (s, k))
+    with _L:
+        con = _db(cfg)
+        try:
+            if not con.execute("SELECT 1 FROM dkey WHERE uid=? AND dev=?", (pid, dev)).fetchone():
+                return None, "nodev"                         # the page registers the device again
+            old = con.execute("SELECT * FROM dwk WHERE uid=? AND dev=?", (pid, dev)).fetchone()
+            if old and (old["s"] != s or (old["id"] == i and old["pub"] != k)):
+                return None, tr["key_clash"]
+            if old and old["id"] != i and t <= old["t"]:
+                return None, tr["key_old"]
+            if not old or old["id"] != i:
+                con.execute("INSERT OR REPLACE INTO dwk VALUES(?,?,?,?,?,?,?,?)", (pid, dev, s, i, k, t, g, time.time()))
+            keep = max([0] + [dm_ttl(cfg, dict(r)) for r in con.execute("SELECT * FROM conv WHERE kind='dm' AND (a=? OR b=?)", (pid, pid))])
+        finally:
+            con.close()
+    return {"id": i, "keep": min(PRIVATE_MAX, keep or scfg(cfg)["dm_days"]) + 1, "now": int(time.time() * 1000)}, ""     # +1 day: the clean-up runs once an hour
+
+
 WAKE_EVERY = 6 * 3600
 
 
@@ -1539,14 +1574,18 @@ def keys_for(cfg, pid, cid):
     with _L:
         con = _db(cfg)
         try:
-            return [{"u": r["uid"], "d": r["dev"], "k": json.loads(r["pub"])}
-                    for r in con.execute("SELECT * FROM dkey WHERE uid IN (?,?) ORDER BY created", (cv["a"], cv["b"]))]
+            rows = con.execute("SELECT k.*, w.s, w.id, w.pub AS wpub, w.t, w.g FROM dkey k LEFT JOIN dwk w ON w.uid=k.uid AND w.dev=k.dev "
+                               "WHERE k.uid IN (?,?) ORDER BY k.created", (cv["a"], cv["b"])).fetchall()
+            return [dict({"u": r["uid"], "d": r["dev"], "k": json.loads(r["pub"])},
+                         **({"w": {"s": json.loads(r["s"]), "id": r["id"], "k": json.loads(r["wpub"]), "t": r["t"], "g": r["g"]}} if r["id"] else {}))
+                    for r in rows]
         finally:
             con.close()
 
 
 def _env_check(cfg, env, cv, con):
-    """The envelope: {v:1, iv, ct, k:{"person/device":{e:jwk, i, w}}, fi?}. Every addressee is a registered device of the two."""
+    """The envelope: {v:1, iv, ct, k:{"person/device":{e:jwk, i, w, n?}}, fi?}. Every addressee is a registered
+    device of the two; n — the number of its changing key, only the one in force."""
     t = tx(cfg)
     if not isinstance(env, dict) or env.get("v") != 1 or not _b64ok(env.get("iv"), 24) or not _b64ok(env.get("ct"), 24000):
         return t["bad_env"]
@@ -1555,9 +1594,10 @@ def _env_check(cfg, env, cv, con):
     k = env.get("k")
     if not isinstance(k, dict) or not (0 < len(k) <= 10) or set(env) - {"v", "iv", "ct", "k", "fi"}:
         return t["bad_env"]
-    known = {f"{r[0]}/{r[1]}" for r in con.execute("SELECT uid, dev FROM dkey WHERE uid IN (?,?)", (cv["a"], cv["b"]))}
+    known = {f"{r[0]}/{r[1]}": r[2] or "" for r in con.execute(
+        "SELECT k.uid, k.dev, w.id FROM dkey k LEFT JOIN dwk w ON w.uid=k.uid AND w.dev=k.dev WHERE k.uid IN (?,?)", (cv["a"], cv["b"]))}
     for kid, w in k.items():
-        if kid not in known or not isinstance(w, dict) or not _jwk_ok(w.get("e")) or not _b64ok(w.get("i"), 24) or not _b64ok(w.get("w"), 120):
+        if kid not in known or not isinstance(w, dict) or not _jwk_ok(w.get("e")) or not _b64ok(w.get("i"), 24) or not _b64ok(w.get("w"), 120) or w.get("n", "") != known[kid]:
             return t["key_old"]
     return ""
 
@@ -2827,8 +2867,8 @@ def purge(cfg, force=False):
                    if x[1] not in keep]
             for cv in con.execute("SELECT id, ttl FROM conv WHERE kind='dm'").fetchall():        # private — their own time
                 dl = now - (cv["ttl"] or s["dm_days"]) * 86400
-                old += [x[0] for x in con.execute("SELECT id FROM msg WHERE conv=? AND ts<? AND ts>=?", (cv["id"], dl, lim)).fetchall()]
-            n = _drop(cfg, con, old)
+                old += [x[0] for x in con.execute("SELECT id FROM msg WHERE conv=? AND ts<?", (cv["id"], dl)).fetchall()]      # with their files
+            n = _drop(cfg, con, sorted(set(old)))
             known = {x[0] for x in con.execute("SELECT fid FROM att")}
             if os.path.isdir(files_dir(cfg)):                            # half-uploaded or lost files older than a day
                 for f in os.listdir(files_dir(cfg)):
@@ -3235,17 +3275,41 @@ var M=null;function mine(){if(M)return M;M=get(ID).then(function(m){if(m)return 
 return S.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']).then(function(kp){return S.exportKey('jwk',kp.publicKey).then(function(j){
 var dev=Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(8)),function(x){return ('0'+x.toString(16)).slice(-2)}).join('');
 var m={dev:dev,priv:kp.privateKey,pub:{kty:'EC',crv:'P-256',x:j.x,y:j.y},reg:false};return put(ID,m).then(function(){return m})})})});return M}
-function ensure(){return mine().then(function(m){if(m.reg)return m;return post('/m/chat/key',{dev:m.dev,pub:m.pub,label:label()}).then(function(r){if(!r.ok)throw new Error(r.err);m.reg=true;return put(ID,m).then(function(){return m})})})}
+function reg(m){return post('/m/chat/key',{dev:m.dev,pub:m.pub,label:label()}).then(function(r){if(!r.ok)throw new Error(r.err);m.reg=true;return put(ID,m).then(function(){return m})})}
+/*a new key every 7 days, signed by the key of the device; the old one is erased when the messages under it have run out*/
+var WK='wk-'+UID,DAY=864e5,EC={name:'ECDSA',namedCurve:'P-256'},SG={name:'ECDSA',hash:'SHA-256'},EN=null,AG=0;
+function upd(id,f){return db().then(function(d){return new Promise(function(ok,no){var t=d.transaction('k','readwrite'),s=t.objectStore('k'),q=s.get(id),v;q.onsuccess=function(){v=f(q.result);if(v!==undefined)s.put(v,id)};t.oncomplete=function(){ok(v)};t.onerror=t.onabort=function(){no(t.error)}})})}
+function pj(k){return S.exportKey('jwk',k).then(function(j){return {kty:'EC',crv:'P-256',x:j.x,y:j.y}})}
+function wtxt(id,w){return en.encode(['floktron-wk-v1',id,w.id,w.k.x,w.k.y,w.t].join('|'))}
+function wnew(w){return S.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']).then(function(p){return pj(p.publicKey).then(function(j){
+var id=Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(8)),function(x){return ('0'+x.toString(16)).slice(-2)}).join(''),t=Date.now();for(var i in w.k)t=Math.max(t,w.k[i].t+1);
+return upd(WK,function(v){v.k[id]={priv:p.privateKey,pub:j,t:t,on:0,off:0};return v}).then(function(){return id})})})}
+function week(m){return get(WK).then(function(w){if(w)return w;return S.generateKey(EC,false,['sign','verify']).then(function(p){return pj(p.publicKey).then(function(j){return upd(WK,function(v){return v||{sk:p.privateKey,s:j,cur:'',chk:0,k:{}}})})})}).then(function(w){
+var now=Date.now(),c=w.k[w.cur],old=!c||Math.abs(now-c.on)>=7*DAY;if(!old&&Math.abs(now-w.chk)<DAY)return;
+var wait=old?Object.keys(w.k).filter(function(i){return !w.k[i].on&&(!c||w.k[i].t>c.t)}).sort(function(a,b){return w.k[b].t-w.k[a].t})[0]:w.cur;
+return (wait?Promise.resolve(wait):wnew(w)).then(function(id){return get(WK).then(function(w){var x={id:id,k:w.k[id].pub,t:w.k[id].t};
+return S.sign(SG,w.sk,wtxt(UID+'/'+m.dev,x)).then(function(g){return post('/m/chat/wkey',{dev:m.dev,s:w.s,id:id,k:x.k,t:x.t,g:b64(g)})})}).then(function(r){
+if(!r.ok){if(r.err==='nodev'&&!AG){AG=1;return reg(m).then(function(){return week(m)})}throw new Error(r.err)}
+var hold=Math.min(31,Math.max(1,+r.keep||31))*DAY;return upd(WK,function(v){var i,k,n=Date.now(),sn=+r.now||n;if(v.cur&&v.k[v.cur]&&v.k[v.cur].t>v.k[id].t)return v;v.cur=id;v.chk=n;if(!v.k[id].on)v.k[id].on=n;
+for(i in v.k){k=v.k[i];if(i===id)continue;if(k.t<v.k[id].t&&!k.off)k.off=sn;if(k.off&&sn-k.off>hold)delete v.k[i]}return v})})})})}
+function ensure(){if(EN)return EN;EN=mine().then(function(m){return m.reg?m:reg(m)}).then(function(m){return week(m).then(function(){return m},function(){return m})});EN.catch(function(){EN=null});return EN}
+/*whom to seal for: the changing key of a device when its signature is right; this phone remembers the signing key and the time, a swapped or an old one is not taken*/
+function vet(ks){return Promise.all(ks.map(function(x){var id=x.u+'/'+x.d,w=x.w;return get('pin').then(function(p){p=(p||{})[id];if(!w)return p?null:x;
+if(p&&(p.x!==w.s.x||p.y!==w.s.y||w.t<p.t))return null;
+return S.importKey('jwk',{kty:'EC',crv:'P-256',x:w.s.x,y:w.s.y},EC,false,['verify']).then(function(k){return S.verify(SG,k,ub(w.g),wtxt(id,w))}).then(function(ok){if(!ok)return null;
+return upd('pin',function(v){v=v||{};v[id]={x:w.s.x,y:w.s.y,t:Math.max(w.t,(v[id]||{t:0}).t)};return v}).then(function(){return {u:x.u,d:x.d,k:w.k,n:w.id}})})}).catch(function(){return null})})).then(function(r){r=r.filter(Boolean);
+if(r.length<ks.length&&!r.some(function(x){return x.u!==UID})&&ks.some(function(x){return x.u!==UID}))throw new Error((typeof T==='object'&&T&&T.key_bad)||'key check failed');return r})}
+function seal(ks,obj,file){return vet(ks).then(function(r){return seal0(r,obj,file)})}
 function kek(priv,pub,info){return S.importKey('jwk',{kty:'EC',crv:'P-256',x:pub.x,y:pub.y},{name:'ECDH',namedCurve:'P-256'},false,[]).then(function(pk){return S.deriveBits({name:'ECDH',public:pk},priv,256)})
 .then(function(bits){return S.importKey('raw',bits,'HKDF',false,['deriveKey'])}).then(function(h){return S.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:en.encode('floktron-e2e-v1|'+info)},h,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])})}
-function seal(keys,obj,file){var K,raw,iv=crypto.getRandomValues(new Uint8Array(12)),env={v:1,iv:b64(iv),k:{}};
+function seal0(keys,obj,file){var K,raw,iv=crypto.getRandomValues(new Uint8Array(12)),env={v:1,iv:b64(iv),k:{}};
 return S.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']).then(function(k){K=k;return S.exportKey('raw',k)}).then(function(r){raw=r;return S.encrypt({name:'AES-GCM',iv:iv},K,en.encode(JSON.stringify(obj)))})
 .then(function(ct){env.ct=b64(ct);return Promise.all(keys.map(function(x){var id=x.u+'/'+x.d;return S.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']).then(function(e){
-return Promise.all([S.exportKey('jwk',e.publicKey),kek(e.privateKey,x.k,id)]).then(function(a){var wi=crypto.getRandomValues(new Uint8Array(12));
-return S.encrypt({name:'AES-GCM',iv:wi},a[1],raw).then(function(w){env.k[id]={e:{kty:'EC',crv:'P-256',x:a[0].x,y:a[0].y},i:b64(wi),w:b64(w)}})})})}))})
+return Promise.all([S.exportKey('jwk',e.publicKey),kek(e.privateKey,x.k,id+(x.n?'|'+x.n:''))]).then(function(a){var wi=crypto.getRandomValues(new Uint8Array(12));
+return S.encrypt({name:'AES-GCM',iv:wi},a[1],raw).then(function(w){env.k[id]={e:{kty:'EC',crv:'P-256',x:a[0].x,y:a[0].y},i:b64(wi),w:b64(w)};if(x.n)env.k[id].n=x.n})})})}))})
 .then(function(){if(!file)return {env:env};var fi=crypto.getRandomValues(new Uint8Array(12));env.fi=b64(fi);return S.encrypt({name:'AES-GCM',iv:fi},K,file).then(function(fc){return {env:env,blob:fc}})})}
 function open(env){return mine().then(function(m){var id=UID+'/'+m.dev,w=env.k[id];if(!w)throw new Error('nokey');
-return kek(m.priv,w.e,id).then(function(kk){return S.decrypt({name:'AES-GCM',iv:ub(w.i)},kk,ub(w.w))}).then(function(raw){return S.importKey('raw',raw,'AES-GCM',false,['decrypt'])})
+return (w.n?get(WK).then(function(v){v=v&&v.k[w.n];if(!v)throw new Error('nokey');return v.priv}):Promise.resolve(m.priv)).then(function(pr){return kek(pr,w.e,id+(w.n?'|'+w.n:''))}).then(function(kk){return S.decrypt({name:'AES-GCM',iv:ub(w.i)},kk,ub(w.w))}).then(function(raw){return S.importKey('raw',raw,'AES-GCM',false,['decrypt'])})
 .then(function(K){return S.decrypt({name:'AES-GCM',iv:ub(env.iv)},K,ub(env.ct)).then(function(pt){return {o:JSON.parse(de.decode(pt)),K:K}})})})}
 function openFile(env,K,buf){return S.decrypt({name:'AES-GCM',iv:ub(env.fi)},K,buf)}
 /*1.1.8: a message that waits on this phone is kept only encrypted; the key of this device cannot be exported by a script*/function pwKey(){return get('pw-key').then(function(x){if(x)return x;return S.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']).then(function(n){return put('pw-key',n).then(function(){return n})})})}
@@ -3562,7 +3626,7 @@ def page_list(cfg, u, shell):
                   f'{_av(i, n)}{escape(n)} · <span class="muted">{escape(r)}{" · " + escape(tm) if tm else ""}</span>{_ab(i)}</button>'
                   for i, n, r, tm in cs)
     tdm, arx = team_dms(cfg, pid), arch_list(cfg, pid)
-    inner = (f'<div class="top"><a href="/m">{t["back_tasks"]}</a><span class="muted">· {escape(first_name(u, pid))} · {role_label(cfg, P[pid])}</span></div>'
+    inner = (f'<div class="top"><a href="/m">{t["back_tasks"]}</a><span class="muted">{escape(first_name(u, pid))} · {role_label(cfg, P[pid])}</span></div>'
              f'<h2>{t["card"]}<a class="nl" href="/m/chat/prefs">{t["notif"]}</a></h2>' + _banner(cfg, pid)
              + (f'<div class="card muted">{escape(t["quiet_card"].format(t=quiet_txt(cfg, pid)))} <a href="/m/chat/prefs">{t["tune2"]}</a></div>' if quiet(cfg, pid) else "")
              + f'<input id="pq" type="search" autocomplete="off" placeholder="{escape(t["find"], True)}">'
@@ -3663,6 +3727,10 @@ def locked(h, method):
     """0.49: a link opened while the entrance is closed leads to the sign-in screen /m; files, audio and requests of the page
     itself get 403 as before."""
     if method == "GET" and "text/html" in (h.headers.get("Accept") or ""):
+        if re.fullmatch(r"/m/receipts(\?(g=(mine|team|acc)|id=[0-9]{1,9}))?", h.path):   # a notification about a receipt: after the sign-in it opens, not the home page
+            return h._send(200, '<!DOCTYPE html><meta charset="utf-8"><title>FLOKTRON</title><script>try{sessionStorage.setItem("fk-back",'
+                                f'JSON.stringify({{u:"{h.path}",t:Date.now()}}))}}catch(e){{}}location.replace("/m")</script>'
+                                '<noscript><a href="/m">FLOKTRON</a></noscript>')
         return h._send(303, "", "text/plain", {"Location": "/m"})
     return h._send(403, json.dumps({"ok": False, "error": "locked"}), "application/json")
 
@@ -3850,6 +3918,9 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
     if path == "/m/chat/key":
         err = register_key(cfg, pid, str(d.get("dev") or ""), d.get("pub"), d.get("label"))
         return J(200 if not err else 400, {"ok": not err, "err": err})
+    if path == "/m/chat/wkey":
+        r, err = week_key(cfg, pid, d)
+        return J(200 if r else 400, dict({"ok": bool(r), "err": err}, **(r or {})))
     if path == "/m/chat/strict":
         err = set_strict(cfg, pid, str(d.get("id") or ""), d.get("on"))
         return J(200 if not err else 400, {"ok": not err, "err": err})

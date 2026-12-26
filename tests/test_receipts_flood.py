@@ -27,7 +27,7 @@ def test_only_the_manager_declines_a_confirmed_receipt(cfg):
     r = RC.get(cfg, rid)
     assert r["state"] == "no" and r["ok_by"] == "lead1"                               # who confirmed stays on the record
     assert [h["what"] for h in RC.history(cfg, rid)][-1] == "no"
-    assert any("declined" in x for x in feed(cfg, "w1")) and any("you confirmed" in x for x in feed(cfg, "lead1"))
+    assert any("not accepted" in x for x in feed(cfg, "w1")) and any("you confirmed" in x for x in feed(cfg, "lead1"))
     assert rid in [x["id"] for x in RC.for_accountant(cfg, "acc")]                    # the accountant still sees it
     n = len(RC.history(cfg, rid))
     RC.act(cfg, "boss", rid, "no")
@@ -45,7 +45,7 @@ def test_limit_per_hour_and_two_lines_instead_of_many(cfg):
     assert RC.scfg(cfg)["per_hour"] == 20
     ids = [hand_in(cfg, "w2") for _ in range(20)]
     rid, err = RC.add(cfg, "w2", GOOD)
-    assert rid is None and "that is the limit" in err and "after" in err and "manager" in err
+    assert rid is None and "that is the limit" in err and "after" in err
     assert len(RC.mine(cfg, "w2")) == 20                                             # nothing stored for the refused one
     assert len([x for x in feed(cfg, "boss") if "handed in a receipt" in x]) == 1    # one line at once, the rest counted
     assert hand_in(cfg, "w1")                                                        # the limit is per person

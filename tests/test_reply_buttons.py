@@ -166,7 +166,7 @@ def test_one_mailbox_answers_for_one_person(tmp_path, sender, switch, status):
     wb.save(out)
     box = tmp_path / "box"
     box.mkdir()
-    (box / "1.eml").write_text(f"From: {sender}\nTo: floktron@t.lv\nSubject: Re: FLOKTRON#{D}-L1\nMessage-ID: <TEST-{sender}>\n"
+    (box / "1.eml").write_text(f"Authentication-Results: mx.t.lv; dmarc=pass header.from=t.lv\nFrom: {sender}\nTo: floktron@t.lv\nSubject: Re: FLOKTRON#{D}-L1\nMessage-ID: <TEST-{sender}>\n"
                                f"Date: {TODAY:%d %b %Y} 09:00:00 +0200\n\nT002 + done\n", encoding="utf-8")
     run(os.path.join(S, "collect_replies.py"), "--config", str(cfg_file), "--base", str(out),
         "--from-dir", str(box), "--no-escalation", "--no-route")

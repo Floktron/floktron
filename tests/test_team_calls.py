@@ -165,7 +165,7 @@ def test_limits(cfg):
     cid = dm(cfg)
     k = TL.start(cfg, "w1", cid, A)[0]["call"]
     assert TL.start(cfg, "w1", dm(cfg, "w1", "boss"), A)[1] == "You are already in a call"
-    assert TL.start(cfg, "boss", dm(cfg, "boss", "lead1"), B)[1] == "Jānis is in a call right now — try later"
+    assert TL.start(cfg, "boss", dm(cfg, "boss", "lead1"), B)[1] == "Jānis is in a call right now"
     TL.sig(cfg, "lead1", k, "accept", B, None)
     assert TL.sig(cfg, "w1", k, "offer", A, {"type": "offer", "sdp": "x" * 41000})[1] == "wrong request"
     assert TL.sig(cfg, "w1", k, "offer", A, {"type": "answer", "sdp": SDP})[1] == "wrong request"
@@ -178,7 +178,7 @@ def test_limits(cfg):
     TL.reset(cfg)
     for _ in range(TL.START_PER_MIN):
         TL.sig(cfg, "w1", TL.start(cfg, "w1", cid, A)[0]["call"], "end", A, None)
-    assert TL.start(cfg, "w1", cid, A)[1] == "Too many calls in a row — wait a minute"
+    assert TL.start(cfg, "w1", cid, A)[1] == "Too many calls in a row, possible again in a minute"
     TL.reset(cfg)
     st = TL._st(cfg)
     st["calls"] = {f"{i:016x}": {"a": f"x{i}", "b": f"y{i}", "st": "live", "up": time.time(), "t0": time.time(), "ta": time.time(), "pa": time.time(), "pb": time.time(), "cid": cid}
@@ -194,7 +194,7 @@ def test_signal_to_a_closed_page(cfg, monkeypatch):
     cid = dm(cfg)
     r, _ = TL.start(cfg, "w1", cid, A)
     assert r["online"] is False and r["quiet"] is False
-    assert sent == [("lead1", "c", {"body": "📞 You are being called in the team chat — open", "to": "/m/chat?call=1"})] and tg == [("lead1", "c")]
+    assert sent == [("lead1", "c", {"body": "📞 You are being called", "to": "/m/chat?call=1"})] and tg == [("lead1", "c")]
     assert "Pēteris" not in sent[0][2]["body"]
     TL.sig(cfg, "w1", r["call"], "end", A, None)
     sent.clear()

@@ -143,7 +143,7 @@ def test_the_whole_path_and_who_may_press(cfg):
 def test_question_answer_decline_and_part(cfg):
     t = RC.TEXT["en"]
     rid = hand_in(cfg, amount="6,78")
-    assert RC.act(cfg, "lead1", rid, "q") == t["e_q"] and RC.act(cfg, "lead1", rid, "no", {"text": " "}) == t["e_why"]
+    assert RC.act(cfg, "lead1", rid, "q") == t["e_q"] and RC.act(cfg, "lead1", rid, "no", {"text": "x y"}) == t["e_boss"]
     assert RC.act(cfg, "lead1", rid, "q", {"text": "the receipt says 5,78 (TEST)"}) == ""
     assert RC.get(cfg, rid)["state"] == "q" and RC.waiting(cfg, "w1") == 1 and RC.to_confirm(cfg, "lead1") == []
     assert RC.act(cfg, "lead1", rid, "answer", {"text": "x"}) == t["e_right"]
@@ -160,10 +160,11 @@ def test_question_answer_decline_and_part(cfg):
     r = RC.get(cfg, rid)
     assert r["state"] == "paid" and r["paid"] == 5.0
     html = RC.row_html(cfg, r, "w1", TC.people(cfg), "mine")
-    assert "refunded 5.00 € of 5.78 € · not refunded 0.78 €" in html and "history · 7" in html and "Money arrived" in html
+    assert "refunded 5.00 € of 5.78 € · not refunded 0.78 €" in html and "Money arrived" in html and t["hist"] not in html
+    assert RC.row_html(cfg, r, "w1", TC.people(cfg), "mine", full=True).count(t["hist"]) == 1
     r2 = hand_in(cfg, "w2")
     assert RC.act(cfg, "boss", r2, "no", {"text": "<script>private</script> (TEST)"}) == ""
-    assert RC.get(cfg, r2)["state"] == "no" and any("declined" in x for x in feed(cfg, "w2"))
+    assert RC.get(cfg, r2)["state"] == "no" and any("not accepted" in x for x in feed(cfg, "w2"))
     html = RC.row_html(cfg, RC.get(cfg, r2), "w2", TC.people(cfg), "mine")
     assert "<script>" not in html and "&lt;script&gt;private" in html
     assert {x["id"] for x in RC.for_accountant(cfg, "acc")} == {rid, r2}       # declined or refunded — the accountant still sees it
@@ -186,8 +187,8 @@ def test_manager_and_accountant_own_receipts(cfg):
 def test_two_presses_at_once_do_not_overwrite(cfg):
     rid = hand_in(cfg)
     stale = RC.get(cfg, rid)
-    assert RC.act(cfg, "lead1", rid, "no", {"text": "private (TEST)"}) == ""
-    assert RC._step(cfg, stale, "ok", ", ok_by=?, ok_ts=?", ("boss", 1.0)) is False and RC.get(cfg, rid)["state"] == "no"
+    assert RC.act(cfg, "boss", rid, "no", {"text": "private (TEST)"}) == ""
+    assert RC._step(cfg, stale, "ok", ", ok_by=?, ok_ts=?", ("lead1", 1.0)) is False and RC.get(cfg, rid)["state"] == "no"
 
 
 # ------------------------------------------------------------------ the page
@@ -237,7 +238,7 @@ def test_pages_and_api(cfg, monkeypatch):
         assert req("GET", f"/m/receipts/f/{fid}", "w2")[0] == 404 and req("GET", f"/m/receipts/f/{fid}", "acc")[0] == 200
         assert req("GET", "/m/receipts/f/" + "0" * 32, "w1")[0] == 404 and req("GET", "/m/receipts/f/../receipts.db", "w1")[0] == 404
         home = req("GET", "/m", "lead1")[1].decode()
-        assert 'href="/m/receipts?g=team#r1"' in home and "Open receipts" in home
+        assert 'href="/m/receipts?id=1"' in home and "Open receipts" in home
         st, body, _ = req("GET", "/m/receipts", "lead1")
         assert st == 200 and b"To confirm" in body and b"18.84" in body and b"For the accountant" not in body
         page = req("GET", "/m/receipts?g=acc", "w1")[1]
@@ -249,10 +250,10 @@ def test_pages_and_api(cfg, monkeypatch):
         assert st == 200 and b"To refund \xc2\xb7 1 \xc2\xb7 total 18.84" in body and b"Refunded" in body
         assert req("POST", "/m/receipts/api", "acc", {"op": "paid", "id": rid})[0] == 200
         mine_ = req("GET", "/m/receipts?g=mine", "w1")[1]                  # 1.1.0: refunded in full — the end of the path, folded
-        assert b"Money arrived" not in mine_ and "🗄 Closed receipts · 1".encode() in mine_
+        assert b"Money arrived" not in mine_.split(b'id="guide"')[0] and "🗄 Closed receipts · 1".encode() in mine_
         home = req("GET", "/m", "acc")[1].decode()                        # a notification leads to the list where one can react
-        assert 'href="/m/receipts?g=acc#r1"' not in home                    # the step is made — the line has left
-        assert 'href="/m/receipts?g=team#r1"' not in req("GET", "/m", "lead1")[1].decode() and 'href="/m/receipts?g=mine#r1"' in req("GET", "/m", "w1")[1].decode()
+        assert 'href="/m/receipts?id=1"' not in home                    # the step is made — the line has left
+        assert 'href="/m/receipts?id=1"' not in req("GET", "/m", "lead1")[1].decode() and 'href="/m/receipts?id=1"' in req("GET", "/m", "w1")[1].decode()
         cn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=10)      # a press from another site is refused
         cn.request("POST", "/m/receipts/api", body=b"{}", headers={"Host": "127.0.0.1", "X-Floktron-Key": C.people(cfg)["w1"]["key"], "Origin": "https://evil.example"})
         assert cn.getresponse().status == 403
@@ -273,7 +274,7 @@ def test_a_notification_carries_only_a_fixed_link(cfg):
     hand_in(cfg)
     with open(C.paths(cfg)["feed"], encoding="utf-8") as f:
         go = [json.loads(x).get("go") for x in f if x.strip()]
-    assert go == ["/m/receipts?g=team#r1", "/m/receipts?g=team#r1", "/m/receipts?g=acc#r1"] and all(RC.GO_RX.match(g) for g in go)
+    assert go == ["/m/receipts?id=1", "/m/receipts?id=1", "/m/receipts?id=1"] and all(RC.GO_RX.match(g) for g in go)
     for bad in ("/m/receipts?g=x", "//evil.example/m/receipts?g=acc", "/m/receipts?g=acc&x=1", "/m/receipts?g=acc#x", "/m/receipts?g=acc#r1\"x", "javascript:alert(1)", ""):
         assert not RC.GO_RX.match(bad)
 
@@ -287,7 +288,7 @@ def test_home_page_in_tiles(cfg, monkeypatch):
         for g in ("w", "i", "s"):                                          # every tile has its list in the page
             assert f'<a href="#{g}" data-g="{g}"' in body and f'<section class="tgs" data-g="{g}">' in body
         assert 'data-g="z"' not in body and 'data-g="c"' not in body       # nothing put off or closed — no empty tiles
-        assert 'id="fkw" data-d="0"><b id="fkwn">0</b>' in body and "<b>1</b>💬 Messages" in body
+        assert 'id="fkw" data-d="1" class="hot"><b id="fkwn">1</b>' in body and "<b>1</b>💬 Messages" in body
         assert body.index('data-g="i"><div id="fkinf">') < body.index("handed in a receipt")
     finally:
         srv.shutdown()
@@ -339,7 +340,7 @@ def test_a_new_receipt_signals_the_devices_with_one_fixed_line(cfg):
         got = [json.loads(x) for x in f]
     assert sorted(x["url"][-1] for x in got) == ["0", "1"]
     for x in got:
-        assert x["payload"]["b"] == RC.TEXT["en"]["push"] and x["payload"]["to"] == "/m/receipts?g=team"
+        assert x["payload"]["b"] == RC.TEXT["en"]["push"] and x["payload"]["to"] == "/m/receipts?id=1"
         assert "TEST" not in json.dumps(x["payload"]) and "18" not in x["payload"]["b"]
 
 
@@ -370,9 +371,9 @@ def test_a_question_of_one_sign_and_the_same_press_twice(cfg):
 def test_a_receipt_stays_in_sight_after_the_question_and_folds_when_closed(cfg):
     P, t = C.people(cfg), RC.TEXT["en"]
     a, b, c = (hand_in(cfg, amount=x) for x in ("11,11", "22,22", "33,33"))
-    assert RC.act(cfg, "lead1", a, "q", {"text": "which site?"}) == "" and RC.act(cfg, "lead1", b, "no", {"text": "private"}) == ""
+    assert RC.act(cfg, "lead1", a, "q", {"text": "which site?"}) == "" and RC.act(cfg, "boss", b, "no", {"text": "private"}) == ""
     page = RC.page_list(cfg, P["lead1"], "team")
-    top, _, rest = page.partition(t["g_asked"])
+    top, _, rest = page.partition(t["g_person"])
     assert "33.33" in top and "11.11" not in top and "22.22" not in top
     asked, _, shut = rest.partition("<details class=\"rcz\">")
     assert "11.11" in asked and "which site?" in asked and "22.22" in shut and t["h_closed"] + " · 1" in shut
@@ -380,7 +381,7 @@ def test_a_receipt_stays_in_sight_after_the_question_and_folds_when_closed(cfg):
     acc = RC.page_list(cfg, P["boss"], "acc")
     before, _, folded = acc.partition("<details class=\"rcz\">")
     assert "22.22" not in before and "22.22" in folded and "33.33" in before
-    assert before.count('data-op="ok"') == 1                                               # the manager confirms a new receipt right here
+    assert before.count('data-op="ok"') == 2                                               # the manager confirms a new receipt right here, and need not wait for an answer
     assert 'data-op="ok"' not in RC.page_list(cfg, P["acc"], "acc")                        # the accountant does not
     assert [r[0]["id"] for r in RC.open_rows(cfg, "boss")][0] == c and len(RC.open_rows(cfg, "boss")) == 2
     assert RC.open_rows(cfg, "lead1") == [] and RC.open_rows(cfg, "w1") == []
@@ -407,10 +408,10 @@ def test_an_own_policy_page_keeps_the_sign_in_alive(cfg, monkeypatch):
 
 def test_the_owner_sees_a_refusal_with_its_reason_before_it_folds(cfg):
     P, rid = C.people(cfg), hand_in(cfg)
-    assert RC.act(cfg, "lead1", rid, "no", {"text": "private purchase"}) == ""
+    assert RC.act(cfg, "boss", rid, "no", {"text": "private purchase"}) == ""
     page = RC.page_list(cfg, P["w1"], "mine")
     assert "private purchase" in page and "rcz" not in page
-    RC._q(cfg, "UPDATE rlog SET ts=ts-? WHERE rc=?", (8 * 86400, rid))
+    RC._q(cfg, "UPDATE rc SET no_n=2 WHERE id=?", (rid,))                                  # the second refusal — into the archive
     before, _, folded = RC.page_list(cfg, P["w1"], "mine").partition("rcz")
     assert "private purchase" not in before and "private purchase" in folded
 
@@ -422,15 +423,15 @@ def test_a_line_leaves_when_the_receipt_is_decided(cfg):
     def lines(who):
         return [i["text"] for i in CW.my_feed(cfg, P[who])]
     rid = hand_in(cfg)
-    assert any("handed in" in x for x in lines("lead1")) and any("handed in" in x for x in lines("boss")) and any("handed in" in x for x in lines("acc"))
+    assert any("handed in" in x for x in lines("lead1")) and any("handed in" in x for x in lines("boss")) and any("A new receipt" in x for x in lines("acc"))
     sig = CW.page_sig(cfg, P["boss"])
     assert RC.act(cfg, "lead1", rid, "q", {"text": "?"}) == ""
     assert not any("handed in" in x for w in ("lead1", "boss", "acc") for x in lines(w)) and CW.page_sig(cfg, P["boss"]) != sig
     assert any("question" in x for x in lines("w1"))
     assert RC.act(cfg, "w1", rid, "answer", {"text": "yes"}) == ""
     assert not any("question about your" in x for x in lines("w1")) and any("answered" in x for x in lines("lead1"))
-    assert RC.act(cfg, "lead1", rid, "no", {"text": "private"}) == ""
-    assert not any("answered" in x for x in lines("lead1")) and any("declined" in x for x in lines("w1"))
+    assert RC.act(cfg, "boss", rid, "no", {"text": "private"}) == ""
+    assert not any("answered" in x for x in lines("lead1")) and any("not accepted" in x for x in lines("w1"))
     old = {"text": RC.TEXT["ru"]["n_new"].format(n="Пётр TEST"), "go": "/m/receipts?g=team"}       # written before the lines had a number
     assert RC.line_done(cfg, "lead1", old)
     hand_in(cfg, amount="5,01")
@@ -438,9 +439,9 @@ def test_a_line_leaves_when_the_receipt_is_decided(cfg):
     assert not RC.line_done(cfg, "lead1", {"text": "a task", "go": "/m/receipts?g=team"})
 
 
-def test_what_the_manager_declined_of_their_own_folds_at_once(cfg):
+def test_the_manager_goes_the_whole_way_with_their_own(cfg):
     del cfg["channels"]["people"]["acc"]["accountant"]
     rid = hand_in(cfg, who="boss")
     assert RC.get(cfg, rid)["state"] == "ok" and RC.act(cfg, "boss", rid, "no") == ""
-    before, _, folded = RC.page_list(cfg, C.people(cfg)["boss"], "mine").partition("rcz")
-    assert "18.84" not in before and "18.84" in folded
+    assert 'data-op="again"' in RC.page_list(cfg, C.people(cfg)["boss"], "mine")                  # once more, like everybody
+    assert RC.act(cfg, "boss", rid, "again", {"text": "for the site"}) == "" and RC.get(cfg, rid)["state"] == "xa"

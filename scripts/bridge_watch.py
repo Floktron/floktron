@@ -49,7 +49,7 @@ T = {
                     "Automātiska palaišana nepalīdzēja. Atveriet Proton Mail Bridge biroja datorā un pierakstieties, ja tas prasa.",
                up="📬 FLOKTRON: pasta tilts atkal darbojas — vēstules iet kā parasti."),
     "ru": dict(down="📭 FLOKTRON: почтовый мост (Proton Mail Bridge) закрыт с {since}. Письма ждут и не теряются. "
-                    "Запустить его автоматически не вышло. Откройте Proton Mail Bridge на офисном компьютере и войдите, если он попросит.",
+                    "Запустить его автоматически не удалось. Откройте Proton Mail Bridge на офисном компьютере и войдите, если он попросит.",
                up="📬 FLOKTRON: почтовый мост снова работает — письма идут как обычно."),
 }
 

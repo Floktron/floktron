@@ -752,14 +752,14 @@ def confirm(cfg, tok, apply=True):
 
 # ---------------------------------------------------------------- the message for the person
 MSG = {
-    "lv": ("Sveiki, {first}! Pievienoju Tevi mūsu darba sistēmai FLOKTRON.",
-           "1) Telegram: atver saiti un nospied Start — {inv}\n   (vienai personai, derīga līdz {until}; nevienam nepārsūti)",
-           "{n}) Tava lapa (uzdevumi un sarakste): {page}\n   Pirmajā reizē telefons palūgs ieslēgt Face ID / pirksta nospiedumu vai kodu — tas ir normāli.",
-           "Ja kaut kas neatveras, uzraksti man."),
-    "ru": ("Привет, {first}! Подключаю тебя к нашей рабочей системе FLOKTRON.",
-           "1) Telegram: открой ссылку и нажми Start — {inv}\n   (для одного человека, действует до {until}; никому не пересылай)",
-           "{n}) Твоя страница (дела и переписка): {page}\n   В первый раз телефон попросит включить Face ID / отпечаток или код — это нормально.",
-           "Если что-то не открывается — напиши мне."),
+    "lv": ("Sveiki, {first}! Pievienoju Jūs mūsu darba sistēmai FLOKTRON.",
+           "1) Telegram: atveriet saiti un nospiediet Start — {inv}\n   (vienai personai, derīga līdz {until}; nevienam nepārsūtiet)",
+           "{n}) Jūsu lapa (uzdevumi un sarakste): {page}\n   Pirmajā reizē telefons palūgs ieslēgt Face ID / pirksta nospiedumu vai kodu — tas ir normāli.",
+           "Ja kaut kas neatveras, uzrakstiet man."),
+    "ru": ("Здравствуйте, {first}! Подключаю вас к нашей рабочей системе FLOKTRON.",
+           "1) Telegram: откройте ссылку и нажмите Start — {inv}\n   (для одного человека, действует до {until}; никому не пересылайте)",
+           "{n}) Ваша страница (дела и переписка): {page}\n   В первый раз телефон попросит включить Face ID / отпечаток или код — это нормально.",
+           "Если что-то не открывается — напишите мне."),
     "en": ("Hi {first}! I'm adding you to our work system FLOKTRON.",
            "1) Telegram: open the link and press Start — {inv}\n   (for one person only, valid until {until}; please don't forward it)",
            "{n}) Your page (tasks and team chat): {page}\n   The first time, your phone will ask to turn on Face ID / fingerprint or a code — that's expected.",
@@ -1437,9 +1437,9 @@ TX = {
                     "locked": "The sign-in has closed (the phone was idle for a while). Nothing was saved. The page now opens the sign-in again — then open «👥 Team»: your unsaved changes are kept, press «Continue»."}),
     "ru": dict(crew_add="➕ участник", crew_pick="➕ В группу «{n}»", crew_pick_s="Выберите из команды: человек уже подключён (Telegram, почта), нового приглашения не нужно.", crew_in="✓ {n} — уже в группе", crew_from="сейчас: {t}", crew_new="➕ Новый человек (с приглашением)", crew_cancel="Отмена", crew_out="✖ Из группы «{t}»", ask_crew_out="Убрать «{n}» из группы «{t}»? Человек останется в команде, без группы.", crew_none="Никого с таким именем в команде. Новый человек — кнопкой ниже.", crew_arch="В архив: группа скрывается, её люди остаются в команде без группы. Вернуть можно внизу списка.", ask_crew="Убрать группу «{n}» в архив? Её люди останутся в команде без группы; страницы, бот и личные разговоры не меняются. Вернуть можно в «Архив групп» внизу списка.", crews_h="🗄 Архив групп", crew_on="в архиве с {d} · людей: {n}", crew_back="↩ Вернуть", crew_del="✖ Удалить совсем", ask_crew_del="Удалить группу «{n}» из архива совсем? Её люди останутся в команде без группы.", search="🔎 Поиск по имени и фамилии", none_found="Никого не нашлось. Поиск идёт по имени и фамилии.", g_boss="👔 Руководство", g_none="Без группы", arch="⏸ Отключить (в архив)", ask_arch="Отключить «{n}»? Страница, «Связь» и бот закроются сразу. Личные разговоры, настройки и «О себе» этого человека стираются сразу, вернуть их нельзя. Имя, рабочая переписка, часы и чеки останутся; телефон, e-mail и заметка уйдут из записи через заданный срок (30 дней, если не менять). «Вернуть из архива» — внизу списка.", arch_h="🗄 Архив", arch_on="отключён(а) {d}", restore="↩ Вернуть из архива", ask_restore="Вернуть «{n}» в команду? Будет новая личная ссылка и новое приглашение в бот.", m_restore="Возвращён(а). Отправьте человеку новые ссылки:", purge="✖ Удалить совсем", ask_purge="Удалить запись «{n}» совсем? Вернуть будет нельзя. Часы и переписка в журналах останутся.", where="Где состоит", w_team="Группа", w_convs="Разговоры «Связи»", w_chat_off="«Связь» для этого участника выключена", w_dm="Может писать лично", w_nobody="никому", w_note="Разговор группы идёт за группой: сменили группу ниже — сменился разговор.", i_chat="«Связь»",
                f_confirm="Письмо «подтвердите адрес» на e-mail", f_confirm_e="Если e-mail новый — письмо «подтвердите адрес»", send="послать", nosend="не посылать",
-               cm="✉️ Подтвердить почту", cm2="✉️ Письмо ещё раз", cm_sent="✉️ Письмо для подтверждения e-mail ушло на {m}",
-               mst={"ok": "✅ подтверждена {d}", "sent": "✉️ письмо ушло {d} — ждём", "expired": "⌛ ссылка в письме истекла", "err": "⚠ письмо не ушло", "no": "не подтверждена"},
-               pst={"ok": "✅ подтверждён в Telegram {d}", "diff": "⚠ в Telegram другой номер — проверьте", "no": "не подтверждён — нажмите «📱 Подтвердить телефон» или человек пишет боту /phone", "wait": "не подтверждён — после Start в Telegram", "asked": "📱 бот попросил {d} — ждём", "perr": "⚠ просьба в Telegram не ушла"},
+               cm="✉️ Подтвердить почту", cm2="✉️ Письмо ещё раз", cm_sent="✉️ Письмо для подтверждения e-mail отправлено на {m}",
+               mst={"ok": "✅ подтверждена {d}", "sent": "✉️ письмо отправлено {d} — ожидается ответ", "expired": "⌛ ссылка в письме истекла", "err": "⚠ письмо не отправлено", "no": "не подтверждена"},
+               pst={"ok": "✅ подтверждён в Telegram {d}", "diff": "⚠ в Telegram другой номер — проверьте", "no": "не подтверждён — нажмите «📱 Подтвердить телефон» или человек пишет боту /phone", "wait": "не подтверждён — после Start в Telegram", "asked": "📱 бот попросил {d} — ждём", "perr": "⚠ запрос в Telegram не отправлен"},
                cp="📱 Подтвердить телефон", cp2="📱 Попросить ещё раз", cp_sent="📱 Бот попросил человека подтвердить номер в Telegram",
                btn="👥 Команда", title="👥 Команда", add="➕ Добавить участника", new="➕ Новый участник", save_add="Сохранить и сделать приглашение", save="Сохранить",
                ask_drop="Изменения не сохранены. Закрыть без сохранения?", draft="📝 Несохранённые изменения: {n} · {t}", draft_new="новый человек", draft_go="Продолжить", draft_no="Не нужно", unsaved="● не сохранено", cancel="Отмена", close="✕ Закрыть", back="← Дела", card="👥 Команда", card_sub="· добавить, изменить, отключить",
@@ -1457,7 +1457,7 @@ TX = {
                ask_key="Сделать новую личную ссылку для «{n}»? Старая ссылка и уведомления сразу перестанут работать.",
                ask_rm="Убрать «{n}» из команды? Страница, «Связь» и учёт времени закроются сразу. Переписка и часы в журнале останутся.",
                pages_off="Личные страницы выключены (config.yaml → channels.enabled: false) — в сообщении только приглашение в бот.",
-               err={"start": "Проверьте первый рабочий день: он не сохранён", "no_phone": "У человека нет телефона", "not_joined": "Человек ещё не вошёл в бот — сначала приглашение и Start", "phone_off": "Подтверждение номера выключено (config.yaml → telegram.phone_confirm)", "phone_ok": "Номер уже подтверждён", "limit_tg": "Сегодня этому человеку уже 3 просьбы — следующая завтра", "tg_fail": "Просьба не ушла — бот настроен?", "no_email": "У человека нет e-mail", "already": "Адрес уже подтверждён", "no_public": "Нет адреса страницы снаружи (channels.web.public_url) — ссылку из письма не открыть", "limit": "Сегодня этому человеку уже 3 письма — следующее завтра", "mail_fail": "Письмо не ушло — проверьте mail.* и адрес", "name": "Нужно имя и фамилия", "full_name": "С учётом рабочего времени нужны имя и фамилия (два слова). Никнейм — только для «Только связь, без бота».", "same_name": "Человек с таким именем уже есть", "reports_to": "Нет такого руководителя",
+               err={"start": "Проверьте первый рабочий день: он не сохранён", "no_phone": "У человека нет телефона", "not_joined": "Человек ещё не вошёл в бот — сначала приглашение и Start", "phone_off": "Подтверждение номера выключено (config.yaml → telegram.phone_confirm)", "phone_ok": "Номер уже подтверждён", "limit_tg": "Сегодня этому человеку уже 3 просьбы — следующая завтра", "tg_fail": "Запрос не отправлен — проверьте настройки бота", "no_email": "У человека нет e-mail", "already": "Адрес уже подтверждён", "no_public": "Нет адреса страницы снаружи (channels.web.public_url) — ссылку из письма не открыть", "limit": "Сегодня этому человеку уже 3 письма — следующее завтра", "mail_fail": "Письмо не отправлено — проверьте mail.* и адрес", "name": "Нужно имя и фамилия", "full_name": "С учётом рабочего времени нужны имя и фамилия (два слова). Никнейм — только для «Только связь, без бота».", "same_name": "Человек с таким именем уже есть", "reports_to": "Нет такого руководителя",
                     "circle": "Получается круг: этот руководитель подчиняется ему(ей)", "phone": "Телефон: только цифры, можно с + (7–15 цифр)",
                     "email": "E-mail выглядит неверно", "plang": "Язык: LV, RU или EN", "tg": "Telegram @ник не обязателен — если ника нет, оставьте поле пустым (связь идёт по ссылке-приглашению). Ник: латиница, цифры, _ (5–32 знака)",
                     "no_crew": "Нет такой группы", "in_crew": "Уже в этой группе", "boss_crew": "Управляющий и так видит все группы", "crew_in_config": "Часть людей этой группы записана в config.yaml — сначала смените им группу там", "in_config": "Этот человек записан в config.yaml — меняется там", "joined": "Уже вошёл(ла) в бот — приглашение не нужно",
@@ -1511,7 +1511,7 @@ ND = {
 "free": "Ещё ни на одном узле",
 "free_ok": "это нормально, подключить можно в любой момент",
 "closed": "Закрытые узлы",
-"empty": "Пока никого. Нажмите «＋ Подключить людей».",
+"empty": "Пока никого.",
 "chat_note": "Общий разговор узла в «Связи» создаётся сам. Участник может сам выйти из узла кнопкой «🚪 Выйти» в этом разговоре.",
 "connect": "Подключить людей",
 "connect_s": "Только из уже принятых: Telegram и контакты у них есть, нового приглашения не нужно. Роль — как в анкете или своя для этого узла.",
@@ -1580,7 +1580,7 @@ ND = {
 "free": "Not on any node yet",
 "free_ok": "that is fine, they can be connected at any time",
 "closed": "Closed nodes",
-"empty": "Nobody yet. Press «＋ Connect people».",
+"empty": "Nobody yet.",
 "chat_note": "The node's shared conversation in the team chat appears by itself. A member can leave the node with «🚪 Leave» in that conversation.",
 "connect": "Connect people",
 "connect_s": "Only people already accepted: Telegram and contacts are there, no new invite is needed. Role — as in their form or their own on this node.",
@@ -1649,7 +1649,7 @@ ND = {
 "free": "Vēl nav nevienā mezglā",
 "free_ok": "tas ir normāli, pieslēgt var jebkurā brīdī",
 "closed": "Slēgtie mezgli",
-"empty": "Pagaidām neviena. Nospiediet «＋ Pieslēgt cilvēkus».",
+"empty": "Pagaidām neviena.",
 "chat_note": "Mezgla kopīgā saruna saziņā rodas pati. Dalībnieks var pats iziet no mezgla ar «🚪 Iziet» šajā sarunā.",
 "connect": "Pieslēgt cilvēkus",
 "connect_s": "Tikai jau pieņemtie: Telegram un kontakti viņiem ir, jauns ielūgums nav vajadzīgs. Loma — kā anketā vai sava šim mezglam.",
@@ -1706,7 +1706,7 @@ ND = {
 ]
 }
 }
-ND_ERR = {"ru": {"node_name": "Нужно название (от 2 знаков)", "node_same": "Узел или группа с таким названием уже есть", "node_site": "У этого узла есть паспорт объекта: переписка и паспорт привязаны к названию, переименовать нельзя", "no_mail": "Почта на этой установке не подключена — письмо не отправить. Телефон подтверждается через Telegram."}, "en": {"node_name": "A name is needed (2 characters or more)", "node_same": "A node or crew with this name already exists", "node_site": "This node has a site passport: the conversation and the passport hang on the name, so it cannot be renamed", "no_mail": "Mail is not set up on this installation — no letter can go. The phone is confirmed through Telegram."}, "lv": {"node_name": "Vajag nosaukumu (no 2 zīmēm)", "node_same": "Mezgls vai grupa ar šādu nosaukumu jau ir", "node_site": "Šim mezglam ir objekta pase: sarakste un pase ir piesaistītas nosaukumam, pārdēvēt nevar", "no_mail": "Pasts šajā instalācijā nav pieslēgts — vēstuli nosūtīt nevar. Tālrunis tiek apstiprināts caur Telegram."}}
+ND_ERR = {"ru": {"node_name": "Нужно название (от 2 знаков)", "node_same": "Узел или группа с таким названием уже есть", "node_site": "У этого узла есть паспорт объекта: переписка и паспорт привязаны к названию, переименовать нельзя", "no_mail": "Почта на этой установке не подключена — письмо не отправить. Телефон подтверждается через Telegram."}, "en": {"node_name": "A name is needed (2 characters or more)", "node_same": "A node or crew with this name already exists", "node_site": "This node has a site passport: the conversation and the passport are tied to the name, so it cannot be renamed", "no_mail": "Mail is not set up on this installation — no letter can go. The phone is confirmed through Telegram."}, "lv": {"node_name": "Vajag nosaukumu (no 2 zīmēm)", "node_same": "Mezgls vai grupa ar šādu nosaukumu jau ir", "node_site": "Šim mezglam ir objekta pase: sarakste un pase ir piesaistītas nosaukumam, pārdēvēt nevar", "no_mail": "Pasts šajā instalācijā nav pieslēgts — vēstuli nosūtīt nevar. Tālrunis tiek apstiprināts caur Telegram."}}
 ND_MST = {"ru": "почта на этой установке не подключена", "en": "mail is not set up on this installation", "lv": "pasts šajā instalācijā nav pieslēgts"}
 ND["ru"].update(pasp="Паспорт объекта", pasp_m="📌 паспорт", conv_w="разговор")
 ND["en"].update(pasp="Site passport", pasp_m="📌 passport", conv_w="conversation")
@@ -1759,7 +1759,7 @@ function msgBox(text,title){var w=el('div',{'class':'tm-msg'});w.appendChild(el(
 function stw(p){var s=(X.st||{})[p.status]||'';return s.replace('{d}',p.until_txt||(p.until||'').split('-').reverse().slice(0,2).join('.'))}
 function render(d,extra){D0=d;bx.textContent='';var h=el('div',{'class':'tm-h'});h.appendChild(el('h2',null,W.lead?N.lead_title:X.title));
  var lg=el('select',{title:X.lang});[['lv','LV'],['ru','RU'],['en','EN']].forEach(function(x){var o=el('option',{value:x[0]},x[1]);if(x[0]===LANG)o.selected=true;lg.appendChild(o)});lg.onchange=function(){LANG=lg.value;LANGT=true};
- h.appendChild(el('span',{'class':'tm-s'},X.lang));h.appendChild(lg);var x=el('button',{type:'button','class':'tm-k'},W.page?X.back:X.close);x.onclick=shut;h.appendChild(x);bx.appendChild(h);
+ h.appendChild(el('span',{'class':'tm-s'},X.lang));h.appendChild(lg);var x=el('button',{type:'button','class':'tm-k'},W.page?X.back:X.close);x.onclick=shut;if(!W.page)h.appendChild(x);/* the phone page has its own «← Back» on top */bx.appendChild(h);
  bx.appendChild(el('p',{'class':'tm-s'},W.lead?N.lead_sub:(W.page?X.sub_phone:X.sub)));if(W.page){var me=el('p',{'class':'tm-s'}),ma=el('a',{href:'/m/me'},N.me_link);me.appendChild(ma);me.appendChild(document.createTextNode(' — '+N.me_s));bx.appendChild(me)}if(!d.pages)bx.appendChild(el('p',{'class':'tm-s tm-w'},X.pages_off));if(extra){bx.appendChild(extra);setTimeout(function(){try{extra.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){extra.scrollIntoView()}var ta=extra.querySelector('textarea');if(ta){ta.focus();ta.select()}},60)}
  if(!W.lead)bx.appendChild(seg(d));if(TAB==='nodes'){var sq2=el('input',{type:'search','class':'tm-q',placeholder:N.search,autocomplete:'off'});sq2.value=QV;bx.appendChild(sq2);var hold=el('div');bx.appendChild(hold);var dn=function(){hold.textContent='';hold.appendChild(nodesView(d))};sq2.oninput=function(){QV=sq2.value;Q=norm(QV);dn()};Q=norm(QV);dn();return}
  var dj=dget(),dp=dj&&dj.id?d.people.filter(function(p){return p.id===dj.id&&p.desk})[0]:null;if(dj&&dj.id&&!dp){dset(null);dj=null}

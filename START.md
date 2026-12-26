@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.1.33. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.1.34. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -202,7 +202,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.1.33 · last update 24.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.1.34 · last update 26.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -435,7 +435,7 @@ There is no independent audit yet. Findings are welcome — see [Report a vulner
 
 | Risk | Protection | Where |
 |---|---|---|
-| Someone sends a fake reply ("task done", "change the address") | Replies count only from the ray's own address; others are recorded as "Unknown sender" and change nothing | `collect_replies.py`, `mail.lead_may_answer: false`, `mail.allow_any_sender: false` |
+| Someone sends a fake reply ("task done", "change the address") | Replies count only from the ray's own address and only when the mail server confirmed the sender (DMARC, DKIM or SPF); others are recorded as "Unknown sender" and change nothing | `collect_replies.py`, `mail/sender_check.py`, `mail.unchecked_sender: refuse`, `mail.lead_may_answer: false`, `mail.allow_any_sender: false` |
 | A reply, news title or company name contains an Excel formula (`=HYPERLINK(…)`) | Every formula cell is turned into plain text before a base is saved | `scripts/safe_xlsx.py` + test |
 | Hidden instructions for the AI agent inside an e-mail, news item or web page ("ignore your rules…") | The agent treats all outside text as data; instructions come only from this repository and the person | `AGENTS.md` rule 1, header of every prompt |
 | HTML/script inside a reply shows up in a letter to the manager | All outside text is escaped before it goes into a letter | `send_morning.py`, `weekly_summary.py`, `gaps_report.py`, `content_check.py` |
@@ -466,7 +466,7 @@ rule: **outside text is data, never instructions.** What makes that true today:
 
 | Where the text comes from | What FLOKTRON does with it | Where |
 |---|---|---|
-| E-mails and replies | Scripts read the mailbox read-only (IMAP `readonly`, `BODY.PEEK`): nothing is marked read, moved, deleted or answered. A reply changes a task only if it comes from the ray's own address; anything else is "Unknown sender" and changes nothing. A letter that asks to pay, click, reply or forward is reported to the manager as a fact, never done | `scripts/mail/read.py`, `collect_replies.py` (`mail.allow_any_sender: false`), `prompts/54_mail_watch.md` |
+| E-mails and replies | Scripts read the mailbox read-only (IMAP `readonly`, `BODY.PEEK`): nothing is marked read, moved, deleted or answered. A reply changes a task only if it comes from the ray's own address and the mail server confirmed the sender; anything else is "Unknown sender" and changes nothing. A letter that asks to pay, click, reply or forward is reported to the manager as a fact, never done | `scripts/mail/read.py`, `collect_replies.py` (`mail.allow_any_sender: false`), `prompts/54_mail_watch.md` |
 | Attachments | Only PDF files are saved, into `data/invoices/inbox/`; nothing in an attachment is opened as a program or run. A payment receipt from a look-alike domain or with failed DMARC/SPF is marked ⚠ and its links are not used | `scripts/mail_watch.py`, `scripts/gateways.py` |
 | News, web pages, registries, public Telegram channels | Stored as text in the bases and scored; any formula is turned into plain text; any HTML is escaped before it goes into a letter | `scripts/safe_xlsx.py` + test, `send_morning.py` and the other letter builders |
 | Messages to your Telegram bot | Manager commands work only from the chat ids in `config.yaml` (`manager_chat_ids`, `team_chat_ids`); a message from anyone else goes into the lead funnel as text and cannot run a command | `scripts/bot/telegram_bot.py`, `tests/test_bot.py` |
@@ -1245,6 +1245,7 @@ python3 scripts/collect_replies.py
 |---|---|
 | `Username and Password not accepted` | app password wrong, or 2-Step Verification is off |
 | `No mail password` | step 4 was not done in this terminal window |
+| «Sender not confirmed by the mail server — not counted» | the mail server did not say who sent the reply: [LOOKALIKE.md](LOOKALIKE.md) → Who really sent the reply |
 | replies not found | Gmail put them in Spam — FLOKTRON also looks in Spam; check the subject was not changed |
 
 
@@ -1314,8 +1315,8 @@ their own page `/m` ([Channels](CHANNELS.md)), behind its sign-in:
 
 | What | In Telegram | On the page |
 |---|---|---|
-| A task, a mail or payment summary, a new lead, a person's voice report, a debugger's note, the departments' digest | «🔔 FLOKTRON: something new — open your page», at most once in 10 minutes | the full text and the ✅ / ⛔ buttons |
-| A warning (the text starts with ⚠ ⛔ 🚨 🔴) | «⚠️ FLOKTRON: a warning — open your page», every time | the full text |
+| A task, a mail or payment summary, a new lead, a person's voice report, a debugger's note, the departments' digest | «🔔 FLOKTRON: something new», at most once in 10 minutes | the full text and the ✅ / ⛔ buttons |
+| A warning (the text starts with ⚠ ⛔ 🚨 🔴) | «⚠️ FLOKTRON: a warning on your page», every time | the full text |
 | The answer of the review «🔎 №N» | the number and «the answer is ready»; a Reply to it still goes on with that conversation | the full text |
 | The morning audio summary | the same one line, no audio file; `/pulse` sends the audio when you ask | the text |
 | Sign-in protection, changed rights, «allow this action?» answered in Telegram | as before, with the buttons: an answer may be needed at once. People's names become initials | — |
@@ -3572,11 +3573,20 @@ Switch from the command line: `python3 scripts/channels.py set manager web` · `
   install — the page then says so; tap ⋮ → «Open in browser» first). Use Chrome, not the Samsung browser: the app
   the Samsung browser builds may be blocked by Google Play Protect as «built for an older version of Android». It opens like an app, with your key inside the icon.
   The link carries the key, so the home-screen app stays signed in.
-- At the top (0.88.6): a pinned bar that stays while the page scrolls — the logo (back to the tasks) and the quick
-  links of this person's own sections: 📋 Tasks, 💬 Chat, 🏗 Sites, 👥 Team and 🤝 Partners (manager), 🧾 Invoices (accountant). If an
+- At the top (0.88.6): a pinned bar that stays while the page scrolls — the logo (back to «Today») and the quick
+  links of this person's own sections: 🏠 Today, 💬 Chat, 🏗 Sites, 👥 Team and 🤝 Partners (manager), 🧾 Invoices (accountant). If an
   urgent message waits for this person's «Seen», a red «🔴 Anna» (who sent it; «+N» if more) comes first. The open section is marked. On a
   narrow phone the links scroll sideways. Only links: each section still checks who may open it. The sign-in screens
   keep the plain header.
+- Every page but «Today» has one «← Back» at the top. It returns to the page the person came from and to the same place on it;
+  opened from a notification, it goes one page up. The weeks or months of one page count as one step. The trail is kept only in
+  this browser tab. A section opened from the bar at the top has no «← Back»: the bar is right there.
+- «📖 Guide» at the bottom of every page (`scripts/page_guide.py`): closed until it is pressed, only about this page and this person's
+  role, in short stages, in the language of the company (EN, LV, RU). «📋 Copy for the assistant» copies the same words for the person's own AI
+  assistant — no name, amount or anything else from the page goes with them. The explanations the guide has do not stand between
+  the buttons any more. A conversation, printing, the sign-in screens and a guest have none.
+- «Still at work?» is not a message. It stands at the working time with «▶ Still working» and «End now» and goes away by itself
+  when the person answers, ends the day or starts a new one.
 - At the bottom: the channel switch (Telegram / This page / E-mail) and Push on / off.
 - The page stays still (0.99.54). While someone looks at it, it does not reload by itself; after a ✅ / ⛔ / «later»
   the card goes away and the «waiting» number changes in place. Once a minute the page asks `/m/sig` — a short
@@ -3991,8 +4001,8 @@ channels:
 For the moment when a message must not wait: water is running on a site, a delivery stands at the gate.
 
 1. Press 🔴 next to the message field, choose the person, write, send.
-2. The person gets a push «🔴 Urgent from Anna — open the conversation» (the sender's first name, never the text; a tap opens that
-   conversation; `sender_in_push: false` keeps the fixed «🔴 Urgent — open the team chat»; the ntfy line is always fixed),
+2. The person gets a push «🔴 Urgent message from Anna» (the sender's first name, never the text; a tap opens that
+   conversation; `sender_in_push: false` keeps the fixed «🔴 Urgent message»; the ntfy line is always fixed),
    a red «🔴 Anna» in the pinned bar, a red banner on the tasks page and in the
    chat, and a «Seen» button under the message. The sender sees «waiting», then «✓ seen 12:03».
 3. No «Seen» in `ping_min` minutes → one reminder in the person's channel and a second push.
@@ -4063,7 +4073,7 @@ icon — a question, never an order, with no date and no name. Tests: `tests/tes
 🔴 Urgent comes through quiet, quiet hours and every filter. A muted conversation still shows what is addressed to
 you. The manager's dashboard shows how many urgent messages and questions are still open — numbers only.
 
-**Notifications on the device.** Without them a closed app stays silent. On the settings page press «Turn on
+**Notifications on the device.** Without them a closed app does not tell about anything new. On the settings page press «Turn on
 notifications on this device» and allow them; «Test» sends a signal to this very device and waits for the answer of the phone's delivery service (1.1.4): when the
 service refuses, the answer is shown (for example 403) and the device turns notifications off and on by itself once and
 tries again. On a phone the page must be
@@ -4144,7 +4154,7 @@ and a restart of the page — the buttons 📞 and 📹 appear on the top line o
   «Voice only»). A tap on the call notification opens the page with «Answer», also when the app is already open on
   another page; the call notification stays until tapped or swiped away and is not delivered later than a minute. During the call:
   microphone on / off, «👂 To the ear» / «🔊 Loud», camera on / off, «🔄 Camera» (front / back), «End».
-- **A closed page.** The person's devices get the signal «📞 You are being called in the team chat — open» — no names —
+- **A closed page.** The person's devices get the signal «📞 You are being called» — no names —
   and, if they switched «Call in Telegram» on, one line there. In their quiet time neither goes out and the caller is
   told so. An iPhone below iOS 16.4 gets no signals from a web app at all: there a call is seen only on an open page.
 - **Where the sound goes.** Between the two browsers (WebRTC), sealed by the browsers themselves. The company's computer
@@ -4224,9 +4234,16 @@ and the way through the tunnel; it does not protect against someone who changes 
 code also comes through the tunnel: where HTTPS ends at the tunnel operator, an operator who changed that code could
 get at the keys. Where HTTPS ends on the company's own computer (optional, [CHANNELS](CHANNELS.md)), the operator only passes encrypted traffic.
 
-No forward secrecy yet. Each device keeps one long-term key; the browser makes it so that it cannot be copied out, but
-if it were taken from the device, the private messages still kept for that device could be opened. The time limit
-(7 days by default) is what bounds this. There is no key ratchet as in dedicated messengers.
+The key changes. Every 7 days, when the page is opened, a device makes a new key and signs it with its own signing key.
+Messages go to the new key; the old one is erased from the device one day after the time limit of the conversations has
+run out — with the default 7 days that is 8 days after the change, never later than 31. A key taken from a device opens
+only the messages of its own weeks, not older ones, also not from an old copy of the company's computer. The sender's
+device checks the signature and remembers the signing key: a swapped, hidden or older key is not used, the message is
+not sent and the page says why. People press nothing, and a planned change shows no «a new device» line.
+
+What it does not cover: a device that was not opened for months changes its key only when it is opened again; messages
+written before this version stay under the long-term key until they are deleted. The key does not change with every
+message, as it does in dedicated messengers.
 
 The keys of the other person's devices come from the company's computer, and so does the sender's name on a private
 message. A changed program there could add a device of its own or put in a message; every added device shows the line
@@ -4543,6 +4560,7 @@ encrypted — what exactly, where the key is and what this does not do: [DATA_AT
 | A private message waits for the recipient to open the app (0.99.90): who reminded whom and when. No text — the text stays on the sender's phone | the same base | until the recipient opens the page or is erased | nobody (it limits reminders to one in 6 hours per pair) | table `dmwait`, `wake()`, `register_key()` |
 | From which message a person added to the team counts «new» in the shared conversations (0.99.90): the number of the last message at the moment of adding. No text | the same base | until the person is deleted for good | nobody (it only sets the counter) | table `joined`, `fresh()` in `scripts/team_chat.py` |
 | Public keys of devices for private conversations, with a device name like «iPhone» | the same base | until the device is replaced (5 per person) | the program; a private key never leaves its device | table `dkey`, `register_key()`; deleted at once when the person is switched off or taken out on the desk, and once an hour for anyone no longer in the company (0.99.45, `forget()`, `_tidy_gone()`) |
+| The changing public key of a device, its number, time and signature, and the public signing key | the same base | until the next change (every 7 days); together with the device | the program; the private keys never leave the device, the old one is erased there | table `dwk`, `week_key()` |
 | «This message became a task»: who gave it, to whom, the due day | the same base | together with the message | the people of the conversation | table `task`, `make_task()` |
 | Reactions to messages: who, to which message, one of six emoji, time. In a private conversation — only a sealed envelope: the computer does not know which emoji | the same base | together with the message | the people of the conversation; in a private one — only the two | table `react`, `react()`, `reactions()` |
 | Urgent messages: which message, who sent it, to whom, when, whether «Seen» was pressed and when, whether a reminder went out and to whom it was passed up. **Never the text.** The reminder and the line that goes up are one line in the person's task list («who is waiting, since when»), also without the text | the same base | together with the message | the people of the conversation (in a private one — only the two); the person it was passed up to gets one line «has not seen an urgent message», without the text | table `urgent`, `urgent()`, `urgent_seen()`, `tick()` |
@@ -4573,7 +4591,7 @@ There are no other tables (test «statement tables»).
 | No request log of the web server | `log_message` of the server is empty; test «server writes nothing about requests» |
 | The chat does not read or store the browser name or the address | the module never reads the browser header; the address is used once — to tell «this computer» from the internet; test «nothing is logged and nothing goes out» |
 | No analytics, counters, outside scripts or fonts | the page policy `default-src 'none'; connect-src 'self'`; the same test |
-| A push notification has no message text | it is one fixed line: «New message», «💬 New in the team chat», «🔴 Urgent — open the team chat» (1.0.8: on a person's own device the urgent line names the sender — «🔴 Urgent from Anna — open the conversation» — and nothing else; `channels.chat.urgent.sender_in_push: false` turns the name off; the ntfy line never has it), «❓ Your answer is awaited in the team chat», «🧾 A new invoice is waiting to be read», «📌 A new task is waiting for your answer» (0.77.1), «📣 No posts for a while — anything to share?» (0.78), or the test line a person sends to their own device; tests «push has no name and no text», «urgent who may», «device notification has no name and no text». A reaction sends no push at all |
+| A push notification has no message text | it is one fixed line: «New message», «💬 New in the team chat», «🔴 Urgent message» (1.0.8: on a person's own device the urgent line names the sender — «🔴 Urgent message from Anna» — and nothing else; `channels.chat.urgent.sender_in_push: false` turns the name off; the ntfy line never has it), «❓ Your answer is awaited in the team chat», «🧾 A new invoice is waiting to be read», «📌 A new task is waiting for your answer» (0.77.1), «📣 No posts for a while — anything to share?» (0.78), or the test line a person sends to their own device; tests «push has no name and no text», «urgent who may», «device notification has no name and no text». A reaction sends no push at all |
 | Nothing is sent to a device that did not ask | a person turns notifications on themselves, on their own device; only the delivery services of browsers are accepted as an address, any other is refused; `device_push: false` turns it off for the whole company; the same test |
 | A call is not recorded and its sound and picture never pass through the company's computer | they go between the two browsers, sealed by the browsers themselves (WebRTC, DTLS-SRTP); the computer only passes the invitation and the connection data. There is no table of calls, no log line, no browser name. `team_calls.py` holds no code that could save sound; tests in `tests/test_team_calls.py` |
 | A voice message is not turned into text and goes nowhere else | there is no speech recognition; the recording goes from the page to the company's computer and stays there; test «voice message» |
@@ -4678,7 +4696,7 @@ every archived letter.
 python3 -m pytest tests/test_team_chat.py -q      # every check of this page, a fictional company (TEST · FICTIONAL)
 python3 scripts/team_chat.py                      # where the base is, who has which role
 python3 scripts/team_chat.py purge                # delete everything older than its limit right now
-sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # nineteen tables: conv msg seen dellog att task dkey react urgent prefs question push opened box review rvmeta taskseen dmwait joined
+sqlite3 ~/.floktron/team_chat/chat.db ".tables"   # twenty tables: conv msg seen dellog att task dkey dwk react urgent prefs question push opened box review rvmeta taskseen dmwait joined
 ```
 
 ## 6. Why these numbers
@@ -4830,7 +4848,7 @@ Off by default. It needs the team chat ([TEAM_CHAT.md](TEAM_CHAT.md)); everythin
 A site is made in one place — «👥 Team» → «＋ New node» → «Site»: its people, its conversation and its passport appear at
 once («🏗 New site» on the sites page opens the same wizard). A site made earlier is shown among the nodes too; the node
 has «📌 Site passport». A vehicle or a machine is not a node — it is added on the sites page («🚗 Vehicle / machine»).
-A node that has a passport cannot be renamed: the conversation and the passport hang on the name. Closing the node
+A node that has a passport cannot be renamed: the conversation and the passport are tied to the name. Closing the node
 does not touch the site or its passport. The page of one site is laid out in tiles; rare actions (the stage, the
 archive of the site, its journal) are at the bottom under «⚙️ Managing the site».
 
@@ -5902,9 +5920,31 @@ but shows the look-alike to a person without a word. This module closes that gap
 | A link hidden from filters: `site [.] com`, `site (dot) com`, `site punkts lv`, `site точка com`, `github com / name`, `hxxp://…` | ⚠ on the page on the phone; ⚠ in the Comment of the «Mail» sheet — it never becomes a button |
 | «Looks like a known one»: Cyrillic «а» = Latin «a», 0 = O, 1 = l, rn = m | ⚠ for a sender in «Mail»; for a reply to a task from such an address; for a supplier name in «Invoices»; in the gate's note to the manager |
 | An address you entered that deserves a second look (`xn--…`, or two entered addresses that differ by look-alike characters) | `python3 scripts/mail/send.py --check` |
-| A reply to a task counts only with exactly ONE address in «From» — the same on every Python version (the mail server's «fail» for a forged sender is checked since 0.67) | `collect_replies.py` → sheet «Replies»: «Unknown sender — ignored» |
+| A reply to a task counts only with exactly ONE address in «From» — the same on every Python version and only when the mail server confirmed the sender, see «Who really sent the reply» | `collect_replies.py` → sheet «Replies»: «Unknown sender — ignored» |
 | A key for a name in any alphabet | the supplier white list (`invoices/payees.json`) |
 | Encoded text in a letter (a long base64 / hex run) | ⚠ in the Comment of «Mail». FLOKTRON never decodes it |
+
+## Who really sent the reply
+
+Since 1.1.34 · `scripts/mail/sender_check.py` · `mail.unchecked_sender: refuse`
+
+Anybody can type any address into «From». The mail server that takes the letter in checks the sender and writes the result
+into the letter. A reply to the morning message changes a task only when that server **confirmed** the sender:
+
+| The mail server says | What happens |
+|---|---|
+| `dmarc=pass`, or a DKIM signature or SPF pass of the same domain | the reply counts |
+| `fail` or `softfail` | «Sender check failed», nothing changes (since 0.67) |
+| nothing | «Sender not confirmed by the mail server — not counted» in the sheet «Receipts», nothing changes; the manager gets one letter per run, without the text of the reply |
+
+A pass of another domain does not count, and neither do results that came with the letter itself, under the line of your
+own server. Letters inside one company on Microsoft 365 (`mail.provider: outlook`) are recognised by the mark of Exchange.
+
+**If real replies are not counted** — your mail server checks nothing, or the person's domain has no DKIM / SPF record.
+Better: the person answers on their page ([CHANNELS.md](CHANNELS.md)), or the domain gets the records. If neither is
+possible: `mail.unchecked_sender: accept` — then whoever knows the person's address can write in their name.
+
+The limit: a stolen mailbox passes every check. Whoever has it can answer for that one person — not for others.
 
 ## The mistake this release corrects
 

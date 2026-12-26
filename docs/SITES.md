@@ -13,7 +13,7 @@ Off by default. It needs the team chat ([TEAM_CHAT.md](TEAM_CHAT.md)); everythin
 A site is made in one place — «👥 Team» → «＋ New node» → «Site»: its people, its conversation and its passport appear at
 once («🏗 New site» on the sites page opens the same wizard). A site made earlier is shown among the nodes too; the node
 has «📌 Site passport». A vehicle or a machine is not a node — it is added on the sites page («🚗 Vehicle / machine»).
-A node that has a passport cannot be renamed: the conversation and the passport hang on the name. Closing the node
+A node that has a passport cannot be renamed: the conversation and the passport are tied to the name. Closing the node
 does not touch the site or its passport. The page of one site is laid out in tiles; rare actions (the stage, the
 archive of the site, its journal) are at the bottom under «⚙️ Managing the site».
 

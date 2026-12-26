@@ -7,6 +7,8 @@ import os
 import sqlite3
 import sys
 
+import pytest
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(os.path.dirname(ROOT), "scripts"))
@@ -23,6 +25,12 @@ STATEMENT = ("Konta izraksts (TEST)\nSākuma atlikums 100,00\n01.12.2026 RIMI TE
              "03.12.2026 NESTE TEST 40,00\n04.12.2026 OTHER TEST 1,00\n")
 
 
+@pytest.fixture(autouse=True)
+def any_day(cfg):
+    """The papers here carry fixed dates; which dates are taken is checked in test_receipts_month.py."""
+    cfg["channels"]["receipts"]["past_months"] = -1
+
+
 def lost(c, who="w1", text=ONE, mp=None, **kw):
     mp.setattr(LR, "text_of", lambda data, mime: text)
     rid, err = RC.add(c, who, dict(GOOD, bank=True, day="2026-12-02", **kw))
@@ -36,12 +44,12 @@ def test_bank_pdf_one_payment_goes_the_usual_way(cfg, monkeypatch):
     r = RC.get(cfg, rid)
     assert r["state"] == "new" and r["mime"] == "application/pdf"
     line, warn = RC.bank_line(cfg, r)
-    assert line.startswith("📎 no receipt — a file is attached instead") and "18.84" in line and "02.12.2026" in line and "BŪVMATERIĀLI TEST" in line
+    assert line.startswith("📎 no receipt, a file is attached, not checked") and "18.84" in line and "02.12.2026" in line and "BŪVMATERIĀLI TEST" in line
     assert "LV00TEST" not in line and not warn                                     # no IBAN kept, nothing to warn about
     P = TC.people(cfg)
     html = RC.row_html(cfg, r, "lead1", P, "team")
-    assert "📎 no receipt — a file is attached instead" in html and "✅ Confirm" in html
-    assert "📎 no receipt — a file is attached instead" in RC.row_html(cfg, r, "w1", P, "mine")
+    assert "📎 no receipt, a file is attached" in html and "✅ Confirm" in html
+    assert "📎 no receipt, a file is attached" in RC.row_html(cfg, r, "w1", P, "mine")
     assert RC.act(cfg, "lead1", rid, "ok") == ""
     assert RC.act(cfg, "acc", rid, "paid", {"part": "12,00", "text": "water and chocolate at the till — not refunded (TEST)"}) == ""
     r = RC.get(cfg, rid)
@@ -116,7 +124,7 @@ def test_the_day_is_the_day_of_the_payment(cfg, monkeypatch):
     assert RC.attach(cfg, "w1", rid, PDF) == "" and RC.get(cfg, rid)["day"] == "2026-12-02"
     monkeypatch.setattr(LR, "text_of", lambda data, mime: "Maksājuma uzdevums (TEST)\nSumma: 18,84 EUR\n")
     rid, _ = RC.add(cfg, "w1", dict(GOOD, bank=True, day=""))
-    assert "could not be read — choose the day" in RC.attach(cfg, "w1", rid, PDF) and RC.get(cfg, rid)["state"] == "draft"
+    assert "could not be read and is not chosen" in RC.attach(cfg, "w1", rid, PDF) and RC.get(cfg, rid)["state"] == "draft"
     rid, _ = RC.add(cfg, "w1", dict(GOOD, bank=True, day="2026-12-03"))           # the person chose the day
     assert RC.attach(cfg, "w1", rid, PDF) == "" and RC.get(cfg, rid)["day"] == "2026-12-03"
     monkeypatch.setattr(LR, "text_of", lambda data, mime: "Card payment (TEST)\nDate: 30 Nov 2026\nAmount: 18,84 EUR\n")

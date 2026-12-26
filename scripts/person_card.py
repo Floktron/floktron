@@ -143,7 +143,7 @@ def page(cfg, u, pid, ym="", today=None):
         due, opened = [r for r in rs if r["state"] == "ok"], [r for r in rs if r["state"] in ("new", "q", "x", "xa")]
         dm = lambda r: AB._dmy(AB._day(r["day"]))  # noqa: E731
         miss += [t["m_rc"].format(d=dm(r), a=RC.fmt(cfg, r["amount"]), s=rt[r["state"]]) for r in opened]
-        go = lambda r, x: f'<a class="pcl" href="/m/receipts?g=acc#r{r["id"]}">{x}</a>' if r["state"] in OPEN else x  # noqa: E731
+        go = lambda r, x: f'<a class="pcl" href="/m/receipts?id={r["id"]}">{x}</a>' if r["state"] in OPEN else x  # noqa: E731
         body = "".join(go(r, row(f'{r["place"] or "—"}, {dm(r)}', t["got"].format(d=AB._dmy(_when(r["paid_ts"]))) if r["state"] == "paid" and r["paid_ts"] else rt.get(r["state"], r["state"]), RC.fmt(cfg, r["paid"] if r["state"] == "paid" else r["amount"]))) for r in rs)
         tile("r", t["rc"], RC.fmt(cfg, sum(float(r["amount"] or 0) for r in due)), t["more"].format(n=len(opened)) if opened else t["norc"],
              body or f'<div class="muted">{t["none"]}</div>', W["s"][AB.LANGS.index(L)] if L in AB.LANGS else W["s"][0])
