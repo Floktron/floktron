@@ -129,7 +129,7 @@ def page(cfg, u, pid, ym="", today=None):
             who = {pid, str((P.get(pid) or {}).get("worktime_who") or pid)}
             for k, v in WT.totals(cfg, a.isoformat(), b.isoformat(), C.data_dir(cfg))[2].items():
                 if k in who or WT.person_key(v["name"]) == WT.person_key(name):
-                    x = {"m": v["m"] + (x or {"m": 0})["m"], "days": v["days"] + (x or {"days": 0})["days"], "noend": v["noend"] + (x or {"noend": 0})["noend"]}
+                    x = {"m": v["m"] + (x or {"m": 0})["m"], "days": v["days"] + (x or {"days": 0})["days"], "noend": v["noend"] + v["held"] + (x or {"noend": 0})["noend"]}
         noend = x["noend"] if x else 0
         tile("h", t["hours"], AB.num(WT.hdec(x["m"]), L) if x else "—", t["dw"].format(n=x["days"]) if x else "", row(t["total"], t["dw"].format(n=x["days"]), AB.num(WT.hdec(x["m"]), L)) if x else f'<div class="muted">{t["nohrs"]}</div>')
     if noend:

@@ -35,6 +35,7 @@ import urllib.parse
 
 import ask_field
 import channels as C
+import shift_check as SC
 import worktime as W
 import at_rest  # 1.1.8: each line on disk in the encrypted form
 
@@ -338,13 +339,14 @@ def week(cfg, pid, wk, now=None, L=None, D=None):
     worked = sum(r["net"] for r in rows)
     extra = sum(x["min"] for x in bonus)
     how = "self" if st and st[-1]["op"] == "approve" and st[-1].get("by") == "⚙" else ""
-    if status in ("draft", "sub", "ret") and auto(cfg) and now.date() >= deadline(wk):   # 1.1.0: silence is consent
+    held = [r for r in rows if r["held"]]                 # not confirmed: nothing here is accepted by silence
+    if status in ("draft", "sub", "ret") and auto(cfg) and now.date() >= deadline(wk) and not held:   # 1.1.0: silence is consent
         status, why, how = "ok", "", "auto"
     paid = pay[-1] if pay and pay[-1]["op"] == "paid" else None
     payst = "paid" if paid else ("wait" if status == "ok" and (worked + extra or how != "auto") else "none")
     dh = (raw_people(cfg).get(pid) or {}).get("day_hours")   # 1.0.8: the contract in «Team» → questionnaire: hours a day, or «no norm»
     norm = 10 ** 9 if dh == "free" else int(float(dh) * 5 * 60) if isinstance(dh, (int, float)) and 1 <= dh <= 12 else int(w.get("week_hours", 40) * 60)
-    return dict(pid=pid, name=u.get("name") or pid, full=C.full_name(u) or pid, wk=a, end=b, rows=rows, bonus=bonus,
+    return dict(pid=pid, held=held, name=u.get("name") or pid, full=C.full_name(u) or pid, wk=a, end=b, rows=rows, bonus=bonus,
                 worked=worked, extra=extra, total=worked + extra, over=max(0, worked + extra - norm), norm=norm,
                 status=status, why=why, sig=sig, how=how, chg_more=chg_more, pay=payst, paid_at=(paid or {}).get("ts", "")[:10],
                 by=(st[-1].get("by") or "") if st and st[-1]["op"] == "approve" else "",
@@ -353,7 +355,8 @@ def week(cfg, pid, wk, now=None, L=None, D=None):
 
 def all_days(cfg, now=None):
     """Every shift of everyone — computed once for a page that shows many weeks."""
-    return W.days(W.read(W.events_path(cfg)), now or datetime.datetime.now(), W.wcfg(cfg))
+    now = now or datetime.datetime.now()
+    return W.away(cfg, W.days(W.read(W.events_path(cfg)), now, W.wcfg(cfg)), now)
 
 
 def year(cfg, pid, y, now=None):
@@ -390,6 +393,33 @@ def _reclose(cfg, viewer, pid, wk, now=None):
         append(cfg, {"op": "approve", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"], "sig": r["sig"], "snap": _snap(r["rows"], r["bonus"])})
 
 
+def _held_err(cfg, r):
+    return SC.tx(C.lang_of(cfg))["e_held"].format(d=", ".join(sorted({SC.dm(x) for x in r["held"]})))
+
+
+def can_decide(cfg, viewer, pid):
+    """Was it work, on a day of leave: the manager; about the manager's own day — the manager too, nobody is above."""
+    return is_mgr(viewer) and (pid != viewer["id"] or not leads_of(cfg, pid))
+
+
+def _held_html(cfg, r, x, viewer):
+    """The state of a shift that is not confirmed, and the one field or the two buttons that settle it."""
+    s, pid = SC.tx(C.lang_of(cfg)), r["pid"]
+    own = pid == viewer.get("id")
+    base = {"pid": pid, "date": x["date"], "start": x["start"], "wk": r["wk"]}
+    out = ""
+    if x["held"] == "end":
+        out = f'<span class="hs">{esc(s["not"])}</span>'
+        if own or can_lead(cfg, viewer, pid):
+            fid = f'hl{pid}{x["date"]}{x["start"].replace(":", "")}'
+            out += f'<div class="hl" id="{esc(fid)}"><label>{esc(s["left"])}<input type="time" name="time"></label>' + _op(dict(base, op="left"), s["save"], "b w", form=fid) + "</div>"
+    elif x["held"] == "away":
+        out = f'<span class="hs">{esc(s["wait_m"])}</span>'
+        if can_decide(cfg, viewer, pid):
+            out = '<div class="row">' + _op(dict(base, op="yes"), s["was"], "b y") + _op(dict(base, op="no"), s["wasnt"], "b w") + "</div>"
+    return out
+
+
 def act(cfg, viewer, d, now=None):
     """One button of /m/week → ('', message) or (error, '')."""
     t = tx(cfg)
@@ -404,8 +434,13 @@ def act(cfg, viewer, d, now=None):
             return t["e_right"], ""
         if week(cfg, pid, wk, now)["status"] in ("ok", "chg"):      # 1.0.8: an approved week is closed — handed in once
             return t["e_closed"], ""
+        r = week(cfg, pid, wk, now)
+        if any(x["held"] == "end" for x in r["held"]):
+            return _held_err(cfg, r), ""
         append(cfg, {"op": "submit", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"]})
         up = leads_of(cfg, pid)
+        if not up and week(cfg, pid, wk, now)["held"]:
+            return _held_err(cfg, week(cfg, pid, wk, now)), ""
         if not up:                                     # 1.1.0: nobody above (the manager's own week) — approved at once
             r = week(cfg, pid, wk, now)
             append(cfg, {"op": "approve", "pid": pid, "wk": wk.isoformat(), "by": "⚙", "sig": r["sig"], "snap": _snap(r["rows"], r["bonus"])})
@@ -421,6 +456,17 @@ def act(cfg, viewer, d, now=None):
             return t["e_bad"], ""
         append(cfg, {"op": "note", "pid": pid, "date": date, "text": _txt(d.get("text"), 300), "by": pid})
         return "", t["note_ok"]
+    if op in ("left", "yes", "no"):                    # a shift that is not confirmed (scripts/shift_check.py)
+        date, start = str(d.get("date") or ""), str(d.get("start") or "")
+        if not RX_WK.match(date):
+            return t["e_bad"], ""
+        own = pid == viewer["id"]
+        if not (can_lead(cfg, viewer, pid) or own) or (op != "left" and not can_decide(cfg, viewer, pid)):
+            return t["e_right"], ""
+        who, by, lang = str(P[pid].get("worktime_who") or pid), f"page:{viewer['id']}", C.lang_of(cfg)
+        if op == "left":
+            return SC.left(cfg, who, date, start, str(d.get("time") or ""), by, lang, now)
+        return SC.decide(cfg, who, date, start, op, by, lang, now)
     if op in ("approve", "return", "fix", "bonus", "bonus_rm", "corr"):
         if pid == viewer["id"]:
             return t["e_self"], ""
@@ -454,6 +500,8 @@ def act(cfg, viewer, d, now=None):
         return "", "✏️"
     if op == "approve":
         r = week(cfg, pid, wk, now)
+        if r["held"]:
+            return _held_err(cfg, r), ""
         append(cfg, {"op": "approve", "pid": pid, "wk": wk.isoformat(), "by": viewer["id"], "sig": r["sig"], "snap": _snap(r["rows"], r["bonus"])})
         tell(cfg, pid, "appr")
         return "", "✅"
@@ -525,9 +573,14 @@ def week_html(cfg, r, viewer, lead=False, fold=False):
     for x in r["rows"]:
         d = datetime.date.fromisoformat(x["date"])
         tag = []
-        if x["state"] in ("work", "pause"):
+        if x["state"] in ("work", "pause") and not x["held"]:
             tag.append(t["open"])
-        if x["state"] == "noend":
+        if x.get("away"):                              # a crew lead sees only «away»: health and private reasons are not theirs
+            s = SC.tx(C.lang_of(cfg))
+            tag.append("🗓 " + (s["kinds"][x["away"]] if can_pay(viewer) or viewer.get("id") == r["pid"] else s["away"]))
+        if x["word"] == "no":
+            tag.append(SC.tx(C.lang_of(cfg))["wasnt"])
+        if x["state"] == "noend" and not x["held"]:
             tag.append(t["noend"])
         if x["lunch"]:
             tag.append(t["lunch"].format(m=_hm(x["lunch"], cfg)))
@@ -536,8 +589,9 @@ def week_html(cfg, r, viewer, lead=False, fold=False):
         if x.get("after"):
             tag.append(t["d_new"] if x["after"] == "new" else t["d_edit"])
         tm = f'{x["start"]}–{x["end"] or "…"}'
-        out.append(f'<div class="wr{" hit" if x.get("after") else ""}"><b>{t["day"][d.weekday()]} {d:%d.%m}</b> <span>{tm}</span> <b>{_hm(x["net"], cfg)}</b>'
+        out.append(f'<div class="wr{" hit" if x.get("after") else ""}"><b>{t["day"][d.weekday()]} {d:%d.%m}</b> <span>{tm}</span> <b>{("—" if x["state"] == "noend" else _hm(x["unconf"], cfg)) if x["held"] else _hm(x["net"], cfg)}</b>'
                    + (f'<div class="muted">{esc(" · ".join(tag))}</div>' if tag else "")
+                   + (_held_html(cfg, r, x, viewer) if x["held"] else "")
                    + (f'<div class="nt">{esc(t["note_l"].format(x=x["note"]))}</div>' if x.get("note") else "") + "</div>")
     if not out:
         out.append(f'<div class="muted">{t["nothing"]}</div>')
@@ -613,7 +667,7 @@ def page_me(cfg, u, wk):
     head = (f'<div class="nav2"><a href="/m">{t["back"]}</a>' + (f'<a href="/m/week/team?w={wk.isoformat()}">{t["tm"]}</a>' if lead else "") + f'<a href="/m/week/year?y={wk.year}">{t["yr"]}</a></div>'
             f'<h2>{t["me"]} · {wk:%d.%m}–{wk + datetime.timedelta(days=6):%d.%m}</h2>'
             f'<div class="wnav"><a href="/m/week?w={pv}">{t["prev"]}</a><a href="/m/week?w={nx}">{t["next"]}</a></div>')
-    btn = _op({"op": "submit", "wk": r["wk"]}, t["sub"], "b y") if r["status"] in ("draft", "ret") and r["rows"] else ""
+    btn = _op({"op": "submit", "wk": r["wk"]}, t["sub"], "b y") if r["status"] in ("draft", "ret") and r["rows"] and not any(x["held"] == "end" for x in r["held"]) else ""
     dates = sorted({x["date"] for x in r["rows"]})
     nform = ""
     if dates:
@@ -669,7 +723,7 @@ def page_team(cfg, u, wk):
         b = ""
         lead = lead and (r["status"] not in ("ok", "chg") or is_mgr(u))      # 1.0.8: an approved week is closed — only the manager changes it
         if lead and r["status"] in ("sub", "chg", "draft", "ret") and r["rows"]:
-            b += _op({"op": "approve", "pid": pid, "wk": r["wk"]}, t["appr"]) + _op({"op": "return", "pid": pid, "wk": r["wk"]}, t["ret"], ask=t["ret_ask"])
+            b += (_op({"op": "approve", "pid": pid, "wk": r["wk"]}, t["appr"]) if not r["held"] else "") + _op({"op": "return", "pid": pid, "wk": r["wk"]}, t["ret"], ask=t["ret_ask"])
         if pay and r["status"] == "ok":
             b += _op({"op": "unpaid" if r["pay"] == "paid" else "paid", "pid": pid, "wk": r["wk"]}, t["unpaid"] if r["pay"] == "paid" else t["paid"])
         tools = ""
@@ -771,6 +825,9 @@ def _tile(cfg, u, nr, pid, p, r, lead, lt, inner):
     acts = ((f'<button type="button" class="lpb1" data-dm="{esc(pid)}" title="{esc(lt["write"])}">💬</button>' if dm else "")
             + (f'<button type="button" class="lpb1" data-dm="{esc(pid)}" data-zv="1" title="{esc(lt["call"])}">📞</button>' if zv else ""))
     badge = f' <span class="st sub">{esc(lt["wait"])}</span>' if lead and r["status"] in ("sub", "chg") else ""
+    if r["held"]:                                      # seen without opening the tile
+        s = SC.tx(C.lang_of(cfg))
+        badge += f' <span class="st chg">{esc(s["not"] if any(x["held"] == "end" for x in r["held"]) else s["wait_m"])}</span>'
     q = esc(_search_key((C.full_name(p) if C.sees_book(u) else p.get("name")) or pid) + " " + str(nr))
     return (f'<details class="lp" data-k="p{esc(pid)}" data-q="{q}"><summary><span class="sn">{nr}</span>'
             f'<span class="lpm">{name}<span class="lps"><b>{_hm(r["total"], cfg)}</b> · {esc(lt["dn"].format(n=len({x["date"] for x in r["rows"]})))} {status_html(cfg, r)}{badge}</span></span>'
@@ -817,11 +874,12 @@ def counts(cfg, u, today=None):
     """What waits for this viewer: weeks to check, weeks to pay."""
     today = today or datetime.date.today()
     P, L, D = my_people(cfg, u), read(cfg), all_days(cfg)
-    n = dict(sub=0, pay=0)
+    n = dict(sub=0, pay=0, held=0)
     for pid in P:
         lead = can_lead(cfg, u, pid)
         for k in range(0, 5):
             r = week(cfg, pid, monday(today) - datetime.timedelta(days=7 * k), L=L, D=D)
+            n["held"] += sum(x["held"] == "end" and (lead or False) or x["held"] == "away" and can_decide(cfg, u, pid) for x in r["held"])
             n["sub"] += lead and r["status"] in ("sub", "chg")
             n["pay"] += can_pay(u) and r["pay"] == "wait"
     return n
@@ -887,7 +945,7 @@ def _card(cfg, u):
                 f'{esc(t["st"][r["status"]])} →</a>')
     if my_people(cfg, u):
         n = counts(cfg, u)
-        bits = [f"{t[k]}: {n[v]}" for k, v in (("w_sub", "sub"), ("w_pay", "pay")) if n[v]]
+        bits = [f"{t[k]}: {n[v]}" for k, v in (("w_sub", "sub"), ("w_pay", "pay")) if n[v]] + ([f'{SC.tx(C.lang_of(cfg))["w_held"]}: {n["held"]}'] if n["held"] else [])
         out += (f'<a class="card" href="/m/week/team" style="display:block;text-decoration:none;color:var(--ink);font-weight:600">{t["tm"]}'
                 + (f' · {esc(" · ".join(bits))}' if bits else "") + " →</a>")
     return out
@@ -955,7 +1013,7 @@ def handle(h, cfg, u, method, path, pk, shell, tunnel):
                 js += TC.FZ_JS + LP_JS % (TC._js(u["key"]), TC._js(LP_T.get(C.lang_of(cfg)) or LP_T["en"]))
             js += TC._calls().js(cfg, u)                        # 1.1.4: «you are being called» with «Answer» is seen on the week too
             csp = f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'"
-            return h._send(200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}{LP_CSS if path == '/m/week/team' else ''}</style>"), extra={"Content-Security-Policy": csp})
+            return h._send(200, shell(cfg, t["title"], inner + f'<script nonce="{nonce}">{js}</script>', f"<style>{CSS}{SC.CSS}{LP_CSS if path == '/m/week/team' else ''}</style>"), extra={"Content-Security-Policy": csp})
         return h._send(404, "not found", "text/plain")
     import team_chat as TC
     if method != "POST" or not h.headers.get("X-Floktron-Key") or not TC._origin_ok(h):

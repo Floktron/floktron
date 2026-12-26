@@ -353,6 +353,12 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
     close_at: "23:59"           # then the end mark is written (at the contract end time)
     max_days: 3                 # open days older than this are left to the manager
                                 #   People added in «👥 Team» with «work time: no» get none anyway (0.92.1)
+  confirm:                      # a forgotten counter: «Still at work?» after a long silence; no answer → «not confirmed», 0 hours until the real end is given
+    enabled: false              # with it the question at remind_at is not sent (docs/WORKTIME.md)
+    first_h: 10                 # asked this long after the start…
+    every_h: 4                  # …and this long after each «▶ Still working» (or another own mark)
+    grace_min: 120              # «⏹ End» this long after the question is still taken as the end; later the time of leaving is asked
+    quiet: ["22:00", "07:00"]   # no signal in these hours — the question waits on the page
   day_hours: 8                  # more in one day = overtime
   night: ["22:00", "06:00"]
   holidays: []                  # your public holidays, "YYYY-MM-DD"

@@ -11,7 +11,7 @@
     GET  /m/icon.png  /m/icon.svg    the FLOKTRON mark
     POST /m/act    {k, ans}          a press → data/task_actions.jsonl (by=web, person)
     POST /m/chan   {channel, push}   the person switches their own channel
-    POST /m/time   {action, loc, at} work time: start | pause | end → scripts/worktime.py mark (by=web) → {ok, msg, st, s, m, tpl, u}: the state under the buttons
+    POST /m/time   {action, loc, at} work time: start | pause | end | keep | now | left (k, time) → scripts/worktime.py mark (by=web) → {ok, msg, st, s, m, tpl, u}: the state under the buttons
     /a                               buttons of old letters: 410, nothing is recorded — the answer is given on the page
     GET  /m/ok?c=<token>  POST /m/ok  0.89: the link from the letter «confirm your e-mail address» (scripts/team.py) —
                                      no personal key, only the token of that letter; GET shows a «Confirm» button, POST confirms
@@ -54,6 +54,7 @@ import place_page as PP  # noqa: E402  (0.81: «Confirm place» on the page)
 import debug_desk as DD  # noqa: E402  (0.99.56: «🐞 Debuggers» on the manager's own page)
 import dept_desk as DPD  # noqa: E402  (0.99.61: «🗂 Departments» on the manager's own page)
 import leave as LV  # noqa: E402  («🏖 Leave»: a person picks days, the manager decides)
+from shift_check import CSS as HQ_CSS  # noqa: E402  (a shift that is not confirmed: the question at the working time)
 import week as WK  # noqa: E402  («🗓 Week»: hours, approval, extra hours, pay status)
 import triage  # noqa: E402  (0.99.56: where the screenshots of the debuggers are)
 import update_check  # noqa: E402  (0.99.56: the version for «✉️ Ask FLOKTRON» — local only)
@@ -211,7 +212,7 @@ h2{font-size:15px;margin:22px 0 8px;color:var(--mut);text-transform:uppercase;le
 .b{flex:1;min-width:120px;border:0;background:#666;border-radius:10px;padding:12px 10px;font-size:16px;font-weight:600;color:#fff;cursor:pointer}
 .b.y{background:var(--okb)}.b.n{background:var(--no)}.b.w{background:#1A365D}.b.p{background:#2563c9}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{flex:1;border:0;background:var(--card);color:var(--ink);padding:11px 4px;font-size:15px}
-.b.on{box-shadow:0 0 0 3px var(--card),0 0 0 6px #8B5CF6;transform:scale(1.03)}#tst[data-s=work]{color:var(--ok)}#tst[data-s=pause]{color:var(--wrn)}#tst[data-s=noend]{color:var(--bad)}
+.b.on{box-shadow:0 0 0 3px var(--card),0 0 0 6px #8B5CF6;transform:scale(1.03)}#tst[data-s=work]{color:var(--ok)}#tst[data-s=pause]{color:var(--wrn)}#tst[data-s=noend],#tst[data-s=held]{color:var(--bad)}
 .seg button.on{background:#1A365D;color:#fff;font-weight:600}.closed{background:none;border-style:dashed}::placeholder{color:var(--mut);opacity:1}.undo{background:none;border:0;color:var(--acc);font-size:14px;padding:0;margin-top:6px}
 details summary{cursor:pointer;color:var(--mut);margin:18px 0 8px}code{font-size:13px;word-break:break-all}label{display:flex;gap:10px;align-items:center;margin-top:12px}
 #msg{position:fixed;left:16px;right:16px;bottom:16px;background:#1A365D;color:#fff;border-radius:10px;padding:12px 14px;display:none;z-index:5;align-items:center;justify-content:space-between;gap:12px}
@@ -329,7 +330,7 @@ def time_now(cfg, u, now=None):
     now = now or datetime.datetime.now()
     t = TS.get(C.lang_of(cfg)) or TS["en"]
     try:
-        rows = [r for r in worktime.days(worktime.read(worktime.events_path(cfg)), now, worktime.wcfg(cfg))
+        rows = [r for r in worktime.away(cfg, worktime.days(worktime.read(worktime.events_path(cfg)), now, worktime.wcfg(cfg)), now)
                 if r["who"] == str(u.get("worktime_who") or u["id"])]
     except Exception:  # noqa: BLE001 — a broken log never breaks the page
         rows = []
@@ -338,6 +339,13 @@ def time_now(cfg, u, now=None):
             (r["state"] == "noend" and r["date"] < (now.date() - datetime.timedelta(days=3)).isoformat()):
         return dict(state="none", text=t["none"], m=0, tpl="", u="")
     lg = C.lang_of(cfg) if C.lang_of(cfg) in worktime.UNITS else "en"
+    if r["held"]:                                 # not confirmed: the time goes on, the word says that it does not count yet
+        import shift_check as SC
+        s = SC.tx(lg)
+        on = r["held"] == "end" and r["state"] == "work"
+        tail = s["not"] if r["held"] == "end" else f'{s["kinds"][r["away"]]} · {s["wait_m"]}'
+        tpl = s["since"].format(d=SC.dm(r), s=r["start"]) + ((" · {h}") if r["state"] != "noend" else "") + " · " + tail
+        return dict(state="held", text=tpl.replace("{h}", worktime.hm(r["unconf"], lg)), m=r["unconf"], tpl=tpl if on else "", u="|".join(worktime.UNITS[lg]))
     h = worktime.hm(r["worked"], lg)
     st = r["state"]
     kw = dict(s=r["start"], p=r.get("since", ""), e=r["end"], d=f'{r["date"][8:10]}.{r["date"][5:7]}')
@@ -351,6 +359,11 @@ def time_ask(cfg, u):
     """«Still at work?» at the person's own working time — with «▶ Still working» next to «End»; "" when nothing is asked."""
     import worktime
     try:
+        if u["time"] and (cfg.get("worktime") or {}).get("enabled") and worktime.confirm_cfg(worktime.wcfg(cfg)):
+            import shift_check as SC
+            b = SC.block(cfg, u)
+            if b:
+                return b
         if not u["time"] or not (cfg.get("worktime") or {}).get("enabled") or not worktime.asked(worktime.events_path(cfg), u["worktime_who"]):
             return ""
         t = worktime.texts(C.lang_of(cfg))
@@ -1226,7 +1239,7 @@ def page(cfg, u, protect=""):
             + f'<div id="fkrc">{rcc}</div>' + ("".join(card(cfg, i, chat, zz) for i in open_) or ("" if rcc else f'<div class="card muted">{t["none"]}</div>')) + "</details>")
     put_off = (f'<section class="tgs" data-g="z"><details open><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details></section>" if later_ else "")
     inner = (act_card(cfg, u)                        # a question that waits for «Allow / No» stands on top of the page, above everything
-             + '<style>#fkdm>.card{border-left:5px solid #8B5CF6;background:rgba(139,92,246,.14)}' + TILES_CSS + AT_CSS + '</style><div id="fkdm">' + "".join(card(cfg, i, later=zz) for i in dm_) + '</div>'
+             + '<style>#fkdm>.card{border-left:5px solid #8B5CF6;background:rgba(139,92,246,.14)}' + TILES_CSS + AT_CSS + HQ_CSS + '</style><div id="fkdm">' + "".join(card(cfg, i, later=zz) for i in dm_) + '</div>'
              + f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + tiles + f'<div id="fkban">{TC.banners(cfg, u["id"]) if chat else ""}</div>'
              + '<section class="tgs" data-g="w">' + wait + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
              + (boss_block(cfg, u=u) if u.get("manager") else "") + ("" if work_on(cfg, u) else PP.cards(cfg, u, True)) + (TC.card_link(cfg, u, banner=False) if chat else "") + extra_cards(cfg, u) + "</section>" + put_off
@@ -1291,18 +1304,18 @@ def page(cfg, u, protect=""):
           "var Q='fq:'+K,qb=false;function ql(){try{var q=JSON.parse(localStorage.getItem(Q)||'[]');return Array.isArray(q)?q:[]}catch(e){return[]}}"
           "function qs(q){try{localStorage.setItem(Q,JSON.stringify(q.slice(-20)))}catch(e){}}"
           "function tshow(s){var e=document.getElementById('tmsg');if(e)e.textContent=s;msg(s,null,4000)}"
-          "function tst(r){var q=document.getElementById('tqb');if(q&&r&&r.ok)q.textContent='';var e=document.getElementById('tst');if(!e||!r||!r.st)return;e.textContent=r.st;e.setAttribute('data-s',r.s);e.setAttribute('data-m',r.m||0);e.setAttribute('data-tpl',r.tpl||'');e.setAttribute('data-u',r.u||'');"
+          "function tst(r){var q=document.getElementById('tqb');if(q&&r&&r.ok)q.innerHTML=r.q||'';var e=document.getElementById('tst');if(!e||!r||!r.st)return;e.textContent=r.st;e.setAttribute('data-s',r.s);e.setAttribute('data-m',r.m||0);e.setAttribute('data-tpl',r.tpl||'');e.setAttribute('data-u',r.u||'');"
           "var m={start:'work',pause:'pause',end:'done'};document.querySelectorAll('button[data-t]').forEach(function(b){b.classList.toggle('on',m[b.getAttribute('data-t')]===r.s)})}"
-          "setInterval(function(){var e=document.getElementById('tst');if(!e||e.getAttribute('data-s')!=='work')return;var tp=e.getAttribute('data-tpl'),u=(e.getAttribute('data-u')||'h|min').split('|');if(!tp)return;"
+          "setInterval(function(){var e=document.getElementById('tst');if(!e||!/^(work|held)$/.test(e.getAttribute('data-s')))return;var tp=e.getAttribute('data-tpl'),u=(e.getAttribute('data-u')||'h|min').split('|');if(!tp)return;"
           "var m=(+e.getAttribute('data-m')||0)+1;e.setAttribute('data-m',m);e.textContent=tp.replace('{h}',m>=60?Math.floor(m/60)+' '+u[0]+' '+('0'+m%%60).slice(-2)+' '+u[1]:m+' '+u[1])},60000);"
-          "function send(it){return fetch('/m/time',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify({action:it.a,loc:it.l,at:it.t})})"
+          "function send(it){return fetch('/m/time',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify({action:it.a,loc:it.l,at:it.t,k:it.k,time:it.v})})"
           ".then(function(r){if(r.status===400)return false;if(!r.ok)return null;return r.json()}).catch(function(){return null})}"
           "function qadd(it){var q=ql();q.push(it);qs(q);tshow(T.queued)}"
           "function qflush(){var q=ql();if(qb||!q.length)return;qb=true;send(q[0]).then(function(r){qb=false;if(r===null)return;var z=ql();z.shift();qs(z);"
           "if(r&&r.msg)tshow(r.msg+(z.length?'':' · '+T.qsent));tst(r);qflush()})}"
           "window.addEventListener('online',qflush);setInterval(qflush,30000);qflush();"
-          "document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('button[data-t]');if(b&&!b.disabled)(function(){var a=b.getAttribute('data-t'),t0=Date.now();b.disabled=true;"
-          "function go(l){var it={a:a,l:l,t:t0};b.disabled=false;if(ql().length){qadd(it);return}"
+          "document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('button[data-t]');if(b&&!b.disabled)(function(){var a=b.getAttribute('data-t'),t0=Date.now(),lk=b.getAttribute('data-k')||undefined,lv;if(a==='left'){var li=b.parentNode.querySelector('input');lv=li&&li.value;if(!lv){if(li)li.focus();return}}b.disabled=true;"
+          "function go(l){var it={a:a,l:l,t:t0,k:lk,v:lv};b.disabled=false;if(ql().length){qadd(it);return}"
           "send(it).then(function(r){if(r===null)qadd(it);else if(r){tshow(r.msg);tst(r)}})}"
           "if(a==='start'&&navigator.geolocation){navigator.geolocation.getCurrentPosition(function(q){go({lat:q.coords.latitude,lon:q.coords.longitude,acc:q.coords.accuracy})},function(){go(null)},{timeout:8000,maximumAge:60000})}else go(null)})()});"
           "if('serviceWorker' in navigator){navigator.serviceWorker.register('/m/sw.js?v=2',{scope:'/m'}).catch(function(){})}"
@@ -1370,8 +1383,13 @@ def tap_at(at, now=None):
     return t if t <= now + datetime.timedelta(minutes=2) else None
 
 
-def time_mark(cfg, u, action, loc, at=None):
+def time_mark(cfg, u, action, loc, at=None, left=None):
     import worktime
+    if action == "left":                             # the real end of a shift that was not confirmed (scripts/shift_check.py)
+        import shift_check as SC
+        d, _, s = str((left or {}).get("k") or "").partition(" ")
+        err, ok = SC.left(cfg, u["worktime_who"], d, s, (left or {}).get("time"), "web", C.lang_of(cfg))
+        return err or ok
     location = None
     if action == "start" and isinstance(loc, dict):
         try:
@@ -1380,7 +1398,7 @@ def time_mark(cfg, u, action, loc, at=None):
             location = None
     if action == "keep":                             # «▶ Still working»: this shift is not ended automatically
         lg = C.lang_of(cfg)
-        return worktime.texts(lg)["keep"] if worktime.auto_keep(worktime.events_path(cfg), u["worktime_who"]) else worktime.texts(lg)["no_done"]
+        return worktime.texts(lg)["keep"] if worktime.auto_keep(worktime.events_path(cfg), u["worktime_who"], by="web") else worktime.texts(lg)["no_done"]
     text, _ = worktime.mark(cfg, worktime.events_path(cfg), u["worktime_who"], u["name"], action, location=location,
                             lang=C.lang_of(cfg), by="web", at=tap_at(at))
     return text
@@ -1812,11 +1830,11 @@ def make_handler(cfg):
                 return self._send(200 if not err else 400, json.dumps({"ok": not err, "err": err}, ensure_ascii=False), "application/json")
             if path == "/m/time":
                 act = d.get("action")
-                if act not in ("start", "pause", "end", "keep") or not u["time"] or not (cfg.get("worktime") or {}).get("enabled"):
+                if act not in ("start", "pause", "end", "keep", "now", "left") or not u["time"] or not (cfg.get("worktime") or {}).get("enabled"):
                     return self._send(400, "bad request", "text/plain")
-                m = time_mark(cfg, u, act, d.get("loc"), d.get("at"))
+                m = time_mark(cfg, u, act, d.get("loc"), d.get("at"), d)
                 ts = time_now(cfg, u)                     # the state under the buttons is drawn again at once
-                return self._send(200, json.dumps({"ok": True, "msg": m, "st": ts["text"], "s": ts["state"], "m": ts["m"], "tpl": ts["tpl"], "u": ts["u"]}, ensure_ascii=False), "application/json")
+                return self._send(200, json.dumps({"ok": True, "msg": m, "st": ts["text"], "s": ts["state"], "m": ts["m"], "tpl": ts["tpl"], "u": ts["u"], "q": time_ask(cfg, u)}, ensure_ascii=False), "application/json")
             return self._send(404, "not found", "text/plain")
 
         def _audio(self, u, name):
