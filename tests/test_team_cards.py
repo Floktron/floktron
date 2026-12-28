@@ -178,6 +178,7 @@ def test_the_old_button_changes_the_invite_as_well(tmp_path):
 
 
 def test_a_link_is_one_qr_code_and_never_an_address_from_inside():
+    pytest.importorskip("reportlab")                                   # optional: without it the message has no code
     msg = "1) https://t.me/fictional_test_bot?start=AbC123 (24 h)\n2) https://tasks.fictional.example/m?k=FICTIONAL-KEY-xxxxxxxx\n"
     q = team.qr_links({}, msg)
     assert [x["t"] for x in q] == ["page"] and q[0]["u"].startswith("https://tasks.fictional.example/m?k=")

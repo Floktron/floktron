@@ -10,7 +10,6 @@ A character that no .xlsx may hold (a control character, half of a character pai
 filled: before, one such letter from outside stopped the whole run.
 """
 import os
-import re
 import sys
 
 import openpyxl
@@ -19,7 +18,7 @@ from openpyxl.workbook.workbook import Workbook
 
 _ORIGINAL_SAVE = Workbook.save
 _ORIGINAL_CHECK = Cell.check_string
-_BAD = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+_BAD = dict.fromkeys([*range(0x09), 0x0B, 0x0C, *range(0x0E, 0x20), *range(0xD800, 0xE000), 0xFFFE, 0xFFFF])
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
@@ -27,7 +26,7 @@ if _HERE not in sys.path:
 
 def text(v):
     """Outside text without the characters a cell cannot hold."""
-    return _BAD.sub("", str(v or ""))
+    return str(v or "").translate(_BAD)
 
 
 def ident(v):
@@ -38,7 +37,7 @@ def ident(v):
 
 
 def _check_string(self, value):
-    return _ORIGINAL_CHECK(self, _BAD.sub("", value) if isinstance(value, str) else value)
+    return _ORIGINAL_CHECK(self, value.translate(_BAD) if isinstance(value, str) else value)
 
 
 def defuse(wb):

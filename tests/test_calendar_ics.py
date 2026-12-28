@@ -116,6 +116,7 @@ def test_morning_letter_survives_broken_calendar_and_attaches_due_dates(tmp_path
 
 def test_masked_link_hides_secrets():
     m = calendar_read.masked("https://calendar.example/api/v1/url/SECRETSECRETSECRET/calendar.ics?CacheKey=K1&PassphraseKey=K2")
-    assert "SECRETSECRET" not in m and "K1" not in m and "K2" not in m
-    assert m.startswith("https://calendar.example/api/v1/url/SECR…(18)/calendar.ics ?[CacheKey,PassphraseKey]")
+    assert m == "https, letters in the parts of the path 3/2/3/18/12, options 2, length 96"
+    short = calendar_read.masked("https://calendar.example/SHORTKEY?ONLYKEY#MARK")          # a short key and a key without «=» too
+    assert not any(x in short for x in ("SHORT", "ONLY", "MARK", "example")) and "after #" in short
     assert "cut off" in calendar_read.masked("https://x.example/" + "a" * 110)
