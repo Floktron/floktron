@@ -31,7 +31,7 @@ The words are found in **EN, LV, RU, DE, ET and LT**.
 | Notice (important) | a portal message from an organisation in `important` ("new message", "decision") | at once — "read" |
 | Question | a personal message with a question mark | after 24 h without your answer |
 | ⭐ any message | you starred it in your mail app | after 48 h without your answer |
-| Invoice | PDF named or sent as an invoice | no reminder: saved → invoice check |
+| Invoice | PDF named or sent as an invoice | no reminder: saved → invoice check. A file that is only named .pdf is not saved: status *Invoice not saved*, its name in the comment |
 | Service confirmation | a service asks you to "verify your e-mail", "confirm your account", "apstipriniet e-pastu" | **never** — clicking the link ends it; it is not a task |
 | Letter · Newsletter · Notice · Auto-reply · Code / login · FLOKTRON (system) · Sent | "we received your submission" is a Notice too | never |
 

@@ -25,6 +25,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 import threading
 import time
 
@@ -95,6 +96,48 @@ TEXT = {
            "key_soon": "🔄 FLOKTRON: через {d} дн. ссылка на страницу «{name}» сменится сама. Удобнее сейчас — нажмите, новую пришлю сюда.",
            "key_auto": "🔄 FLOKTRON: ссылке на страницу {d} дней — сменил её.", "key_new": "🔄 FLOKTRON: ссылка сменена."},
 }
+# A manager has a device (passkey.by_page) → no personal link is ever sent to Telegram: whoever holds that account would get the
+# page. A new link is taken from «Team»; the link of a person who runs the company stays, their sign-ins are closed instead.
+ONPAGE = {
+    "en": {"new_dev": "🔔 FLOKTRON: the page of «{name}» was opened from a new device.\n{dev}, country {cc}, {at}.\n"
+                      "Not you or your person? «Not me — close»: the open sign-ins stop at once and the page is closed from outside.",
+           "back_dev": "🔔 FLOKTRON: the page of «{name}» was opened from a device it was not opened from for {d} days or more.\n{dev}, country {cc}, {at}.\n"
+                       "Not you and not your person? Tap «Not me»: the open sign-ins stop at once and the page is closed from outside.",
+           "closed_dev": "🔒 FLOKTRON: the page is closed from outside; the old link of «{name}» no longer works.\nWhen you have sorted it out — «Open again».",
+           "closed_keep": "🔒 FLOKTRON: the page is closed from outside; every open sign-in of «{name}» is closed, the link is the same.\nWhen you have sorted it out — «Open again».",
+           "where": "New link of «{name}»: «Team» → the person → «Change» → «New link».", "where_mgr": "New link of «{name}»: on the company computer, python3 scripts/channels.py.",
+           "where_all": "New links: «Team» → the person → «Change» → «New link».",
+           "keep": "The link of «{name}» is the same: the page opens only by Face ID, fingerprint or phone code.",
+           "out_done": "🔒 FLOKTRON: signed out everywhere, the old links of the team no longer work.",
+           "service": "🛡 FLOKTRON · page protection buttons. Pin this message.\n«Sign out everywhere» — every sign-in is closed and the team gets new links "
+                      "(a lost phone, a link sent by mistake); the new links are in «Team».\n«Close the page» — nobody opens it from outside, the links stay. «Open again» comes in the reply.",
+           "key_soon": "🔄 FLOKTRON: in {d} days the page link of «{name}» changes by itself. The new one is in «Team»."},
+    "lv": {"new_dev": "🔔 FLOKTRON: lapu «{name}» atvēra no jaunas ierīces.\n{dev}, valsts {cc}, {at}.\n"
+                      "Ne jūs un ne jūsu cilvēks? «Ne es — aizvērt»: atvērtās ieejas uzreiz beidzas, lapa no ārpuses aizvērta.",
+           "back_dev": "🔔 FLOKTRON: lapu «{name}» atvēra no ierīces, no kuras tā nav atvērta {d} dienas vai ilgāk.\n{dev}, valsts {cc}, {at}.\n"
+                       "Ne jūs un ne jūsu cilvēks? Nospiediet «Ne es»: atvērtās ieejas uzreiz beidzas, lapa no ārpuses aizvērta.",
+           "closed_dev": "🔒 FLOKTRON: lapa no ārpuses aizvērta; vecā «{name}» saite vairs nedarbojas.\nKad būsiet tikuši skaidrībā — «Atvērt atkal».",
+           "closed_keep": "🔒 FLOKTRON: lapa no ārpuses aizvērta; visas atvērtās «{name}» ieejas aizvērtas, saite tā pati.\nKad būsiet tikuši skaidrībā — «Atvērt atkal».",
+           "where": "Jaunā «{name}» saite: «Komanda» → cilvēks → «Labot» → «Jauna saite».", "where_mgr": "Jaunā «{name}» saite: uzņēmuma datorā, python3 scripts/channels.py.",
+           "where_all": "Jaunās saites: «Komanda» → cilvēks → «Labot» → «Jauna saite».",
+           "keep": "«{name}» saite ir tā pati: lapa atveras tikai ar Face ID, nospiedumu vai tālruņa kodu.",
+           "out_done": "🔒 FLOKTRON: iziets visur, komandas vecās saites vairs nedarbojas.",
+           "service": "🛡 FLOKTRON · lapas aizsardzības pogas. Piespraudiet šo ziņu.\n«Iziet visur» — visas ieejas aizvērtas, komandai jaunas saites "
+                      "(pazudis tālrunis, saite nosūtīta kļūdas pēc); jaunās saites ir sadaļā «Komanda».\n«Aizvērt lapu» — no ārpuses neviens neatver, saites paliek. «Atvērt atkal» atnāks atbildē.",
+           "key_soon": "🔄 FLOKTRON: pēc {d} dienām «{name}» lapas saite mainīsies pati. Jaunā būs sadaļā «Komanda»."},
+    "ru": {"new_dev": "🔔 FLOKTRON: страницу «{name}» открыли с нового устройства.\n{dev}, страна {cc}, {at}.\n"
+                      "Не вы и не ваш человек? «Не я — закрыть»: открытые входы сразу закончатся, страница снаружи закроется.",
+           "back_dev": "🔔 FLOKTRON: страницу «{name}» открыли с устройства, с которого её не открывали {d} дн. и дольше.\n{dev}, страна {cc}, {at}.\n"
+                       "Не вы и не ваш человек? Нажмите «Не я»: открытые входы сразу закончатся, страница снаружи закроется.",
+           "closed_dev": "🔒 FLOKTRON: страница снаружи закрыта; старая ссылка «{name}» больше не работает.\nКогда проверите — «Открыть снова».",
+           "closed_keep": "🔒 FLOKTRON: страница снаружи закрыта; все открытые входы «{name}» закрыты, ссылка прежняя.\nКогда проверите — «Открыть снова».",
+           "where": "Новая ссылка «{name}»: «Команда» → человек → «Изменить» → «Новая ссылка».", "where_mgr": "Новая ссылка «{name}»: на компьютере фирмы, python3 scripts/channels.py.",
+           "where_all": "Новые ссылки: «Команда» → человек → «Изменить» → «Новая ссылка».",
+           "keep": "Ссылка «{name}» прежняя: страница открывается только по Face ID, отпечатку или коду телефона.",
+           "out_done": "🔒 FLOKTRON: вышли везде, старые ссылки команды больше не работают.",
+           "service": "🛡 FLOKTRON · кнопки защиты страницы. Закрепите это сообщение.\n«Выйти везде» — все входы закрыты, команде новые ссылки "
+                      "(потерян телефон, ссылка переслана по ошибке); новые ссылки — в разделе «Команда».\n«Закрыть страницу» — снаружи никто не откроет, ссылки прежние. «Открыть снова» придёт в ответе.",
+           "key_soon": "🔄 FLOKTRON: через {d} дн. ссылка на страницу «{name}» сменится сама. Новая будет в разделе «Команда»."}}
 DEFAULTS = {"enabled": True, "per_ip_min": 240, "per_person_min": 240, "all_min": 900, "all_per_person": 40, "concurrent": 12, "wait_s": 3, "bad_key_max": 10, "ban_min": 60,
             "flood_alert": 300, "key_days": 90, "new_device": True}
 NEW_DEV_REPEAT = 6 * 3600     # the same new device — one message in 6 h at most
@@ -227,7 +270,9 @@ def safe_id(pid):
 def notify(cfg, text, buttons=None):
     """A message to telegram.manager_chat_ids, past the page and past the channels (so a stranger on the page never sees
     it). Not written to task_sent.jsonl: a text reply never presses these buttons. → '' or an error."""
-    tg = cfg.get("telegram") or {}
+    import action_gate
+    now, weak = action_gate.in_force(cfg, look=True)
+    tg = (cfg if action_gate.LOST in weak else now).get("telegram") or {}      # a chat only just written into config.yaml gets no questions yet
     ids = [str(x) for x in (tg.get("manager_chat_ids") or [])]
     if not ids:
         return "Telegram: telegram.manager_chat_ids is empty"
@@ -265,7 +310,12 @@ class Guard:
 
     # ------------------------------------------------------------ state
     def t(self):
-        return TEXT.get(C.lang_of(self.cfg)) or TEXT["en"]
+        lang = C.lang_of(self.cfg)
+        lang = lang if lang in TEXT else "en"
+        return {**TEXT[lang], **ONPAGE[lang]} if self.by_page() else TEXT[lang]
+
+    def by_page(self):
+        return bool(self.passkeys and self.passkeys.by_page())
 
     def _mtime(self):
         try:
@@ -329,10 +379,31 @@ class Guard:
                 st["key_at"][pid] = [self._khash(u["key"]), time.time()]
                 st["key_warned"].pop(pid, None)
                 self.save()
+            try:
+                import team
+                team.close_invite(self.cfg, pid)     # the bot invite was sent together with the old link
+            except Exception as e:  # noqa: BLE001 — the link itself is already changed
+                print(f"page_guard: bot invite of {pid} — {type(e).__name__}", file=sys.stderr)
         return u
 
     def link_msg(self, u, head):
         return self.t()["link"].format(head=head, name=u["name"], link=C.page_link(self.cfg, u))
+
+    def new_link(self, pid, topic, head):
+        """A new link because of a press or its age → the text for Telegram. With by_page() the link itself is not in it: a
+        manager who has a device keeps the link (it opens nothing without the phone check) and only the open sign-ins are
+        closed; for anybody else the text says where the new link is."""
+        u = C.people(self.cfg).get(pid)
+        if not u:
+            return ""
+        t = self.t()
+        if not self.by_page():
+            u = self.rotate(pid, topic)
+            return self.link_msg(u, head) if u else ""
+        if self.passkeys.strict(pid):
+            self.passkeys.close(pid)
+            return head + "\n" + t["keep"].format(name=u["name"])
+        return head + "\n" + t["where_mgr" if u.get("manager") else "where"].format(name=u["name"]) if self.rotate(pid, topic) else ""
 
     def check_keys(self, now=None):
         """A link older than key_days → a new page key (sent to Telegram); 7 days before → «🔄 New link». Only for people
@@ -345,7 +416,7 @@ class Guard:
         with self.lock:
             st = self.load()
             for pid, u in C.people(self.cfg).items():
-                if pid not in st["devices"]:
+                if pid not in st["devices"] or (self.by_page() and self.passkeys.strict(pid)):
                     continue
                 h = self._khash(u["key"])
                 rec = st["key_at"].get(pid)
@@ -364,12 +435,12 @@ class Guard:
         t = self.t()
         for what, pid in out:
             if what == "auto":
-                u = self.rotate(pid, False)
-                if u:
-                    self.say(self.link_msg(u, t["key_auto"].format(d=days)))
+                msg = self.new_link(pid, False, t["key_auto"].format(d=days))
+                if msg:
+                    self.say(msg)
             else:
                 self.say(t["key_soon"].format(d=what, name=C.people(self.cfg)[pid]["name"]),
-                         [(t["newlink"], f"fk:guard:key-{safe_id(pid)}:y")])
+                         None if self.by_page() else [(t["newlink"], f"fk:guard:key-{safe_id(pid)}:y")])
 
     def service_message(self, force=False):
         with self.lock:
@@ -406,7 +477,9 @@ class Guard:
         self.save()
         if self.locked():                                # lockdown: the presses made meanwhile are skipped for good
             return []
-        mgr = {str(x) for x in ((self.cfg.get("telegram") or {}).get("manager_chat_ids") or [])}
+        import action_gate
+        now = action_gate.in_force(self.cfg, look=True)[0]             # a chat only just written into config.yaml does not press yet
+        mgr = {str(x) for x in ((now.get("telegram") or {}).get("manager_chat_ids") or [])}
         out = []
         for line in raw[:end].decode("utf-8", "replace").splitlines():
             try:
@@ -440,11 +513,14 @@ class Guard:
                         st["devices"].setdefault(p["pid"], {})[p["fp"]] = {"first": self.stamp(), "by": "me", "ts": int(time.time())}
                         self.save()
                         continue
-                    u = self.rotate(p["pid"], True)
+                    keep = self.by_page() and self.passkeys.strict(p["pid"])
+                    if keep:
+                        self.passkeys.close(p["pid"])
+                    u = C.people(self.cfg).get(p["pid"]) if keep else self.rotate(p["pid"], True)
                     st["closed"] = True
                     st["relink"] = p["pid"]
                     self.save()
-                    msgs.append((t["closed_dev"].format(name=(u or {}).get("name", p["pid"])), [(t["open"], "fk:guard:open:y")]))
+                    msgs.append((t["closed_keep" if keep else "closed_dev"].format(name=(u or {}).get("name", p["pid"])), [(t["open"], "fk:guard:open:y")]))
                 elif key == "close" and yes and not st["closed"]:
                     st["closed"] = True
                     self.save()
@@ -454,19 +530,28 @@ class Guard:
                     pid = st.pop("relink", None)
                     self.save()
                     u = C.people(self.cfg).get(pid) if pid else None
-                    msgs.append((self.link_msg(u, t["opened"]) if u else t["opened"], None))
+                    if u and self.by_page():
+                        more = "keep" if self.passkeys.strict(pid) else "where_mgr" if u.get("manager") else "where"
+                        msgs.append((t["opened"] + "\n" + t[more].format(name=u["name"]), None))
+                    else:
+                        msgs.append((self.link_msg(u, t["opened"]) if u else t["opened"], None))
                     msgs.append(("SERVICE", None))
                 elif key == "out" and yes:
-                    for pid in list(C.people(self.cfg)):
-                        u = self.rotate(pid, True)
-                        if u:
-                            msgs.append((self.link_msg(u, t["out_done"]), None))
+                    page, own = self.by_page(), []
+                    for pid, u in list(C.people(self.cfg).items()):
+                        m = self.new_link(pid, True, t["out_done"])
+                        if m and page:                # one message for everybody, only the managers by name
+                            own += [m.split("\n", 1)[1]] if u.get("manager") else []
+                        elif m:
+                            msgs.append((m, None))
+                    if page:
+                        msgs.append(("\n".join([t["out_done"], t["where_all"]] + own), None))
                     msgs.append(("SERVICE", None))
                 elif key.startswith("key-") and yes:
                     pid = self._pid(key[4:])
-                    u = self.rotate(pid, False) if pid else None
-                    if u:
-                        msgs.append((self.link_msg(u, t["key_new"]), None))
+                    m = self.new_link(pid, False, t["key_new"]) if pid else ""
+                    if m:
+                        msgs.append((m, None))
         for text, b in msgs:
             if text == "SERVICE":
                 self.service_message(force=True)

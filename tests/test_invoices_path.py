@@ -68,11 +68,11 @@ def test_a_payment_not_found_waits_for_a_decision(tmp_path):
     wt.append(["Task ID", "Date", "Ray", "Task", "Source / rule", "Due", "Status"])
     wt.append(["T9", "2026-12-01", "L7", "Check the payment: FICTIONAL Wood no. FT-7", "invoices", "2026-12-03", "New"])
     wb.save(tmp_path / "floktron_base.xlsx")
-    cfg = {"company": {"language": "en"}, "telegram": {"data_dir": str(tmp_path)}, "channels": {"enabled": True, "people": {}}}
+    cfg = {"company": {"language": "en"}, "telegram": {"data_dir": str(tmp_path)}, "channels": {"enabled": True, "people": {"boss": {"name": "Anna TEST", "channel": "web", "manager": True}}}}
     boss = {"id": "boss", "name": "Anna TEST", "manager": True, "key": "k" * 20}
     sh = lambda c, title, inner: inner  # noqa: E731
     page = IP.handle(None, cfg, boss, "GET", "/m/invoices", sh, str(tmp_path), lambda x: None)
-    assert "The payment is not found — your decision" in page[1] and page[1].count("data-inv=") == 3 and "Content-Security-Policy" in page[3]
+    assert "Payment not found" in page[1] and page[1].count("data-inv=") == 3 and "Content-Security-Policy" in page[3]
     for cls, ans in (("y", "c"), ("p", "p"), ("n", "n")):                    # each answer has its own colour: the label is white
         assert f'class="b {cls}" data-inv="INV-2" data-ans="{ans}"' in page[1]
     import re
@@ -91,7 +91,7 @@ def test_a_payment_not_found_waits_for_a_decision(tmp_path):
     assert "Decision recorded: the company&#x27;s" in page or "Decision recorded: the company's" in page
     acts = os.path.join(str(tmp_path), "task_actions.jsonl")
     wb = openpyxl.load_workbook(tmp_path / "floktron_base.xlsx")
-    assert TT.apply_check_presses(wb, TT.check_presses(acts), __import__("datetime").date(2026, 12, 14)) == ["INV-2 c"]
+    assert TT.apply_check_presses(wb, TT.check_presses(acts, cfg), __import__("datetime").date(2026, 12, 14)) == ["INV-2 c"]
     st = [r[INV.HEAD.index("Status")].value for r in wb["Invoices"].iter_rows(min_row=2)]
     assert st[0] == "Closed · accepted by the manager (company, payment not confirmed) (Anna TEST 14.12)"
     assert wb["Tasks"]["G2"].value == "Done"

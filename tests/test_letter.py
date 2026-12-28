@@ -63,9 +63,9 @@ def test_mail_watch_shows_the_damaged_letter_and_reads_the_next(tmp_path):
     assert good["odd"] == [] and "20 bags" in good["snippet"]
 
 
-def test_a_damaged_reply_is_a_question_never_an_acceptance():
+def test_a_damaged_reply_is_not_clear_never_an_acceptance():
     r = collect_replies.parse(deep(subject="Re: FLOKTRON#20261222-L1"), set())
-    assert r["code"] == "Q" and "Open it in the mailbox" in r["answer"]
+    assert r["code"] == "N" and "Open it in the mailbox" in r["answer"]
     odd = GOOD.replace(b"Subject: Order TEST", b"Subject: Re: FLOKTRON#20261222-L1\r\nContent-Type: text/plain; charset=x-nobody")
     assert collect_replies.parse(odd, set())["answer"].startswith("Please send")
 

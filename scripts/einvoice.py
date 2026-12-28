@@ -31,6 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import durable  # noqa: E402
+import safe_xml  # noqa: E402
 
 MAX_BYTES = 2 * 1024 * 1024
 UBL_INV = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
@@ -73,10 +74,13 @@ def safe_parse(path):
         raise Refused(f"larger than {MAX_BYTES // 1024 // 1024} MB")
     with open(path, "rb") as f:
         raw = f.read()
-    head = raw[:4096].lower()
-    if b"<!doctype" in raw.lower() or b"<!entity" in raw.lower():
+    try:
+        raw = safe_xml.text(raw)
+    except ValueError:
+        raise Refused("not in UTF-8 — refused") from None
+    if "<!doctype" in raw.lower() or "<!entity" in raw.lower():
         raise Refused("has a DOCTYPE or ENTITY — refused, an e-invoice never needs one")
-    if not head.lstrip().startswith((b"<?xml", b"<", b"\xef\xbb\xbf<")):
+    if not raw.lstrip().startswith("<"):
         raise Refused("not XML")
     try:
         return ET.fromstring(raw)  # nosec B314 — no DTD can reach the parser (checked above)
@@ -87,6 +91,12 @@ def safe_parse(path):
 def _f(el, path, ns):
     x = el.find(path, ns)
     return x.text if x is not None and x.text else ""
+
+
+def _accounts(el, path, ns):
+    """The account, or the list of all of them when the invoice names several: every one is checked, not only the first."""
+    got = list(dict.fromkeys(a for a in (re.sub(r"\s", "", text(x.text, 80)).upper() for x in el.findall(path, ns)) if a))
+    return got if len(got) > 1 else "".join(got)
 
 
 def from_ubl(root):
@@ -102,7 +112,6 @@ def from_ubl(root):
     country = _f(sup, "cac:PostalAddress/cac:Country/cbc:IdentificationCode", ns)
     tot = root.find("cac:LegalMonetaryTotal", ns)
     taxes = [num(t.text) for t in root.findall("cac:TaxTotal/cbc:TaxAmount", ns) if t.text]
-    pay = root.find("cac:PaymentMeans/cac:PayeeFinancialAccount/cbc:ID", ns)
     due = _f(root, "cbc:DueDate", ns) or _f(root, "cac:PaymentMeans/cbc:PaymentDueDate", ns)
     return dict(supplier=name, reg=reg or vat, vat_no=vat, country=country,
                 type="credit" if credit else TYPE_CODES.get(text(code, 5), "invoice"),
@@ -110,7 +119,7 @@ def from_ubl(root):
                 net=_f(tot, "cbc:TaxExclusiveAmount", ns) if tot is not None else "",
                 vat=taxes[0] if taxes else 0,
                 total=(_f(tot, "cbc:PayableAmount", ns) or _f(tot, "cbc:TaxInclusiveAmount", ns)) if tot is not None else "",
-                currency=_f(root, "cbc:DocumentCurrencyCode", ns), iban=pay.text if pay is not None else "")
+                currency=_f(root, "cbc:DocumentCurrencyCode", ns), iban=_accounts(root, "cac:PaymentMeans/cac:PayeeFinancialAccount/cbc:ID", ns))
 
 
 def from_cii(root):
@@ -137,7 +146,7 @@ def from_cii(root):
                 vat=_f(sm, "ram:TaxTotalAmount", ns) if sm is not None else 0,
                 total=_f(sm, "ram:DuePayableAmount", ns) or _f(sm, "ram:GrandTotalAmount", ns) if sm is not None else "",
                 currency=_f(st, "ram:InvoiceCurrencyCode", ns),
-                iban=_f(st, "ram:SpecifiedTradeSettlementPaymentMeans/ram:PayeePartyCreditorFinancialAccount/ram:IBANID", ns))
+                iban=_accounts(st, "ram:SpecifiedTradeSettlementPaymentMeans/ram:PayeePartyCreditorFinancialAccount/ram:IBANID", ns))
 
 
 def read(path, rel):
@@ -155,7 +164,7 @@ def read(path, rel):
                net=net if net is not None else 0, vat=vat if vat is not None else 0, total=total,
                vat_country=text(r["country"], 2).upper(), pay_method="bank",
                bank_kw=[w for w in re.findall(r"[A-ZĀ-Ž]{4,}", text(r["supplier"]).upper())[:2]],
-               iban=re.sub(r"\s", "", text(r["iban"], 40)).upper(), source="e-invoice XML")
+               iban=r["iban"], source="e-invoice XML")
     cur = text(r["currency"], 3).upper()
     if cur and cur != "EUR":
         rec["currency"] = cur

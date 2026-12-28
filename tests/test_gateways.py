@@ -317,3 +317,40 @@ def test_revolut_payment_request_and_look_alike(tmp_path):
     assert revolut(tmp_path, "r3", "Invoice 77", ask, '"TEST Tilehouse" <office@tilehouse-test.example>') is None   # not paid yet
     bad = revolut(tmp_path, "r4", "Your receipt", REV_BODY, '"Revolut" <billing@revolut-test.example>')
     assert bad["fake"].startswith("⚠") and not bad["portal"]
+
+
+def named_pdf(tmp, name, *files):
+    """Attachments of a letter made by the fixtures are replaced: [(file name, content)]."""
+    import email
+    from email import policy
+    p = os.path.join(tmp, "mail", "INBOX", name + ".eml")
+    with open(p, "rb") as f:
+        m = email.message_from_bytes(f.read(), policy=policy.default)
+    for fn, data in files:
+        m.add_attachment(data, maintype="application", subtype="pdf", filename=fn)
+    with open(p, "wb") as f:
+        f.write(bytes(m))
+
+
+def test_a_file_only_named_pdf_is_not_saved_and_the_payment_stays_without_a_document(later, tmp_path):
+    later.pay(FORMWISE)
+    later.paddle("p1", 12, "Formwise", "15.00")
+    named_pdf(tmp_path, "p1", ("Receipt-1.pdf", b"MZ\x90\x00 TEST"))
+    for _ in range(2):                                                           # the next run says the same
+        rows, tasks = later.run()
+        msg = [r for r in rows if str(r["Source"]).startswith("mail")][0]
+        assert msg["Document"] == "—" and not msg["File"] and "named PDF but not a PDF, not saved: Receipt-1.pdf" in msg["Status"]
+        assert card(rows, "formwise")[0]["Status"] == "Payment without a document — find the receipt"
+        assert len(task(tasks, "its attachment is named PDF but is not one")) == 1
+        assert not glob.glob(str(tmp_path / "inbox" / "**" / "*.pdf"), recursive=True)
+
+
+def test_a_real_pdf_beside_a_false_one_is_saved_and_finds_its_payment_later(later, tmp_path):
+    later.paddle("p2", 12, "Formwise", "15.00")
+    named_pdf(tmp_path, "p2", ("Receipt-2.pdf", b"\r\n\xef\xbb\xbf%PDF-1.4 TEST"), ("Terms.pdf", b"<html>TEST</html>"))
+    rows, _ = later.run()
+    assert rows[0]["Status"].startswith("PDF →") and rows[0]["Status"].endswith("not saved: Terms.pdf")
+    assert len(glob.glob(str(tmp_path / "inbox" / "**" / "*.pdf"), recursive=True)) == 1
+    later.pay(FORMWISE)
+    rows, _ = later.run()
+    assert not card(rows, "formwise") and rows[0]["Status"].endswith("· payment found")

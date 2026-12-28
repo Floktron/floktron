@@ -6,17 +6,38 @@ openpyxl stores any string that starts with "=" as a FORMULA, so a reply like
 =HYPERLINK("http://bad.example","click") would become a live formula when the base is opened.
 FLOKTRON bases have no formulas of their own, so before every save each formula cell is turned
 back into plain text (a leading apostrophe is added). Imported by every script that writes a base.
+A character that no .xlsx may hold (a control character, half of a character pair) is left out when the cell is
+filled: before, one such letter from outside stopped the whole run.
 """
 import os
 import sys
 
 import openpyxl
+from openpyxl.cell.cell import Cell
 from openpyxl.workbook.workbook import Workbook
 
 _ORIGINAL_SAVE = Workbook.save
+_ORIGINAL_CHECK = Cell.check_string
+_BAD = dict.fromkeys([*range(0x09), 0x0B, 0x0C, *range(0x0E, 0x20), *range(0xD800, 0xE000), 0xFFFE, 0xFFFF])
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
+
+
+def text(v):
+    """Outside text without the characters a cell cannot hold."""
+    return str(v or "").translate(_BAD)
+
+
+def ident(v):
+    """An identifier from outside (the Message-ID of a letter) exactly as the base gives it back after a save: compared
+    with the saved ones, the same letter is not taken twice."""
+    s = text(v).strip()[:1000]
+    return "'" + s if s.startswith("=") and s.strip() != "=" else s
+
+
+def _check_string(self, value):
+    return _ORIGINAL_CHECK(self, value.translate(_BAD) if isinstance(value, str) else value)
 
 
 def defuse(wb):
@@ -66,3 +87,5 @@ def _safe_save(self, filename):
 
 if getattr(Workbook.save, "__name__", "") != "_safe_save":
     Workbook.save = _safe_save
+if getattr(Cell.check_string, "__name__", "") != "_check_string":
+    Cell.check_string = _check_string

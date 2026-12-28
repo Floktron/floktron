@@ -20,7 +20,8 @@ def test_every_language_explains_a_closed_sign_in():
     for lang, tx in team.TX.items():
         msg = tx["err"]["locked"]
         assert msg and msg != tx["err"]["bad"], lang
-        assert tx["draft_go"] in msg, lang                     # the person is told which button brings the draft back
+        import page_guide as GD                                # the guide of the page says which button brings the draft back
+        assert lang not in GD.T or f"«{tx['draft_go']}»" in str(GD.T[lang]["team"]), lang
 
 
 def test_the_page_answers_locked_with_a_new_sign_in_not_a_bare_error():

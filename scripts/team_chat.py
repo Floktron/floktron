@@ -88,36 +88,36 @@ TEXT = {
         roles={"boss": "Manager", "head": "Head of department", "lead": "Crew leader", "worker": "Worker", "acct": "Accountant", "guest": "Guest · workshop"},
         all="Whole team", empty="nothing yet", enc_last="🔒 encrypted", enc_msg="🔒 message", deleted="message deleted", file="file",
         device="device", no_access="no access", dm_plain="private conversations are encrypted only (reload the page)", empty_msg="empty message",
-        too_often="too often, possible again in a minute", conv_busy="this conversation is very busy right now — wait a minute", day_full="you have sent {mb} MB of files today — the limit; try tomorrow or ask the manager", disk_full="the computer has little free space — files are not taken until it is freed",
-        urg_full="{n} already has {k} urgent messages today — write an ordinary message or call", q_full="{n} already has {k} open questions today — wait for an answer or ask in the conversation", empty_file="empty file", too_big="the file is larger than {mb} MB", bad_type="only photos (jpg, png) and pdf",
+        too_often="limit reached · again in a minute", conv_busy="message limit reached", day_full="daily file limit: {mb} MB", disk_full="files are not accepted: not enough space",
+        urg_full="{n}: urgent message limit for today, {k}", q_full="{n}: question limit for today, {k}", empty_file="empty file", too_big="the file is larger than {mb} MB", bad_type="only photos (jpg, png) and pdf",
         fwd_dm="into a private conversation the page forwards by itself, encrypted", gone="the message is already deleted",
         fwd_e2e="an encrypted private message is not forwarded", no_assign="a task cannot be given to this person",
         task_e2e="a task is not made from an encrypted private message", task_dup="already given to this person", bad_key="wrong key",
         key_clash="this device already has another key", bad_env="wrong envelope", key_old="a device key is out of date — reload the page",
-        peer_not_ready="this person has never opened the team chat on their device — a private encrypted message cannot be sent to them yet. Write to the crew conversation or «Whole team»", ttl_bad="1, 7 or 30 days", no_msg="no such message", no_react="no such reaction", emoji="Emoji",
+        peer_not_ready="Private chat unavailable: the app has not been opened yet", ttl_bad="1, 7 or 30 days", no_msg="no such message", no_react="no such reaction", emoji="Emoji",
         task_from="📌 Task from {n}", due=" · due {w} {d}", due_s=" · due {d}", today="today", tomorrow="tomorrow", see_file="see the file",
-        files="📎 files: {n} — in the team chat", discuss="💬 Discuss — «Write about this task»", yes="✅ Done", no="⛔ Not needed",
+        files="📎 files: {n} — in the team chat", discuss="💬 Write about this task", yes="✅ Done", no="⛔ Not needed",
         assigned="📌 Given to: {n}", st_y="✅ done", st_n="⛔ not needed", st_w="⏳ in progress", st_new="⏳ not opened", st_open="👁 opened {t}", st_seen="👁 seen {t}", tk_none="this task is not yours or is already marked", seen_all="👁 seen by all", seen_who="👁 seen: {n}",
-        tg_h="Call in Telegram", tg_lbl="send «new in the team chat» to my Telegram", tg_need="So that the bot can call you in Telegram, open the invite from your manager and press Start.",
+        tg_h="Call in Telegram", tg_lbl="send «new in the team chat» to my Telegram", tg_need="Telegram is not connected",
         tg_note="One line from the bot — no text, no names, no links: only a reminder to open FLOKTRON. Ordinary ones at most once in 90 seconds; quiet and quiet hours apply.",
         tg_no="the bot does not know you yet: open the invite in Telegram and press Start", tg_m="💬 New in the team chat", tg_v="❓ Your answer is awaited in the team chat",
-        tg_u="🔴 Urgent — you are awaited in the team chat", tg_d="📌 A new task for you", tg_tail=" — open FLOKTRON on your phone.", d_late="task not opened for 2 h",
-        wake_open="💬 Open the conversation", wake_tg="💬 Someone wants to write to you privately in FLOKTRON. Open the app once — after that private messages reach you.", wake_line="💬 {n} wants to write to you privately. Open FLOKTRON once — after that private messages reach you.", ready_line="💬 {n} has opened the app — private messages now reach them. What you wrote goes by itself when you open FLOKTRON.",
+        tg_u="🔴 Urgent message", tg_d="📌 A new task for you", tg_tail=" — open FLOKTRON on your phone.", d_late="task not opened for 2 h",
+        wake_open="💬 Open the conversation", wake_tg="💬 New private message in FLOKTRON", wake_line="💬 New private message: {n}", ready_line="💬 {n}: private chat available",
         new_dev="🔐 {n}: a new device ({l})", ttl_set="⏱ {n}: messages are deleted after {d} d.", auto="older than {d} d.",
         title="Team chat", back_tasks="← Tasks", none="No conversations yet.", write_dm="Write privately",
         find="🔍 Find: a name, a position, a crew, a conversation", more_convs="All conversations · {n} more", people_n="{n} people",
-        team_dms="🔒 Private conversations in the team", team_dms_note="The content is encrypted on their phones — you only see that a conversation is going on.",
+        team_dms="🔒 Private conversations in the team", team_dms_note="🔒 The content is encrypted",
         last="last", n7="in 7 days", foot="Work conversations are kept on the company's computer and delete themselves after {k} days. Private ones are "
         "encrypted on the phones and deleted after {d} d. (you can change it). No amounts, bank details or passwords here.",
-        e2e_head="🔒 End-to-end encrypted — only the two of you can read it.", shot_note="📷 The phone does not prevent screenshots. Do not write passwords, amounts or bank details here.", cur_text="🔒 Private conversation hidden. Tap to open.", strict_note="🛡 Strict mode: the text is blurred — keep a finger (or the mouse button) on the conversation to read. Your own signature lies over it and stays on any screenshot.", strict_set="🛡 {n}: strict mode is {s}", strict_on="on", strict_off="off", del_after="Deleted after", days="d.", tune="settings",
+        e2e_head="🔒 End-to-end encryption", shot_note="📷 Screenshots are possible", cur_text="🔒 Private conversation hidden. Tap to open.", strict_note="🛡 Strict mode", strict_set="🛡 {n}: strict mode is {s}", strict_on="on", strict_off="off", days="d.",
         seen_by="Seen by:", clear="clear the conversation", back_chat="← Team chat", attach="Photo or file", ph="Message", cancel="Cancel",
         lock="🔐 From outside the team chat opens only with sign-in protection. Turn on «Sign-in protection» at the bottom of the tasks page "
         "(Face ID, fingerprint or the phone code) — and come back here.",
-        d_open="Open the team chat →", d_none="No new messages", d_note="titles and counters only — the text stays in the chat", card="💬 Team chat", new="new", card_sub="· the team's conversation", write_task="💬 Write about this task", own="own", by_boss="manager", cleared="cleared",
+        d_open="Open the team chat →", d_none="No new messages", card="💬 Team chat", new="new", card_sub="· the team's conversation", write_task="💬 Write about this task", own="own", by_boss="manager", cleared="cleared",
         urg_off="urgent messages are turned off", urg_old="only a new message can be made urgent", urg_who="an urgent message cannot be sent to this person", urg_dup="already urgent", urg_limit="no more than {n} urgent messages a day", urg_none="no such urgent message", urg_wait="waiting", urg_seen="✓ seen {t}", urg_pinged="not seen · reminded", urg_up="not seen · passed to: {n}", urg_push="🔴 Urgent message", urg_push_from="🔴 Urgent message from {n}",
         urg_ping="🔴 Urgent: {n} has been waiting for your answer since {t}.", urg_raise="🔴 {w} has not seen an urgent message from {n} ({t}).", urg_raise_conv=" Conversation «{c}» in the team chat.", urg_raise_dm="",
-        urg_banner="🔴 Urgent from {n} · {t} — open", urgent="Urgent", you="You —",
-        js=dict(key_bad="the other person's key did not pass the check — the message was not sent", pw="⏳ {n} has not opened the app yet. Your message is kept on this phone and will be sent by itself as soon as they open FLOKTRON. A reminder has been sent to them.", pw_file="This person has not opened the app yet — a file can be sent after they open FLOKTRON. A reminder has been sent to them.", pw_sent="✓ Sent: the messages that were waiting", pw_mem="The message was not written to this phone — keep this page open, it will be sent by itself", st_on="🛡 Strict mode — turn on (blur and signature)", st_off="🛡 Strict mode — turn off", urg="🔴 Urgent → ", urg_btn="Seen", tk_btn="👁 Seen", tk_ok="Marked: seen", urg_arm=". Write and send.", urg_whom="Urgent — to whom", urg_ok="Urgent message sent 🔴", urg_fail="The message went out, but the «urgent» mark was not set", react="Reaction", enc="Encryption: ", no_crypto="This browser cannot encrypt — open it on the phone", mb=" MB", kb=" KB", convs="Conversations",
+        urg_banner="🔴 Urgent from {n} · {t} — open", conv_set="Conversation settings", close_w="Close", urgent="Urgent", you="You —",
+        js=dict(key_bad="the other person's key did not pass the check — the message was not sent", pw="⏳ Waiting for {n} to connect", pw_file="File not sent: the app has not been opened yet", pw_sent="✓ Sent: the messages that were waiting", pw_mem="Sending. Keep this page open", st_on="🛡 Strict mode: turn on", st_off="🛡 Strict mode — turn off", urg="🔴 Urgent → ", urg_btn="Seen", tk_btn="👁 Seen", tk_ok="Marked: seen", urg_arm=". Write and send.", urg_whom="Urgent — to whom", urg_ok="Urgent message sent 🔴", urg_fail="The message went out, but the «urgent» mark was not set", react="Reaction", enc="Encryption: ", no_crypto="The browser does not support encryption", mb=" MB", kb=" KB", convs="Conversations",
                 priv_enc="Privately (will be encrypted)", fwd_ok="Forwarded ✅", encing="Encrypting…", fail="It did not work", fwd_to="Forward to…",
                 assign_to="Give the task to", due_for="Due date for ", today="Today", tomorrow="Tomorrow", no_due="No due date", task_ok="Task sent ✅",
                 make_task="Make it a task", fwd="↪ forwarded: ", hidden=" (an unknown file is hidden)",
@@ -126,42 +126,42 @@ TEXT = {
                 reply_to="Reply: ", file="file", offline="No connection to FLOKTRON — the text is not lost, try again", sending="Sending…",
                 sending_enc="Encrypting and sending…", big="The file is too large", bad_type="only photos (jpg, png) and pdf", sent="Sent ✅",
                 sent_enc="Sent 🔒", clear_q="Clear the whole conversation for everyone? Files are deleted too. This cannot be undone.",
-                del_in="Delete after {n} d.", dm_title="Private conversation", clear_both="🗑 Clear for both",
+                del_in="Delete after {n} d.", clear_both="🗑 Clear for both",
                 clear_both_q="Erase the whole conversation for both of you? This cannot be undone.", no_access="No access")),
     "lv": dict(
         roles={"boss": "Vadītājs", "head": "Nodaļas vadītājs", "lead": "Brigadieris", "worker": "Darbinieks", "acct": "Grāmatvedis", "guest": "Viesis · serviss"},
         all="Visa komanda", empty="vēl tukšs", enc_last="🔒 šifrēts", enc_msg="🔒 ziņa", deleted="ziņa dzēsta", file="fails",
         device="ierīce", no_access="nav piekļuves", dm_plain="privātās sarunas — tikai šifrētas (pārlādējiet lapu)", empty_msg="tukša ziņa",
-        too_often="pārāk bieži, atkal varēs pēc minūtes", conv_busy="šajā sarunā šobrīd ļoti daudz ziņu — uzgaidiet minūti", day_full="šodien nosūtīti {mb} MB failu — tas ir limits; mēģiniet rīt vai jautājiet vadītājam", disk_full="datorā maz brīvas vietas — faili netiek pieņemti, kamēr vieta nav atbrīvota",
-        urg_full="{n} šodien jau ir {k} steidzamas ziņas — uzrakstiet parastu ziņu vai piezvaniet", q_full="{n} šodien jau ir {k} atvērti jautājumi — pagaidiet atbildi vai jautājiet sarunā", empty_file="tukšs fails", too_big="fails lielāks par {mb} MB", bad_type="tikai foto (jpg, png) un pdf",
+        too_often="sasniegts limits · atkārtoti pēc minūtes", conv_busy="sasniegts ziņu limits", day_full="failu limits dienā: {mb} MB", disk_full="faili netiek pieņemti: nepietiek vietas",
+        urg_full="{n}: steidzamo ziņu limits šodien, {k}", q_full="{n}: jautājumu limits šodien, {k}", empty_file="tukšs fails", too_big="fails lielāks par {mb} MB", bad_type="tikai foto (jpg, png) un pdf",
         fwd_dm="uz privāto sarunu lapa pārsūta pati, šifrēti", gone="ziņa jau dzēsta",
         fwd_e2e="šifrētu privāto ziņu nepārsūta", no_assign="šim cilvēkam uzdevumu dot nevar",
         task_e2e="no šifrētas privātās ziņas uzdevumu neveido", task_dup="šim cilvēkam jau uzdots", bad_key="nepareiza atslēga",
         key_clash="šai ierīcei jau ir cita atslēga", bad_env="nepareiza aploksne", key_old="ierīces atslēga novecojusi — pārlādējiet lapu",
-        peer_not_ready="šis cilvēks vēl ne reizi nav atvēris saraksti savā ierīcē — privātu šifrētu ziņu viņam pagaidām nosūtīt nevar. Rakstiet brigādes sarunā vai «Visa komanda»", ttl_bad="1, 7 vai 30 dienas", no_msg="tādas ziņas nav", no_react="tādas reakcijas nav", emoji="Emocijzīmes",
+        peer_not_ready="Privātā sarakste nav pieejama: lietotne vēl nav atvērta", ttl_bad="1, 7 vai 30 dienas", no_msg="tādas ziņas nav", no_react="tādas reakcijas nav", emoji="Emocijzīmes",
         task_from="📌 Uzdevums no {n}", due=" · termiņš {w} {d}", due_s=" · termiņš {d}", today="šodien", tomorrow="rīt", see_file="sk. failu",
-        files="📎 faili: {n} — komandas sarakstē", discuss="💬 Apspriest — «Rakstīt par šo uzdevumu»", yes="✅ Izdarīts", no="⛔ Nav vajadzīgs",
+        files="📎 faili: {n} — komandas sarakstē", discuss="💬 Rakstīt par šo uzdevumu", yes="✅ Izdarīts", no="⛔ Nav vajadzīgs",
         assigned="📌 Uzdots: {n}", st_y="✅ izdarīts", st_n="⛔ nav vajadzīgs", st_w="⏳ darbā", st_new="⏳ nav atvērts", st_open="👁 atvēra {t}", st_seen="👁 redzēja {t}", tk_none="šis uzdevums nav jūsu vai jau atzīmēts", seen_all="👁 redzēja visi", seen_who="👁 redzēja: {n}",
-        tg_h="Saukt Telegram", tg_lbl="sūtīt «jauns sarunās» uz manu Telegram", tg_need="Lai bots varētu jūs saukt Telegram, atveriet vadītāja ielūgumu un nospiediet Start.",
+        tg_h="Saukt Telegram", tg_lbl="sūtīt «jauns sarunās» uz manu Telegram", tg_need="Telegram nav pieslēgts",
         tg_note="Viena rinda no bota — bez teksta, vārdiem un saitēm: tikai atgādinājums atvērt FLOKTRON. Parastās — ne biežāk kā reizi 90 sekundēs; klusums un klusās stundas darbojas.",
         tg_no="bots jūs vēl nepazīst: atveriet ielūgumu Telegram un nospiediet Start", tg_m="💬 Jauns sarunās", tg_v="❓ Sarunās gaida jūsu atbildi",
-        tg_u="🔴 Steidzami — jūs gaida sarunās", tg_d="📌 Jums jauns uzdevums", tg_tail=" — atveriet FLOKTRON telefonā.", d_late="uzdevums nav atvērts 2 h",
-        wake_open="💬 Atvērt sarunu", wake_tg="💬 Jums vēlas rakstīt personīgi FLOKTRON. Atveriet lietotni vienreiz — pēc tam personīgās ziņas jūs sasniegs.", wake_line="💬 {n} vēlas jums rakstīt personīgi. Atveriet FLOKTRON vienreiz — pēc tam personīgās ziņas jūs sasniegs.", ready_line="💬 {n} ir atvēris lietotni — personīgās ziņas tagad viņu sasniedz. Uzrakstītais aizies pats, kad atvērsiet FLOKTRON.",
+        tg_u="🔴 Steidzama ziņa", tg_d="📌 Jums jauns uzdevums", tg_tail=" — atveriet FLOKTRON telefonā.", d_late="uzdevums nav atvērts 2 h",
+        wake_open="💬 Atvērt sarunu", wake_tg="💬 Jauna privāta ziņa FLOKTRON", wake_line="💬 Jauna privāta ziņa: {n}", ready_line="💬 {n}: privātā sarakste ir pieejama",
         new_dev="🔐 {n}: jauna ierīce ({l})", ttl_set="⏱ {n}: ziņas tiek dzēstas pēc {d} d.", auto="vecāks par {d} d.",
         title="Komandas sarakste", back_tasks="← Uzdevumi", none="Sarunu vēl nav.", write_dm="Rakstīt privāti",
         find="🔍 Atrast: vārds, amats, brigāde, saruna", more_convs="Visas sarunas · vēl {n}", people_n="{n} cilv.",
-        team_dms="🔒 Privātās sarunas komandā", team_dms_note="Saturs ir šifrēts viņu tālruņos — redzams tikai tas, ka saruna notiek.",
+        team_dms="🔒 Privātās sarunas komandā", team_dms_note="🔒 Saturs ir šifrēts",
         last="pēdējā", n7="7 dienās", foot="Darba sarunas glabājas uzņēmuma datorā un pašas dzēšas pēc {k} dienām. Privātās ir šifrētas tālruņos "
         "un dzēšas pēc {d} d. (var mainīt). Summas, rekvizītus un paroles šeit nerakstām.",
-        e2e_head="🔒 Pilnīga šifrēšana — lasāt tikai jūs divi.", shot_note="📷 Tālrunis ekrānuzņēmumus neaizliedz. Paroles, summas un rekvizītus šeit nerakstiet.", cur_text="🔒 Privātā saruna ir paslēpta. Pieskarieties, lai atvērtu.", strict_note="🛡 Stingrais režīms: teksts ir izpludināts — turiet pirkstu (vai peles pogu) uz sarakstes, lai lasītu. Pāri ir jūsu paraksts, tas paliek jebkurā ekrānuzņēmumā.", strict_set="🛡 {n}: stingrais režīms ir {s}", strict_on="ieslēgts", strict_off="izslēgts", del_after="Dzēšas pēc", days="d.", tune="iestatīt",
+        e2e_head="🔒 Pilnīga šifrēšana", shot_note="📷 Ekrānuzņēmums ir iespējams", cur_text="🔒 Privātā saruna ir paslēpta. Pieskarieties, lai atvērtu.", strict_note="🛡 Stingrais režīms", strict_set="🛡 {n}: stingrais režīms ir {s}", strict_on="ieslēgts", strict_off="izslēgts", days="d.",
         seen_by="Redz:", clear="notīrīt sarunu", back_chat="← Sarakste", attach="Foto vai fails", ph="Ziņa", cancel="Atcelt",
         lock="🔐 No ārpuses sarakste atveras tikai ar ieejas aizsardzību. Ieslēdziet «Ieejas aizsardzība» uzdevumu lapas apakšā "
         "(Face ID, pirksta nospiedums vai tālruņa kods) — un atgriezieties šeit.",
-        d_open="Atvērt komandas saraksti →", d_none="Jaunu ziņu nav", d_note="tikai nosaukumi un skaitītāji — teksts paliek sarakstē", card="💬 Komandas sarakste", new="jaunas", card_sub="· komandas saruna", write_task="💬 Rakstīt par šo uzdevumu", own="savs", by_boss="vadītājs", cleared="notīrīts",
+        d_open="Atvērt komandas saraksti →", d_none="Jaunu ziņu nav", card="💬 Komandas sarakste", new="jaunas", card_sub="· komandas saruna", write_task="💬 Rakstīt par šo uzdevumu", own="savs", by_boss="vadītājs", cleared="notīrīts",
         urg_off="steidzamās ziņas ir izslēgtas", urg_old="par steidzamu var padarīt tikai jaunu ziņu", urg_who="šim cilvēkam steidzamu ziņu nosūtīt nevar", urg_dup="jau steidzama", urg_limit="ne vairāk kā {n} steidzamas ziņas diennaktī", urg_none="tādas steidzamas ziņas nav", urg_wait="gaida", urg_seen="✓ redzēja {t}", urg_pinged="nav redzējis · atgādināts", urg_up="nav redzējis · nodots: {n}", urg_push="🔴 Steidzama ziņa", urg_push_from="🔴 Steidzama ziņa no {n}",
         urg_ping="🔴 Steidzami: {n} gaida jūsu atbildi kopš {t}.", urg_raise="🔴 {w} nav redzējis steidzamu ziņu no {n} ({t}).", urg_raise_conv=" Saruna «{c}» sarakstē.", urg_raise_dm="",
-        urg_banner="🔴 Steidzami no {n} · {t} — atvērt", urgent="Steidzami", you="Jūs —",
-        js=dict(key_bad="otra cilvēka atslēga neizturēja pārbaudi — ziņa nav nosūtīta", pw="⏳ {n} vēl nav atvēris lietotni. Jūsu ziņa glabājas šajā tālrunī un tiks nosūtīta pati, tiklīdz viņš atvērs FLOKTRON. Atgādinājums viņam nosūtīts.", pw_file="Šis cilvēks vēl nav atvēris lietotni — failu varēs nosūtīt, kad viņš atvērs FLOKTRON. Atgādinājums nosūtīts.", pw_sent="✓ Nosūtīts: ziņas, kas gaidīja", pw_mem="Ziņa netika ierakstīta šajā tālrunī — neaizveriet šo lapu, tā tiks nosūtīta pati", st_on="🛡 Stingrais režīms — ieslēgt (izpludinājums un paraksts)", st_off="🛡 Stingrais režīms — izslēgt", urg="🔴 Steidzami → ", urg_btn="Redzēju", tk_btn="👁 Redzēju", tk_ok="Atzīmēts: redzēju", urg_arm=". Uzrakstiet un nosūtiet.", urg_whom="Steidzami — kam", urg_ok="Steidzamā ziņa nosūtīta 🔴", urg_fail="Ziņa aizgāja, bet atzīme «steidzami» netika uzlikta", react="Reakcija", enc="Šifrēšana: ", no_crypto="Šī pārlūkprogramma neprot šifrēt — atveriet tālrunī", mb=" MB", kb=" KB", convs="Sarunas",
+        urg_banner="🔴 Steidzami no {n} · {t} — atvērt", conv_set="Sarunas iestatījumi", close_w="Aizvērt", urgent="Steidzami", you="Jūs —",
+        js=dict(key_bad="otra cilvēka atslēga neizturēja pārbaudi — ziņa nav nosūtīta", pw="⏳ Gaida pieslēgšanos: {n}", pw_file="Fails nav nosūtīts: lietotne vēl nav atvērta", pw_sent="✓ Nosūtīts: ziņas, kas gaidīja", pw_mem="Notiek sūtīšana. Lapu neaizvērt", st_on="🛡 Stingrais režīms: ieslēgt", st_off="🛡 Stingrais režīms — izslēgt", urg="🔴 Steidzami → ", urg_btn="Redzēju", tk_btn="👁 Redzēju", tk_ok="Atzīmēts: redzēju", urg_arm=". Uzrakstiet un nosūtiet.", urg_whom="Steidzami — kam", urg_ok="Steidzamā ziņa nosūtīta 🔴", urg_fail="Ziņa aizgāja, bet atzīme «steidzami» netika uzlikta", react="Reakcija", enc="Šifrēšana: ", no_crypto="Pārlūkprogramma neatbalsta šifrēšanu", mb=" MB", kb=" KB", convs="Sarunas",
                 priv_enc="Privāti (tiks šifrēts)", fwd_ok="Pārsūtīts ✅", encing="Šifrēju…", fail="Neizdevās", fwd_to="Pārsūtīt uz…",
                 assign_to="Kam uzdot", due_for="Termiņš: ", today="Šodien", tomorrow="Rīt", no_due="Bez termiņa", task_ok="Uzdevums nosūtīts ✅",
                 make_task="Izveidot uzdevumu", fwd="↪ pārsūtīts: ", hidden=" (nezināms fails paslēpts)",
@@ -170,42 +170,42 @@ TEXT = {
                 reply_to="Atbilde: ", file="fails", offline="Nav savienojuma ar FLOKTRON — teksts nav zudis, mēģiniet vēlreiz", sending="Sūtu…",
                 sending_enc="Šifrēju un sūtu…", big="Fails ir pārāk liels", bad_type="tikai foto (jpg, png) un pdf", sent="Nosūtīts ✅",
                 sent_enc="Nosūtīts 🔒", clear_q="Notīrīt visu sarunu visiem? Faili arī tiks dzēsti. Atcelt nevar.",
-                del_in="Dzēst pēc {n} d.", dm_title="Privātā saruna", clear_both="🗑 Notīrīt abiem",
+                del_in="Dzēst pēc {n} d.", clear_both="🗑 Notīrīt abiem",
                 clear_both_q="Izdzēst visu saraksti jums abiem? Atcelt nevar.", no_access="Nav piekļuves")),
     "ru": dict(
         roles={"boss": "Управляющий", "head": "Руководитель отдела", "lead": "Бригадир", "worker": "Работник", "acct": "Бухгалтер", "guest": "Гость · автосервис"},
         all="Вся команда", empty="пока пусто", enc_last="🔒 зашифровано", enc_msg="🔒 сообщение", deleted="сообщение удалено", file="файл",
         device="устройство", no_access="нет доступа", dm_plain="личные — только с шифрованием (обновите страницу)", empty_msg="пустое сообщение",
-        too_often="слишком часто, снова можно через минуту", conv_busy="в этом разговоре сейчас очень много сообщений — подождите минуту", day_full="сегодня вы уже отправили {mb} МБ файлов — это предел; попробуйте завтра или спросите управляющего", disk_full="на компьютере мало свободного места — файлы не принимаются, пока его не освободят",
-        urg_full="у {n} сегодня уже {k} срочных — напишите обычное сообщение или позвоните", q_full="у {n} сегодня уже {k} открытых вопросов — дождитесь ответа или спросите в разговоре", empty_file="пустой файл", too_big="файл больше {mb} МБ", bad_type="можно только фото (jpg, png) и pdf",
+        too_often="превышен лимит · повтор через минуту", conv_busy="превышен лимит сообщений", day_full="дневной лимит файлов: {mb} МБ", disk_full="файлы не принимаются: недостаточно места",
+        urg_full="{n}: лимит срочных сообщений на сегодня, {k}", q_full="{n}: лимит вопросов на сегодня, {k}", empty_file="пустой файл", too_big="файл больше {mb} МБ", bad_type="можно только фото (jpg, png) и pdf",
         fwd_dm="в личный страница пересылает сама, с шифрованием", gone="сообщение уже удалено",
         fwd_e2e="зашифрованное личное не пересылается", no_assign="этому человеку поручить нельзя",
         task_e2e="из личного зашифрованного дело не делается", task_dup="уже поручено этому человеку", bad_key="неверный ключ",
         key_clash="это устройство уже с другим ключом", bad_env="неверный конверт", key_old="ключ устройства устарел — обновите страницу",
-        peer_not_ready="этот человек ещё ни разу не открывал переписку на своём устройстве — личное зашифрованное ему пока не отправить. Напишите в разговор бригады или «Вся команда»", ttl_bad="1, 7 или 30 дней", no_msg="нет такого сообщения", no_react="такой реакции нет", emoji="Смайлики",
+        peer_not_ready="Личная переписка недоступна: приложение ещё не открыто", ttl_bad="1, 7 или 30 дней", no_msg="нет такого сообщения", no_react="такой реакции нет", emoji="Смайлики",
         task_from="📌 Дело от {n}", due=" · срок {w} {d}", due_s=" · срок {d}", today="сегодня", tomorrow="завтра", see_file="см. файл",
-        files="📎 файлов: {n} — в переписке", discuss="💬 Обсудить — «Написать по делу»", yes="✅ Сделано", no="⛔ Не нужно",
+        files="📎 файлов: {n} — в переписке", discuss="💬 Написать по делу", yes="✅ Сделано", no="⛔ Не нужно",
         assigned="📌 Поручено: {n}", st_y="✅ сделано", st_n="⛔ не нужно", st_w="⏳ в работе", st_new="⏳ не открыто", st_open="👁 открыл {t}", st_seen="👁 увидел {t}", tk_none="это дело поручено не вам или уже отмечено", seen_all="👁 видели все", seen_who="👁 видели: {n}",
-        tg_h="Сигнал в Telegram", tg_lbl="присылать в Telegram «новое во «Связи»»", tg_need="Чтобы бот мог отправлять вам сигналы в Telegram, откройте приглашение от руководителя и нажмите Start.",
+        tg_h="Сигнал в Telegram", tg_lbl="присылать в Telegram «новое во «Связи»»", tg_need="Telegram не подключён",
         tg_note="Одна строка от бота — без текста, имён и ссылок: просто напоминание открыть FLOKTRON. Обычное — не чаще раза в 90 секунд; тишина и тихие часы действуют.",
         tg_no="бот вас ещё не знает: откройте приглашение в Telegram и нажмите Start", tg_m="💬 Новое во «Связи»", tg_v="❓ Ждут вашего ответа во «Связи»",
-        tg_u="🔴 Срочно — вас ждут во «Связи»", tg_d="📌 Вам новое дело", tg_tail=" — откройте FLOKTRON на телефоне.", d_late="дело не открыто 2 ч",
-        wake_open="💬 Открыть разговор", wake_tg="💬 Вам хотят написать лично в FLOKTRON. Откройте приложение один раз — после этого личные сообщения будут до вас доходить.", wake_line="💬 {n} хочет написать вам лично. Откройте FLOKTRON один раз — после этого личные сообщения будут до вас доходить.", ready_line="💬 {n} открыл приложение — личные сообщения теперь доходят. Написанное отправится само, когда вы откроете FLOKTRON.",
+        tg_u="🔴 Срочное сообщение", tg_d="📌 Вам новое дело", tg_tail=" — откройте FLOKTRON на телефоне.", d_late="дело не открыто 2 ч",
+        wake_open="💬 Открыть разговор", wake_tg="💬 Новое личное сообщение в FLOKTRON", wake_line="💬 Новое личное сообщение: {n}", ready_line="💬 {n}: личная переписка доступна",
         new_dev="🔐 {n}: новое устройство ({l})", ttl_set="⏱ {n}: сообщения удаляются через {d} дн.", auto="старше {d} дн.",
         title="Переписка команды", back_tasks="← Дела", none="Разговоров пока нет.", write_dm="Написать лично",
         find="🔍 Найти: имя, должность, бригада, разговор", more_convs="Все разговоры · ещё {n}", people_n="{n} чел.",
-        team_dms="🔒 Личные разговоры команды", team_dms_note="Содержание зашифровано на их телефонах — видно только, что разговор идёт.",
+        team_dms="🔒 Личные разговоры команды", team_dms_note="🔒 Содержание зашифровано",
         last="последнее", n7="за 7 дн.", foot="Рабочие разговоры хранятся на компьютере компании и удаляются сами через {k} дней. Личные — "
         "зашифрованы на телефонах, удаляются через {d} дн. (можно поменять). Суммы, реквизиты и пароли сюда не пишем.",
-        e2e_head="🔒 Сквозное шифрование — читаете только вы двое.", shot_note="📷 Снимок экрана телефон не запрещает. Пароли, суммы и реквизиты сюда не пишите.", cur_text="🔒 Личный разговор скрыт. Нажмите, чтобы открыть.", strict_note="🛡 Строгий режим: текст размыт — держите палец (или кнопку мыши) на переписке, чтобы читать. Поверх — ваша подпись: она останется на любом снимке.", strict_set="🛡 {n}: строгий режим {s}", strict_on="включён", strict_off="выключен", del_after="Удаляются через", days="дн.", tune="настроить",
+        e2e_head="🔒 Сквозное шифрование", shot_note="📷 Снимок экрана возможен", cur_text="🔒 Личный разговор скрыт. Нажмите, чтобы открыть.", strict_note="🛡 Строгий режим", strict_set="🛡 {n}: строгий режим {s}", strict_on="включён", strict_off="выключен", days="дн.",
         seen_by="Видят:", clear="очистить разговор", back_chat="← Переписка", attach="Фото или файл", ph="Сообщение", cancel="Отмена",
         lock="🔐 Переписка через интернет открывается только с защитой входа. Включите «Защита входа» внизу страницы дел "
         "(Face ID, отпечаток или код телефона) — и вернитесь сюда.",
-        d_open="Открыть переписку →", d_none="Новых сообщений нет", d_note="только названия и счётчики — текст остаётся в переписке", card="💬 Переписка", new="нов.", card_sub="· переписка команды", write_task="💬 Написать по делу", own="своё", by_boss="управляющий", cleared="очистка",
+        d_open="Открыть переписку →", d_none="Новых сообщений нет", card="💬 Переписка", new="нов.", card_sub="· переписка команды", write_task="💬 Написать по делу", own="своё", by_boss="управляющий", cleared="очистка",
         urg_off="срочные сообщения выключены", urg_old="срочным можно сделать только новое сообщение", urg_who="этому человеку срочно написать нельзя", urg_dup="уже срочное", urg_limit="не больше {n} срочных в сутки", urg_none="нет такого срочного", urg_wait="ждёт", urg_seen="✓ видел {t}", urg_pinged="не увидел · напомнили", urg_up="не увидел · передано: {n}", urg_push="🔴 Срочное сообщение", urg_push_from="🔴 Срочное сообщение от {n}",
         urg_ping="🔴 Срочно: {n} ждёт вашего ответа с {t}.", urg_raise="🔴 {w} не увидел срочное сообщение от {n} ({t}).", urg_raise_conv=" Разговор «{c}» в переписке.", urg_raise_dm="",
-        urg_banner="🔴 Срочно от {n} · {t} — открыть", urgent="Срочно", you="Вы —",
-        js=dict(key_bad="ключ собеседника не прошёл проверку — сообщение не отправлено", pw="⏳ {n} ещё не открывал приложение. Ваше сообщение хранится на этом телефоне и отправится само, как только он откроет FLOKTRON. Напоминание ему отправлено.", pw_file="Этот человек ещё не открывал приложение — файл можно будет отправить, когда он откроет FLOKTRON. Напоминание ему отправлено.", pw_sent="✓ Отправлено: сообщения, которые ждали", pw_mem="Сообщение не записалось в телефон — не закрывайте страницу, оно уйдёт само", st_on="🛡 Строгий режим — включить (размытие и подпись)", st_off="🛡 Строгий режим — выключить", urg="🔴 Срочно → ", urg_btn="Видел", tk_btn="👁 Увидел", tk_ok="Отмечено: увидел", urg_arm=". Напишите и отправьте.", urg_whom="Срочно — кому", urg_ok="Срочное отправлено 🔴", urg_fail="Сообщение отправлено, но отметка «срочно» не сохранилась", react="Реакция", enc="Шифрование: ", no_crypto="Этот браузер не умеет шифровать — откройте на телефоне", mb=" МБ", kb=" КБ", convs="Разговоры",
+        urg_banner="🔴 Срочно от {n} · {t} — открыть", conv_set="Настройки разговора", close_w="Закрыть", urgent="Срочно", you="Вы —",
+        js=dict(key_bad="ключ собеседника не прошёл проверку — сообщение не отправлено", pw="⏳ Ожидает подключения: {n}", pw_file="Файл не отправлен: приложение ещё не открыто", pw_sent="✓ Отправлено: сообщения, которые ждали", pw_mem="Идёт отправка. Страницу не закрывать", st_on="🛡 Строгий режим: включить", st_off="🛡 Строгий режим — выключить", urg="🔴 Срочно → ", urg_btn="Видел", tk_btn="👁 Увидел", tk_ok="Отмечено: увидел", urg_arm=". Напишите и отправьте.", urg_whom="Срочно — кому", urg_ok="Срочное отправлено 🔴", urg_fail="Сообщение отправлено, но отметка «срочно» не сохранилась", react="Реакция", enc="Шифрование: ", no_crypto="Браузер не поддерживает шифрование", mb=" МБ", kb=" КБ", convs="Разговоры",
                 priv_enc="Лично (зашифруется)", fwd_ok="Переслано ✅", encing="Шифрую…", fail="Не получилось", fwd_to="Переслать в…",
                 assign_to="Кому поручить", due_for="Срок для ", today="Сегодня", tomorrow="Завтра", no_due="Без срока", task_ok="Дело отправлено ✅",
                 make_task="Сделать делом", fwd="↪ переслано: ", hidden=" (неизвестный файл скрыт)",
@@ -214,7 +214,7 @@ TEXT = {
                 reply_to="Ответ: ", file="файл", offline="Нет связи с FLOKTRON — текст не потерян, попробуйте ещё раз", sending="Отправляю…",
                 sending_enc="Шифрую и отправляю…", big="Файл слишком большой", bad_type="можно только фото (jpg, png) и pdf", sent="Отправлено ✅",
                 sent_enc="Отправлено 🔒", clear_q="Очистить весь разговор у всех? Файлы тоже удалятся. Отменить нельзя.",
-                del_in="Удалять через {n} дн.", dm_title="Личный разговор", clear_both="🗑 Очистить у обоих",
+                del_in="Удалять через {n} дн.", clear_both="🗑 Очистить у обоих",
                 clear_both_q="Стереть всю переписку у вас обоих? Отменить нельзя.", no_access="Нет доступа")),
 }
 
@@ -222,24 +222,24 @@ TEXT = {
 # 0.48 — notifications, «needs an answer», notifications on the device, voice messages
 TEXT_48 = {
     "en": (dict(
-        bad_type="only photos (jpg, png), pdf and voice messages", voice_long="the voice message is too long — up to 2 minutes",
+        bad_type="only photos (jpg, png), pdf and voice messages", voice_long="recording limit: 2 minutes",
         quiet_bad="quiet hours: «from» and «to» must be different hours from 0 to 23",
-        q_off="questions are turned off", q_dm="in a private conversation only the two of you see the question — no mark is needed",
+        q_off="questions are turned off", q_dm="the mark is not available in a private chat",
         q_top="there is no one above you in this conversation", q_dup="already marked", q_limit="no more than {n} questions a day", q_none="no such question",
-        q_last="there is no one above you — decide yourself or answer",
+        q_last="no superior is set",
         q_note="❓ {n} is waiting for your answer in the team chat, conversation «{c}».",
         q_auto="❓ A question from {n} has had no answer for {m} min ({w} did not answer).", q_passed="❓ {w} passed a question from {n} on to you.",
         q_conv=" Conversation «{c}» in the team chat.", q_wait="❓ Waiting for an answer: {n} · since {t}", q_via=" · passed on from: {n}",
-        q_withdrawn="✓ question withdrawn {t}", q_solved="✓ solved · {n} {t}", q_banner="❓ Waiting for your answer: {n} · {t} — open",
+        q_withdrawn="✓ question withdrawn {t}", q_solved="✓ solved · {n} {t}", q_banner="❓ Question: {n} · {t}",
         q_push="❓ Your answer is awaited in the team chat", wp_m="💬 New in the team chat", wp_t="🔔 Test: notifications work on this device",
-        dev_hint="🔔 Notifications are off on this device — a closed app does not tell about anything new.", wp_s="🧾 A new invoice is waiting to be read", wp_d="📌 A new task is waiting for your answer", wp_p="📣 No posts for a while — anything to share?",
+        dev_hint="🔔 Notifications are off", wp_s="🧾 A new invoice is waiting to be read", wp_d="📌 New task", wp_p="📣 No new posts",
         wp_off="notifications on the device are not available", wp_browser="this browser cannot receive notifications",
         wp_key="the device key was not accepted", wp_none="notifications are not turned on on this device yet", wp_refused="the notification service did not take the signal (answer {c}). Turn notifications off and on again on this device",
         ask="Needs an answer", notif="🔔 Notifications", quiet="Quiet", quiet_on="On now", quiet_off="Off now", sil_1h="For 1 hour",
         sil_day="Until the end of the day", sil_on="Until I turn it off", sil_off="Turn quiet off",
         quiet_note="While quiet is on, no notifications come and the counter does not grow. 🔴 Urgent always comes through.",
         quiet_until=" until {t}", quiet_forever=" — until you turn it off", quiet_hours=" (quiet hours {a}:00–{b}:00)",
-        quiet_card="🔕 Quiet is on{t} — only 🔴 Urgent comes through.", tune2="Set up", qh="Quiet hours", qh_from="every day from", qh_to="to",
+        quiet_card="🔕 Quiet is on{t}", tune2="Set up", qh="Quiet hours", qh_from="every day from", qh_to="to",
         convs_h="Conversations", convs_note="Untick a conversation — it stays in the list, but no longer notifies you.",
         from_h="Whose messages notify you in work conversations",
         from_note="For example, leave only the people in charge — the workers' talk with the crew leader stops ringing, but stays in the conversation.",
@@ -253,33 +253,33 @@ TEXT_48 = {
              no_mic="The microphone is blocked. iPhone: Settings → Safari → Microphone → «Ask» or «Allow», then close FLOKTRON and open it again. Android: the lock in the address bar → Permissions → Microphone.",
              mic_none="No microphone found on this device", mic_busy="The microphone is in use by another app (a call, a recording) — close it and try again",
              rec_nostart="Recording did not start — close FLOKTRON and open it again",
-             rec_retry="The recording was not saved on this phone. Press 🎤 again — another way will be tried.",
-             rec_dead="Voice recording does not work on this phone: the recording comes out empty. You can listen to voice messages and answer in text.", rec_dropped="Recording erased",
-             rec_short="Too short — not sent", rec_long="The voice message is too long — up to 2 minutes", rec_bad="the recording was not recognised",
+             rec_retry="Recording not saved",
+             rec_dead="Voice recording unavailable", rec_dropped="Recording erased",
+             rec_short="Recording not sent: too short", rec_long="Recording limit: 2 minutes", rec_bad="the recording was not recognised",
              voice="🎤 voice message", voice_fail="🎤 voice message — did not load, reload the page", rec_title="Record a voice message", send="Send",
              saved="Saved", dev_ios="This iPhone runs iOS {v}: iPhone shows notifications from web apps only from iOS 16.4. Turn on «Call in Telegram» above — the bot writes one line when there is something new.", dev_no="Notifications are not available here. iPhone: open FLOKTRON from its home-screen icon (Share → Add to Home Screen). Android: open the page in Chrome, not inside a messenger — ⋮ → «Install app», then open it from the icon. Computer: as an installed app.",
              dev_ok="On for this device ✓", dev_denied="Notifications are blocked in the device settings. iPhone: Settings → Notifications → FLOKTRON → allow. Android: Settings → Apps → FLOKTRON (or Chrome) → Notifications → on.",
              dev_fail="Could not turn them on", dev_retry=". Try again.", dev_hint="Press the button and allow notifications.", dev_wait="Turning on…",
-             test_sent="Sent — minimise the app, the signal comes in a few seconds", bad_type="only photos (jpg, png), pdf and voice messages")),
+             test_sent="Sent", bad_type="only photos (jpg, png), pdf and voice messages")),
     "lv": (dict(
-        bad_type="tikai foto (jpg, png), pdf un balss ziņas", voice_long="balss ziņa ir pārāk gara — līdz 2 minūtēm",
+        bad_type="tikai foto (jpg, png), pdf un balss ziņas", voice_long="ieraksta limits: 2 minūtes",
         quiet_bad="klusās stundas: «no» un «līdz» — dažādas stundas no 0 līdz 23",
-        q_off="jautājumi ir izslēgti", q_dm="privātā sarunā jautājumu redzat tikai jūs divi — atzīme nav vajadzīga",
+        q_off="jautājumi ir izslēgti", q_dm="privātajā sarakstē atzīme nav pieejama",
         q_top="šajā sarunā virs jums neviena nav", q_dup="jau atzīmēts", q_limit="ne vairāk kā {n} jautājumi diennaktī", q_none="tāda jautājuma nav",
-        q_last="virs jums neviena nav — izlemiet paši vai atbildiet",
+        q_last="vadītājs nav norādīts",
         q_note="❓ {n} gaida jūsu atbildi sarakstē, saruna «{c}».",
         q_auto="❓ Jautājums no {n} bez atbildes jau {m} min ({w} neatbildēja).", q_passed="❓ {w} nodeva jums jautājumu no {n}.",
         q_conv=" Saruna «{c}» sarakstē.", q_wait="❓ Gaida atbildi: {n} · kopš {t}", q_via=" · nodots no: {n}",
-        q_withdrawn="✓ jautājums noņemts {t}", q_solved="✓ atrisināts · {n} {t}", q_banner="❓ Gaida jūsu atbildi: {n} · {t} — atvērt",
+        q_withdrawn="✓ jautājums noņemts {t}", q_solved="✓ atrisināts · {n} {t}", q_banner="❓ Jautājums: {n} · {t}",
         q_push="❓ Sarakstē gaida jūsu atbildi", wp_m="💬 Jaunums sarakstē", wp_t="🔔 Pārbaude: paziņojumi šajā ierīcē darbojas",
-        dev_hint="🔔 Šajā ierīcē paziņojumi ir izslēgti — aizvērta lietotne nepaziņos par jaunumiem.", wp_s="🧾 Jauns rēķins gaida izlasīšanu", wp_d="📌 Jauns uzdevums gaida jūsu atbildi", wp_p="📣 Sen nav bijis ierakstu — ir ar ko padalīties?",
+        dev_hint="🔔 Paziņojumi ir izslēgti", wp_s="🧾 Jauns rēķins gaida izlasīšanu", wp_d="📌 Jauns uzdevums", wp_p="📣 Jaunu ierakstu nav",
         wp_off="paziņojumi ierīcē nav pieejami", wp_browser="šī pārlūkprogramma paziņojumus nesaņem",
         wp_key="ierīces atslēga netika pieņemta", wp_none="šajā ierīcē paziņojumi vēl nav ieslēgti", wp_refused="paziņojumu dienests signālu nepieņēma (atbilde {c}). Izslēdziet un atkal ieslēdziet paziņojumus šajā ierīcē",
         ask="Vajadzīga atbilde", notif="🔔 Paziņojumi", quiet="Klusums", quiet_on="Tagad ieslēgts", quiet_off="Tagad izslēgts", sil_1h="Uz 1 stundu",
         sil_day="Līdz dienas beigām", sil_on="Kamēr neizslēgšu", sil_off="Izslēgt klusumu",
         quiet_note="Klusumā paziņojumi nenāk un skaitītājs neaug. 🔴 Steidzami pienāk vienmēr.",
         quiet_until=" līdz {t}", quiet_forever=" — kamēr neizslēgsiet", quiet_hours=" (klusās stundas {a}:00–{b}:00)",
-        quiet_card="🔕 Klusums ir ieslēgts{t} — pienāk tikai 🔴 Steidzami.", tune2="Iestatīt", qh="Klusās stundas", qh_from="katru dienu no", qh_to="līdz",
+        quiet_card="🔕 Klusums ir ieslēgts{t}", tune2="Iestatīt", qh="Klusās stundas", qh_from="katru dienu no", qh_to="līdz",
         convs_h="Sarunas", convs_note="Noņemiet ķeksīti — saruna paliks sarakstā, bet par to vairs neziņos.",
         from_h="No kā ziņot darba sarunās",
         from_note="Piemēram, atstājiet tikai vadītājus — darbinieku sarakste ar brigadieri vairs nezvanīs, bet paliks sarunā.",
@@ -293,33 +293,33 @@ TEXT_48 = {
              no_mic="Mikrofons ir aizliegts. iPhone: Iestatījumi → Safari → Mikrofons → «Jautāt» vai «Atļaut», tad aizveriet FLOKTRON un atveriet no jauna. Android: slēdzene adreses joslā → Atļaujas → Mikrofons.",
              mic_none="Šajā ierīcē mikrofons nav atrasts", mic_busy="Mikrofonu izmanto cita programma (zvans, ieraksts) — aizveriet to un mēģiniet vēlreiz",
              rec_nostart="Ieraksts nesākās — aizveriet FLOKTRON un atveriet no jauna",
-             rec_retry="Ieraksts šajā tālrunī nesaglabājās. Nospiediet 🎤 vēlreiz — tiks izmēģināts cits veids.",
-             rec_dead="Šajā tālrunī balss ieraksts nedarbojas: ieraksts ir tukšs. Balss ziņas var klausīties, atbildēt — ar tekstu.", rec_dropped="Ieraksts izdzēsts",
-             rec_short="Pārāk īss — ieraksts nav nosūtīts", rec_long="Balss ziņa ir pārāk gara — līdz 2 minūtēm", rec_bad="ieraksts nav atpazīts",
+             rec_retry="Ieraksts nav saglabāts",
+             rec_dead="Balss ieraksts nav pieejams", rec_dropped="Ieraksts izdzēsts",
+             rec_short="Ieraksts nav nosūtīts: pārāk īss", rec_long="Ieraksta limits: 2 minūtes", rec_bad="ieraksts nav atpazīts",
              voice="🎤 balss ziņa", voice_fail="🎤 balss ziņa — neielādējās, pārlādējiet lapu", rec_title="Ierakstīt balss ziņu", send="Nosūtīt",
              saved="Saglabāts", dev_ios="Šajā iPhone ir iOS {v}: paziņojumus no tīmekļa lietotnēm iPhone rāda tikai no iOS 16.4. Ieslēdziet augstāk «Saukt Telegram» — bots uzrakstīs vienu rindu, kad ir jaunums.", dev_no="Šeit paziņojumi nav pieejami. iPhone: atveriet FLOKTRON no ikonas sākuma ekrānā (Kopīgot → Pievienot sākuma ekrānam). Android: atveriet lapu Chrome, nevis ziņapmaiņas lietotnē — ⋮ → «Instalēt lietotni», tad atveriet no ikonas. Datorā — kā instalētu lietotni.",
              dev_ok="Ieslēgti šajā ierīcē ✓", dev_denied="Paziņojumi ir aizliegti ierīces iestatījumos. iPhone: Iestatījumi → Paziņojumi → FLOKTRON → atļaut. Android: Iestatījumi → Lietotnes → FLOKTRON (vai Chrome) → Paziņojumi → ieslēgt.",
              dev_fail="Neizdevās ieslēgt", dev_retry=". Mēģiniet vēlreiz.", dev_hint="Nospiediet pogu un atļaujiet paziņojumus.", dev_wait="Ieslēdzu…",
-             test_sent="Nosūtīts — samaziniet lietotni, signāls pienāks pēc dažām sekundēm", bad_type="tikai foto (jpg, png), pdf un balss ziņas")),
+             test_sent="Nosūtīts", bad_type="tikai foto (jpg, png), pdf un balss ziņas")),
     "ru": (dict(
-        bad_type="можно только фото (jpg, png), pdf и голосовое", voice_long="голосовое слишком длинное — до 2 минут",
+        bad_type="можно только фото (jpg, png), pdf и голосовое", voice_long="лимит записи: 2 минуты",
         quiet_bad="тихие часы: с и до — разные часы от 0 до 23",
-        q_off="вопросы выключены", q_dm="в личном разговоре вопрос видите только вы двое — пометка не нужна",
+        q_off="вопросы выключены", q_dm="в личной переписке отметка недоступна",
         q_top="выше вас в этом разговоре никого нет", q_dup="уже отмечено", q_limit="не больше {n} вопросов в сутки", q_none="нет такого вопроса",
-        q_last="выше вас никого нет — решите сами или ответьте",
+        q_last="руководитель не указан",
         q_note="❓ {n} ждёт вашего ответа в переписке, разговор «{c}».",
         q_auto="❓ Вопрос от {n} без ответа {m} мин ({w} не ответил).", q_passed="❓ {w} передал вам вопрос от {n}.",
         q_conv=" Разговор «{c}» в переписке.", q_wait="❓ Ждёт ответа: {n} · с {t}", q_via=" · передано от: {n}",
-        q_withdrawn="✓ вопрос снят {t}", q_solved="✓ решено · {n} {t}", q_banner="❓ Ждёт вашего ответа: {n} · {t} — открыть",
+        q_withdrawn="✓ вопрос снят {t}", q_solved="✓ решено · {n} {t}", q_banner="❓ Вопрос: {n} · {t}",
         q_push="❓ Ждут вашего ответа в переписке", wp_m="💬 Новое в переписке", wp_t="🔔 Проверка: уведомления на этом устройстве работают",
-        dev_hint="🔔 На этом устройстве уведомления выключены — закрытое приложение не сообщит о новом.", wp_s="🧾 Новый счёт ждёт чтения", wp_d="📌 Новое дело — ждёт ответа", wp_p="📣 Давно не было постов — есть чем поделиться?",
+        dev_hint="🔔 Уведомления выключены", wp_s="🧾 Новый счёт ждёт чтения", wp_d="📌 Новое дело", wp_p="📣 Новых публикаций нет",
         wp_off="уведомления на устройство недоступны", wp_browser="этот браузер не подходит для уведомлений",
         wp_key="ключ устройства не принят", wp_none="на этом устройстве уведомления ещё не включены", wp_refused="служба уведомлений не приняла сигнал (ответ {c}). Выключите и снова включите уведомления на этом устройстве",
         ask="Нужен ответ", notif="🔔 Уведомления", quiet="Тишина", quiet_on="Сейчас включена", quiet_off="Сейчас выключена", sil_1h="На 1 час",
         sil_day="До конца дня", sil_on="Пока не выключу", sil_off="Выключить тишину",
         quiet_note="В тишине не приходят уведомления и не растёт счётчик. 🔴 Срочно приходит всегда.",
         quiet_until=" до {t}", quiet_forever=" — пока не выключите", quiet_hours=" (тихие часы {a}:00–{b}:00)",
-        quiet_card="🔕 Тишина включена{t} — приходит только 🔴 Срочно.", tune2="Настроить", qh="Тихие часы", qh_from="каждый день с", qh_to="до",
+        quiet_card="🔕 Тишина включена{t}", tune2="Настроить", qh="Тихие часы", qh_from="каждый день с", qh_to="до",
         convs_h="Разговоры", convs_note="Снимите галочку — разговор останется в списке, но уведомлять о нём не будет.",
         from_h="От кого уведомлять в рабочих разговорах",
         from_note="Например, оставьте только руководителей — переписка работников с бригадиром перестанет звенеть, но останется в разговоре.",
@@ -333,14 +333,14 @@ TEXT_48 = {
              no_mic="Микрофон запрещён. iPhone: Настройки → Safari → Микрофон → «Спрашивать» или «Разрешить», потом закройте FLOKTRON и откройте снова. Android: замок в адресной строке → Разрешения → Микрофон.",
              mic_none="Микрофон на этом устройстве не найден", mic_busy="Микрофон занят другой программой (звонок, запись) — закройте её и попробуйте снова",
              rec_nostart="Запись не началась — закройте FLOKTRON и откройте снова",
-             rec_retry="Запись не сохранилась на этом телефоне. Нажмите 🎤 ещё раз — программа попробует другой способ.",
-             rec_dead="На этом телефоне запись голоса не работает: запись приходит пустой. Голосовые можно слушать, отвечать — текстом.", rec_dropped="Запись стёрта",
-             rec_short="Слишком коротко — запись не отправлена", rec_long="Голосовое слишком длинное — до 2 минут", rec_bad="запись не распознана",
+             rec_retry="Запись не сохранена",
+             rec_dead="Запись голоса недоступна", rec_dropped="Запись стёрта",
+             rec_short="Запись не отправлена: слишком короткая", rec_long="Лимит записи: 2 минуты", rec_bad="запись не распознана",
              voice="🎤 голосовое", voice_fail="🎤 голосовое — не загрузилось, обновите страницу", rec_title="Записать голосовое", send="Отправить",
              saved="Сохранено", dev_ios="На этом iPhone iOS {v}: уведомления от веб-приложений iPhone показывает только с iOS 16.4. Включите выше «Сигнал в Telegram» — бот напишет одну строку, когда во «Связи» новое.", dev_no="Здесь уведомления недоступны. iPhone: откройте FLOKTRON со значка на главном экране (Поделиться → На экран «Домой»). Android: откройте страницу в Chrome, не внутри мессенджера — ⋮ → «Установить приложение», потом откройте со значка. Компьютер — как установленное приложение.",
              dev_ok="Включены на этом устройстве ✓", dev_denied="Уведомления запрещены в настройках устройства. iPhone: Настройки → Уведомления → FLOKTRON → разрешить. Android: Настройки → Приложения → FLOKTRON (или Chrome) → Уведомления → включить.",
              dev_fail="Не получилось включить", dev_retry=". Попробуйте ещё раз.", dev_hint="Нажмите кнопку и разрешите уведомления.", dev_wait="Включаю…",
-             test_sent="Отправлено — сверните приложение, сигнал придёт через несколько секунд", bad_type="можно только фото (jpg, png), pdf и голосовое")),
+             test_sent="Отправлено", bad_type="можно только фото (jpg, png), pdf и голосовое")),
 }
 for _k, (_top, _js) in TEXT_48.items():
     TEXT[_k].update(_top)
@@ -348,17 +348,17 @@ for _k, (_top, _js) in TEXT_48.items():
 
 # 0.99.16 — the review of the work: «✅ Accepted» / «↩ Redo» after «done», redo count, the week of the crews
 TEXT_RV = {
-    "en": dict(rv_ask="✔ Check: {n} marked «done»", rv_after=" · after redo {k}", rv_how="↩ If it has to be redone — write the reason and add photos in «Write about this task»",
+    "en": dict(rv_ask="✔ Check: {n} marked «done»", rv_after=" · after redo {k}", 
                rv_ok_b="✅ Accepted", rv_redo_b="↩ Redo", rv_ok="✔ Accepted — {n}", rv_redo="↩ Redo — {n}", rv_why="Reason: {w}",
-               rv_more="💬 Details and photos — «Write about this task»", rv_wait=" · ⏳ to check", rv_done=" · ✔ accepted", rv_count=" · ↩ redone: {k}",
+               rv_more="💬 Write about this task", rv_wait=" · ⏳ to check", rv_done=" · ✔ accepted", rv_count=" · ↩ redone: {k}",
                rv_week="📊 Crews this week {a}–{b}", rv_cols="given · done · accepted · redone · open", rv_all="Whole team", rv_other="Private and per task"),
-    "lv": dict(rv_ask="✔ Pārbaudīt: {n} atzīmēja «izdarīts»", rv_after=" · pēc pārtaisīšanas {k}", rv_how="↩ Ja jāpārtaisa — iemeslu un foto ierakstiet «Rakstīt par šo uzdevumu»",
+    "lv": dict(rv_ask="✔ Pārbaudīt: {n} atzīmēja «izdarīts»", rv_after=" · pēc pārtaisīšanas {k}", 
                rv_ok_b="✅ Pieņemts", rv_redo_b="↩ Pārtaisīt", rv_ok="✔ Pieņemts — {n}", rv_redo="↩ Pārtaisīt — {n}", rv_why="Iemesls: {w}",
-               rv_more="💬 Sīkāk un foto — «Rakstīt par šo uzdevumu»", rv_wait=" · ⏳ pārbaudē", rv_done=" · ✔ pieņemts", rv_count=" · ↩ pārtaisīts: {k}",
+               rv_more="💬 Rakstīt par šo uzdevumu", rv_wait=" · ⏳ pārbaudē", rv_done=" · ✔ pieņemts", rv_count=" · ↩ pārtaisīts: {k}",
                rv_week="📊 Brigādes nedēļā {a}–{b}", rv_cols="uzdots · izdarīts · pieņemts · pārtaisīts · atvērts", rv_all="Visa komanda", rv_other="Privāti un par uzdevumu"),
-    "ru": dict(rv_ask="✔ Проверить: {n} отметил «сделано»", rv_after=" · после переделки {k}", rv_how="↩ Если переделать — причину и фото напишите в «Написать по делу»",
+    "ru": dict(rv_ask="✔ Проверить: {n} отметил «сделано»", rv_after=" · после переделки {k}", 
                rv_ok_b="✅ Принято", rv_redo_b="↩ Переделать", rv_ok="✔ Принято — {n}", rv_redo="↩ Переделать — {n}", rv_why="Причина: {w}",
-               rv_more="💬 Подробности и фото — «Написать по делу»", rv_wait=" · ⏳ на проверке", rv_done=" · ✔ принято", rv_count=" · ↩ переделок: {k}",
+               rv_more="💬 Написать по делу", rv_wait=" · ⏳ на проверке", rv_done=" · ✔ принято", rv_count=" · ↩ переделок: {k}",
                rv_week="📊 Бригады за неделю {a}–{b}", rv_cols="поручено · сделано · принято · переделок · открыто", rv_all="Вся команда", rv_other="Личные и по делу"),
 }
 for _k, _v in TEXT_RV.items():
@@ -780,6 +780,18 @@ def fresh(cfg, pid):
         finally:
             con.close()
     return n
+
+
+def team_has_messages(cfg, name):
+    """Does a conversation of a node or a crew with this name (any case, in the archive too) hold messages?"""
+    low = str(name).lower()
+    with _L:
+        con = _db(cfg)
+        try:
+            return any(str(r[0] or "").lower() == low for r in con.execute(
+                "SELECT team FROM conv WHERE kind='team' AND EXISTS(SELECT 1 FROM msg WHERE msg.conv=conv.id)"))
+        finally:
+            con.close()
 
 
 def rename_team(cfg, old, new):
@@ -2149,7 +2161,7 @@ def rtick(cfg, now=None):
         text = (k.get("mtext") or "").strip()[:300] or t["see_file"]
         if kind == "ask":
             _send_task(cfg, k["by"], t["rv_ask"].format(n=_name(cfg, k["who"])) + (t["rv_after"].format(k=rnd - 1) if rnd > 1 else "")
-                       + "\n" + text + (f"\n💬 {extra}" if extra else "") + "\n" + t["rv_how"], rv_key(k["key"], rnd), (t["rv_ok_b"], t["rv_redo_b"]))
+                       + "\n" + text + (f"\n💬 {extra}" if extra else ""), rv_key(k["key"], rnd), (t["rv_ok_b"], t["rv_redo_b"]))
         elif kind == "ok":
             _notify(cfg, k["who"], t["rv_ok"].format(n=_name(cfg, k["by"])) + "\n" + text[:200], kind="i")
         else:
@@ -2728,6 +2740,19 @@ def push_unsub(cfg, pid, ep):
     return ""
 
 
+def push_drop(cfg, pid):
+    """Every device of a person stops getting signals: a new link, a device taken off, «sign out everywhere». Each device that
+    signs in again subscribes by itself (PUSH_JS on the chat page). → how many subscriptions went."""
+    if not PID_RX.match(str(pid or "")) or not os.path.exists(os.path.join(home(cfg), "chat.db")):
+        return 0
+    with _L:
+        con = _db(cfg)
+        try:
+            return con.execute("DELETE FROM push WHERE uid=?", (str(pid),)).rowcount
+        finally:
+            con.close()
+
+
 def push_test(cfg, pid):
     """1.1.4: «Check» — a test signal to each device of the person, waiting for the delivery service's answer. "" when at
     least one device's service accepted it (201); otherwise a line with the answers, so a silent phone is no longer «sent»."""
@@ -3127,7 +3152,7 @@ def dash(cfg):
     no = not_opened(cfg)
     return {"person": b, "total": sum(x["n"] for x in lst), "people": len(P), "urgent": w["urgent"], "questions": w["questions"], "quiet": quiet(cfg, b), "port": int(C.ccfg(cfg)["web"]["port"]),
             "late": no["n"], "late_who": no["who"],
-            "L": {"late": t["d_late"], "title": t["card"], "open": t["d_open"], "none": t["d_none"], "note": t["d_note"], "new": t["new"], "urgent": t["urgent"], "ask": t["ask"]},
+            "L": {"late": t["d_late"], "title": t["card"], "open": t["d_open"], "none": t["d_none"], "new": t["new"], "urgent": t["urgent"], "ask": t["ask"]},
             "rows": [_dash_row(x) for x in lst[:8]],
             # 0.99.18: the dashboard folds the crews' conversations into one line «Crews and offices (N)»
             "groups": [_dash_row(x) for x in lst if x["kind"] == "team"], "rest": [_dash_row(x) for x in lst if x["kind"] != "team"][:8],
@@ -3189,7 +3214,9 @@ def _js(v):
 CSS = """.cv{display:block;text-decoration:none;color:var(--ink)}.cv .u{float:right;background:var(--acc);color:#fff;border-radius:999px;font-size:13px;font-weight:700;padding:1px 9px}
 .cv .l{color:var(--mut);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .top{display:flex;gap:8px;align-items:center;margin:4px 0 8px}.top a{color:var(--acc);text-decoration:none;font-weight:600}
-.top.stk{position:-webkit-sticky;position:sticky;top:var(--fkt,0px);z-index:30;background:var(--bg);margin:0 -16px 8px;padding:6px 16px;box-shadow:0 2px 6px rgba(0,0,0,.08)}.top.stk>a,.top.stk>button{flex:none;white-space:nowrap}.top.stk b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.clb{border:1px solid var(--line);background:var(--card);border-radius:10px;min-width:44px;min-height:38px;font-size:18px;line-height:1;padding:0 8px}
+.top.stk{position:-webkit-sticky;position:sticky;top:var(--fkt,0px);z-index:30;background:var(--bg);margin:0 -16px 8px;padding:6px 16px;box-shadow:0 2px 6px rgba(0,0,0,.08)}.top.stk>a,.top.stk>button{flex:none;white-space:nowrap}.top.stk b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top.stk b small{display:block;font-size:13px;font-weight:600;color:var(--mut);line-height:1.2}#cfg{position:relative}#cfg em{position:absolute;top:-6px;right:-6px;background:#dc2626;color:#fff;border-radius:999px;font-size:12px;font-style:normal;font-weight:700;padding:2px 6px}
+@media(max-width:480px){.top.stk{gap:6px}.top.stk a.fkb{width:48px;height:46px;padding:0;margin:0;text-align:center;font-size:0;line-height:44px}.top.stk a.fkb:before{content:"←";font-size:22px}}
+.clb{border:1px solid var(--line);background:var(--card);border-radius:10px;min-width:44px;min-height:38px;font-size:18px;line-height:1;padding:0 8px}
 #ms{display:flex;flex-direction:column;gap:8px;padding-bottom:150px}
 .m{max-width:85%;background:var(--card);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 11px;align-self:flex-start}
 .m.me{align-self:flex-end;background:#1A365D;color:#fff;border-color:#1A365D;border-radius:14px 14px 4px 14px}
@@ -3203,9 +3230,9 @@ CSS = """.cv{display:block;text-decoration:none;color:var(--ink)}.cv .u{float:ri
 .m img.im{display:block;max-width:100%;max-height:340px;border-radius:10px;margin:4px 0}.m a.fa{color:inherit;display:block;font-weight:600;margin:4px 0}
 .sn{font-size:11px;opacity:.85;margin-top:3px}.tk{font-size:13px;font-weight:600;margin-top:5px;white-space:pre-line;color:var(--ok)}.tk button{margin-left:8px;border:0;border-radius:999px;background:var(--okb);color:#fff;font-size:14px;font-weight:700;padding:5px 14px}.m.me .tk{color:#bfe6a8}
 #at{border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:20px;padding:0 10px}
-#md{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:9}#md .mb{background:var(--bg);width:100%;max-height:75vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+#md,#cs{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:40}#md .mb,#cs .mb{background:var(--bg);width:100%;max-height:75vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
 .mh{font-weight:700;margin-bottom:8px}.mi{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:11px 12px;margin:6px 0;font-size:15px}
-.mx{width:100%;border:0;background:none;color:var(--acc);font-size:16px;padding:12px}#md .muted{margin-top:8px}
+.mx{width:100%;border:0;background:none;color:var(--acc);font-size:16px;padding:12px}#md .muted,#cs .muted,#cs .e2{margin:8px 0}
 .l2{padding:4px 0}.lb{background:none;border:0;color:var(--acc);font-size:13px;padding:0;text-decoration:underline}.sy{align-self:center;font-size:12px;color:var(--mut);text-align:center;max-width:90%}.e2{font-size:12px;color:var(--ok);font-weight:600}
 .m .f{flex-wrap:wrap}.m .f span{white-space:nowrap}.rx{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.rx:empty{display:none}.rc{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;font-size:13px;padding:1px 8px;cursor:pointer}.rc.my{border-color:var(--acc);background:#ede9fe;color:#1A365D;font-weight:700}
 .rk{display:none;gap:2px;margin-top:5px;flex-wrap:wrap}.rk button{border:0;background:none;font-size:22px;padding:2px 5px;cursor:pointer}
@@ -3237,7 +3264,7 @@ document.addEventListener('visibilitychange',function(){cu(document.hidden)});wi
 window.addEventListener('blur',function(){cu(true)});window.addEventListener('focus',function(){cu(false)});
 window.addEventListener('pageshow',function(){cu(document.hidden)});if(c)c.onclick=function(){cu(false)}})()}
 """
-CUR_CSS = """#cur{display:none}body.cur #ms,body.cur #bar,body.cur #md{display:none!important}body.cur #cur{display:flex;min-height:55vh;align-items:center;justify-content:center;text-align:center;color:var(--mut);font-weight:600}.shn{font-size:12px;color:var(--mut);margin:-4px 0 10px}
+CUR_CSS = """#cur{display:none}body.cur #ms,body.cur #bar,body.cur #md,body.cur #cs{display:none!important}body.cur #cur{display:flex;min-height:55vh;align-items:center;justify-content:center;text-align:center;color:var(--mut);font-weight:600}.shn{font-size:12px;color:var(--mut);margin:-4px 0 10px}
 """
 
 # Strict mode of a private conversation (off by default): the text is blurred and readable only while a finger or the
@@ -3540,8 +3567,11 @@ return fetch('/m/chat/up?id='+C,{method:'POST',headers:{'Content-Type':b.type||'
 var ac=document.getElementById('arc');if(ac)ac.onclick=function(){if(!confirm(T.arch_q))return;post('/m/chat/arch',{id:C,on:true}).then(function(r){if(r.ok)location.href='/m/chat';else msg(r.err)})};
 var lvn=document.getElementById('lvn');if(lvn)lvn.onclick=function(){if(!confirm(String(T.leave_q||'').replace('{n}',lvn.getAttribute('data-n'))))return;post('/m/chat/leave',{id:C}).then(function(r){if(r.ok)location.href='/m/chat';else msg(r.err)})};
 var cl=document.getElementById('clr');if(cl)cl.onclick=function(){if(!confirm(T.clear_q))return;post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})};
-var cf=document.getElementById('cfg');if(cf)cf.onclick=function(){function tt(n){return {label:T.del_in.replace('{n}',n),go:function(){post('/m/chat/ttl',{id:C,days:n}).then(function(r){if(r.ok){document.getElementById('ttl').textContent=n;load(false)}else msg(r.err)})}}}
-modal(T.dm_title,[tt(1),tt(7),tt(30),{label:ST?T.st_off:T.st_on,go:function(){post('/m/chat/strict',{id:C,on:!ST}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}},{label:T.clear_both,go:function(){if(confirm(T.clear_both_q))post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})}}])};
+var cs=document.getElementById('cs');document.getElementById('cfg').onclick=function(){cs.style.display='flex'};document.getElementById('csx').onclick=function(){cs.style.display='none'};cs.onclick=function(e){if(e.target===cs)cs.style.display='none'};
+[].forEach.call(cs.querySelectorAll('[data-ttl]'),function(b){b.onclick=function(){var n=b.getAttribute('data-ttl');post('/m/chat/ttl',{id:C,days:+n}).then(function(r){if(!r.ok){msg(r.err);return}document.getElementById('ttl').textContent=n;
+[].forEach.call(cs.querySelectorAll('[data-ttl]'),function(x){var k=x.getAttribute('data-ttl');x.textContent=(k===n?'✓ ':'')+T.del_in.replace('{n}',k)});cs.style.display='none';load(false)}).catch(function(){msg(T.offline)})}});
+var sb=document.getElementById('stb');if(sb)sb.onclick=function(){post('/m/chat/strict',{id:C,on:!ST}).then(function(r){if(r.ok)location.reload();else msg(r.err)})};
+var cb=document.getElementById('cfb');if(cb)cb.onclick=function(){if(confirm(T.clear_both_q))post('/m/chat/clear',{id:C}).then(function(r){if(r.ok)location.reload();else msg(r.err)})};
 load(true);setInterval(function(){if(!document.hidden)load(false)},4000);"""
 
 
@@ -3673,6 +3703,11 @@ def page_prefs(cfg, u, shell):
     return _page(cfg, shell, inner, nonce, js), nonce
 
 
+def _cap(x):
+    """A word of a button, with a capital letter (some languages keep it small inside a sentence)."""
+    return x[:1].upper() + x[1:]
+
+
 def page_conv(cfg, u, cv, shell):
     t, s, pid = tx(cfg), scfg(cfg), u["id"]
     nonce = secrets.token_urlsafe(12)
@@ -3680,16 +3715,25 @@ def page_conv(cfg, u, cv, shell):
     strict = dm and bool(cv.get("strict"))
     title = title_for(cfg, cv, pid)
     ug, vq = urgent_to(cfg, pid, cv), ask_to(cfg, pid, cv)
+    # everything about the conversation itself — one ⚙ in its top line, the same for everybody; rights stay with each address
+    boss = is_boss(people(cfg).get(pid))
+    you = f'<div class="muted">{t["you"]} <b>{escape(first_name(u, pid))}</b>' + ("" if dm else f' · {role_label(cfg, people(cfg)[pid])}') + '</div>'
+    mi = lambda i, x, attr="": f'<button id="{i}" class="mi"{attr}>{escape(x)}</button>'
+    head = ((f'<div class="shn" id="stn">{t["strict_note"]}</div>' if strict else "") + f'<div id="cur">{t["cur_text"]}</div><div id="wm"></div>') if dm else ""
     if dm:
-        head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b>. <span class="e2">{t["e2e_head"]}</span> {t["del_after"]} <b id="ttl">{dm_ttl(cfg, cv)}</b> {t["days"]} · '
-                f'<button id="cfg" class="lb">{t["tune"]}</button></div><div class="shn">{t["shot_note"]}</div>' + (f'<div class="shn" id="stn">{t["strict_note"]}</div>' if strict else "") + f'<div id="cur">{t["cur_text"]}</div><div id="wm"></div>')
+        days = dm_ttl(cfg, cv)
+        note = f'🔒 <span id="ttl">{days}</span> {t["days"]}'
+        sheet = (you + f'<div class="e2">{t["e2e_head"]}</div>' + "".join(f'<button class="mi" data-ttl="{n}">{"✓ " if n == days else ""}{escape(t["js"]["del_in"].format(n=n))}</button>' for n in (1, 7, 30))
+                 + mi("stb", t["js"]["st_off" if strict else "st_on"]) + mi("cfb", t["js"]["clear_both"]) + f'<div class="muted">{t["shot_note"]}</div>')
     else:
-        who = ", ".join(_name(cfg, i) for i in members(cfg, cv)[:12])
-        head = (f'<div class="muted" style="margin-bottom:10px">{t["you"]} <b>{escape(first_name(u, pid))}</b> · {role_label(cfg, people(cfg)[pid])}. {t["seen_by"]} {escape(who)}'
-                + (f' · <button id="clr" class="lb">{t["clear"]}</button>' if is_boss(people(cfg).get(pid)) else "")
-                + (f' · <button id="arc" class="lb">{t["arch_btn"]}</button>' if is_boss(people(cfg).get(pid)) and cv["kind"] != "all" else "")
-                + (f' · <button id="lvn" class="lb" data-n="{escape(cv["team"], True)}">{t["leave_btn"]}</button>' if can_leave(cfg, pid, cv) else "") + "</div>")
-    inner = (f'<div class="top stk"><a href="/m/chat">{t["back_chat"]}</a><b>{escape(title)}</b>{_calls().button(cfg, u, cv)}</div>' + head   # 0.90: the line stays in sight
+        mem = members(cfg, cv)
+        note = f"👥 {len(mem)}"
+        sheet = (you + f'<div class="muted">{t["seen_by"]} {escape(", ".join(_name(cfg, i) for i in mem))}</div>'
+                 + (mi("arc", t["arch_btn"]) if boss and cv["kind"] != "all" else "")
+                 + (mi("clr", "🗑 " + _cap(t["clear"])) if boss else "")
+                 + (mi("lvn", "🚪 " + _cap(t["leave_btn"]), f' data-n="{escape(cv["team"], True)}"') if can_leave(cfg, pid, cv) else ""))
+    inner = (f'<div class="top stk"><a href="/m/chat">{t["back_chat"]}</a><b>{escape(title)}<small>{note}</small></b>{_calls().button(cfg, u, cv)}'
+             f'<button id="cfg" class="clb" title="{escape(t["conv_set"], True)}" aria-label="{escape(t["conv_set"], True)}">⚙️</button></div>' + head   # 0.90: the line stays in sight
              + '<div id="ms"></div><div id="bar"><div id="ugl"></div>'
              f'<div id="rcl"><span id="rct">{t["js"]["rec"]}0:00</span><button id="rcx">{t["cancel"]}</button></div>'
              '<div id="rp"><span id="rpt"></span> <button id="rpx">✕</button></div><div id="ep"></div>'
@@ -3698,7 +3742,8 @@ def page_conv(cfg, u, cv, shell):
              + (f'<button id="ug" title="{escape(t["urgent"], True)}">🔴</button>' if ug else "")
              + (f'<button id="vq" title="{escape(t["ask"], True)}">❓</button>' if vq else "") +
              f'<textarea id="tx" rows="1" maxlength="{s["max_len"]}" placeholder="{escape(t["ph"], True)}"></textarea><button id="sd">➤</button></div></div>'
-             f'<div id="md"><div class="mb"><div id="mdt" class="mh"></div><div id="mdb"></div><button id="mdx" class="mx">{t["cancel"]}</button></div></div>')
+             f'<div id="md"><div class="mb"><div id="mdt" class="mh"></div><div id="mdb"></div><button id="mdx" class="mx">{t["cancel"]}</button></div></div>'
+             f'<div id="cs"><div class="mb"><div class="mh">{escape(t["conv_set"])}</div>{sheet}<button id="csx" class="mx">{t["close_w"]}</button></div></div>')
     js = ((JS_COMMON % (_js(u["key"]), _js(t["js"])))
           + f"var UID={_js(pid)},C={_js(cv['id'])},DM={'true' if dm else 'false'},ST={'true' if strict else 'false'},WM={_js(first_name(u, pid))},TITLE={_js(title)},MAXB={int(s['max_mb'] * 1048576)},RS={_js(REACTS)},EM={_js(EMOJI)},UG={_js(ug)},VQ={_js(vq)},VMAX={VOICE_MB * 1048576};" + E2E_JS + CUR_JS + STRICT_JS + CONV_JS + BADGE_JS + STK_JS + _calls().js(cfg, u, cv))
     return _page(cfg, shell, inner, nonce, js), nonce

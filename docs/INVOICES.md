@@ -38,6 +38,7 @@ python3 scripts/invoices.py --folder tests/fixtures/invoices/docs --extraction t
 | VAT of another country charged / reverse charge | comment on the row | one task for the accountant (ESTIMATE — to confirm) |
 | Several orders paid with one card payment | `one payment for N documents` | — |
 | **A known supplier's invoice with a NEW bank account (0.53)** — the classic swapped invoice: a letter that looks like the supplier's, with another IBAN | comment `⚠ NEW account — not one of the N this supplier was paid to before` (account numbers are not repeated in messages; the known ones are in `invoices/payees.json`); the task to pay starts with **«⚠ STOP — check the account first»** | one more task, due today: call the supplier on a number you already have (not one from that letter) and confirm the account; then `python3 scripts/invoices.py --iban-ok <reg. no.> <IBAN>`. FLOKTRON never accepts a new account by itself |
+| **Several accounts on one document**, not all of them known for this supplier (a PDF or an e-invoice) | comment `⚠ NEW account — the document names N accounts, M of them not known`; no account is remembered from it, each one is confirmed with `--iban-ok` | the same check task |
 | An account on the document that fails the IBAN check digits (a typo or a made-up account) | comment `⚠ … fails the IBAN check digits` | the same check task |
 | The first invoice of a supplier with an account | comment `first account of this supplier` — remembered in `data/invoices/payees.json` | — |
 
@@ -50,7 +51,7 @@ invoice goes anywhere.
 | Who | Becomes trusted when | Their invoice |
 |---|---|---|
 | A supplier you paid **by bank transfer 2+ times** (read from your statements; card purchases do not count) | at the next run of `invoices.py` — for documents that carry **one of the accounts you paid to** | goes to accounting as before |
-| A supplier whose invoice is found **paid** in the statement | at once | goes to accounting as before |
+| A supplier whose invoice is found **paid** in the statement | at once — when the account on the invoice is **the account the payment went to** (the statement and the invoice both show it). Another account → comment `⚠ the payment went to another account`; no account to compare → the invoice is «Paid», the next one waits for the manager once | goes to accounting as before |
 | A supplier the manager confirmed (✅ «expected», or `--trust <reg. no.>`) | at once — for documents with **that reg. no.** | goes to accounting as before |
 | Anyone else | — | **On hold · new supplier — expected?** No task to pay, not in «Pass N documents to accounting», not on the accountant's page. On the dashboard / desk: 🆕 with ✅ expected / ⛔ not ordered; also `python3 scripts/invoices.py --expected <ID>` / `--not-ordered <ID>` |
 | A document paid by the **company card** (services, payment-gateway receipts) | — | never held: the money is already gone, the accountant needs it |
@@ -64,6 +65,16 @@ reg. no., the beginning of a name, the same first word) stays on hold with the c
 list, but the reg. no. differs — check before you answer». An account known for one supplier on a document with another
 reg. no. stays on hold too («the account belongs to «…» (another reg. no.)»). `--trust "<name>"` without a number trusts
 only documents that carry an account you already paid to; use `--trust <reg. no.>`.
+**What a payment proves.** A payment proves a name and an account, never a registration number: it adds trust to a supplier
+with a reg. no. only when that supplier — and no other one — already has the paid account. The account from an invoice on hold
+is kept aside and becomes known only with ✅ expected. One payment closes one document, also between runs
+(`data/invoices/payments_used.json`). In a CSV statement the account is read from its own column (for example
+«Counterparty account», «IBAN») or from the counterparty's name.
+A supplier let through without an account (the invoice named none, or `--trust`) has no known account yet: the first one that comes
+in a letter waits for `--iban-ok` or for a payment to it.
+**After an update from 1.1.34 or earlier** automatic trust is checked once against your statements: where the account does not
+match, the supplier is asked about again with its next invoice, and the run names it («Suppliers to confirm again»). What a
+person confirmed stays.
 Switch the white list off: `invoices: {whitelist: false}`.
 
 **Path of the document (1.0.6).** On the accountant's page every invoice opens «Path of the document»: when it was

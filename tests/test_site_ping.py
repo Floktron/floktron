@@ -69,11 +69,11 @@ def test_people_of_the_site_and_who_can_be_asked(env):
     L, _ = PP.site_people(cfg, P["boss"], pp, NOW)
     D = by(L)
     assert "boss" not in D and D["w1"]["s"] == "on" and (NOW - datetime.timedelta(hours=1)).strftime("%H:%M") in D["w1"]["line"]
-    assert D["w2"]["s"] == "no" and "did not allow" in D["w2"]["line"] and L[0]["who"] == "w1"
+    assert D["w2"]["s"] == "no" and "request not allowed" in D["w2"]["line"] and L[0]["who"] == "w1"
     PC.set_consent(env["fp"], "w2", True, "web", NOW)
     assert by(PP.site_people(cfg, P["boss"], pp, NOW)[0])["w2"]["s"] == "off"
     D = by(PP.site_people(cfg, P["lead"], pp, NOW)[0])                                # a crew leader: outside the shift — no
-    assert D["w2"]["s"] == "no" and "only the manager" in D["w2"]["line"] and "lead" not in D
+    assert D["w2"]["s"] == "no" and "by the manager only" in D["w2"]["line"] and "lead" not in D
     assert PP.site_people(cfg, P["w1"], pp, NOW) is None                              # a worker does not ask
 
 
@@ -85,14 +85,14 @@ def test_request_from_the_site_goes_into_its_report_and_journal(env):
     assert rec["sid"] == sid and rec["urgent"]
     assert any("📍 place: asked Pēteris" in j["what"] and "🔴" in j["what"] for j in ST.journal(cfg, sid))
     PC.answer(env["fp"], rec["id"], {"latitude": 56.95, "longitude": 24.1, "horizontal_accuracy": 9}, {}, NOW)
-    H = PP.site_requests(cfg, sid, NOW)
+    H = PP.site_requests(cfg, P["boss"], sid, NOW)
     assert len(H) == 1 and H[0][1].startswith("Pēteris") and H[0][2] == "🔴" and H[0][3].startswith("✅") and "±9 m" in H[0][3]
     # a site the requester does not see, or a broken id — the request goes without a site
     other, _ = ST.create(cfg, "boss", "Other TEST", "Warehouse TEST")
     PP.handle(cfg, P["lead"], "/m/place/ask", {"who": "far", "sid": other}, NOW)
     PP.handle(cfg, P["boss"], "/m/place/ask", {"who": "lead", "sid": "1;drop"}, NOW)
     R = {x["who"]: x for x in PC.requests(env["fp"]).values()}
-    assert "sid" not in R.get("lead", {}) and PP.site_requests(cfg, other, NOW) == []
+    assert "sid" not in R.get("lead", {}) and PP.site_requests(cfg, P["boss"], other, NOW) == []
 
 
 def test_block_html_and_escaping(env):

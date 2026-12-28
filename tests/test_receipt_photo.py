@@ -81,10 +81,10 @@ def test_the_line_on_the_card(cfg, monkeypatch):
     assert "matches the total" not in RC.page_list(cfg, {"id": "w1"}, "mine")       # the hint is for the one who confirms
     b = hand_in(cfg, "w2", amount="3,27", cat="food", day="2026-12-09")
     page = RC.page_list(cfg, {"id": "boss"}, "team")
-    assert "⚠ " in page and "is not the total of the receipt" in page
+    assert "⚠ " in page and "the total of the receipt: " in page
     assert "the same receipt is already in the system: Pēteris TEST (fictional)" in page   # who handed it in, no amount of the other one
     assert RC.act(cfg, "boss", b, "ok") == "" and RC.get(cfg, b)["state"] == "ok"   # a hint, nothing is blocked
-    assert "is not the total" in RC.page_list(cfg, {"id": "acc"}, "acc")
+    assert "the total of the receipt: " in RC.page_list(cfg, {"id": "acc"}, "acc")
     assert a
 
 
@@ -185,7 +185,7 @@ def test_a_mismatch_waits_for_an_explanation_and_the_accountant_decides(cfg, mon
     assert r["state"] == "x" and [x["id"] for x in RC.to_confirm(cfg, "boss")] == [good]
     assert any("mismatch was found" in x for x in feed(cfg, "w2")) and not any("Olga" in x for x in feed(cfg, "boss") + feed(cfg, "acc"))
     mine = RC.page_list(cfg, {"id": "w2"}, "mine")
-    assert "needs your explanation" in mine and "is not the total of the receipt" in mine and 'data-op="explain"' in mine
+    assert "needs your explanation" in mine and "the total of the receipt: " in mine and 'data-op="explain"' in mine
     assert RC.waiting(cfg, "w2") == 1
     assert RC.act(cfg, "lead1", rid, "ok") == t["e_state"] and RC.act(cfg, "acc", rid, "explain", {"text": "mine"}) == t["e_right"]
     assert RC.act(cfg, "w2", rid, "explain", {"text": "x" * 400}) == "" and len(RC.history(cfg, rid)[-1]["text"]) == 150

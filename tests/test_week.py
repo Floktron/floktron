@@ -68,9 +68,9 @@ def test_off_by_default(tmp_path):
 def test_member_sees_hours_and_lunch(env):
     r = WK.week(env["cfg"], "wrk", MON, NOW)
     assert [x["lunch"] for x in r["rows"]] == [30, 0, 0]
-    assert r["worked"] == 8 * 60 + 30 + 8 * 60 + 15 + 4 * 60 and r["status"] == "draft" and r["pay"] == "none"
+    assert r["lunch"] == 30 and r["worked"] == 9 * 60 + 8 * 60 + 15 + 4 * 60 and r["status"] == "draft" and r["pay"] == "none"
     html = WK.page_me(env["cfg"], env["P"]["wrk"], MON)
-    assert "lunch −30" in html and "Submit the week" in html
+    assert "lunch" not in html and "Submit the week" in html
 
 
 def test_submit_approve_change_and_pay(env):
@@ -106,7 +106,8 @@ def test_extra_hours_own_line(env):
     r = WK.week(env["cfg"], "wrk", MON, NOW)
     assert r["extra"] == 120 and r["total"] == r["worked"] + 120
     bid = r["bonus"][0]["id"]
-    assert "unloaded tiles" in WK.page_me(env["cfg"], env["P"]["wrk"], MON)
+    html = WK.page_me(env["cfg"], env["P"]["wrk"], MON)
+    assert "01.12 · +2 h 00 min" in html and "unloaded tiles" not in html          # the reason is in the journal, the page has the hours
     assert a("lead", {"op": "bonus_rm", "pid": "wrk", "id": bid, "why": "double"})[0] == ""
     assert WK.week(env["cfg"], "wrk", MON, NOW)["extra"] == 0
 
@@ -132,10 +133,11 @@ def test_nav_and_telegram_line(env, monkeypatch):
 
 def test_note_and_year_archive(env):
     cfg, P, a = env["cfg"], env["P"], env["act"]
-    assert a("lead", {"op": "note", "pid": "wrk", "date": "2026-11-30", "text": "x"})[0]          # only the member's own note
-    assert a("wrk", {"op": "note", "date": "2026-11-30", "text": "drove between three sites, 2 h on the road"})[0] == ""
-    assert WK.week(cfg, "wrk", MON, NOW)["rows"][0]["note"].startswith("drove between")
-    assert "drove between three sites" in WK.page_team(cfg, P["lead"], MON)
+    assert a("lead", {"op": "note", "pid": "wrk", "date": "2026-11-30", "min": "60"})[0]          # only the member's own hours
+    assert a("wrk", {"op": "note", "date": "2026-11-30", "min": "120", "text": "words"})[0] == ""
+    assert [x["min"] for x in WK.week(cfg, "wrk", MON, NOW)["ask"]] == [120]
+    page = WK.page_team(cfg, P["lead"], MON)
+    assert "+2 h 00 min" in page and "words" not in page
     shift(cfg, "wrk", "2026-03-10", "08:00", "16:00")
     Y = WK.year(cfg, "wrk", 2026, NOW)
     assert [r["wk"] for r in Y] == ["2026-11-30", "2026-03-09"]
@@ -192,7 +194,7 @@ def test_dashboard_block_hours_and_statuses_no_amounts(env, monkeypatch):
     assert WK.dash(dict(cfg, worktime=dict(cfg["worktime"], week=False))) is None       # off → no block
     env["act"]("wrk", {"op": "submit"})
     d = WK.dash(cfg, datetime.date(2026, 12, 7))
-    assert d["n"]["sub"] == 1 and d["wait"] == 1 and set(d["n"]) == {"sub", "pay"}
+    assert d["n"]["sub"] == 1 and d["wait"] == 1 and set(d["n"]) == {"sub", "pay", "held", "expl"}
     row = next(r for r in d["rows"] if r["name"] == "Anna (TEST)" and r["wk"] == "last week")
     assert row["lvl"] == "wait" and "submitted" in row["st"]
     assert "41,50" not in json.dumps(d) and "SECRET-NOTE" not in json.dumps(d)
@@ -227,7 +229,7 @@ def test_the_week_moves_by_itself_and_closed_weeks_take_a_correction(env):
     cfg["worktime"]["week_auto"] = True
     assert WK.week(cfg, "wrk", MON, NOW)["status"] == "draft"                     # Monday: still the lead's time
     r = WK.week(cfg, "wrk", MON, tue)
-    assert r["status"] == "ok" and r["how"] == "auto" and r["pay"] == "wait" and "the deadline passed" in WK.status_html(cfg, r)
+    assert r["status"] == "ok" and r["how"] == "auto" and r["pay"] == "wait" and "accepted by the deadline" in WK.status_html(cfg, r)
     z = WK.week(cfg, "tg", MON, tue)
     assert z["status"] == "ok" and z["total"] == 0 and z["pay"] == "none"         # a zero week closes too, nothing to pay
     assert WK.act(cfg, P["lead"], {"op": "fix", "pid": "wrk", "wk": MON.isoformat(), "date": "2026-12-02", "end": "13:00", "why": "x"}, tue)[0]
@@ -238,7 +240,7 @@ def test_the_week_moves_by_itself_and_closed_weeks_take_a_correction(env):
     assert c("boss", {"min": -60, "why": "Tuesday was 1 h shorter"})[0] == ""
     assert WK.week(cfg, "wrk", MON, tue)["total"] == r["total"]                   # the closed week stays as it was
     nxt = WK.week(cfg, "wrk", MON + datetime.timedelta(days=7), tue)
-    assert nxt["extra"] == -60 and "correction for the week of 30.11: −1 h 00 min · Tuesday was 1 h shorter (Boss (TEST))" in WK.week_html(cfg, nxt, P["boss"])
+    assert nxt["extra"] == -60 and "correction for the week of 30.11: −1 h 00 min" in WK.week_html(cfg, nxt, P["boss"])
     assert "➕ Correction" in WK.page_team(cfg, P["boss"], MON)
 
 

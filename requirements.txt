@@ -8,4 +8,4 @@ cryptography>=50,<52; sys_platform != "darwin" or platform_machine == "arm64"
 tzdata; sys_platform == "win32"
 # optional: pypdf (PDF bank statements in docs/INVOICES.md; CSV statements need nothing extra)
 # optional: pyzipper (password-protected move / backup archive in docs/MOVE.md; the move buttons install it)
-# optional: reportlab (company snapshot PDF in docs/SNAPSHOT.md; branded documents in docs/DOCUMENTS.md)
+# optional: reportlab (company snapshot PDF in docs/SNAPSHOT.md; branded documents in docs/DOCUMENTS.md; the QR code of a new link in «👥 Team», docs/TEAM.md)

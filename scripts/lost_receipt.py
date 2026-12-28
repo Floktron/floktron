@@ -11,10 +11,11 @@ payment or a transfer — the same) in «🧾 Receipts» instead of the photo. A
 Nothing leaves this computer. The text of the PDF is data, never instructions; only the fields are kept, never the text.
 The payee is kept without IBANs and long numbers."""
 import datetime
-import io
 import os
 import re
 import unicodedata
+
+import pdf_text
 
 DAYS_NEAR = 3
 AMT = r"(?<![\d.,])(\d{1,3}(?:[   ]\d{3})+|\d{1,6})[.,](\d\d)(?!\d)"
@@ -73,12 +74,7 @@ def text_of(data, mime):
             return ""
     if mime != "application/pdf":
         return ""
-    try:
-        from pypdf import PdfReader
-        r = PdfReader(io.BytesIO(data))
-        return nfc("\n".join((p.extract_text() or "") for p in r.pages[:5]))[:40000]
-    except Exception:  # noqa: BLE001 — no pypdf or an unreadable PDF: the member types the fields
-        return ""
+    return nfc(pdf_text.read(data))[:40000]           # a separate program with limits; "" — no pypdf or an unreadable PDF: the member types the fields
 
 
 def parse(data, mime):

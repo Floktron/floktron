@@ -348,7 +348,8 @@ def bot_run(workers, rtt_ms=0, senders=None):
         for i, c in enumerate(chats):
             n += 1
             ups.append({"update_id": n, "callback_query": {"id": f"q{n}", "data": f"fk:task:T{i}-0:y", "from": {"id": int(c), "username": f"w{i}_test"},
-                                                           "message": {"message_id": n, "chat": {"id": int(c), "type": "private"}, "text": "TEST · FICTIONAL task"}}})
+                                                           "message": {"message_id": n, "chat": {"id": int(c), "type": "private"}, "text": "TEST · FICTIONAL task",
+                                                                       "reply_markup": {"inline_keyboard": [[{"text": "✅", "callback_data": f"fk:task:T{i}-0:y"}]]}}}})
         api.t0 = t0 = time.perf_counter()
         c0 = time.process_time()
         for u in ups:

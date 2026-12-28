@@ -47,6 +47,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 import sections  # noqa: E402  (0.61: tabs over the blocks)
 import notes  # noqa: E402  (0.62: the «Notes» block)
+import page_guide  # noqa: E402  («📖 Guide» at the bottom of the desk)
 import team  # noqa: E402  (0.65: «👥 Team»)
 import update_check  # noqa: E402  (only local_version — the desk asks nothing from the network)
 import restore_point  # noqa: E402  (0.76: «⚙ → ↩ As it was» — saved points of the settings)
@@ -79,13 +80,13 @@ LIVE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; c
 TX = {
     "en": dict(reset="↺ as it was", pins="Pinned",
                pins_sub="what you keep in sight — always on top", done="done", no="not needed", undo="undo", pin="pin on top",
-               unpin="unpin", unpin_all="✕ unpin all?", err="not saved — is the desk running?", j_btn="📅 Day journal", j_none="Nothing was decided that day.", j_y="✅ Done", j_n="⛔ Not needed", j_s="💤 Put off", j_until="until", j_back="↩ bring back", j_err="The desk did not answer.", later="later — it comes back by itself", l1="tomorrow", l3="in 3 days", l7="in a week", t_done="✅ Done — removed from the dashboard.", t_no="⛔ Not needed — removed from the dashboard.", t_later="💤 Put off until", all_done="✅ All decided", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min", desk="🔄 Restart the desk", desk_q="Restart the desk? The page reloads by itself in about 10–30 seconds.", desk_ok="⏳ Desk ~30 s"),
+               unpin="unpin", unpin_all="✕ unpin all?", err="not saved: the desk is not available", j_btn="📅 Day journal", j_none="Nothing was decided that day.", j_y="✅ Done", j_n="⛔ Not needed", j_s="💤 Put off", j_until="until", j_back="↩ bring back", j_err="The desk did not answer.", later="later — it comes back by itself", l1="tomorrow", l3="in 3 days", l7="in a week", t_done="✅ Done — removed from the dashboard.", t_no="⛔ Not needed — removed from the dashboard.", t_later="💤 Put off until", all_done="✅ All decided", u_hide="hide until the next version", u_later="remind tomorrow", bot="🔄 Restart the bot", bot_q="Restart the Telegram bot? It is back in about a minute and reads config.yaml again.", bot_ok="⏳ Restarting ~1 min", desk="🔄 Restart the desk", desk_q="Restart the desk? The page reloads by itself in about 10–30 seconds.", desk_ok="⏳ Desk ~30 s"),
     "ru": dict(reset="↺ как было",
                pins="Закреплено", pins_sub="важное для вас — всегда сверху", done="решено", no="не нужно", undo="отменить",
-               pin="закрепить наверху", unpin="открепить", unpin_all="✕ открепить всё?", err="не сохранилось — пульт запущен?", j_btn="📅 Журнал дня", j_none="В этот день ничего не решали.", j_y="✅ Решено", j_n="⛔ Не нужно", j_s="💤 Отложено", j_until="до", j_back="↩ вернуть", j_err="Пульт не ответил.", later="отложить — вернётся само", l1="завтра", l3="через 3 дня", l7="через неделю", t_done="✅ Решено — убрано с дашборда.", t_no="⛔ Не нужно — убрано с дашборда.", t_later="💤 Отложено до", all_done="✅ Всё решено", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин", desk="🔄 Перезапустить пульт", desk_q="Перезапустить пульт? Страница обновится сама примерно через 10–30 секунд.", desk_ok="⏳ Пульт ~30 сек"),
+               pin="закрепить наверху", unpin="открепить", unpin_all="✕ открепить всё?", err="не сохранено: пульт недоступен", j_btn="📅 Журнал дня", j_none="В этот день ничего не решали.", j_y="✅ Решено", j_n="⛔ Не нужно", j_s="💤 Отложено", j_until="до", j_back="↩ вернуть", j_err="Пульт не ответил.", later="отложить — вернётся само", l1="завтра", l3="через 3 дня", l7="через неделю", t_done="✅ Решено — убрано с дашборда.", t_no="⛔ Не нужно — убрано с дашборда.", t_later="💤 Отложено до", all_done="✅ Всё решено", u_hide="скрыть до следующей версии", u_later="напомнить завтра", bot="🔄 Перезапустить бота", bot_q="Перезапустить Telegram-бота? Он вернётся примерно через минуту и заново прочитает настройки.", bot_ok="⏳ Перезапуск ~1 мин", desk="🔄 Перезапустить пульт", desk_q="Перезапустить пульт? Страница обновится сама примерно через 10–30 секунд.", desk_ok="⏳ Пульт ~30 сек"),
     "lv": dict(reset="↺ kā bija",
                pins="Piesprausts", pins_sub="svarīgais — vienmēr augšā", done="izdarīts", no="nav vajadzīgs", undo="atsaukt",
-               pin="piespraust augšā", unpin="atspraust", unpin_all="✕ atspraust visu?", err="nav saglabāts — vai pults strādā?", j_btn="📅 Dienas žurnāls", j_none="Šajā dienā nekas netika izlemts.", j_y="✅ Izdarīts", j_n="⛔ Nav vajadzīgs", j_s="💤 Atlikts", j_until="līdz", j_back="↩ atgriezt", j_err="Pults neatbildēja.", later="atlikt — atgriezīsies pats", l1="rīt", l3="pēc 3 dienām", l7="pēc nedēļas", t_done="✅ Izdarīts — noņemts no paneļa.", t_no="⛔ Nav vajadzīgs — noņemts no paneļa.", t_later="💤 Atlikts līdz", all_done="✅ Viss izlemts", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min", desk="🔄 Pārstartēt pulti", desk_q="Pārstartēt pulti? Lapa atjaunosies pati apmēram pēc 10–30 sekundēm.", desk_ok="⏳ Pults ~30 s"),
+               pin="piespraust augšā", unpin="atspraust", unpin_all="✕ atspraust visu?", err="nav saglabāts: pults nav pieejama", j_btn="📅 Dienas žurnāls", j_none="Šajā dienā nekas netika izlemts.", j_y="✅ Izdarīts", j_n="⛔ Nav vajadzīgs", j_s="💤 Atlikts", j_until="līdz", j_back="↩ atgriezt", j_err="Pults neatbildēja.", later="atlikt — atgriezīsies pats", l1="rīt", l3="pēc 3 dienām", l7="pēc nedēļas", t_done="✅ Izdarīts — noņemts no paneļa.", t_no="⛔ Nav vajadzīgs — noņemts no paneļa.", t_later="💤 Atlikts līdz", all_done="✅ Viss izlemts", u_hide="paslēpt līdz nākamajai versijai", u_later="atgādināt rīt", bot="🔄 Pārstartēt botu", bot_q="Pārstartēt Telegram botu? Tas atgriezīsies apmēram pēc minūtes un no jauna nolasīs iestatījumus.", bot_ok="⏳ Pārstartē ~1 min", desk="🔄 Pārstartēt pulti", desk_q="Pārstartēt pulti? Lapa atjaunosies pati apmēram pēc 10–30 sekundēm.", desk_ok="⏳ Pults ~30 s"),
 }
 
 JS = r"""(function(){var b=document.body,t=b.getAttribute('data-desk');if(!t)return;b.classList.add('live');
@@ -367,6 +368,7 @@ def page(P, tok, cfg=None):
     h = debug_desk.desk_block(h, dbg_data(P, cfg), lang_of(h))           # 0.99.56: «🐞 Debuggers» — fresh on every showing
     h = dept_desk.desk_block(h, cfg, dbg_data(P, cfg), lang_of(h))       # 0.99.61: «🗂 Departments» — fresh on every showing
     h = debugger_terms.desk_bar(h, dbg_data(P, cfg), lang_of(h))        # 1.1.30: «⏳ access ends soon» — fresh on every showing
+    h = page_guide.desk(h, lang_of(h))
     bot = ' data-bot="1"' if os.path.exists(P.get("pid", "")) else ""      # 0.68.3: the bot runs on this computer
     h = h.replace("<body>", f'<body data-desk="{tok}"{bot}>', 1)
     h = h.replace("</head>", f"<style>{sections.CSS}header .top .desk-bot+.tm-btn{{margin-left:0}}</style></head>", 1)
@@ -380,7 +382,7 @@ def page(P, tok, cfg=None):
                   f'{restore_point.page_bits(lang_of(h))}<script src="/restore.js"></script>'
                   f'{header.page_bits(lang_of(h), P["header"], {"version": VERSION, "bot": bool(bot)})}<script src="/header.js"></script>'
                   f'{debug_desk.page_bits(lang_of(h))}<script src="/debug.js"></script>'
-                  f'{dept_desk.page_bits(lang_of(h))}<script src="/dept.js"></script>', 1)
+                  f'{dept_desk.page_bits(lang_of(h))}<script src="/dept.js"></script><script src="/guide.js"></script>', 1)
     h = h.replace("</head>", f"<style>{notes.CSS}{team.CSS}{meeting_notes.CSS}{debug_desk.CSS}{dept_desk.CSS}{debugger_terms.CSS}</style></head>", 1)
     return desk_view.page_bits(h, cfg, lang_of(h))
 
@@ -472,6 +474,8 @@ def make_handler(P, tok, tr=None, cfg=None):
                 return self._send(200, h) if h else self._send(404, "no dashboard yet — python3 scripts/run.py dashboard", "text/plain")
             if path == "/desk.js":
                 return self._send(200, JS, "text/javascript; charset=utf-8")
+            if path == "/guide.js":
+                return self._send(200, page_guide.JS, "text/javascript; charset=utf-8")
             if path == "/notes.js":
                 return self._send(200, notes.JS, "text/javascript; charset=utf-8")
             if path == "/notes":                    # the texts: only with the token, like a press

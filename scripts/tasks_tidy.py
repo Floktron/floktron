@@ -154,6 +154,7 @@ def meeting_passed(text, due, day):
 def desk_presses(path):
     """0.56: the last desk press per task ID (y / n; «u» undoes). Only lines written by the desk on this computer."""
     import json
+    import task_notice
     last = {}
     try:
         with open(path, encoding="utf-8") as f:
@@ -162,16 +163,33 @@ def desk_presses(path):
                     a = json.loads(line)
                 except ValueError:
                     continue
-                if isinstance(a, dict) and a.get("kind") == "task" and a.get("by") == "desk" and a.get("ans") in ("y", "n", "u"):
+                if isinstance(a, dict) and a.get("kind") == "task" and task_notice.by_desk(a) and a.get("ans") in ("y", "n", "u"):
                     last[str(a.get("key"))] = a["ans"]
     except OSError:
         pass
     return {k: v for k, v in last.items() if v in ("y", "n")}
 
 
-def invoice_presses(path):
-    """0.58: the last press per invoice ID on hold (kind «inv»: ✅ expected / ⛔ not ordered; «u» undoes)."""
+def _person(cfg, a):
+    """The person of a press made on the page (the server writes who it was), or {}."""
+    if not cfg or a.get("by") != "web" or a.get("chat") != "web":
+        return {}
+    import channels
+    return channels.people(cfg).get(str(a.get("person"))) or {}
+
+
+def _chief(u):
+    """The manager or the chief accountant — the same people the page «🧾 Supplier invoices» lets decide."""
+    import invoices_page
+    return bool(u.get("manager") or u.get("accountant")) and invoices_page.level(u) == 2
+
+
+def invoice_presses(path, cfg=None):
+    """0.58: the last press per invoice ID on hold (kind «inv»: ✅ expected / ⛔ not ordered; «u» undoes). An invoice goes to
+    payment and its supplier is trusted from now on, so only the desk and a manager (Telegram, the page) decide."""
     import json
+    import task_notice
+    mgr = {str(x) for x in (((cfg or {}).get("telegram") or {}).get("manager_chat_ids") or [])}
     last = {}
     try:
         with open(path, encoding="utf-8") as f:
@@ -180,16 +198,17 @@ def invoice_presses(path):
                     a = json.loads(line)
                 except ValueError:
                     continue
-                if isinstance(a, dict) and a.get("kind") == "inv" and a.get("ans") in ("y", "n", "u"):
+                if isinstance(a, dict) and a.get("kind") == "inv" and a.get("ans") in ("y", "n", "u") \
+                        and (task_notice.by_desk(a) or str(a.get("chat")) in mgr or _person(cfg, a).get("manager")):
                     last[str(a.get("key"))] = a["ans"]
     except OSError:
         pass
     return {k: v for k, v in last.items() if v in ("y", "n")}
 
 
-def check_presses(path):
+def check_presses(path, cfg=None):
     """1.1.0: the last decision per invoice whose payment was not found (kind «invq»: c company / p personal /
-    n not accepted / u undo) — from the page «🧾 Supplier invoices» (the chief accountant or the manager)."""
+    n not accepted / u undo) — from the page «🧾 Supplier invoices» (the chief accountant or the manager), and from nowhere else."""
     import json
     last = {}
     try:
@@ -199,7 +218,8 @@ def check_presses(path):
                     a = json.loads(line)
                 except ValueError:
                     continue
-                if isinstance(a, dict) and a.get("kind") == "invq" and a.get("ans") in ("c", "p", "n", "u"):
+                if isinstance(a, dict) and a.get("kind") == "invq" and a.get("ans") in ("c", "p", "n", "u") \
+                        and _chief(_person(cfg, a)):
                     last[str(a.get("key"))] = (a["ans"], str(a.get("name") or "the manager")[:40])
     except OSError:
         pass
@@ -294,8 +314,8 @@ def main(argv=None):
     import task_notice
     actions = os.path.join(os.path.dirname(os.path.abspath(a.base)), os.path.basename(task_notice.actions_path(cfg)))
     res = run(wb, cfg, day, presses=desk_presses(actions))
-    res["inv"] = [] if a.dry else apply_invoice_presses(wb, cfg, a.base, invoice_presses(actions), day)   # 0.58
-    res["inv"] += [] if a.dry else apply_check_presses(wb, check_presses(actions), day)                   # 1.1.0
+    res["inv"] = [] if a.dry else apply_invoice_presses(wb, cfg, a.base, invoice_presses(actions, cfg), day)   # 0.58
+    res["inv"] += [] if a.dry else apply_check_presses(wb, check_presses(actions, cfg), day)                   # 1.1.0
     for m in res["inv"]:
         print(f"  🧾 {m}")
     for tid, why in res["done"]:

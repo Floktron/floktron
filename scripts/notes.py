@@ -404,39 +404,39 @@ def http(store, method, path, body=None, tr=None):
 
 
 TX = {
-    "en": dict(title="Notes", ph="Paste copied text or start writing… (⌘/Ctrl Enter — save)", add="＋ Note", draft="✉️ Draft letter",
+    "en": dict(title="Notes", ph="New note", add="＋ Note", draft="✉️ Draft letter",
                to="To (name or e-mail)", search="🔍 Search notes and the archive", arch="🗄 Archive", all="All", copy="📋 Copy",
                edit="✏️ Edit", save="Save", cancel="Cancel", toarch="🗄 To archive", back="↩ Back", forget="Delete for good", delete="🗑 Delete", del_ask="Delete this note for good? It cannot be brought back.",
-               mail="✉️ Open in mail", tr="🌐 Translate", tr_ai="copied with a request for your AI assistant — paste it there",
+               mail="✉️ Open in mail", tr="🌐 Translate", tr_ai="copied",
                tr_done="translation added as a new draft", tr_err="the translation service did not answer — nothing changed",
                copied="copied", src={"": "—", "mail": "from a letter", "site": "from a web page", "photo": "text from a photo", "call": "from a call", "other": "other"},
                k_draft="draft letter", parts="will be {n} linked notes", empty="No notes yet.",
-               only_desk="Notes open on the desk on this computer (scripts/desk.py) — not in the file and not on the phone.",
-               foot="Only on this computer, apart from the work data. Not opened for 90 days — to the archive by itself (search finds it). Up to 5 000 characters a note; longer — linked parts.",
+               only_desk="Available on the desk",
+               
                ask="Translate into {lang}. Business tone, keep names, numbers and dates exactly as they are. Only the translation:\n\n",
-               err="not saved — is the desk running?", langs={"lv": "Latvian", "en": "English", "ru": "Russian", "de": "German", "lt": "Lithuanian", "et": "Estonian", "es": "Spanish", "it": "Italian", "fr": "French", "pl": "Polish"}),
-    "ru": dict(title="Заметки", ph="Вставьте скопированный текст или начните писать… (⌘/Ctrl Enter — сохранить)", add="＋ Заметка", draft="✉️ Черновик письма",
+               err="not saved: the desk is not available", langs={"lv": "Latvian", "en": "English", "ru": "Russian", "de": "German", "lt": "Lithuanian", "et": "Estonian", "es": "Spanish", "it": "Italian", "fr": "French", "pl": "Polish"}),
+    "ru": dict(title="Заметки", ph="Новая заметка", add="＋ Заметка", draft="✉️ Черновик письма",
                to="Кому (имя или e-mail)", search="🔍 Поиск по заметкам и архиву", arch="🗄 Архив", all="Все", copy="📋 Копировать",
                edit="✏️ Изменить", save="Сохранить", cancel="Отмена", toarch="🗄 В архив", back="↩ Вернуть", forget="Удалить навсегда", delete="🗑 Удалить", del_ask="Удалить заметку навсегда? Вернуть будет нельзя.",
-               mail="✉️ Открыть в почте", tr="🌐 Перевести", tr_ai="скопировано с просьбой для ИИ-помощника — вставьте ему",
+               mail="✉️ Открыть в почте", tr="🌐 Перевести", tr_ai="скопировано",
                tr_done="перевод добавлен новым черновиком", tr_err="служба перевода не ответила — ничего не изменилось",
                copied="скопировано", src={"": "—", "mail": "из письма", "site": "с сайта", "photo": "текст с фото", "call": "со звонка", "other": "другое"},
                k_draft="черновик письма", parts="будет {n} связанных заметки", empty="Заметок пока нет.",
-               only_desk="Заметки открываются в пульте на этом компьютере — не в файле и не на телефоне.",
-               foot="Только на этом компьютере, отдельно от рабочих данных. Не открывали 90 дней — уходят в архив сами (поиск находит и там). До 5 000 знаков в заметке, длиннее — связанные части.",
+               only_desk="Доступно в пульте",
+               
                ask="Переведи на {lang}. Деловой тон, имена, числа и даты оставь как есть. Только перевод:\n\n",
-               err="не сохранилось — пульт запущен?", langs={"lv": "латышский", "en": "английский", "ru": "русский", "de": "немецкий", "lt": "литовский", "et": "эстонский", "es": "испанский", "it": "итальянский", "fr": "французский", "pl": "польский"}),
-    "lv": dict(title="Piezīmes", ph="Ielīmējiet nokopētu tekstu vai sāciet rakstīt… (⌘/Ctrl Enter — saglabāt)", add="＋ Piezīme", draft="✉️ Vēstules melnraksts",
+               err="не сохранено: пульт недоступен", langs={"lv": "латышский", "en": "английский", "ru": "русский", "de": "немецкий", "lt": "литовский", "et": "эстонский", "es": "испанский", "it": "итальянский", "fr": "французский", "pl": "польский"}),
+    "lv": dict(title="Piezīmes", ph="Jauna piezīme", add="＋ Piezīme", draft="✉️ Vēstules melnraksts",
                to="Kam (vārds vai e-pasts)", search="🔍 Meklēt piezīmēs un arhīvā", arch="🗄 Arhīvs", all="Visas", copy="📋 Kopēt",
                edit="✏️ Labot", save="Saglabāt", cancel="Atcelt", toarch="🗄 Uz arhīvu", back="↩ Atgriezt", forget="Dzēst pavisam", delete="🗑 Dzēst", del_ask="Dzēst piezīmi pavisam? To nevarēs atjaunot.",
-               mail="✉️ Atvērt pastā", tr="🌐 Tulkot", tr_ai="nokopēts ar lūgumu AI palīgam — ielīmējiet tam",
+               mail="✉️ Atvērt pastā", tr="🌐 Tulkot", tr_ai="nokopēts",
                tr_done="tulkojums pievienots kā jauns melnraksts", tr_err="tulkošanas serviss neatbildēja — nekas nav mainīts",
                copied="nokopēts", src={"": "—", "mail": "no vēstules", "site": "no vietnes", "photo": "teksts no foto", "call": "no zvana", "other": "cits"},
                k_draft="vēstules melnraksts", parts="būs {n} saistītas piezīmes", empty="Piezīmju vēl nav.",
-               only_desk="Piezīmes atveras pultī šajā datorā — ne failā un ne telefonā.",
-               foot="Tikai šajā datorā, atsevišķi no darba datiem. Neatvērtas 90 dienas — arhīvā pašas (meklēšana atrod). Līdz 5 000 zīmēm piezīmē, garāks — saistītas daļas.",
+               only_desk="Pieejams pultī",
+               
                ask="Pārtulko {lang} valodā. Lietišķs tonis, vārdus, skaitļus un datumus atstāj kā ir. Tikai tulkojumu:\n\n",
-               err="nav saglabāts — vai pults strādā?", langs={"lv": "latviešu", "en": "angļu", "ru": "krievu", "de": "vācu", "lt": "lietuviešu", "et": "igauņu", "es": "spāņu", "it": "itāļu", "fr": "franču", "pl": "poļu"}),
+               err="nav saglabāts: pults nav pieejama", langs={"lv": "latviešu", "en": "angļu", "ru": "krievu", "de": "vācu", "lt": "lietuviešu", "et": "igauņu", "es": "spāņu", "it": "itāļu", "fr": "franču", "pl": "poļu"}),
 }
 
 
@@ -472,7 +472,7 @@ var src=el('select','nt-sel');Object.keys(X.src).forEach(function(k){var o=el('o
 var to=el('input','nt-to');to.placeholder=X.to;to.maxLength=200;to.style.display='none';
 var qi=el('input','nt-q');qi.placeholder=X.search;qi.maxLength=100;var bAr=el('button','nt-b',X.arch);bAr.type='button';
 [bAdd,bDr,src,to,qi,bAr].forEach(function(x){bar.appendChild(x)});
-var tags=el('div','nt-tags');app.appendChild(tags);var list=el('div','nt-list');app.appendChild(list);app.appendChild(el('p','nt-foot',X.foot));
+var tags=el('div','nt-tags');app.appendChild(tags);var list=el('div','nt-list');app.appendChild(list);
 function cntUpd(){var n=ta.value.length;cnt.textContent=n?(n.toLocaleString()+' / '+(5000).toLocaleString()+(n>5000?' · '+X.parts.replace('{n}',Math.ceil(n/5000)):'')):'';cnt.className='nt-cnt'+(n>5000?' over':'')}
 ta.addEventListener('input',cntUpd);
 bDr.onclick=function(){S.kind=S.kind==='draft'?'note':'draft';bDr.classList.toggle('on',S.kind==='draft');to.style.display=S.kind==='draft'?'':'none';ta.focus()};

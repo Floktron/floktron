@@ -302,5 +302,7 @@ def test_report_plain_lines_and_own_message():
     assert r["code"] == "R" and r["lines"] == [("1", "+", "delivered"), ("2", "-", "nobody home")]
     m.replace_header("From", "me@t.lv")
     assert parse(bytes(m), ["me@t.lv"], "FLOKTRON#") is None          # our own morning message
-    m.replace_header("From", "a@b.lv"); m.set_content("Thanks, got it")
-    assert parse(bytes(m), [], "FLOKTRON#")["code"] == "OK"           # plain reply without lines = accepted
+    m.replace_header("From", "a@b.lv"); m.set_content("Thanks, accepted")
+    assert parse(bytes(m), [], "FLOKTRON#")["code"] == "OK"
+    m.set_content("Thanks, got it")
+    assert parse(bytes(m), [], "FLOKTRON#")["code"] == "N"            # no word of consent: not clear, nothing is guessed

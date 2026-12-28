@@ -20,7 +20,7 @@ this does **not** do.
 | Hours (`data/worktime.jsonl`), place marks, the week journal | every line | each line separately |
 | The phone | a private message that waits until the other person opens the app | AES-256-GCM with a key of this browser that a script cannot export |
 
-Not encrypted in 1.1.8 (planned next): what is taken from mail into `data/`, notes, «About me», partners, department
+Not encrypted: what is taken from mail into `data/`, notes, «About me», partners, department
 files, the workbook `floktron_base.xlsx`. Names of people and conversations, times, who wrote to whom and file sizes
 stay readable in the bases: the program needs them to sort and to count. For all of this — and in any case — turn on
 the disk encryption of the system (FileVault, BitLocker, LUKS); `python3 scripts/security_check.py` checks it.
@@ -84,7 +84,10 @@ So the thing to keep safe is the backup password, as before.
 Nothing to switch on. When the desk page starts, and once more with the morning run, FLOKTRON converts what is still
 plain: each base in one transaction, every value is opened again and compared with the original before the change is
 kept; each file is checked before it replaces the old one. A copy of each base is made first and removed after the
-check passes. A second start changes nothing. An interrupted conversion leaves the base as it was.
+check passes. Each base file is written anew once, the records stay as they are. A second start changes nothing. An
+interrupted conversion leaves the base as it was;
+the copy made before it is removed by a later start, once the base is checked against it — in any doubt it stays, and
+`status` shows it.
 
 ```
 python3 scripts/at_rest.py status     # state, where the key is, how many records are plain / encrypted

@@ -50,7 +50,7 @@ WORDS = ("seen", "state", "task", "site")
 TX = {
     "en": dict(
         title="Departments", sub="what the people sent the bot", new="new", today="today", d30="in 30 days", people="people",
-        empty="No departments yet. A department is switched on in telegram.departments (or «👥 Team»).",
+        empty="No departments",
         none="Nothing new and nothing in work.", nothing="Nothing was sent in 30 days.", more="The last {a} of {b} are shown.",
         g_son="💤 Later", g_done="✅⛔ Decided", seen="✓ Seen",
         st_ok="✅ taken", st_rej="⛔ rejected", st_son="💤 later", st_work="📌 in work",
@@ -69,7 +69,7 @@ TX = {
         relay_in="📥 To the department №{n}", relay_by="📥 {who} → department №{n}", relay_file=" · 📄 {f} — open it in «🗂 Departments»"),
     "ru": dict(
         title="Отделы", sub="что участники прислали боту", new="новых", today="сегодня", d30="за 30 дн.", people="людей",
-        empty="Отделов пока нет. Отдел включается в telegram.departments (или в «👥 Команде»).",
+        empty="Отделов нет",
         none="Новых и в работе нет.", nothing="За 30 дней ничего не присылали.", more="Показаны последние {a} из {b}.",
         g_son="💤 Позже", g_done="✅⛔ Решено", seen="✓ Просмотрено",
         st_ok="✅ принято", st_rej="⛔ отклонено", st_son="💤 позже", st_work="📌 в работе",
@@ -88,7 +88,7 @@ TX = {
         relay_in="📥 В отдел №{n}", relay_by="📥 {who} → отдел №{n}", relay_file=" · 📄 {f} — открыть в «🗂 Отделы»"),
     "lv": dict(
         title="Nodaļas", sub="ko dalībnieki nosūtīja botam", new="jauni", today="šodien", d30="30 dienās", people="cilvēki",
-        empty="Nodaļu vēl nav. Nodaļu ieslēdz telegram.departments (vai «👥 Komandā»).",
+        empty="Nodaļu nav",
         none="Nav jaunu un nav darbā.", nothing="30 dienās nekas nav sūtīts.", more="Rādīti pēdējie {a} no {b}.",
         g_son="💤 Vēlāk", g_done="✅⛔ Izlemts", seen="✓ Apskatīts",
         st_ok="✅ pieņemts", st_rej="⛔ noraidīts", st_son="💤 vēlāk", st_work="📌 darbā",

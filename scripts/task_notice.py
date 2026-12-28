@@ -167,10 +167,21 @@ def trusted(cfg, a):
     only a task from the person's own feed (channels.own_press); this is the second lock."""
     if str(a.get("chat")) in {str(x) for x in ((cfg.get("telegram") or {}).get("manager_chat_ids") or [])}:
         return True
-    if a.get("by") in ("web", "email"):
+    if a.get("by") in ("web", "email") and a.get("chat", a["by"]) == a["by"]:   # a Telegram name may be «web» too — its chat is a number
         import channels
         return bool((channels.people(cfg).get(str(a.get("person"))) or {}).get("tasks"))
     return False
+
+
+def by_desk(a):
+    """A press made on the desk of the company computer. The bot writes the number of the chat, so a person whose Telegram
+    name is «desk» is not the desk."""
+    return a.get("by") == "desk" and a.get("chat", "desk") == "desk"
+
+
+def manager_press(cfg, a):
+    """The desk, or a press that `trusted` takes: what everybody sees and what goes to payment is decided by nobody else."""
+    return by_desk(a) or trusted(cfg, a)
 
 
 def read_actions(path, offset=0, kind=None, cfg=None):

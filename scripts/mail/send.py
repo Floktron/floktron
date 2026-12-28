@@ -11,7 +11,8 @@ Providers (config.yaml → mail.provider):
 
 The password is NEVER stored in config.yaml. It is read from:
     1) the environment variable named in mail.password_env (default FLOKTRON_MAIL_PASSWORD), or
-    2) macOS Keychain, service name in mail.keychain_service (macOS only).
+    2) the system store, name in mail.keychain_service: macOS Keychain, Windows Credential Manager, Linux Secret
+       Service (the last two need the package keyring). Save it, typed hidden: python3 scripts/secret_store.py set <name>
 
 Certificates. Every server's certificate is checked, with one narrow exception: Proton Mail Bridge runs on THIS computer
 and uses its own self-signed certificate. For Bridge the check is relaxed only when the address is this computer
@@ -37,7 +38,6 @@ import os
 import re
 import smtplib
 import ssl
-import subprocess
 import sys
 
 PRESETS = {
@@ -256,15 +256,14 @@ def with_hint(message, mail_cfg):
 
 
 def read_secret(env, service):
-    """A secret (password, private calendar link) from an environment variable or the macOS Keychain — never from files."""
+    """A secret (password, private calendar link) from an environment variable or the system store: macOS Keychain,
+    Windows Credential Manager, Linux Secret Service (scripts/secret_store.py) — never from files."""
     if env and os.environ.get(env):
         return os.environ[env]
-    if service and sys.platform == "darwin":
-        r = subprocess.run(["security", "find-generic-password", "-s", service, "-w"],
-                           capture_output=True, text=True)
-        if r.stdout.strip():
-            return r.stdout.strip()
-    return ""
+    if not service:
+        return ""
+    import secret_store
+    return secret_store.get(service)
 
 
 def _password(mail_cfg):
@@ -274,7 +273,7 @@ def _password(mail_cfg):
     if pwd:
         return pwd
     raise MailError(f"No mail password: set environment variable {env}"
-                    + (f" or Keychain item '{service}'" if service else ""))
+                    + (f" or save it in the system store: python3 scripts/secret_store.py set {service}" if service else ""))
 
 
 LOCAL_NAMES = {"localhost", "localhost.localdomain"}

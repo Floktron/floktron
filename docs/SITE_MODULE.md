@@ -1,5 +1,7 @@
 # Site module (draft v0.1)
 
+A design, not a description of the program. What works today: [SITES](SITES.md), [WORKTIME](WORKTIME.md), [TEAM_CHAT](TEAM_CHAT.md).
+
 Goal: the worker reports, the foreman decides, the manager sees progress.
 
 ## Roles

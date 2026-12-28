@@ -382,7 +382,7 @@ def test_reactions_leave_no_trace_and_have_a_limit(cfg, monkeypatch):
     sent.clear()
     TC._RRATE.clear()
     res = [TC.react(cfg, "lead1", mid, "👍") for _ in range(61)]
-    assert res[59] == "" and res[60] == "too often, possible again in a minute" and sent == []
+    assert res[59] == "" and res[60] == "limit reached · again in a minute" and sent == []
     TC._RRATE.clear()
     TC.react(cfg, "lead1", mid, "🙏")
     con = db(cfg)
@@ -700,7 +700,7 @@ def test_voice_message(cfg):
     assert at_rest.read_file(TC.file_get(cfg, "lead1", a["f"])[0]) == M4A
     assert TC.file_get(cfg, "w2", a["f"]) is None                           # only who sees the conversation
     big = M4A + b"\x00" * (TC.VOICE_MB * 1048576)
-    assert TC.upload(cfg, "w1", tid, big, "voice_9-59.m4a", "") == (None, "the voice message is too long — up to 2 minutes")
+    assert TC.upload(cfg, "w1", tid, big, "voice_9-59.m4a", "") == (None, "recording limit: 2 minutes")
     old = time.time() - 40 * 86400                                          # a voice message lives as long as a text one (30 days), a photo — 90
     pid_, _ = TC.upload(cfg, "w1", tid, JPEG, "p.jpg", "")
     con = db(cfg)
@@ -727,7 +727,7 @@ def test_notifications_on_the_page(tmp_path, monkeypatch):
         assert req("POST", "/m/chat/ask", body={"mid": mid}, headers={"Origin": "https://evil.example"})[0] == 403
         assert req("POST", "/m/chat/ask", who="lead1", body={"mid": mid})[0] == 400
         assert req("POST", "/m/chat/ask", body={"mid": mid})[0] == 200
-        assert b"Waiting for your answer: P" in req("GET", "/m/chat", who="lead1")[1] and b"Waiting for your answer: P" in req("GET", "/m", who="lead1")[1]
+        assert b"Question: P" in req("GET", "/m/chat", who="lead1")[1] and b"Question: P" in req("GET", "/m", who="lead1")[1]
         st, body, _ = req("GET", "/m/chat/n", who="lead1")
         assert st == 200 and json.loads(body) == {"ok": True, "n": 2, "new": 1, "u": 0, "q": 1, "f": 0, "quiet": False}
         poll = json.loads(req("GET", f"/m/chat/poll?id={tid}&after=0", who="lead1", headers={"X": "1"})[1])

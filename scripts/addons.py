@@ -232,7 +232,7 @@ def save_state(data, st):
 def _confirmed(cfg, name, fp, data):
     """With a channel to the manager, «on» counts only with the manager's «Allow» for exactly this add-on and these files."""
     import core_guard
-    return (not core_guard.has_channel(cfg)) or core_guard._allowed(cfg, "addon-on", [name, fp], data)
+    return (not core_guard.has_channel(cfg, data)) or core_guard._allowed(cfg, "addon-on", [name, fp], data)
 
 
 def state_of(cfg, a, st, data):

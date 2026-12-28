@@ -56,6 +56,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 sys.path.insert(0, HERE)
+import safe_html  # noqa: E402
+import safe_xlsx  # noqa: E402
 from mail import letter  # noqa: E402
 
 VERSION = "0.28.0"
@@ -102,7 +104,7 @@ READ_IT = r"jauns\s+ziņojums|new\s+message|новое\s+сообщение|lēm
 CODES = re.compile(r"(?i)verification code|single-use code|security code|one-time (pass)?code|login code|verifikācijas kods"
                    r"|vienreizēj|код подтверждения|одноразов|bestätigungscode|kinnituskood|patvirtinimo kodas")
 NOREPLY = re.compile(r"(?i)^(no-?reply|do-?not-?reply|noreply|notifications?|mailer-daemon|postmaster|news(letter)?|bounce)")
-QUOTE = re.compile(r"(?im)^\s*(>|-{2,}\s*(original|oriģinālā|исходн|ursprüngliche)|on .{5,80} wrote:|.{0,80}(rakstīja|написал\(а\)?|schrieb|kirjutas|rašė):\s*$"
+QUOTE = re.compile(r"(?im)^[^\S\n]*(>|-{2,}\s*(original|oriģinālā|исходн|ursprüngliche)|on .{5,80} wrote:|.{0,80}(rakstīja|написал\(а\)?|schrieb|kirjutas|rašė):\s*$"
                    r"|from:\s|no:\s|от:\s|von:\s|sent:\s|nosūtīts:)")
 PHONE = re.compile(r"(?<![\d/])(\+\d{1,3}[\s\-.]?\(?\d{1,4}\)?(?:[\s\-.]?\d{2,4}){2,4})(?![\d/])")
 WEB = re.compile(r"(?i)\b(?:https?://)?(www\.[a-z0-9\-]+\.[a-z]{2,}(?:\.[a-z]{2,})?)")
@@ -198,11 +200,11 @@ def body_text(msg, limit=8000):
         except Exception:  # noqa: BLE001
             continue
         if ct == "text/html":
-            t = re.sub(r"(?is)<(style|script).*?</\1>", " ", t)
+            t = safe_html.no_blocks(t[:safe_html.LIMIT])
             t = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</tr>", "\n", t)
-            t = re.sub(r"<[^>]+>", " ", t)
+            t = safe_html.no_tags(t)
             t = t.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"')
-        out.append(t)
+        out.append(safe_html.tame(t))
         if ct == "text/plain" or sum(map(len, out)) > limit:
             break
     return "\n".join(out)[:limit]
@@ -333,7 +335,7 @@ def analyse(raw, ctx, outgoing=None):
         odd = ["could not be read whole"] + odd
     return dict(odd=odd, msg=msg, dt=when, subject=subject, name=hdr(name), addr=addr, org=org_of(addr, ctx["important"]),
                 cat=cat, dates=dates_in(subject + " " + own, when.date()), snippet=squash(own)[:160], natt=natt,
-                pdfs=pdfs, outgoing=outgoing, refs=refs, mid=(msg.get("Message-ID", "") or "").strip(),
+                pdfs=pdfs, outgoing=outgoing, refs=refs, mid=safe_xlsx.ident(msg.get("Message-ID")),
                 phones=phones, web=web, bulk=is_bulk(msg, addr), all_to=[a.lower() for _, a in to if a])
 
 
@@ -417,8 +419,9 @@ def invoice_hashes(root):
 
 
 def save_invoice(i, inbox, known):
-    """Save the invoice PDFs of a message (only the invoice-named ones if any are named so). Returns paths."""
-    out = []
+    """Save the invoice PDFs of a message (only the invoice-named ones if any are named so) → (paths, names not saved).
+    A file that is only named .pdf is not saved: its name goes to the row of the letter."""
+    out, bad = [], []
     names = [hdr(p.get_filename()) for p in i["msg"].walk() if p.get_filename() and hdr(p.get_filename()).lower().endswith(".pdf")]
     only = [n for n in names if re.search(RX_INVOICE, n.lower())]
     folder = os.path.join(inbox, safe_name(i["org"] or i["name"] or i["addr"].split("@")[-1], 40))
@@ -427,8 +430,11 @@ def save_invoice(i, inbox, known):
         if not fn.lower().endswith(".pdf") or (only and fn not in only):
             continue
         try:
-            data = part.get_payload(decode=True)
+            data = part.get_payload(decode=True) or b""
         except Exception:  # noqa: BLE001
+            data = b""
+        if not letter.is_pdf(data):
+            bad.append(" ".join(fn.split())[:60])
             continue
         h = hashlib.sha256(data).hexdigest()
         if h in known:
@@ -442,7 +448,7 @@ def save_invoice(i, inbox, known):
             f.write(data)
         known.add(h)
         out.append(nfc(os.path.relpath(p, inbox).replace(os.sep, "/")))
-    return "; ".join(out)
+    return "; ".join(out), bad
 
 
 def unread_invoices(inbox, extraction):
@@ -563,7 +569,6 @@ def run(cfg, base, sources, now, state_path, outbox=None, dry=False, test=False,
         replied=None, flags=None):
     """sources: list of dicts from analyse(). replied: Message-IDs your sent mail answers. flags: {mid: (star, answered)}."""
     import openpyxl
-    import safe_xlsx  # noqa: F401 — outside text never becomes a formula
     wcfg = cfg.get("mail_watch") or {}
     from task_notice import ui_lang
     lang = ui_lang((cfg.get("company") or {}).get("language"))   # 1.0.2: one language on the page — the notice follows it
@@ -605,16 +610,19 @@ def run(cfg, base, sources, now, state_path, outbox=None, dry=False, test=False,
             continue
         nd, _ = need_of(i, now)
         star, ans = flags.get(i["mid"], (False, False))
-        invf = save_invoice(i, inbox, hashes) if i["cat"] == "Invoice" else ""
+        invf, bad = save_invoice(i, inbox, hashes) if i["cat"] == "Invoice" else ("", [])
+        fake = [f"named PDF but not a PDF, not saved: {', '.join(bad)[:200]}"] if bad else []
+        if fake:
+            log(f'⚠ {i["dt"]:%d.%m} {i["addr"]}: {fake[0]}')
         inv += bool(invf and invf != "(already there)")
-        status = "Sent" if i["outgoing"] else ("Action needed" if nd and i["cat"] != "Invoice" else ("Invoice saved" if invf else "—"))
+        status = "Sent" if i["outgoing"] else ("Action needed" if nd and i["cat"] != "Invoice" else ("Invoice saved" if invf else "Invoice not saved" if bad else "—"))
         att = (f'{i["natt"]} · ' + "; ".join(i["pdfs"]))[:250] if i["pdfs"] else (i["natt"] or "")
         ws.append([i["dt"].strftime("%Y-%m-%d %H:%M"), "→ sent" if i["outgoing"] else "← received", plain(i["name"] or i["addr"]),
                    plain(", ".join(i["all_to"])[:120] if i["outgoing"] else i["addr"]), plain(i["org"]), plain(i["subject"]),
                    plain(i["snippet"]), i["cat"], nd, ", ".join(d.strftime("%d.%m.%Y") for d in i["dates"]),
                    "⭐" if star else "", "yes" if (ans or i["mid"] in replied) else "", status, "", plain(att), plain(invf),
                    i["mid"], "; ".join(filter(None, ["TEST" if test else ""] + (
-                       [] if i["outgoing"] else ["⚠ " + plain(x) for x in filter(None, [odd_sender(i["addr"], set(contacts) | cfg["_own"])] + list(i.get("odd") or []))])))])
+                       [] if i["outgoing"] else ["⚠ " + plain(x) for x in filter(None, [odd_sender(i["addr"], set(contacts) | cfg["_own"])] + list(i.get("odd") or []) + fake)])))])
         rows[i["mid"]] = ws[ws.max_row]
         added += 1
         for a in ([i["addr"]] if not i["outgoing"] else i["all_to"]):

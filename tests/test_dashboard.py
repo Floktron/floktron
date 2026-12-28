@@ -178,18 +178,18 @@ def test_a_system_warning_can_be_marked_and_comes_back_only_as_a_new_one(tmp_pat
     page = db.render(D)
     assert page.count(f'data-k="{p["k"]}"') == 2            # the line in «Systems» and its twin in «Needs attention»
     with open(tmp_path / "task_actions.jsonl", "w", encoding="utf-8") as f:
-        f.write(json.dumps(dict(kind="row", key=p["k"][4:], ans="y")) + "\n")
+        f.write(json.dumps(dict(by="desk", chat="desk", kind="row", key=p["k"][4:], ans="y")) + "\n")
     D = db.collect({}, str(tmp_path))
     q = next(q for q in D["pulse"] if q["name"] == "News slice")
     assert q["ack"] and q["st"] == "bad" and not any("News slice" in a["text"] for a in D["attention"])
     page = db.render(D)
     assert p["k"] not in page and db.T["en"]["s_ack"] in page
     with open(tmp_path / "task_actions.jsonl", "a", encoding="utf-8") as f:
-        f.write(json.dumps(dict(kind="row", key=p["k"][4:], ans="u")) + "\n")
+        f.write(json.dumps(dict(by="desk", chat="desk", kind="row", key=p["k"][4:], ans="u")) + "\n")
     assert not next(q for q in db.collect({}, str(tmp_path))["pulse"] if q["name"] == "News slice")["ack"]
     tomorrow = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
     with open(tmp_path / "task_actions.jsonl", "a", encoding="utf-8") as f:                 # «💤 later»
-        f.write(json.dumps(dict(kind="son", key="row." + p["k"][4:], ans="y", until=tomorrow)) + "\n")
+        f.write(json.dumps(dict(by="desk", chat="desk", kind="son", key="row." + p["k"][4:], ans="y", until=tomorrow)) + "\n")
     assert next(q for q in db.collect({}, str(tmp_path))["pulse"] if q["name"] == "News slice")["ack"]
 
 

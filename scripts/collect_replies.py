@@ -2,8 +2,9 @@
 """FLOKTRON · collect_replies.py — reads the replies to the morning message, updates the base, escalates.
 
 1.1.9: the morning message has no buttons; a plain «Reply» keeps the subject FLOKTRON#<YYYYMMDD-ray> and is read by
-its text: lines «<N> + …» / «<N> - …» → report (R); «not today» / «nesanāks» / «не получится» → NO; a question («?»,
-or starting with «question» / «jautājums» / «вопрос») → Q; anything else → OK.
+the person's own words (scripts/reply_text.py): lines «<N> + …» / «<N> - …» → report (R); a plain refusal → NO; a question
+→ Q; only words of consent («+», «accepted», «ok») → OK; anything else → «Not clear»: the tasks stay as they are and the
+team lead gets the text. An automatic reply (holiday notice) is not an answer.
 Subjects of the earlier button replies are still read:
     FLOKTRON#<YYYYMMDD-ray> T:<task-id> +   → task Done, answer saved in the task
     FLOKTRON#<YYYYMMDD-ray> T:<task-id> -   → task Not done → escalation to the team lead
@@ -50,10 +51,11 @@ except ImportError:
     sys.exit("Missing package: run  pip install openpyxl")
 from mail import letter as mail_letter  # noqa: E402
 from mail import sender_check  # noqa: E402
+import safe_html  # noqa: E402
+import reply_text  # noqa: E402  (what a plain reply says, by the person's own words)
 import lookalike  # noqa: E402  (0.68: a strict «From», a forged sender, an address that only looks like a known one)
 
-CODES = {"OK": "Accepted", "Q": "Question", "NO": "Cannot", "R": "Report"}
-SIGNS = {"+": "+", "✅": "+", "*": "+", "-": "-", "−": "-", "–": "-", "❌": "-"}
+CODES = {"OK": "Accepted", "Q": "Question", "NO": "Cannot", "R": "Report", "N": "Not clear"}
 OPEN = ("New", "Sent", "Accepted", "Question", "Cannot")
 
 
@@ -73,9 +75,9 @@ def _decoded(part):
     """The text of one part; a character set nobody knows is read as UTF-8 instead of losing the reply."""
     data = part.get_payload(decode=True) or b""
     try:
-        return data.decode(part.get_content_charset() or "utf-8", "replace")
+        return safe_html.tame(data.decode(part.get_content_charset() or "utf-8", "replace"))
     except LookupError:
-        return data.decode("utf-8", "replace")
+        return safe_html.tame(data.decode("utf-8", "replace"))
 
 
 def text_of(msg):
@@ -85,7 +87,7 @@ def text_of(msg):
     for part in msg.walk():
         if part.get_content_type() == "text/html":
             h = _decoded(part)
-            return re.sub(r"<[^>]+>", " ", h)
+            return safe_html.no_tags(h)
     return ""
 
 
@@ -94,33 +96,6 @@ def html_of(msg):
         if part.get_content_type() == "text/html":
             return _decoded(part)
     return ""
-
-
-def report_lines(msg):
-    """Written report → [(number or task ID, '+'/'-', comment)].
-    Reads a table pasted from a spreadsheet (cells in <tr>) and plain lines «2 + done» / «T005 - busy»."""
-    import html as _h
-    out = []
-    h = re.split(r"(?i)<blockquote|class=\"?gmail_quote", html_of(msg))[0]
-    for tr in re.findall(r"(?is)<tr[^>]*>(.*?)</tr>", h):
-        cells = [re.sub(r"\s+", " ", _h.unescape(re.sub(r"<[^>]+>", " ", c))).strip()
-                 for c in re.findall(r"(?is)<t[dh][^>]*>(.*?)</t[dh]>", tr)]
-        cells = [c for c in cells if c]
-        if not cells or not re.fullmatch(r"[A-Za-z]{0,3}\d{1,4}(-\d+)?", cells[0]):
-            continue
-        for i, c in enumerate(cells[1:], 1):
-            mm = re.fullmatch(r"([+\-−–*✅❌])\s*(.*)", c)
-            if mm:
-                com = " ".join(x for x in [mm.group(2)] + cells[i + 1:i + 2] if x)
-                out.append((cells[0], SIGNS[mm.group(1)], com.strip()))
-                break
-    if out:
-        return out
-    for ln in strip_quote(text_of(msg)).splitlines():
-        mm = re.match(r"\s*([A-Za-z]{0,3}\d{1,4}(?:-\d+)?)[.)]?\s*([+\-−–*✅❌])\s*[—:\-]?\s*(.*)", ln)
-        if mm:
-            out.append((mm.group(1), SIGNS[mm.group(2)], mm.group(3).strip()))
-    return out
 
 
 def strip_quote(t):
@@ -146,7 +121,7 @@ def answer_only(t):
     Works whether they wrote at the top or at the end (mobile mail apps glue lines together)."""
     t = re.sub(r"(?s)(Tasks in this message:|Uzdevumi šajā vēstulē:|Задачи в этом письме:|"
                r"(Task|Uzdevums|Задача)\s*\d+\s*:).*?(?=✍️|✅|$)", " ", t)
-    t = re.sub(r"✍️[^:\n]*:", " ", t)
+    t = re.sub(r"✍️[^:\n✍]*:", " ", t)
     t = BUTTON_TEXT.sub(" ", t)
     m = SIGN_OFF.search(t)          # cut the e-mail signature ("Best regards …", "Sent from my iPhone")
     if m:
@@ -155,18 +130,26 @@ def answer_only(t):
     return re.sub(r"\s+", " ", t).strip(" .,;")
 
 
-NO_WORDS = re.compile(r"⛔|not today|can'?not|can't|won'?t work|nesanāk|nevarēšu|nevaru|не получ|не смогу|не могу", re.I)
-Q_START = re.compile(r"^\W*(question|jautājum|вопрос)", re.I)
-
-
-def classify(answer):
-    """1.1.9: the text of a plain reply with no report lines → NO, Q or OK."""
-    a = (answer or "").strip()
-    if NO_WORDS.search(a):
-        return "NO"
-    if "?" in a or Q_START.match(a):
-        return "Q"
-    return "OK"
+def read_plain(msg, lid, marker):
+    """A plain reply → (code, report lines, the person's words or None). The letter says «+» and «not today» itself,
+    so the reply is compared with the copy in data/letters."""
+    from i18n import texts
+    day = f"{lid[:4]}-{lid[4:6]}-{lid[6:8]}"
+    letters = []
+    for end in ("", "-evening", "-TEST"):
+        try:
+            with open(os.path.join(ROOT, "data", "letters", day, f"{lid}{end}.html"), encoding="utf-8") as f:
+                letters.append(reply_text.html_text(f.read()))
+        except (OSError, UnicodeDecodeError):
+            continue
+    phrases = [lid, marker + lid]
+    for lang in ("en", "lv", "ru"):
+        L = texts(lang)
+        phrases += [p for k in ("hello", "e_hello", "confirm", "ans", "eans", "vans", "note", "cal_file")
+                    for p in re.split(r"\n|\{o\}", str(L.get(k) or "")) if len(re.findall(r"\w+", p)) > 3]
+    plain = any(p.get_content_type() == "text/plain" and not p.get_filename() for p in msg.walk())
+    return reply_text.read_reply(text_of(msg) if plain else None, html_of(msg), letters, phrases,
+                                 [email.utils.parseaddr(hdr(msg["From"]))[0]])
 
 
 def parse(raw, own_addresses, marker="FLOKTRON#", provider=""):
@@ -185,45 +168,47 @@ def parse(raw, own_addresses, marker="FLOKTRON#", provider=""):
     forged = bool(re.search(r"\b(dmarc|spf|dkim)=(fail|softfail)\b",
                             " ".join(str(x) for x in (msg.get_all("Authentication-Results") or [])).lower()))
     confirmed = not forged and sender_check.verdict(msg, addr, provider) == "pass"
-    lines = []
+    lines, words, lid = [], None, f"{m.group(1)}-{m.group(2)}"
     if not (mt or mc):
         if addr in {str(x).lower() for x in own_addresses if x}:
             return None  # our own outgoing morning message
-        lines = report_lines(msg)          # plain «Reply» (1.1.9): a report, «not today», a question or «Accepted»
-        # a letter that cannot be read whole is never «accepted» by itself: a person looks at it
-        code = "R" if lines else "Q" if mail_letter.is_bare(msg) else classify(answer_only(strip_quote(text_of(msg))))
+        code, lines, words = read_plain(msg, lid, marker)
+        if mail_letter.is_bare(msg):       # a letter that cannot be read whole says nothing by itself: a person looks at it
+            code, lines = "N", []
     else:
         code = mc.group(1) if mc else None
         if code == "R":
-            lines = report_lines(msg)
+            _, lines, words = read_plain(msg, lid, marker)
     try:
         when = email.utils.parsedate_to_datetime(msg["Date"]).astimezone()
     except (TypeError, ValueError):
         when = datetime.datetime.now().astimezone()
     return {
         "raw": raw,
-        "mid": msg.get("Message-ID", "") or f"{subject}-{when.isoformat()}",
-        "lid": f"{m.group(1)}-{m.group(2)}",
+        "mid": safe_xlsx.ident(msg.get("Message-ID")) or safe_xlsx.ident(f"{subject}-{when.isoformat()}"),
+        "lid": lid,
+        "auto": not (mt or mc) and reply_text.automatic(msg),
         "ray": m.group(2),
         "test": bool(re.search(mk + r"\d{8}-L\d+\s+TEST\b", subject)),
         "task": mt.group(1) if mt else None,
         "sign": ("+" if mt.group(2) == "+" else "-") if mt else None,
         "code": code,
         "lines": lines,
-        "from": sender,
+        "from": safe_xlsx.text(sender),
         "addr": "" if forged else addr,
         "forged": forged,
         "confirmed": confirmed,
         "when": when,
-        "answer": answer_only(strip_quote(text_of(msg)))[:500],
+        "answer": safe_xlsx.text(answer_only(strip_quote(text_of(msg)) if words is None else words))[:500],
     }
 
 
 def save_eml(r):
     d = os.path.join(ROOT, "data", "replies", r["when"].strftime("%Y-%m-%d"))
     os.makedirs(d, exist_ok=True)
-    code = (f"T{r['task']}{'P' if r['sign'] == '+' else 'M'}" if r["task"] else r["code"])
-    fn = os.path.join(d, f"{r['lid']}_{'TEST_' if r['test'] else ''}{code}_{r['when']:%H%M}.eml")
+    part = lambda s: re.sub(r"[^A-Za-z0-9_-]+", "_", str(s))[:40]  # noqa: E731 — the subject is written by whoever sent the letter
+    code = (f"T{part(r['task'])}{'P' if r['sign'] == '+' else 'M'}" if r["task"] else r["code"])
+    fn = os.path.join(d, f"{part(r['lid'])}_{'TEST_' if r['test'] else ''}{code}_{r['when']:%H%M}.eml")
     if not os.path.exists(fn):
         with open(fn, "wb") as f:
             f.write(r["raw"])
@@ -297,18 +282,19 @@ def main():
         return "Unknown sender — ignored"
 
     events, new, unchecked = [], 0, 0
-    for raw in raws:
+
+    def take(raw):
+        nonlocal new, unchecked
         r = next(mail_letter.each([raw], lambda x: parse(x, own, marker, mail.get("provider") or "smtp"), "collect_replies"), None)
         if not r:
-            continue
+            return
         if raw in web_raws:
             if not reply_buttons.verified(cfg, raw):
                 print(f"{r['ray']}: a page reply file without a right signature — ignored")
-                continue
+                return
             r["web"] = True
-        save_eml(r)
         if r["mid"] in seen:
-            continue
+            return
         seen.add(r["mid"])
         new += 1
         got = r["when"].strftime("%Y-%m-%d %H:%M")
@@ -316,23 +302,37 @@ def main():
         if r.get("forged"):
             wk.append([got, r["lid"] + tag, r["ray"], "Sender check failed (DMARC/SPF/DKIM) — ignored", lookalike.clean(r["answer"]), lookalike.clean(r["from"]), r["mid"]])
             print(f"{r['ray']}: reply failed the sender check of the mail server — recorded, tasks not touched")
-            continue
+            return
         if not allowed(r["ray"], r):
             why = why_not(r["ray"], r)
             wk.append([got, r["lid"] + tag, r["ray"], why, lookalike.clean(r["answer"]), lookalike.clean(r["from"]), r["mid"]])
             print(f"{r['ray']}: reply from an unknown address {lookalike.clean(r['from'])} — recorded, tasks not touched"
                   + ("" if why == "Unknown sender — ignored" else f" ({why.split(' — ignored')[0]})"))
-            continue
+            return
+        if r.get("auto"):       # a holiday notice is not an answer: the reminder of the deadline still comes
+            wk.append([got, f"AUTO {r['lid']}{tag}", r["ray"], "Automatic reply — not counted", lookalike.clean(r["answer"]), lookalike.clean(r["from"]), r["mid"]])
+            print(f"{r['ray']}: an automatic reply — recorded, tasks not touched")
+            return
+        try:                    # the letter itself is kept only from an address of the ray; a full disk does not lose the answer
+            save_eml(r)
+        except OSError as e:
+            print(f"{r['ray']}: the letter could not be kept as a file ({e.__class__.__name__}) — the answer is counted")
         if not (r.get("web") or r["confirmed"] or unchecked_ok):   # the address is right, but nobody checked that it is really theirs
             unchecked += 1
             wk.append([got, r["lid"] + tag, r["ray"], "Sender not confirmed by the mail server — not counted", lookalike.clean(r["answer"]), lookalike.clean(r["from"]), r["mid"]])
             print(f"{r['ray']}: the mail server did not confirm the sender — recorded, tasks not touched (mail.unchecked_sender)")
-            continue
+            return
         if r["task"]:
             wr.append([got, r["lid"] + tag, r["ray"], f"{r['task']} {r['sign']} {r['answer']}", r["from"], r["mid"]])
             if r["test"]:
                 print(f"TEST: {r['task']} {r['sign']} «{r['answer'][:60]}» — tasks not touched")
-                continue
+                return
+            other = next((row[2].value for row in wt.iter_rows(min_row=2, max_col=10) if str(row[0].value) == r["task"]
+                          and row[2].value != r["ray"] and not allowed(str(row[2].value or ""), r)), None)
+            if other is not None:           # the number of a task is not a right to it: a person closes the tasks of their own ray
+                wk.append([got, r["lid"], r["ray"], "Task of another ray — not changed", lookalike.clean(r["answer"]), lookalike.clean(r["from"]), r["mid"]])
+                print(f"{r['ray']}: task {r['task']} belongs to {other} — recorded, not changed")
+                return
             for row in wt.iter_rows(min_row=2, max_col=10):
                 if str(row[0].value) == r["task"]:
                     row[6].value = "Done" if r["sign"] == "+" else "Not done"
@@ -342,15 +342,17 @@ def main():
             if r["sign"] == "-":
                 events.append((r["ray"], f"Task {r['task']} not done", r["answer"], r["lid"]))
         elif r["code"] == "R":
-            wr.append([got, r["lid"] + tag, r["ray"], r["answer"] or "; ".join(f"{n} {s} {c}" for n, s, c in r["lines"]),
+            wr.append([got, r["lid"] + tag, r["ray"], r["answer"] or "; ".join(f"{n} {s} {c}".strip() for n, s, c in r["lines"]),
                        r["from"], r["mid"]])
             if r["test"]:
                 print(f"TEST: report, {len(r['lines'])} lines — tasks not touched")
-                continue
+                return
             letter = [row for row in wt.iter_rows(min_row=2, max_col=10)
                       if row[2].value == r["ray"] and row[9].value == r["lid"]]
             hit = 0
-            for n, sign, com in r["lines"]:
+            plain = [x for x in r["lines"] if x[1] in ("+", "-")]
+            vague = [x for x in r["lines"] if x[1] == "?"]
+            for n, sign, com in plain:
                 row = next((x for x in wt.iter_rows(min_row=2, max_col=10) if str(x[0].value) == n
                             and x[2].value == r["ray"]), None)
                 if row is None and n.isdigit() and 0 < int(n) <= len(letter):
@@ -364,23 +366,35 @@ def main():
                 print(f"{r['ray']}: report line {n} {sign} → {row[0].value}")
                 if sign == "-":
                     events.append((r["ray"], f"Task {row[0].value} not done", com, r["lid"]))
-            if r["lines"] and not hit:
+            if vague:                       # «1 + could not reach them», «1 +371 …»: this line says nothing plain
+                said = "; ".join(f"{n} {c}".strip() for n, _, c in vague)
+                wk.append([got, r["lid"], r["ray"], CODES["N"], safe_xlsx.text(said)[:500], r["from"], r["mid"]])
+                events.append((r["ray"], "Reply not clear, these tasks not changed", said[:500], r["lid"]))
+                print(f"{r['ray']}: {len(vague)} report lines are not clear — tasks not changed")
+            if plain and not hit:
                 print(f"{r['ray']}: ⚠ report not recognised ({len(r['lines'])} lines, no task matched) — check by hand")
                 wk.append([got, r["lid"] + tag, r["ray"], "Report not recognised", r["answer"], r["from"], r["mid"]])
         else:
             status = CODES[r["code"]]
+            unclear = r["code"] == "N"      # nothing is guessed: the tasks stay as they are, a person looks at the reply
             wk.append([got, r["lid"] + tag, r["ray"], status + (" (TEST)" if r["test"] else ""),
                        r["answer"], r["from"], r["mid"]])
             if r["test"]:
                 print(f"TEST: {r['code']} «{r['answer'][:60]}»")
-                continue
-            for row in wt.iter_rows(min_row=2, max_col=10):
+                return
+            for row in () if unclear else wt.iter_rows(min_row=2, max_col=10):
                 if row[2].value == r["ray"] and row[9].value == r["lid"] and row[6].value in OPEN:
                     row[6].value = status
                     row[8].value = got
             print(f"{r['ray']}: {status} «{r['answer'][:60]}»")
-            if r["code"] in ("Q", "NO"):
-                events.append((r["ray"], status, r["answer"], r["lid"]))
+            if r["code"] in ("Q", "NO", "N"):
+                events.append((r["ray"], "Reply not clear, tasks not changed" if unclear else status, r["answer"], r["lid"]))
+
+    for raw in raws:
+        try:
+            take(raw)
+        except Exception as e:  # noqa: BLE001 — one letter that cannot be handled never stops the others
+            print(f"one letter could not be handled ({e.__class__.__name__}) — skipped, the others are collected")
 
     if a.deadline:  # no reaction at all is tracked separately from a "No"
         answered = {str(x[1]).split()[0] for x in wk.iter_rows(min_row=2, values_only=True) if x[1]} | \

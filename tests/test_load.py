@@ -130,14 +130,14 @@ def test_limits_per_receiver_and_per_conversation(tmp_path):
     for i in range(6):
         mid, _ = TC.post(cfg, f"w{i}", tid, "TEST · FICTIONAL urgent")
         res.append(TC.urgent(cfg, f"w{i}", mid, "boss"))
-    assert res[:4] == [""] * 4 and "already has 4 urgent" in res[4]
+    assert res[:4] == [""] * 4 and "urgent message limit for today, 4" in res[4]
     q = []
     for i in range(6, 10):
         mid, _ = TC.post(cfg, f"w{i}", tid, "TEST · FICTIONAL question")
         q.append(TC.ask(cfg, f"w{i}", mid))
-    assert q[:3] == [""] * 3 and "open questions" in q[3]
+    assert q[:3] == [""] * 3 and "question limit" in q[3]
     sent = [TC.post(cfg, f"w{i % 10}", tid, "TEST · FICTIONAL flood")[1] for i in range(20)]
-    assert "very busy" in sent[-1]                                                                # the conversation has a ceiling
+    assert "message limit" in sent[-1]                                                                # the conversation has a ceiling
 
 
 def test_telegram_to_the_manager_once_a_minute():
@@ -154,10 +154,10 @@ def test_files_have_a_daily_amount(tmp_path):
     tid = "t-" + TC._h("team|Site TEST")
     assert TC.upload(cfg, "w0", tid, pdf, "a.pdf", "")[0] and TC.upload(cfg, "w0", tid, pdf, "b.pdf", "")[0]
     mid, err = TC.upload(cfg, "w0", tid, pdf, "c.pdf", "")
-    assert not mid and "MB of files today" in err
+    assert not mid and "daily file limit" in err
     full = make_cfg(tmp_path / "full", workers=1, chat={"min_free_gb": 10 ** 9})
     TC.sync(full)
-    assert "little free space" in TC.upload(full, "w0", tid, pdf, "a.pdf", "")[1]
+    assert "not enough space" in TC.upload(full, "w0", tid, pdf, "a.pdf", "")[1]
 
 
 def test_slow_connections_are_closed():
@@ -256,7 +256,8 @@ def test_bot_answers_presses_in_the_background(tmp_path):
     t0 = time.perf_counter()
     for i in range(8):
         b.handle({"update_id": i, "callback_query": {"id": f"q{i}", "data": f"fk:task:K{i}:y", "from": {"id": 2},
-                                                     "message": {"message_id": i + 1, "chat": {"id": 2}, "text": "TEST"}}})
+                                                     "message": {"message_id": i + 1, "chat": {"id": 2}, "text": "TEST",
+                                                                 "reply_markup": {"inline_keyboard": [[{"text": "✅", "callback_data": f"fk:task:K{i}:y"}]]}}}})
     assert time.perf_counter() - t0 < 0.3                       # 16 answers × 50 ms would be 0.8 s one after another
     b._pool.shutdown(wait=True)
     assert slow.calls == 16

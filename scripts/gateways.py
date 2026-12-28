@@ -67,6 +67,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 sys.path.insert(0, HERE)
+import safe_html  # noqa: E402
+import safe_xlsx  # noqa: E402
 from mail import letter  # noqa: E402
 
 VERSION = "0.29.0"
@@ -186,13 +188,13 @@ def bodies(msg):
         except Exception:  # noqa: BLE001
             continue
         if part.get_content_type() == "text/plain" and not txt:
-            txt = t
+            txt = safe_html.tame(t)
         elif part.get_content_type() == "text/html" and not htm:
-            htm = t
+            htm = safe_html.tame(t)
     if not txt and htm:
-        t = re.sub(r"(?is)<(style|script).*?</\1>", " ", htm)
+        t = safe_html.no_blocks(htm)
         t = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</tr>|</h\d>|</li>", "\n", t)
-        txt = html.unescape(re.sub(r"<[^>]+>", " ", t))
+        txt = html.unescape(safe_html.no_tags(t))
     txt = re.sub(r"[ \t\u00a0]+", " ", txt)
     return re.sub(r"\n\s*\n+", "\n", txt).strip(), htm
 
@@ -305,7 +307,7 @@ def analyse(raw, box, tz, now):
     return dict(msg=msg, raw=raw, box=box, dt=when, subject=subject, name=hdr(name), addr=addr, gw=gw or "?", by=by,
                 seller=safe_name(seller, 40), amount=amount, cur=cur or "EUR", number=find_number(subject, text), pdfs=pdfs,
                 portal=portal, text=text, fake=fake,
-                mid=(msg.get("Message-ID", "") or "").strip() or ("sha:" + hashlib.sha256(raw).hexdigest()[:24]))
+                mid=safe_xlsx.ident(msg.get("Message-ID")) or ("sha:" + hashlib.sha256(raw).hexdigest()[:24]))
 
 
 # ---------------------------------------------------------------- bank statements
@@ -430,7 +432,7 @@ def match_cards(cards, mails, invoice_rows):
             continue
         g, desc = gw_of_desc(t["desc"]), norm(t["desc"])
         for k, m in enumerate(mails):
-            if m["mid"] in used or m["fake"] or m["amount"] is None or m["cur"] != t["cur"] or abs(m["amount"] - t["orig"]) > 0.006:
+            if m["mid"] in used or m["fake"] or m.get("nodoc") or m["amount"] is None or m["cur"] != t["cur"] or abs(m["amount"] - t["orig"]) > 0.006:
                 continue
             if m.get("paid") and not m["paid"].startswith(t["date"].strftime("%d.%m.%Y")):
                 continue  # an earlier run gave this message to another payment
@@ -714,7 +716,6 @@ def run(cfg, a):
     from openpyxl.styles import Font, PatternFill
     from openpyxl.utils import get_column_letter
     from zoneinfo import ZoneInfo
-    import safe_xlsx  # noqa: F401 — outside text never becomes a formula
     gcfg = cfg.get("gateways") or {}
     icfg = cfg.get("invoices") or {}
     dcfg = cfg.get("documents") or {}
@@ -799,11 +800,14 @@ def run(cfg, a):
     for r in ws.iter_rows(min_row=2, values_only=True):
         if str(r[2] or "").startswith("mail") and r[6] is not None:
             try:
-                old.append(dict(mid=r[16], gw=r[4], seller=r[5], amount=float(r[6]), cur=r[7], fake="⚠" in str(r[14] or ""), rid=r[0], paid=str(r[13] or ""),
+                old.append(dict(mid=r[16], gw=r[4], seller=r[5], amount=float(r[6]), cur=r[7], fake="⚠" in str(r[14] or "") and not str(r[14]).startswith("PDF →"), rid=r[0], paid=str(r[13] or ""),
                                 files=[os.path.basename(x.strip()) for x in str(r[11] or "").split(";") if x.strip()],
                                 dt=dt.datetime.strptime(str(r[3]), "%Y-%m-%d").replace(tzinfo=tz)))
             except (TypeError, ValueError):
                 pass
+    for m in mails:  # a file that is only named .pdf is not a document: the payment stays without one
+        m["bad"] = [" ".join(fn.split())[:60] for fn, p in m["pdfs"] if not letter.is_pdf(p.get_payload(decode=True))]
+        m["nodoc"] = bool(m["bad"]) and len(m["bad"]) == len(m["pdfs"])
     links = match_cards(cards, mails + old, invoice_rows(wb))
     by_mail = {ref["mid"]: next(t for t in cards if t["key"] == k) for k, (kind, ref) in links.items() if kind == "mail"}
     pre = "TGW" if a.test else "GW"
@@ -830,9 +834,11 @@ def run(cfg, a):
             tasks.append(dict(text=f"Check the suspicious message '{m['subject'][:60]}' from {m['addr']}: do not open its links; delete it if in doubt",
                               due=workday(today, 1), rid=rid))
         elif m["pdfs"]:
-            saved = []
+            saved, bad = [], m["bad"]
             for fn, part in m["pdfs"]:
                 data = part.get_payload(decode=True) or b""
+                if not letter.is_pdf(data):
+                    continue
                 h = hashlib.sha256(data).hexdigest()
                 if h in hashes:
                     saved.append("(already there)")
@@ -845,7 +851,15 @@ def run(cfg, a):
                 hashes.add(h)
                 saved.append(os.path.relpath(p, inbox).replace(os.sep, "/"))
                 files.append(p)
-            doc, fpath, status = "PDF from the message", "; ".join(saved), "PDF → invoice check (your AI assistant reads it)"
+            if saved:
+                doc, fpath, status = "PDF from the message", "; ".join(saved), "PDF → invoice check (your AI assistant reads it)"
+            else:
+                status = "No document"
+            if bad:
+                status += f" · ⚠ named PDF but not a PDF, not saved: {', '.join(bad)[:200]}"
+                tasks.append(dict(text=f"Check the message '{m['subject'][:60]}' from {m['addr']}: its attachment is named PDF but is not one, "
+                                       "it was not saved. Take the document from the seller's own site",
+                                  due=workday(today, 1), rid=rid))
         else:
             p = os.path.join(folder, stem + "_message_copy.pdf")
             made = ""

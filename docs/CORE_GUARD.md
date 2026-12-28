@@ -36,6 +36,10 @@ fingerprint. The guard reads the core files on your computer, computes the same 
 It runs once a day inside the daily check (below). The dashboard shows one line on top when the core differs, and a
 row in «🩺 Systems» always. The guard only reads: it changes no file of the program and restores nothing.
 
+Python keeps ready-made copies of the modules in `scripts/__pycache__`. A copy this Python would run and that is not
+what the source compiles to is reported as «changed»: delete the folder `scripts/__pycache__`, Python makes a new one.
+Copies made by another version of Python on the same computer are not read.
+
 ### Back to the release
 
 - With git: `git status` shows the same files; `git checkout -- <file>` returns one file to the release;

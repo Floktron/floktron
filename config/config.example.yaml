@@ -3,7 +3,7 @@ company:
   name: "Example SIA"
   timezone: "Europe/Riga"
   language: "en"          # en | lv | ru — pages and notices in it; lt | et | de — pages and notices in English (1.0.2), letters to people in their own language
-  country: "LV"           # public holidays: LV | LT | EE (other = weekends only)
+  country: "LV"           # public holidays: LV | LT | EE, or the name of the country (other = weekends only)
   holidays: []            # extra days off, e.g. ["2026-12-30"]
 
 mail:
@@ -17,7 +17,9 @@ mail:
   imap_port: ""
   imap_folders: []        # empty = provider default (Proton: All Mail, Spam; Gmail/Outlook: INBOX, Junk)
   password_env: "FLOKTRON_MAIL_PASSWORD"   # password comes from this environment variable...
-  keychain_service: ""                  # ...or from macOS Keychain (service name)
+  keychain_service: ""                  # ...or from the system store under this name: macOS Keychain, Windows Credential
+                                        # Manager / Linux Secret Service (package keyring). Save it, typed hidden:
+                                        # python3 scripts/secret_store.py set <name>   (never into this file)
   tls_cert: ""            # Proton Bridge only: exported Bridge certificate (cert.pem) — then only it is accepted;
                           # empty = Bridge must be on this computer (127.0.0.1), any other address is refused
   manager_address: ""
@@ -138,6 +140,7 @@ move:                      # move to another computer / AI assistant + weekly ba
   disk_label: ""           # e.g. "FLOKTRON-BACKUP": a USB disk with this name gets a checked copy, then it is ejected
   disk_eject: true         # eject the disk after the copy is checked
   disk_remind_days: 7      # with disk_label: one reminder when the disk was not seen for this long (0 = never)
+  copied_elsewhere: []     # working folders outside data/ that you copy by yourself, e.g. [invoices.folder] — no reminder about them
   include_media: true      # false = leave audio, video and photos out of the backup
   password_env: "FLOKTRON_MOVE_PASSWORD"   # backup password from this environment variable...
   keychain_service: ""                     # ...or from macOS Keychain, e.g. "FLOKTRON_MOVE" (never in this file)
@@ -329,7 +332,7 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
   sites: []                     # e.g. - {name: "Site Park 12", lat: 56.951, lon: 24.113, radius_m: 250}
   place_check:                  # «📍 Confirm place»: the manager asks, the person taps — ONE point, only on shift (docs/WORKTIME.md)
     enabled: false
-    requesters: []              # chat ids (bot) or channels.people ids (page /m) allowed to ask besides the managers
+    requesters: []              # chat ids (bot) or channels.people ids (page /m) allowed to ask besides the managers, only about their direct reports
     answer_min: 15              # no answer → «not confirmed»
     repeat_min: 30
     keep_days: 60
@@ -347,6 +350,13 @@ worktime:                  # work time: ▶ Start / ⏸ Pause / ⏹ End in the b
     close_at: "23:59"           # then the end mark is written (at the contract end time)
     max_days: 3                 # open days older than this are left to the manager
                                 #   People added in «👥 Team» with «work time: no» get none anyway (0.92.1)
+  midnight:                     # an open shift stops at 00:00; without an end mark only the working time by the contract counts (docs/WORKTIME.md)
+    enabled: true
+    ask_after_min: 60           # one question «Still at work?» this long after the contract end, the same day
+    # from: "2027-01-01"        # shifts that started before this day stay as they were (weeks already closed); empty = all
+  # day_start: "08:30"          # the company's working time by the contract; the end is day_end above, a person's own — in «👥 Team»
+  # sat_start: "09:00"          # a short Saturday; without it Saturday is a day off
+  # sat_end: "13:00"
   day_hours: 8                  # more in one day = overtime
   night: ["22:00", "06:00"]
   holidays: []                  # your public holidays, "YYYY-MM-DD"
@@ -406,6 +416,7 @@ channels:                  # each person chooses where tasks come: Telegram, the
                                 #   0.99.26: a manager who has a device — a new device and «turn off» are not Telegram buttons:
                                 #   a device already added signs, or `python3 scripts/passkey.py allow | off <id>` on this
                                 #   computer; manager_telegram: true — buttons, as before
+                                #   the devices and new links of the other people — also on the manager's page, not in Telegram
                                 #   0.99.27: `python3 scripts/passkey.py codes` — one-time recovery codes of a manager, on paper
   chat:                         # 0.44 — the team chat on the same page (docs/TEAM_CHAT.md, docs/DATA_AND_LOGS.md)
     enabled: false              # people take part with chat: true; role: boss | head | lead | worker; team: "…"; reports_to: <id>
@@ -506,6 +517,8 @@ site_module:
 # A person's «yes» through another channel (docs/ACTION_GATE.md): a command that confirms something (a supplier's
 # account, a trusted supplier, an answer of an outside service, rights or a package for an outside program) asks the
 # manager on the phone and acts only after «Allow». auto = ask whenever telegram.manager_chat_ids is set; off = never.
+# Once the gate has worked, `off` or other managers written here wait for the manager's «yes»:
+# python3 scripts/action_gate.py --accept
 actions:
   confirm: auto
   # fallback: wait              # 0.99.26 — a manager has a device but none can sign now: wait (default) | telegram (buttons)

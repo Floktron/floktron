@@ -50,6 +50,8 @@ FMAGIC = b"FKT1"
 AAD_T = b"floktron-at-rest-t1"
 AAD_F = b"floktron-at-rest-f1"
 LOCKED = "🔒"
+COPY = ".before_at_rest_"               # the folder with the copy of a base made before its first conversion
+TIDY = 1                                # PRAGMA user_version of a base written anew once by _db_pass
 TTL = 300                               # the key is read again from the store at most every 5 minutes
 STATE = "at_rest.json"                  # key id (not the key), off, conversions done — in ~/.floktron
 _L = threading.RLock()
@@ -60,6 +62,11 @@ _K = {"key": None, "kid": None, "at": 0.0, "aes": None, "state": None}
 CHAT = {"msg": ("text",)}
 RECEIPTS = {"rc": ("note",), "rlog": ("text",), "photo": ("data",)}
 SITES = {"entry": ("text", "tag_txt"), "ever": ("data",), "due": ("note", "what_txt")}
+
+# what does not change in a record once it is written: by this a copy of a base is told from a copy of another one with
+# the same numbers (a table that is not here is never taken as checked; a photo reading belongs to its receipt)
+FIXED = {"msg": ("uid", "ts"), "rc": ("who", "place", "amount"), "rlog": ("rc", "ts", "by"), "photo": (),
+         "entry": ("site", "ts", "by_pid"), "site": ("team", "created"), "ever": ("entry", "ts", "by"), "due": ("site", "ts", "by")}
 
 
 class NoKey(Exception):
@@ -416,6 +423,7 @@ def attach(con, spec):
     """A connection to a base: reading opens the encrypted values of any column; writing the columns of `spec`
     ({table: (columns)}) stores only the encrypted form (TEMP triggers of this connection)."""
     con.row_factory = _row
+    con.execute("PRAGMA secure_delete=ON")                      # every base opened here clears the space it frees
     st = state()
     if st not in ("on", "lost"):
         return con
@@ -510,6 +518,13 @@ def _db_pass(path, spec, to_plain=False):
             raise
         if n:
             con.execute("VACUUM")                                  # the old plain pages do not stay in the file
+        if not to_plain and con.execute("PRAGMA user_version").fetchone()[0] < TIDY:       # once per base, also an older one put back
+            try:
+                if not n:
+                    con.execute("VACUUM")
+                con.execute(f"PRAGMA user_version={TIDY}")
+            except sqlite3.OperationalError:                       # the base is busy: the next start does it
+                pass
     finally:
         con.close()
     return n
@@ -635,13 +650,87 @@ def targets(cfg, root=None):
     return uniq
 
 
+def _uri(p):
+    return "file:" + p.replace("?", "%3f").replace("#", "%23") + "?mode=ro"
+
+
+def _settle(p):
+    """A write to the base was cut off (power, a killed process): SQLite puts the base back by its journal, and only a
+    connection that may write can do it — a read-only one just fails."""
+    if os.path.exists(p + "-journal"):
+        con = sqlite3.connect(p, timeout=30)
+        try:
+            con.execute("SELECT count(*) FROM sqlite_master").fetchone()
+        finally:
+            con.close()
+
+
+def _copies(p):
+    """Folders with a copy of this base made before a conversion that did not come to its end."""
+    d = os.path.dirname(p)
+    try:
+        return [os.path.join(d, n) for n in sorted(os.listdir(d)) if n.startswith(COPY) and os.path.isdir(os.path.join(d, n))
+                and not os.path.islink(os.path.join(d, n))]
+    except OSError:
+        return []
+
+
+def _holds_all(p, copy, spec):
+    """The base opens whole, every value in it opens and is encrypted, and every record of the copy is in it: the
+    same number and the same fields that never change (FIXED)."""
+    a = sqlite3.connect(_uri(p), uri=True, timeout=10)
+    b = sqlite3.connect(_uri(copy), uri=True, timeout=10)
+    try:
+        if any(c.execute("PRAGMA integrity_check").fetchone()[0] != "ok" for c in (a, b)):
+            return False
+        o, _, z = _count(a, spec)
+        if o or z:
+            return False
+        names = "SELECT name FROM sqlite_master WHERE type='table'"
+        ta, tb = {x[0] for x in a.execute(names)}, {x[0] for x in b.execute(names)}
+        if not tb & set(spec):
+            return False
+        for tab in tb & set(spec):
+            if tab not in ta or tab not in FIXED:
+                return False
+            if any(set(FIXED[tab]) - {x[1] for x in c.execute(f"PRAGMA table_info({tab})")} for c in (a, b)):   # nosec B608 — fixed names
+                return False
+            cols = ", ".join(["rowid"] + [f'"{x}"' for x in FIXED[tab]])
+            here, there = ({tuple(x) for x in c.execute(f"SELECT {cols} FROM {tab}")} for c in (a, b))          # nosec B608 — fixed names
+            if there - here:
+                return False
+        return True
+    finally:
+        a.close()
+        b.close()
+
+
+def _drop_copies(tg):
+    """Remove the copies left by an unfinished conversion — only when the base is checked against them (_holds_all).
+    In any doubt nothing is removed: `status` shows how many copies are left. → removed."""
+    n = 0
+    for kind, p, spec in tg:
+        if kind != "db" or not os.path.isfile(p):
+            continue
+        for d in _copies(p):
+            c = os.path.join(d, os.path.basename(p))
+            try:
+                if os.listdir(d) != [os.path.basename(p)] or not _holds_all(p, c, spec):
+                    continue
+                shutil.rmtree(d)
+                n += 1
+            except (OSError, sqlite3.Error):
+                continue
+    return n
+
+
 def _backup(tg, stamp):
     """A copy of every base before its first conversion — in the base's folder, 0700; removed after a checked pass."""
     made = []
     for kind, p, _ in tg:
         if kind != "db" or not os.path.isfile(p):
             continue
-        d = os.path.join(os.path.dirname(p), ".before_at_rest_" + stamp)
+        d = os.path.join(os.path.dirname(p), COPY + stamp)
         os.makedirs(d, mode=0o700, exist_ok=True)
         dst = os.path.join(d, os.path.basename(p))
         a = sqlite3.connect("file:" + p.replace("?", "%3f").replace("#", "%23") + "?mode=ro", uri=True, timeout=10)
@@ -664,10 +753,11 @@ def convert(cfg, root=None, to_plain=False, log=print):
     tg = targets(cfg, root)
     done = {}
     with _lock("at_rest.convert"):
-        stamp = time.strftime("%Y%m%d_%H%M%S")
+        stamp = time.strftime("%Y%m%d_%H%M%S_") + secrets.token_hex(3)      # never the folder of an earlier copy
         need_any = False
         for kind, p, spec in tg:
             if kind == "db" and os.path.isfile(p):
+                _settle(p)
                 con = sqlite3.connect("file:" + p.replace("?", "%3f").replace("#", "%23") + "?mode=ro", uri=True, timeout=10)
                 try:
                     o, e, _ = _count(con, spec)
@@ -685,6 +775,8 @@ def convert(cfg, root=None, to_plain=False, log=print):
                 done[p] = _lines_pass(p, to_plain)
         for d in kept:                                   # every pass checked itself: the plain copy is not kept
             shutil.rmtree(d, ignore_errors=True)
+        if not to_plain:
+            _drop_copies(tg)
     n = sum(done.values())
     if n and log:
         log(f"at_rest: {'opened' if to_plain else 'encrypted'} {n} records and files")
@@ -692,12 +784,14 @@ def convert(cfg, root=None, to_plain=False, log=print):
 
 
 def status(cfg, root=None):
-    """{state, where, plain, encrypted, locked} — numbers only."""
+    """{state, where, plain, encrypted, locked, copies} — numbers only."""
     st = state()
     _, where = _read_key() if st in ("on", "lost") else (None, "")
-    o = e = z = 0
+    o = e = z = left = 0
     for kind, p, spec in targets(cfg, root):
         if kind == "db" and os.path.isfile(p):
+            _settle(p)
+            left += len(_copies(p))
             con = sqlite3.connect("file:" + p.replace("?", "%3f").replace("#", "%23") + "?mode=ro", uri=True, timeout=10)
             try:
                 a, b, c = _count(con, spec)
@@ -729,7 +823,7 @@ def status(cfg, root=None):
                         e += 1
                     else:
                         z += 1
-    return {"state": st, "where": where, "plain": o, "encrypted": e, "locked": z}
+    return {"state": st, "where": where, "plain": o, "encrypted": e, "locked": z, "copies": left}
 
 
 def start(cfg, root=None):
@@ -827,6 +921,9 @@ def main(argv=None):
         s = status(cfg)
         print(f"state: {s['state']}" + (f" · key: {s['where']}" if s["where"] else ""))
         print(f"plain: {s['plain']} · encrypted: {s['encrypted']} · cannot be opened here: {s['locked']}")
+        if s["copies"]:
+            print(f"copies of bases from an unfinished conversion: {s['copies']} (folders {COPY}… next to the bases; "
+                  "removed by themselves once the base is checked against them)")
         return 0
     if a[:1] == ["convert"]:
         if not on():

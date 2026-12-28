@@ -48,8 +48,8 @@ def test_unknown_unpaid_suppliers_wait_for_the_manager(tmp_path, capsys):
     assert "Pass 7 supplier documents" in hand                    # 9 new − 2 on hold
     assert "On hold — new suppliers" in out
     payees = json.load(open(tmp_path / "invoices" / "payees.json", encoding="utf-8"))
-    trusted = [e["supplier"] for e in payees.values() if e.get("trusted")]
-    assert any("NORTHWIND" in s.upper() for s in trusted)                # paid and found → trusted
+    assert by_no(tmp_path)["INV-50731"]["Status"].startswith("Paid")     # found in the statement — never held
+    assert not any(e.get("trusted") for e in payees.values())            # no account on either side — no trust from one payment
 
 
 def test_expected_and_not_ordered(tmp_path, capsys):

@@ -34,7 +34,7 @@ ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 DONE = {"Done", "Cancelled", "Moved", "Closed"}
 OKANS = {"Accepted", "Report", "Done"}
-BADANS = {"Question", "Cannot", "No answer"}
+BADANS = {"Question", "Cannot", "No answer", "Not clear"}
 LEAD_ROLES = ("boss", "head", "lead")      # 0.99.36: «Cannot» / «Question» from them is shown in red and first
 RD = {   # 0.99.36: «Needs your attention» leads to its place; a ray opens what its last answer means
     "en": dict(go="open where it is", who="answered", letter="letter", why="explanation", nowhy="No explanation — only the button was pressed.",
@@ -59,7 +59,7 @@ T = {
                voice="Voice reports", posts="Posts today", radar="Radar: news and signals", chain="Supply chain",
                sys="Systems", how=("🔧 How to fix", "What happened", "What to do", "The line goes away by itself when the next check passes.", "The error, to copy and send to the one who helps you:"), sysg=dict(mail="Mail and tasks", news="News and channels", web="Your sites", self="The program itself"), audio="Audio summary", audio_none="appears after the first morning summary",
                k_open="open tasks", k_done="accepted / done", k_sig="signals in 7 days", k_leads="Telegram leads",
-               none_att="✅ All quiet — get on with the work.", none_next="No deadlines ahead", none_tasks="No open tasks",
+               none_att="✅ No open tasks", none_next="No deadlines ahead", none_tasks="No open tasks",
                none_voice="None yet. A team member sends a voice message to your bot — the text appears here.",
                none_posts="No posts planned today", none_sig="No new signals", none_chain="No notable changes", z_more="details", z_less="hide", z_open="open the news", z_search="more news on this, 7 days", z_src="Sources", z_before="Before ({id}, 14 days)", z_none="No signals on this in the 14 days before.", z_all="All measures ({n})", z_obj="Object", z_val="Value", z_dd="Δ day", z_d5="Δ 5 days", z_note="Prices are a reference (public market data), not a purchase price.",
                test="test", foot="the page refreshes itself · your data stays on your computer", days="in {d} d.",
@@ -72,7 +72,7 @@ T = {
                ok_l="подтвердили / отчёт", bad_l="вопрос / нет ответа", voice="Голосовые отчёты", posts="Соцсети сегодня",
                radar="Радар: новости и сигналы", chain="Цепочка поставок", sys="Системы", how=("🔧 Как решить", "Что случилось", "Что сделать", "Строка уйдёт сама, когда следующая проверка пройдёт.", "Текст ошибки, чтобы скопировать и отправить тому, кто помогает:"), sysg=dict(mail="Почта и задачи", news="Новости и каналы", web="Свои сайты", self="Сама программа"), audio="Аудио-сводка",
                audio_none="появится после первой утренней сводки", k_open="задач в работе", k_done="принято / готово",
-               k_sig="сигналов за 7 дн.", k_leads="лидов из Telegram", none_att="✅ Всё спокойно — можно заниматься делом.",
+               k_sig="сигналов за 7 дн.", k_leads="лидов из Telegram", none_att="✅ Открытых дел нет",
                none_next="Сроков впереди нет", none_tasks="Открытых задач нет",
                none_voice="Пока нет. Сотрудник отправляет голосовое боту — здесь появится текст.",
                none_posts="Сегодня по плану постов нет", none_sig="Новых сигналов нет", none_chain="Без заметных изменений", z_more="подробнее", z_less="свернуть", z_open="открыть новость", z_search="ещё новости по теме за 7 дн.", z_src="Источники", z_before="Раньше ({id}, 14 дн.)", z_none="За 14 дней до этого сигналов по объекту не было.", z_all="Все показатели ({n})", z_obj="Объект", z_val="Значение", z_dd="Δ день", z_d5="Δ 5 дн.", z_note="Цены — ориентир (публичные биржевые данные), не цена закупки.",
@@ -86,7 +86,7 @@ T = {
                voice="Balss atskaites", posts="Ieraksti šodien", radar="Radars: ziņas un signāli", chain="Piegādes ķēde",
                sys="Sistēmas", how=("🔧 Kā atrisināt", "Kas notika", "Ko darīt", "Rinda pazudīs pati, kad nākamā pārbaude būs veiksmīga.", "Kļūdas teksts, ko nokopēt un nosūtīt palīgam:"), sysg=dict(mail="Pasts un uzdevumi", news="Ziņas un kanāli", web="Savas vietnes", self="Pati programma"), audio="Audio kopsavilkums", audio_none="parādīsies pēc pirmā rīta kopsavilkuma",
                k_open="atvērti uzdevumi", k_done="pieņemti / gatavi", k_sig="signāli 7 dienās", k_leads="Telegram pieteikumi",
-               none_att="✅ Viss mierīgi.", none_next="Termiņu nav", none_tasks="Atvērtu uzdevumu nav",
+               none_att="✅ Atvērtu uzdevumu nav", none_next="Termiņu nav", none_tasks="Atvērtu uzdevumu nav",
                none_voice="Vēl nav. Darbinieks sūta balss ziņu botam — šeit parādīsies teksts.", none_posts="Šodien ierakstu nav",
                none_sig="Jaunu signālu nav", none_chain="Būtisku izmaiņu nav", z_more="sīkāk", z_less="paslēpt", z_open="atvērt ziņu", z_search="vairāk ziņu par šo, 7 dienas", z_src="Avoti", z_before="Iepriekš ({id}, 14 dienas)", z_none="14 dienās pirms tam signālu par šo nebija.", z_all="Visi rādītāji ({n})", z_obj="Objekts", z_val="Vērtība", z_dd="Δ diena", z_d5="Δ 5 dienas", z_note="Cenas — orientieris (publiski biržas dati), nevis iepirkuma cena.", test="tests",
                foot="lapa atjaunojas pati · dati paliek jūsu datorā", days="pēc {d} d.", today="šodien", tomorrow="rīt",
@@ -95,11 +95,11 @@ T = {
 
 
 STATUS = {  # how stored English statuses are shown
-    "ru": {"Accepted": "Принято", "Question": "Вопрос", "Cannot": "Не могу", "No answer": "Нет ответа", "Report": "Отчёт",
+    "ru": {"Accepted": "Принято", "Question": "Вопрос", "Cannot": "Не могу", "Not clear": "Не разобрано", "No answer": "Нет ответа", "Report": "Отчёт",
            "Done": "Готово", "Sent": "Отправлено", "New": "Новая", "Moved": "Перенесено", "Not done": "Не сделано",
            "confirm": "подтвердить", "reply": "ответить", "reply?": "ответить?", "decide: attend?": "решить: участвовать?",
            "check deadline": "проверить срок", "read": "прочитать", "starred, waiting": "⭐ отложено"},
-    "lv": {"Accepted": "Pieņemts", "Question": "Jautājums", "Cannot": "Nevaru", "No answer": "Nav atbildes", "Report": "Atskaite",
+    "lv": {"Accepted": "Pieņemts", "Question": "Jautājums", "Cannot": "Nevaru", "Not clear": "Nav saprotams", "No answer": "Nav atbildes", "Report": "Atskaite",
            "Done": "Gatavs", "Sent": "Nosūtīts", "New": "Jauns", "Moved": "Pārcelts", "Not done": "Nav izdarīts",
            "confirm": "apstiprināt", "reply": "atbildēt", "reply?": "atbildēt?", "decide: attend?": "izlemt: piedalīties?",
            "check deadline": "pārbaudīt termiņu", "read": "izlasīt", "starred, waiting": "⭐ atlikts"},
@@ -154,8 +154,9 @@ DESK_KINDS = ("task", "mail", "inv", "row")   # 0.56: what the desk (scripts/des
 
 def pressed(cfg, data):
     """0.56: the last press per (kind, key) from the presses journal (Telegram, the person page, the desk).
-    «u» undoes. A task or a letter pressed ✅ / ⛔ leaves the dashboard right away — the sheet follows on the next run."""
+    «u» undoes. Only the manager's presses count. A task or a letter pressed ✅ / ⛔ leaves the dashboard right away — the sheet follows on the next run."""
     name = (cfg.get("telegram") or {}).get("actions_file") or "task_actions.jsonl"
+    import task_notice
     last, son = {}, {}
     try:
         with open(os.path.join(data, name), encoding="utf-8") as f:
@@ -164,9 +165,11 @@ def pressed(cfg, data):
                     a = json.loads(line)
                 except ValueError:
                     continue
-                if isinstance(a, dict) and a.get("kind") in DESK_KINDS and a.get("ans") in ("y", "n", "u"):
+                if not isinstance(a, dict) or a.get("kind") not in DESK_KINDS + ("son",) or not task_notice.manager_press(cfg, a):
+                    continue
+                if a.get("kind") in DESK_KINDS and a.get("ans") in ("y", "n", "u"):
                     last[(a["kind"], str(a.get("key")))] = a["ans"]
-                elif isinstance(a, dict) and a.get("kind") == "son" and a.get("ans") in ("y", "u") and "." in str(a.get("key")):
+                elif a.get("kind") == "son" and a.get("ans") in ("y", "u") and "." in str(a.get("key")):
                     son[tuple(str(a["key"]).split(".", 1))] = str(a.get("until") or "") if a["ans"] == "y" else ""
     except OSError:
         pass
@@ -219,6 +222,7 @@ def update_info(cfg, data, today, L, pulse, cur=None):
 
 def update_presses(cfg, data, today):
     """The desk's «✕» / «remind tomorrow» on the update line (kind «upd», key = the version) → {version: always|today}."""
+    import task_notice
     name = (cfg.get("telegram") or {}).get("actions_file") or "task_actions.jsonl"
     out = {}
     try:
@@ -228,7 +232,7 @@ def update_presses(cfg, data, today):
                     a = json.loads(line)
                 except ValueError:
                     continue
-                if isinstance(a, dict) and a.get("kind") == "upd" and a.get("ans") in ("n", "u"):
+                if isinstance(a, dict) and a.get("kind") == "upd" and a.get("ans") in ("n", "u") and task_notice.manager_press(cfg, a):
                     k = str(a.get("key"))
                     if a["ans"] == "u":
                         out.pop(k, None)
@@ -1048,8 +1052,7 @@ def render(D, colors=None):
         dot = {"sent": "ok", "open": "wait", "declined": "idle", "timeout": "wait", "not_got": "idle"}   # 0.99.39: not_got — outside the shift
         work += (f'<h4>{esc(pl["head"])}</h4>' + lst([li(dot.get(x["st"], "idle"), esc(x["name"]) + (" 🔴" if x["urgent"] else ""), esc(x["when"]),
                                                       f'<span class="act">{esc(x["txt"])}</span>') for x in pl["rows"]], pl["none"])
-                 + '<p class="sub">' + (f'<a href="http://localhost:{pl["port"]}/m/local?p=place" target="floktron-place">{esc(pl["ask"].format(n=pl["on"]))}</a> · ' if pl["port"] else "")
-                 + f'{esc(pl["note"])}</p>')
+                 + '<p class="sub">' + (f'<a href="http://localhost:{pl["port"]}/m/local?p=place" target="floktron-place">{esc(pl["ask"].format(n=pl["on"]))}</a>' if pl["port"] else "") + "</p>")
     tch = D.get("chat")
     chat_html = ""
     if tch:
@@ -1066,7 +1069,7 @@ def render(D, colors=None):
         else:
             chat_html = lst([crow(x) for x in (tch.get("rest") if grp is not None else tch["rows"])], tch["L"]["none"])
         chat_html = (chat_html
-                     + f'<p class="sub"><a href="{url}" target="floktron-chat">{esc(tch["L"]["open"])}</a> · {esc(tch["L"]["note"])}</p>')
+                     + f'<p class="sub"><a href="{url}" target="floktron-chat">{esc(tch["L"]["open"])}</a></p>')
     sd, sites_html = D.get("sites"), ""
     if sd:                                               # 0.49: sites — names, stages, counters; never the text of an entry
         SL = sd["L"]
@@ -1147,8 +1150,7 @@ def render(D, colors=None):
             dot = "bad" if x["warn"] else "warn" if x["days"] <= 0 else "wait"
             return (f'<li><span class="dot {dot}"></span><span class="t"><b>🎥 {esc(x["title"])}</b>'
                     f'<span class="sub">{esc(sub_)}</span>{body}</span></li>')
-        meets_html = lst([mline(x) for x in mt["items"][:10]], ML["none"] if mt.get("on") else ML["off"]) + \
-            f'<p class="camnote">🛡 {esc(ML["rule"])}</p>'
+        meets_html = lst([mline(x) for x in mt["items"][:10]], ML["none"] if mt.get("on") else ML["off"])
     def zoom(a):
         """0.56: a supply chain signal opens — the whole text, the sources, the link, more news, 14 days of this object."""
         go = lambda u, t: f'<a href="{esc(u)}" target="_blank" rel="noopener noreferrer">{esc(t)} ↗</a>' if u else ""  # noqa: E731

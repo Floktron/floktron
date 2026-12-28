@@ -31,10 +31,10 @@ def make_cfg(tmp_path):
                          "people": {"5001": "Ivo (TEST)"}, "place_check": {"enabled": True, "requesters": ["lead"]}},
             "channels": {"enabled": True, "web": {"port": 0},
                          "people": {"boss": {"name": "Boss (TEST)", "channel": "web", "manager": True},
-                                    "wrk": {"name": "Anna (TEST)", "channel": "web", "time": True},
+                                    "wrk": {"name": "Anna (TEST)", "channel": "web", "time": True, "reports_to": "lead"},
                                     "tgw": {"name": "Ivo (TEST)", "channel": "telegram", "time": True, "worktime_who": "5001"},
                                     "lead": {"name": "Lead (TEST)", "channel": "web"},
-                                    "off": {"name": "Olga (TEST)", "channel": "web", "time": True}}}}
+                                    "off": {"name": "Olga (TEST)", "channel": "web", "time": True, "reports_to": "lead"}}}}
 
 
 @pytest.fixture
@@ -69,14 +69,15 @@ def test_requester_sees_only_people_on_shift(env):
     h = PP.boss_card(env["cfg"], env["P"]["boss"], NOW)
     assert 'data-pw="wrk"' in h and 'data-pw="5001"' in h and 'data-pw="off"' not in h and "Urgent" in h
     assert PP.boss_card(env["cfg"], env["P"]["wrk"], NOW) == ""                     # a worker does not ask
-    assert 'data-pw="wrk"' in PP.boss_card(env["cfg"], env["P"]["lead"], NOW)       # listed in requesters by the channels id
+    h = PP.boss_card(env["cfg"], env["P"]["lead"], NOW)
+    assert 'data-pw="wrk"' in h and 'data-pw="5001"' not in h and "Ivo" not in h    # a requester: only the people who report to them
 
 
 def test_worker_cannot_ask_and_off_shift_refused(env):
     code, r = env["ask"]("5001", by="wrk")
     assert code == 403 and not r["ok"]
     code, r = env["ask"]("off")
-    assert code == 200 and not r["ok"] and "not on shift" in r["err"] and env["tg"] == [] and env["pushes"] == []
+    assert code == 200 and not r["ok"] and "off shift" in r["err"] and env["tg"] == [] and env["pushes"] == []
 
 
 def test_page_worker_answers_without_telegram(env):

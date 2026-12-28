@@ -124,7 +124,15 @@ def bot(tmp_path):
     b = tb.Bot(FakeApi(), flow, cfg, tb.Store(data_dir=str(tmp_path)))
     b.send = lambda chat, text, **k: b.api.sent.append(("send", {"chat_id": chat, "text": text, **k}))
     b.later = lambda method, **p: None
+    b.store_dir = str(tmp_path)
     return b
+
+
+def staff(b, lead_of=("1",)):
+    """The page people of the bot: 77 is a crew leader, `lead_of` report to them."""
+    P = {"lead": {"name": "Lead (TEST)", "tg_chat": "77"}}
+    P.update({f"p{c}": {"name": f"P{c} (TEST)", "worktime_who": c, "reports_to": "lead" if c in lead_of else "boss"} for c in ("1", "2")})
+    b.wt_full = lambda: {"channels": {"enabled": True, "people": P}, "telegram": {"data_dir": b.store_dir}, "worktime": b.wt["worktime"], "company": b.wt["company"]}
 
 
 def msg(chat, text="", **x):
@@ -164,8 +172,26 @@ def test_bot_flow(tmp_path):
     assert "не на смене" in texts_to(b, 99)[-1] and texts_to(b, 2) == []
 
 
+def test_bot_requester_only_direct_people(tmp_path):
+    b = bot(tmp_path)
+    now = datetime.datetime.now().strftime(wt.FMT)
+    wt.add(b.wt_path(), "1", "Anna (TEST)", "start", now)
+    wt.add(b.wt_path(), "2", "Ivo (TEST)", "start", now)
+    b.pc_ask(77, {"id": 77}, "1")                                   # no page person behind the chat → no right at all
+    assert texts_to(b, 1) == []
+    staff(b)
+    b.handle(msg(77, "/mesto"))
+    pick = [p for m, p in b.api.sent if m == "send" and "inline_keyboard" in str(p.get("markup"))][-1]
+    assert [r[0]["callback_data"] for r in pick["markup"]["inline_keyboard"]] == ["pl:1"]
+    b.handle({"callback_query": {"id": "q", "data": "pl:2", "from": {"id": 77}, "message": {"chat": {"id": 77}, "message_id": 5}}})
+    assert texts_to(b, 2) == [] and "Ivo" not in texts_to(b, 77)[-1]  # a forged button: refused, nothing about the shift
+    b.pc_ask(77, {"id": 77}, "1")
+    assert texts_to(b, 1)
+
+
 def test_bot_not_now(tmp_path):
     b = bot(tmp_path)
+    staff(b)
     wt.add(b.wt_path(), "1", "Anna (TEST)", "start", datetime.datetime.now().strftime(wt.FMT))
     b.pc_ask(77, {"id": 77}, "1")                                   # the dispatcher asks
     b.handle(msg(1, "✖ Не сейчас"))

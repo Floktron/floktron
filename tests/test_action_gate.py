@@ -162,7 +162,7 @@ def test_with_sign_in_protection_the_answer_is_signed_by_the_phone(tmp_path, mon
     card = CW.act_card(cfg, u)
     assert card.startswith('<div id="fkact">') and f'data-actx="{aid}"' in card   # on top of the page, can be put away with «×» or a swipe
     src = open(CW.__file__, encoding="utf-8").read()
-    assert "inner = (act_card(cfg, u)" in src                                 # the first thing on /m
+    assert "inner = (part(lambda: act_card(cfg, u))" in src                                 # the first thing on /m
     # a line written straight into the file — by a program, by anyone — is not an answer
     C.record(cfg, "act", aid, "y", "111", "manager")
     C.record(cfg, "act", aid, "y", "page", "manager", pk={"id": "x", "clientDataJSON": "", "authenticatorData": "", "signature": ""})

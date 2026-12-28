@@ -278,7 +278,7 @@ for themselves; it needs `public_url` with https):
    whether it is the person's first device and how old the link is; a link older than a day gets a ⚠️ line.
    **A link turns protection on only for `passkey.invite_hours` (24) after it was made**, as long as no phone was added
    with it yet: a link forwarded to a group chat a week later no longer even sends «Allow?» — the page says «ask your
-   manager for a new link». A new link — «🔗 New link» on the person's card in «Team» (or `python3 scripts/channels.py
+   manager for a new link». A new link — «🔗 New link» in the person's profile in «Team» (or `python3 scripts/channels.py
    newkey <id>`). `invite_hours: 0` turns the limit off.
    In the office network (`lan: true`) the page opens without Face ID — that is the office, by choice.
 2. «Continue» → the phone asks Face ID, a fingerprint or the screen-lock code (a phone without Face ID uses the
@@ -320,8 +320,16 @@ for themselves; it needs `public_url` with https):
    - *turning protection off*: `python3 scripts/passkey.py off <id>` on the company computer. The button in Telegram
      answers with this line and changes nothing.
    `python3 scripts/passkey.py list` shows every person's devices and what waits. The first device of a manager is
-   still allowed in Telegram — add it during setup. Other people's devices are decided by the manager in Telegram,
-   as before. `passkey.manager_telegram: true` brings the old behaviour back.
+   still allowed in Telegram — add it during setup. `passkey.manager_telegram: true` brings the old behaviour back.
+   **Answers on the manager's page.** Once a manager has a device, the same goes for everybody's devices: Telegram only
+   tells that something waits, the answer is given at the top of the manager's page and signed by that device.
+   - *a new device of a person*: the card with the three-digit code; two devices by one link — a card for each code;
+   - *a new phone instead of the old one*: a try by a connected link puts the card «turn off the old device» there;
+     after «Allow» the link takes one new device; after «No» it does not come back for an hour;
+   - *links*: a new link is never sent to Telegram. The message says that it is ready: «Team» → the person →
+     «Change» → «New link». «Sign out everywhere», «Not me» and the age of a link close the open sign-ins of a manager who has a
+     device and leave their link as it is: it opens nothing without the phone check.
+   «No», «Close sign-ins now» and «Close the page» stay in Telegram: they only close.
    **Recovery codes (0.99.27)** — for the day when the manager's only phone is lost and the company computer is not at
    hand. `python3 scripts/passkey.py codes` on the company computer prints ten one-time codes, once; the program
    keeps only their hashes. Write them on paper and keep it apart from the phone. On a new device: «➕ Add this

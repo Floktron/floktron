@@ -66,7 +66,7 @@ def test_the_time_to_hand_in_once_more_ends_with_the_month(cfg):
     assert RC.can_again(cfg, r, d(2026, 12, 31)) and not RC.can_again(cfg, r, d(2027, 1, 1))
     assert not RC.archived(cfg, r, d(2027, 1, 15)) and RC.archived(cfg, r, d(2027, 1, 16))                       # in sight until the 15th
     RC._q(cfg, "UPDATE rc SET no_ts=? WHERE id=?", (time.time() - 70 * 86400, rid))
-    assert "The time has passed" in RC.act(cfg, "w1", rid, "again", {"text": "late"})
+    assert "The time to hand it in again has passed" in RC.act(cfg, "w1", rid, "again", {"text": "late"})
 
 
 def test_records_made_before_the_count(cfg):

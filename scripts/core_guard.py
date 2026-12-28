@@ -9,6 +9,9 @@ the rule files in the root) with the list of the release, `core.sha256`, and say
   missing   a file of the release that is not here
   extra     a file in a core folder that the release does not have
 
+A ready-made copy in `scripts/__pycache__` that Python would run and that is not what the source compiles to counts as
+«changed»: delete that folder, Python makes a new one.
+
 It reads only. It changes nothing in the program, restores nothing and sends nothing about your company.
 
 Three levels of change (AGENTS.md → «Three levels of change»):
@@ -44,8 +47,11 @@ No AI. Standard library only.
 import argparse
 import datetime
 import hashlib
+import importlib.util
 import json
+import marshal
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -113,6 +119,19 @@ def file_sha(path):
     return hashlib.sha256(b).hexdigest()
 
 
+def linked_dirs(root=ROOT):
+    """{path: sha of where it leads} — a folder inside the core that is only a link: Python goes into it, the walk does
+    not. The release has none, so each is «extra» — `__pycache__` too."""
+    out, junction = {}, getattr(os.path, "isjunction", lambda p: False)
+    for top in CORE_DIRS:
+        for d, dirs, _ in os.walk(os.path.join(root, top)):
+            for n in dirs:
+                p = os.path.join(d, n)
+                if os.path.islink(p) or junction(p):
+                    out[os.path.relpath(p, root).replace(os.sep, "/")] = hashlib.sha256(os.path.realpath(p).encode("utf-8", "replace")).hexdigest()
+    return out
+
+
 def core_files(root=ROOT):
     """Every file of the core that is here → sorted relative paths with «/»."""
     out = [n for n in CORE_FILES if os.path.isfile(os.path.join(root, n))]
@@ -120,7 +139,7 @@ def core_files(root=ROOT):
         for d, dirs, files in os.walk(os.path.join(root, top)):
             dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS)
             for n in files:
-                if n in SKIP_NAMES or n.endswith(".pyc"):
+                if n in SKIP_NAMES:                    # a .pyc outside __pycache__ is imported like a module — it is «extra»
                     continue
                 out.append(os.path.relpath(os.path.join(d, n), root).replace(os.sep, "/"))
     return sorted(out)
@@ -145,6 +164,53 @@ def read_manifest(root=ROOT):
     return want, hashlib.sha256(raw).hexdigest()
 
 
+_SEEN = {}          # pyc path → (its and the source's stat, is it the source compiled) — the same files are not compiled twice
+
+
+def _pyc_ok(pyc, src):
+    """Is this ready-made copy (__pycache__) what the source compiles to? One Python would not use is no question: True."""
+    a, b = os.stat(pyc), os.stat(src)
+    key = tuple((s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns) for s in (a, b))
+    if _SEEN.get(pyc, (None,))[0] == key:
+        return _SEEN[pyc][1]
+    with open(pyc, "rb") as f:
+        raw = f.read()
+    with open(src, "rb") as f:
+        text = f.read()
+    ok, flags = True, int.from_bytes(raw[4:8], "little")
+    used = raw[:4] == importlib.util.MAGIC_NUMBER and (
+        raw[8:16] == importlib.util.source_hash(text) or flags & 2 == 0 if flags & 1
+        else raw[8:16] == (int(b.st_mtime) & 0xFFFFFFFF).to_bytes(4, "little") + (b.st_size & 0xFFFFFFFF).to_bytes(4, "little"))
+    if used:
+        m = re.search(r"\.opt-(\d)\.pyc$", pyc)
+        try:
+            ok = marshal.loads(raw[16:]) == compile(text, src, "exec", dont_inherit=True, optimize=int(m.group(1)) if m else 0)   # nosec B302 — read, never run
+        except (ValueError, EOFError, TypeError, SyntaxError):
+            ok = False
+    _SEEN[pyc] = (key, ok)
+    return ok
+
+
+def odd_copies(root=ROOT):
+    """{path: sha} — copies in __pycache__ that this Python would run instead of the source and that differ from it."""
+    out, tag = {}, sys.implementation.cache_tag or "-"
+    for d, _, files in os.walk(os.path.join(root, "scripts")):
+        if os.path.basename(d) != "__pycache__":
+            continue
+        for n in files:
+            m = re.match(rf"(.+)\.{re.escape(tag)}(\.opt-\d)?\.pyc$", n)
+            src = m and os.path.join(os.path.dirname(d), m.group(1) + ".py")
+            if not m or not os.path.isfile(src):
+                continue
+            p = os.path.join(d, n)
+            try:
+                if not _pyc_ok(p, src):
+                    out[os.path.relpath(p, root).replace(os.sep, "/")] = file_sha(p)
+            except OSError:                                # rewritten at this very moment by another run
+                continue
+    return out
+
+
 def scan(root=ROOT):
     """→ dict(listed, changed{path: sha now}, missing[], extra{path: sha now}, list_sha) — or listed=None without a list."""
     want, list_sha = read_manifest(root)
@@ -158,6 +224,8 @@ def scan(root=ROOT):
             extra[p] = sha
         elif want[p] != sha:
             changed[p] = sha
+    changed.update(odd_copies(root))
+    extra.update(linked_dirs(root))
     return dict(listed=len(want), changed=changed, missing=sorted(set(want) - set(have)), extra=extra, list_sha=list_sha)
 
 
@@ -185,7 +253,7 @@ def _allowed(cfg, kind, args, data=None):
     """Is there a line «allowed — done» for exactly this action in the journal of the gate?"""
     import action_gate
     fp = action_gate.fingerprint(kind, args)
-    log = action_gate._paths(cfg, data)[1]
+    log = action_gate._paths(action_gate.in_force(cfg, look=True)[0], data)[1]
     try:
         with open(log, encoding="utf-8") as f:
             for line in f:
@@ -205,8 +273,11 @@ def _pairs(files):
     return [[p, files[p]] for p in sorted(files)]
 
 
-def has_channel(cfg):
+def has_channel(cfg, data=None):
     import action_gate
+    cfg, weak = action_gate.in_force(cfg, data)
+    if action_gate.LOST in weak:
+        return True                                # who may say «yes» is not known: a line in a file alone switches nothing
     return action_gate.mode(cfg) != "off" and bool(action_gate.channel(cfg))
 
 
@@ -216,7 +287,7 @@ def is_off(cfg, st, data=None):
     off = st.get("off") or {}
     if not off.get("since"):
         return False
-    return (not has_channel(cfg)) or _allowed(cfg, "core-guard-off", [off.get("since")], data)
+    return (not has_channel(cfg, data)) or _allowed(cfg, "core-guard-off", [off.get("since")], data)
 
 
 # ---------------------------------------------------------------- the list on GitHub
@@ -251,6 +322,12 @@ def status(cfg=None, data=None, root=ROOT, today=None, online=True, fetch=fetch_
     st = load_state(cfg, data)
     want_off = ((cfg.get("core_guard") or {}).get("enabled", True) is False)
     notes, soft = [], False
+    if save:
+        import action_gate                # once a day: were the settings of the confirmation changed without a «yes»?
+        weak = action_gate.in_force(cfg, data)[1]
+        if weak:
+            notes.append(action_gate.words(cfg, weak).lstrip("⚠️⛔ "))
+            soft = True
     if is_off(cfg, st, data):
         out = dict(st="idle", text=t["off"].format(d=st["off"]["since"]), files=[], version=ver, off=True)
         if save:
@@ -265,7 +342,7 @@ def status(cfg=None, data=None, root=ROOT, today=None, online=True, fetch=fetch_
         out = dict(st="bad", text=t["nolist"], files=[], version=ver)
     else:
         kept = st.get("kept") or {}
-        if kept and has_channel(cfg) and not _allowed(cfg, "core-keep", _pairs(kept), data):
+        if kept and has_channel(cfg, data) and not _allowed(cfg, "core-keep", _pairs(kept), data):
             kept = {}                                  # written into the file without the manager's «yes» — not kept
             notes.append(t["kept_no"])
             soft = True
@@ -357,7 +434,7 @@ def switch(cfg, on, data=None, out=print, ask=None, today=None):
         return False
     st["off"] = dict(since=today)
     save_state(cfg, st, data)
-    if has_channel(cfg):
+    if has_channel(cfg, data):
         try:
             action_gate._ask(cfg, "⚠️ FLOKTRON: " + t["off"].format(d=today), None)
         except Exception:  # noqa: BLE001 — the line on the dashboard still tells

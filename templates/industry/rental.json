@@ -325,8 +325,8 @@
   ],
   "work_kinds": [
     {"group": {"en": "Handover and return", "lv": "Izsniegšana un atgriešana", "ru": "Выдача и возврат"}, "items": [
-      {"id": "out", "en": "handover to the client — photos from all sides, mileage, fuel", "lv": "izsniegšana klientam — foto no visām pusēm, nobraukums, degviela", "ru": "выдача клиенту — фото со всех сторон, пробег, топливо"},
-      {"id": "back", "en": "return — photos from all sides, mileage, fuel", "lv": "atgriešana — foto no visām pusēm, nobraukums, degviela", "ru": "возврат — фото со всех сторон, пробег, топливо"},
+      {"id": "out", "en": "handover to the client", "lv": "izsniegšana klientam", "ru": "выдача клиенту"},
+      {"id": "back", "en": "return", "lv": "atgriešana", "ru": "возврат"},
       {"id": "newdmg", "en": "new damage", "lv": "jauns bojājums", "ru": "новое повреждение"},
       {"id": "prep", "en": "cleaning / preparing for handover", "lv": "tīrīšana / sagatavošana izsniegšanai", "ru": "чистка / подготовка к выдаче"}
     ]},
@@ -342,8 +342,8 @@
       {"id": "glass", "en": "glass", "lv": "stikls", "ru": "стекло"},
       {"id": "engine", "en": "engine / hydraulics", "lv": "dzinējs / hidraulika", "ru": "двигатель / гидравлика"},
       {"id": "electric", "en": "electrics", "lv": "elektrība", "ru": "электрика"},
-      {"id": "toshop", "en": "to the workshop — what was wrong", "lv": "nodots servisā — kas bija bojāts", "ru": "сдача в сервис — с чем отдали"},
-      {"id": "fromshop", "en": "from the workshop — what was done", "lv": "saņemts no servisa — kas izdarīts", "ru": "приём из сервиса — что сделали"}
+      {"id": "toshop", "en": "to the workshop", "lv": "nodots servisā", "ru": "сдача в сервис"},
+      {"id": "fromshop", "en": "from the workshop", "lv": "saņemts no servisa", "ru": "приём из сервиса"}
     ]},
     {"group": {"en": "Documents", "lv": "Dokumenti", "ru": "Документы"}, "items": [
       {"id": "contract", "en": "rental contract", "lv": "nomas līgums", "ru": "договор проката"},

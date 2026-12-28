@@ -27,6 +27,7 @@ from html import escape
 from xml.sax.saxutils import escape as xesc
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import calendar_days as CD  # noqa: E402
 import channels as C  # noqa: E402
 import invoices_page as IP  # noqa: E402
 import journal as JN  # noqa: E402
@@ -319,7 +320,7 @@ def vat(cfg, docs, a, b):
     K, icfg = cards(cfg), cfg.get("invoices") or {}
     nmr = re.sub(r"\D", "", str(icfg.get("our_vat") or ""))
     one_month = a.day == 1 and (b + datetime.timedelta(days=1)).day == 1 and (a.year, a.month) == (b.year, b.month)
-    lv = str((cfg.get("company") or {}).get("country") or "").upper() == "LV" and str(icfg.get("our_vat") or "").upper().startswith("LV") and len(nmr) == 11
+    lv = CD.code((cfg.get("company") or {}).get("country")) == "LV" and str(icfg.get("our_vat") or "").upper().startswith("LV") and len(nmr) == 11
     R = {"R50": 0.0, "R55": 0.0, "R62": 0.0, "R64": 0.0}
     I, II, small, sheet = [], [], {}, []
     for r in docs:

@@ -3,7 +3,7 @@
 
 config.yaml:
     company:
-      country: "LV"                 # LV | LT | EE | other (only weekends)
+      country: "LV"                 # LV | LT | EE, or the name: Latvia, Latvija, Латвия · other (only weekends)
       holidays: ["2026-12-30"]      # extra days off of the company
 Moved holidays (a holiday that falls on a weekend is moved to Monday in some countries) are not
 calculated — add such days to company.holidays.
@@ -21,6 +21,25 @@ EASTER_BASED = {  # days relative to Easter Sunday
     "LT": [0, 1],
     "EE": [-2, 0, 49],
 }
+NAMES = {
+    "LV": ("lva", "latvia", "latvija", "латвия"),
+    "LT": ("ltu", "lithuania", "lietuva", "литва"),
+    "EE": ("est", "estonia", "eesti", "igaunija", "эстония"),
+}
+
+
+def code(country):
+    """What config.yaml says about the country → "LV" | "LT" | "EE"; anything else comes back as written, in capitals."""
+    s = str(country or "").strip()
+    return next((k for k, n in NAMES.items() if s.casefold() in (k.lower(), *n)), s.upper())
+
+
+def unknown(cfg):
+    """The country whose public holidays are not counted: None — all is well (a known country, or the company's own list of days)."""
+    comp = (cfg or {}).get("company") or {}
+    if code(comp.get("country")) in FIXED or comp.get("holidays") or ((cfg or {}).get("worktime") or {}).get("holidays"):
+        return None
+    return str(comp.get("country") or "").strip()[:40]
 
 
 def easter(year):
@@ -39,7 +58,7 @@ def easter(year):
 
 
 def holidays(year, country="", extra=()):
-    country = (country or "").upper()
+    country = code(country)
     out = {datetime.date.fromisoformat(f"{year}-{md}") for md in FIXED.get(country, [])}
     e = easter(year)
     out |= {e + datetime.timedelta(days=n) for n in EASTER_BASED.get(country, [])}

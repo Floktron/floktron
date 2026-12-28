@@ -40,14 +40,15 @@ def link(cal_cfg):
 
 
 def masked(url):
-    """The shape of the link with every secret part hidden — safe to show or send to support."""
+    """The shape of the link in numbers only: no letter of the link itself — safe to show or send to support."""
     import urllib.parse as up
     u = up.urlsplit(url)
-    segs = [x if len(x) <= 12 else x[:4] + "…(" + str(len(x)) + ")" for x in u.path.split("/")]
-    q = ",".join(k for k, _ in up.parse_qsl(u.query, keep_blank_values=True))
-    return (f"{u.scheme}://{u.netloc}{'/'.join(segs)}" + (f" ?[{q}]" if q else "")
-            + (" #[fragment]" if u.fragment else "") + f"  length {len(url)}"
-            + ("  ⚠ exactly 128 characters — probably cut off, save it again" if len(url) == 128 else ""))
+    n = len(url)
+    parts = "/".join(str(len(x)) for x in u.path.split("/")[1:]) or "0"
+    options = len(up.parse_qsl(u.query, keep_blank_values=True))
+    return (("https" if u.scheme == "https" else "not https") + f", letters in the parts of the path {parts}, options {options}"
+            + (", a part after #" if u.fragment else "") + f", length {n}"
+            + ("  ⚠ exactly 128 characters — probably cut off, save it again" if n == 128 else ""))
 
 
 def fetch(url, timeout=30):

@@ -42,6 +42,28 @@ be shorter or longer than the real day: the person sees it, and the manager corr
 Which rules apply (normal day, overtime, how long records are kept) is set by the company for its country — FLOKTRON
 counts by the settings it is given.
 
+**The counter stops at midnight (`worktime.midnight.enabled: true`).** An open shift always stops at 00:00 and never goes
+on into the next day; work after midnight begins with a new **▶ Start**. Without an end mark only the working time by the
+contract is counted: from the contract start (or the real start, if later) to the contract end, own pauses taken off. The rest up to midnight is not counted. The pages show the day, the time and the
+hours, without a remark; the month table for the accountant has a column for such days, only when there are any. What counts 0 hours: a start after the contract end, a day off (Sunday, a Saturday without its own time, a
+public holiday of `company.country`, `company.holidays`, `worktime.holidays`), a person without a time in the contract or
+with «no norm». A contract time that passes midnight (22:00–06:00) is one shift and stops at the next noon.
+
+- The working time by the contract is set in «👥 Team» → the person → «Working time by the contract, from / to» and
+  «Saturday, from / to»; for the whole company — one setting,
+  «👥 Team» → «🕘 Company schedule»: start, end, working days, lunch (`data/schedule.json`; before it is set — `worktime.day_start`,
+  `day_end`, `sat_start`, `sat_end`, `work_days`, `lunch_min` of `config.yaml`). For a person only what differs is filled in. With no
+  time at all the day counts nothing and the lead sees «no schedule set».
+- One question on the same day, `ask_after_min` (60) after the contract end; it ends with the day. Nothing is asked about past days.
+- **🕒 Change hours** — a day and «+2 h», no words. The lead or the manager accepts (the hours become a line of the week) or
+  rejects. It can be sent until the week is approved; a week with hours that wait for a decision is not accepted by itself.
+- The contract time a day was counted by is written into the log (`stop`), so a later change of the contract does not change it.
+- A tap at 23:59 that arrives after midnight keeps its time; a manager's correction always wins.
+- `from` (a date) leaves the shifts that started earlier as they were.
+
+Each row of `worktime.days()` says where its hours come from: `src` = `mark` (the person), `contract` (counted by the contract),
+`fix` (corrected by the manager); accepted «Change hours» are lines `bonus` with `expl` in data/week.jsonl.
+
 **The time of the tap, not the time of arrival (0.47).** If the computer with FLOKTRON was off or asleep, or the
 phone had no connection, a mark arrives later. The day keeps the time when the button was tapped (the time of the
 Telegram message, or the phone's clock on the page), and the log keeps both: `late` (minutes) and `got` (when it
@@ -146,7 +168,8 @@ python3 scripts/worktime.py invite --name "Anna"
 
 The person opens the link, taps Start and gets the three buttons; the managers get one message «Anna joined».
 The first chat that opens a link owns it. If the link was forwarded and someone else opens it, they are refused and
-the managers are told. Who joined is kept in `data/worktime_people.json`, made links in `data/worktime_invites.json`,
+the managers are told. One Telegram is one person too: an invite opened in a Telegram that already belongs to somebody
+else of the team is refused — two people would share one sheet of hours — and stays unused for the right person. Who joined is kept in `data/worktime_people.json`, made links in `data/worktime_invites.json`,
 used ones in `data/worktime_invites_used.json`. A phone lost or the wrong person in? Send `/remove <chat id>` to the
 bot (managers only) or run `python3 scripts/worktime.py remove --who "Anna"` — the person is out at once, no restart.
 An invite link lives **24 hours** (0.99.89; `--hours 1…24` makes it shorter, the old `--days` is not used). A link made
@@ -179,7 +202,7 @@ second «Start». The person sees their own log with `/mesto`. The log `data/pla
 worktime:
   place_check:
     enabled: false        # off by default
-    requesters: []        # chat ids allowed to ask besides the managers (dispatcher, foreman)
+    requesters: []        # chat ids allowed to ask besides the managers — each only about the people who report to them directly
     answer_min: 15        # no answer → «not confirmed»
     repeat_min: 30        # one request per person per 30 min
     keep_days: 60         # the log is cleaned after this
@@ -214,7 +237,7 @@ in the log (who, when, where) — the company can show the choice was the person
 
 With the switch on, the manager's `/mesto` and the manager's page list the person with 🌙 next to the people on shift.
 The request starts with «🌙 Outside working time. You may say no — no reason needed.» and has the same two buttons.
-- only a **manager** asks outside the shift — a dispatcher or foreman in `requesters` asks only people on shift;
+- only a **manager** asks outside the shift — a person in `requesters` asks only their own people, and only on shift;
 - in the person's **quiet time** (quiet hours or «quiet» on their page, [TEAM_CHAT](TEAM_CHAT.md)) the request is not
   sent at all — «🔴 Urgent» too; the manager reads «quiet time now — not sent» and can write an 🔴 Urgent message in
   the team chat, which comes through as before. A person without a page has no quiet time known to FLOKTRON
@@ -236,10 +259,10 @@ sends a location again — often a tap on the button that was there a moment ago
 it asks «Start the shift at HH:MM with this point? ✅ / ✖». ✅ starts the shift with that point, ✖ starts nothing.
 
 **People of a site (0.99.57).** On a site's card (phone) and in the desk block «📍 People on sites» the manager or a
-requester sees the people of that site's crew: who is on shift and since when, the last request and its answer,
+requester sees the people of that site's crew (a requester — only those who report to them directly): who is on shift and since when, the last request and its answer,
 outside the shift only who allowed it (and only for the manager). Check boxes, «Mark everyone who can be asked»,
 «🔴 Urgent», «📍 Ask the marked»; with more than 5 people a search that finds a name in any alphabet. A request asked
-from a site carries the site (`"sid"` in `place_checks.jsonl`), writes one line in the site journal, and the answers
+from a site carries the site (`"sid"` in `place_checks.jsonl`), writes one line in the site journal (read by the manager and the one who asked), and the answers
 show under «🧾 Place requests on this site». The same rules and limits as above.
 
 In the manager's list of the last requests a line from another day shows its date — «05.12 15:02» (0.99.59).
@@ -273,21 +296,28 @@ Camera monitoring of workplaces is **not** part of FLOKTRON.
 
 ## «🗓 Week» on the page (worktime.week: true)
 
-Each member sees their own week on /m/week the way the manager sees it: the shifts, a correction with its reason,
-the lunch taken off by the contract (`lunch_min` after `lunch_after_h` hours without an own pause; a person may have
+Each member sees their own week on /m/week the way the manager sees it: the day, the time and the hours, nothing else. The
+reason of a correction is in the journal. The hours are as marked; the lunch by the contract is taken
+off only in the count of the norm and in the month table («Lunch by the contract h», «Extra h», «Hours to pay»;
+`lunch_min` after `lunch_after_h` hours without an own pause, a person may have
 their own `lunch_min` in channels.people), and «➕ extra hours» a lead added for extra work (a line of its own, never
 mixed into the worked hours).
 
 | Step | Who |
 |---|---|
 | 📤 Submit the week | the member |
-| ✅ Approve / ↩ Return (with a reason), ✏️ correct a day, ➕ extra hours | the lead above (reports_to) or the manager — never for themselves |
+| ✅ Approve / ↩ Return (with a reason), ✏️ correct a day, ➕ extra hours | the direct lead (reports_to) or the manager — never for themselves |
 | 💶 Paid (a week) | the accountant or the manager |
+
+**Who sees the hours of a person.** The person, the one they report to directly (`reports_to`), the manager, and the
+accountant for the pay. The same right covers the marks and the place requests. Working on the same site, being in the
+same crew or standing higher up the chain gives no right. If the direct lead is switched off, the next one up takes over.
 
 The approval closes the week: the member hands the week in once, and after the approval neither the member nor the
 lead reopens it. Only the manager changes a closed week (✏️ correct a day, ➕ extra hours); the week stays approved,
-now in the manager's name, and every change stays in the log. A question about a day is the member's «💬 Explain a
-day» or a private message — it does not reopen the week. The tile shows who approved it and when.
+now in the manager's name, and every change stays in the log. A closed week keeps what it was counted by: the lunch, the
+norm and the contract time of its days are written down with it, so a schedule or a contract changed later is counted
+only in the weeks still open. A question about a day is a private message — it does not reopen the week. The tile shows who approved it and when.
 
 The manager's own week (nobody above them) is approved the moment it is handed in (1.1.0).
 
@@ -311,8 +341,7 @@ FLOKTRON keeps no amounts of pay, rates or taxes:
 week. Every step is a line in data/week.jsonl (append-only). Money a person paid for the company — receipts, and a
 lost receipt with the bank's confirmation of the payment — goes through «🧾 Receipts» ([RECEIPTS.md](RECEIPTS.md)).
 
-«💬 Explain a day» — the member adds their own note to a day (the road between sites, why the day was longer); the
-lead and the manager see it next to the day. «📚 My year» (/m/week/year) — every week of the year stays: hours, what
+«📚 My year» (/m/week/year) — every week of the year stays: hours, what
 is approved, what is paid. The marks and the week log are not cleaned by a timer.
 
 On the dashboard of the office computer the manager has the block «🗓 Hour weeks»: every member's week with hours and

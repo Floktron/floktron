@@ -37,20 +37,16 @@ jobs:
           awk -v v="${{ steps.v.outputs.v }}" '$0 ~ "^## "v" " {f=1; print; next} /^## / {f=0} f' CHANGELOG.md > notes.md
           test -s notes.md
       - if: steps.has.outputs.yes != '1'
-        name: Create the tag and the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          title="FLOKTRON $(head -1 notes.md | sed 's/^## //')"
-          gh release create "v${{ steps.v.outputs.v }}" --target "$GITHUB_SHA" --title "$title" --notes-file notes.md
-      - name: Release archive and fingerprints
+        name: Archives, fingerprints, then the tag and the release
+        # The files are given to `gh release create` itself: it fills a draft and publishes it as the last step, so the
+        # release is complete the moment it appears — an immutable release takes no files afterwards.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${{ steps.v.outputs.v }}"
-          if gh release view "v$v" --json assets --jq '.assets[].name' | grep -qx SHA256SUMS; then exit 0; fi
           git archive --format=zip --prefix="floktron-$v/" -o "floktron-$v.zip" "$GITHUB_SHA"
           git archive --format=tar.gz --prefix="floktron-$v/" -o "floktron-$v.tar.gz" "$GITHUB_SHA"
           sha256sum "floktron-$v.zip" "floktron-$v.tar.gz" > SHA256SUMS
           cat SHA256SUMS
-          gh release upload "v$v" "floktron-$v.zip" "floktron-$v.tar.gz" SHA256SUMS --clobber
+          title="FLOKTRON $(head -1 notes.md | sed 's/^## //')"
+          gh release create "v$v" "floktron-$v.zip" "floktron-$v.tar.gz" SHA256SUMS --target "$GITHUB_SHA" --title "$title" --notes-file notes.md
