@@ -151,4 +151,4 @@ def test_call_for_a_task_quiet_and_off(cfg, tg):
 def test_prefs_page_shows_the_switch_only_to_a_known_person(cfg):
     sh = lambda *a, **k: " ".join(str(x) for x in list(a) + list(k.values()))
     html = lambda pid: str(TC.page_prefs(cfg, C.people(cfg)[pid], sh))
-    assert 'id="tgz"' in html("w1") and 'id="tgz"' not in html("w2") and "press Start" in html("w2")
+    assert 'id="tgz"' in html("w1") and 'id="tgz"' not in html("w2") and "Telegram is not connected" in html("w2")

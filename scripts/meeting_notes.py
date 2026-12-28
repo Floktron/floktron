@@ -48,6 +48,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import ask_field  # noqa: E402
+import safe_html  # noqa: E402  (text from outside, read in one pass)
 import durable  # noqa: E402  (a power cut never leaves an empty file)
 
 DATA = os.path.join(ROOT, "data")
@@ -126,9 +127,9 @@ def _docx_text(path):
             raise ValueError("document too big")
         x = z.read("word/document.xml").decode("utf-8", "replace")
     out = []
-    for p in re.findall(r"<w:p[ >].*?</w:p>", x, flags=re.S):
+    for _, _, p, _ in safe_html.pairs(x, "w:p"):
         p = p.replace("<w:tab/>", "\t").replace("<w:br/>", "\n")
-        out.append(unescape("".join(re.findall(r"<w:t(?: [^>]*)?>(.*?)</w:t>", p, flags=re.S))))
+        out.append(unescape("".join(t for _, _, t, _ in safe_html.pairs(p, "w:t"))))
     return "\n".join(out)
 
 
@@ -850,7 +851,7 @@ TX = {
                to_notes="🗒 To Notes", arch="🗄 Archive", unarch="↩ From the archive", delete="🗑 Delete for good",
                del_ask="Delete the meeting for good — transcript, result, tasks? It cannot be brought back.",
                all="🎙 All meetings", archive="🗄 Archive of meetings", search="Search all meetings and transcripts",
-               fetch="⟳ Take new files", fetched="New meetings: {n}", nothing="No new files. Save the captions or the chat in the meeting, or put a file into the inbox folder (docs/MEETING_NOTES.md).",
+               fetch="⟳ Take new files", fetched="New meetings: {n}", nothing="No new files",
                empty_list="Nothing here.", close="✕ Close", result="Result", copy_ai="📋 Copy for the AI", paste="✍️ Paste the result",
                paste_ask="Paste the answer of your AI assistant (About / Result / Decisions / Open questions / Tasks):",
                copied="Copied ({n} characters). The text goes where you paste it.",
@@ -864,8 +865,8 @@ TX = {
                tr_lang="Into which language: lv / en / ru / de / lt / et / es / it / fr / pl", tr_ask="The transcript goes to the translation service. Go on?",
                rows="lines", gone_rows="transcript deleted", files="files", noted_ok="In Notes.",
                states={"draft": "draft", "open": "sent", "done": "✅ done", "notdone": "⏳ not done", "drop": "⛔ not needed"},
-               empty_h="Results open on the desk on this computer — not in the file and not on the phone.",
-               err="not saved — is the desk running?", off="Meetings are not switched on: config.yaml → meeting_notes (docs/MEETING_NOTES.md)",
+               empty_h="Available on the desk",
+               err="not saved: the desk is not available", off="Meetings are not switched on: config.yaml → meeting_notes (docs/MEETING_NOTES.md)",
                gone="The meeting is not there", bad_day="The day is YYYY-MM-DD", empty="Empty", no_notes="Notes are not available",
                noted="→ moved to Notes", tr_off="No translation service is switched on (notes.translate)",
                tr_err="The translation service did not answer — nothing changed", who_first="No person chosen", not_sent="Not sent:",
@@ -880,7 +881,7 @@ TX = {
                to_notes="🗒 В заметки", arch="🗄 Архив", unarch="↩ Из архива", delete="🗑 Удалить навсегда",
                del_ask="Удалить встречу навсегда — стенограмму, итоги, задачи? Вернуть будет нельзя.",
                all="🎙 Все встречи", archive="🗄 Архив встреч", search="Поиск по всем встречам и стенограммам",
-               fetch="⟳ Забрать новые файлы", fetched="Новых встреч: {n}", nothing="Новых файлов нет. Сохраните субтитры или чат во встрече или положите файл во «Входящие» (docs/MEETING_NOTES.md).",
+               fetch="⟳ Забрать новые файлы", fetched="Новых встреч: {n}", nothing="Новых файлов нет",
                empty_list="Пусто.", close="✕ Закрыть", result="Итоги", copy_ai="📋 Скопировать для ИИ", paste="✍️ Вставить итоги",
                paste_ask="Вставьте ответ ИИ-помощника (О чём / Результат / Решения / Вопросы без ответа / Задачи):",
                copied="Скопировано ({n} знаков). Текст уйдёт туда, куда вы его вставите.",
@@ -894,8 +895,8 @@ TX = {
                tr_lang="На какой язык: lv / en / ru / de / lt / et / es / it / fr / pl", tr_ask="Стенограмма уйдёт в службу перевода. Продолжить?",
                rows="строк", gone_rows="стенограмма удалена", files="файлы", noted_ok="В заметках.",
                states={"draft": "черновик", "open": "отправлена", "done": "✅ решено", "notdone": "⏳ не решено", "drop": "⛔ не нужна"},
-               empty_h="Итоги открываются в пульте на этом компьютере — не в файле и не на телефоне.",
-               err="не сохранилось — пульт запущен?", off="Встречи не включены: config.yaml → meeting_notes (docs/MEETING_NOTES.md)",
+               empty_h="Доступно в пульте",
+               err="не сохранено: пульт недоступен", off="Встречи не включены: config.yaml → meeting_notes (docs/MEETING_NOTES.md)",
                gone="Встречи нет", bad_day="День — ГГГГ-ММ-ДД", empty="Пусто", no_notes="Заметки недоступны",
                noted="→ перенесено в заметки", tr_off="Служба перевода не включена (notes.translate)",
                tr_err="Служба перевода не ответила — ничего не изменилось", who_first="Не выбрано, кому", not_sent="Не отправлено:",
@@ -910,7 +911,7 @@ TX = {
                to_notes="🗒 Uz piezīmēm", arch="🗄 Arhīvs", unarch="↩ No arhīva", delete="🗑 Dzēst pavisam",
                del_ask="Dzēst sapulci pavisam — atšifrējumu, rezultātu, uzdevumus? To nevarēs atjaunot.",
                all="🎙 Visas sapulces", archive="🗄 Sapulču arhīvs", search="Meklēt visās sapulcēs un atšifrējumos",
-               fetch="⟳ Paņemt jaunos failus", fetched="Jaunas sapulces: {n}", nothing="Jaunu failu nav. Saglabājiet subtitrus vai tērzēšanu sapulcē vai ielieciet failu ienākošo mapē (docs/MEETING_NOTES.md).",
+               fetch="⟳ Paņemt jaunos failus", fetched="Jaunas sapulces: {n}", nothing="Jaunu failu nav",
                empty_list="Tukšs.", close="✕ Aizvērt", result="Rezultāts", copy_ai="📋 Kopēt AI palīgam", paste="✍️ Ielīmēt rezultātu",
                paste_ask="Ielīmējiet AI palīga atbildi (Par ko / Rezultāts / Lēmumi / Atklātie jautājumi / Uzdevumi):",
                copied="Nokopēts ({n} zīmes). Teksts nonāks tur, kur to ielīmēsiet.",
@@ -924,8 +925,8 @@ TX = {
                tr_lang="Uz kuru valodu: lv / en / ru / de / lt / et / es / it / fr / pl", tr_ask="Atšifrējums tiks nosūtīts tulkošanas servisam. Turpināt?",
                rows="rindas", gone_rows="atšifrējums izdzēsts", files="faili", noted_ok="Piezīmēs.",
                states={"draft": "melnraksts", "open": "nosūtīts", "done": "✅ atrisināts", "notdone": "⏳ nav atrisināts", "drop": "⛔ nav vajadzīgs"},
-               empty_h="Rezultāti atveras pultī šajā datorā — ne failā un ne telefonā.",
-               err="nav saglabāts — vai pults strādā?", off="Sapulces nav ieslēgtas: config.yaml → meeting_notes (docs/MEETING_NOTES.md)",
+               empty_h="Pieejams pultī",
+               err="nav saglabāts: pults nav pieejama", off="Sapulces nav ieslēgtas: config.yaml → meeting_notes (docs/MEETING_NOTES.md)",
                gone="Sapulces nav", bad_day="Diena — GGGG-MM-DD", empty="Tukšs", no_notes="Piezīmes nav pieejamas",
                noted="→ pārcelts uz piezīmēm", tr_off="Tulkošanas serviss nav ieslēgts (notes.translate)",
                tr_err="Tulkošanas serviss neatbildēja — nekas nav mainīts", who_first="Nav izvēlēts, kam", not_sent="Nav nosūtīts:",

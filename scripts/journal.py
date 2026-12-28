@@ -15,6 +15,7 @@ What it is not: it is not a record of working hours and not a watch over people 
 keep, in one place."""
 import datetime
 import io
+import itertools
 import json
 import os
 import re
@@ -45,7 +46,8 @@ TX = {
                k=dict(doc="opened the document {x}", refused="refused: an old document {x} (assistant accountant)", xlsx="downloaded the table: {x}",
                       pack="downloaded the month pack: {x}", print="opened the page for print: {x}", journal="downloaded the journal: {x}", level="{x}"),
                rc="receipt {n}: {what}", wk=dict(submit="week {w} submitted", approve="week {w} approved", note="note to the day {w}", bonus="extra hours added, {w}",
-                                              bonus_rm="extra hours taken off", paid="week {w} marked as paid", unpaid="week {w}: «paid» taken off"),
+                                              bonus_rm="extra hours taken off", paid="week {w} marked as paid", unpaid="week {w}: «paid» taken off", expl="hours sent for a decision, {w}", expl_y="hours accepted, {w}",
+                                              expl_n="hours rejected, {w}", corr="correction of hours, {w}", fix="day {w} corrected"),
                wk_ret="week {w} returned", of="of {n}"),
     "ru": dict(title="📜 Журнал действий", back="← Бухгалтерия", today="Сегодня", yest="Вчера", d7="7 дней", d30="Месяц", own="Свой период",
                show="Показать", xlsx="⬇ Excel", txt="⬇ TXT", none="За этот период записей нет.", more="Показаны последние {n} из {all}. В файле — все.",
@@ -54,7 +56,8 @@ TX = {
                k=dict(doc="открыл документ {x}", refused="отказ: старый документ {x} (помощник бухгалтера)", xlsx="скачал таблицу: {x}",
                       pack="скачал пакет месяца: {x}", print="открыл страницу для печати: {x}", journal="скачал журнал: {x}", level="{x}"),
                rc="чек {n}: {what}", wk=dict(submit="неделя {w} подана", approve="неделя {w} утверждена", note="пояснение ко дню {w}", bonus="добавлены часы, {w}",
-                                            bonus_rm="добавленные часы сняты", paid="неделя {w} отмечена оплаченной", unpaid="неделя {w}: отметка «оплачено» снята"),
+                                            bonus_rm="добавленные часы сняты", paid="неделя {w} отмечена оплаченной", unpaid="неделя {w}: отметка «оплачено» снята", expl="часы отправлены на решение, {w}", expl_y="часы приняты, {w}",
+                                            expl_n="часы отклонены, {w}", corr="поправка часов, {w}", fix="день {w} исправлен"),
                wk_ret="неделя {w} возвращена", of="для {n}"),
     "lv": dict(title="📜 Darbību žurnāls", back="← Grāmatvedība", today="Šodien", yest="Vakar", d7="7 dienas", d30="Mēnesis", own="Savs periods",
                show="Rādīt", xlsx="⬇ Excel", txt="⬇ TXT", none="Šajā periodā ierakstu nav.", more="Rādīti pēdējie {n} no {all}. Failā ir visi.",
@@ -63,7 +66,8 @@ TX = {
                k=dict(doc="atvēra dokumentu {x}", refused="atteikts: vecs dokuments {x} (grāmatveža palīgs)", xlsx="lejupielādēja tabulu: {x}",
                       pack="lejupielādēja mēneša paketi: {x}", print="atvēra drukas lapu: {x}", journal="lejupielādēja žurnālu: {x}", level="{x}"),
                rc="čeks {n}: {what}", wk=dict(submit="nedēļa {w} iesniegta", approve="nedēļa {w} apstiprināta", note="paskaidrojums dienai {w}", bonus="pieliktas stundas, {w}",
-                                            bonus_rm="pieliktās stundas noņemtas", paid="nedēļa {w} atzīmēta kā apmaksāta", unpaid="nedēļa {w}: atzīme «apmaksāts» noņemta"),
+                                            bonus_rm="pieliktās stundas noņemtas", paid="nedēļa {w} atzīmēta kā apmaksāta", unpaid="nedēļa {w}: atzīme «apmaksāts» noņemta", expl="stundas nosūtītas lēmumam, {w}", expl_y="stundas pieņemtas, {w}",
+                                            expl_n="stundas noraidītas, {w}", corr="stundu labojums, {w}", fix="diena {w} labota"),
                wk_ret="nedēļa {w} atgriezta", of="— {n}"),
 }
 
@@ -160,13 +164,19 @@ def rows(cfg, a, b):
                 out.append((dt.strftime("%Y-%m-%d"), dt.strftime("%H:%M"), "receipts", who(h["by"]), t["rc"].format(n=h["rc"], what=what)))
     except Exception:  # noqa: BLE001 — a journal never breaks because one source is not there
         pass
-    for j in _jsonl(os.path.join(C.data_dir(cfg), "week.jsonl")):  # week
+    import worktime as WT
+    pid_of = {str((u or {}).get("worktime_who") or p): p for p, u in ((cfg.get("channels") or {}).get("people") or {}).items()}
+    fixes = ({"ts": j.get("ts"), "op": "fix", "wk": j.get("date"), "why": j.get("why"), "pid": pid_of.get(str(j.get("who")), str(j.get("name") or "")),
+              "by": str(j.get("by") or "").removeprefix("page:")} for j in WT.read(WT.events_path(cfg)) if j.get("ev") == "fix")
+    for j in itertools.chain(_jsonl(os.path.join(C.data_dir(cfg), "week.jsonl")), fixes):  # week, with the corrected days and their reasons
         m = _DTM.match(str(j.get("ts") or ""))
         if not m or not (A <= m.group(1) <= B):
             continue
+        if j.get("op") == "bonus" and j.get("expl"):               # said already by «hours accepted»
+            continue
         op, w = str(j.get("op") or ""), str(j.get("wk") or j.get("date") or "")
         text = (t["wk_ret"].format(w=w) + (": " + _one(j.get("why")) if j.get("why") else "")) if op == "return" else (t["wk"].get(op) or op).format(w=w)
-        if op in ("bonus", "bonus_rm") and j.get("why"):
+        if op in ("bonus", "bonus_rm", "corr", "fix") and j.get("why"):
             text += ": " + _one(j.get("why"))
         pid, by = str(j.get("pid") or ""), str(j.get("by") or "")
         if pid and pid != by:

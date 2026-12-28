@@ -20,7 +20,7 @@ this does **not** do.
 | Hours (`data/worktime.jsonl`), place marks, the week journal | every line | each line separately |
 | The phone | a private message that waits until the other person opens the app | AES-256-GCM with a key of this browser that a script cannot export |
 
-Not encrypted in 1.1.8 (planned next): what is taken from mail into `data/`, notes, «About me», partners, department
+Not encrypted: what is taken from mail into `data/`, notes, «About me», partners, department
 files, the workbook `floktron_base.xlsx`. Names of people and conversations, times, who wrote to whom and file sizes
 stay readable in the bases: the program needs them to sort and to count. For all of this — and in any case — turn on
 the disk encryption of the system (FileVault, BitLocker, LUKS); `python3 scripts/security_check.py` checks it.

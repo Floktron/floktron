@@ -42,6 +42,7 @@ statement line. Amount and date alone are never enough — two 9.99 subscription
 | Status | Meaning |
 |---|---|
 | PDF → invoice check | the receipt came as a PDF — it is saved for the usual invoice check (· *payment found* when the card line is there) |
+| No document · ⚠ named PDF but not a PDF | the attachment only had the name of a PDF: it was not saved, a task says to take the document from the seller's own site |
 | Business invoice needed from the portal | no PDF, or a private-person receipt — follow *How to get the business invoice* |
 | Payment without a document — find the receipt | a card payment without any document — the column says where this gateway keeps it |
 | No document for N days → draft internal act | the draft act waits in `data/gateways/acts/` |

@@ -137,4 +137,4 @@ def test_russian_words(tmp_path):
     C.record(c, "chat", key, "y", "web", "w1")
     TC.rtick(c)
     a = [i for i in C.feed(c, "lead1") if i["text"].startswith("✔ Проверить")]
-    assert a and [b[0] for b in a[0]["buttons"]] == ["✅ Принято", "↩ Переделать"] and "«Написать по делу»" in a[0]["text"]
+    assert a and [b[0] for b in a[0]["buttons"]] == ["✅ Принято", "↩ Переделать"] and "Написать по делу" not in a[0]["text"]

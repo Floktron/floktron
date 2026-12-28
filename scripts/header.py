@@ -43,13 +43,13 @@ DEFAULT_PINS = ["team"]
 
 TX = {
     "en": dict(menu="☰ Sections", menu_t="Every window and section. ☆ pins it into the header", gear="Settings",
-               gear_t="Settings of the desk: restart, state (⌘, / Ctrl ,)", sp="Drag the buttons. Double-click here — the header as it was",
+               gear_t="Settings of the desk: restart, state (⌘, / Ctrl ,)", 
                drag="drag to move", sec_t="Open this section of the page", h_win="Windows", h_sys="System",
                h_state="State", h_hdr="Header", no_sys="No system actions", s_bot="Telegram bot", s_on="running", s_off="not running on this computer",
                s_upd="Dashboard built", reset="↺ The header as it was", pin="Pin into the header", unpin="Take out of the header",
                hint="☆ pins into the header (up to {n}). A button from the header can be dropped here.",
-               max="The header holds {n} buttons — take ☆ off another one first", moved="«{n}» is now in «Sections»",
-               err="not saved — is the desk running?",
+               max="Button limit: {n}", moved="«{n}» is now in «Sections»",
+               err="not saved: the desk is not available",
                own="✏️ My buttons and groups…",
                own_add="➕ Add a button of your own…",
                own_def="My buttons",
@@ -80,13 +80,13 @@ TX = {
                e_max="There can be up to {n} buttons of your own.",
                err_url="not saved — check the address: it must be https://…"),
     "ru": dict(menu="☰ Разделы", menu_t="Все окна и разделы. ☆ — закрепить в шапке", gear="Настройки",
-               gear_t="Настройки пульта: перезапуск, состояние (⌘, / Ctrl ,)", sp="Кнопки можно перетаскивать. Двойной щелчок здесь — шапка как было",
+               gear_t="Настройки пульта: перезапуск, состояние (⌘, / Ctrl ,)", 
                drag="можно перетащить", sec_t="Открыть этот раздел страницы", h_win="Окна", h_sys="Система",
                h_state="Состояние", h_hdr="Шапка", no_sys="Системных действий нет", s_bot="Telegram-бот", s_on="работает", s_off="не запущен на этом компьютере",
                s_upd="Дашборд собран", reset="↺ Шапка — как было", pin="Закрепить в шапке", unpin="Убрать из шапки",
                hint="☆ — закрепить в шапке (до {n}). Кнопку из шапки можно бросить сюда.",
-               max="В шапке помещается {n} кнопок — сначала снимите ☆ с другой", moved="«{n}» — теперь в «Разделах»",
-               err="не сохранилось — пульт запущен?",
+               max="Лимит кнопок: {n}", moved="«{n}» — теперь в «Разделах»",
+               err="не сохранено: пульт недоступен",
                own="✏️ Мои кнопки и группы…",
                own_add="➕ Добавить свою кнопку…",
                own_def="Мои кнопки",
@@ -117,13 +117,13 @@ TX = {
                e_max="Своих кнопок может быть до {n}.",
                err_url="не сохранилось — проверьте адрес: нужен https://…"),
     "lv": dict(menu="☰ Sadaļas", menu_t="Visi logi un sadaļas. ☆ — piespraust galvenē", gear="Iestatījumi",
-               gear_t="Pults iestatījumi: pārstartēšana, stāvoklis (⌘, / Ctrl ,)", sp="Pogas var pārvilkt. Dubultklikšķis šeit — galvene kā bija",
+               gear_t="Pults iestatījumi: pārstartēšana, stāvoklis (⌘, / Ctrl ,)", 
                drag="var pārvilkt", sec_t="Atvērt šo lapas sadaļu", h_win="Logi", h_sys="Sistēma",
                h_state="Stāvoklis", h_hdr="Galvene", no_sys="Sistēmas darbību nav", s_bot="Telegram bots", s_on="strādā", s_off="šajā datorā nav palaists",
                s_upd="Panelis izveidots", reset="↺ Galvene — kā bija", pin="Piespraust galvenē", unpin="Noņemt no galvenes",
                hint="☆ — piespraust galvenē (līdz {n}). Pogu no galvenes var iemest šeit.",
-               max="Galvenē ietilpst {n} pogas — vispirms noņemiet ☆ citai", moved="«{n}» tagad ir «Sadaļās»",
-               err="nav saglabāts — vai pults strādā?",
+               max="Pogu limits: {n}", moved="«{n}» tagad ir «Sadaļās»",
+               err="nav saglabāts: pults nav pieejama",
                own="✏️ Manas pogas un grupas…",
                own_add="➕ Pievienot savu pogu…",
                own_def="Manas pogas",
@@ -310,7 +310,7 @@ function run(k){var it=IT[k];if(!it)return;if(it.url){if(okUrl(it.url)){var w=wi
 /* 2. the frame: pinned · empty · Sections · ⚙ · updated */
 var holder=el('div','display:none');holder.setAttribute('data-hdr-hold','1');
 var bar=el('div','display:flex;align-items:center;margin-left:24px;min-width:0;flex:none');bar.setAttribute('data-hdr-bar','1');
-var sp=el('div','flex:1;align-self:stretch;min-width:12px');sp.title=X.sp||'';
+var sp=el('div','flex:1;align-self:stretch;min-width:12px');
 var mB=el('button',BTN,X.menu||'☰');mB.type='button';mB.title=X.menu_t||'';mB.setAttribute('data-hdr-menu','1');
 var gB=el('button',BTN,'⚙');gB.type='button';gB.title=X.gear_t||'';gB.setAttribute('data-hdr-gear','1');gB.setAttribute('aria-label',X.gear||'Settings');
 Object.keys(IT).forEach(function(k){if(IT[k].orig)holder.appendChild(IT[k].orig)});

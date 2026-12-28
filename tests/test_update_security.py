@@ -130,7 +130,7 @@ def test_dashboard_banner_goes_after_update(tmp_path):
 def test_remind_tomorrow_only_today(tmp_path):
     data = state(tmp_path, security=SEC)
     with open(os.path.join(data, "task_actions.jsonl"), "w", encoding="utf-8") as f:
-        f.write(json.dumps(dict(ts=TODAY.isoformat() + " 09:00", kind="upd", key="0.71.1", ans="n")) + "\n")
+        f.write(json.dumps(dict(ts=TODAY.isoformat() + " 09:00", kind="upd", key="0.71.1", ans="n", by="desk", chat="desk")) + "\n")
     assert dashboard.update_info({}, data, TODAY, L, [], cur="0.70.1") is None
     assert dashboard.update_info({}, data, TODAY + datetime.timedelta(days=1), L, [], cur="0.70.1")["kind"] == "critical"
 
@@ -139,7 +139,7 @@ def test_new_version_hidden_by_cross(tmp_path):
     data = state(tmp_path, latest="0.71.0", current="0.70.0")
     assert dashboard.update_info({}, data, TODAY, L, [], cur="0.70.0")["kind"] == "new"
     with open(os.path.join(data, "task_actions.jsonl"), "w", encoding="utf-8") as f:
-        f.write(json.dumps(dict(ts="2026-12-01 09:00", kind="upd", key="0.71.0", ans="n")) + "\n")
+        f.write(json.dumps(dict(ts="2026-12-01 09:00", kind="upd", key="0.71.0", ans="n", by="desk", chat="desk")) + "\n")
     assert dashboard.update_info({}, data, TODAY, L, [], cur="0.70.0") is None
 
 

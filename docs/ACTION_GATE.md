@@ -59,6 +59,38 @@ journal: a line removed or changed is found.
 `auto`: asks whenever there is someone to ask (`telegram.manager_chat_ids`). With no Telegram the commands act as
 before and say so in one line.
 
+### The settings of the gate wait for a «yes» too
+
+Once the gate has had somebody to ask, a change in `config.yaml` that makes it weaker does not act at once:
+`confirm: off`, a new or an empty list in `telegram.manager_chat_ids`, a new `manager: true` in `channels.people`, and —
+when a manager's phone signs the answers — `fallback: telegram`, `manager_telegram: true` or a page without an `https://`
+address. The earlier managers are told at once. Until they agree, the earlier managers and the earlier way stay in
+force, also for allowing a new device; the command, `--check` and the daily check say so. To confirm the change:
+
+    python3 scripts/action_gate.py --accept      # asks the manager; run it again after «Allow»
+
+- The page (`channels.py serve`) and the bot look at `config.yaml` every minute. The earlier managers get the message
+  through everything they have: Telegram, a signal on the device, ntfy, e-mail; quiet hours do not hold it back. The same
+  question with «Allow» and «No» stands on top of their page, also when `config.yaml` no longer names them as managers.
+  When a manager's phone signs the answers, Telegram has only «No».
+- A new list of managers or another data folder also comes into force by itself 24 hours after the first message — so a
+  lost phone does not lock the company out. Reminders go after 6, 12 and 20 hours. When no message reached a Telegram chat
+  or a device of the earlier managers, it is tried again every 10 minutes and the wait is 72 hours; ntfy and e-mail are sent
+  too but do not start the 24 hours, because their servers stand in the same file. `off` never comes by itself.
+- Only time in which a «No» can arrive counts: the bot runs and reaches Telegram, or, when a phone signs the answers, the page
+  runs. While the computer is off or a lockdown is on, the wait stands still.
+- «No» stops the change at any moment before that: it does not come into force by itself any more. `--accept`
+  asks the same question, and «No» to it stops the change too. Another change of the file asks anew.
+- Fewer managers from the same list, or a stricter setting, act at once. So does the first setup: before the gate has
+  had anybody to ask, everything is set freely, and `confirm: off` from the start stays off.
+- What is in force is kept in `~/.floktron/gate_settings.json`, for each config file; another `telegram.data_dir` waits
+  for the «yes» or 24 hours too. Moving the folder: change the file, run `--accept` while the page and the bot still run
+  with the old one, then move the data and start them again.
+- Without the page and the bot running, the message goes with the first command that asks for a «yes» or with the daily check,
+  and the 24 hours do not run.
+- The phone of the only manager is in someone else's hands and they keep answering «No»: the person at the company computer
+  removes the record of this file from `~/.floktron/gate_settings.json` and its `.bak`; `config.yaml` then counts.
+
 ## Honest limits
 
 - This stops a mistake and an assistant that was fooled into running a command. It does not lock the files: a program
@@ -79,4 +111,11 @@ before and say so in one line.
   replace the key; the phone's own secret never leaves the phone.
 - The answer is for the action as it was asked. What the manager reads is a short text written by the script; read it.
 
-Tests: `tests/test_action_gate.py` (fictional data only).
+- A person newly written as `manager: true` sees the manager's pages at once; only their «yes» does not count yet.
+- Whoever can delete `~/.floktron/gate_settings.json` and its `.bak` starts with empty memory; the journal in `data/` keeps
+  the line about a held change. A file that is there and cannot be read is not empty: nothing is confirmed until a person
+  brings it back or deletes both.
+- Another config file (`--config`) with the same data folder falls under the same settings in force, also when it
+  had a folder of its own before; one with a folder of its own is another company and starts with empty memory.
+
+Tests: `tests/test_action_gate.py`, `tests/test_gate_settings.py` (fictional data only).

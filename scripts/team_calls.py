@@ -64,91 +64,91 @@ FETCH = None           # tests put a function here: (key id, token) → the rela
 TEXT = {
     "en": dict(
         not_here="A call from this conversation is not available", you_busy="You are already in a call", peer_busy="{n} is in a call right now",
-        too_many="Too many calls are going on right now — try in a minute", too_fast="Too many calls in a row, possible again in a minute",
-        peer_rate="{n} has been called many times already — try in a minute", over="The call has already ended", other_dev_s="the call is going on another device",
+        too_many="All lines are busy", too_fast="Call limit · again in a minute",
+        peer_rate="Call limit: {n}", over="The call has already ended", other_dev_s="the call is going on another device",
         taken="Answered on another device", sig_many="The call was cut: too many connection messages", not_yet="not answered yet", bad="wrong request",
         sys_ok="📞 Call · {d}", sys_ok_v="📹 Video call · {d}", sys_missed="📞 Missed call from {n}", sys_missed_v="📹 Missed video call from {n}",
         sys_declined="📞 Call declined", sys_declined_v="📹 Video call declined", sys_fail="📞 The call did not connect", sys_fail_v="📹 The video call did not connect",
         no_relay="The call is not possible right now: the protected connection is unavailable. Tell the manager.",
         wp="📞 You are being called", tg="📞 You are being called in the team chat", b_call="Call", b_video="Video call",
-        js=dict(note="Sound and picture go between the two devices, sealed (WebRTC). FLOKTRON does not record or keep them.",
-                no_browser="This browser cannot make calls. Open the page in Safari or Chrome on the phone.",
+        js=dict(
+                no_browser="The browser does not support calls",
                 e_perm="No access to the microphone — allow the microphone for this page in the phone's settings", e_none="No microphone found on this device",
-                e_busy="The microphone is in use by another app (a call, a recording) — close it and try again",
+                e_busy="The microphone is in use by another app",
                 e_timeout="The microphone did not answer in time. If the phone asked for permission — allow it and press «Try again»", e_mic="The microphone did not turn on",
                 ended="The call is over", you_declined="You declined the call", breaking="The connection is breaking up…",
-                no_direct="The two devices could not be connected directly. A relay is needed — tell the manager.", sound="🔊 Turn the sound on", end="End",
+                no_direct="Direct connection unavailable", sound="🔊 Turn the sound on", end="End",
                 talk="Talking", talk_nocam="Talking · the camera did not turn on", peer_nocam="The other person's camera is off — sound only", flip_fail="The other camera did not turn on",
                 mic_on_b="🎤 Microphone on", mic_off_b="🔇 Microphone off", mic_muted="Your microphone is off", cam_off_b="📷 Camera off", cam_on_b="📷 Camera on", flip="🔄 Camera",
                 ear="👂 To the ear", loud="🔊 Loud", no_conn="The connection did not work", vcall="Video call", call_t="Call", calling="Calling",
                 cam_wait="Turning the camera and the microphone on…", mic_wait="Turning the microphone on…", cancel="Cancel", failed="The call did not go through",
-                wait="Waiting for an answer…", wait_quiet="Waiting for an answer… The person has quiet time now — no signal goes to the phone, the call is seen only on an open page",
-                wait_off="Waiting for an answer… The person is not on the page now — a signal went to their phone", offline="No connection with FLOKTRON",
+                wait="Waiting for an answer…", wait_quiet="Waiting for an answer · quiet hours",
+                wait_off="Waiting for an answer · notification sent", offline="No connection with FLOKTRON",
                 in_vcall="Video call from", in_call="Call from", ans_v="📹 Answer with video", ans_a="📞 Voice only", decline="Decline", ans="Answer",
                 over="The call has already ended", connecting="Connecting…", retry="🎤 Try again", declined="The call was declined", no_answer="No answer",
                 missed="Missed call", cancelled="The call was cancelled", not_conn="The call did not connect", other_dev="Answered on another device",
                 rel="🛡 Protected connection", rel_s="🛡 Protected connection", rel_t="Protected connection",
-                dir="Ordinary connection. The other person may learn your network address.", dir_s="Ordinary connection", dir_t="Ordinary connection",
+                dir="Ordinary connection: the other person can see your network address", dir_s="Ordinary connection", dir_t="Ordinary connection",
                 dir_q="Only an ordinary connection is available right now: the other person may learn your network address (for example, the office network). Call?",
-                no_relay_c="The call could not be connected. Check the internet and call again; if it repeats — tell the manager.")),
+                no_relay_c="Not connected")),
     "ru": dict(
         not_here="Звонок из этого разговора недоступен", you_busy="У вас уже идёт звонок", peer_busy="{n} сейчас разговаривает",
-        too_many="Сейчас идёт слишком много звонков — попробуйте через минуту", too_fast="Слишком много звонков подряд, снова можно через минуту",
-        peer_rate="{n} уже много раз вызывали — попробуйте через минуту", over="Звонок уже закончился", other_dev_s="звонок идёт с другого устройства",
+        too_many="Все линии заняты", too_fast="Лимит вызовов · повтор через минуту",
+        peer_rate="Лимит вызовов: {n}", over="Звонок уже закончился", other_dev_s="звонок идёт с другого устройства",
         taken="Ответили на другом устройстве", sig_many="Звонок прерван: слишком много служебных сообщений", not_yet="ещё не ответили", bad="неверный запрос",
         sys_ok="📞 Звонок · {d}", sys_ok_v="📹 Видеозвонок · {d}", sys_missed="📞 Пропущенный звонок от {n}", sys_missed_v="📹 Пропущенный видеозвонок от {n}",
         sys_declined="📞 Звонок отклонён", sys_declined_v="📹 Видеозвонок отклонён", sys_fail="📞 Звонок не соединился", sys_fail_v="📹 Видеозвонок не соединился",
         no_relay="Звонок сейчас невозможен: защищённое соединение недоступно. Сообщите управляющему.",
         wp="📞 Вам звонят", tg="📞 Вам звонят в переписке", b_call="Позвонить", b_video="Видеозвонок",
-        js=dict(note="Звук и изображение идут между двумя устройствами в зашифрованном виде (WebRTC). FLOKTRON их не записывает и не хранит.",
-                no_browser="Этот браузер не умеет звонить. Откройте страницу в Safari или Chrome на телефоне.",
+        js=dict(
+                no_browser="Браузер не поддерживает звонки",
                 e_perm="Нет доступа к микрофону — разрешите микрофон для этой страницы в настройках телефона", e_none="Микрофон на этом устройстве не найден",
-                e_busy="Микрофон занят другим приложением (звонок, запись) — закройте его и попробуйте ещё раз",
+                e_busy="Микрофон занят другим приложением",
                 e_timeout="Микрофон не ответил вовремя. Если телефон спросил разрешение — разрешите и нажмите «Попробовать ещё раз»", e_mic="Микрофон не включился",
                 ended="Звонок завершён", you_declined="Вы отклонили звонок", breaking="Связь прерывается…",
-                no_direct="Не удалось соединить устройства напрямую. Нужен ретранслятор — сообщите управляющему.", sound="🔊 Включить звук", end="Завершить",
+                no_direct="Прямое соединение недоступно", sound="🔊 Включить звук", end="Завершить",
                 talk="Идёт разговор", talk_nocam="Идёт разговор · камера не включилась", peer_nocam="Камера у собеседника выключена — только звук", flip_fail="Вторая камера не включилась",
                 mic_on_b="🎤 Включить микрофон", mic_off_b="🔇 Выключить микрофон", mic_muted="Ваш микрофон выключен", cam_off_b="📷 Выключить камеру", cam_on_b="📷 Включить камеру", flip="🔄 Камера",
                 ear="👂 К уху", loud="🔊 Громко", no_conn="Соединение не получилось", vcall="Видеозвонок", call_t="Звонок", calling="Звоним",
                 cam_wait="Включаем камеру и микрофон…", mic_wait="Включаем микрофон…", cancel="Отменить", failed="Позвонить не получилось",
-                wait="Ждём ответа…", wait_quiet="Ждём ответа… У человека сейчас тишина — сигнал на телефон не придёт, звонок увидят только на открытой странице",
-                wait_off="Ждём ответа… Человек сейчас не на странице — отправили сигнал на его телефон", offline="Нет связи с FLOKTRON",
+                wait="Ждём ответа…", wait_quiet="Ожидание ответа · тихие часы",
+                wait_off="Ожидание ответа · уведомление отправлено", offline="Нет связи с FLOKTRON",
                 in_vcall="Вам звонит по видео", in_call="Вам звонит", ans_v="📹 Ответить с видео", ans_a="📞 Только голос", decline="Отклонить", ans="Ответить",
                 over="Звонок уже закончился", connecting="Соединяем…", retry="🎤 Попробовать ещё раз", declined="Звонок отклонили", no_answer="Не ответили",
                 missed="Пропущенный звонок", cancelled="Звонок отменили", not_conn="Звонок не соединился", other_dev="Ответили на другом устройстве",
                 rel="🛡 Защищённое соединение", rel_s="🛡 Защищённое соединение", rel_t="Защищённое соединение",
-                dir="Обычное соединение. Собеседник может узнать адрес вашей сети.", dir_s="Обычное соединение", dir_t="Обычное соединение",
+                dir="Обычное соединение: адрес сети виден собеседнику", dir_s="Обычное соединение", dir_t="Обычное соединение",
                 dir_q="Сейчас доступно только обычное соединение: собеседник может узнать адрес вашей сети (например, сети офиса). Позвонить?",
-                no_relay_c="Соединить звонок не удалось. Проверьте интернет и позвоните ещё раз; повторится — сообщите управляющему.")),
+                no_relay_c="Соединение не установлено")),
     "lv": dict(
         not_here="Zvans no šīs sarunas nav pieejams", you_busy="Jums jau notiek zvans", peer_busy="{n} pašlaik runā",
-        too_many="Pašlaik notiek pārāk daudz zvanu — pamēģiniet pēc minūtes", too_fast="Pārāk daudz zvanu pēc kārtas, atkal varēs pēc minūtes",
-        peer_rate="{n} jau zvanīts daudzas reizes — pamēģiniet pēc minūtes", over="Zvans jau ir beidzies", other_dev_s="zvans notiek citā ierīcē",
+        too_many="Visas līnijas ir aizņemtas", too_fast="Zvanu limits · atkārtoti pēc minūtes",
+        peer_rate="Zvanu limits: {n}", over="Zvans jau ir beidzies", other_dev_s="zvans notiek citā ierīcē",
         taken="Atbildēts citā ierīcē", sig_many="Zvans pārtraukts: pārāk daudz savienojuma ziņojumu", not_yet="vēl nav atbildēts", bad="nepareizs pieprasījums",
         sys_ok="📞 Zvans · {d}", sys_ok_v="📹 Videozvans · {d}", sys_missed="📞 Neatbildēts zvans no {n}", sys_missed_v="📹 Neatbildēts videozvans no {n}",
         sys_declined="📞 Zvans noraidīts", sys_declined_v="📹 Videozvans noraidīts", sys_fail="📞 Zvans nesavienojās", sys_fail_v="📹 Videozvans nesavienojās",
         no_relay="Zvans pašlaik nav iespējams: aizsargātais savienojums nav pieejams. Pasakiet vadītājam.",
         wp="📞 Jums zvana", tg="📞 Jums zvana sarakstē", b_call="Zvanīt", b_video="Videozvans",
-        js=dict(note="Skaņa un attēls iet starp abām ierīcēm šifrētā veidā (WebRTC). FLOKTRON tos neieraksta un neglabā.",
-                no_browser="Šī pārlūkprogramma neprot zvanīt. Atveriet lapu tālruņa Safari vai Chrome.",
+        js=dict(
+                no_browser="Pārlūkprogramma neatbalsta zvanus",
                 e_perm="Nav piekļuves mikrofonam — atļaujiet mikrofonu šai lapai tālruņa iestatījumos", e_none="Šajā ierīcē mikrofons nav atrasts",
-                e_busy="Mikrofonu izmanto cita lietotne (zvans, ieraksts) — aizveriet to un pamēģiniet vēlreiz",
+                e_busy="Mikrofonu izmanto cita lietotne",
                 e_timeout="Mikrofons laikā neatbildēja. Ja tālrunis prasīja atļauju — atļaujiet un nospiediet «Mēģināt vēlreiz»", e_mic="Mikrofons neieslēdzās",
                 ended="Zvans pabeigts", you_declined="Jūs noraidījāt zvanu", breaking="Savienojums pārtrūkst…",
-                no_direct="Ierīces neizdevās savienot tieši. Vajadzīgs retranslators — pasakiet vadītājam.", sound="🔊 Ieslēgt skaņu", end="Beigt",
+                no_direct="Tiešais savienojums nav pieejams", sound="🔊 Ieslēgt skaņu", end="Beigt",
                 talk="Notiek saruna", talk_nocam="Notiek saruna · kamera neieslēdzās", peer_nocam="Sarunbiedra kamera ir izslēgta — tikai skaņa", flip_fail="Otra kamera neieslēdzās",
                 mic_on_b="🎤 Ieslēgt mikrofonu", mic_off_b="🔇 Izslēgt mikrofonu", mic_muted="Jūsu mikrofons ir izslēgts", cam_off_b="📷 Izslēgt kameru", cam_on_b="📷 Ieslēgt kameru", flip="🔄 Kamera",
                 ear="👂 Pie auss", loud="🔊 Skaļi", no_conn="Savienojums neizdevās", vcall="Videozvans", call_t="Zvans", calling="Zvanām",
                 cam_wait="Ieslēdzam kameru un mikrofonu…", mic_wait="Ieslēdzam mikrofonu…", cancel="Atcelt", failed="Piezvanīt neizdevās",
-                wait="Gaidām atbildi…", wait_quiet="Gaidām atbildi… Cilvēkam pašlaik ir klusums — signāls uz tālruni neaizies, zvanu redzēs tikai atvērtā lapā",
-                wait_off="Gaidām atbildi… Cilvēks pašlaik nav lapā — nosūtījām signālu uz viņa tālruni", offline="Nav savienojuma ar FLOKTRON",
+                wait="Gaidām atbildi…", wait_quiet="Gaida atbildi · klusās stundas",
+                wait_off="Gaida atbildi · paziņojums nosūtīts", offline="Nav savienojuma ar FLOKTRON",
                 in_vcall="Jums zvana ar video", in_call="Jums zvana", ans_v="📹 Atbildēt ar video", ans_a="📞 Tikai balss", decline="Noraidīt", ans="Atbildēt",
                 over="Zvans jau ir beidzies", connecting="Savienojam…", retry="🎤 Mēģināt vēlreiz", declined="Zvans noraidīts", no_answer="Neatbildēja",
                 missed="Neatbildēts zvans", cancelled="Zvans atcelts", not_conn="Zvans nesavienojās", other_dev="Atbildēts citā ierīcē",
                 rel="🛡 Aizsargāts savienojums", rel_s="🛡 Aizsargāts savienojums", rel_t="Aizsargāts savienojums",
-                dir="Parasts savienojums. Sarunbiedrs var uzzināt jūsu tīkla adresi.", dir_s="Parasts savienojums", dir_t="Parasts savienojums",
+                dir="Parasts savienojums: sarunbiedrs var redzēt tīkla adresi", dir_s="Parasts savienojums", dir_t="Parasts savienojums",
                 dir_q="Pašlaik pieejams tikai parasts savienojums: sarunbiedrs var uzzināt jūsu tīkla adresi (piemēram, biroja tīkla). Zvanīt?",
-                no_relay_c="Zvanu neizdevās savienot. Pārbaudiet internetu un piezvaniet vēlreiz; ja atkārtojas — pasakiet vadītājam.")),
+                no_relay_c="Savienojums nav izveidots")),
 }
 for _k, _v in TEXT.items():                       # «Call in Telegram» (team_chat.tg_call) takes its line from the chat's own texts
     if _k in TC.TEXT:
@@ -603,7 +603,7 @@ var box=null;function $(i){return document.getElementById(i)}
 function mk(){if(box)return box;box=document.createElement('div');box.id='fc';
 box.setAttribute('style','position:fixed;left:0;top:0;right:0;bottom:0;z-index:999;background:rgba(26,54,93,.97);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;box-sizing:border-box');
 box.innerHTML='<div id="fci" style="font-size:56px;line-height:1">📞</div><div id="fcw" style="font-size:15px;opacity:.85"></div><div id="fcn" style="font-size:24px;font-weight:700"></div><div id="fcs" style="font-size:16px;opacity:.9;max-width:360px"></div><div id="fcd" role="status" style="display:none;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.35;max-width:360px;text-align:left"></div><div id="fct" style="font-size:30px;font-weight:700;letter-spacing:.04em;min-height:36px"></div><div id="fcb2" style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:10px"></div><div id="fch" style="font-size:12px;opacity:.7;max-width:340px;margin-top:14px"></div><audio id="fca" autoplay playsinline></audio><video id="fcr" autoplay playsinline muted style="display:none;position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;z-index:-1;background:#000"></video><video id="fcl" autoplay playsinline muted style="display:none;position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));width:96px;height:128px;object-fit:cover;border-radius:12px;border:2px solid #fff;transform:scaleX(-1);background:#000"></video>';
-document.body.appendChild(box);$('fch').textContent=L.note;['loadeddata','playing','resize'].forEach(function(ev){$('fcr').addEventListener(ev,function(){if(S)vOn(true)})});box.addEventListener('click',function(e){if(e.target!==box&&e.target.id!=='fcr')return;if(!S||S.st!=='live'||$('fcr').style.display!=='block')return;HID=HID?0:1;hid();if(!HID)hide4()});return box}
+document.body.appendChild(box);$('fch').textContent='';['loadeddata','playing','resize'].forEach(function(ev){$('fcr').addEventListener(ev,function(){if(S)vOn(true)})});box.addEventListener('click',function(e){if(e.target!==box&&e.target.id!=='fcr')return;if(!S||S.st!=='live'||$('fcr').style.display!=='block')return;HID=HID?0:1;hid();if(!HID)hide4()});return box}
 var REL=null;function mark(){['fcb','fcv'].forEach(function(i){var e=$(i);if(!e)return;e.style.boxShadow=REL===true?'0 0 0 3px #4A9928':REL===false?'0 0 0 3px #fbbf24':'';var t=e.getAttribute('data-t0');if(t===null){t=e.title||'';e.setAttribute('data-t0',t)}e.title=t+(REL===true?' · '+L.rel_t:REL===false?' · '+L.dir_t:'')})}
 function dirW(){var d=box&&$('fcd');if(!d)return;var m=S?(S.dir?'d':S.rel?'r':''):'',lv=!!(S&&S.st==='live');d.textContent=m==='d'?(lv?L.dir_s:L.dir):m==='r'?(lv?L.rel_s:L.rel):'';d.style.display=m?'block':'none';d.style.order=lv?'99':'';d.style.fontSize=lv?'12px':'14px';d.style.padding=lv?'4px 12px':'8px 12px';d.style.borderRadius=lv?'999px':'10px';d.style.opacity=lv?'.92':'1';d.style.marginTop=lv?'6px':'';d.style.background=m==='d'?'#fbbf24':'#4A9928';d.style.color=m==='d'?'#1f2937':'#fff';d.style.textShadow='none';box.style.boxShadow=m?'inset 0 0 0 '+(lv?2:4)+'px '+(m==='d'?'#fbbf24':'#4A9928'):''}
 function show(w,n,s){mk();dirW();$('fcw').textContent=w||'';$('fcn').textContent=n||'';$('fcs').textContent=s||'';box.style.display='flex'}
@@ -621,12 +621,12 @@ function stopRing(){clearInterval(rg);rg=0;try{navigator.vibrate&&navigator.vibr
 function mm(s){return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2)}
 function micErr(e){var n=(e&&e.name)||'';return n==='NotAllowedError'||n==='SecurityError'?L.e_perm:n==='NotFoundError'?L.e_none:n==='NotReadableError'?L.e_busy:n==='Timeout'?L.e_timeout:L.e_mic}
 var MT=0,WL=null;function noAC(){if(S)S.noac=1;stopRing();try{AC&&AC.close()}catch(e){}AC=null}
-/* litso-v1 */function vOn(on){mk();var r=$('fcr'),l=$('fcl');r.style.display=on&&S&&S.rs&&S.rs.getVideoTracks().some(function(t){return t.readyState==='live'&&(!t.muted||r.videoWidth>0)})?'block':'none';var lv=on&&S&&S.ms&&S.ms.getVideoTracks()[0];l.style.display=lv&&lv.enabled?'block':'none';if(lv&&l.srcObject!==S.ms){l.srcObject=S.ms;var q=l.play();q&&q.catch&&q.catch(function(){})}box.style.background=r.style.display==='block'?'rgba(0,0,0,.35)':'rgba(26,54,93,.97)';var on2=r.style.display==='block',cmp=on2||!!(S&&S.v&&S.st==='live');if(!on2)HID=0;$('fci').style.display=cmp?'none':'';var hh=$('fch');hh.style.display=on2?'none':'';hh.textContent=cmp&&!on2?(L.peer_nocam||''):L.note;$('fcw').style.display=cmp?'none':'';box.style.justifyContent=cmp?'flex-end':'center';box.style.gap=cmp?'6px':'12px';box.style.padding=cmp?'12px 12px calc(14px + env(safe-area-inset-bottom))':'24px';box.style.textShadow=on2?'0 1px 3px #000':'';box.style.background=on2?'linear-gradient(to bottom,rgba(0,0,0,0) 62%,rgba(0,0,0,.55))':cmp?'rgba(10,18,32,.96)':'rgba(26,54,93,.97)';$('fcn').style.fontSize=cmp?'16px':'24px';$('fcs').style.fontSize=cmp?'13px':'16px';$('fct').style.fontSize=cmp?'15px':'30px';$('fct').style.minHeight=cmp?'0':'36px';$('fcb2').style.marginTop=cmp?'4px':'10px';$('fcb2').setAttribute('data-sm',cmp?'1':'');var bb=$('fcb2').children;for(var k=0;k<bb.length;k++)bsz(bb[k],bb.length>3);if(on2&&S&&S.st==='live'&&!HID&&!HT)hide4();if(!on2){clearTimeout(HT);HT=0}hid()}
+/* litso-v1 */function vOn(on){mk();var r=$('fcr'),l=$('fcl');r.style.display=on&&S&&S.rs&&S.rs.getVideoTracks().some(function(t){return t.readyState==='live'&&(!t.muted||r.videoWidth>0)})?'block':'none';var lv=on&&S&&S.ms&&S.ms.getVideoTracks()[0];l.style.display=lv&&lv.enabled?'block':'none';if(lv&&l.srcObject!==S.ms){l.srcObject=S.ms;var q=l.play();q&&q.catch&&q.catch(function(){})}box.style.background=r.style.display==='block'?'rgba(0,0,0,.35)':'rgba(26,54,93,.97)';var on2=r.style.display==='block',cmp=on2||!!(S&&S.v&&S.st==='live');if(!on2)HID=0;$('fci').style.display=cmp?'none':'';var hh=$('fch');hh.style.display=on2?'none':'';hh.textContent=cmp&&!on2?(L.peer_nocam||''):'';$('fcw').style.display=cmp?'none':'';box.style.justifyContent=cmp?'flex-end':'center';box.style.gap=cmp?'6px':'12px';box.style.padding=cmp?'12px 12px calc(14px + env(safe-area-inset-bottom))':'24px';box.style.textShadow=on2?'0 1px 3px #000':'';box.style.background=on2?'linear-gradient(to bottom,rgba(0,0,0,0) 62%,rgba(0,0,0,.55))':cmp?'rgba(10,18,32,.96)':'rgba(26,54,93,.97)';$('fcn').style.fontSize=cmp?'16px':'24px';$('fcs').style.fontSize=cmp?'13px':'16px';$('fct').style.fontSize=cmp?'15px':'30px';$('fct').style.minHeight=cmp?'0':'36px';$('fcb2').style.marginTop=cmp?'4px':'10px';$('fcb2').setAttribute('data-sm',cmp?'1':'');var bb=$('fcb2').children;for(var k=0;k<bb.length;k++)bsz(bb[k],bb.length>3);if(on2&&S&&S.st==='live'&&!HID&&!HT)hide4();if(!on2){clearTimeout(HT);HT=0}hid()}
 var HID=0,HT=0;function hide4(){clearTimeout(HT);HT=setTimeout(function(){if(S&&S.st==='live'&&$('fcr').style.display==='block'){HID=1;hid()}},4000)}function hid(){var x=HID?'hidden':'';['fcn','fcs','fct','fcb2','fch'].forEach(function(k){var e=$(k);if(e)e.style.visibility=x})}
 var VC={facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:20,max:24}};
 function mic(v){try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}var t0=Date.now();return new Promise(function(ok,no){var done=0,to=setTimeout(function(){if(done)return;done=1;var e={name:'Timeout'};diag('mic'+MT,e,Date.now()-t0);no(e)},v?25000:12000);MT++;var AU=MT>1?true:{echoCancellation:true,noiseSuppression:true,autoGainControl:true};(v?navigator.mediaDevices.getUserMedia({audio:AU,video:VC}).catch(function(e){diag('cam',e,Date.now()-t0);if(S)S.nocam=1;return navigator.mediaDevices.getUserMedia({audio:AU,video:false})}):navigator.mediaDevices.getUserMedia({audio:AU,video:false})).then(function(ms){if(done){ms.getTracks().forEach(function(x){x.stop()});return}done=1;clearTimeout(to);if(Date.now()-t0>4000)diag('mic-slow','',Date.now()-t0);ok(ms)},function(e){if(done)return;done=1;clearTimeout(to);diag('mic'+MT,e,Date.now()-t0);no(e)})})}
 function fin(t,k){var s=S;S=null;dirW();MT=0;stopRing();clearInterval(ti);ti=0;if(s){if(k)DIS[k]=1;if(s.call)DIS[s.call]=1;try{s.pc&&s.pc.close()}catch(e){}try{s.ms&&s.ms.getTracks().forEach(function(x){x.stop()})}catch(e){}}
-try{var a=$('fca');if(a){a.pause();a.srcObject=null;a.muted=false}}catch(e){}spOff();try{['fcr','fcl'].forEach(function(i){var x=$(i);if(x){x.pause();x.srcObject=null;x.style.display='none'}});if(box){HID=0;clearTimeout(HT);HT=0;hid();box.style.background='rgba(26,54,93,.97)';box.style.justifyContent='center';box.style.gap='12px';box.style.padding='24px';box.style.textShadow='';$('fcn').style.fontSize='24px';$('fcs').style.fontSize='16px';$('fct').style.fontSize='30px';$('fct').style.minHeight='36px';$('fcb2').style.marginTop='10px';$('fcb2').setAttribute('data-sm','');var bb=$('fcb2').children;for(var k=0;k<bb.length;k++)bsz(bb[k],bb.length>3);$('fci').style.display=$('fch').style.display=$('fcw').style.display='';$('fch').textContent=L.note}}catch(e){}try{WL&&WL.release()}catch(e){}WL=null;
+try{var a=$('fca');if(a){a.pause();a.srcObject=null;a.muted=false}}catch(e){}spOff();try{['fcr','fcl'].forEach(function(i){var x=$(i);if(x){x.pause();x.srcObject=null;x.style.display='none'}});if(box){HID=0;clearTimeout(HT);HT=0;hid();box.style.background='rgba(26,54,93,.97)';box.style.justifyContent='center';box.style.gap='12px';box.style.padding='24px';box.style.textShadow='';$('fcn').style.fontSize='24px';$('fcs').style.fontSize='16px';$('fct').style.fontSize='30px';$('fct').style.minHeight='36px';$('fcb2').style.marginTop='10px';$('fcb2').setAttribute('data-sm','');var bb=$('fcb2').children;for(var k=0;k<bb.length;k++)bsz(bb[k],bb.length>3);$('fci').style.display=$('fch').style.display=$('fcw').style.display='';$('fch').textContent=''}}catch(e){}try{WL&&WL.release()}catch(e){}WL=null;
 if(box){st(t||L.ended);$('fct').textContent='';btns([]);setTimeout(function(){if(!S&&box)box.style.display='none'},2600)}sched(5000)}
 function hang(){var s=S;if(!s)return;if(s.call)sig(s.call,s.role==='b'&&s.st==='ringing'?'decline':'end');fin(s.role==='b'&&s.st==='ringing'?L.you_declined:L.ended)}
 function newPc(){S.tc=Date.now();var pc=new RTCPeerConnection(S.rel?{iceServers:S.ice||[],iceTransportPolicy:'relay'}:{iceServers:S.ice||[]}),k=S.call;

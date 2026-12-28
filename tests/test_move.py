@@ -354,3 +354,17 @@ def test_own_move_keeps_the_sign_in(old, tmp_path, monkeypatch):
     after = open(r["after"], encoding="utf-8").read()
     assert "previous manager" not in after and "friday_report" in after
     assert not any("my_addons" in k for k in inner(path))                            # an archive still carries no programs
+
+
+@pytest.mark.parametrize("profile", ["full", "handover"])
+def test_config_with_number_keys_is_packed(old, tmp_path, profile):
+    """1.1.35: YAML reads `123: Anna` as a number and `on:` as true; the archive was not made at all."""
+    p = old / "config" / "config.yaml"
+    p.write_text(CFG.replace("manager_chat_ids: [12345]", 'manager_chat_ids: [12345], users: {777001: "Anna TEST"}')
+                 + '7: "TEST top"\non: "TEST switch"\nsites: {2026: {key_env: FLOKTRON_SITE_KEY}}\n', encoding="utf-8")
+    path, m = move.pack(str(old), str(tmp_path / "out"), profile=profile, password=PW)
+    assert {"FLOKTRON_MAIL_PASSWORD", "FLOKTRON_SITE_KEY"} <= {s["name"] for s in m["secrets"]}
+    assert (b"Anna TEST" in inner(path)["config/config.yaml"]) == (profile == "full")
+    new = make_root(tmp_path, "new")
+    move.unpack(path, PW, root=str(new))
+    assert (new / "config" / "config.yaml").exists()

@@ -19,6 +19,9 @@ but shows the look-alike to a person without a word. This module closes that gap
 | A key for a name in any alphabet | the supplier white list (`invoices/payees.json`) |
 | Encoded text in a letter (a long base64 / hex run) | ⚠ in the Comment of «Mail». FLOKTRON never decodes it |
 
+A reply changes only a task of the ray it was sent for: a task number of another ray is recorded in «Receipts» as «Task of
+another ray — not changed». With `mail.lead_may_answer: true` the team lead and the manager may still answer for their people.
+
 ## Who really sent the reply
 
 Since 1.1.34 · `scripts/mail/sender_check.py` · `mail.unchecked_sender: refuse`

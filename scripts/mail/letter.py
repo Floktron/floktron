@@ -15,6 +15,12 @@ NOTE = "[FLOKTRON: this letter could not be read whole. Open it in the mailbox.]
 _BODY_HEADERS = ("Content-Type", "Content-Transfer-Encoding", "Content-Disposition", "MIME-Version")
 
 
+def is_pdf(data):
+    """An attachment named .pdf is a PDF only by its content. The mark may stand after a few bytes of rubbish: real programs
+    write such files and readers open them."""
+    return b"%PDF-" in (data or b"")[:1024]
+
+
 def _too_deep(msg):
     level = [msg]
     for _ in range(MAX_DEPTH):

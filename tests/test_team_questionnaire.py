@@ -12,8 +12,8 @@ import about_me  # noqa: E402
 import team  # noqa: E402
 from test_team_nodes import cfg_for  # noqa: E402
 
-KEYS = ("q_kick", "q_new", "s_who", "s_contact", "s_place", "s_access", "own_h", "own_title", "own_call", "own_about",
-        "own_skills", "own_lic", "own_none", "own_s")
+KEYS = ("q_new", "s_who", "s_contact", "s_place", "s_login", "own_h", "own_title", "own_call", "own_about",
+        "own_skills", "own_lic")
 
 
 def test_strings_in_every_language():
@@ -24,7 +24,7 @@ def test_strings_in_every_language():
 
 def test_form_is_sections_in_the_panel():
     js = team.JS
-    assert "sec(X.s_who)" in js and "sec(X.s_access)" in js and "inP=!host" in js
+    assert "sec(X.s_who)" in js and "sec(X.s_place)" in js and "login(P)" in js
     assert "form(p,cell)" not in js                                   # no more form squeezed into a table row
     assert ".tm-g{display:grid;grid-template-columns:1fr;gap:0}" in team.CSS
 

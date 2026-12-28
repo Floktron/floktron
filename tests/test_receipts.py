@@ -140,6 +140,29 @@ def test_the_whole_path_and_who_may_press(cfg):
     assert page.index(f'id="r{rid2}"') < page.index("<details") < page.index(f'id="r{rid}"')
 
 
+def test_a_higher_amount_in_an_answer_is_confirmed_again(cfg):
+    t = RC.TEXT["en"]
+    rid = hand_in(cfg)
+    assert RC.act(cfg, "lead1", rid, "ok") == "" and RC.act(cfg, "acc", rid, "q", {"text": "is it all? (TEST)"}) == ""
+    assert RC.act(cfg, "w1", rid, "answer", {"text": "yes (TEST)", "amount": "980"}) == ""
+    r = RC.get(cfg, rid)
+    assert (r["state"], r["amount"], r["ok_by"], r["ok_ts"]) == ("new", 980.0, None, None)
+    a = RC.history(cfg, rid)[-1]["text"]
+    assert "18.84" in a and "→" in a and "980" in a                                # both amounts stay in the path
+    line = [x for x in feed(cfg, "lead1") if "amount of a confirmed receipt" in x]
+    assert len(line) == 1 and "980" not in line[0]
+    assert RC.act(cfg, "acc", rid, "paid") == t["e_state"] and [x["id"] for x in RC.to_confirm(cfg, "lead1")] == [rid]
+    it = {"go": f"/m/receipts?g=team#r{rid}", "text": line[0]}
+    assert not RC.line_done(cfg, "lead1", it)
+    assert RC.act(cfg, "lead1", rid, "ok") == "" and RC.line_done(cfg, "lead1", it) and RC.get(cfg, rid)["ok_by"] == "lead1"
+    for amount in ("980", "900"):                                                 # the same or a lower one stays confirmed
+        assert RC.act(cfg, "acc", rid, "q", {"text": "and now? (TEST)"}) == ""
+        assert RC.act(cfg, "w1", rid, "answer", {"amount": amount}) == "" and RC.get(cfg, rid)["state"] == "ok"
+    mine = hand_in(cfg, "boss")                                                   # nobody is above the manager: it stays with the accountant
+    assert RC.act(cfg, "acc", mine, "q", {"text": "is it all? (TEST)"}) == ""
+    assert RC.act(cfg, "boss", mine, "answer", {"amount": "40"}) == "" and RC.get(cfg, mine)["state"] == "ok"
+
+
 def test_question_answer_decline_and_part(cfg):
     t = RC.TEXT["en"]
     rid = hand_in(cfg, amount="6,78")

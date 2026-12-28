@@ -73,16 +73,24 @@ def _mul(k, q):
     return r
 
 
-def _der(sig):
-    """ECDSA signature in DER → (r, s)."""
-    if len(sig) < 8 or sig[0] != 0x30 or sig[2] != 2:
+def _der_int(sig, i):
+    """One INTEGER of the signature at `i` → (value, where the next part starts). Only the one shortest form is read."""
+    n = sig[i + 1]
+    v = sig[i + 2:i + 2 + n]
+    if sig[i] != 2 or not 1 <= n <= 33 or len(v) != n or v[0] & 0x80 or (n > 1 and v[0] == 0 and not v[1] & 0x80):
         raise ValueError("der")
-    lr = sig[3]
-    r = int.from_bytes(sig[4:4 + lr], "big")
-    i = 4 + lr
-    if sig[i] != 2:
-        raise ValueError("der s")
-    return r, int.from_bytes(sig[i + 2:i + 2 + sig[i + 1]], "big")
+    return int.from_bytes(v, "big"), i + 2 + n
+
+
+def _der(sig):
+    """ECDSA signature in DER → (r, s). Strict: exact lengths, shortest numbers, nothing after the end."""
+    if len(sig) < 8 or sig[0] != 0x30 or sig[1] != len(sig) - 2:
+        raise ValueError("der")
+    r, i = _der_int(sig, 2)
+    s, i = _der_int(sig, i)
+    if i != len(sig):
+        raise ValueError("der")
+    return r, s
 
 
 def ecdsa_ok(q, data, sig):
@@ -421,6 +429,74 @@ MGR = {"en": {"ask": "🔐 FLOKTRON: a new device wants to sign in as the manage
               "code_tg_ok": "🔐 FLOKTRON: новое устройство управляющего «{name}» разрешено кодом восстановления.\nУстройство: {dev}.\nОсталось кодов: {left}.\n"
                             "Не вы? На компьютере фирмы сразу: python3 scripts/lockdown.py on, затем python3 scripts/passkey.py list и codes-off."}}
 
+# When a manager has a device, every new device is allowed and every old one is turned off on the manager's page, with the
+# signature of that device. Telegram only tells. These words stand in for the ones above.
+ONPAGE = {
+    "en": {"off": "Even with your link, nobody opens this page without your face, finger or phone code. The phone picks the way: "
+                  "Face ID, a fingerprint or the screen-lock code. The manager allows the device.",
+           "on": "🔐 On: {devs}. From the internet the page opens only after Face ID, a fingerprint or the phone code. While you use it — "
+                 "no questions; the phone put away for {m} min or more — it asks again.",
+           "help": "Does not work? «Add this device» is below.", "new": "A new device (another phone, a computer)? Add it — the manager allows it.",
+           "said_no": "The manager answered «No».", "wait": "Waiting for the manager's answer…", "need_ok": "The manager's permission is needed",
+           "idle": "Sign-in from this device is closed: it was not used for {d} days. Tap «➕ Add this device» below — the manager allows it.",
+           "tg_ask": "🔐 FLOKTRON: a device asks to sign in to the page of «{name}».\nDevice: {dev}.\nThe question is at the top of your page, valid {m} min.",
+           "tg_both": "⚠️ FLOKTRON: DIFFERENT devices ask to sign in by the link of «{name}»:\n{list}\nAsk the person which code is on their screen. "
+                      "The questions are at the top of your page, valid {m} min: allow only that code.",
+           "tg_on": "🔐 FLOKTRON: key created — sign-in protection is on for «{name}» ({dev}). The page opens by Face ID, fingerprint or phone code.",
+           "tg_idle": "🔐 FLOKTRON: sign-in to the page of «{name}» from the device «{dev}» is closed — it was not used for {d} days (last sign-in {last}).\n"
+                      "To bring it back: «➕ Add this device» on that device; the question comes to your page.",
+           "tg_busy": "ℹ️ FLOKTRON: on the link of «{name}» someone tried to add one more device ({dev}). The link is already connected to {devs}.\n"
+                      "The question about the old device is at the top of your page.",
+           "tg_moved": "ℹ️ FLOKTRON: this is decided at the top of your page, not in Telegram. Nothing has changed.",
+           "p_what": "let a new device sign in", "p_text": "«{name}» — {dev}. Asked from the page at {at}.",
+           "p_both": "DIFFERENT devices ask by this link. Allow only the code the person sees on their screen.",
+           "p_num": "The person sees the same code on their screen.",
+           "o_what": "turn off the old device", "o_text": "«{name}»: a new device asks by the link — {devs}. Connected now: {old}.\n"
+                     "«Allow» — the old device no longer signs in, the link takes one new device."},
+    "lv": {"off": "Pat ar jūsu saiti neviens neatvērs šo lapu bez jūsu sejas, pirksta vai tālruņa koda. Tālrunis pats izvēlas veidu: "
+                  "Face ID, pirkstu nospiedumu vai ekrāna bloķēšanas kodu. Ierīci atļauj vadītājs.",
+           "on": "🔐 Ieslēgta: {devs}. No interneta lapa atveras tikai pēc Face ID, pirksta nospieduma vai tālruņa koda. Kamēr lietojat — "
+                 "bez jautājumiem; tālrunis nolikts uz {m} min vai ilgāk — jautās atkal.",
+           "help": "Neizdodas? «Pievienot šo ierīci» ir zemāk.", "new": "Jauna ierīce (cits tālrunis, dators)? Pievienojiet to — atļauj vadītājs.",
+           "said_no": "Vadītājs atbildēja «Nē».", "wait": "Gaida vadītāja atbildi…", "need_ok": "Vajadzīga vadītāja atļauja",
+           "idle": "Ieeja no šīs ierīces ir slēgta: tā nav lietota {d} dienas. Nospiediet «➕ Pievienot šo ierīci» zemāk — atļauj vadītājs.",
+           "tg_ask": "🔐 FLOKTRON: ierīce lūdz ieeju lapā «{name}».\nIerīce: {dev}.\nJautājums ir jūsu lapas augšā, derīgs {m} min.",
+           "tg_both": "⚠️ FLOKTRON: ar «{name}» saiti ienākt lūdz DAŽĀDAS ierīces:\n{list}\nPajautājiet cilvēkam, kāds kods ir viņa ekrānā. "
+                      "Jautājumi ir jūsu lapas augšā, derīgi {m} min: atļaujiet tikai šo kodu.",
+           "tg_on": "🔐 FLOKTRON: atslēga izveidota — «{name}» ieejas aizsardzība ieslēgta ({dev}). Lapa atveras ar Face ID, nospiedumu vai tālruņa kodu.",
+           "tg_idle": "🔐 FLOKTRON: ieeja lapā «{name}» no ierīces «{dev}» ir slēgta — tā nav lietota {d} dienas (pēdējā ieeja {last}).\n"
+                      "Lai atgrieztu: šajā ierīcē «➕ Pievienot šo ierīci»; jautājums parādīsies jūsu lapā.",
+           "tg_busy": "ℹ️ FLOKTRON: ar «{name}» saiti mēģināja pievienot vēl vienu ierīci ({dev}). Saite jau ir pievienota {devs}.\n"
+                      "Jautājums par veco ierīci ir jūsu lapas augšā.",
+           "tg_moved": "ℹ️ FLOKTRON: to izlemj jūsu lapas augšā, nevis Telegram. Nekas nav mainīts.",
+           "p_what": "ļaut ienākt jaunai ierīcei", "p_text": "«{name}» — {dev}. Pieprasīts no lapas {at}.",
+           "p_both": "Ar šo saiti lūdz DAŽĀDAS ierīces. Atļaujiet tikai to kodu, ko cilvēks redz savā ekrānā.",
+           "p_num": "Cilvēks redz to pašu kodu savā ekrānā.",
+           "o_what": "atslēgt veco ierīci", "o_text": "«{name}»: ar saiti lūdz jauna ierīce — {devs}. Tagad pievienota: {old}.\n"
+                     "«Atļaut» — vecā ierīce vairs neienāk, saite pieņem vienu jaunu ierīci."},
+    "ru": {"off": "Даже с вашей ссылкой никто не откроет эту страницу без вашего лица, пальца или кода телефона. Телефон сам выберет способ: "
+                  "Face ID, отпечаток или код блокировки экрана. Устройство разрешает управляющий.",
+           "on": "🔐 Включена: {devs}. Через интернет страница открывается только после Face ID, отпечатка или кода телефона. Пока пользуетесь — "
+                 "без вопросов; отложили телефон на {m} мин и дольше — спросит снова.",
+           "help": "Не получается? «Добавить это устройство» — ниже.", "new": "Это новое устройство (другой телефон, компьютер)? Добавьте его — разрешает управляющий.",
+           "said_no": "Управляющий ответил «Нет».", "wait": "Ждёт ответа управляющего…", "need_ok": "Нужно разрешение управляющего",
+           "idle": "Вход с этого устройства закрыт: им не пользовались {d} дн. Нажмите «➕ Добавить это устройство» ниже — разрешает управляющий.",
+           "tg_ask": "🔐 FLOKTRON: устройство просит вход на страницу «{name}».\nУстройство: {dev}.\nВопрос — наверху вашей страницы, действует {m} мин.",
+           "tg_both": "⚠️ FLOKTRON: по ссылке «{name}» просят вход РАЗНЫЕ устройства:\n{list}\nСпросите человека, какой код у него на экране. "
+                      "Вопросы — наверху вашей страницы, действуют {m} мин: разрешите только этот код.",
+           "tg_on": "🔐 FLOKTRON: ключ создан — защита входа «{name}» включена ({dev}). Страница открывается по Face ID, отпечатку или коду телефона.",
+           "tg_idle": "🔐 FLOKTRON: вход на страницу «{name}» с устройства «{dev}» закрыт — им не пользовались {d} дн. (последний вход {last}).\n"
+                      "Вернуть: на этом устройстве «➕ Добавить это устройство»; вопрос появится на вашей странице.",
+           "tg_busy": "ℹ️ FLOKTRON: по ссылке «{name}» пытались добавить ещё одно устройство ({dev}). Ссылка уже подключена к {devs}.\n"
+                      "Вопрос о старом устройстве — наверху вашей страницы.",
+           "tg_moved": "ℹ️ FLOKTRON: это решается наверху вашей страницы, не в Telegram. Ничего не изменилось.",
+           "p_what": "разрешить вход новому устройству", "p_text": "«{name}» — {dev}. Запрошено со страницы в {at}.",
+           "p_both": "По этой ссылке просят РАЗНЫЕ устройства. Разрешите только тот код, который человек видит на своём экране.",
+           "p_num": "Человек видит тот же код на своём экране.",
+           "o_what": "отключить старое устройство", "o_text": "«{name}»: по ссылке просит вход новое устройство — {devs}. Сейчас подключено: {old}.\n"
+                     "«Разрешить» — старое устройство больше не входит, ссылка примет одно новое."}}
+
+OFF_NO_H = 1       # «No» about the old device — the question does not come back for this long
 ASK_MIN = 10       # «Allow» in Telegram is valid 10 minutes
 BUSY_NOTE_H = 24   # 0.99.51: a try to add one more device to a connected link — one line to the manager at most this often
 CODE_N = 10        # 0.99.27: recovery codes of a manager — how many in a set
@@ -484,6 +560,9 @@ def live(creds):
     return [x for x in creds or [] if not x.get("exp")]
 
 
+LOCKS = {}
+
+
 class Passkeys:
     def __init__(self, cfg, guard=None):
         self.cfg = cfg
@@ -495,10 +574,11 @@ class Passkeys:
         inv = pk.get("invite_hours", 24)
         self.invite = float(24 if inv is None or inv is True else (inv or 0))   # 0.99.11: a link turns sign-in on only this long (0 — no limit)
         self.path = os.path.join(C.data_dir(cfg), "passkeys.json")
-        self.lock = threading.RLock()
+        self.lock = LOCKS.setdefault(self.path, threading.RLock())   # one lock per file, not per object: scripts/team.py makes its own
         self.ch = {}             # pid → [(challenge, until, "create" | "get"), …] — several at once: the page asks ahead of the tap
         self.noted = {}          # pid → the time of the last «the phone refused» line
-        self.mgr_tg = pk.get("manager_telegram") is True   # 0.99.26: True — a manager's protection is decided by Telegram buttons, as before
+        import action_gate
+        self.mgr_tg = pk.get("manager_telegram") is True and action_gate._settings(action_gate.in_force(cfg, look=True)[0])["tg"]   # 0.99.26: True — a manager's protection is decided by Telegram buttons, as before
         self.days = idle_days(cfg)   # 0.85.4: a device not used for that many days stops signing in (0 — off)
         self.rdays = remind_days(cfg)   # 1.0.3: a person who is not a manager, no sign-in this many days → «still works with you?» to the manager
         self.mdays = member_days(cfg)   # 1.0.1: a person who is not a manager — this many days, then the link is replaced too (0 — as idle_days)
@@ -510,7 +590,19 @@ class Passkeys:
         self.tk = {}             # 0.99.3: one-time pass after Face ID → (pid, until); the next page load opens by it, not by the cookie of a fetch
 
     def t(self):
-        return TEXT.get(C.lang_of(self.cfg)) or TEXT["en"]
+        lang = C.lang_of(self.cfg)
+        lang = lang if lang in TEXT else "en"
+        return {**TEXT[lang], **ONPAGE[lang]} if self.by_page() else TEXT[lang]
+
+    def by_page(self):
+        """A manager has a device (a closed one too) → who may sign in is decided only on the manager's page, with the
+        signature of that device, or on the company computer. Telegram only tells about it: whoever holds the manager's
+        Telegram account gets nobody's page. No manager with a device yet, or `manager_telegram: true` — buttons."""
+        if self.mgr_tg:
+            return False
+        with self.lock:
+            creds = self.load()["creds"]
+        return any(u.get("manager") and creds.get(pid) for pid, u in C.people(self.cfg).items())
 
     def load(self):
         st = C._read_json(self.path)
@@ -551,19 +643,93 @@ class Passkeys:
 
     @staticmethod
     def dev_fp(aid, a):
-        return hashlib.sha256(f"pk-add|{aid}|{a.get('pid')}|{a.get('dev')}".encode()).hexdigest()[:32]
+        num = f"|{a['num']}" if a.get("num") else ""
+        return hashlib.sha256(f"pk-add|{aid}|{a.get('pid')}|{a.get('dev')}{num}".encode()).hexdigest()[:32]
 
     def dev_waiting(self, now=None):
-        """Devices that wait to be allowed for a manager → [(id, fingerprint, what, text)] — shown at the top of a
-        manager's page, answered with a signature of a device already added (scripts/channels_web.py)."""
-        now = now or time.time()
-        m, people = self.m(), C.people(self.cfg)
+        """What waits for a manager's signed answer at the top of their page (scripts/channels_web.py) → [(id, fingerprint,
+        what, text)]: «d-…» — a device wants to sign in (a manager's; anybody's when by_page()), «o-…» — a link that has a
+        device is asked for by another one: turn the old one off?"""
+        now, page = now or time.time(), self.by_page()
+        m, people, t = self.m(), C.people(self.cfg), self.t()
         with self.lock:
-            asks = self.load()["asks"]
-        return [("d-" + aid, self.dev_fp(aid, a), m["what"],
-                 m["text"].format(name=(people.get(a.get("pid")) or {}).get("name") or a.get("pid"), dev=a.get("dev") or self.t()["device"],
-                                  at=time.strftime("%H:%M", time.localtime(a.get("at", 0)))))
-                for aid, a in sorted(asks.items()) if a.get("strict") and a.get("state") == "wait" and a.get("at", 0) > now - ASK_MIN * 60]
+            st = self.load()
+        out = []
+        for aid, a in sorted(st["asks"].items()):
+            if a.get("at", 0) <= now - ASK_MIN * 60 or a.get("state") not in ("wait", "both"):
+                continue
+            u, at = people.get(a.get("pid")) or {}, time.strftime("%H:%M", time.localtime(a.get("at", 0)))
+            if a.get("strict"):
+                if a["state"] == "wait":
+                    out.append(("d-" + aid, self.dev_fp(aid, a), m["what"],
+                                m["text"].format(name=u.get("name") or a.get("pid"), dev=a.get("dev") or t["device"], at=at)))
+            elif page and u:
+                txt = t["p_text"].format(name=u["name"], dev=self._named(a), at=at) + "\n" + (t["p_both"] if a["state"] == "both" else t["p_num"])
+                txt += "\n" + t["tg_first"].format(yn=t["no_w"] if st["creds"].get(a["pid"]) else t["yes"], age=self.age_text(u))
+                out.append(("d-" + aid, self.dev_fp(aid, a), t["p_what"], txt))
+        for pid, o in sorted((st.get("offs") or {}).items()) if page else ():
+            old = live(st["creds"].get(pid))
+            if pid in people and old and not o.get("no") and o.get("at", 0) > now - BUSY_NOTE_H * 3600 and self.busy(pid, old):
+                out.append(("o-" + o["id"], self._off_fp(pid, o, old), t["o_what"], t["o_text"].format(
+                    name=people[pid]["name"], devs="; ".join(o["devs"]), old=", ".join(x.get("dev") or t["device"] for x in old))))
+        return out
+
+    @staticmethod
+    def _off_fp(pid, o, old):
+        """The answer is about this person, these new devices and exactly the devices connected now."""
+        return hashlib.sha256(json.dumps(["pk-off", o["id"], pid, o["devs"], [x["id"] for x in old]], ensure_ascii=False).encode()).hexdigest()[:32]
+
+    def _off_note(self, st, pid, dev, now):
+        """Another device came by a link that has one: the question for the manager's page (the caller saves). At most three
+        devices are named; after «No» it is quiet for OFF_NO_H."""
+        lst = st.setdefault("offs", {})
+        o = lst.get(pid)
+        if o and o.get("no", 0) > now - OFF_NO_H * 3600:
+            return
+        if not o or o.get("no") or o.get("at", 0) <= now - BUSY_NOTE_H * 3600:
+            o = lst[pid] = {"id": secrets.token_hex(4), "at": now, "devs": []}
+        if dev not in o["devs"] and len(o["devs"]) < 3:
+            o["devs"].append(dev)
+
+    def _drop(self, st, pid):
+        """Every device of a person is removed, every open sign-in is closed (the caller saves), notifications stop."""
+        st["creds"].pop(pid, None)
+        for k in ("offs", "bind"):
+            (st.get(k) or {}).pop(pid, None)
+        st["epoch"][pid] = int(st["epoch"].get(pid, 0)) + 1
+        C.drop_signals(self.cfg, pid)
+
+    def gone(self, pid):
+        """The person was switched off or taken out: their devices and waiting requests go. Back from the archive — a new link
+        and a new device."""
+        with self.lock:
+            st = self.load()
+            self._drop(st, pid)
+            for a in [k for k, v in st["asks"].items() if v.get("pid") == pid]:
+                st["asks"].pop(a)
+            self.save(st)
+
+    def close(self, pid):
+        """Every open sign-in of a person stops: the next one — only by the phone check."""
+        with self.lock:
+            st = self.load()
+            st["epoch"][pid] = int(st["epoch"].get(pid, 0)) + 1
+            self.save(st)
+        C.drop_signals(self.cfg, pid)                 # signed out — nothing comes to those devices until the next sign-in
+
+    def off_decide(self, oid, yes):
+        """The signed answer about the old device."""
+        with self.lock:
+            st = self.load()
+            pid = next((p for p, o in (st.get("offs") or {}).items() if o.get("id") == oid and not o.get("no")), None)
+            if not pid:
+                return False
+            if yes:
+                self._drop(st, pid)
+            else:
+                st["offs"][pid]["no"] = time.time()
+            self.save(st)
+        return True
 
     @staticmethod
     def _rivals(st, aid, now=None):
@@ -846,10 +1012,13 @@ class Passkeys:
                 if key.startswith("now-"):
                     st["epoch"][pid] = int(st["epoch"].get(pid, 0)) + 1
                     self.save(st)
+                    C.drop_signals(self.cfg, pid)
                     return [(t["tg_now"].format(name=people[pid]["name"]), [(t["close_now"], f"fk:pk:now-{safe_id(pid)}:y")])]
                 if self.strict(pid):                  # 0.99.26: a manager's phone check is not removed by a Telegram button
                     return [(self.m()["off"].format(name=people[pid]["name"], id=pid), None)]
-                st["creds"].pop(pid, None)
+                if self.by_page():
+                    return [(t["tg_moved"], None)]
+                self._drop(st, pid)
                 self.save(st)
                 return [(t["tg_off_one" if self.one and not people[pid].get("manager") else "tg_off"].format(name=people[pid]["name"]), None)]
             kind, _, aid = key.partition("-") if key.startswith(("ask-", "pick-", "none-")) else ("ask", "", key)
@@ -864,6 +1033,8 @@ class Passkeys:
                     v["state"] = "no"
                 self.save(st)
                 return [(t["tg_none"].format(name=(people.get(a.get("pid")) or {}).get("name") or a.get("pid")), None)]
+            if yes and pending(a) and not a.get("strict") and self.by_page():   # «No» may come from Telegram, «Allow» may not
+                return [(t["tg_moved"], None)]
             if kind == "ask" and a.get("state") == "both":   # 1.1.28: asked before the second device came — only the code decides now
                 return [(t["tg_use_pick"], None)]
             if kind == "pick" and not yes:
@@ -992,15 +1163,18 @@ class Passkeys:
                 st["asks"] = {k: v for k, v in st["asks"].items() if v.get("at", 0) > now - 86400}
                 mine = [v for v in st["asks"].values() if v.get("pid") == pid]
                 if self.busy(pid, st["creds"].get(pid)):          # 0.99.51: one link — one device
-                    note = st.setdefault("busy_note", {}).get(pid, 0) < now - BUSY_NOTE_H * 3600
+                    note, page = st.setdefault("busy_note", {}).get(pid, 0) < now - BUSY_NOTE_H * 3600, self.by_page()
                     if note:
                         st["busy_note"][pid] = int(now)
+                    if page:
+                        self._off_note(st, pid, (device or t["device"])[:60], now)
+                    if note or page:
                         self.save(st)
                     devs = ", ".join(x.get("dev") or t["device"] for x in live(st["creds"].get(pid)))
                     print(f"passkey: {pid} — one more device refused, the link is connected ({device[:40]})")
                     if note:
                         self.say(t["tg_busy"].format(name=u["name"], dev=device or t["device"], devs=devs),
-                                 [(t["off_old"], f"fk:pk:off-{safe_id(pid)}:y")])
+                                 None if page else [(t["off_old"], f"fk:pk:off-{safe_id(pid)}:y")])
                     return 403, {"ok": False, "err": t["busy"]}, None
                 strict, dt = self.strict(pid), dt_hash(d.get("dt"))
                 if dt and not strict:                          # 1.1.28: the same device taps again — the same request, no second message
@@ -1033,17 +1207,18 @@ class Passkeys:
                 self.say(self.m()["ask"].format(name=u["name"], dev=device or t["device"], m=ASK_MIN)
                          + ("\n" + self.m()["code_hint"].rstrip() if has else ""), None)
                 return 200, {"ok": True, "id": aid, "msg": self.m()["wait"], "code": has}, None
+            page = self.by_page()                     # the answer is given on the manager's page — no buttons here
             if rivals:                                # 1.1.28: one warning with a button per code; the earlier «Allow» no longer decides
                 both = rivals + [(aid, new)]
                 print(f"passkey: {pid} — different devices ask by one link ({len(both)})")
                 self.say(t["tg_both"].format(name=u["name"], m=ASK_MIN, list="\n".join("• " + self._named(v) for _, v in both)),
-                         [(t["pick"].format(n=v.get("num") or v.get("dev") or "?"), f"fk:pk:pick-{k}:y") for k, v in both] + [(t["none"], f"fk:pk:none-{aid}:y")])
+                         None if page else [(t["pick"].format(n=v.get("num") or v.get("dev") or "?"), f"fk:pk:pick-{k}:y") for k, v in both] + [(t["none"], f"fk:pk:none-{aid}:y")])
                 return 200, {"ok": True, "id": aid, "num": new["num"]}, None
             more = "\n" + t["tg_num"].format(n=new["num"]) + "\n" + t["tg_first"].format(yn=t["yes"] if first else t["no_w"], age=self.age_text(u))
             if u.get("key_at") and time.time() - float(u["key_at"]) > 86400:
                 more += "\n" + t["tg_warn"]
             self.say(t["tg_ask"].format(name=u["name"], dev=device or t["device"], m=ASK_MIN) + more,
-                     [(t["allow"], f"fk:pk:ask-{aid}:y"), (t["no"], f"fk:pk:ask-{aid}:n")])
+                     None if page else [(t["allow"], f"fk:pk:ask-{aid}:y"), (t["no"], f"fk:pk:ask-{aid}:n")])
             return 200, {"ok": True, "id": aid, "num": new["num"]}, None
         if op == "bind-ch":                           # 1.1.15: a fresh line for the browser's key to sign
             s = self._sess(h, u)
@@ -1149,7 +1324,7 @@ class Passkeys:
                 st["creds"][pid] = live(lst)[-5:] + [x for x in lst if x.get("exp")][-5:]
                 self.save(st)
             self.say(t["tg_on"].format(name=u["name"], dev=device or t["device"]),
-                     [(t["close_now"], f"fk:pk:now-{safe_id(pid)}:y"), (t["turn_off"], f"fk:pk:off-{safe_id(pid)}:y")])
+                     [(t["close_now"], f"fk:pk:now-{safe_id(pid)}:y")] + ([] if self.by_page() else [(t["turn_off"], f"fk:pk:off-{safe_id(pid)}:y")]))
             kid = self.bind_add(pid, d.get("bk"), device)
             return 200, {"ok": True, "go": self.pass_for(u, kid)}, {"Set-Cookie": self.cookie(u, kid=kid)}
         if op == "opts":
@@ -1359,8 +1534,7 @@ def main(argv=None):
         return 1
     with pks.lock:
         st = pks.load()
-        st["creds"].pop(a.id, None)
-        st["epoch"][a.id] = int(st["epoch"].get(a.id, 0)) + 1
+        pks._drop(st, a.id)
         pks.save(st)
     print(f"Sign-in protection of «{(people.get(a.id) or {}).get('name', a.id)}» is off: every device is removed. Turn it on again — on the page.")
     if (people.get(a.id) or {}).get("manager"):

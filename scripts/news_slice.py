@@ -34,6 +34,7 @@ UA = "Mozilla/5.0 (FLOKTRON news slice; +https://github.com)"
 
 try:
     import openpyxl
+    import safe_xml
     import safe_xlsx  # noqa: F401 — outside text never becomes a formula
 except ImportError:
     sys.exit("Missing package: run  pip install openpyxl")
@@ -99,9 +100,10 @@ def parse_feed(data, with_source=False):
     (<source url="…"> in Google News, "" when the feed does not say) as a fifth value."""
     # A news feed never needs its own XML entities; a feed that declares them could blow up memory
     # ("billion laughs") or point at local files, so it is skipped before any parsing.
-    if re.search(rb"<!ENTITY", data, re.I):
+    data = safe_xml.text(data if isinstance(data, bytes) else data.encode("utf-8"))
+    if re.search(r"<!ENTITY", data, re.I):
         raise ValueError("feed declares XML entities — skipped")
-    data = re.sub(rb"<!DOCTYPE[^>]*>", b"", data)
+    data = re.sub(r"<!DOCTYPE[^>]*>", "", data).lstrip()
     root = ET.fromstring(data)  # nosec B314 - entity declarations refused above, DOCTYPE removed
     items = []
     for it in root.iter():

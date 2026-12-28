@@ -32,7 +32,8 @@ to the nearest lead only. Every line about a receipt also signals the devices wh
 (one fixed line, no name and no amount); «quiet» is respected.
 
 A question goes back to the person; their answer (they may correct the amount) returns the receipt to the step the
-question came from, not to the start.
+question came from, not to the start. When the corrected amount is higher than the confirmed one, the receipt waits for
+confirmation again: what was confirmed was the smaller amount.
 
 ## Where the receipt is now
 
@@ -240,7 +241,8 @@ screenshot can be attached, and FLOKTRON does not tell a real confirmation from 
   `YYYY-MM-DD_<Seller>_<Amount>.pdf`, the amount and the day ± 3).
 
 The checks are made once, when the PDF is handed in, on this computer; only the fields are kept, never the text of
-the PDF. Reading the PDF needs the optional `pypdf`; without it the line says the PDF could not be read and the
+the PDF. A PDF is read by a separate short program (`scripts/pdf_text.py`), one at a time, 5 pages and 12 seconds at most, so a
+heavy file does not hold the pages of the others. Reading the PDF needs the optional `pypdf`; without it the line says the PDF could not be read and the
 amount typed by the person is used. Material is refunded; things a person bought for themselves at the till are not:
 the accountant uses «✂ Part of the amount» with a reason. Whether a payment without a receipt is accepted in the books
 at all is the accountant's decision — FLOKTRON only shows the path.
@@ -279,5 +281,5 @@ channels:
 
 ## Data
 
-One SQLite file `receipts.db` (mode 0600) and the folder `files/` next to it. Include the folder in your backup
-(`docs/STORAGE.md`). Network: none — the module sends nothing anywhere.
+One SQLite file `receipts.db` (mode 0600) and the folder `files/` next to it. Since 1.1.35 the weekly
+copy and the move take both ([MOVE](MOVE.md)); archives made before hold no receipts. Network: none — the module sends nothing anywhere.

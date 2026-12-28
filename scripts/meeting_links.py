@@ -53,6 +53,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
 sys.path.insert(0, HERE)
+import safe_html  # noqa: E402
 import ics  # noqa: E402
 import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 from mail import letter  # noqa: E402
@@ -63,18 +64,15 @@ TEXT = {
     "en": dict(title="Online meetings", none="No online meetings ahead", off="Not switched on: config.yaml → meetings (docs/MEETINGS.md)",
                from_mail="from the letter of {w}", cal="calendar", mail="letter", nodate="time — in the letter", mid="ID", code="passcode",
                now="On now", today_at="Today at {t}", tomorrow_at="Tomorrow at {t}", warn="the link looks like {svc} but leads to {real} — do not open it, ask the sender",
-               att_warn="⚠ Letter «{s}»{w}: the link looks like {svc} but leads to {real} — do not open it", att_act="looks like phishing",
-               rule="Only official meeting addresses are shown. Nothing goes through FLOKTRON — you click the link yourself."),
+               att_warn="⚠ Letter «{s}»{w}: the link looks like {svc} but leads to {real} — do not open it", att_act="looks like phishing"),
     "ru": dict(title="Онлайн-встречи", none="Онлайн-встреч впереди нет", off="Не включено: config.yaml → meetings (docs/MEETINGS.md)",
                from_mail="из письма {w}", cal="календарь", mail="письмо", nodate="время — в письме", mid="ID", code="код",
                now="Идёт сейчас", today_at="Сегодня в {t}", tomorrow_at="Завтра в {t}", warn="ссылка выглядит как {svc}, а ведёт на {real} — не открывайте, уточните у отправителя",
-               att_warn="⚠ Письмо «{s}»{w}: ссылка выглядит как {svc}, а ведёт на {real} — не открывайте", att_act="похоже на фишинг",
-               rule="Показываются только официальные адреса встреч. Через FLOKTRON ничего не идёт — по ссылке нажимаете вы."),
+               att_warn="⚠ Письмо «{s}»{w}: ссылка выглядит как {svc}, а ведёт на {real} — не открывайте", att_act="похоже на фишинг"),
     "lv": dict(title="Tiešsaistes sapulces", none="Tiešsaistes sapulču priekšā nav", off="Nav ieslēgts: config.yaml → meetings (docs/MEETINGS.md)",
                from_mail="no vēstules: {w}", cal="kalendārs", mail="vēstule", nodate="laiks — vēstulē", mid="ID", code="kods",
                now="Notiek tagad", today_at="Šodien {t}", tomorrow_at="Rīt {t}", warn="saite izskatās pēc {svc}, bet ved uz {real} — neatveriet, pajautājiet sūtītājam",
-               att_warn="⚠ Vēstule «{s}»{w}: saite izskatās pēc {svc}, bet ved uz {real} — neatveriet", att_act="izskatās pēc pikšķerēšanas",
-               rule="Rāda tikai oficiālas sapulču adreses. Caur FLOKTRON nekas neiet — saiti spiežat jūs paši."),
+               att_warn="⚠ Vēstule «{s}»{w}: saite izskatās pēc {svc}, bet ved uz {real} — neatveriet", att_act="izskatās pēc pikšķerēšanas"),
 }
 
 
@@ -157,8 +155,8 @@ def looks_like_meeting(label):
     return check(m.group(1) if m.group(1).startswith("http") else "https://" + m.group(1))
 
 
-ID_RX = re.compile(r"(?i)(meeting id|id встречи|идентификатор (конференции|встречи)|sapulces id|konferences id|besprechungs-id|kohtumise id)\s*[:：]?\s*((?:\d[\d ]{7,22}\d))")
-CODE_RX = re.compile(r"(?i)(passcode|password|код доступа|пароль|piekļuves kods|pieejas kods|parole|kenncode|pääsukood)\s*[:：]?\s*([A-Za-z0-9]{4,20})\b")
+ID_RX = re.compile(r"(?i)(meeting id|id встречи|идентификатор (конференции|встречи)|sapulces id|konferences id|besprechungs-id|kohtumise id)\s{0,20}[:：]?\s{0,20}((?:\d[\d ]{7,22}\d))")
+CODE_RX = re.compile(r"(?i)(passcode|password|код доступа|пароль|piekļuves kods|pieejas kods|parole|kenncode|pääsukood)\s{0,20}[:：]?\s{0,20}([A-Za-z0-9]{4,20})\b")
 
 
 def extras(text):
@@ -181,9 +179,9 @@ def find(text="", htm=""):
         seen.add(svc)
         links.append(dict(svc=svc, url=url))
 
-    for href, label in re.findall(r'(?is)<a\s[^>]*?href\s*=\s*["\']([^"\']+)["\'][^>]*>(.*?)</a>', htm or ""):
+    for href, label in safe_html.links(htm):
         real = check(href)
-        lab = re.sub(r"<[^>]+>", " ", label)
+        lab = safe_html.no_tags(label)
         shown = looks_like_meeting(lab)
         if shown and (not real or urlsplit(real[1]).hostname != urlsplit(shown[1]).hostname):
             try:
@@ -194,7 +192,7 @@ def find(text="", htm=""):
             continue
         if real:
             add(*real)
-    plain = (text or "") + "\n" + re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<a\s[^>]*>.*?</a>", " ", htm or ""))
+    plain = (text or "") + "\n" + safe_html.no_tags(safe_html.no_links(htm))
     for u in URL_RX.findall(_html.unescape(plain)):
         r = check(u)
         if r:
@@ -217,7 +215,7 @@ def ics_meetings(text, today, tz="", src="calendar", days=DAYS_AHEAD):
     raw = ics.unfold(str(text or "")).replace("\r\n", "\n")
     method = (re.search(r"(?m)^METHOD:(.*)$", raw) or [None, ""])[1].strip().upper()
     zone = ics.zone(tz)
-    for b in re.findall(r"BEGIN:VEVENT\n(.*?)\nEND:VEVENT", raw, re.S):
+    for b in re.findall(r"BEGIN:VEVENT\n(.*?)\nEND:VEVENT", raw[:raw.rfind("\nEND:VEVENT") + 11], re.S):
         evs = ics.parse("BEGIN:VCALENDAR\nBEGIN:VEVENT\n" + b + "\nEND:VEVENT\nEND:VCALENDAR", tz)
         if not evs:
             continue
@@ -340,9 +338,9 @@ def parse_mail(raw, today=None, tz=""):
         except Exception:  # noqa: BLE001
             continue
         if ct == "text/plain" and not txt:
-            txt = t[:60000]
+            txt = safe_html.tame(t, 60000)
         if ct == "text/html" and not htm:
-            htm = t[:200000]
+            htm = safe_html.tame(t, 200000)
     name, addr = parseaddr(_hdr(msg.get("From")))
     zone = ics.zone(tz)
     try:
@@ -353,7 +351,7 @@ def parse_mail(raw, today=None, tz=""):
     subj = _squash(_hdr(msg.get("Subject"))) or "(no subject)"
     mid = str(msg.get("Message-ID") or "").strip() or f"{addr}|{subj}|{dt:%Y%m%d%H%M}"
     links, warns = find(txt, htm)
-    plain = _html.unescape(txt or re.sub(r"<[^>]+>", " ", htm))
+    plain = _html.unescape(txt or safe_html.no_tags(htm))
     today = today or dt.date()
     meets = []
     for c in cal:

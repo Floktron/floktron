@@ -249,7 +249,7 @@ def test_audio_summary_on_the_page(web, tmp_path):
     k, k2 = C.people(cfg)["manager"]["key"], C.people(cfg)["site1"]["key"]
     assert 'id="au"' not in req("GET", "/m?k=" + k)[1]                                    # off until audio: true
     cfg["channels"]["people"]["manager"]["audio"] = True
-    assert "It appears here after the first morning summary" in req("GET", "/m?k=" + k)[1]
+    assert "No summary yet" in req("GET", "/m?k=" + k)[1]
     d = CW.audio_dir(cfg)
     os.makedirs(d, exist_ok=True)
     today = datetime.date.today()
@@ -296,7 +296,7 @@ def test_page_mark_keeps_the_phone_time_and_queues_offline(web):
     st, body, _ = req("POST", "/m/time", {"action": "start", "at": tapped.timestamp() * 1000}, {"X-Floktron-Key": k})
     e = worktime.read(worktime.events_path(cfg))[-1]
     assert st == 200 and e["ts"] == tapped.strftime(worktime.FMT) and 49 <= e["late"] <= 51 and e["by"] == "web"
-    assert "min later" in json.loads(body)["msg"]
+    assert "🕓 " in json.loads(body)["msg"]
     ahead = (datetime.datetime.now() + datetime.timedelta(hours=3)).timestamp() * 1000          # a phone clock ahead → not believed
     req("POST", "/m/time", {"action": "pause", "at": ahead}, {"X-Floktron-Key": k})
     e = worktime.read(worktime.events_path(cfg))[-1]
@@ -373,7 +373,7 @@ def test_later_on_the_phone_page_has_a_limit(tmp_path):
         assert all(act(km, {"k": "son:mail.z1", "ans": "y", "days": 1})[0] == 200 for _ in range(4))   # the manager: no limit
         assert act(kw, {"k": "son:mail.z1", "ans": "y", "days": 1})[0] == 200
         st, r = act(kw, {"k": "son:mail.z1", "ans": "y", "days": 1})
-        assert st == 409 and "✅" in json.loads(r)["err"]
+        assert st == 409 and json.loads(r)["err"] == "No more delays available"
         assert [act(kl, {"k": "son:mail.z1", "ans": "y", "days": 1})[0] for _ in range(3)] == [200, 200, 409]
         assert act(kl, {"k": "son:mail.z1", "ans": "u"})[0] == 200                                    # undone the same day: one try back
         assert [act(kl, {"k": "son:mail.z1", "ans": "y", "days": 1})[0] for _ in range(2)] == [200, 409]

@@ -80,7 +80,7 @@ def test_each_person_gets_messages_in_their_own_language(tmp_path):
     assert [p for p in team.view(cfg)["people"] if p["id"] == r["id"]][0]["lang"] == "ru"
     assert add(cfg, name="X TEST", plang="de")[1]["error"] == "plang"
     st, _ = team.op(cfg, {"op": "edit", "id": r["id"], "name": "Viktors TEST", "plang": ""})
-    assert st == 200 and "lang" not in team.load(cfg)[r["id"]]          # back to «as chosen at the top»
+    assert st == 200 and "lang" not in team.load(cfg)[r["id"]]          # back to the language of the page
 
 
 def test_the_message_is_scrolled_into_view_and_copy_works_without_the_clipboard_api():
@@ -191,7 +191,7 @@ def test_the_person_form_warns_before_unsaved_changes_are_lost():
     import team
     js = team.JS
     assert "beforeunload" in js and "confirm(X.ask_drop)" in js and "localStorage.setItem(DK" in js and "864e5" in js
-    assert "no.onclick=function(){if(!drop())return;" in js and "function shut(){if(!drop())return;" in js
+    assert "function cl(){if(!drop())return;" in js and "function shut(){if(!drop())return;" in js
     assert "DIRTY=null;dset(null)" in js                      # saved → the draft is gone
     for lang in ("en", "ru", "lv"):
         assert all(team.TX[lang].get(k) for k in ("ask_drop", "draft", "draft_new", "draft_go", "draft_no", "unsaved"))
@@ -253,11 +253,11 @@ def test_the_card_shows_where_a_person_is_and_whom_they_may_write_to(tmp_path, m
 
 def test_the_list_has_a_search_groups_and_the_archive():
     js = team.JS
-    assert "tm-q" in js and "function norm(" in js and "floktron-team-col" in js              # search, folded groups remembered
-    assert "op:'restore'" in js and "op:'purge'" in js and "'archive',X.ask_arch" in js and "X.rm,'remove'" not in js
+    assert "tm-q" in js and "function norm(" in js and "b.ord-a.ord" in js              # search, the last one added on top
+    assert "op:'restore'" in js and "op:'purge'" in js and "op:'archive'" in js and "X.ask_arch" in js and "op:'remove'" not in js
     for lang in ("en", "ru", "lv"):
         t = team.TX[lang]
-        assert all(t.get(k) for k in ("search", "arch", "ask_arch", "restore", "ask_restore", "purge", "ask_purge", "where", "w_dm", "g_boss", "g_none"))
+        assert all(t.get(k) for k in ("search", "arch", "ask_arch", "restore", "ask_restore", "purge", "ask_purge", "boss_w", "in_no", "key_h", "until"))
     assert set(team.TX["en"]) == set(team.TX["ru"]) == set(team.TX["lv"])
     assert "сотрудник" not in json.dumps(team.TX["ru"], ensure_ascii=False).lower()               # the word is «участник»
 
@@ -301,10 +301,10 @@ def test_a_crew_goes_to_the_archive_and_comes_back(tmp_path):
 
 def test_the_list_has_the_archive_of_crews():
     js = team.JS
-    assert "op:'crew_archive'" in js and "op:'crew_restore'" in js and "op:'crew_purge'" in js and "'_crews'" in js
+    assert "op:'crew_archive'" in js and "op:'crew_restore'" in js and "op:'crew_purge'" in js and "N.closed" in js
     for lang in ("en", "ru", "lv"):
         t = team.TX[lang]
-        assert all(t.get(k) for k in ("crew_arch", "ask_crew", "crews_h", "crew_on", "crew_back", "crew_del", "ask_crew_del"))
+        assert all(t.get(k) for k in ("crew_on", "crew_back", "crew_del", "ask_crew_del"))
         assert t["err"].get("no_crew") and t["err"].get("crew_in_config")
 
 
@@ -328,11 +328,8 @@ def test_into_a_crew_from_the_team_and_out_again(tmp_path):
     st, r = team.op(cfg, {"op": "crew_leave", "id": "boris"})
     assert st == 200 and "team" not in team.load(cfg)["boris"] and "boris" in team.load(cfg)
     assert team.op(cfg, {"op": "crew_leave", "id": "boris"})[1]["error"] == "no_crew"
-    js = team.JS
-    assert "op:'crew_join'" in js and "op:'crew_leave'" in js and "function nm(" in js and "function pick(" in js
     for lang in ("en", "ru", "lv"):
         t = team.TX[lang]
-        assert all(t.get(k) for k in ("crew_add", "crew_pick", "crew_in", "crew_out", "ask_crew_out", "crew_none", "crew_new"))
         assert t["err"]["in_crew"] and t["err"]["boss_crew"]
     log = open(tmp_path / "team.log", encoding="utf-8").read()
     assert "into a crew" in log and "Office TEST" not in log

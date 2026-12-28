@@ -328,3 +328,45 @@ def test_the_morning_run_calls_the_check_and_docs_name_the_request():
         assert tr.count(word) >= 1, word
     ag = open(os.path.join(ROOT, "AGENTS.md"), encoding="utf-8").read()
     assert "Three levels of change" in ag and "my_addons/" in ag and "core_guard.py" in ag
+
+
+def test_a_ready_made_copy_that_is_not_the_source_is_reported(box):
+    import importlib.util
+    import marshal
+    import py_compile
+    src = box.root / "scripts" / "run.py"
+    pyc = importlib.util.cache_from_source(str(src))
+    py_compile.compile(str(src), cfile=pyc, dfile="another/place/run.py")
+    assert box()["st"] == "ok"
+    with open(pyc, "rb") as f:
+        head = f.read()[:16]
+    with open(pyc, "wb") as f:                                        # the head says «made from this source», the code is another one
+        f.write(head + marshal.dumps(compile("print('other')\n", str(src), "exec")))
+    out = box()
+    assert out["st"] == "warn" and out["changed"] == [os.path.relpath(pyc, box.root).replace(os.sep, "/")]
+    with open(pyc, "wb") as f:
+        f.write(head + b"broken")
+    assert box()["st"] == "warn"
+    with open(pyc, "wb") as f:                                        # Python would not use this one: made from an older source
+        f.write(head[:8] + b"\0" * 8 + b"broken")
+    assert box()["st"] == "ok"
+    with open(pyc, "wb") as f:                                        # «never compare with the source»: used always
+        f.write(head[:4] + (1).to_bytes(4, "little") + b"\0" * 8 + marshal.dumps(compile("print('other')\n", str(src), "exec")))
+    assert box()["st"] == "warn"
+    os.remove(pyc)
+    (box.root / "scripts" / "json.pyc").write_bytes(b"x\0")           # outside __pycache__ it is a module of its own
+    assert box()["extra"] == ["scripts/json.pyc"]
+
+
+def test_a_link_to_a_folder_inside_the_core_is_reported(box, tmp_path):
+    away = tmp_path / "away"
+    away.mkdir()
+    for name in ("yaml", "__pycache__"):
+        link = box.root / "scripts" / name
+        try:
+            os.symlink(away, link, target_is_directory=True)
+        except OSError:
+            pytest.skip("links are not allowed here")
+        assert box()["extra"] == [f"scripts/{name}"]
+        os.remove(link)
+    assert box()["st"] == "ok"

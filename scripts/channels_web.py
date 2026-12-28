@@ -11,7 +11,7 @@
     GET  /m/icon.png  /m/icon.svg    the FLOKTRON mark
     POST /m/act    {k, ans}          a press → data/task_actions.jsonl (by=web, person)
     POST /m/chan   {channel, push}   the person switches their own channel
-    POST /m/time   {action, loc, at} work time: start | pause | end → scripts/worktime.py mark (by=web) → {ok, msg, st, s, m, tpl, u}: the state under the buttons
+    POST /m/time   {action, loc, at} work time: start | pause | end | keep | now | left (k, time) → scripts/worktime.py mark (by=web) → {ok, msg, st, s, m, tpl, u}: the state under the buttons
     /a                               buttons of old letters: 410, nothing is recorded — the answer is given on the page
     GET  /m/ok?c=<token>  POST /m/ok  0.89: the link from the letter «confirm your e-mail address» (scripts/team.py) —
                                      no personal key, only the token of that letter; GET shows a «Confirm» button, POST confirms
@@ -28,6 +28,7 @@ import re
 import secrets
 import sys
 import threading
+import traceback
 import urllib.parse
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -36,6 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import channels as C  # noqa: E402
+import page_tiles as TL  # noqa: E402
 import page_guard as PG  # noqa: E402
 import passkey as PK  # noqa: E402
 import sites as ST  # noqa: E402
@@ -63,32 +65,32 @@ KIND_RX = re.compile(r"^[a-z]{1,10}$")
 BRAND = os.path.join(ROOT, "assets", "brand")
 
 W = {
-    "en": dict(w_top="Needs you", tg=dict(w="Needs you", i="Messages", z="Put off", c="Closed", a="To sort out", s="Settings"), z1="tomorrow", z3="in 3 days", z7="in a week", z_tom="💤 until tomorrow", z_no="💤 It cannot be put off any more — decide: ✅ or ⛔", z_until="💤 Put off until", z_back="bring back now", z_list="💤 Put off", z_ok="💤 Put off until",
+    "en": dict(w_top="Needs you", tg=dict(w="Needs you", i="Messages", z="Put off", c="Closed", a="To sort out", s="Settings"), z1="tomorrow", z3="in 3 days", z7="in a week", z_tom="💤 until tomorrow", z_no="No more delays available", z_until="💤 Put off until", z_back="bring back now", z_list="💤 Put off", z_ok="💤 Put off until",
                waiting="Waiting for you", none="All done 👍", msgs="Messages · 3 days", closed="Closed recently", where="Where tasks come",
-               push="Push to the phone (a ring without the task text)", push_how="Push: ntfy app → «+» → address {u}. Only «new task» comes, no names or amounts.",
+               push="Push to the phone (a ring without the task text)", push_how="ntfy: {u}",
                home="To the phone screen: iPhone — Share → Add to Home Screen; Android — menu ⋮ → Add to Home screen.",
-               time="Work time", start="▶ Start 📍", pause="⏸ Pause", end="⏹ End", geo="Location is one point, only at «Start», only if you allow it.",
-               i_rm="🗄 Remove", i_gone="🗄 Removed", i_hint="Read it — swipe right or «🗄 Remove», it goes away. 💤 — show again later. Removed ones are in «Closed recently».", ok_i="Removed 🗄", ok_y="Accepted ✅", ok_n="Declined ⛔", ok_u="Undone", a_btn="📦 To sort out", a_ph="A note: why (optional, up to 160 characters)", a_ok="Put aside 📦", a_back="↩ Back to closed", a_list="📦 To sort out", a_more="Show more", a_bad="The note is too long or has signs that cannot be kept", undo="undo", c_y="✅ Closed", c_n="⛔ Not needed", offline="No connection", queued="No connection — the mark is kept on this phone with its time and goes by itself when the connection is back", qsent="Sent ✓",
+               time="Work time", start="▶ Start 📍", pause="⏸ Pause", end="⏹ End", geo="📍 Geopoint of the start of work",
+               i_rm="🗄 Remove", i_gone="🗄 Removed", i_hint="Read it — swipe right or «🗄 Remove», it goes away. 💤 — show again later. Removed ones are in «Closed recently».", ok_i="Removed 🗄", ok_y="Accepted ✅", ok_n="Declined ⛔", ok_u="Undone", a_btn="📦 To sort out", a_ph="Note", a_ok="Put aside 📦", a_back="↩ Back to closed", a_list="📦 To sort out", a_more="Show more", a_bad="The note is too long or has signs that cannot be kept", undo="undo", c_y="✅ Closed", c_n="⛔ Not needed", offline="No connection", queued="No connection. The mark is kept on this phone and will be sent.", qsent="Sent ✓",
                no="This page opens only with your private link. If you opened FLOKTRON from its home-screen icon and see this, the icon was made without the key: open your private link again (in Chrome or Safari, not inside a messenger) and add the icon again — Android: ⋮ → «Install app», iPhone: Share → «Add to Home Screen». Still stuck — ask your manager for a new link.", samsung="⚠️ <b>You are in the Samsung browser.</b> To put FLOKTRON on the phone as an icon, open this same link in <b>Chrome</b> and tap ⋮ → <b>«Install app»</b> there. The Samsung browser builds an app that Google Play Protect may block as «built for an older version of Android».", inapp="⚠️ <b>This page is open inside another app</b> (for example, a messenger). Notifications, the home-screen icon and installing do not work here. Tap ⋮ at the top right → <b>«Open in browser»</b> (Chrome), and there — ⋮ → <b>«Install app»</b>.", inapp_ios="⚠️ <b>This page is open inside another app</b> (for example, WhatsApp or Telegram). On iPhone, notifications and the home-screen icon work only in <b>Safari</b>. Tap <b>···</b> or the compass icon → <b>«Open in Safari»</b>, and there — Share → <b>«Add to Home Screen»</b>.", home_ios="📲 <b>Put FLOKTRON on the Home Screen</b> — without it the iPhone does not show notifications about urgent tasks. Share (the square with the arrow) → <b>«Add to Home Screen»</b>, then open FLOKTRON from the icon.", hide="Hide", confirm="Confirm", yes="✅ Yes, close", not_needed="⛔ Not needed",
-               done="Done — you can close this page.", bad="The button is old or the link was changed. Open your FLOKTRON page.",
+               done="Done", bad="The button is old or the link was changed. Open your FLOKTRON page.",
                by={"telegram": "in Telegram", "web": "here", "email": "from mail"}, updated="updated", channel="Channel: "),
-    "lv": dict(w_top="Gaida jūsu uzmanību", tg=dict(w="Jāizlemj", i="Ziņas", z="Atlikts", c="Aizvērts", a="Jāizskata", s="Iestatījumi"), z1="rīt", z3="pēc 3 dienām", z7="pēc nedēļas", z_tom="💤 līdz rītam", z_no="💤 Vairs atlikt nevar — izlemiet: ✅ vai ⛔", z_until="💤 Atlikts līdz", z_back="atgriezt tagad", z_list="💤 Atlikts", z_ok="💤 Atlikts līdz",
+    "lv": dict(w_top="Gaida jūsu uzmanību", tg=dict(w="Jāizlemj", i="Ziņas", z="Atlikts", c="Aizvērts", a="Jāizskata", s="Iestatījumi"), z1="rīt", z3="pēc 3 dienām", z7="pēc nedēļas", z_tom="💤 līdz rītam", z_no="Atlikšana vairs nav pieejama", z_until="💤 Atlikts līdz", z_back="atgriezt tagad", z_list="💤 Atlikts", z_ok="💤 Atlikts līdz",
                waiting="Gaida jūs", none="Viss izdarīts 👍", msgs="Ziņas · 3 dienas", closed="Nesen aizvērti", where="Kur sūtīt uzdevumus",
-               push="Push uz tālruni (signāls bez uzdevuma teksta)", push_how="Push: lietotne ntfy → «+» → adrese {u}. Nāk tikai «jauns uzdevums», bez vārdiem un summām.",
+               push="Push uz tālruni (signāls bez uzdevuma teksta)", push_how="ntfy: {u}",
                home="Uz tālruņa ekrāna: iPhone — Kopīgot → Pievienot sākuma ekrānam; Android — izvēlne ⋮ → Pievienot sākuma ekrānam.",
-               time="Darba laiks", start="▶ Sāku 📍", pause="⏸ Pauze", end="⏹ Beidzu", geo="Atrašanās vieta — viens punkts, tikai pie «Sāku» un tikai ar jūsu atļauju.",
-               i_rm="🗄 Noņemt", i_gone="🗄 Noņemts", i_hint="Izlasījāt — pavelciet pa labi vai «🗄 Noņemt», ziņa pazudīs. 💤 — parādīt vēlāk. Noņemtās — «Nesen aizvērti».", ok_i="Noņemts 🗄", ok_y="Pieņemts ✅", ok_n="Noraidīts ⛔", ok_u="Atcelts", a_btn="📦 Jāizskata", a_ph="Piezīme: kāpēc (pēc izvēles, līdz 160 zīmēm)", a_ok="Nolikts malā 📦", a_back="↩ Atpakaļ uz aizvērtajiem", a_list="📦 Jāizskata", a_more="Rādīt vēl", a_bad="Piezīme ir par garu vai satur zīmes, ko nevar saglabāt", undo="atcelt", c_y="✅ Aizvērts", c_n="⛔ Nav vajadzīgs", offline="Nav savienojuma", queued="Nav savienojuma — atzīme ar savu laiku saglabāta tālrunī un aizies pati, kad savienojums atjaunosies", qsent="Nosūtīts ✓",
+               time="Darba laiks", start="▶ Sāku 📍", pause="⏸ Pauze", end="⏹ Beidzu", geo="📍 Darba sākuma ģeopunkts",
+               i_rm="🗄 Noņemt", i_gone="🗄 Noņemts", i_hint="Izlasījāt — pavelciet pa labi vai «🗄 Noņemt», ziņa pazudīs. 💤 — parādīt vēlāk. Noņemtās — «Nesen aizvērti».", ok_i="Noņemts 🗄", ok_y="Pieņemts ✅", ok_n="Noraidīts ⛔", ok_u="Atcelts", a_btn="📦 Jāizskata", a_ph="Piezīme", a_ok="Nolikts malā 📦", a_back="↩ Atpakaļ uz aizvērtajiem", a_list="📦 Jāizskata", a_more="Rādīt vēl", a_bad="Piezīme ir par garu vai satur zīmes, ko nevar saglabāt", undo="atcelt", c_y="✅ Aizvērts", c_n="⛔ Nav vajadzīgs", offline="Nav savienojuma", queued="Nav savienojuma. Atzīme saglabāta tālrunī un tiks nosūtīta.", qsent="Nosūtīts ✓",
                no="Šī lapa atveras tikai ar jūsu personīgo saiti. Ja atvērāt FLOKTRON no ikonas sākuma ekrānā un redzat šo, ikona izveidota bez atslēgas: atveriet savu personīgo saiti vēlreiz (Chrome vai Safari, nevis ziņapmaiņas lietotnē) un pievienojiet ikonu no jauna — Android: ⋮ → «Instalēt lietotni», iPhone: Kopīgot → «Pievienot sākuma ekrānam». Neizdodas — palūdziet vadītājam jaunu saiti.", samsung="⚠️ <b>Jūs esat Samsung pārlūkā.</b> Lai FLOKTRON ieliktu tālrunī kā ikonu, atveriet šo pašu saiti <b>Chrome</b> un tur pieskarieties ⋮ → <b>«Instalēt lietotni»</b>. Samsung pārlūks izveido lietotni, ko Google Play Protect var bloķēt kā «paredzētu vecākai Android versijai».", inapp="⚠️ <b>Lapa atvērta citas lietotnes iekšienē</b> (piemēram, ziņapmaiņā). Šeit nedarbojas paziņojumi, ikona sākuma ekrānā un instalēšana. Pieskarieties ⋮ augšā pa labi → <b>«Atvērt pārlūkā»</b> (Chrome), un tur — ⋮ → <b>«Instalēt lietotni»</b>.", inapp_ios="⚠️ <b>Lapa atvērta citas lietotnes iekšienē</b> (piemēram, WhatsApp vai Telegram). iPhone tālrunī paziņojumi un ikona sākuma ekrānā darbojas tikai <b>Safari</b>. Pieskarieties <b>···</b> vai kompasa ikonai → <b>«Atvērt Safari»</b>, un tur — Kopīgot → <b>«Pievienot sākuma ekrānam»</b>.", home_ios="📲 <b>Pievienojiet FLOKTRON sākuma ekrānam</b> — bez tā iPhone nerāda paziņojumus par steidzamiem uzdevumiem. Kopīgot (kvadrāts ar bultu) → <b>«Pievienot sākuma ekrānam»</b>, pēc tam atveriet FLOKTRON no ikonas.", hide="Paslēpt", confirm="Apstiprināt", yes="✅ Jā, aizvērt", not_needed="⛔ Nav vajadzīgs",
-               done="Gatavs — lapu var aizvērt.", bad="Poga ir veca vai saite mainīta. Atveriet savu FLOKTRON lapu.",
+               done="Gatavs", bad="Poga ir veca vai saite mainīta. Atveriet savu FLOKTRON lapu.",
                by={"telegram": "Telegram", "web": "šeit", "email": "no e-pasta"}, updated="atjaunots", channel="Kanāls: "),
-    "ru": dict(w_top="Ждёт внимания", tg=dict(w="Нужно решить", i="Сообщения", z="Отложено", c="Закрыто", a="К разбору", s="Настройки"), z1="завтра", z3="через 3 дня", z7="через неделю", z_tom="💤 на завтра", z_no="💤 Откладывать больше нельзя — решите: ✅ или ⛔", z_until="💤 Отложено до", z_back="вернуть сейчас", z_list="💤 Отложено", z_ok="💤 Отложено до",
+    "ru": dict(w_top="Ждёт внимания", tg=dict(w="Нужно решить", i="Сообщения", z="Отложено", c="Закрыто", a="К разбору", s="Настройки"), z1="завтра", z3="через 3 дня", z7="через неделю", z_tom="💤 на завтра", z_no="Отсрочка больше недоступна", z_until="💤 Отложено до", z_back="вернуть сейчас", z_list="💤 Отложено", z_ok="💤 Отложено до",
                waiting="Ждут ответа", none="Всё решено 👍", msgs="Сообщения за 3 дня", closed="Закрыто недавно", where="Куда присылать дела",
-               push="Push на телефон (звонок без текста дела)", push_how="Push: приложение ntfy → «+» → адрес {u}. Приходит только «новое дело», без имён и сумм.",
+               push="Push на телефон (звонок без текста дела)", push_how="ntfy: {u}",
                home="На экран телефона: iPhone — «Поделиться» → «На экран Домой»; Android — меню ⋮ → «Добавить на главный экран».",
-               time="Рабочее время", start="▶ Начал 📍", pause="⏸ Пауза", end="⏹ Закончил", geo="Место берётся одной точкой, только при «Начал» и только если вы разрешите.",
-               i_rm="🗄 Убрать", i_gone="🗄 Убрано", i_hint="Прочитали — смахните вправо или «🗄 Убрать», сообщение уйдёт. 💤 — показать позже. Убранные — в «Закрыто недавно».", ok_i="Убрано 🗄", ok_y="Принято ✅", ok_n="Отклонено ⛔", ok_u="Отменено", a_btn="📦 К разбору", a_ph="Заметка: зачем (необязательно, до 160 знаков)", a_ok="Отложено к разбору 📦", a_back="↩ Вернуть в закрытые", a_list="📦 К разбору", a_more="Показать ещё", a_bad="Заметка слишком длинная или в ней знаки, которые нельзя сохранить", undo="отменить", c_y="✅ Закрыто", c_n="⛔ Не нужно", offline="Нет связи", queued="Нет связи — отметка со своим временем сохранена в телефоне и уйдёт сама, когда связь появится", qsent="Отправлено ✓",
+               time="Рабочее время", start="▶ Начал 📍", pause="⏸ Пауза", end="⏹ Закончил", geo="📍 Геоточка начала работы",
+               i_rm="🗄 Убрать", i_gone="🗄 Убрано", i_hint="Прочитали — смахните вправо или «🗄 Убрать», сообщение уйдёт. 💤 — показать позже. Убранные — в «Закрыто недавно».", ok_i="Убрано 🗄", ok_y="Принято ✅", ok_n="Отклонено ⛔", ok_u="Отменено", a_btn="📦 К разбору", a_ph="Заметка", a_ok="Отложено к разбору 📦", a_back="↩ Вернуть в закрытые", a_list="📦 К разбору", a_more="Показать ещё", a_bad="Заметка слишком длинная или в ней знаки, которые нельзя сохранить", undo="отменить", c_y="✅ Закрыто", c_n="⛔ Не нужно", offline="Нет связи", queued="Нет связи. Отметка сохранена в телефоне и будет отправлена.", qsent="Отправлено ✓",
                no="Эта страница открывается только по личной ссылке. Если вы открыли FLOKTRON со значка на экране телефона и видите это — значок создан без ключа: откройте свою личную ссылку ещё раз (в Chrome или Safari, не внутри мессенджера) и добавьте значок заново — Android: ⋮ → «Установить приложение», iPhone: Поделиться → «На экран Домой». Не получается — попросите у управляющего новую ссылку.", samsung="⚠️ <b>Вы в браузере Samsung.</b> Чтобы поставить FLOKTRON значком на телефон, откройте эту же ссылку в <b>Chrome</b> и там нажмите ⋮ → <b>«Установить приложение»</b>. Браузер Samsung собирает приложение, которое Google Play Защита может заблокировать как «для более ранней версии Android».", inapp="⚠️ <b>Страница открыта внутри другого приложения</b> (например, мессенджера). Здесь не работают уведомления, значок на экране и установка. Нажмите ⋮ вверху справа → <b>«Открыть в браузере»</b> (Chrome), а уже там — ⋮ → <b>«Установить приложение»</b>.", inapp_ios="⚠️ <b>Страница открыта внутри другого приложения</b> (например, WhatsApp или Telegram). На iPhone уведомления и значок на экране работают только в <b>Safari</b>. Нажмите <b>···</b> или значок компаса → <b>«Открыть в Safari»</b>, а там — Поделиться → <b>«На экран Домой»</b>.", home_ios="📲 <b>Добавьте FLOKTRON на экран Домой</b> — без этого iPhone не показывает уведомления о срочных делах. Поделиться (квадрат со стрелкой) → <b>«На экран „Домой“»</b>, потом открывайте FLOKTRON со значка.", hide="Скрыть", confirm="Подтвердите", yes="✅ Да, закрыть", not_needed="⛔ Не нужно",
-               done="Готово — страницу можно закрыть.", bad="Кнопка устарела или ссылка изменена. Откройте свою страницу FLOKTRON.",
+               done="Готово", bad="Кнопка устарела или ссылка изменена. Откройте свою страницу FLOKTRON.",
                by={"telegram": "в Telegram", "web": "здесь", "email": "из почты"}, updated="обновлено", channel="Канал: "),
 }
 
@@ -210,11 +212,13 @@ h2{font-size:15px;margin:22px 0 8px;color:var(--mut);text-transform:uppercase;le
 .b{flex:1;min-width:120px;border:0;background:#666;border-radius:10px;padding:12px 10px;font-size:16px;font-weight:600;color:#fff;cursor:pointer}
 .b.y{background:var(--okb)}.b.n{background:var(--no)}.b.w{background:#1A365D}.b.p{background:#2563c9}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{flex:1;border:0;background:var(--card);color:var(--ink);padding:11px 4px;font-size:15px}
-.b.on{box-shadow:0 0 0 3px var(--card),0 0 0 6px #8B5CF6;transform:scale(1.03)}#tst[data-s=work]{color:var(--ok)}#tst[data-s=pause]{color:var(--wrn)}#tst[data-s=noend]{color:var(--bad)}
+.b.on{box-shadow:0 0 0 3px var(--card),0 0 0 6px #8B5CF6;transform:scale(1.03)}#tst[data-s=work]{color:var(--ok)}#tst[data-s=pause]{color:var(--wrn)}#tst[data-s=noend],#tst[data-s=held]{color:var(--bad)}
 .seg button.on{background:#1A365D;color:#fff;font-weight:600}.closed{background:none;border-style:dashed}::placeholder{color:var(--mut);opacity:1}.undo{background:none;border:0;color:var(--acc);font-size:14px;padding:0;margin-top:6px}
 details summary{cursor:pointer;color:var(--mut);margin:18px 0 8px}code{font-size:13px;word-break:break-all}label{display:flex;gap:10px;align-items:center;margin-top:12px}
 #msg{position:fixed;left:16px;right:16px;bottom:16px;background:#1A365D;color:#fff;border-radius:10px;padding:12px 14px;display:none;z-index:5;align-items:center;justify-content:space-between;gap:12px}
 #msg button{background:none;border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:8px;padding:6px 12px;font-size:15px;font-weight:600}
+/* iPhone: a date or time field drawn by the system ignores box-sizing and grows past the screen by its own padding */
+input[type=date],input[type=time],input[type=month]{-webkit-appearance:none;appearance:none;box-sizing:border-box;min-width:0;max-width:100%;min-height:44px}input::-webkit-date-and-time-value{text-align:left}:where(input[type=date],input[type=time],input[type=month]){border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card);color:var(--ink)}
 /* a phone zooms in on a field whose font is under 16px and stays zoomed after «Send» */
 @media (hover:none) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),textarea,select{font-size:16px!important}}
 html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}.card[data-k]{position:relative;touch-action:pan-y;transition:transform .18s ease,opacity .18s ease}
@@ -238,19 +242,19 @@ W2 = {   # 0.41: swipe and the manager's block
     'en': dict(undo_b='Undo', back='Undone — the task is back',
                s_y='✅ done', s_n='⛔ not needed', boss='For the manager', b_work='⏱ At work', b_of='of', b_today='today', b_nomarks='No marks today.',
                b_meet='🎥 Next meeting', b_nomeet='No online meetings with a link in the next 7 days.', b_att='⚠ Needs attention',
-               b_calm='Nothing urgent 👍', b_at='as of', b_more='a kind with › opens where it is solved; the details — on the dashboard on the office computer', b_desk='solved on the dashboard on the office computer', b_live='Now',
+               b_calm='Nothing urgent 👍', b_at='as of', b_desk='solved on the dashboard on the office computer', b_live='Now',
                b_today_at='Today {t}', b_tom_at='Tomorrow {t}',
                cats={'systems': 'Systems', 'tasks': 'Rays and tasks', 'bills': 'Invoices', 'mail': 'Mail', 'due': 'Deadlines', 'worktime': 'Work time', 'cameras': 'Cameras', 'meetings': 'Meetings', 'chat': 'Team chat', 'sites': 'Sites', 'content': 'Posts', 'other': 'Other'}),
     'lv': dict(undo_b='Atcelt',
                back='Atcelts — uzdevums ir atpakaļ', s_y='✅ izdarīts', s_n='⛔ nav vajadzīgs', boss='Vadītājam', b_work='⏱ Darbā', b_of='no',
                b_today='šodien', b_nomarks='Šodien atzīmju nav.', b_meet='🎥 Tuvākā tikšanās',
                b_nomeet='Tuvākajās 7 dienās tiešsaistes tikšanos ar saiti nav.', b_att='⚠ Jāpievērš uzmanība', b_calm='Nekā steidzama 👍', b_at='uz',
-               b_more='veids ar › atver vietu, kur to risina; sīkāk — panelī biroja datorā', b_desk='risina panelī biroja datorā', b_live='Tagad', b_today_at='Šodien {t}', b_tom_at='Rīt {t}',
+               b_desk='risina panelī biroja datorā', b_live='Tagad', b_today_at='Šodien {t}', b_tom_at='Rīt {t}',
                cats={'systems': 'Sistēmas', 'tasks': 'Stari un uzdevumi', 'bills': 'Rēķini', 'mail': 'Pasts', 'due': 'Termiņi', 'worktime': 'Darba laiks', 'cameras': 'Kameras', 'meetings': 'Tikšanās', 'chat': 'Komandas čats', 'sites': 'Objekti', 'content': 'Ieraksti', 'other': 'Cits'}),
     'ru': dict(undo_b='Отменить',
                back='Отменено — дело вернулось', s_y='✅ решено', s_n='⛔ не нужно', boss='Для управляющего', b_work='⏱ На работе', b_of='из',
                b_today='сегодня', b_nomarks='Сегодня отметок нет.', b_meet='🎥 Ближайшая встреча', b_nomeet='Онлайн-встреч со ссылкой на 7 дней нет.',
-               b_att='⚠ Требует внимания', b_calm='Ничего срочного 👍', b_at='на', b_more='вид со › открывает место, где это решается; подробно — на дашборде на компьютере офиса', b_desk='решается на дашборде на компьютере офиса',
+               b_att='⚠ Требует внимания', b_calm='Ничего срочного 👍', b_at='на', b_desk='решается на дашборде на компьютере офиса',
                b_live='Идёт сейчас', b_today_at='Сегодня в {t}', b_tom_at='Завтра в {t}',
                cats={'systems': 'Системы', 'tasks': 'Лучи и задачи', 'bills': 'Счета', 'mail': 'Письма', 'due': 'Сроки', 'worktime': 'Учёт времени', 'cameras': 'Камеры', 'meetings': 'Встречи', 'chat': 'Командный чат', 'sites': 'Объекты', 'content': 'Соцсети', 'other': 'Прочее'}),
 }
@@ -258,11 +262,11 @@ for _k, _v in W2.items():
     W[_k].update(_v)
 
 W3 = {   # 0.42: the morning audio summary on the page
-    'en': dict(au='Morning summary', au_none='🎧 It appears here after the first morning summary.', au_wait="Today's summary is not here yet.",
+    'en': dict(au='Morning summary', au_none="🎧 No summary yet", au_wait="Today's summary is not here yet.",
                au_arch='This week', au_today='Today', au_yest='Yesterday', wd=('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')),
-    'lv': dict(au='Rīta kopsavilkums', au_none='🎧 Parādīsies šeit pēc pirmā rīta kopsavilkuma.', au_wait='Šodienas kopsavilkuma vēl nav.',
+    'lv': dict(au='Rīta kopsavilkums', au_none="🎧 Kopsavilkuma vēl nav", au_wait='Šodienas kopsavilkuma vēl nav.',
                au_arch='Šī nedēļa', au_today='Šodien', au_yest='Vakar', wd=('P', 'O', 'T', 'C', 'Pk', 'S', 'Sv')),
-    'ru': dict(au='Утренняя сводка', au_none='🎧 Появится здесь после первой утренней сводки.', au_wait='Сегодняшней сводки ещё нет.',
+    'ru': dict(au='Утренняя сводка', au_none="🎧 Сводки ещё нет", au_wait='Сегодняшней сводки ещё нет.',
                au_arch='Архив недели', au_today='Сегодня', au_yest='Вчера', wd=('Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс')),
 }
 for _k, _v in W3.items():
@@ -284,11 +288,11 @@ def L(cfg):
 
 TS = {    # the person's own state under the three buttons — so a tap is never a guess
     "en": dict(work="▶ At work since {s} · {h}", pause="⏸ Pause since {p} · at work since {s} · {h} worked", done="⏹ Ended at {e} · today {h}",
-               noend="⚠️ The shift of {d} since {s} is not closed", none="No marks today"),
+               noend="Shift of {d} · {s} · the end is not marked", stop="{d} · {s}–{e} · {h}", none="No marks today"),
     "ru": dict(work="▶ Работа идёт с {s} · {h}", pause="⏸ Пауза с {p} · работа с {s} · отработано {h}", done="⏹ Закончил в {e} · сегодня {h}",
-               noend="⚠️ Смена {d} с {s} не закрыта", none="Сегодня отметок нет"),
+               noend="Смена {d} · {s} · окончание не отмечено", stop="{d} · {s}–{e} · {h}", none="Сегодня отметок нет"),
     "lv": dict(work="▶ Darbā kopš {s} · {h}", pause="⏸ Pauze kopš {p} · darbā kopš {s} · nostrādāts {h}", done="⏹ Beidzu {e} · šodien {h}",
-               noend="⚠️ Maiņa {d} no {s} nav slēgta", none="Šodien atzīmju nav"),
+               noend="Maiņa {d} · {s} · beigas nav atzīmētas", stop="{d} · {s}–{e} · {h}", none="Šodien atzīmju nav"),
 }
 
 
@@ -296,10 +300,12 @@ def my_feed(cfg, u):
     """The person's feed without the lines that asked for a step which is already made: on a receipt (receipts.line_done),
     on a week (week.line_done). «Still at work?» is never a message here: the question stands at the working time itself, with
     its two answers, and only while it is a question (time_ask)."""
+    import still_open
     import worktime
     items = [i for i in C.feed(cfg, u["id"]) if i.get("closed") or i.get("buttons") or not worktime.is_ask(i.get("text"))]
+    items = still_open.keep(cfg, items)       # the matter is solved at its source → no card, put off or not
     try:
-        if any(i.get("go") == WK.TELL_TO["sub"] for i in items):
+        if any(WK.GO_RX.match(str(i.get("go") or "")) for i in items):
             items = [i for i in items if i.get("closed") or not WK.line_done(cfg, u, i)]
     except Exception:  # noqa: BLE001 — never breaks the page: the lines stay
         pass
@@ -328,15 +334,27 @@ def time_now(cfg, u, now=None):
     now = now or datetime.datetime.now()
     t = TS.get(C.lang_of(cfg)) or TS["en"]
     try:
-        rows = [r for r in worktime.days(worktime.read(worktime.events_path(cfg)), now, worktime.wcfg(cfg))
+        rows = [r for r in worktime.away(cfg, worktime.days(worktime.read(worktime.events_path(cfg)), now, worktime.wcfg(cfg)), now)
                 if r["who"] == str(u.get("worktime_who") or u["id"])]
     except Exception:  # noqa: BLE001 — a broken log never breaks the page
         rows = []
     r = rows[-1] if rows else None
-    if not r or (r["state"] == "done" and now.date().isoformat() not in (r["date"], r.get("end_day"))) or \
-            (r["state"] == "noend" and r["date"] < (now.date() - datetime.timedelta(days=3)).isoformat()):
+    if not r or (r["state"] == "done" and not r["stop"] and now.date().isoformat() not in (r["date"], r.get("end_day"))) or \
+            (r["state"] == "noend" and (r["date"] < (now.date() - datetime.timedelta(days=3)).isoformat()
+                                        or worktime.noend_seen(worktime.events_path(cfg), r["who"], r))):
         return dict(state="none", text=t["none"], m=0, tpl="", u="")
     lg = C.lang_of(cfg) if C.lang_of(cfg) in worktime.UNITS else "en"
+    if r["stop"]:                                 # stopped at midnight: one quiet line on the day it stopped, a new «Start» replaces it
+        w = worktime.wcfg(cfg)
+        lim = worktime.limit_of(w, w["_plan"].get(r["who"]), worktime._t(f'{r["date"]} {r["start"]}'))
+        if lim.date() != now.date():
+            return dict(state="none", text=t["none"], m=0, tpl="", u="")
+        return dict(state="none", text=t["stop"].format(d=f'{r["date"][8:10]}.{r["date"][5:7]}', s=r["start"], e=f"{lim:%H:%M}", h=worktime.hm(r["worked"], lg)), m=0, tpl="", u="")
+    if r["held"]:                                 # a mark on a day of leave: the manager decides
+        import shift_check as SC
+        s = SC.tx(lg)
+        txt = s["since"].format(d=SC.dm(r), s=r["start"]) + f' · {s["kinds"][r["away"]]} · {s["wait_m"]}'
+        return dict(state="held", text=txt, m=r["unconf"], tpl="", u="|".join(worktime.UNITS[lg]))
     h = worktime.hm(r["worked"], lg)
     st = r["state"]
     kw = dict(s=r["start"], p=r.get("since", ""), e=r["end"], d=f'{r["date"][8:10]}.{r["date"][5:7]}')
@@ -350,7 +368,7 @@ def time_ask(cfg, u):
     """«Still at work?» at the person's own working time — with «▶ Still working» next to «End»; "" when nothing is asked."""
     import worktime
     try:
-        if not u["time"] or not (cfg.get("worktime") or {}).get("enabled") or not worktime.asked(worktime.events_path(cfg), u["worktime_who"]):
+        if not u["time"] or not (cfg.get("worktime") or {}).get("enabled") or not worktime.asked(worktime.events_path(cfg), u["worktime_who"], w=worktime.wcfg(cfg)):
             return ""
         t = worktime.texts(C.lang_of(cfg))
         return (f'<div id="tq" style="border:2px solid #8B5CF6;border-radius:12px;padding:12px;margin-bottom:10px"><b>{escape(t["remind"].split("?", 1)[0])}?</b>'
@@ -519,7 +537,7 @@ def boss_block(cfg, now=None, u=None):
                     else f'<span class="chip {x["lvl"]}" title="{escape(t["b_desk"], True)}">{inner}</span>')
         chips = "".join(chip(x) for x in at["cats"])
         h += (f'<div class="bt">{t["b_att"]} · {at["total"]}</div>' + (f'<div class="chips">{chips}</div>' if chips else f'<div class="muted">{t["b_calm"]}</div>')
-              + f'<div class="muted" style="margin-top:6px">{t["b_at"]} {escape(at["updated"][11:16] or at["updated"])} · {t["b_more"]}</div>')
+              + f'<div class="muted" style="margin-top:6px">{t["b_at"]} {escape(at["updated"][11:16] or at["updated"])}</div>')
     return f'<h2>{t["boss"]}</h2><div class="card boss">{h}</div>'
 
 
@@ -1017,21 +1035,23 @@ def info_card(cfg, it, txt, later=None):
     return f'<div class="card" data-k="{k}" data-i="1">{txt}<div class="row">{btns}</div></div>'
 
 
-ACT_T = {"en": ("🔐 Waiting for your «yes»", "✅ Allow", "⛔ No", "Asked on the company computer. The answer is signed by this phone (Face ID / fingerprint / code). If it was not you — «No».", "Done ✓", "Not confirmed — try again"),
-         "lv": ("🔐 Gaida jūsu «jā»", "✅ Atļaut", "⛔ Nē", "Pieprasīts uzņēmuma datorā. Atbildi paraksta šis tālrunis (Face ID / pirksta nospiedums / kods). Ja tas nebijāt jūs — «Nē».", "Gatavs ✓", "Nav apstiprināts — mēģiniet vēlreiz"),
-         "ru": ("🔐 Ждёт вашего «да»", "✅ Разрешить", "⛔ Нет", "Запрошено на компьютере фирмы. Ответ подписывает этот телефон (Face ID / отпечаток / код). Если это не вы — «Нет».", "Готово ✓", "Не подтверждено — попробуйте ещё раз")}
+ACT_T = {"en": ("🔐 Waiting for your «yes»", "✅ Allow", "⛔ No", "Asked on the company computer. The answer is signed by this phone (Face ID / fingerprint / code). If it was not you — «No».", "Done ✓", "Not confirmed"),
+         "lv": ("🔐 Gaida jūsu «jā»", "✅ Atļaut", "⛔ Nē", "Pieprasīts uzņēmuma datorā. Atbildi paraksta šis tālrunis (Face ID / pirksta nospiedums / kods). Ja tas nebijāt jūs — «Nē».", "Gatavs ✓", "Nav apstiprināts"),
+         "ru": ("🔐 Ждёт вашего «да»", "✅ Разрешить", "⛔ Нет", "Запрошено на компьютере фирмы. Ответ подписывает этот телефон (Face ID / отпечаток / код). Если это не вы — «Нет».", "Готово ✓", "Не подтверждено")}
 
 
 def act_card(cfg, u):
     """0.72: questions of scripts/action_gate.py for a manager — «Allow / No», each answer signed by the phone."""
-    if not u.get("manager"):
-        return ""
-    try:
+    try:                                              # a manager in force answers also after config.yaml took them off the list
         import action_gate
-        items = action_gate.waiting(cfg)
+        items = action_gate.waiting(cfg) if action_gate.may_answer(cfg, u["id"]) else []
     except Exception as e:  # noqa: BLE001
         print(f"channels_web: action_gate — {str(e)[:80]}", file=sys.stderr)
         items = []
+    if not u.get("manager"):
+        items = [x for x in items if x[0] == action_gate.held_id(cfg)]
+    if not u.get("manager") and not items:
+        return ""
     try:                                              # 0.99.26: a new device of a manager waits for a device already added
         pks = PK.Passkeys(cfg)
         dev, dnote = pks.dev_waiting(), pks.m()["note"]
@@ -1044,14 +1064,14 @@ def act_card(cfg, u):
     except Exception as e:  # noqa: BLE001
         print(f"channels_web: debugger term — {str(e)[:80]}", file=sys.stderr)
         term, tnote = [], ""
-    items = dev + term + items
+    items = (dev + term if u.get("manager") else []) + items
     if not items:
         return ""
     h, yes, no, note, done, fail = ACT_T.get(C.lang_of(cfg)) or ACT_T["en"]
     rows = "".join(f'<div class="card" data-actc="{escape(aid, True)}" style="border:2px solid #8B5CF6;position:relative">'
                    f'<button type="button" data-actx="{escape(aid, True)}" aria-label="×" style="position:absolute;top:6px;right:8px;border:0;background:none;'
-                   f'font-size:22px;line-height:1;color:var(--mut,#717171);padding:4px 8px">×</button><b style="display:block;padding-right:34px">{escape(what)}</b><div class="t">{escape(text)}</div>'
-                   f'<div class="muted" style="margin:8px 0">{escape(dnote if aid.startswith("d-") else tnote if aid.startswith("t-") else note)}</div><div class="row">'
+                   f'font-size:22px;line-height:1;color:var(--mut,#717171);padding:4px 8px">×</button><b style="display:block;padding-right:34px">{escape(what)}</b><div class="t" style="white-space:pre-line">{escape(text)}</div>'
+                   f'<div class="muted" style="margin:8px 0">{escape(dnote if aid[:2] in ("d-", "o-") else tnote if aid.startswith("t-") else note)}</div><div class="row">'
                    f'<button class="b y" data-act="{escape(aid, True)}" data-ans="y">{escape(yes)}</button>'
                    f'<button class="b n" data-act="{escape(aid, True)}" data-ans="n">{escape(no)}</button></div>'
                    f'<div class="muted" data-actm="{escape(aid, True)}"></div></div>' for aid, _fp, what, text in items)
@@ -1098,9 +1118,10 @@ def act_api(cfg, pk, u, op, d):
         import debugger_terms
         pool = debugger_terms.waiting(C.data_dir(cfg), C.lang_of(cfg), term_days(cfg)) if u.get("manager") else []
     else:
-        pool = pk.dev_waiting() if aid.startswith("d-") else action_gate.waiting(cfg)
+        pool = pk.dev_waiting() if aid[:2] in ("d-", "o-") else action_gate.waiting(cfg)
     item = next((x for x in pool if x[0] == aid), None)
-    if not u.get("manager") or not item or ans not in ("y", "n"):
+    gate = u.get("manager") or (item and aid == action_gate.held_id(cfg))     # a change of the managers: those in force answer
+    if not gate or not item or ans not in ("y", "n") or not action_gate.may_answer(cfg, u["id"]):
         return 403, {"ok": False, "err": fail}
     if op == "opts":
         o = pk.act_opts(u["id"], aid, item[1], ans)
@@ -1115,8 +1136,10 @@ def act_api(cfg, pk, u, op, d):
         if aid.startswith("t-"):                      # 1.1.30: the signed answer moves the date, or leaves it to end
             p = debugger_terms.answer(C.data_dir(cfg), aid, ans, term_days(cfg))
             return (200, {"ok": True}) if p else (403, {"ok": False, "err": fail})
-        if aid.startswith("d-"):                      # 0.99.26: a manager's new device — allowed by a device already added
+        if aid.startswith("d-"):                      # 0.99.26: a new device — allowed by a manager's device already added
             return (200, {"ok": True}) if pk.decide(aid[2:], ans == "y") else (403, {"ok": False, "err": fail})
+        if aid.startswith("o-"):                      # the old device of a person — turned off by the manager's signature
+            return (200, {"ok": True}) if pk.off_decide(aid[2:], ans == "y") else (403, {"ok": False, "err": fail})
         C.record(cfg, "act", aid, ans, "page", u["id"], pk=sig)
         return 200, {"ok": True}
     return 404, {"ok": False}
@@ -1167,6 +1190,23 @@ TILES_JS = ("(function(){var G=document.getElementById('fktg');if(!G)return;func
             "G.querySelectorAll('a').forEach(function(a){a.onclick=function(e){e.preventDefault();set(a.getAttribute('data-g'));window.scrollTo(0,0)}})})();")
 
 
+def away(cfg, u):
+    """The names of this person's sections that cannot be opened now: «Today» says so instead of showing nothing of them."""
+    t, pid, out = NAV_T.get(C.lang_of(cfg)) or NAV_T["en"], u["id"], []
+    try:
+        chat = pid in TC.people(cfg)
+    except Exception:  # noqa: BLE001
+        chat = True
+    for on, key, f in ((chat, "chat", lambda: TC.list_for(cfg, pid)), (chat, "sites", lambda: ST.enabled(cfg) and ST.sites(cfg)),
+                       (chat, "receipts", lambda: RC.enabled(cfg) and RC.waiting(cfg, pid))):
+        if on:
+            try:
+                f()
+            except Exception:  # noqa: BLE001
+                out.append(t[key].split(" ", 1)[-1])
+    return out
+
+
 def page(cfg, u, protect=""):
     t = L(cfg)
     items = my_feed(cfg, u)
@@ -1180,7 +1220,8 @@ def page(cfg, u, protect=""):
             TC.mark_opened(cfg, u["id"], open_)
     except Exception:  # noqa: BLE001 — never breaks the page
         pass
-    info = [i for i in items if not i.get("buttons") and str(i.get("ts", "")) >= since3 and not i.get("closed")]
+    info = [i for i in items if not i.get("buttons") and not i.get("closed")
+            and (str(i.get("ts", "")) >= since3 or i.get("later") or str(i.get("back") or "") >= since3)]    # put off: back for 3 days
     later_ += [i for i in info if i.get("later")]                  # 0.99.83: a message put off — in «💤 put off»
     info = [i for i in info if not i.get("later")]
     dm_ = [i for i in info if TC.GO_RX.match(str(i.get("go") or ""))][:5]      # a private message waits — on top, marked
@@ -1221,11 +1262,19 @@ def page(cfg, u, protect=""):
     wait = (f'<details id="zhd" open><summary style="font-size:17px;font-weight:700;color:var(--ink)">{t["waiting"]} · <span id="fkwz">{n_w}</span></summary>'
             + f'<div id="fkrc">{rcc}</div>' + ("".join(card(cfg, i, chat, zz) for i in open_) or ("" if rcc else f'<div class="card muted">{t["none"]}</div>')) + "</details>")
     put_off = (f'<section class="tgs" data-g="z"><details open><summary>{t["z_list"]} · {len(later_)}</summary>' + "".join(card(cfg, i) for i in later_) + "</details></section>" if later_ else "")
-    inner = (act_card(cfg, u)                        # a question that waits for «Allow / No» stands on top of the page, above everything
+
+    def part(f):                                     # one block of the page: a fault in it never hides the others
+        try:
+            return f() or ""
+        except Exception as e:  # noqa: BLE001
+            print(f"channels_web: a block of «Today» — {str(e)[:80]}", file=sys.stderr)
+            return ""
+    out_ = away(cfg, u)
+    inner = (part(lambda: act_card(cfg, u))          # a question that waits for «Allow / No» stands on top of the page, above everything
              + '<style>#fkdm>.card{border-left:5px solid #8B5CF6;background:rgba(139,92,246,.14)}' + TILES_CSS + AT_CSS + '</style><div id="fkdm">' + "".join(card(cfg, i, later=zz) for i in dm_) + '</div>'
-             + f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + tiles + f'<div id="fkban">{TC.banners(cfg, u["id"]) if chat else ""}</div>'
-             + '<section class="tgs" data-g="w">' + wait + (TC.push_hint(cfg) if chat else "") + PP.cards(cfg, u) + audio_block(cfg, u) + tm
-             + (boss_block(cfg, u=u) if u.get("manager") else "") + ("" if work_on(cfg, u) else PP.cards(cfg, u, True)) + (TC.card_link(cfg, u, banner=False) if chat else "") + extra_cards(cfg, u) + "</section>" + put_off
+             + f'<div class="muted">{escape(u["name"])} · {t["updated"]} {datetime.datetime.now():%H:%M}</div>' + tiles + f'<div id="fkban">{part(lambda: TC.banners(cfg, u["id"])) if chat else ""}</div>' + (TL.away(C.lang_of(cfg), out_) if out_ else "")
+             + '<section class="tgs" data-g="w">' + wait + (part(lambda: TC.push_hint(cfg)) if chat else "") + PP.cards(cfg, u) + part(lambda: audio_block(cfg, u)) + tm
+             + (part(lambda: boss_block(cfg, u=u)) if u.get("manager") else "") + ("" if work_on(cfg, u) else PP.cards(cfg, u, True)) + (part(lambda: TC.card_link(cfg, u, banner=False)) if chat else "") + part(lambda: extra_cards(cfg, u)) + "</section>" + put_off
              + '<section class="tgs" data-g="i"><div id="fkinf">' + (f'<h2>{t["msgs"]}</h2><div class="muted" style="margin:-2px 0 8px">{t["i_hint"]}</div>' + "".join(card(cfg, i, later=zz) for i in info[:10]) if info else "") + '</div>'
              + ("" if info else f'<div class="card muted tge">{t["none"]}</div>') + "</section>"
              + (f'<section class="tgs" data-g="c"><details open><summary>{t["closed"]} · {len(done) + len(more)}</summary>' + "".join(card(cfg, i) for i in done)
@@ -1287,11 +1336,11 @@ def page(cfg, u, protect=""):
           "var Q='fq:'+K,qb=false;function ql(){try{var q=JSON.parse(localStorage.getItem(Q)||'[]');return Array.isArray(q)?q:[]}catch(e){return[]}}"
           "function qs(q){try{localStorage.setItem(Q,JSON.stringify(q.slice(-20)))}catch(e){}}"
           "function tshow(s){var e=document.getElementById('tmsg');if(e)e.textContent=s;msg(s,null,4000)}"
-          "function tst(r){var q=document.getElementById('tqb');if(q&&r&&r.ok)q.textContent='';var e=document.getElementById('tst');if(!e||!r||!r.st)return;e.textContent=r.st;e.setAttribute('data-s',r.s);e.setAttribute('data-m',r.m||0);e.setAttribute('data-tpl',r.tpl||'');e.setAttribute('data-u',r.u||'');"
+          "function tst(r){var q=document.getElementById('tqb');if(q&&r&&r.ok)q.innerHTML=r.q||'';var e=document.getElementById('tst');if(!e||!r||!r.st)return;e.textContent=r.st;e.setAttribute('data-s',r.s);e.setAttribute('data-m',r.m||0);e.setAttribute('data-tpl',r.tpl||'');e.setAttribute('data-u',r.u||'');"
           "var m={start:'work',pause:'pause',end:'done'};document.querySelectorAll('button[data-t]').forEach(function(b){b.classList.toggle('on',m[b.getAttribute('data-t')]===r.s)})}"
-          "setInterval(function(){var e=document.getElementById('tst');if(!e||e.getAttribute('data-s')!=='work')return;var tp=e.getAttribute('data-tpl'),u=(e.getAttribute('data-u')||'h|min').split('|');if(!tp)return;"
+          "setInterval(function(){var e=document.getElementById('tst');if(!e||!/^(work|held)$/.test(e.getAttribute('data-s')))return;var tp=e.getAttribute('data-tpl'),u=(e.getAttribute('data-u')||'h|min').split('|');if(!tp)return;"
           "var m=(+e.getAttribute('data-m')||0)+1;e.setAttribute('data-m',m);e.textContent=tp.replace('{h}',m>=60?Math.floor(m/60)+' '+u[0]+' '+('0'+m%%60).slice(-2)+' '+u[1]:m+' '+u[1])},60000);"
-          "function send(it){return fetch('/m/time',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify({action:it.a,loc:it.l,at:it.t})})"
+          "function send(it){return fetch('/m/time',{method:'POST',headers:{'Content-Type':'application/json','X-Floktron-Key':K},body:JSON.stringify({action:it.a,loc:it.l,at:it.t,k:it.k,time:it.v})})"
           ".then(function(r){if(r.status===400)return false;if(!r.ok)return null;return r.json()}).catch(function(){return null})}"
           "function qadd(it){var q=ql();q.push(it);qs(q);tshow(T.queued)}"
           "function qflush(){var q=ql();if(qb||!q.length)return;qb=true;send(q[0]).then(function(r){qb=false;if(r===null)return;var z=ql();z.shift();qs(z);"
@@ -1376,7 +1425,7 @@ def time_mark(cfg, u, action, loc, at=None):
             location = None
     if action == "keep":                             # «▶ Still working»: this shift is not ended automatically
         lg = C.lang_of(cfg)
-        return worktime.texts(lg)["keep"] if worktime.auto_keep(worktime.events_path(cfg), u["worktime_who"]) else worktime.texts(lg)["no_done"]
+        return worktime.texts(lg)["keep"] if worktime.auto_keep(worktime.events_path(cfg), u["worktime_who"], by="web", w=worktime.wcfg(cfg)) else worktime.texts(lg)["no_done"]
     text, _ = worktime.mark(cfg, worktime.events_path(cfg), u["worktime_who"], u["name"], action, location=location,
                             lang=C.lang_of(cfg), by="web", at=tap_at(at))
     return text
@@ -1390,6 +1439,22 @@ def host_ok(cfg, host):
     if pub and host == pub.lower():
         return True
     return bool(C.ccfg(cfg)["web"].get("lan")) and re.match(r"^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+$", host) is not None
+
+
+def own_post(cfg, headers):
+    """Was this request sent by our own page? A browser says where a POST comes from; another site is refused here,
+    before any cookie is read. «null» is what our own forms send (Referrer-Policy: no-referrer); a program that is not
+    a browser sends neither header — both go on to the key and the sign-in as before."""
+    site = (headers.get("Sec-Fetch-Site") or "").strip().lower()
+    if site in ("cross-site", "same-site"):
+        return False
+    if site == "same-origin":                             # the browser's own word; a tunnel may change Host on the way
+        return True
+    origin = (headers.get("Origin") or "").strip().lower()
+    if not origin or origin == "null":
+        return True
+    o = urllib.parse.urlsplit(origin)
+    return o.netloc == (headers.get("Host") or "").strip().lower() and host_ok(cfg, o.netloc)
 
 
 def make_handler(cfg):
@@ -1460,19 +1525,38 @@ def make_handler(cfg):
             """0.43: first the guard (only requests from outside), then the page."""
             self._pk_cookie = ""
             self._nav = self._bind = ""
-            self._u = None
+            self._u, self._sent = None, False
             with C.request_scope():                       # 0.69.2: the guard and the page share one look at the people
                 g = guard.enter(self)
                 if g:
                     return self._send(g[0], g[1], "text/plain")
                 try:
                     self._route(method)
+                except (BrokenPipeError, ConnectionResetError):   # the phone is gone — nobody to answer
+                    self.close_connection = True
+                except Exception:  # noqa: BLE001 — a fault of one section is a plain answer, not a cut connection
+                    traceback.print_exc()
+                    self.close_connection = True
+                    if not self._sent:
+                        self._away(method)
                 finally:
                     guard.leave(self)
 
+        def send_response(self, *a, **kw):
+            self._sent = True
+            super().send_response(*a, **kw)
+
+        def _away(self, method):
+            """503: this section cannot be opened now; the pinned bar leads to the others."""
+            lang = C.lang_of(cfg)
+            name, text = (TL.AWAY.get(lang) or TL.AWAY["en"])[:2]
+            if method == "GET" and "text/html" in (self.headers.get("Accept") or "text/html"):
+                return self._send(503, shell(cfg, name, TL.away(lang)))
+            self._send(503, json.dumps({"ok": False, "err": text, "error": text}, ensure_ascii=False), "application/json")
+
         def _route(self, method):
             path = urllib.parse.urlsplit(self.path).path
-            if not host_ok(cfg, self.headers.get("Host")):
+            if not host_ok(cfg, self.headers.get("Host")) or (method == "POST" and not own_post(cfg, self.headers)):
                 return self._send(403, "forbidden", "text/plain")
             t = L(cfg)
             if path == "/m/sw.js":
@@ -1754,7 +1838,10 @@ def make_handler(cfg):
                 return self._send(200, json.dumps({"ok": True, "s": page_sig(cfg, u), "v": PAGE_V}), "application/json", {"Cache-Control": "no-store"})
             if method == "GET" and path == "/m":
                 if u["id"] in TC.people(cfg):
-                    TC.box_clear(cfg, u["id"])            # 0.77.1: the page of tasks is open — invoices and tasks are seen
+                    try:
+                        TC.box_clear(cfg, u["id"])        # 0.77.1: the page of tasks is open — invoices and tasks are seen
+                    except Exception as e:  # noqa: BLE001 — «Today» opens also when the chat does not
+                        print(f"channels_web: the number on the icon — {str(e)[:80]}", file=sys.stderr)
                 return self._send(200, page(cfg, u, pk.page_block(u) + pk.bind_js(u) if PG.tunnel(self) else "").replace("</header>", "</header>" + note, 1), extra={"Set-Cookie": f"fk_k={u['key']}; Path=/m; Max-Age=31536000; HttpOnly; SameSite=Strict{sec}"})
             if method != "POST" or not self.headers.get("X-Floktron-Key"):
                 return self._send(403, "forbidden", "text/plain")
@@ -1810,7 +1897,7 @@ def make_handler(cfg):
                     return self._send(400, "bad request", "text/plain")
                 m = time_mark(cfg, u, act, d.get("loc"), d.get("at"))
                 ts = time_now(cfg, u)                     # the state under the buttons is drawn again at once
-                return self._send(200, json.dumps({"ok": True, "msg": m, "st": ts["text"], "s": ts["state"], "m": ts["m"], "tpl": ts["tpl"], "u": ts["u"]}, ensure_ascii=False), "application/json")
+                return self._send(200, json.dumps({"ok": True, "msg": m, "st": ts["text"], "s": ts["state"], "m": ts["m"], "tpl": ts["tpl"], "u": ts["u"], "q": time_ask(cfg, u)}, ensure_ascii=False), "application/json")
             return self._send(404, "not found", "text/plain")
 
         def _audio(self, u, name):
@@ -1954,6 +2041,8 @@ def serve(cfg):
     at_rest.start(cfg)
     srv = server(cfg)
     srv.RequestHandlerClass.guard.start_watch()      # 0.43: presses from Telegram every 10 s, link age once an hour
+    import action_gate
+    action_gate.start_watch("page")                        # 1.1.35: a change of who confirms actions is told at once, not with the next command
     ext = external_server(cfg, srv.RequestHandlerClass)   # 0.52: same guard and sign-in state, the outside door
     if ext:
         threading.Thread(target=ext.serve_forever, daemon=True).start()

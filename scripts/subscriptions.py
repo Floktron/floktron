@@ -156,21 +156,24 @@ def amount_of(text):
     return float((b or c).replace(",", ".")), {"€": "EUR", "$": "USD", "£": "GBP"}.get(cur, cur)
 
 
+def _day(y, m, d):
+    """A date, or None for one that does not exist («Feb 31»): one odd letter never stops the reminders."""
+    try:
+        return dt.date(int(y), int(m), int(d))
+    except ValueError:
+        return None
+
+
 def date_in(text):
     t = text or ""
     m = re.search(r"(?i)\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})", t)
     if m:
-        return dt.date(int(m.group(3)), MON[m.group(1).lower()[:3]], int(m.group(2)))
+        return _day(m.group(3), MON[m.group(1).lower()[:3]], m.group(2))
     m = re.search(r"(?i)\b(\d{1,2})\s+(янв|фев|мар|апр|мая|май|июн|июл|авг|сен|окт|ноя|дек)[а-я]*\.?\s+(\d{4})", t)
     if m:
-        return dt.date(int(m.group(3)), MON_RU[m.group(2).lower()], int(m.group(1)))
+        return _day(m.group(3), MON_RU[m.group(2).lower()], m.group(1))
     m = re.search(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b", t)
-    if m:
-        try:
-            return dt.date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
-        except ValueError:
-            return None
-    return None
+    return _day(m.group(3), m.group(2), m.group(1)) if m else None
 
 
 def add_period(d, per):

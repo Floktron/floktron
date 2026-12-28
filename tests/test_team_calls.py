@@ -178,12 +178,12 @@ def test_limits(cfg):
     TL.reset(cfg)
     for _ in range(TL.START_PER_MIN):
         TL.sig(cfg, "w1", TL.start(cfg, "w1", cid, A)[0]["call"], "end", A, None)
-    assert TL.start(cfg, "w1", cid, A)[1] == "Too many calls in a row, possible again in a minute"
+    assert TL.start(cfg, "w1", cid, A)[1] == "Call limit · again in a minute"
     TL.reset(cfg)
     st = TL._st(cfg)
     st["calls"] = {f"{i:016x}": {"a": f"x{i}", "b": f"y{i}", "st": "live", "up": time.time(), "t0": time.time(), "ta": time.time(), "pa": time.time(), "pb": time.time(), "cid": cid}
                    for i in range(TL.MAX_CALLS)}
-    assert TL.start(cfg, "w1", cid, A)[1] == "Too many calls are going on right now — try in a minute"
+    assert TL.start(cfg, "w1", cid, A)[1] == "All lines are busy"
 
 
 # ------------------------------------------------------------------ a closed page: a signal with no names; quiet time

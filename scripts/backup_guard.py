@@ -65,7 +65,9 @@ T = {
         not_ejected="Eject the disk yourself and unplug it now — while it is plugged in, ransomware can reach it too.",
         disk_bad="❌ FLOKTRON backup: copy to the disk {label} failed ({why}). The disk was not changed further.",
         remind="💾 FLOKTRON: no fresh backup on the disk {label} for {days} days. Plug it in on the next backup "
-               "(Sunday) or press 4 in the move button now — then unplug it again."),
+               "(Sunday) or press 4 in the move button now — then unplug it again.",
+        gap="⚠️ FLOKTRON backup made, but not everything is in it: {what}. Details: python3 scripts/move.py backup, docs/MOVE.md.",
+        kept="Records or photos of before are missing. Older copies are kept until you settle it."),
     "ru": dict(
         suspect="⚠️ Резервная копия FLOKTRON: {bad} из {checked} файлов данных не открываются как свои форматы (последняя "
                 "чистая проверка: {prev}). Старые копии СОХРАНЕНЫ, ничего не удалено. Это может быть сбой синхронизации "
@@ -77,7 +79,9 @@ T = {
         not_ejected="Извлеките диск сами и выньте его сейчас — пока он подключён, шифровальщик достанет и его.",
         disk_bad="❌ Резервная копия FLOKTRON: запись на диск {label} не удалась ({why}). Больше диск не трогали.",
         remind="💾 FLOKTRON: на диске {label} нет свежей копии {days} дн. Подключите его к следующей копии "
-               "(воскресенье) или сейчас — кнопка переезда → 4, потом снова выньте."),
+               "(воскресенье) или сейчас — кнопка переезда → 4, потом снова выньте.",
+        gap="⚠️ Копия FLOKTRON сделана, но в ней не всё: {what}. Подробности: python3 scripts/move.py backup, docs/MOVE.md.",
+        kept="Не хватает прежних записей или фото. Старые копии не удаляются, пока вы это не решите."),
     "lv": dict(
         suspect="⚠️ FLOKTRON rezerves kopija: {bad} no {checked} datu failiem neatveras kā savs formāts (pēdējā tīrā "
                 "pārbaude: {prev}). Vecās kopijas SAGLABĀTAS, nekas nav dzēsts. Tā var būt sinhronizācijas kļūme vai "
@@ -89,7 +93,9 @@ T = {
         not_ejected="Izstumiet disku paši un atvienojiet to tagad — kamēr tas pievienots, vīruss var tikt arī pie tā.",
         disk_bad="❌ FLOKTRON rezerves kopija: ierakstīt diskā {label} neizdevās ({why}). Disks vairs netika mainīts.",
         remind="💾 FLOKTRON: diskā {label} nav svaigas kopijas {days} dienas. Pievienojiet to nākamajai kopijai "
-               "(svētdien) vai tagad — pārcelšanas poga → 4, pēc tam atkal atvienojiet."),
+               "(svētdien) vai tagad — pārcelšanas poga → 4, pēc tam atkal atvienojiet.",
+        gap="⚠️ FLOKTRON kopija izveidota, bet tajā nav visa: {what}. Sīkāk: python3 scripts/move.py backup, docs/MOVE.md.",
+        kept="Trūkst iepriekšējo ierakstu vai foto. Vecākās kopijas netiek dzēstas, kamēr tas nav atrisināts."),
 }
 
 
@@ -294,7 +300,7 @@ def sha_file(p):
     return h.hexdigest()
 
 
-def copy_to_disk(archive, disk, password, cfg, root=ROOT):
+def copy_to_disk(archive, disk, password, cfg, root=ROOT, keep_old=False):
     """Copy, compare, open and check; rotate the disk folder the same way. → (ok, files or reason)."""
     import move
     dest = os.path.join(disk, "FLOKTRON_backup")
@@ -312,8 +318,20 @@ def copy_to_disk(archive, disk, password, cfg, root=ROOT):
     c = move.check(target, password, root)
     if not c["ok"]:
         return False, f"{len(c['bad']) + len(c['missing'])} files do not match the MANIFEST"
-    rotate(dest, cfg)
+    if not keep_old:
+        rotate(dest, cfg)
     return True, len(c["manifest"]["files"])
+
+
+def gap(root, cfg, items, kept=False):
+    """1.1.35: something was not copied → one message to the managers, a line in the log. → the message
+    kept: a base is missing or is another one now — older copies stay until it is settled."""
+    import backup_map
+    msg = texts(cfg)["gap"].format(what=backup_map.names_of(cfg, items))        # no names of files: the message leaves this computer
+    msg += " " + texts(cfg)["kept"] if kept else ""
+    log(root, f"incomplete — {len(items)} not in the copy" + (", older copies kept" if kept else ""))
+    notify(cfg, msg)
+    return msg
 
 
 # ---------------------------------------------------------------- the whole step, called by move.backup()
@@ -336,8 +354,9 @@ def verify(path, password, root):
         return str(e)[:120], None
 
 
-def after_pack(root, cfg, out, path, password, g, now=None):
-    """→ dict(removed, verified, disk, messages). Never removes anything when the data looked damaged."""
+def after_pack(root, cfg, out, path, password, g, now=None, keep_old=False):
+    """→ dict(removed, verified, disk, messages). Never removes anything when the data looked damaged, or when a base is
+    missing from the new copy (keep_old): the older archives may be the only ones that hold it."""
     now = now or dt.datetime.now()
     L = texts(cfg)
     mv = (cfg or {}).get("move") or {}
@@ -358,7 +377,7 @@ def after_pack(root, cfg, out, path, password, g, now=None):
         res["messages"].append(msg)
         return res                                     # a new archive that does not open never pushes out an old one
     res["verified"].append(os.path.basename(path))
-    res["removed"] = rotate(out, cfg)
+    res["removed"] = [] if keep_old else rotate(out, cfg)
     olds = sorted(f for f in os.listdir(out) if NAME_RE.match(f) and not f.startswith(SUSPECT))
     if len(olds) > 1:
         why, _ = verify(os.path.join(out, olds[0]), password, root)
@@ -374,7 +393,7 @@ def after_pack(root, cfg, out, path, password, g, now=None):
         disk = find_disk(label)
         if disk:
             try:
-                ok, info = copy_to_disk(path, disk, password, cfg, root)
+                ok, info = copy_to_disk(path, disk, password, cfg, root, keep_old)
             except OSError as e:
                 ok, info = False, e.__class__.__name__
             if ok:

@@ -149,7 +149,7 @@ def test_the_manager_deletes_an_entry_at_once_and_anyone_copies_it(cfg, sid):
     e = entry(cfg, "lead1", sid, "storm drain Ø110 (TEST)\nthe second line")
     ST.add_file(cfg, "lead1", e, JPEG, "pipe.jpg")
     boss, lead = ST.page_site(cfg, {"id": "boss"}, s), ST.page_site(cfg, {"id": "lead1"}, s)
-    assert f"copy={e}" in boss and f"copy={e}" in lead and f"Delete entry №{e} for good" in boss and f"Delete entry №{e} for good" not in lead
+    assert f"copy={e}" in boss and f"copy={e}" in lead and f"Delete entry №{e} with its photos" in boss and f"Delete entry №{e} with its photos" not in lead
     assert "storm drain Ø110 (TEST) · 📷 1" in boss                       # the short row: the first line and the photos
     page = ST.page_site(cfg, {"id": "lead1"}, s, copy=str(e))
     assert f"A copy of entry №{e}" in page and "the second line</textarea>" in page and 'value="3.2 m from the corner (TEST)"' in page and 'value="storm" selected' in page

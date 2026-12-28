@@ -2,7 +2,7 @@
 """FLOKTRON · backup_map.py — what the weekly copy holds, section by section, like the backup list of a phone (0.99.33).
 
 Everything FLOKTRON makes during the working day goes into the copy: tables, journals, notes, letters, documents,
-voice, photos, meetings, the objects, the work conversations of the team chat and the partners. The program itself
+voice, photos, meetings, the objects, the work conversations of the team chat, the receipts and the partners. The program itself
 (scripts/, prompts/, templates/) is not copied — it comes back from the release. Passwords never go in.
 
     python3 scripts/move.py map        # the map: each section, where it lives, how much, on or off, in the last copy
@@ -19,24 +19,24 @@ import os
 
 FILE = "backup_map.json"
 SECTIONS = ("tables", "journals", "notes", "mail", "documents", "voice", "photos", "meetings", "worktime",
-            "objects", "chat", "partners", "other")
+            "objects", "chat", "receipts", "partners", "other")
 NAMES = {
     "en": dict(tables="Tables (bases)", journals="Journals and states", notes="Notes and company context",
                mail="Letters and replies", documents="Documents, invoices, library", voice="Voice and audio",
                photos="Photos and video", meetings="Meetings", worktime="Work time", objects="Objects (passports)",
-               chat="Team chat — work conversations", partners="Partners", other="Other data",
+               chat="Team chat — work conversations", receipts="Receipts and their photos", partners="Partners", other="Other data",
                head="What the weekly copy holds", where="where", files="files", on="in the copy", off="left out (move.sections)",
                last="last copy", never="no copy yet", private="private and disappearing conversations are never copied"),
     "ru": dict(tables="Таблицы (базы)", journals="Журналы и состояния", notes="Заметки и контекст компании",
                mail="Письма и ответы", documents="Документы, счета, библиотека", voice="Голос и аудио",
                photos="Фото и видео", meetings="Встречи", worktime="Учёт времени", objects="Объекты (паспорта)",
-               chat="Чат команды — рабочие разговоры", partners="Партнёры", other="Прочие данные",
+               chat="Чат команды — рабочие разговоры", receipts="Чеки и их фотографии", partners="Партнёры", other="Прочие данные",
                head="Что входит в недельную копию", where="где", files="файлов", on="в копии", off="исключено (move.sections)",
                last="последняя копия", never="копии ещё нет", private="личные и исчезающие разговоры в копию не идут никогда"),
     "lv": dict(tables="Tabulas (bāzes)", journals="Žurnāli un stāvokļi", notes="Piezīmes un uzņēmuma konteksts",
                mail="Vēstules un atbildes", documents="Dokumenti, rēķini, bibliotēka", voice="Balss un audio",
                photos="Foto un video", meetings="Sapulces", worktime="Darba laiks", objects="Objekti (pases)",
-               chat="Komandas tērzēšana — darba sarunas", partners="Partneri", other="Citi dati",
+               chat="Komandas tērzēšana — darba sarunas", receipts="Čeki un to foto", partners="Partneri", other="Citi dati",
                head="Kas ir iknedēļas kopijā", where="kur", files="faili", on="kopijā", off="izslēgts (move.sections)",
                last="pēdējā kopija", never="kopijas vēl nav", private="privātās un gaistošās sarunas kopijā nenonāk nekad"),
 }
@@ -46,7 +46,7 @@ BY_DIR = {"notes": "notes", "context": "notes", "audio": "voice", "voice": "voic
           "letters": "mail", "replies": "mail", "web_replies": "mail", "mail": "mail", "channels_out": "mail", "channels_mail_queue": "mail",
           "partner_mail": "mail", "invoices": "documents", "documents": "documents", "library": "documents",
           "meetings": "meetings", "worktime": "worktime"}
-BY_BASE = {"sites": "objects", "team_chat": "chat", "partners": "partners"}
+BY_BASE = {"sites": "objects", "team_chat": "chat", "receipts": "receipts", "partners": "partners"}
 
 
 def lang_of(cfg):
@@ -92,23 +92,91 @@ def count(rels):
     return out
 
 
-def save(data, counts, now=None):
+def save(data, counts, now=None, gone=(), marks=None):
+    """gone: sections whose base could not be copied — remembered until it is back or the section is switched off.
+    marks: by what each base is known again (bases_backup.mark)."""
     p = os.path.join(data, FILE)
     os.makedirs(data, exist_ok=True)
     tmp = p + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump({"at": (now or dt.datetime.now()).strftime("%Y-%m-%d %H:%M"), "sections": counts}, f, indent=1)
+        json.dump({"at": (now or dt.datetime.now()).strftime("%Y-%m-%d %H:%M"), "sections": counts, "gone": sorted(gone),
+                   "marks": marks or {}}, f, indent=1)
     import durable
     durable.replace(tmp, p)
 
 
 def load(data):
+    """The note of the last copy. A part of it that is damaged is left out; a damaged note gives marks that are no dict: said by the next copy."""
     try:
         with open(os.path.join(data, FILE), encoding="utf-8") as f:
             d = json.load(f)
-        return d if isinstance(d, dict) else {}
+    except FileNotFoundError:
+        return {"sections": {}, "gone": [], "marks": {}}
     except (OSError, ValueError):
-        return {}
+        d = None
+    if not isinstance(d, dict):
+        return {"at": "", "sections": {}, "gone": [], "marks": []}
+    s, g = d.get("sections"), d.get("gone")
+    return dict(d, sections={k: n for k, n in s.items() if isinstance(n, int)} if isinstance(s, dict) else {},
+                gone=[k for k in g if isinstance(k, str)] if isinstance(g, list) else [])
+
+
+def had(data):
+    """Sections the last copy held, and those already reported as gone: one good week without them does not forget a loss."""
+    last = load(data)
+    return {k for k, n in (last.get("sections") or {}).items() if n} | {k for k in last.get("gone") or [] if k in SECTIONS}
+
+
+def marks_after(data, seen, off=()):
+    """The marks to keep. Of a base that is gone, unread or another one now — those of the last good copy, so the loss is said
+    again; what is there instead goes under «now», for accept()."""
+    import bases_backup
+    old = load(data).get("marks")
+    out = {k: v for k, v in (old if isinstance(old, dict) else {}).items() if k in BY_BASE and BY_BASE[k] not in off and bases_backup.sane(v)}
+    for k, m in seen.items():
+        before = {x: v for x, v in out.get(k, {}).items() if x not in ("state", "now")}
+        if m["state"] == "ok":
+            out[k] = m
+        elif m["state"] == "another":
+            out[k] = dict(before, state="another", now=dict(m, state="ok"))
+        else:                                                # err: packed, not compared · unread: not packed
+            out[k] = dict(before, state=m["state"])
+    return out
+
+
+def accept(data):
+    """The manager settled it: what is there now is right. The next copy starts from it, and the rotation goes on. → sections
+    A base that is there but could not be read stays reported: there is nothing to accept yet."""
+    last = load(data)
+    marks = last.get("marks") if isinstance(last.get("marks"), dict) else {}
+    left, done, out = [], [], dict(marks)
+    for k in [k for k, s in BY_BASE.items() if s in last["gone"]]:
+        m = marks.get(k) or {}
+        if m.get("state") == "unread":
+            left.append(BY_BASE[k])
+            continue
+        done.append(BY_BASE[k])
+        if m.get("state") == "another":
+            m = m["now"]
+        if m.get("state") == "ok":                           # the base itself is known: only its lost photos are written off
+            out[k] = dict(m, lost_ok=m.get("lost", m.get("lost_ok", 0)))
+        elif m.get("state") == "err":
+            out[k] = dict(m, err_ok=True)
+        else:
+            out.pop(k, None)                                 # no base at all
+    if done:
+        save(data, {k: 0 if k in done else n for k, n in last["sections"].items()}, None, left, out)
+    return done
+
+
+def names_of(cfg, items):
+    """What is missing, for a message on the phone: sections and numbers, never a name of a file or a folder."""
+    t, n = NAMES[lang_of(cfg)], {}
+    for x in items:
+        p = x["path"]
+        k = t[section_of(p)] if p.startswith(("data/", "bases/")) else p          # a setting is named by its key
+        n[k] = n.get(k, 0) + 1
+    return ", ".join(k if c == 1 else f"{k} ({c})" for k, c in n.items())
 
 
 def homes(cfg):
@@ -148,7 +216,9 @@ def now_on_disk(cfg, root):
 def unknown_homes(cfg, home=None):
     """Folders in ~/.floktron that no section knows — they would not be in the copy."""
     top = os.path.join(home or os.path.expanduser("~"), ".floktron")
-    known = {os.path.basename(os.path.normpath(h)) for h in homes(cfg).values()} | set(BY_BASE)
+    import bases_backup
+    known = {os.path.basename(os.path.normpath(h)) for h in homes(cfg).values()}
+    known |= {n for n in BY_BASE if not os.path.exists(os.path.join(top, n, bases_backup.MAIN[n]))} | set(bases_backup.STAYS)
     try:
         return sorted(d for d in os.listdir(top) if os.path.isdir(os.path.join(top, d)) and d not in known and not d.startswith("."))
     except OSError:
@@ -164,6 +234,7 @@ def gaps(cfg, root, data, home=None):
     had = last.get("sections") or {}
     off = switched_off(cfg)
     out = [k for k, (n, _) in now_on_disk(cfg, root).items() if n and k not in off and not had.get(k)]
+    out += [k for k in last.get("gone") or [] if k in SECTIONS and k not in off and k not in out]
     out += ["~/.floktron/" + d for d in unknown_homes(cfg, home)]
     return out
 

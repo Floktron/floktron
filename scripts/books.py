@@ -16,6 +16,7 @@ from html import escape
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import channels as C  # noqa: E402
 import invoices_page as IP  # noqa: E402
+import page_tiles as TL  # noqa: E402
 import receipts as RC  # noqa: E402
 import books_pack as BP  # noqa: E402  (1.0.9: the export for the accountant)
 
@@ -75,7 +76,11 @@ def _shift(ym, k):
 def summary(cfg, u, data):
     """→ {"inv": open supplier invoices, "rc": counters of receipts or None}."""
     inv = sum(1 for d in IP.for_user(u, IP.rows(IP.paths(cfg, data)[1])) if IP._open(d))
-    return {"inv": inv, "rc": RC.summary(cfg, u["id"]) if RC.enabled(cfg) else None}
+    try:
+        return {"inv": inv, "rc": RC.summary(cfg, u["id"]) if RC.enabled(cfg) else None}
+    except Exception as e:  # noqa: BLE001 — the invoices open also when the receipts do not
+        print(f"books: receipts — {str(e)[:80]}", file=sys.stderr)
+        return {"inv": inv, "rc": None, "away": True}
 
 
 def page(cfg, u, data, ym="", today=None):
@@ -92,10 +97,15 @@ def page(cfg, u, data, ym="", today=None):
     tiles = tile("/m/invoices", s["inv"], "🧾 " + t["inv"], t["inv_s"], True)
     body = ""
     rc = s["rc"]
+    try:
+        m = (RC.month(cfg, u["id"], ym) or {"cats": [], "n": 0, "amount": 0, "refunded": 0}) if rc is not None else None
+        op = RC.open_rows(cfg, u["id"]) if rc is not None else []   # handed in and not finished — seen here at once, not only as a line in «Today»
+    except Exception as e:  # noqa: BLE001 — as in summary()
+        print(f"books: receipts — {str(e)[:80]}", file=sys.stderr)
+        rc, s["away"] = None, True
     if rc is not None:
         tiles += (tile("/m/receipts?g=acc", rc["ok"], "💶 " + t["rc"], t["rc_s"].format(s=RC.fmt(cfg, rc["ok_sum"])) if rc["ok"] else "", True)
                   + tile("/m/receipts?g=acc", rc["before"], "⏳ " + t["before"]) + tile("/m/receipts?g=acc", rc["claim"], "❓ " + t["claim"], hot=True))
-        m = RC.month(cfg, u["id"], ym) or {"cats": [], "n": 0, "amount": 0, "refunded": 0}
         nxt = _shift(ym, 1)
         nav = ('<div class="bkm">' + (f'<a href="/m/books?m={_shift(ym, -1)}">{t["prev"]}</a>' if _shift(ym, -1) >= first else "<span></span>") + f'<b>{ym[5:7]}.{ym[:4]}</b>'
                + (f'<a href="/m/books?m={nxt}">{t["next"]}</a>' if nxt <= today.strftime("%Y-%m") else "<span></span>") + "</div>")
@@ -106,14 +116,13 @@ def page(cfg, u, data, ym="", today=None):
                    + (f'<div style="margin-top:12px"><a class="b p" style="display:block;text-align:center;text-decoration:none" href="/m/books/month.csv?m={ym}">{t["csv"]}</a></div>' if chief else ""))
         else:
             tbl = f'<div class="muted">{t["none"]}</div>'
-        op = RC.open_rows(cfg, u["id"])                        # handed in and not finished — seen here at once, not only as a line in «Today»
         if op:
             body = (f'<h2>{t["open_h"]} · {len(op)}</h2><div class="card bko">'
                     + "".join(f'<a href="{href}"><b>{escape(who)}</b><b>{RC.fmt(cfg, r["amount"])}</b><i>{r["day"][8:10]}.{r["day"][5:7]} · {escape(st)}</i></a>' for r, href, who, st in op[:OPEN_MAX])
                     + (f'<a href="/m/receipts?g=acc"><b>{t["open_all"].format(n=len(op))}</b></a>' if len(op) > OPEN_MAX else "") + "</div>")
         body += f'<h2>{t["month"]}</h2><div class="card">{nav}{tbl}<div class="muted" style="margin-top:10px">{t["rule"]}</div></div>'
     else:
-        body = f'<div class="card muted">{t["off"]}</div>'
+        body = TL.away(C.lang_of(cfg), [t["rc"]]) if s.get("away") else f'<div class="card muted">{t["off"]}</div>'
     bt = BP.ui(cfg)
     more = "".join(f'<a class="card" href="{href}" style="display:block;text-decoration:none;color:inherit;margin-top:10px"><b>{escape(lab)}</b></a>'
                    for ok, href, lab in ((chief, "/m/books/export", bt["link"]), (bool(u.get("manager")), "/m/journal", bt["jr"])) if ok)

@@ -59,7 +59,10 @@ def date_in_text(text, year):
     """A dd.mm or yyyy-mm-dd date written next to the link, if any."""
     m = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", text or "")
     if m:
-        return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        try:
+            return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            return None
     m = re.search(r"\b(\d{1,2})\.(\d{1,2})\b", re.sub(URL, " ", text or ""))
     if m:
         try:

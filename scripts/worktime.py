@@ -39,16 +39,17 @@ import at_rest  # noqa: E402  (1.1.8: each line on disk in the encrypted form)
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "data")
-EVENTS = ("start", "pause", "back", "end", "fix")
+EVENTS = ("start", "pause", "back", "end", "fix", "still", "yes", "no", "stop")   # still — «▶ Still working»; yes / no — was it work, on a day of leave (scripts/shift_check.py); stop — the contract time a shift without an end was counted by
+MOVED = "moved"       # every mark of `who` written above this line belongs to `to` (hand_over); read() applies it and never returns it
 FMT = "%Y-%m-%d %H:%M"
 
 TEXT = {
-    "en": dict(auto_ask="⏰ Still at work? Your working day by the contract ends at {e}. Started {t}, {h} so far.", auto_closed="⏹ Your day {d} was closed automatically at {e} — the end of the working day by the contract (there was no end mark). Worked {h}. The crew lead and the manager can correct the record.", auto_ok="👍 Noted.", ok_btn="👍 Right", off="⏱ Work time is not kept for you — the buttons are removed. Tasks and messages work as before.", start="▶ Start", pause="⏸ Pause", back="▶ Back", end="⏹ End",
-               ask_start="Mark the start of work at {t}? (without a location — for the location tap «▶ Start»)", ask_pause="Pause at {t}?",
+    "en": dict(auto_ask="⏰ Still at work? Your working day by the contract ends at {e}. Started {t}, {h} so far.", auto_closed="⏹ Your day {d} was closed automatically at {e} · end not marked. Worked {h}.", auto_ok="👍 Noted.", ok_btn="👍 Right", off="⏱ Work time is not kept for you — the buttons are removed. Tasks and messages work as before.", start="▶ Start", pause="⏸ Pause", back="▶ Back", end="⏹ End",
+               ask_start="Mark the start of work at {t}?", ask_pause="Pause at {t}?",
                ask_back="Back at work at {t}?", ask_end="End the day at {t}?", yes="✅ Yes", no="✖ No", no_done="👌 Nothing marked.",
                how="⏱ Work time: tap the buttons below — «▶ Start» · «⏸ Pause» · «⏹ End». Plain words work too: «start», «pause», «done» — the bot asks to confirm.",
                started="✅ Work started · {t}{site}", paused="⏸ Pause · {t}", backed="▶ Back at work · {t}",
-               ended="⏹ Day ended · {t} · {h} today", already="ℹ️ Already at work since {t}.", not_started="ℹ️ No start mark today — tap «▶ Start» first.",
+               ended="⏹ Day ended · {t} · {h} today", ended_night="⏹ Shift of {d} ended · {t} · {h}", already="ℹ️ Already at work since {t}.", not_started="ℹ️ The start of work is not marked today.", noend_seen="ℹ️ Shift of {d} since {s}: the end is not marked.",
                on_site=" · {site} ✓", off_site=" · {d} m from {site}", no_geo=" · no location",
                ask_geo="Tap «▶ Start» — Telegram will ask once to share your location at this moment (only this point is kept).",
                remind="⏰ Still at work? Started {t}, {h} so far.", still="▶ Still working", stop_now="⏹ End now",
@@ -56,41 +57,45 @@ TEXT = {
                joined="👋 Hello, {n}! You are in the work-time record now. Mark your day with the buttons below.", joined_mgr="👤 {n} joined work time (chat id {c}). Not them? Send /remove {c}",
                invite_bad="⚠️ This invite link no longer works (it was used or it expired). Ask your manager for a new one.",
                invite_used_mgr="⚠️ Someone else opened the invite link of {n} (chat id {c}) — refused. The link is used up; if {n} needs it again, make a new one: worktime.py invite --name …",
+               invite_busy="⚠️ This Telegram already belongs to another person of the team. Open the invite in your own Telegram.",
+               invite_busy_mgr="⚠️ The invite of {n} was opened in the Telegram of {o} — refused, so that their hours do not mix. The invite still works: {n} opens it in their own Telegram.",
                removed_mgr="✅ chat id {c} ({n}) removed from the team and work time.", not_found="ℹ️ No such person in the team: {c}",
                who_head="👷 At work now", nobody="Nobody is at work now.", forwarded="⚠️ A forwarded location is not accepted — tap «▶ Start».",
-               title="Work time", k_now="at work now", k_today="hours today", k_month="hours this month", k_flags="to check", gone_t="🗄 no longer in the team — does not need attention",
+               title="Work time", k_now="at work now", k_today="hours today", k_month="hours this month", k_flags="to check", gone_t="🗄 no longer in the team",
                since="since {t}", paused_s="on pause since {t}", done_s="{a}–{b}", absent="no mark today", none="No work-time marks yet. "
                "The team taps «▶ Start» in the bot (docs/WORKTIME.md).", month_head="This month", days="days", hours="hours",
-               over="overtime", night="night", weekend="weekend/holiday", flag_noend="no end mark {d}", flag_twin="a second start of the same person at {t} ({via}) — not counted, the shift from {t0} counts ({d})", twin_on="ℹ️ Your shift is already on since {t} ({via}) — this mark goes to it.", flag_far="started {dist} m from {site} ({d})",
+               over="overtime", night="night", weekend="weekend/holiday", flag_noend="no end mark {d}", flag_stop="counted by the contract, no end mark ({d}){why}", stop_why=dict(plan="", late=": began after the working time", off=": a day off or a holiday", none=": no working time in the contract"), stopped="{d} · {s}–{e} · {h}", flag_no="not work ({d})", flag_away="mark on a day away: {k} ({d})", flag_twin="a second start of the same person at {t} ({via}) — not counted, the shift from {t0} counts ({d})", twin_on="ℹ️ Your shift is already on since {t} ({via}) — this mark goes to it.", flag_far="started {dist} m from {site} ({d})",
                flag_nogeo="started without location ({d})", flag_auto="closed automatically at {t} — the contract end, no end mark ({d})", flag_fix="corrected by manager {d}: {why}", flag_long="{h} in one day ({d})", flag_via="marked via {via} ({d})", flag_late="mark «{ev}» {t} arrived {m} min later ({d})",
-               late_note="\n🕓 Tapped at {t} — it reached the computer {m} min later; the time of the tap is kept."),
-    "ru": dict(auto_ask="⏰ Вы ещё на работе? По договору день до {e}. Начало {t}, уже {h}.", auto_closed="⏹ Ваш день {d} закрыт автоматически в {e} — конец рабочего дня по договору (не было отметки ухода). Отработано {h}. Исправить запись могут бригадир и управляющий.", auto_ok="👍 Принято.", ok_btn="👍 Верно", off="⏱ Учёт рабочего времени для вас не ведётся — кнопки убраны. Задачи и сообщения работают как раньше.", start="▶ Начал работу", pause="⏸ Пауза", back="▶ Продолжил", end="⏹ Закончил",
-               ask_start="Отметить начало работы в {t}? (без места — для места нажмите «▶ Начал работу»)", ask_pause="Пауза в {t}?",
+               late_note="\n🕓 {t}"),
+    "ru": dict(auto_ask="⏰ Вы ещё на работе? По договору день до {e}. Начало {t}, уже {h}.", auto_closed="⏹ Ваш день {d} закрыт автоматически в {e} · окончание не отмечено. Отработано {h}.", auto_ok="👍 Принято.", ok_btn="👍 Верно", off="⏱ Учёт рабочего времени для вас не ведётся.", start="▶ Начал работу", pause="⏸ Пауза", back="▶ Продолжил", end="⏹ Закончил",
+               ask_start="Отметить начало работы в {t}?", ask_pause="Пауза в {t}?",
                ask_back="Снова на работе в {t}?", ask_end="Закончить день в {t}?", yes="✅ Да", no="✖ Нет", no_done="👌 Ничего не отмечено.",
                how="⏱ Учёт времени: кнопки внизу — «▶ Начал работу» · «⏸ Пауза» · «⏹ Закончил». Можно и словами: «начал», «пауза», «закончил» — бот переспросит.",
-               started="✅ Начало работы · {t}{site}", paused="⏸ Пауза · {t}", backed="▶ Снова на работе · {t}",
-               ended="⏹ День закончен · {t} · сегодня {h}", already="ℹ️ Вы уже на работе с {t}.", not_started="ℹ️ Сегодня нет отметки начала — сначала «▶ Начал работу».",
-               on_site=" · {site} ✓", off_site=" · {d} м от «{site}»", no_geo=" · без места",
+               started="✅ Начало работы · {t}{site}", paused="⏸ Пауза · {t}", backed="▶ Работа продолжена · {t}",
+               ended="⏹ День закончен · {t} · сегодня {h}", ended_night="⏹ Смена {d} закончена · {t} · {h}", already="ℹ️ Вы уже на работе с {t}.", not_started="ℹ️ Начало работы сегодня не отмечено.", noend_seen="ℹ️ Смена {d} с {s}: окончание не отмечено.",
+               on_site=" · {site} ✓", off_site=" · {d} м от «{site}»", no_geo=" · без геоточки",
                ask_geo="Нажмите «▶ Начал работу» — Telegram один раз спросит разрешение отправить место в эту минуту (хранится только эта точка).",
                remind="⏰ Вы ещё на работе? Начало {t}, уже {h}.", still="▶ Ещё работаю", stop_now="⏹ Закончил сейчас",
                keep="👍 Хорошо, день остаётся открытым.", mine="⏱ Сегодня {h} · неделя {w} · месяц {m}",
                joined="👋 Здравствуйте, {n}! Вы подключены к учёту рабочего времени. Отмечайте день кнопками внизу.", joined_mgr="👤 {n} подключился к учёту времени (chat id {c}). Это не он? Отправьте /remove {c}",
                invite_bad="⚠️ Эта ссылка-приглашение больше не действует (уже использована или срок вышел). Попросите новую у управляющего.",
                invite_used_mgr="⚠️ Ссылку-приглашение «{n}» открыл кто-то другой (chat id {c}) — отказано. Ссылка уже использована; если {n} нужна новая: worktime.py invite --name …",
+               invite_busy="⚠️ Этот Telegram уже подключён к другому человеку команды. Откройте приглашение в своём Telegram.",
+               invite_busy_mgr="⚠️ Приглашение «{n}» открыли в Telegram, который уже подключён к «{o}». Отказано, чтобы часы двух человек не смешались. Приглашение действует: пусть {n} откроет его в своём Telegram.",
                removed_mgr="✅ chat id {c} ({n}) убран из команды и учёта времени.", not_found="ℹ️ В команде такого нет: {c}",
                who_head="👷 Сейчас на работе", nobody="Сейчас на работе никого.", forwarded="⚠️ Пересланное место не принимается — нажмите «▶ Начал работу».",
-               title="Учёт рабочего времени", k_now="сейчас на работе", k_today="часов сегодня", k_month="часов за месяц", k_flags="проверить", gone_t="🗄 уже не в команде — не ждёт внимания",
+               title="Учёт рабочего времени", k_now="сейчас на работе", k_today="часов сегодня", k_month="часов за месяц", k_flags="проверить", gone_t="🗄 уже не в команде",
                since="с {t}", paused_s="пауза с {t}", done_s="{a}–{b}", absent="сегодня не отмечался", none="Отметок пока нет. "
                "Сотрудники нажимают «▶ Начал работу» в боте (docs/WORKTIME.md).", month_head="За месяц", days="дней", hours="часов",
-               over="сверхурочно", night="ночью", weekend="выходные/праздники", flag_noend="нет отметки ухода {d}", flag_twin="второй старт того же человека в {t} ({via}) — не считается, считается смена с {t0} ({d})", twin_on="ℹ️ Ваша смена уже идёт с {t} ({via}) — отметка пошла в неё.", flag_far="начал в {dist} м от «{site}» ({d})",
-               flag_nogeo="начал без места ({d})", flag_auto="закрыто автоматически в {t} — конец по договору, не было отметки ухода ({d})", flag_fix="исправлено управляющим {d}: {why}", flag_long="{h} за один день ({d})", flag_via="отметка через {via} ({d})", flag_late="отметка «{ev}» {t} дошла на {m} мин позже ({d})",
-               late_note="\n🕓 Нажато в {t} — до компьютера дошло на {m} мин позже; записано время нажатия."),
-    "lv": dict(auto_ask="⏰ Vai vēl esat darbā? Pēc līguma diena līdz {e}. Sākums {t}, jau {h}.", auto_closed="⏹ Jūsu diena {d} slēgta automātiski {e} — darba dienas beigas pēc līguma (nebija beigu atzīmes). Nostrādāts {h}. Ierakstu var labot brigadieris un vadītājs.", auto_ok="👍 Pieņemts.", ok_btn="👍 Pareizi", off="⏱ Darba laika uzskaite jums netiek veikta — pogas noņemtas. Uzdevumi un ziņas darbojas kā līdz šim.", start="▶ Sāku darbu", pause="⏸ Pauze", back="▶ Turpinu", end="⏹ Beidzu",
-               ask_start="Atzīmēt darba sākumu {t}? (bez vietas — vietai nospiediet «▶ Sāku darbu»)", ask_pause="Pauze {t}?",
+               over="сверхурочно", night="ночью", weekend="выходные/праздники", flag_noend="окончание не отмечено ({d})", flag_stop="по договору, окончание не отмечено ({d}){why}", stop_why=dict(plan="", late=": начало после рабочего времени", off=": выходной или праздник", none=": время по договору не указано"), stopped="{d} · {s}–{e} · {h}", flag_no="не работа ({d})", flag_away="отметка в день отсутствия: {k} ({d})", flag_twin="второй старт того же человека в {t} ({via}) — не считается, считается смена с {t0} ({d})", twin_on="ℹ️ Ваша смена уже идёт с {t} ({via}) — отметка пошла в неё.", flag_far="начал в {dist} м от «{site}» ({d})",
+               flag_nogeo="начало без геоточки ({d})", flag_auto="закрыто автоматически в {t} — конец по договору, не было отметки ухода ({d})", flag_fix="исправлено управляющим {d}: {why}", flag_long="{h} за один день ({d})", flag_via="отметка через {via} ({d})", flag_late="отметка «{ev}» {t} дошла на {m} мин позже ({d})",
+               late_note="\n🕓 {t}"),
+    "lv": dict(auto_ask="⏰ Vai vēl esat darbā? Pēc līguma diena līdz {e}. Sākums {t}, jau {h}.", auto_closed="⏹ Jūsu diena {d} slēgta automātiski {e} · beigas nav atzīmētas. Nostrādāts {h}.", auto_ok="👍 Pieņemts.", ok_btn="👍 Pareizi", off="⏱ Darba laika uzskaite jums netiek veikta — pogas noņemtas. Uzdevumi un ziņas darbojas kā līdz šim.", start="▶ Sāku darbu", pause="⏸ Pauze", back="▶ Turpinu", end="⏹ Beidzu",
+               ask_start="Atzīmēt darba sākumu {t}?", ask_pause="Pauze {t}?",
                ask_back="Atkal darbā {t}?", ask_end="Beigt dienu {t}?", yes="✅ Jā", no="✖ Nē", no_done="👌 Nekas nav atzīmēts.",
                how="⏱ Darba laiks: pogas apakšā — «▶ Sāku darbu» · «⏸ Pauze» · «⏹ Beidzu». Var arī vārdos: «sāku», «pauze», «beidzu» — bots pārjautās.",
                started="✅ Darba sākums · {t}{site}", paused="⏸ Pauze · {t}", backed="▶ Atkal darbā · {t}",
-               ended="⏹ Diena beigta · {t} · šodien {h}", already="ℹ️ Jūs jau esat darbā kopš {t}.", not_started="ℹ️ Šodien nav sākuma atzīmes — vispirms «▶ Sāku darbu».",
+               ended="⏹ Diena beigta · {t} · šodien {h}", ended_night="⏹ Maiņa {d} beigta · {t} · {h}", already="ℹ️ Jūs jau esat darbā kopš {t}.", not_started="ℹ️ Darba sākums šodien nav atzīmēts.", noend_seen="ℹ️ Maiņa {d} no {s}: beigas nav atzīmētas.",
                on_site=" · {site} ✓", off_site=" · {d} m no «{site}»", no_geo=" · bez vietas",
                ask_geo="Nospiediet «▶ Sāku darbu» — Telegram vienreiz pajautās atļauju nosūtīt atrašanās vietu šajā brīdī (glabā tikai šo punktu).",
                remind="⏰ Vai vēl esat darbā? Sākums {t}, jau {h}.", still="▶ Vēl strādāju", stop_now="⏹ Beidzu tagad",
@@ -98,14 +103,16 @@ TEXT = {
                joined="👋 Sveiki, {n}! Jūs esat pievienots darba laika uzskaitei. Atzīmējiet dienu ar pogām apakšā.", joined_mgr="👤 {n} pievienojās darba laika uzskaitei (chat id {c}). Tas nav viņš? Nosūtiet /remove {c}",
                invite_bad="⚠️ Šī uzaicinājuma saite vairs nedarbojas (jau izmantota vai beidzies termiņš). Palūdziet jaunu vadītājam.",
                invite_used_mgr="⚠️ Uzaicinājuma saiti «{n}» atvēra kāds cits (chat id {c}) — atteikts. Saite jau izmantota; ja {n} vajag jaunu: worktime.py invite --name …",
+               invite_busy="⚠️ Šis Telegram jau ir piesaistīts citam komandas darbiniekam. Atveriet uzaicinājumu savā Telegram.",
+               invite_busy_mgr="⚠️ Uzaicinājumu «{n}» atvēra Telegram, kas jau piesaistīts «{o}». Atteikts, lai divu cilvēku stundas nesajauktos. Uzaicinājums ir derīgs: lai {n} to atver savā Telegram.",
                removed_mgr="✅ chat id {c} ({n}) izņemts no komandas un darba laika uzskaites.", not_found="ℹ️ Komandā tāda nav: {c}",
                who_head="👷 Tagad darbā", nobody="Tagad darbā neviena nav.", forwarded="⚠️ Pārsūtīta vieta netiek pieņemta — nospiediet «▶ Sāku darbu».",
-               title="Darba laika uzskaite", k_now="tagad darbā", k_today="stundas šodien", k_month="stundas mēnesī", k_flags="pārbaudīt", gone_t="🗄 vairs nav komandā — uzmanību negaida",
+               title="Darba laika uzskaite", k_now="tagad darbā", k_today="stundas šodien", k_month="stundas mēnesī", k_flags="pārbaudīt", gone_t="🗄 vairs nav komandā",
                since="kopš {t}", paused_s="pauze kopš {t}", done_s="{a}–{b}", absent="šodien nav atzīmējies", none="Atzīmju vēl nav. "
                "Darbinieki spiež «▶ Sāku darbu» botā (docs/WORKTIME.md).", month_head="Mēnesī", days="dienas", hours="stundas",
-               over="virsstundas", night="naktī", weekend="brīvdienas/svētki", flag_noend="nav beigu atzīmes {d}", flag_twin="tā paša cilvēka otrs sākums {t} ({via}) — netiek skaitīts, skaitās maiņa no {t0} ({d})", twin_on="ℹ️ Jūsu maiņa jau notiek kopš {t} ({via}) — atzīme aiziet uz to.", flag_far="sāka {dist} m no «{site}» ({d})",
+               over="virsstundas", night="naktī", weekend="brīvdienas/svētki", flag_noend="nav beigu atzīmes {d}", flag_stop="pēc līguma, nav beigu atzīmes ({d}){why}", stop_why=dict(plan="", late=": sākums pēc darba laika", off=": brīvdiena vai svētki", none=": līgumā darba laiks nav norādīts"), stopped="{d} · {s}–{e} · {h}", flag_no="nav darbs ({d})", flag_away="atzīme prombūtnes dienā: {k} ({d})", flag_twin="tā paša cilvēka otrs sākums {t} ({via}) — netiek skaitīts, skaitās maiņa no {t0} ({d})", twin_on="ℹ️ Jūsu maiņa jau notiek kopš {t} ({via}) — atzīme aiziet uz to.", flag_far="sāka {dist} m no «{site}» ({d})",
                flag_nogeo="sāka bez vietas ({d})", flag_auto="slēgts automātiski {t} — beigas pēc līguma, nebija beigu atzīmes ({d})", flag_fix="labojis vadītājs {d}: {why}", flag_long="{h} vienā dienā ({d})", flag_via="atzīme caur {via} ({d})", flag_late="atzīme «{ev}» {t} pienāca {m} min vēlāk ({d})",
-               late_note="\n🕓 Nospiests {t} — līdz datoram nonāca {m} min vēlāk; saglabāts nospiešanas laiks."),
+               late_note="\n🕓 {t}"),
 }
 
 
@@ -120,6 +127,8 @@ def wcfg(cfg):
     w.setdefault("remind_at", "20:00")
     w.setdefault("night", ["22:00", "06:00"])
     w.setdefault("radius_m", 300)
+    if midnight_cfg(w) and "_plan" not in w:
+        w["_plan"], w["_off"] = plans(cfg), _days_off(cfg)
     return w
 
 
@@ -178,7 +187,7 @@ def clean(s, n=120):
 
 def add(path, who, name, ev, ts=None, lat=None, lon=None, site="", dist=None, by="bot", **extra):
     """Append one mark. ts = 'YYYY-MM-DD HH:MM' (default now). Returns the record."""
-    if ev not in EVENTS:
+    if ev not in EVENTS and ev != MOVED:
         raise ValueError(ev)
     rec = {"ts": ts or datetime.datetime.now().strftime(FMT), "who": str(who), "name": clean(name, 60), "ev": ev, "by": by}
     if lat is not None and lon is not None:
@@ -226,6 +235,11 @@ def read(path):
                             _t(r["ts"])
                         except (ValueError, KeyError, TypeError):
                             continue
+                        if isinstance(r, dict) and r.get("ev") == MOVED and r.get("who") and r.get("to"):
+                            for e in c[3] + new:
+                                if e["who"] == r["who"]:
+                                    e["who"] = r["to"]
+                            continue
                         if isinstance(r, dict) and r.get("ev") in EVENTS and r.get("who"):
                             new.append(r)
                     if new:
@@ -237,6 +251,32 @@ def read(path):
         except OSError:
             return []
         return [dict(r) for r in c[3]]
+
+
+def hand_over(cfg, path, old, new, name=""):
+    """The hours stay with the person, not with the chat: the marks made so far under `old` are from now on the marks of `new`.
+    A line is added, nothing is rewritten. Who gets the same chat or phone next starts from an empty sheet."""
+    old, new = str(old or ""), str(new or "")
+    if not old or not new or old == new:
+        return
+    if any(e["who"] == old for e in read(path)):
+        add(path, old, name, MOVED, by="desk", to=new)
+    import place_check
+    place_check.hand_over(place_check.path_for(path), old, new)
+    try:
+        import hours_month
+        hours_month.hand_over(cfg, old, new)
+    except Exception:  # noqa: BLE001 — no register in this build, or it does not open: it only marks differences, the hours are above
+        pass
+
+
+def follow(cfg, path, pid, cid, name=""):
+    """The person pressed Start: the marks made before that under the page id go on under the chat id. Not when a shift is
+    still open or the two overlap — those are shown as twins, for the manager to look at."""
+    evs = read(path)
+    a, b = [e for e in evs if e["who"] == str(pid) and e["ev"] != "fix"], [e for e in evs if e["who"] == str(cid) and e["ev"] != "fix"]
+    if a and a[-1]["ev"] not in ("start", "pause", "back", "still") and (not b or a[-1]["ts"] <= b[0]["ts"]):
+        hand_over(cfg, path, pid, cid, name)
 
 
 # ---------------------------------------------------------------- days
@@ -262,6 +302,17 @@ def apply_fixes(evs):
                 continue
             same = [e for e in mine() if e["ev"] == part]
             ts = f"{d} {hhmm}"
+            begun = [e["ts"] for e in mine() if e["ev"] == "start"]
+            if part == "end" and begun and ts <= begun[-1] and not (same and same[-1]["ts"] > begun[-1]):
+                # the last shift of the day started later than this time: it ended the next day (a night shift)
+                nxt = (_t(ts) + datetime.timedelta(days=1)).strftime(FMT)
+                after = [e for e in rest if e["who"] == fx["who"] and e["ts"] > begun[-1] and e["ev"] in ("start", "end")]
+                if after and after[0]["ev"] == "end":
+                    after[0].update(ts=nxt, fixed=fx.get("why", ""))
+                else:
+                    rest.append({"ts": nxt, "who": fx["who"], "name": name, "ev": "end", "by": "manager", "fixed": fx.get("why", "")})
+                    rest.sort(key=lambda e: e["ts"])
+                continue
             if part == "end" and same:
                 starts = [e for e in mine() if e["ev"] == "start"]
                 if starts and starts[-1]["ts"] > same[-1]["ts"] and ts >= starts[-1]["ts"]:
@@ -289,6 +340,189 @@ def night_minutes(a, b, night):
 MAX_SHIFT_H = 20   # a start without an end for longer than this is a «no end mark» day, never counted
 
 
+RX_DAY = re.compile(r"^\d{4}-\d\d-\d\d$")
+
+
+# ---------------------------------------------------------------- the counter stops at midnight
+def midnight_cfg(w):
+    """worktime.midnight: {enabled, from, ask_after_min} → {"from", "ask"} or None when it is off.
+    An open shift stops at 00:00; without an end mark only the working time by the contract is counted."""
+    m = (w or {}).get("midnight") or {}
+    if not isinstance(m, dict) or m.get("enabled") is not True:
+        return None
+    try:
+        ask = max(0, int(m.get("ask_after_min", 60)))
+    except (TypeError, ValueError):
+        ask = 60
+    return {"from": str(m.get("from")) if RX_DAY.match(str(m.get("from") or "")) else "", "ask": ask}
+
+
+def stops(w, date):
+    """Does a shift that started on this date stop at midnight? Days before midnight.from stay as they were."""
+    m = midnight_cfg(w)
+    return bool(m) and date >= m["from"]
+
+
+RX_DAYS = re.compile(r"^0?1?2?3?4?5?6?$")       # working days: «01234» = Monday–Friday
+SCHED_F = ("day_start", "day_end", "sat_start", "sat_end")
+
+
+def sched_path(cfg):
+    import task_notice
+    return os.path.join(task_notice.data_dir(cfg), "schedule.json")
+
+
+def company(cfg):
+    """The working time of the company: what the manager set in «👥 Team» → «Company schedule» (data/schedule.json), otherwise
+    worktime.day_start / day_end / sat_start / sat_end / work_days / lunch_min of config.yaml. A person's own values in «👥 Team» win."""
+    w, own = cfg.get("worktime") or {}, _read_json(sched_path(cfg))
+    s = own if isinstance(own, dict) and own.get("day_end") else w
+    out = {k: str(s.get(k)) if HHMM.match(str(s.get(k) or "")) else "" for k in SCHED_F}
+    d = str(s.get("work_days") or "")
+    out["work_days"] = d if RX_DAYS.match(d) else ""
+    lm = s.get("lunch_min")
+    out["lunch_min"] = lm if isinstance(lm, int) else w.get("lunch_min", 0)
+    return out
+
+
+def set_company(cfg, d):
+    """→ "" or the code of an error. Shifts already stopped keep the time they were counted by (keep_stops)."""
+    s = {k: str(d.get(k) or "").strip() for k in SCHED_F}
+    days_, lm = str(d.get("work_days") or ""), str(d.get("lunch_min") if d.get("lunch_min") is not None else "0")
+    if any(v and not HHMM.match(v) for v in s.values()) or not s["day_start"] or not s["day_end"] or s["day_start"] == s["day_end"] \
+            or bool(s["sat_start"]) != bool(s["sat_end"]) or (s["sat_start"] and s["sat_start"] == s["sat_end"]):
+        return "day_t"
+    if not days_ or not RX_DAYS.match(days_) or lm not in ("0", "30", "45", "60"):
+        return "bad"
+    if "5" not in days_:
+        s["sat_start"] = s["sat_end"] = ""
+    _write_json(sched_path(cfg), {**s, "work_days": days_, "lunch_min": int(lm)})
+    return ""
+
+
+def plans(cfg):
+    """{who: {"a", "b", "sa", "sb", "wd"}} — the working time by the contract, from–to, a separate Saturday, the working days;
+    "" — not set. The company's come from company(), what a person has of their own — from «👥 Team»; the end — from day_ends()."""
+    co = company(cfg)
+
+    def ok(v):
+        return str(v) if HHMM.match(str(v or "")) else ""
+    base = {"a": co["day_start"], "sa": co["sat_start"], "sb": co["sat_end"], "wd": co["work_days"]}
+
+    def own(u):
+        """What the person has of their own, over the company's."""
+        o = {k: ok(u.get(f)) for k, f in (("a", "day_start"), ("sa", "sat_start"), ("sb", "sat_end")) if ok(u.get(f))}
+        wd = str(u.get("work_days") or "")
+        if wd and RX_DAYS.match(wd):
+            o["wd"] = wd
+        elif o.get("sb") and base["wd"] and "5" not in base["wd"]:      # a Saturday of their own
+            o["wd"] = "".join(sorted(base["wd"] + "5"))
+        return o
+    out = {who: dict(base, b=e) for who, e in day_ends(cfg, events_path(cfg)).items()}
+    try:
+        import team as T
+        for pid, u in T.load(cfg).items():
+            who = str(u.get("worktime_who") or "") or T.chat_of(cfg, u) or str(pid)
+            if u.get("time") and u.get("day_hours") == "free":          # self-employed, no norm: no time by a contract
+                out.pop(who, None)
+            elif who in out:
+                out[who].update(own(u))
+        import week                                              # switched off with the counter running: that day is counted by the contract too
+        for u in week.archived(cfg).values():
+            if u.get("time") and u.get("day_hours") != "free" and u["worktime_who"] not in out:
+                out[u["worktime_who"]] = dict(base, b=ok(u.get("day_end")) or co["day_end"], **own(u))
+    except Exception as e:  # noqa: BLE001 — a broken team file never hides the hours
+        print(f"worktime plans: {str(e)[:100]}")
+    for page, who in links(cfg).items():                    # marks made on the page before the bot was linked: the same contract
+        if who in out:
+            out[page] = out[who]
+    return out
+
+
+def _days_off(cfg):
+    """A test «is this date a public holiday»: the country of the company (calendar_days), its own days, worktime.holidays."""
+    import calendar_days as CD
+    comp, seen = cfg.get("company") or {}, {}
+    own = {str(x) for x in ((cfg.get("worktime") or {}).get("holidays") or [])}
+
+    def off(d):
+        if d.year not in seen:
+            seen[d.year] = CD.holidays(d.year, comp.get("country", ""), comp.get("holidays") or ())
+        return d.isoformat() in own or d in seen[d.year]
+    return off
+
+
+def _at(d, hhmm):
+    return datetime.datetime.combine(d, datetime.time.fromisoformat(hhmm))
+
+
+def _night(p):
+    return bool(p and p["a"] and p["b"] and p["b"] <= p["a"])
+
+
+def limit_of(w, p, t0):
+    """The moment an open shift stops: 00:00 after its start; for a night schedule — the next noon, so that the night is one shift."""
+    d = t0.replace(hour=0, minute=0)
+    if _night(p):
+        return d + datetime.timedelta(hours=12 if t0.hour < 12 else 36)
+    return d + datetime.timedelta(days=1)
+
+
+def plan_at(w, p, t0):
+    """The working time by the contract on the day of this start → (from or None, to, "") or (None, None, why):
+    «none» — no time in the contract, «off» — a day off."""
+    if not p or not p["b"]:
+        return None, None, "none"
+    d, a, b = t0.date(), p["a"], p["b"]
+    if _night(p) and t0.time() < _at(d, b).time():
+        d -= datetime.timedelta(days=1)                      # after midnight: still the night that began yesterday
+    off = w.get("_off")
+    wd = p.get("wd") or ("012345" if p["sb"] else "01234")
+    if str(d.weekday()) not in wd or (off and off(d)):
+        return None, None, "off"
+    if d.weekday() == 5 and p["sb"]:
+        a, b = p["sa"], p["sb"]
+    to = _at(d, b)
+    if a and to <= _at(d, a):
+        to += datetime.timedelta(days=1)
+    return (_at(d, a) if a else None), to, ""
+
+
+def _stopped(w, sh, p, rec=None):
+    """A shift without an end, after it was stopped: only what lies inside the contract time counts →
+    {why: plan | late | off | none, worked, night, pause, end}. rec — the contract time written down when it stopped."""
+    t0 = _t(sh["start"]["ts"])
+    lim = limit_of(w, p, t0)
+    if rec:
+        a, b, why = (_t(rec["a"]) if rec.get("a") else None), (_t(rec["b"]) if rec.get("b") else None), rec.get("why") or ""
+    else:
+        a, b, why = plan_at(w, p, t0)
+    if b and t0 >= b:
+        why = "late"
+    if why:
+        return dict(why=why, worked=0, night=0, pause=0, end=lim)
+    a, seg, segs, pause = max(a, t0) if a else t0, t0, [], 0
+    for e in sh["marks"]:
+        x = _t(e["ts"])
+        if e["ev"] == "pause" and seg:
+            segs.append((seg, x))
+            seg = None
+        elif e["ev"] == "back" and not seg:
+            pause += max(0, (min(x, b) - max(segs[-1][1], a)).total_seconds() / 60)
+            seg = x
+    if seg:
+        segs.append((seg, b))
+    segs = [(max(x, a), min(y, b)) for x, y in segs]
+    segs = [(x, y) for x, y in segs if x < y]
+    return dict(why="plan", worked=sum((y - x).total_seconds() / 60 for x, y in segs), night=sum(night_minutes(x, y, w["night"]) for x, y in segs),
+                pause=pause, end=segs[-1][1] if segs else a)
+
+
+def _reach(sh):
+    """The moment the MAX_SHIFT_H limit is counted from: the start, or the last «▶ Still working»."""
+    return max([sh["start"]["ts"]] + [e["ts"] for e in sh["marks"] if e["ev"] == "still"])
+
+
 def sessions(evs):
     """Marks of one person in time order → shifts [{start, marks, end}]; a night shift may end the next day."""
     out, cur = [], None
@@ -298,7 +532,7 @@ def sessions(evs):
                 out.append(cur)          # a new start while one is open: the open one had no end
             cur = {"start": e, "marks": [], "end": None}
         elif cur:
-            if (_t(e["ts"]) - _t(cur["start"]["ts"])).total_seconds() > MAX_SHIFT_H * 3600:
+            if (_t(e["ts"]) - _t(_reach(cur))).total_seconds() > MAX_SHIFT_H * 3600:
                 out.append(cur)
                 cur = None
                 continue
@@ -318,6 +552,10 @@ def days(evs, now=None, w=None, holidays=(), alias=None):
     w = w or wcfg({})
     now = now or datetime.datetime.now()
     evs, fixes = apply_fixes(list(evs))
+    fixed = {(e["who"], e.get("date"), e.get("start")): e for e in evs if e["ev"] == "stop"}
+    evs = [e for e in evs if e["ev"] != "stop"]
+    said = {(e["who"], e.get("date"), e.get("start")): e["ev"] for e in evs if e["ev"] in ("yes", "no")}
+    evs = [e for e in evs if e["ev"] not in ("yes", "no")]
     per = {}
     for e in evs:
         per.setdefault(e["who"], []).append(e)
@@ -328,7 +566,13 @@ def days(evs, now=None, w=None, holidays=(), alias=None):
             start, end = sh["start"], sh["end"]
             d = start["ts"][:10]
             t0 = _t(start["ts"])
-            alive = end is None and (now - t0).total_seconds() <= MAX_SHIFT_H * 3600
+            alive = end is None and (now - _t(_reach(sh))).total_seconds() <= MAX_SHIFT_H * 3600
+            cut = None
+            if end is None and stops(w, d):
+                p = w["_plan"].get(who) or w["_plan"].get((alias or {}).get(who))
+                rec = fixed.get((who, d, start["ts"][11:]))
+                alive = now < limit_of(w, p, t0)
+                cut = None if alive else _stopped(w, sh, p, rec)
             stop = _t(end["ts"]) if end else (now if alive else None)
             pause, p0, worked, nightm, seg0 = 0, None, 0, 0, t0
             for e in sh["marks"]:
@@ -347,9 +591,16 @@ def days(evs, now=None, w=None, holidays=(), alias=None):
             state = "done" if end else ("pause" if p0 is not None else "work") if alive else "noend"
             if state == "noend":
                 worked, nightm = 0, 0          # no end mark → hours are not made up; the manager fixes the day
-            flags = []
-            if state == "noend":
+            flags, held, unconf = [], "", 0
+            if cut:
+                state, worked, nightm, pause = "done", cut["worked"], cut["night"], cut["pause"]
+                flags.append(("stop", {"why": cut["why"]}))
+            elif state == "noend":
                 flags.append(("noend", {}))
+            word = said.get((who, d, start["ts"][11:]), "")
+            if word == "no":
+                worked, nightm = 0, 0
+                flags.append(("no", {}))
             if start.get("dist") is not None and start.get("site") and start.get("inside") is False:
                 flags.append(("far", {"dist": start["dist"], "site": start["site"]}))
             if w.get("geo") and start.get("lat") is None and start.get("by") == "bot":
@@ -367,14 +618,28 @@ def days(evs, now=None, w=None, holidays=(), alias=None):
             if worked > 12 * 60:
                 flags.append(("long", {"h": hm(worked)}))
             wk = datetime.date.fromisoformat(d).weekday() >= 5 or d in holidays
-            rows.append(dict(who=who, name=name, date=d, start=start["ts"][11:], end=end["ts"][11:] if end else "",
+            rows.append(dict(who=who, name=name, date=d, start=start["ts"][11:], end=end["ts"][11:] if end else cut["end"].strftime("%H:%M") if cut else "",
                              end_day=end["ts"][:10] if end else "", site=start.get("site", ""), inside=start.get("inside"),
                              dist=start.get("dist"), pause=int(pause), worked=int(worked), night=int(nightm), weekend=wk,
-                             state=state, over=int(max(0, worked - w["day_hours"] * 60)), flags=flags,
-                             since=(p0.strftime("%H:%M") if p0 else start["ts"][11:]), via=start.get("by") or "bot"))
+                             state=state, over=0 if cut else int(max(0, worked - w["day_hours"] * 60)), flags=flags,
+                             since=(p0.strftime("%H:%M") if p0 else start["ts"][11:]), via=start.get("by") or "bot",
+                             held=held, unconf=unconf, word=word, stop=cut["why"] if cut else "",
+                             src="contract" if cut else "fix" if any(x[0] == "fix" for x in flags) else "mark",      # where the hours come from
+                             kept=bool(cut and (who, d, start["ts"][11:]) in fixed)))
     rows.sort(key=lambda r: (r["date"], r["start"], r["who"]))
     _twins(rows, alias)
     return rows
+
+
+def _day_counts(r):
+    """A shift that waits for the decision, or is not work, is not a day of work (yet)."""
+    return 0 if r["held"] or r["word"] == "no" else 1
+
+
+def away(cfg, rows, now=None):
+    """The same rows, compared with the leave and the sick days of the company (scripts/shift_check.py); without them — as they are."""
+    import shift_check as SC
+    return SC.mark_away(cfg, rows, now)
 
 
 def person_key(name):
@@ -419,10 +684,10 @@ def _twins(rows, alias=None):
         for o in seen.get(r["date"], []):
             if o["who"] == r["who"] or not same_person(o, r, alias):
                 continue
-            o_end = (o["end"] or "99:99") if o["end_day"] in ("", o["date"]) else "99:99"
+            o_end = (o["end"] or "99:99") if o["end_day"] in ("", o["date"]) and not o["stop"] else "99:99"
             if r["start"] < o_end:
                 r["flags"].append(("twin", {"t": r["start"], "t0": o["start"], "via": r.get("via") or "?"}))
-                r["twin_of"], r["worked"], r["night"], r["over"] = o["who"], 0, 0, 0
+                r["twin_of"], r["worked"], r["night"], r["over"], r["held"] = o["who"], 0, 0, 0, ""
                 break
         if not r.get("twin_of"):
             seen.setdefault(r["date"], []).append(r)
@@ -433,6 +698,8 @@ def flag_text(f, row, L):
     d = datetime.date.fromisoformat(row["date"]).strftime("%d.%m")
     if k == "late":
         a = dict(a, ev=L.get(a["ev"], a["ev"]))
+    if k == "stop":
+        a = {"why": L["stop_why"].get(a["why"], "")}
     return L["flag_" + k].format(d=d, **a)
 
 
@@ -557,10 +824,13 @@ def invites(log, w):
     return {k: v for k, v in out.items() if v["name"]}
 
 
-def join_check(log, w, code, chat_id, now=None):
-    """Invite link t.me/<bot>?start=<code>. → (name, status): ok · again (same person) · unknown · used · expired.
+def join_check(log, w, code, chat_id, now=None, taken=""):
+    """Invite link t.me/<bot>?start=<code>. → (name, status): ok · again (same person) · unknown · used · expired · busy.
     One code = one person: the first chat that opens it owns it; any other chat is refused (and the manager told).
-    Expired (the term has passed; 24 hours at most) = refused. Only status ok/again joins."""
+    Expired (the term has passed; 24 hours at most) = refused. Only status ok/again joins.
+    One chat = one person too: a chat that already belongs to somebody else (`taken` — found by scripts/team.py
+    chat_taken — or joined here under another name) is refused, else the two would share one sheet of hours. The invite
+    stays unused: the right person can still open it."""
     now = now or datetime.datetime.now()
     settle(log, w, now)
     inv = invites(log, w).get(str(code))
@@ -578,6 +848,8 @@ def join_check(log, w, code, chat_id, now=None):
         return (name, "again") if str(used[str(code)].get("chat")) == chat else (name, "used")
     if not inv["until"] or invite_over(inv["until"], now):
         return name, "expired"
+    if taken or people_.get(chat, name) != name:
+        return name, "busy"
     used[str(code)] = {"chat": chat, "ts": now.strftime(FMT)}
     _write_json(used_path(log), used)
     people_[chat] = name
@@ -640,7 +912,7 @@ def collect(cfg, data=None, now=None):
     _LANG[0] = lang
     hol = {str(h) for h in (w.get("holidays") or [])}
     alias = links(cfg)
-    rows = days(read(events_path(cfg, data)), now, w, hol, alias)
+    rows = away(cfg, days(read(events_path(cfg, data)), now, w, hol, alias), now)
     today, month = now.date().isoformat(), now.strftime("%Y-%m")
     team = people(cfg, events_path(cfg, data))
     names = {r["who"]: r["name"] for r in rows}
@@ -654,12 +926,15 @@ def collect(cfg, data=None, now=None):
         if r.get("twin_of"):                     # the same person once more — shown only under «check»
             seen_today.add(r["twin_of"])
             continue
-        st = {"work": "ok", "pause": "wait", "done": "idle"}.get(r["state"], "warn")
+        st = "warn" if r["held"] else {"work": "ok", "pause": "wait", "done": "idle"}.get(r["state"], "warn")
         when = L["since"].format(t=r["since"]) if r["state"] == "work" else L["paused_s"].format(t=r["since"]) if r["state"] == "pause" \
             else L["done_s"].format(a=r["start"], b=r["end"])
+        if r["held"]:
+            import shift_check as SC
+            when = (L["since"].format(t=r["start"]) if not r["end"] else when) + " · " + SC.tx(lang)["wait_m"]
         site = (f'{r["site"]} ✓' if r["inside"] else f'{r["site"]} · {r["dist"]} {"м" if lang == "ru" else "m"}') if r["site"] else ""
         x = dict(st=st, name=names.get(r["who"], r["name"]), when=when, site=site, far=bool(r["site"] and r["inside"] is False),
-                 h=hm(r["worked"]), m=r["worked"], state=r["state"], who=r["who"], start=r.get("start") or "", end=r.get("end") or "")
+                 h="—" if r["held"] else hm(r["worked"]), m=r["worked"], state="held" if r["held"] else r["state"], who=r["who"], start=r.get("start") or "", end=r.get("end") or "")
         o = mine.get(r["who"])
         if o is None:
             mine[r["who"]] = x
@@ -693,7 +968,7 @@ def collect(cfg, data=None, now=None):
         if r.get("twin_of"):
             continue
         m = mon.setdefault(r["who"], dict(name=names.get(r["who"], r["name"]), days=0, m=0, over=0, night=0, wk=0))
-        m["days"] += 1
+        m["days"] += _day_counts(r)
         m["m"] += r["worked"]
         m["over"] += r["over"]
         m["night"] += r["night"]
@@ -708,7 +983,9 @@ def collect(cfg, data=None, now=None):
         gone = bool(team) and r["who"] not in team and alias.get(r["who"], r["who"]) not in team and r["who"] not in pages \
             and r.get("twin_of") not in team and person_key(r["name"]) not in tkeys
         for f in r["flags"]:
-            lvl = "warn" if f[0] in ("noend", "far", "long", "twin") else "idle"
+            if f[0] == "stop":                   # counted by the contract: nothing to do here, only the monthly table names it
+                continue
+            lvl = "warn" if f[0] in ("noend", "far", "long", "twin") or (f[0] == "away" and r["held"] == "away") else "idle"
             if f[0] == "twin" and any(x[0] == "fix" for x in r["flags"]):
                 lvl = "idle"                     # 0.99.28: the manager has already looked at this twin shift
             if gone:
@@ -734,14 +1011,16 @@ def person_totals(evs, who, now, w):
     return t, wk, mo
 
 
-def state_of(evs, who, now):
+def state_of(evs, who, now, w=None):
     """'none' | 'work' | 'pause' | 'done' — the person's latest shift (an open night shift counts), plus its start time."""
-    r = [x for x in days(evs, now) if x["who"] == str(who)]
+    r = [x for x in days(evs, now, w) if x["who"] == str(who)]
     if not r:
         return "none", ""
     last = r[-1]
     if last["state"] in ("work", "pause"):
         return last["state"], last["start"]
+    if last["stop"]:                             # stopped at midnight: a new day begins with a new «Start»
+        return "none", ""
     if last["date"] == now.date().isoformat() or last.get("end_day") == now.date().isoformat():
         return last["state"], last["start"]
     return "none", ""
@@ -814,11 +1093,11 @@ def tap_time(evs, who, at, now):
     if not isinstance(at, datetime.datetime):
         return now, 0
     late = (now - at).total_seconds() / 60
-    if late < LATE_MIN:
+    if late < LATE_MIN and (late < 0 or at.date() == now.date()):       # a tap at 23:59 stays in its own day
         return now, 0
     if late > LATE_MAX_H * 60:
         return now, int(late)
-    last = max((e["ts"] for e in evs if e["who"] == str(who) and e["ev"] != "fix"), default="")
+    last = max((e["ts"] for e in evs if e["who"] == str(who) and e["ev"] not in ("fix", "yes", "no", "stop")), default="")
     if last and at.strftime(FMT) <= last:
         return now, int(late)
     return at.replace(second=0, microsecond=0), int(late)
@@ -833,31 +1112,83 @@ def mark(cfg, path, who, name, action, now=None, location=None, lang="en", by="b
     _LANG[0] = lang
     evs = read(path)
     now, late = tap_time(evs, who, at, real)
-    st, t0 = state_of(evs, who, now)
+    st, t0 = state_of(evs, who, now, w)
     twin = None
     if st not in ("work", "pause"):              # the same person already on shift under another id
-        twin = open_twin(evs, who, name, now, links(cfg))   # (bot ↔ page ↔ app) → this press goes to that shift
+        twin = open_twin(evs, who, name, now, links(cfg), w)   # (bot ↔ page ↔ app) → this press goes to that shift
         if twin:
             who, st, t0 = twin["who"], twin["state"], twin["start"]
     ts = now.strftime(FMT)
+    if action != "start" and st not in ("work", "pause"):
+        r = last_row(evs, who, now, w)
+        if r and r["stop"]:                      # the counter stopped by itself: this press writes nothing
+            return L["stopped"].format(d=f'{r["date"][8:10]}.{r["date"][5:7]}', s=r["start"], e=stop_time(w, r), h=hm(r["worked"])), "none"
     if late:
         _add, got = add, real.strftime(FMT)
 
         def add_late(*a, **k):                   # every line of this press: late minutes + when it arrived
             return _add(*a, late=late, got=got, **k)
         text, st2 = _mark(cfg, path, who, name, action, now, location, L, w, st, t0, ts, by, add_late)
+        if action in ("pause", "end") and st2 not in ("work", "pause") and last_noend(evs, who, now, w):
+            r = last_noend(evs, who, now, w)            # 1.1.9: as below — a press after a shift with no end
+            see_noend(path, who, r)
+            return L["noend_seen"].format(d=f'{r["date"][8:10]}.{r["date"][5:7]}', s=r["start"]), st2
         tapped = at.strftime("%H:%M") if isinstance(at, datetime.datetime) else ts[11:]
         return (text + L["late_note"].format(t=tapped, m=late) if text and st2 != st else text), st2
     text, st2 = _mark(cfg, path, who, name, action, now, location, L, w, st, t0, ts, by, add)
+    if action in ("pause", "end") and st2 not in ("work", "pause"):
+        r = last_noend(evs, who, now, w)               # 1.1.9: a press on an old shift with no end — seen, it leaves the phone
+        if r:
+            see_noend(path, who, r)
+            text = L["noend_seen"].format(d=f'{r["date"][8:10]}.{r["date"][5:7]}', s=r["start"])
     if twin:
         text = L["twin_on"].format(t=twin["start"], via=twin["via"]) + ("\n" + text if action != "start" else "")
     return text, st2
 
 
-def open_twin(evs, who, name, now, alias=None):
+def last_row(evs, who, now, w=None):
+    """The person's latest shift, or None."""
+    return next((x for x in reversed(days(evs, now, w)) if x["who"] == str(who)), None)
+
+
+def last_noend(evs, who, now, w=None):
+    """1.1.9: the person's latest shift, if it is a shift with no end mark (else None)."""
+    r = last_row(evs, who, now, w)
+    return r if r and r["state"] == "noend" else None
+
+
+def stop_time(w, r):
+    """«00:00» — the clock time this shift was stopped at (12:00 for a night schedule)."""
+    return limit_of(w, w["_plan"].get(r["who"]), _t(f'{r["date"]} {r["start"]}')).strftime("%H:%M")
+
+
+def _seen_path(path):
+    return path + ".seen.json"
+
+
+def noend_seen(path, who, r):
+    """1.1.9: the person has already pressed a button after this shift with no end → its warning no longer stands on
+    their phone. The day itself is not changed: it stays «no end mark» for the lead / manager in «Week» to correct."""
+    return f'{r["date"]} {r["start"]}' in (_read_json(_seen_path(path)).get(str(who)) or [])
+
+
+def see_noend(path, who, r):
+    with _SEEN_LOCK:
+        d = _read_json(_seen_path(path))
+        k = f'{r["date"]} {r["start"]}'
+        lst = [x for x in d.get(str(who)) or [] if isinstance(x, str)]
+        if k not in lst:
+            d[str(who)] = (lst + [k])[-20:]
+            _write_json(_seen_path(path), d)
+
+
+_SEEN_LOCK = threading.Lock()
+
+
+def open_twin(evs, who, name, now, alias=None, w=None):
     """The open shift (work / pause) of the same person (linked id or same name) under another id, or None."""
     me = {"who": str(who), "name": name}
-    for r in reversed(days(evs, now, alias=alias)):
+    for r in reversed(days(evs, now, w, alias=alias)):
         if r["who"] != str(who) and r["state"] in ("work", "pause") and not r.get("twin_of") and same_person(me, r, alias):
             return r
     return None
@@ -898,6 +1229,10 @@ def _mark(cfg, path, who, name, action, now, location, L, w, st, t0, ts, by, add
         if st == "pause":
             add(path, who, name, "back", ts, by=by)
         add(path, who, name, "end", ts, by=by)
+        rows = [r for r in days(read(path), now, w) if r["who"] == str(who)]
+        if rows and rows[-1]["date"] != ts[:10]:     # a night shift belongs to the day it started: its own hours, not «0 min today»
+            r = rows[-1]
+            return L["ended_night"].format(t=ts[11:], d=f'{r["date"][8:10]}.{r["date"][5:7]}', h=hm(r["worked"])), "done"
         t, _, _ = person_totals(read(path), who, now, w)
         return L["ended"].format(t=ts[11:], h=hm(t)), "done"
     return "", st
@@ -922,7 +1257,8 @@ def due_reminders(cfg, path, now=None):
     for r in days(read(path), now, w):
         if r["state"] not in ("work", "pause"):
             continue
-        if r["who"] in auto:             # 0.99.55: asked at the contract end instead (auto_end_due)
+        if r["who"] in auto and (not stops(w, r["date"]) or plan_at(w, w["_plan"].get(r["who"]), _t(f'{r["date"]} {r["start"]}'))[1]):
+            # 0.99.55: asked at the contract end instead (auto_end_due)
             continue
         k = f'{r["who"]}:{r["date"]}'
         if k in done:
@@ -957,19 +1293,28 @@ def auto_cfg(cfg):
     except (TypeError, ValueError):
         ca = None
     at = str(a.get("close_at") or "23:59")
-    return {"enabled": a.get("enabled") is True, "ask_after_min": ask, "close_after_min": ca,
+    m = midnight_cfg(cfg.get("worktime"))        # with worktime.midnight the same question is asked, but nothing is closed by an end mark
+    if m and a.get("enabled") is not True:
+        ask = m["ask"]
+    return {"enabled": a.get("enabled") is True or bool(m), "close": a.get("enabled") is True, "ask_after_min": ask, "close_after_min": ca,
             "close_at": at if HHMM.match(at) else "23:59", "max_days": md}
 
 
 def day_ends(cfg, log=None):
     """{who: "HH:MM"} — the end of the working day by each person's contract. Sources, the later wins:
-    worktime.day_end (the company), «👥 Team» (`day_end` of the person, desk), worktime.day_ends {who: HH:MM},
+    the company (company()), «👥 Team» (`day_end` of the person, desk), worktime.day_ends {who: HH:MM},
     worktime.day_file (JSON {who: HH:MM} kept by another program). Without a time the person is not closed automatically."""
     w = cfg.get("worktime") or {}
     out = {}
-    base = str(w.get("day_end") or "")
-    if HHMM.match(base):
+    base = company(cfg)["day_end"]
+    if base:
         out.update({str(k): base for k in people(cfg, log)})
+        if midnight_cfg(w):                                  # and everybody who marks the time on the page only
+            import channels as C
+            import team as T
+            raw = T.load(cfg)
+            out.update({str(u.get("worktime_who") or pid): base for pid, u in C.people(cfg).items() if u.get("time")
+                        and (raw.get(pid) or {}).get("day_hours") != "free"})
     try:
         import team as T
         for u in T.load(cfg).values():
@@ -1002,16 +1347,37 @@ def _auto_state(path):
         return {}
 
 
-def auto_keep(path, who, now=None):
+def auto_keep(path, who, now=None, by="bot", w=None):
     """«▶ Still working» on the contract-end question: no automatic end for this open shift."""
     now = now or datetime.datetime.now()
-    rows = [r for r in days(read(path), now) if r["who"] == str(who) and not r["end"] and not r.get("twin_of")]
+    rows = [r for r in days(read(path), now, w) if r["who"] == str(who) and not r["end"] and not r.get("twin_of")]
     if not rows:
         return False
     st = _auto_state(path)
     st[f'{who}:{rows[-1]["date"]} {rows[-1]["start"]}'] = "keep"
     _write_json(path + ".auto.json", st)
+    if rows[-1]["state"] in ("work", "pause"):   # the moment of the press is kept: until then the person was surely at work
+        add(path, who, rows[-1]["name"], "still", now.strftime(FMT), by=by)
     return True
+
+
+def keep_stop(path, w, r, now):
+    """One stopped shift: the contract time it was counted by is written down."""
+    a, b, why = plan_at(w, w["_plan"].get(r["who"]), _t(f'{r["date"]} {r["start"]}'))
+    add(path, r["who"], r["name"], "stop", now.strftime(FMT), by="auto", date=r["date"], start=r["start"],
+        a=a.strftime(FMT) if a else "", b=b.strftime(FMT) if b else "", why=why)
+
+
+def keep_stops(path, w, now, alias=None):
+    """Write down the contract time each stopped shift was counted by, once: a later change of the contract does not change it.
+    Without a time in the contract nothing is written for eight days after that week began — the time can still be set."""
+    for r in days(read(path), now, w, alias=alias):
+        if not r["stop"] or r["kept"] or r.get("twin_of"):
+            continue
+        d = datetime.date.fromisoformat(r["date"])
+        if r["stop"] == "none" and (now.date() - d).days + d.weekday() < 8:
+            continue
+        keep_stop(path, w, r, now)
 
 
 def auto_end_due(cfg, path, now=None):
@@ -1025,6 +1391,14 @@ def auto_end_due(cfg, path, now=None):
     now = now or datetime.datetime.now()
     w = wcfg(cfg)
     ends = day_ends(cfg, path)
+    if midnight_cfg(w):
+        keep_stops(path, w, now, links(cfg))
+    if w.get("week") is True:
+        try:
+            import week
+            week.freeze_daily(cfg, now)
+        except Exception as e:  # noqa: BLE001 — not written today: the next pass tries again, the reminders go on
+            print(f"worktime closed weeks: {str(e)[:100]}")
     if not ends:
         return []
     lang = (cfg.get("company") or {}).get("language", "en")
@@ -1042,12 +1416,19 @@ def auto_end_due(cfg, path, now=None):
         if st.get(k) in ("keep", "closed"):
             continue
         end_at = _t(f'{r["date"]} {e}')
+        cuts = stops(w, r["date"])
+        if cuts:                              # the counter stops at midnight by itself; here — only the one question of that day
+            end_at = plan_at(w, w["_plan"].get(r["who"]), _t(f'{r["date"]} {r["start"]}'))[1]
+            if not end_at or r["state"] == "noend":
+                continue
+        elif not a["close"]:
+            continue
         if end_at <= _t(f'{r["date"]} {r["start"]}'):
             continue                      # started after the contract end (a night or extra shift): the person ends it
         close = _t(f'{r["date"]} {a["close_at"]}')
         if a["close_after_min"] is not None:  # 0.99.55: close soon after the contract end, not only late at night
             close = min(close, end_at + datetime.timedelta(minutes=a["close_after_min"]))
-        if now >= close or now.date().isoformat() > r["date"]:
+        if not cuts and (now >= close or now.date().isoformat() > r["date"]):
             add(path, r["who"], team.get(r["who"], r["name"]), "end", end_at.strftime(FMT), by="auto")
             st[k] = "closed"
             changed = True
@@ -1058,7 +1439,7 @@ def auto_end_due(cfg, path, now=None):
         elif now >= end_at + datetime.timedelta(minutes=a["ask_after_min"]) and st.get(k) != "asked":
             st[k] = "asked"
             changed = True
-            out.append((r["who"], L["auto_ask"].format(e=e, t=r["start"], h=hm(r["worked"])), "ask"))
+            out.append((r["who"], L["auto_ask"].format(e=end_at.strftime("%H:%M"), t=r["start"], h=hm(r["worked"])), "ask"))
     if changed:
         _write_json(path + ".auto.json", {k: v for k, v in st.items() if k.split(":", 1)[-1][:10] >= first})
     return out
@@ -1077,11 +1458,11 @@ def is_ask(text):
     return any(s.startswith(L[k].split("{", 1)[0].split("?", 1)[0] + "?") for L in TEXT.values() for k in ("remind", "auto_ask"))
 
 
-def asked(path, who, now=None):
+def asked(path, who, now=None, w=None):
     """The person's shift that was asked «Still at work?» and is still an open question: work goes on right now, and nobody
     pressed «▶ Still working» for it. An ended or forgotten shift and an answered question → None."""
     now = now or datetime.datetime.now()
-    r = next((x for x in reversed(days(read(path), now)) if x["who"] == str(who) and not x.get("twin_of")), None)
+    r = next((x for x in reversed(days(read(path), now, w)) if x["who"] == str(who) and not x.get("twin_of")), None)
     if not r or r["state"] != "work":
         return None
     a = _auto_state(path).get(f'{who}:{r["date"]} {r["start"]}')
@@ -1159,40 +1540,66 @@ def remind_buttons(lang):
 
 
 # ---------------------------------------------------------------- the month for the accountant
+def totals(cfg, a, b, data=None, now=None):
+    """The hours of the days a…b ("YYYY-MM-DD", both inside) → (shifts, names, {who: {name, days, m, over, night, wk,
+    noend, fix, held, stop}}) — minutes, one source for the month table and for the accountant's pack."""
+    now = now or datetime.datetime.now()
+    w = wcfg(cfg)
+    hol = {str(h) for h in (w.get("holidays") or [])}
+    lo = (datetime.date.fromisoformat(a) - datetime.timedelta(days=2)).isoformat()             # two days more on each side: a night shift
+    hi = (datetime.date.fromisoformat(b[:8] + min(b[8:], "28")) + datetime.timedelta(days=5)).isoformat()      # "…-31" of any month
+    evs = [e for e in read(events_path(cfg, data)) if lo <= str(e.get("date") or e["ts"][:10]) <= hi]
+    rows = [r for r in away(cfg, days(evs, now, w, hol, links(cfg)), now) if a <= r["date"] <= b]
+    names, tot = people(cfg, events_path(cfg, data)), {}
+    for r in rows:
+        if r.get("twin_of"):                     # the same person twice — only on «Days», with 0 hours and a note
+            continue
+        t = tot.setdefault(r["who"], dict(name=names.get(r["who"], r["name"]), days=0, m=0, over=0, night=0, wk=0, noend=0, fix=0, held=0, stop=0))
+        t["days"] += _day_counts(r)
+        t["held"] += bool(r["held"])
+        t["stop"] += bool(r["stop"])
+        t["m"] += r["worked"]
+        t["over"] += r["over"]
+        t["night"] += r["night"]
+        t["wk"] += r["worked"] if r["weekend"] else 0
+        t["noend"] += r["state"] == "noend" and not r["held"]
+        t["fix"] += any(f[0] == "fix" for f in r["flags"])
+    return rows, names, tot
+
+
 def month_xlsx(cfg, out, month, data=None, now=None):
     import openpyxl
     import safe_xlsx  # noqa: F401 — every script that writes .xlsx
     from openpyxl.styles import Font, PatternFill
-    now = now or datetime.datetime.now()
-    w = wcfg(cfg)
-    hol = {str(h) for h in (w.get("holidays") or [])}
-    rows = [r for r in days(read(events_path(cfg, data)), now, w, hol, links(cfg)) if r["date"].startswith(month)]
-    names = people(cfg, events_path(cfg, data))
+    rows, names, tot = totals(cfg, month + "-01", month + "-31", data, now)
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Month"
     head = ["Person", "Days", "Hours", "Overtime h", "Night h", "Weekend/holiday h", "Days without end mark", "Corrected days"]
-    ws.append(head)
-    tot = {}
-    for r in rows:
-        if r.get("twin_of"):                     # the same person twice — only on «Days», with 0 hours and a note
-            continue
-        t = tot.setdefault(r["who"], [names.get(r["who"], r["name"]), 0, 0, 0, 0, 0, 0, 0])
-        t[1] += 1
-        t[2] += r["worked"]
-        t[3] += r["over"]
-        t[4] += r["night"]
-        t[5] += r["worked"] if r["weekend"] else 0
-        t[6] += r["state"] == "noend"
-        t[7] += any(f[0] == "fix" for f in r["flags"])
-    for t in sorted(tot.values(), key=lambda x: x[0]):
-        ws.append([t[0], t[1], hdec(t[2]), hdec(t[3]), hdec(t[4]), hdec(t[5]), t[6], t[7]])
+    wait = any(t["held"] for t in tot.values())
+    stop = any(t["stop"] for t in tot.values())             # only where there is such a day: hours by the contract, no end mark
+    try:                                                    # «My week»: the lunch by the contract and the accepted extra hours
+        import week
+        more = week.month_pay(cfg, month + "-01", month + "-31", rows) if (cfg.get("worktime") or {}).get("week") is True else {}
+    except Exception as e:  # noqa: BLE001 — the hours of the marks go out as before
+        print(f"month table: no lunch and extra hours ({str(e)[:80]})")
+        more = {}
+    for k, (_, extra) in more.items():                      # accepted hours and not one mark in the month: a row all the same
+        if extra and k not in tot:
+            tot[k] = dict(name=names.get(k) or week.book_name(cfg, k), days=0, m=0, over=0, night=0, wk=0, noend=0, fix=0, held=0, stop=0)
+    pay = any(any(more.get(k, (0, 0))) for k in tot)
+    ws.append(head + (["Not confirmed"] if wait else []) + (["Days by the contract, no end mark"] if stop else [])
+              + (["Lunch by the contract h", "Extra h", "Hours to pay"] if pay else []))
+    for k, t in sorted(tot.items(), key=lambda x: x[1]["name"]):
+        lunch, extra = more.get(k, (0, 0))
+        ws.append([t["name"], t["days"], hdec(t["m"]), hdec(t["over"]), hdec(t["night"]), hdec(t["wk"]), t["noend"], t["fix"]] + ([t["held"]] if wait else []) + ([t["stop"]] if stop else [])
+                  + ([hdec(lunch), hdec(extra), hdec(t["m"] - lunch + extra)] if pay else []))
     ds = wb.create_sheet("Days")
     ds.append(["Date", "Person", "Start", "End", "Pause min", "Hours", "Night h", "Weekend/holiday", "Site", "Distance m", "Notes"])
     for r in rows:
         ds.append([r["date"], names.get(r["who"], r["name"]), r["start"], r["end"], r["pause"], hdec(r["worked"]), hdec(r["night"]),
                    "yes" if r["weekend"] else "", r["site"], r["dist"] if r["dist"] is not None else "",
-                   "; ".join(flag_text(f, r, TEXT["en"]) for f in r["flags"])])
+                   "; ".join(flag_text(f, r, TEXT["en"]) for f in r["flags"] if f[0] != "fix") + ("; corrected" if any(f[0] == "fix" for f in r["flags"]) else "")])
     for sh in (ws, ds):
         for c in sh[1]:
             c.font = Font(bold=True, color="FFFFFF")

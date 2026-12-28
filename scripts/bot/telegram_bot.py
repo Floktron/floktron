@@ -877,6 +877,8 @@ class Bot:
                 return self._answer(q)                   # a press in someone else's chat (group) — never acts
             if str(q.get("data", "")).startswith("dp:"):     # 0.99.60: «Where does this go?» — a department's person may be
                 return self.on_dept_button(q)                # outside the team; the handler itself answers nobody else
+            if str(q.get("data", "")).startswith("fk:act:") and self.on_gate_button(q):   # 1.1.35: an earlier manager
+                return
             if self.strangers == "ignore" and self.stranger(chat_id):
                 self.ignore("a button press", chat_id)
                 return self._answer(q)
@@ -1267,7 +1269,7 @@ class Bot:
         if self.wt_for(chat_id):
             import worktime
             lang = self.wt["company"].get("language", "en")
-            st, _ = worktime.state_of(worktime.read(self.wt_path()), chat_id, datetime.datetime.now())
+            st, _ = worktime.state_of(worktime.read(self.wt_path()), chat_id, datetime.datetime.now(), worktime.wcfg(self.wt_full()))
             tip = "\n\n" + worktime.texts(lang)["ask_geo"] if self.wt["worktime"].get("geo") else ""
             tip = "\n\n" + worktime.texts(lang)["how"] + tip
             return self.send(chat_id, self.ttext["help"] + tip,
@@ -1316,11 +1318,25 @@ class Bot:
         self.refresh_team()
         return self.send(chat_id, L["removed_mgr"].format(c=who[:40], n=name))
 
+    def chat_taken(self, code, chat_id):
+        """Who of the team list already has this chat (scripts/team.py chat_taken). The list does not open → '' and
+        worktime.join_check still compares with those who joined by an invite."""
+        if not self.config_path:
+            return ""
+        import team
+        import worktime
+        try:
+            return team.chat_taken(worktime.load_cfg(self.config_path), code, chat_id)
+        except Exception as e:  # noqa: BLE001 — never stop the bot
+            print(f"{now_str()} team list for an invite: {e}")
+            return ""
+
     def wt_join(self, chat_id, code):
         """Invite link: works once, for ONE person, for 24 hours; the managers are told (and of any misuse)."""
         import worktime
         lang = self.wt["company"].get("language", "en")
-        name, status = worktime.join_check(self.wt_path(), self.wt["worktime"], code, chat_id)
+        taken = self.chat_taken(code, chat_id)
+        name, status = worktime.join_check(self.wt_path(), self.wt["worktime"], code, chat_id, taken=taken)
         if status == "unknown":
             if self.strangers == "ignore" and self.stranger(chat_id):
                 return self.ignore("an unknown invite code", chat_id)
@@ -1334,6 +1350,15 @@ class Bot:
                         print(f"{now_str()} worktime invite notice: {e}")
             print(f"{now_str()} invite refused ({status}) for chat {chat_id}")
             return self.send(chat_id, worktime.texts(lang)["invite_bad"])
+        if status == "busy":                     # this Telegram is another person's: two people never share one sheet of hours
+            other = taken or worktime.joined(self.wt_path()).get(str(chat_id)) or str(chat_id)
+            for m in self.managers:
+                try:
+                    self.m_send(int(m), worktime.texts(lang)["invite_busy_mgr"].format(n=name, o=other))
+                except BotError as e:
+                    print(f"{now_str()} worktime invite notice: {e}")
+            print(f"{now_str()} invite refused (busy) for chat {chat_id}")
+            return self.send(chat_id, worktime.texts(lang)["invite_busy"])
         self._people_mtime = self._people_stamp()
         new = str(chat_id) not in (self.wt["worktime"].get("people") or {})
         self.wt["worktime"]["people"] = {**(self.wt["worktime"].get("people") or {}), str(chat_id): name}
@@ -1405,7 +1430,7 @@ class Bot:
             at = datetime.datetime.fromtimestamp(int(msg["date"]))
         except (KeyError, TypeError, ValueError, OverflowError, OSError):
             pass
-        reply, st = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, msg.get("from") or {}), act,
+        reply, st = worktime.mark(self.wt_full(), self.wt_path(), chat_id, self.wt_name(chat_id, msg.get("from") or {}), act,
                                   location=location, lang=lang, at=at)
         return self.send(chat_id, reply, markup=worktime.keyboard(lang, self.wt["worktime"].get("geo"), st), later=True)
 
@@ -1514,12 +1539,25 @@ class Bot:
     def pc_allowed(self, chat_id):
         return str(chat_id) in self.managers or str(chat_id) in self.pc_requesters()
 
+    def pc_sees(self, chat_id, who):
+        """The manager — everyone; a requester — only the people who report to them directly (place_page.may_see)."""
+        if str(chat_id) in self.managers:
+            return True
+        try:
+            import place_page
+            full = self.wt_full()
+            return place_page.may_see(full, place_page.viewer_of_chat(full, chat_id), who)
+        except Exception as e:  # noqa: BLE001 — not known means not allowed
+            print(f"{now_str()} place right: {type(e).__name__}")
+            return False
+
     def pc_on_shift(self):
         import worktime
         now = datetime.datetime.now()
         evs = worktime.read(self.wt_path())
         people = {str(k): str(v) for k, v in (self.wt["worktime"].get("people") or {}).items()}
-        return {w: n for w, n in people.items() if worktime.state_of(evs, w, now)[0] in ("work", "pause")}
+        wc = worktime.wcfg(self.wt_full())
+        return {w: n for w, n in people.items() if worktime.state_of(evs, w, now, wc)[0] in ("work", "pause")}
 
     def pc_message(self, chat_id, msg, text):
         """A location or «Not now» answering an open request; /mesto. False = not ours, the normal flow goes on."""
@@ -1535,7 +1573,7 @@ class Bot:
                 return self.send(chat_id, place_check.mine(self.pc_path(), chat_id, lang, c["keep_days"]) + "\n\n"
                                  + place_check.consent_line(self.pc_path(), chat_id, lang),
                                  markup=place_check.consent_keyboard(self.pc_path(), chat_id, lang))
-            on = self.pc_on_shift()
+            on = {w: n for w, n in self.pc_on_shift().items() if self.pc_sees(chat_id, w)}
             off = self.pc_off_ok(on) if str(chat_id) in self.managers else {}    # 0.99.39: outside the shift — only the manager
             if arg:
                 both = {**off, **on}
@@ -1551,7 +1589,7 @@ class Bot:
         if not o:
             return self.pc_after(chat_id, msg)                  # 0.99.57
         back = worktime.keyboard(lang, self.wt["worktime"].get("geo"),
-                                 worktime.state_of(worktime.read(self.wt_path()), chat_id, datetime.datetime.now())[0]) if self.wt_for(chat_id) else None
+                                 worktime.state_of(worktime.read(self.wt_path()), chat_id, datetime.datetime.now(), worktime.wcfg(self.wt_full()))[0]) if self.wt_for(chat_id) else None
         if msg.get("location"):
             if msg.get("forward_origin") or msg.get("forward_from") or msg.get("forward_date"):
                 return self.send(chat_id, L["forwarded"])
@@ -1584,7 +1622,7 @@ class Bot:
             at = datetime.datetime.fromtimestamp(int(msg["date"]))
         except (KeyError, TypeError, ValueError, OverflowError, OSError):
             at = datetime.datetime.now()
-        if worktime.state_of(worktime.read(self.wt_path()), chat_id, at)[0] in ("work", "pause"):
+        if worktime.state_of(worktime.read(self.wt_path()), chat_id, at, worktime.wcfg(self.wt_full()))[0] in ("work", "pause"):
             return False
         hit = False
         for r in place_check.requests(self.pc_path()).values():
@@ -1618,6 +1656,8 @@ class Bot:
         lang = self.wt["company"].get("language", "en")
         L = place_check.texts(lang)
         c = self.pc_cfg()
+        if not self.pc_allowed(chat_id) or not self.pc_sees(chat_id, who):      # before anything is said about the person's shift
+            return self.send(chat_id, L["not_allowed"])
         on = self.pc_on_shift()
         name = on.get(str(who)) or self.wt_name(who, {})
         shift = str(who) in on
@@ -1720,8 +1760,8 @@ class Bot:
         toast = ""
         if self.wt_for(chat_id) and str(chat_id) in self.team and not self.flood(chat_id):
             data = str(q.get("data") or "")
-            if data == "wt:end":
-                reply, _ = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, q.get("from") or {}), "end", lang=lang)
+            if data in ("wt:end", "wt:now") or data.startswith("wt:left:"):
+                reply, _ = worktime.mark(self.wt_full(), self.wt_path(), chat_id, self.wt_name(chat_id, q.get("from") or {}), "end", lang=lang)
             elif data.startswith("wt:ok:") and data[6:] in ("start", "pause", "back", "end"):
                 at = None            # 0.64.2: the time of the person's own words (the message this question answers)
                 try:
@@ -1729,8 +1769,8 @@ class Bot:
                 except (KeyError, TypeError, ValueError, OverflowError, OSError):
                     pass
                 loc = self.pc_pend_loc(chat_id) if data == "wt:ok:start" else None      # 0.99.57
-                reply, _ = worktime.mark(self.wt, self.wt_path(), chat_id, self.wt_name(chat_id, q.get("from") or {}),
-                                         data[6:], lang=lang, at=at, **({"location": loc} if loc else {}))
+                reply, _ = worktime.mark(self.wt_full(), self.wt_path(), chat_id, self.wt_name(chat_id, q.get("from") or {}),
+                                           data[6:], lang=lang, at=at, **({"location": loc} if loc else {}))
             elif data == "wt:no":
                 self.pc_pend_loc(chat_id)                                                   # 0.99.57
                 reply = worktime.texts(lang)["no_done"]
@@ -1738,13 +1778,23 @@ class Bot:
                 reply = worktime.texts(lang)["auto_ok"]
             else:
                 if data == "wt:keep":         # 0.99.55: «▶ Still working» — no automatic end for this shift
-                    worktime.auto_keep(self.wt_path(), chat_id)
+                    worktime.auto_keep(self.wt_path(), chat_id, w=worktime.wcfg(self.wt_full()))
                 reply = worktime.texts(lang)["keep"]
             if q["message"].get("message_id") is not None:   # the reminder turns into the answer, its buttons go away
                 self.later("editMessageText", chat_id=chat_id, message_id=q["message"]["message_id"],
                            text=((q["message"].get("text") or "") + "\n\n" + reply)[:4000])
             toast = "✅"
         self.later("answerCallbackQuery", callback_query_id=q["id"], text=toast)
+
+    def wt_full(self):
+        """The whole config with the work time of the bot: the people of the page and the absences are read from it."""
+        import worktime
+        try:
+            full = worktime.load_cfg(self.config_path) if self.config_path else {}
+        except Exception as e:  # noqa: BLE001 — never stop the bot
+            print(f"{now_str()} worktime config: {e}")
+            full = {}
+        return {**full, "worktime": self.wt["worktime"], "company": self.wt["company"]}
 
     @staticmethod
     def parse_task(data):
@@ -1802,12 +1852,40 @@ class Bot:
                             disable_web_page_preview=True)
         return True
 
+    def offered(self, chat_id, msg, data):
+        """Was this very button under this message? The message comes from Telegram's server, the pressed data — from the
+        app of the person: a changed app may send any text. A manager's press is taken as it is (their own chat)."""
+        if str(chat_id) in self.managers:
+            return True
+        rows = (msg.get("reply_markup") or {}).get("inline_keyboard") or []
+        if rows:
+            return any(str(b.get("callback_data", "")) == data for row in rows for b in row)
+        return self.task_of(chat_id, msg).split(":")[:3] == data.split(":")[:3]
+
+    def on_gate_button(self, q):
+        """config.yaml took a manager off the list and the bot was started again: until the change comes into force their
+        «Allow / No» to exactly that change still counts (scripts/action_gate.py). → True when it was such a press."""
+        msg, data = q["message"], str(q.get("data", ""))
+        chat_id, parts = msg["chat"]["id"], self.parse_task(data)
+        if str(chat_id) in self.team or not parts or not self.config_path:
+            return False
+        try:
+            import action_gate
+            if not action_gate.asks_no(dict(load_yaml(self.config_path), _path=self.config_path), chat_id, parts[2]):
+                return False
+        except Exception as e:  # noqa: BLE001 — then as every stranger
+            print(f"{now_str()} action gate: {type(e).__name__}")
+            return False
+        self.later("answerCallbackQuery", callback_query_id=q["id"], text=self.ttext["toast"] if parts[3] == "y" else self.ttext["toast_n"])
+        return self.close_task(chat_id, msg, data, q.get("from", {}))
+
     def on_task_button(self, q):
         msg = q["message"]
         chat_id = msg["chat"]["id"]
         data = str(q.get("data", ""))
         parts = self.parse_task(data)
-        ok = str(chat_id) in self.team and not self.flood(chat_id) and parts is not None
+        ok = str(chat_id) in self.team and not self.flood(chat_id) and parts is not None \
+            and (self.offered(chat_id, msg, data) or bool(self.task_closed(chat_id, msg)))
         done = self.task_closed(chat_id, msg) if ok else ""
         toast = "" if not ok else self.ttext["toast_already"] if done else \
             (self.ttext.get("toast_y") or self.ttext["toast"]) if parts[3] == "y" else self.ttext["toast_n"]
@@ -1817,7 +1895,7 @@ class Bot:
             self.close_task(chat_id, msg, data, q.get("from", {}))
         elif ok and msg.get("reply_markup") and msg.get("message_id"):   # closed, but buttons left (an edit failed)
             self.edit_quiet("editMessageReplyMarkup", chat_id=chat_id, message_id=msg["message_id"])
-        state = "ignored (not in team / flood / bad data)" if not ok else "already closed" if done else "saved"
+        state = "ignored (not in team / flood / bad data / no such button)" if not ok else "already closed" if done else "saved"
         print(f"{now_str()} task button {data} from {chat_id} msg {msg.get('message_id')}: {state}")
 
     def task_of(self, chat_id, rep):
@@ -2994,6 +3072,8 @@ class Bot:
                 except Exception as e:  # noqa: BLE001 — the watch must never stop the bot
                     print(f"{now_str()} channel watch: {e}")
 
+    reached = 0.0                                 # when Telegram answered getUpdates last
+
     def poll(self, once=False):
         timeout = 0 if once else 50
         if not once:
@@ -3012,6 +3092,7 @@ class Bot:
             try:
                 ups = self.api.call("getUpdates", offset=self.store.state["offset"], timeout=timeout,
                                     allowed_updates=["message", "callback_query"])
+                self.reached = time.time()
             except (BotError, OSError) as e:
                 import neighbour
                 h = neighbour.tls_hint(str(e))
@@ -3107,7 +3188,11 @@ def main():
         if not a.once:
             write_pid(data_dir)
         print(f"{now_str()} bot running — data in {data_dir}. Channel watch at {cfg.get('watch_times') or 'off'}. Stop: Ctrl+C")
-        Bot(api, flow, cfg, Store(data_dir=data_dir, leads_file=leads)).poll(once=a.once)
+        bot = Bot(api, flow, cfg, Store(data_dir=data_dir, leads_file=leads))
+        if not a.once:                            # 1.1.35: a change of who confirms actions is told at once
+            import action_gate
+            action_gate.start_watch("bot", reached=lambda: time.time() - bot.reached < 300)
+        bot.poll(once=a.once)
     except BotError as e:
         sys.exit(str(e))
 

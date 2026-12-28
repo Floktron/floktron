@@ -32,7 +32,7 @@ automatic consequences. A phone can be left in a car: this is a check, not proof
 Config (worktime: in config.yaml) — off by default:
     place_check:
       enabled: false
-      requesters: []        # chat ids allowed to ask besides the managers (dispatcher, foreman)
+      requesters: []        # chat ids allowed to ask besides the managers, only about their direct reports
       answer_min: 15
       repeat_min: 30
       keep_days: 60
@@ -74,18 +74,18 @@ TEXT = {
         not_allowed="Only the manager or an allowed dispatcher can ask.",
         too_soon="{n} was asked {m} min ago. Next request in {r} min.",
         already_open="{n} already has an open request ({m} min left).",
-        boss="Manager", pick="📍 Whose place to confirm? (only people on shift)", nobody="Nobody is on shift now.",
+        boss="Manager", pick="📍 Geopoint request · on shift", nobody="Nobody is on shift",
         live="⚠️ A live location is not accepted — tap «📍 Send place» (one point).",
         forwarded="⚠️ A forwarded location is not accepted — tap «📍 Send place».",
         mine_head="📍 Place requests about you (last {k} days):", mine_none="No place requests about you.",
         r_sent="sent", r_declined="not now", r_timeout="no answer", r_open="waiting",
-        not_on_shift="{n} is not on shift now and has not allowed place requests outside the shift. Call instead.",
-        off_tag="🌙 Outside working time. You may say no — no reason needed.",
-        off_only_boss="Outside the shift only the manager can ask for a place.",
-        quiet="{n} has quiet time now — the request was not sent. An 🔴 Urgent message in the team chat comes through.",
+        not_on_shift="{n}: off shift, request not allowed",
+        off_tag="🌙 Outside working time · the answer is voluntary",
+        off_only_boss="Off shift: request by the manager only",
+        quiet="{n}: quiet hours, request not sent",
         day_limit="{n} was asked {c} times outside the shift in the last 24 h — that is the limit.",
         not_got="🌙 {n}: place not received ({t}).",
-        pick_off="📍 Whose place? 🌙 — outside the shift, the person allowed it.",
+        pick_off="📍 Geopoint request",
         c_yes="🌙 Allow requests outside my shift",
         c_no="🌙 Stop requests outside my shift",
         c_state_on="🌙 Place requests outside your shift: allowed (since {t}).",
@@ -110,18 +110,18 @@ TEXT = {
         not_allowed="Запросить может только управляющий или разрешённый диспетчер.",
         too_soon="{n} уже спрашивали {m} мин назад. Следующий запрос — через {r} мин.",
         already_open="У {n} уже есть открытый запрос (осталось {m} мин).",
-        boss="Управляющий", pick="📍 Чьё место подтвердить? (только кто на смене)", nobody="Сейчас на смене никого нет.",
+        boss="Управляющий", pick="📍 Запрос геоточки · на смене", nobody="На смене никого нет",
         live="⚠️ Трансляция геопозиции не принимается — нажмите «📍 Отправить место» (одна точка).",
         forwarded="⚠️ Пересланное место не принимается — нажмите «📍 Отправить место».",
         mine_head="📍 Запросы вашего места (за {k} дней):", mine_none="Запросов вашего места не было.",
         r_sent="отправлено", r_declined="не сейчас", r_timeout="нет ответа", r_open="ждёт ответа",
-        not_on_shift="{n} сейчас не на смене и не разрешал(а) запросы места вне смены. Лучше позвонить.",
-        off_tag="🌙 Вне рабочего времени. Можно отказаться, объяснять не нужно.",
-        off_only_boss="Вне смены место может спросить только управляющий.",
-        quiet="У {n} сейчас тихое время — запрос не отправлен. Сообщение 🔴 Срочно в «Связи» дойдёт.",
+        not_on_shift="{n}: не на смене, запрос не разрешён",
+        off_tag="🌙 Вне рабочего времени · ответ добровольный",
+        off_only_boss="Вне смены: запрос только от управляющего",
+        quiet="{n}: тихие часы, запрос не отправлен",
         day_limit="{n} уже спрашивали вне смены {c} раз(а) за 24 ч — это предел.",
         not_got="🌙 {n}: место не получено ({t}).",
-        pick_off="📍 Чьё место? 🌙 — вне смены, человек сам разрешил.",
+        pick_off="📍 Запрос геоточки",
         c_yes="🌙 Разрешить запросы вне смены",
         c_no="🌙 Выключить запросы вне смены",
         c_state_on="🌙 Запросы места вне смены: разрешены (с {t}).",
@@ -146,18 +146,18 @@ TEXT = {
         not_allowed="Pieprasīt var tikai vadītājs vai atļauts dispečers.",
         too_soon="{n} jau jautāja pirms {m} min. Nākamais pieprasījums — pēc {r} min.",
         already_open="{n} jau ir atvērts pieprasījums (atlikušas {m} min).",
-        boss="Vadītājs", pick="📍 Kura vietu apstiprināt? (tikai maiņā esošie)", nobody="Maiņā pašlaik neviena nav.",
+        boss="Vadītājs", pick="📍 Ģeopunkta pieprasījums · maiņā", nobody="Maiņā neviena nav",
         live="⚠️ Tiešraides atrašanās vieta netiek pieņemta — nospiediet «📍 Nosūtīt vietu» (viens punkts).",
         forwarded="⚠️ Pārsūtīta vieta netiek pieņemta — nospiediet «📍 Nosūtīt vietu».",
         mine_head="📍 Jūsu vietas pieprasījumi ({k} dienās):", mine_none="Jūsu vietas pieprasījumu nav bijis.",
         r_sent="nosūtīts", r_declined="ne tagad", r_timeout="nav atbildes", r_open="gaida",
-        not_on_shift="{n} tagad nav maiņā un nav atļāvis(-usi) vietas pieprasījumus ārpus maiņas. Labāk piezvanīt.",
-        off_tag="🌙 Ārpus darba laika. Var atteikt, paskaidrot nevajag.",
-        off_only_boss="Ārpus maiņas vietu var pieprasīt tikai vadītājs.",
-        quiet="{n} tagad ir klusais laiks — pieprasījums netika nosūtīts. Ziņa 🔴 Steidzami sarakstē pienāks.",
+        not_on_shift="{n}: nav maiņā, pieprasījums nav atļauts",
+        off_tag="🌙 Ārpus darba laika · atbilde ir brīvprātīga",
+        off_only_boss="Ārpus maiņas: pieprasa tikai vadītājs",
+        quiet="{n}: klusās stundas, pieprasījums nav nosūtīts",
         day_limit="{n} ārpus maiņas jau jautāja {c} reizes 24 h laikā — tā ir robeža.",
         not_got="🌙 {n}: vieta nav saņemta ({t}).",
-        pick_off="📍 Kura vietu? 🌙 — ārpus maiņas, cilvēks pats atļāva.",
+        pick_off="📍 Ģeopunkta pieprasījums",
         c_yes="🌙 Atļaut pieprasījumus ārpus maiņas",
         c_no="🌙 Izslēgt pieprasījumus ārpus maiņas",
         c_state_on="🌙 Vietas pieprasījumi ārpus maiņas: atļauti (kopš {t}).",
@@ -213,9 +213,15 @@ def load(path):
                 if not line:
                     continue
                 try:
-                    out.append(json.loads(line))
+                    r = json.loads(line)
                 except ValueError:
                     continue
+                if r.get("ev") == "moved":                   # hand_over: the lines above this one belong to another id
+                    for x in out:
+                        if str(x.get("who")) == str(r.get("who")):
+                            x["who"] = str(r.get("to"))
+                    continue
+                out.append(r)
     except FileNotFoundError:
         pass
     return out
@@ -277,6 +283,13 @@ def consented(path):
         if r.get("ev") == "consent" and r.get("who"):
             st[str(r["who"])] = bool(r.get("on"))
     return {w for w, on in st.items() if on}
+
+
+def hand_over(path, old, new):
+    """The requests, the points and the choice stay with the person, not with the chat (scripts/worktime.py hand_over): who gets
+    the phone next neither sees the places of the one before nor has their «allowed»."""
+    if any(str(r.get("who")) == str(old) for r in load(path)):
+        _append(path, {"t": _ts(_now()), "ev": "moved", "who": str(old), "to": str(new)})
 
 
 def off_count(path, who, now=None):

@@ -100,7 +100,7 @@ def test_location_inside_and_far(tmp_path):
 def test_buttons_state_machine(tmp_path):
     p = str(tmp_path / "w.jsonl")
     t = T(2026, 11, 27, 8, 0)
-    assert "No start mark" in wt.mark(CFG, p, "1", "A", "end", t)[0]
+    assert "The start of work is not marked" in wt.mark(CFG, p, "1", "A", "end", t)[0]
     wt.mark(CFG, p, "1", "A", "start", t)
     assert "Already at work since 08:00" in wt.mark(CFG, p, "1", "A", "start", t)[0]
     assert wt.mark(CFG, p, "1", "A", "pause", t.replace(hour=12))[1] == "pause"
@@ -255,7 +255,7 @@ def test_late_mark_keeps_the_time_of_the_tap(tmp_path):
     text, st = wt.mark(CFG, p, "1", "Anna (TEST)", "start", now=now, at=T(2026, 11, 26, 7, 45, 20))
     e = wt.read(p)[-1]
     assert (e["ts"], e["late"], e["got"], st) == ("2026-11-26 07:45", 104, "2026-11-26 09:30", "work")
-    assert "07:45" in text and "104 min later" in text
+    assert "07:45" in text and "🕓 07:45" in text
     wt.mark(CFG, p, "1", "Anna (TEST)", "end", now=T(2026, 11, 26, 16, 0), at=T(2026, 11, 26, 15, 59))   # on time → no flag
     r = wt.days(wt.read(p), T(2026, 11, 26, 17))[0]
     assert (r["start"], r["end"], r["worked"]) == ("07:45", "16:00", 495)
@@ -289,7 +289,7 @@ def test_bot_records_the_message_time(bot):
     b.handle(msg(1, "▶ Начал работу", date=int(_time.mktime(tapped.timetuple()))))
     e = json.loads(_lines(tmp / "worktime.jsonl")[-1])
     assert e["ts"] == tapped.strftime(wt.FMT) and 94 <= e["late"] <= 96 and e["got"] > e["ts"]
-    assert "Нажато в " + tapped.strftime("%H:%M") in api.sent[-1][1]["text"]
+    assert "🕓 " + tapped.strftime("%H:%M") in api.sent[-1][1]["text"]
     b.handle(msg(1, "⏸ Пауза", date=int(_time.time())))                                           # a fresh tap → no flag
     e = json.loads(_lines(tmp / "worktime.jsonl")[-1])
     assert e["ev"] == "pause" and "late" not in e
@@ -332,7 +332,7 @@ def test_bot_words_ask_first_then_record_the_time_of_the_words(bot):
     assert any(m == "editMessageText" and "Ничего не отмечено" in p["text"] for m, p in api.sent)
     assert len(_lines(tmp / "worktime.jsonl")) == 1
     b.handle({"update_id": 5, "callback_query": {"id": "q2", "data": "wt:ok:end", "from": {"id": 1}, "message": q}})
-    assert any(m == "editMessageText" and "День закончен" in p["text"] for m, p in api.sent)
+    assert any(m == "editMessageText" and ("День закончен" in p["text"] or "закончена" in p["text"]) for m, p in api.sent)      # «Смена 27.12 закончена» after midnight
     last = json.loads(_lines(tmp / "worktime.jsonl")[-1])
     assert last["ev"] == "end" and last["ts"] == words_at.strftime(wt.FMT)
     n = len(api.sent)

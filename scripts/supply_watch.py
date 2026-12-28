@@ -33,6 +33,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+import safe_html  # noqa: E402
 UA = "Mozilla/5.0 (FLOKTRON supply watch; +https://github.com)"
 CHART = "https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=1mo&interval=1d"
 GNEWS = "https://news.google.com/rss/search?q={q}+when:{d}d&hl={hl}&gl={gl}&ceid={gl}:{hl}"
@@ -115,8 +116,7 @@ def news_status(title):
 
 
 def page_text(raw):
-    t = re.sub(r"(?is)<(script|style|noscript|svg)[^>]*>.*?</\1>", " ", raw)
-    t = re.sub(r"(?s)<[^>]+>", " ", t)
+    t = safe_html.no_tags(safe_html.no_blocks(raw, ("script", "style", "noscript", "svg")))
     return re.sub(r"\s+", " ", html.unescape(t)).strip()
 
 
@@ -126,11 +126,21 @@ def fingerprint(text):
 
 def parse_rss(data):
     """Minimal RSS reader → [(title, link, pubDate)] — regex, so no XML entities trick the parser."""
-    out = []
-    for item in re.findall(r"(?s)<item>(.*?)</item>", data):
+    def inside(text, n, pos=0):                    # → (what is between <n> and </n>, where it ends) or None; goes through once
+        a = text.find(f"<{n}>", pos)
+        z = text.find(f"</{n}>", a) if a >= 0 else -1
+        return (text[a + len(n) + 2:z], z) if z >= 0 else None
+
+    out, at = [], 0
+    while True:
+        got = inside(data, "item", at)
+        if not got:
+            break
+        item, at = got
+
         def tag(n):
-            m = re.search(rf"(?s)<{n}>(.*?)</{n}>", item)
-            return html.unescape(re.sub(r"<!\[CDATA\[|\]\]>", "", m.group(1))).strip() if m else ""
+            m = inside(item, n)                    # noqa: B023 — used at once
+            return html.unescape(re.sub(r"<!\[CDATA\[|\]\]>", "", m[0])).strip() if m else ""
         out.append((tag("title"), tag("link"), tag("pubDate")))
     return out
 

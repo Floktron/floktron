@@ -132,3 +132,13 @@ def test_then_invoices_checks_it_like_any_other(tmp_path):
     rows = [r for r in ws.iter_rows(min_row=2, values_only=True) if r[h["ID"]]]
     assert len(rows) == 1 and rows[0][h["Document no."]] == "TEST-UBL-0001"
     assert str(rows[0][h["Status"]]).startswith("On hold")
+
+
+def test_every_account_of_an_e_invoice_is_kept(tmp_path):
+    means = ' <cac:PaymentMeans><cac:PayeeFinancialAccount><cbc:ID>LV00 TEST 0000 0000 0008 8</cbc:ID></cac:PayeeFinancialAccount></cac:PaymentMeans>\n <cac:TaxTotal>'
+    r = ei.read(put(tmp_path, "a.xml", UBL.replace(" <cac:TaxTotal>", means)), "a.xml")
+    assert r["iban"] == ["LV00TEST0000000000099", "LV00TEST0000000000088"]
+    pay = "".join(f"<ram:SpecifiedTradeSettlementPaymentMeans><ram:PayeePartyCreditorFinancialAccount><ram:IBANID>{i}</ram:IBANID>"
+                  "</ram:PayeePartyCreditorFinancialAccount></ram:SpecifiedTradeSettlementPaymentMeans>" for i in ("DE00TEST01", "DE00TEST02", "DE00TEST01"))
+    r = ei.read(put(tmp_path, "b.xml", CII.replace("</ram:InvoiceCurrencyCode>", "</ram:InvoiceCurrencyCode>" + pay)), "b.xml")
+    assert r["iban"] == ["DE00TEST01", "DE00TEST02"]

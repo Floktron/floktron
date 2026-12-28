@@ -317,3 +317,24 @@ def test_invoice_named_only_in_the_text():
     assert mw.classify("Pasūtījums", "Lūdzu, nosūtiet maksājuma uzdevumu.", m, "print@test-druka.example", [], False, set(), ctx["system"]) == "Reply awaited"
     assert mw.classify("Piedāvājums", "Pielikumā nosūtu piedāvājumu.", m, "a@test.example", ["offer.pdf"], False, set(), ctx["system"]) != "Invoice"
     assert mw.classify("Sveiki", "Rēķinu apmaksāsim nākamnedēļ.", m, "a@test.example", ["plan.pdf"], False, set(), ctx["system"]) != "Invoice"
+
+
+def test_a_file_only_named_pdf_is_not_saved_and_the_row_says_so(world, capsys):
+    from email.message import EmailMessage
+    for n, files in (("one", [("Invoice 7.pdf", b"<html>TEST</html>")]), ("two", [("Invoice 8.pdf", b"\n\n%PDF-1.4 TEST"), ("Invoice 9.pdf", b"")])):
+        m = EmailMessage()
+        m["From"], m["To"], m["Subject"] = f"Demo Seller (TEST) <{n}@seller-demo.example.com>", "office@demo-sia.example.com", f"Invoice {n}"
+        m["Date"], m["Message-ID"] = "Mon, 23 Nov 2026 08:00:00 +0200", f"<{n}-pdf@test.example.com>"
+        m.set_content("Invoice attached.")
+        for fn, data in files:
+            m.add_attachment(data, maintype="application", subtype="pdf", filename=fn)
+        with open(os.path.join(world["tmp"], "mail", f"95_{n}.eml"), "wb") as f:
+            f.write(bytes(m))
+    rows, _ = world["run"]("2026-11-23 10:00")
+    one, two = rows["Invoice one"], rows["Invoice two"]
+    assert one["Status"] == "Invoice not saved" and not one["Invoice file"]
+    assert "named PDF but not a PDF, not saved: Invoice 7.pdf" in one["Comment"]
+    assert two["Status"] == "Invoice saved" and two["Invoice file"].endswith("Invoice 8.pdf") and "Invoice 9.pdf" in two["Comment"]
+    assert "Invoice 7.pdf" in capsys.readouterr().out
+    saved = [f for _, _, fs in os.walk(world["tmp"] / "inbox") for f in fs]
+    assert not [f for f in saved if f.endswith(("Invoice 7.pdf", "Invoice 9.pdf"))]

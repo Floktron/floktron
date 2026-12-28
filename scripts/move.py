@@ -10,7 +10,7 @@ and keep a weekly backup of it. Nothing is sent anywhere: the archive is one fil
     python3 scripts/move.py secrets               # what has to be typed in again on the new computer (names only)
     python3 scripts/move.py map                   # what the copy holds, section by section (0.99.33)
 
-What goes in: config.yaml WITHOUT passwords, the bases of the chat, the objects and the partners from ~/.floktron
+What goes in: config.yaml WITHOUT passwords, the bases of the chat, the objects, the receipts and the partners from ~/.floktron
 (0.99.33, scripts/bases_backup.py — never private or disappearing conversations), everything in data/ (bases, company library, reports, documents,
 company notes for the assistant in data/context/), your own changes in prompts/ and agents/, the schedule as a plain
 table, the list of passwords to enter again (names only, never values), COMPANY_CONTEXT.md (the company in one page
@@ -50,7 +50,7 @@ MAX_TOTAL = 20 * 1024 ** 3                  # 20 GB: refuse archives that unpack
 
 # never packed (secrets, locks, caches, the archives themselves)
 SKIP_NAMES = [".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "id_ed25519*", "*token*", "*secret*",
-              "*password*", "credentials*.json", ".floktron.lock", "~$*", ".~lock.*", ".DS_Store", "*.pyc"]
+              "*password*", "credentials*.json", ".floktron.lock", "week.lock", "~$*", ".~lock.*", ".DS_Store", "*.pyc"]
 SKIP_DIRS = {"__pycache__", ".pytest_cache"}
 SKIP_DATA_TOP = {"move", "backups"}         # data/move/ and data/backups/ hold archives — never pack them again
 TEXT_EXT = (".txt", ".json", ".yaml", ".yml", ".md", ".csv", ".ini", ".cfg", ".toml", ".html", ".eml")
@@ -82,6 +82,9 @@ ACCESS_CONFIG = [("telegram", "manager_chat_ids"), ("telegram", "team_chat_ids")
                  ("channels", "people"), ("channels", "whatsapp_bridge", "numbers"), ("whatsapp_bridge", "numbers"),
                  ("worktime", "people"), ("worktime", "invites"), ("worktime", "day_ends"),
                  ("worktime", "place_check", "requesters")]
+
+
+NOT_IN = "NOT IN THE COPY: "                 # = bases_backup.MISS: a gap — the copy is not called complete
 
 
 class MoveError(Exception):
@@ -141,6 +144,7 @@ def secrets_needed(cfg):
         if isinstance(d, dict):
             enabled = d.get("enabled", True) is not False
             for k, v in d.items():
+                k = str(k)          # YAML reads "123: Anna" as a number, e.g. telegram.users
                 p = f"{path}.{k}" if path else k
                 if isinstance(v, (dict, list)):
                     walk(v, p)
@@ -262,6 +266,54 @@ def outside_paths(cfg, root):
                 out.append((path, d))
     walk(cfg, "")
     return out
+
+
+def outside_places(cfg, root):
+    """1.1.35: folders and files FLOKTRON itself writes to, moved by a setting out of data/, and links inside data/.
+    → [(setting or data/…, its section, the real path)]"""
+    cfg = cfg if isinstance(cfg, dict) else {}
+    tg = cfg.get("telegram") if isinstance(cfg.get("telegram"), dict) else {}
+    sub = lambda d, k: d.get(k) if isinstance(d.get(k), dict) else {}  # noqa: E731
+    conf, data = os.path.join(root, "config"), os.path.realpath(os.path.join(root, "data"))
+    named = [("telegram.data_dir", "journals", tg.get("data_dir"), conf), ("telegram.leads_file", "tables", tg.get("leads_file"), conf),
+             ("telegram.debug_shots.dir", "photos", sub(tg, "debug_shots").get("dir"), ""),
+             ("telegram.voice.notes_dir", "notes", sub(tg, "voice").get("notes_dir"), conf),
+             ("telegram.voice.pulse_dir", "voice", sub(tg, "voice").get("pulse_dir"), conf),
+             ("worktime.file", "worktime", sub(cfg, "worktime").get("file"), root),
+             ("cameras.dir", "photos", sub(cfg, "cameras").get("dir"), root),
+             ("meeting_notes.data_dir", "meetings", sub(cfg, "meeting_notes").get("data_dir"), root),
+             ("invoices.folder", "documents", sub(cfg, "invoices").get("folder"), root)]
+    out = []
+    for key, sec, val, base in named:
+        p = os.path.expanduser(str(val or "").strip())
+        if not p or not (os.path.isabs(p) or base):
+            continue
+        p = os.path.realpath(p if os.path.isabs(p) else os.path.join(base, p))
+        if os.path.exists(p) and p != data and not p.startswith(data + os.sep):
+            out.append((key, sec, p))
+    import backup_map
+    for d, dirs, _ in os.walk(data):
+        for x in dirs:
+            if os.path.islink(os.path.join(d, x)):
+                rel = "data/" + os.path.relpath(os.path.join(d, x), data).replace(os.sep, "/")
+                out.append((rel, backup_map.section_of(rel + "/x"), os.path.realpath(os.path.join(d, x))))
+        dirs[:] = [x for x in dirs if not (d == data and x in SKIP_DATA_TOP)]
+    return out
+
+
+def outside_stores(cfg, root, off=()):
+    """Each such place as a gap: the archive takes data/ and the bases only. Quiet for a section left out (move.sections) and
+    for what the company copies by itself (move.copied_elsewhere). The path itself is shown on the screen only."""
+    known = (cfg.get("move") or {}).get("copied_elsewhere") if isinstance(cfg, dict) else None
+    known = {str(x) for x in known} if isinstance(known, list) else set()
+    return [(key, "section left out (move.sections)" if sec in off else "copied by the company itself (move.copied_elsewhere)" if key in known
+             else NOT_IN + "outside data/ — copy it yourself, or move it into data/") for key, sec, _ in outside_places(cfg, root)]
+
+
+def gap_lines(m, root):
+    """The gaps for the screen of this computer: here with the real path of a folder that is elsewhere."""
+    at = {k: p for k, _, p in outside_places(load_cfg(root), root)} if m["incomplete"] else {}
+    return [f"{x['path']} — {x['why']}" + (f": {at[x['path']]}" if x["path"] in at else "") for x in m["incomplete"]]
 
 
 # ---------------------------------------------------------------- what to pack
@@ -522,7 +574,7 @@ def build(root=ROOT, profile="full", media=True, now=None, plain=False):
             try:
                 raw = at_rest.archive_bytes(rel, raw)
             except at_rest.NoKey:
-                skipped.append((rel, "encrypted here and the data key is not found (docs/DATA_AT_REST.md)"))
+                skipped.append((rel, NOT_IN + "encrypted here and the data key is not found (docs/DATA_AT_REST.md)"))
                 continue
         if handover and rel.lower().endswith(".xlsx"):
             try:
@@ -537,17 +589,20 @@ def build(root=ROOT, profile="full", media=True, now=None, plain=False):
             continue
         files["custom/" + rel] = open(os.path.join(root, rel), "rb").read()
     import bases_backup                             # 0.99.33: the chat and the objects live outside data/ (docs/MOVE.md)
-    got, why = bases_backup.collect(cfg, media, handover, off, plain)
+    seen, last = {}, os.path.join(root, "data")
+    got, why = bases_backup.collect(cfg, media, handover, off, plain, backup_map.had(last), backup_map.load(last).get("marks"), seen)
     files.update(got)
-    skipped += why
+    skipped += why + ([] if handover else outside_stores(cfg, root, off))
     needed = secrets_needed(cfg)
     manifest = dict(format=FORMAT, floktron_version=version(root), created=now.strftime("%Y-%m-%d %H:%M"),
                     profile=profile, company=(cfg.get("company") or {}).get("name", ""),
                     source=dict(system=platform.system(), python=platform.python_version()),
                     files=[dict(path=k, sha256=sha(v), size=len(v)) for k, v in sorted(files.items())],
                     skipped=[dict(path=p, why=w) for p, w in skipped],
+                    incomplete=[dict(path=p, why=w[len(NOT_IN):]) for p, w in skipped if w.startswith(NOT_IN)],
                     secrets=[dict(part=s, kind=k, name=n, what=w) for s, k, n, w in needed],
                     removed_from_config=[dict(path=p, why=w) for p, w in removed],
+                    base_marks=seen,
                     addons=own_addons(root),
                     outside_paths=[dict(key=k, path=p) for k, p in outside_paths(cfg, root)],
                     handover_notes=notes)
@@ -761,12 +816,16 @@ def after_move_md(m, restored_custom, aside, root, bases=()):
               " them, then a trial run and «on» (docs/ADDONS.md):"]
         t += [f"- `{a}`" for a in m["addons"]]
     if bases:
-        t += ["", "## The bases of the chat and the objects",
-              "Put back where this computer had none yet. A base that was already here was not touched — its copy waits"
+        t += ["", "## The bases of the chat, the objects, the receipts and the partners",
+              "Put back where this computer had none yet. A base that was already here was not touched, and a folder named in"
+              " config.yaml that cannot be written here was left alone — the copy then waits"
               " in `data/move/last/bases/`: compare and swap it by hand only if the person wants the old one."]
         t += [f"- `{b}`" for b in bases]
     if aside:
         t += ["", f"## Kept aside\nWhat was already here before the move was moved, not deleted: `{aside}`"]
+    if m.get("incomplete"):
+        t += ["", "## ⚠️ Missing: these were not in the archive", "The old computer could not copy them. Bring them over before it is cleared:"]
+        t += [f"- `{s['path']}` — {s['why']}" for s in m["incomplete"]]
     if m["skipped"]:
         t += ["", "## Left out on the old computer"] + [f"- `{s['path']}` — {s['why']}" for s in m["skipped"][:50]]
     return "\n".join(t) + "\n"
@@ -812,7 +871,16 @@ def unpack(path, password=None, root=ROOT, now=None):
         if rel.startswith("bases/"):                 # 0.99.33: back to its place only where no base is yet
             if where is None:
                 where = bases_backup.plan(load_cfg(root))
-            bases_put.append(os.path.relpath(bases_backup.restore(rel, b, data, where), root) if rel.count("/") == 2 else "")
+            put = bases_backup.restore(rel, b, data, where)     # 1.1.35: the files too — before, only the base itself went back
+            waits = put.startswith(os.path.join(data, "move", "last") + os.sep)
+            if rel.count("/") == 3:                  # files are listed only when they wait: one line for the folder
+                put = os.path.join(os.path.dirname(put), "") if waits else ""
+            try:
+                put = os.path.relpath(put, root) + ("" if rel.count("/") == 2 else os.sep) if put else ""
+            except ValueError:                       # Windows: the home folder is on another disk than FLOKTRON
+                pass
+            if put not in bases_put:
+                bases_put.append(put)
             continue
         if rel.startswith(("config/", "data/")):
             dest = os.path.join(root, *rel.split("/"))
@@ -873,9 +941,14 @@ def backup(root=ROOT, now=None, password=None):
     g = BG.before_pack(root, cfg)
     path, man = pack(root, out, "full", password or None, mv.get("include_media", True) is not False, now,
                      name="backup_suspect" if g["suspicious"] else "backup")
-    man["guard"] = BG.after_pack(root, cfg, out, path, password or None, g, now)
     import backup_map                               # 0.99.33: counts per section for the morning check («copy»)
-    backup_map.save(os.path.join(root, "data"), backup_map.count(f["path"] for f in man["files"]), now)
+    gone = {backup_map.section_of(x["path"]) for x in man["incomplete"] if re.match(r"bases/[^/]+/(files/)?$", x["path"])}
+    man["guard"] = BG.after_pack(root, cfg, out, path, password or None, g, now, keep_old=bool(gone))
+    if man["incomplete"]:                           # 1.1.35: a gap is said aloud, never hidden behind «ready»
+        man["guard"]["messages"].append(BG.gap(root, cfg, man["incomplete"], bool(gone)))
+    data = os.path.join(root, "data")
+    marks = backup_map.marks_after(data, man["base_marks"], backup_map.switched_off(cfg))
+    backup_map.save(data, backup_map.count(f["path"] for f in man["files"]), now, gone, marks)
     return path, man
 
 
@@ -912,6 +985,7 @@ def main(argv=None):
         q = sub.add_parser(c)
         q.add_argument("archive")
     sub.add_parser("backup")
+    sub.add_parser("accept", help="the records reported as missing are not coming back: go on from what is there now")
     sub.add_parser("secrets")
     sub.add_parser("map", help="what the weekly copy holds, section by section")
     a = ap.parse_args(argv)
@@ -919,10 +993,12 @@ def main(argv=None):
         if a.cmd == "pack":
             pw = None if a.no_password else ask_password()
             path, m = pack(out=a.out, profile=a.profile, password=pw, media=not a.no_media)
-            print(f"✅ {path}  ({human(os.path.getsize(path))}, {len(m['files'])} files, profile {m['profile']}, "
+            print(f"{'⚠️' if m['incomplete'] else '✅'} {path}  ({human(os.path.getsize(path))}, {len(m['files'])} files, profile {m['profile']}, "
                   f"{'password AES-256' if pw else 'NO password'})")
             print(f"   left out: {len(m['skipped'])} · passwords to type in again: {len(m['secrets'])} "
                   f"(names in SECRETS_TO_ENTER.md inside)")
+            for x in gap_lines(m, ROOT):
+                print(f"   ⚠️ not in the archive: {x}")
             print("   Write the password down where the company keeps its passwords — it is not stored anywhere.")
         elif a.cmd in ("check", "unpack"):
             z = open_zip(a.archive)
@@ -947,11 +1023,19 @@ def main(argv=None):
         elif a.cmd == "map":
             import backup_map
             print(backup_map.text(load_cfg(), ROOT, os.path.join(ROOT, "data")))
+        elif a.cmd == "accept":
+            import backup_map
+            done = backup_map.accept(os.path.join(ROOT, "data"))
+            t = backup_map.NAMES[backup_map.lang_of(load_cfg())]
+            print("✅ the next copy goes on from what is there now: " + ", ".join(t[k] for k in done) + ". Older copies leave by"
+                  " the rotation again — keep one of them if you may need the old records." if done else "nothing is reported as missing")
         elif a.cmd == "backup":
             path, m = backup()
             g = m.get("guard") or {}
-            print(f"{'⚠️' if g.get('messages') and not g.get('verified') else '✅'} backup {path} "
-                  f"({human(os.path.getsize(path))}, {len(m['files'])} files)")
+            print(f"{'⚠️' if m['incomplete'] or (g.get('messages') and not g.get('verified')) else '✅'} backup {path} "
+                  f"({human(os.path.getsize(path))}, {len(m['files'])} files, left out: {len(m['skipped'])})")
+            for x in gap_lines(m, ROOT):
+                print(f"   ⚠️ not in the copy: {x}")
             for line in g.get("messages") or []:
                 print("  " + line)
         elif a.cmd == "secrets":

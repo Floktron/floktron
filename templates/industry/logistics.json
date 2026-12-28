@@ -346,7 +346,7 @@
       {"id": "reefer", "en": "refrigeration unit", "lv": "saldēšanas iekārta", "ru": "холодильная установка"}
     ]},
     {"group": {"en": "Trip and cargo", "lv": "Reiss un krava", "ru": "Рейс и груз"}, "items": [
-      {"id": "load", "en": "loading — cargo and seal photos", "lv": "iekraušana — kravas un plombas foto", "ru": "погрузка — фото груза и пломбы"},
+      {"id": "load", "en": "loading", "lv": "iekraušana", "ru": "погрузка"},
       {"id": "unload", "en": "unloading / handover", "lv": "izkraušana / nodošana", "ru": "выгрузка / сдача груза"},
       {"id": "damage", "en": "cargo damage", "lv": "kravas bojājums", "ru": "повреждение груза"},
       {"id": "incident", "en": "accident / incident", "lv": "negadījums", "ru": "ДТП / происшествие"}

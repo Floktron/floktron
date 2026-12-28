@@ -83,14 +83,21 @@ def test_a_device_already_added_signs_the_answer_for_a_new_one(env):
     assert pks.dev_waiting() == []
 
 
-def test_turn_off_from_telegram_does_nothing_for_a_manager_but_works_for_a_worker(env):
+def test_turn_off_from_telegram_does_nothing_once_a_manager_has_a_device(env):
     cfg, pks, sent, _ = env
     a, w = Phone(pks, cfg, ANDROID), Phone(pks, cfg, IPHONE, pid="site1")
     assert a.register() and w.register()
     out = pks.on_press("off-manager", True)
     assert "passkey.py off manager" in out[0][0] and pks.enabled("manager") and a.login()[0] == 200
-    out = pks.on_press("off-site1", True)
-    assert "is off" in out[0][0] and not pks.enabled("site1")
+    out = pks.on_press("off-site1", True)                              # the devices of the team are decided on the page too
+    assert "not in Telegram" in out[0][0] and pks.enabled("site1") and w.login()[0] == 200
+
+
+def test_turn_off_from_telegram_works_while_no_manager_has_a_device(env):
+    cfg, pks, sent, _ = env
+    w = Phone(pks, cfg, IPHONE, pid="site1")
+    assert w.register()
+    assert "is off" in pks.on_press("off-site1", True)[0][0] and not pks.enabled("site1")
 
 
 def test_old_behaviour_is_a_setting(tmp_path, monkeypatch):

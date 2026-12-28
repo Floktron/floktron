@@ -16,7 +16,7 @@ import place_check as PC  # noqa: E402
 import place_page as PP  # noqa: E402
 import worktime as W  # noqa: E402
 
-from test_place_check import bot, msg, texts_to  # noqa: E402
+from test_place_check import bot, staff, msg, texts_to  # noqa: E402
 from test_place_page import make_cfg, NOW  # noqa: E402
 
 T = datetime.datetime
@@ -63,7 +63,7 @@ def test_no_and_silence_look_the_same_to_the_manager(tmp_path):
     for lg in ("ru", "lv", "en"):
         assert PC.result_text(d, lg).replace("Anna", "X")[:-7] == PC.result_text({**e, "name": "X"}, lg)[:-7]
     assert "место не получено" in PC.result_text(d, "ru") and "не сейчас" in PC.mine(p, "1", "ru")   # the person sees the truth
-    assert PC.ask_text("ru", a, 60).startswith("🌙 Вне рабочего времени") and "Можно отказаться" in PC.ask_text("ru", a, 60)
+    assert PC.ask_text("ru", a, 60).startswith("🌙 Вне рабочего времени") and "ответ добровольный" in PC.ask_text("ru", a, 60)
     assert not PC.ask_text("ru", {"by_name": "B"}, 60).startswith("🌙")
     assert "🌙" in PC.mine(p, "2", "ru")
     assert b["off"] is True
@@ -110,14 +110,15 @@ def test_bot_switch_and_request_outside_shift(tmp_path, monkeypatch):
     last = [p for m, p in b.api.sent if m == "send" and str(p["chat_id"]) == "2"][-1]
     assert "не разрешены" in last["text"] and last["markup"]["inline_keyboard"][0][0]["callback_data"] == "po:1"
     b.pc_ask(99, {"id": 99}, "2")
-    assert "не разрешал" in texts_to(b, 99)[-1] and texts_to(b, 2)[-1] == last["text"]
+    assert "запрос не разрешён" in texts_to(b, 99)[-1] and texts_to(b, 2)[-1] == last["text"]
     b.handle({"callback_query": {"id": "q", "data": "po:1", "from": {"id": 2}, "message": {"chat": {"id": 2}, "message_id": 7}}})
     assert "Разрешено" in texts_to(b, 2)[-1] and "112" in texts_to(b, 2)[-1] and PC.consent(b.pc_path(), "2")[0]
     b.handle(msg(99, "/mesto"))                                     # the manager sees Ivo with 🌙
     pick = [p for m, p in b.api.sent if m == "send" and "inline_keyboard" in str(p.get("markup"))][-1]
     assert pick["markup"]["inline_keyboard"][0][0] == {"text": "🌙 Ivo (TEST)", "callback_data": "pl:2"}
+    staff(b, ("1", "2"))
     b.pc_ask(77, {"id": 77}, "2")                                   # the dispatcher — not outside the shift
-    assert "только управляющий" in texts_to(b, 77)[-1]
+    assert "только от управляющего" in texts_to(b, 77)[-1]
     b.handle({"callback_query": {"id": "q", "data": "pl:2", "from": {"id": 99}, "message": {"chat": {"id": 99}, "message_id": 5}}})
     assert texts_to(b, 2)[-1].startswith("🌙 Вне рабочего времени")
     b.handle(msg(2, "✖ Не сейчас"))
@@ -133,7 +134,7 @@ def test_bot_quiet_stops_it(tmp_path, monkeypatch):
     PC.set_consent(b.pc_path(), "2", True)
     n = len(texts_to(b, 2))
     b.pc_ask(99, {"id": 99}, "2")
-    assert "тихое время" in texts_to(b, 99)[-1] and len(texts_to(b, 2)) == n
+    assert "тихие часы" in texts_to(b, 99)[-1] and len(texts_to(b, 2)) == n
 
 
 def test_bot_switch_only_for_team(tmp_path):
@@ -165,10 +166,10 @@ def test_page_switch_and_ask(env):
     assert 'data-pw="off"' in PP.boss_card(cfg, P["boss"], NOW) and "🌙 Olga" in PP.boss_card(cfg, P["boss"], NOW)
     assert 'data-pw="off"' not in PP.boss_card(cfg, P["lead"], NOW)                 # a requester who is not the manager
     code, r = PP.handle(cfg, P["lead"], "/m/place/ask", {"who": "off"}, NOW)
-    assert not r["ok"] and "only the manager" in r["err"]
+    assert not r["ok"] and "by the manager only" in r["err"]
     env["quiet"].add("off")
     code, r = PP.handle(cfg, P["boss"], "/m/place/ask", {"who": "off", "urgent": True}, NOW)
-    assert not r["ok"] and "quiet time" in r["err"] and env["pushes"] == []          # urgent does not break through
+    assert not r["ok"] and "quiet hours" in r["err"] and env["pushes"] == []          # urgent does not break through
     env["quiet"].clear()
     code, r = PP.handle(cfg, P["boss"], "/m/place/ask", {"who": "off"}, NOW)
     assert r["ok"] and env["pushes"] == [("off", "l")]

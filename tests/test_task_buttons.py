@@ -105,8 +105,8 @@ def test_any_order_answer_first_and_second_press(bot):
     """Since 0.37: each task message works on its own, in any order; the press is answered FIRST
     (Telegram stops the spinner only on that answer); a second press on a closed task writes nothing."""
     b, api, tmp = bot
-    t1 = {"message_id": 601, "chat": {"id": 222}, "text": "📬 Task 1 · DEMO SIA", "reply_markup": {"x": 1}}
-    t3 = {"message_id": 603, "chat": {"id": 222}, "text": "📬 Task 3 · DEMO SIA", "reply_markup": {"x": 1}}
+    t1 = {"message_id": 601, "chat": {"id": 222}, "text": "📬 Task 1 · DEMO SIA", "reply_markup": {"inline_keyboard": tn.buttons("mail", "k1", "en")}}
+    t3 = {"message_id": 603, "chat": {"id": 222}, "text": "📬 Task 3 · DEMO SIA", "reply_markup": {"inline_keyboard": tn.buttons("mail", "k3", "en")}}
     b.handle({"callback_query": {"id": "a", "data": "fk:mail:k3:n", "from": {}, "message": t3}})   # the lower one first
     assert api.calls[0][0] == "answerCallbackQuery" and api.calls[0][1]["text"] == "Saved ⛔"
     b.handle({"callback_query": {"id": "b", "data": "fk:mail:k1:y", "from": {}, "message": t1}})

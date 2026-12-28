@@ -4,6 +4,65 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.35 — 28.12.2026 · Security: checks of payees, devices and confirmations; to know before the update
+Block: Order and protection, Channels, Money and documents
+Security: important — stricter checks of supplier accounts, new devices, answers and the settings of the confirmation; for everybody who uses invoices, receipts or team pages; update to 1.1.35; affects 0.1.0–1.1.34
+- **To know before the update**
+  - **Suppliers** ([docs/INVOICES.md](docs/INVOICES.md)) — automatic trust is checked once against your bank statements; some
+    suppliers are asked about again with their next invoice. What a person confirmed stays. A document that names several accounts,
+    one of them unknown, waits for the manager.
+  - **Devices** ([docs/CHANNELS.md](docs/CHANNELS.md)) — once the manager has a device with Face ID or a fingerprint, new devices
+    of the team are allowed on the manager's page, no longer in Telegram.
+  - **Confirmation** ([docs/ACTION_GATE.md](docs/ACTION_GATE.md)) — a weaker setting in `config.yaml` waits for the manager's «yes»:
+    `python3 scripts/action_gate.py --accept`. The earlier managers are told at once and reminded; their «No» stops the change.
+    Without an answer a new list of managers comes into force after 24 hours. The program needs the right to write in `~/.floktron`.
+  - **Receipts** ([docs/RECEIPTS.md](docs/RECEIPTS.md)) — an amount raised after the confirmation is confirmed again.
+  - **Copies and receipts** ([docs/MOVE.md](docs/MOVE.md)) — the weekly copy and the archive of a move held no receipts and no
+    photos of them. Archives made before 1.1.35 do not have them: make a new copy after the update.
+  - **Hours** ([docs/WORKTIME.md](docs/WORKTIME.md)) — a lead sees the hours and the places only of the people who report to them directly. If
+    somebody else has to see them, change «Reports to» in «👥 Team».
+  - **Names of groups** — a team lead cannot give a group the name of a site or of a conversation that has messages; the manager can.
+- **Heavy and damaged files** — a PDF is read by a separate short program; long pages, letters and files do not hold the work of
+  the others; a damaged base closes its own section only.
+- **Attachments** — a file that is only named .pdf is not saved: the row of the letter says so, and the payment stays without a document.
+- **Passwords** — the mail password, the calendar link and the backup password can be kept in the system store on Windows and Linux too.
+- **Files on disk** ([docs/DATA_AT_REST.md](docs/DATA_AT_REST.md)) — each base is written anew once after the update; the records stay.
+- **Settings of a conversation** ([docs/TEAM_CHAT.md](docs/TEAM_CHAT.md)) — one ⚙ at the end of the top line of every conversation: who
+  sees it, the time of keeping, strict mode, the archive and clearing. Who may do what did not change.
+- **An open shift stops at midnight** ([docs/WORKTIME.md](docs/WORKTIME.md)) — `worktime.midnight`: without «End» only the working time by
+  the contract counts, from–to. One «Company schedule» in «👥 Team» for all (start, end, working days, lunch); a person has only what differs. A shift after midnight begins with a new «Start»; a night shift by the contract goes on.
+- **«Change hours»** — the person sends hours for a day until the week is approved; the lead or the manager accepts or rejects them.
+- **Pages of hours** — the day, the time and the hours only. The lunch by the contract, extra hours and the hours to pay are columns of the
+  month table for the accountant; the reason of a correction is in the journal.
+- **Texts of the pages** — shorter: the state, the data and the buttons. The explanations are in «📖 Guide» at the bottom of each page, in
+  three languages; the desk of the office computer has one too.
+- **Hours of a person switched off** ([docs/TEAM.md](docs/TEAM.md)) — the lunch and the accepted extra hours stay in the month table, the weeks
+  not approved yet are approved in «Team week», and the question before the switch-off names these hours. A new person of the same name, and a person who gets the same phone or Telegram, start with hours of their own; who comes back from the archive has the earlier hours again. The same holds for the places a person sent and for «requests outside my shift»; the page link, the notices and the devices of a person who was removed never open for a later person of the same name.
+- **Hours and places of others** ([docs/WORKTIME.md](docs/WORKTIME.md)) — the hours, the start and end marks and the places of a person are
+  seen by the person, by the lead the person directly reports to and by the manager and the accountant for their work. Before, leads
+  higher up the line saw them too.
+- **One Telegram, one person** — an invitation is not accepted from a Telegram account that already belongs to somebody else in the team.
+- **A new link closes the old access** ([docs/TEAM.md](docs/TEAM.md)) — a new link, «Not me», «Leave everywhere» and a device switched off also stop
+  the notices on the earlier phone and the unused invitation to the bot.
+- **«👥 Team» as cards** ([docs/TEAM.md](docs/TEAM.md)) — the name, the work and the lead; «Change» and «Switch off»; one «New link» with a QR code.
+- **Texts checked against the program** — `scripts/README.md` still said that Outlook does not work yet; Outlook and Microsoft 365 work since
+  1.0.1 ([docs/OUTLOOK.md](docs/OUTLOOK.md)). The same check corrected `templates/README.md`, the roadmap and four other pages. A test now
+  compares the files, links, switches and settings named in the documents with the program.
+- **Date and time fields on iPhone** — they no longer reach past the edge of the screen.
+- **The country of the company as a word** — «Latvia», «Latvija», «Латвия» in `config.yaml` count the public holidays like «LV», and a receipt from home is not marked as one from abroad; a country
+  whose holidays are not known is named to the manager under «Company schedule».
+- **A plain reply to the morning letter** — read by the person's own words, without the letter quoted or pasted around them. «Accepted» needs a word
+  of consent («+», «ok», «accepted»), a refusal or a question is recorded as such, and in a report the lines that say something plain are recorded.
+  Anything else is «Not clear»: the tasks stay as they are and the team lead gets the text. An automatic holiday notice is not an answer.
+- **Tasks put off** — before a card is shown again, its source is checked: what is solved meanwhile is not shown; what cannot be checked is.
+- **A copy that is not whole says so** ([docs/MOVE.md](docs/MOVE.md)) — a base that cannot be read, or a working folder outside
+  `data/`, is named, and the manager gets one message; before, the copy said «ready». A base that disappeared and was started anew is
+  reported too, and older archives stay until the manager settles it (`move.py accept`).
+- **Photos after a move** ([docs/MOVE.md](docs/MOVE.md)) — `unpack` now puts back the photos and files of the sites and the chat too.
+  Before, only the bases went back. The older archives hold these files; how to take them out is in the document.
+- **Move and backup** ([docs/MOVE.md](docs/MOVE.md)) — the archive is made also when `config.yaml` has numbers as keys, such as the ids in
+  `telegram.users`; before, `move.py pack` stopped with an error and no archive was written.
+
 ## 1.1.34 — 26.12.2026 · Security: a mailed reply counts only when the mail server confirmed who sent it; changing keys of private messages; one page of a receipt
 Block: Order and protection, Channels, Money and documents
 Security: important — a reply to the morning message with the right address in «From» was accepted also when the mail server had

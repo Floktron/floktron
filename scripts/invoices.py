@@ -186,6 +186,8 @@ CSV_COLS = {  # header aliases (lower case) → field
     "amount": ("amount", "summa", "suma", "summa eur", "betrag"),
     "details": ("details", "description", "informācija saņēmējam", "reference", "paskirtis", "selgitus", "verwendungszweck"),
     "dc": ("debit/credit", "debets/kredīts", "d/k", "type"),
+    "acc": ("counterparty account", "beneficiary account", "payee account", "iban", "saņēmēja konts", "saņēmēja/maksātāja konts",
+            "partnera konts", "konta nr.", "gavėjo sąskaita", "saaja/maksja konto", "kontonummer/iban", "iban zahlungsbeteiligter"),
     "cur": ("currency", "valūta", "valiuta", "valuuta", "währung", "ccy"),
 }
 
@@ -218,7 +220,7 @@ def read_csv(path):
         # the same payment in two overlapping statements counts once; two equal payments in ONE file stay two
         key = (date.isoformat(), round(abs(amt), 2), cur, norm(g(r, "cp")), norm(g(r, "details")))
         count[key] = count.get(key, 0) + 1
-        out.append(dict(date=date, cp=g(r, "cp"), amount=abs(amt), cur=cur, details=g(r, "details"), code="CSV",
+        out.append(dict(date=date, cp=g(r, "cp"), amount=abs(amt), cur=cur, details=g(r, "details"), acc=g(r, "acc"), code="CSV",
                         arch="|".join(map(str, key)) + f"|{count[key]}"))
     return out
 
@@ -305,13 +307,15 @@ def read_statements(folder, our_iban="", gaps=None, private=False):
             if got:
                 used.append(os.path.relpath(p, folder).replace(os.sep, "/"))
             for t in got:
+                t["key"] = f'{t["arch"]}|{t["code"]}|{t["amount"]:.2f}'
                 txns[(t["arch"], t["code"], round(t["amount"], 2))] = t
     return list(txns.values()), used
 
 
 # ---------------------------------------------------------------- matching and rules
-def match_payments(docs, txns):
-    free = list(txns)
+def match_payments(docs, txns, used=()):
+    """used — the payments that closed a document in an earlier run: a payment never closes a second one."""
+    free = [t for t in txns if t.get("key") not in used]
     payable = [x for x in docs if x["type"] not in ("delivery", "credit") and x.get("to_pay", x["total"]) > 0]
     for doc in sorted(payable, key=lambda x: x["date"]):
         best, best_s = None, -1.0
@@ -373,6 +377,35 @@ def iban_ok(v):
     return int(n) % 97 == 1
 
 
+def accounts(v):
+    """Every account a document names (a list, or one string with several), each once, in the order they are printed."""
+    out = []
+    for one in v if isinstance(v, (list, tuple)) else [v]:
+        parts = [one] if iban_ok(one) else re.split(r"[,;|/\r\n]+", str(one or ""))
+        out += [a for a in map(iban_norm, parts) if a]
+    return list(dict.fromkeys(out))
+
+
+def pick_accounts(docs, payees):
+    """A document with several accounts is judged by the one we do NOT know: a known account beside it proves nothing."""
+    for x in docs:
+        accs = accounts(x.get("iban"))
+        if len(accs) > 1:
+            known = [i for k in (payee_key(x), "NAME:" + payee_name(x.get("supplier"))) for i in (payees.get(k) or {}).get("ibans") or []]
+            new = [i for i in accs if i not in known]
+            x["accounts"], x["accounts_new"] = accs, new
+            accs = new or accs
+        x["iban"] = accs[0] if accs else ""
+
+
+def pay_account(t):
+    """The account a payment went to, as the bank printed it; "" when the statement does not say."""
+    if iban_ok(t.get("acc")):
+        return iban_norm(t["acc"])
+    m = re.search(r"\b([A-Z]{2}\d{2}[A-Z0-9]{10,30})\b", str(t.get("cp") or "").upper())
+    return m.group(1) if m and iban_ok(m.group(1)) else ""
+
+
 def payee_key(x):
     """The white-list key: the reg. no., else the name. 0.68: the name key keeps the letters of ANY alphabet — before,
     every name not in Latin letters became the same empty key and two firms shared one record."""
@@ -395,6 +428,16 @@ def load_payees(path):
     return d
 
 
+def load_used(path):
+    """{payment: the document it closed} — written by earlier runs."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
 def save_payees(path, payees):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     tmp = path + ".tmp"
@@ -411,14 +454,15 @@ def payee_name(name):
 
 def find_payee(payees, x):
     """The white-list ENTRY to keep up to date (never the trust decision — that is trusted_payee): by reg. no., then by
-    the exact name without legal forms, then by a known account. Never by the beginning of a name."""
+    the exact name without legal forms (only an entry that has no reg. no.: a name on a letter proves nothing about a
+    number), then by a known account. Never by the beginning of a name."""
     k = payee_key(x)
     if k in payees:
         return k, payees[k]
     nm = payee_name(x.get("supplier"))
     if not norm(x.get("reg")) and len(nm) >= 3:      # with a reg. no. only that number counts — no other entry by name
         for k2, e in payees.items():
-            if payee_name(e.get("supplier") or k2.replace("NAME:", "")) == nm:
+            if k2.startswith("NAME:") and payee_name(e.get("supplier") or k2.replace("NAME:", "")) == nm:
                 return k2, e
     acc = iban_norm(x.get("iban"))
     if acc:
@@ -444,10 +488,9 @@ def trusted_payee(payees, x):
     paid to / confirmed. A similar name is never trust — only a hint «looks like …» for the manager.
     An account known for a supplier with ANOTHER reg. no. is never trust either (and is said in the hint)."""
     reg, acc = norm(x.get("reg")), iban_norm(x.get("iban"))
-    if reg and reg in payees:
-        e = payees[reg]
-        return e, "reg", ""
-    if acc:
+    if reg and "trusted" in (payees.get(reg) or {}):
+        return payees[reg], "reg", ""
+    if acc and not x.get("accounts_new"):            # a known account beside an unknown one is not trust
         for k2, e in payees.items():
             if acc in (e.get("ibans") or []):
                 other = _reg_of(k2, e)
@@ -456,14 +499,17 @@ def trusted_payee(payees, x):
                 return e, "iban", ""
     nm, hint = payee_name(x.get("supplier")), ""
     odd = lookalike.mixed(x.get("supplier")) or lookalike.trick_chars(x.get("supplier"))
-    twin = lookalike.looks_like(x.get("supplier"), [e.get("supplier") for e in payees.values() if e.get("supplier")])
+    listed = {k2: e for k2, e in payees.items() if "trusted" in e or e.get("ibans") or e.get("paid")}   # not the ones that only wait
+    twin = lookalike.looks_like(x.get("supplier"), [e.get("supplier") for e in listed.values() if e.get("supplier")])
     if twin:                                         # 0.68: «Dеmo Druka» with a letter of another alphabet
         return None, "", (f"the name is written with look-alike letters of another alphabet — it imitates «{twin}» "
                           "on the white list; do not pay before you call the supplier by a number you already had")
     if odd:
         hint = "the name mixes alphabets or holds invisible characters — read it letter by letter"
     if len(nm) >= 3 and not hint:
-        for k2, e in payees.items():
+        for k2, e in listed.items():
+            if reg and k2 == reg:
+                continue
             other = payee_name(e.get("supplier") or k2.replace("NAME:", ""))
             fw = _first_word(e.get("supplier") or k2.replace("NAME:", ""))
             if other and (other == nm or (min(len(other), len(nm)) >= 4 and (other.startswith(nm) or nm.startswith(other)))
@@ -475,10 +521,46 @@ def trusted_payee(payees, x):
     return None, "", hint
 
 
+AUTO = re.compile(r"^(paid \d+ times|payment found in the statement)")       # trust that no person gave
+
+
+def recheck_payees(payees, txns):
+    """Entries made before the account was compared: trust that no person gave stays only where every account of the
+    entry was really paid to and belongs to no other reg. no.; accounts nobody confirmed or paid to are forgotten.
+    Once per entry («v»: 2), and only when there are statements to judge by. → the names that wait for the manager again."""
+    paid = {pay_account(t) for t in txns if t.get("code") != "CTX"} - {""}
+    if not txns:
+        return []
+    owners, out = {}, []
+    for k, e in payees.items():
+        for acc in set(e.get("ibans") or []) if _reg_of(k, e) else ():
+            owners[acc] = owners.get(acc, 0) + 1
+    for k, e in payees.items():
+        if e.get("v") == 2:
+            continue
+        e["v"] = 2
+        auto = AUTO.match(str(e.get("source") or ""))
+        if "trusted" in e and not auto:                       # a person's own answer
+            continue
+        was, by_hand = list(e.get("ibans") or []), e.get("confirmed") or []
+        if not _reg_of(k, e):                                 # an entry of a name: its accounts are only those really paid to
+            e["ibans"] = [i for i in was if i in paid or i in by_hand]
+        elif not (auto and was and all(i in paid or i in by_hand for i in was) and all(owners[i] == 1 for i in was)):
+            e["ibans"] = [i for i in was if i in by_hand]     # a paid account too: before, it came here by the name alone
+            if auto:
+                for f in ("trusted", "source", "paid"):
+                    e.pop(f, None)
+                e["note"] = "trusted without a check of the account — confirm again"
+                out.append(e.get("supplier") or k)
+    return out
+
+
 def statement_payees(txns, payees, our_name=""):
     """0.58: counterparties of OUTGOING payments in the statements → the white list. 2+ payments = trusted.
-    Card purchases (code CTX) are not suppliers to trust. A person's own hand-set entry is never overridden."""
-    seen = {}
+    Card purchases (code CTX) are not suppliers to trust. A person's own hand-set entry is never overridden.
+    A payment proves a name and an ACCOUNT, never a reg. no.: it goes to the entry of the name («NAME:…»), and to an entry
+    with a reg. no. only when that entry — and no other one — already holds the account that was paid."""
+    seen, by_acc = {}, {}
     own = payee_name(our_name)
     for t in txns:
         if t.get("code") == "CTX":
@@ -488,23 +570,33 @@ def statement_payees(txns, payees, our_name=""):
             continue
         e = seen.setdefault(nm, {"supplier": re.sub(r"\s*\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b.*$", "", str(t.get("cp") or "")).strip()[:60], "n": 0, "ibans": set()})
         e["n"] += 1
-        m = re.search(r"\b([A-Z]{2}\d{2}[A-Z0-9]{10,30})\b", str(t.get("cp") or "").upper())
-        if m and iban_ok(m.group(1)):
-            e["ibans"].add(m.group(1))
+        acc = pay_account(t)
+        if acc:
+            e["ibans"].add(acc)
+            by_acc[acc] = by_acc.get(acc, 0) + 1
+    refused = {payee_name(e.get("supplier")) for e in payees.values() if e.get("trusted") is False}
     changed = 0
+
+    def trust(e, n):
+        nonlocal changed
+        e["paid"] = max(int(e.get("paid") or 0), n)
+        if "trusted" not in e and n >= 2:
+            e["trusted"], e["source"], e["v"] = True, f"paid {n} times (bank statement)", 2
+            changed += 1
     for nm, v in seen.items():
         k, e = find_payee(payees, {"supplier": v["supplier"], "reg": ""})
         if e is None:
-            e = payees.setdefault("NAME:" + nm, {"supplier": v["supplier"], "ibans": []})
+            e = payees.setdefault("NAME:" + nm, {"supplier": v["supplier"], "ibans": [], "v": 2})
             changed += 1
-        e["paid"] = max(int(e.get("paid") or 0), v["n"])
         for acc in sorted(v["ibans"]):
             if acc not in e.setdefault("ibans", []):
                 e["ibans"].append(acc)
                 changed += 1
-        if "trusted" not in e and v["n"] >= 2:
-            e["trusted"], e["source"] = True, f"paid {v['n']} times (bank statement)"
-            changed += 1
+        trust(e, 0 if nm in refused else v["n"])              # a supplier marked «do not trust» is not trusted by its name either
+    for acc, n in by_acc.items():
+        having = [e for k, e in payees.items() if not k.startswith("NAME:") and acc in (e.get("ibans") or [])]
+        if len(having) == 1:
+            trust(having[0], n)
     return changed
 
 
@@ -515,14 +607,21 @@ def whitelist(docs, tasks, payees):
     for x in docs:
         if x["type"] in ("delivery", "credit") or x.get("pay_method") == "card" or x.get("own_pay") or x.get("status") == ST_ZERO:
             continue
-        if x.get("pay"):                       # we paid it — the supplier is real (its own reg. no. / name, never a look-alike)
-            k = payee_key(x)
-            e = payees.setdefault(k, {"supplier": x["supplier"], "ibans": []})
-            if "trusted" not in e:
-                e["trusted"], e["source"] = True, f"payment found in the statement ({x['number']})"
+        if x.get("pay"):                       # the money is gone, nothing to hold; trust — only to the account it went to
+            k, acc, to = payee_key(x), iban_norm(x.get("iban")), pay_account(x["pay"])
+            if to and to in (x.get("accounts") or []):
+                pass                               # several accounts on it: the payment is right, but it gives no trust
+            elif acc and to and acc != to:
+                x["comment"] = "; ".join(filter(None, [x["comment"], "⚠ the payment went to another account than the one on this document — check"]))
+            elif acc and to and not any(acc in (e.get("ibans") or []) for k2, e in payees.items() if k2 != k and not k2.startswith("NAME:")):
+                e = payees.setdefault(k, {"supplier": x["supplier"], "ibans": [], "v": 2})
+                x["acc_ok"] = True
+                if "trusted" not in e:
+                    e["trusted"], e["source"], e["v"] = True, f"payment found in the statement ({x['number']})", 2
             continue
         e, _why, hint = trusted_payee(payees, x)
         if e and e.get("trusted") is True:
+            x["acc_ok"] = True
             continue
         x["hold"] = True
         x["status"] = "On hold · new supplier — expected?" if not (e and e.get("trusted") is False) else "On hold · supplier marked «do not trust»"
@@ -540,6 +639,28 @@ def whitelist(docs, tasks, payees):
     return held
 
 
+def remember_accounts(docs, payees, first):
+    """Which of the accounts seen for the first time to keep. An account from a document that waits for the manager is only
+    noted with it («held») and becomes known by «expected»; one from a document nobody let through is not kept at all."""
+    keep = {}
+    for x in docs:
+        key, acc = payee_key(x), iban_norm(x.get("iban"))
+        if acc not in (first.get(key) or {}).get("ibans", []):
+            continue
+        if x.get("acc_ok"):
+            k = keep.setdefault(key, {"supplier": x["supplier"], "ibans": []})
+            if acc not in k["ibans"]:
+                k["ibans"].append(acc)
+        else:
+            if x.get("hold"):
+                payees.setdefault(key, {"supplier": x["supplier"], "ibans": [], "v": 2}).setdefault("held", {})[x["id"]] = acc
+            x["comment"] = x["comment"].replace(FIRST_ACC, "first account of this supplier")
+    return keep
+
+
+FIRST_ACC = "first account of this supplier (remembered)"
+
+
 def answer_hold(wb, inv_id, yes, payees, today, by="the manager"):
     """✅ expected → «To pay by …» + a task to pay + the supplier becomes trusted; ⛔ → «Closed · not ordered».
     Only rows that are on hold. → a short line for the log, or '' if there is nothing to do."""
@@ -551,22 +672,41 @@ def answer_hold(wb, inv_id, yes, payees, today, by="the manager"):
         if str(r[h["ID"]].value) != str(inv_id) or not str(r[h["Status"]].value or "").startswith("On hold"):
             continue
         sup, num, tot = r[h["Supplier"]].value, r[h["Document no."]].value, float(r[h["Total"]].value or 0)
+        key = payee_key({"supplier": sup, "reg": r[h["Reg. / VAT no."]].value or ""})
+        acc = ((payees.get(key) or {}).get("held") or {}).pop(str(inv_id), "")
         if not yes:
             r[h["Status"]].value = f"Closed · not ordered ({by} ⛔ {today:%d.%m})"
             return f"{inv_id} ⛔ not ordered"
         due = to_date(r[h["Due"]].value)
         r[h["Status"]].value = (f"To pay by {fmt(due)}" if due and due >= today else "Check the payment") + f" · expected ({by} ✅)"
+        e = payees.setdefault(key, {"supplier": sup, "ibans": []})
+        # another account became known, or the supplier was let through without one, while this document waited
+        swapped = bool(acc) and acc not in (e.get("ibans") or []) and (bool(e.get("ibans")) or unconfirmed(e))
+        if swapped and "Comment" in h:
+            r[h["Comment"]].value = "; ".join(filter(None, ["⚠ NEW account — not one known for this supplier", str(r[h["Comment"]].value or "")]))
         if "Tasks" in wb.sheetnames:
             wt = wb["Tasks"]
             tid = f"I{today:%Y%m%d}-H{wt.max_row:03d}"
-            wt.append([tid, today.isoformat(), "L7", f"Pay {sup} no. {num}: {money(tot)} EUR" + (f" by {fmt(due)}" if due else "")
+            stop = "⚠ STOP — check the account first. " if swapped or ACC_WARN.search(str(r[h["Comment"]].value or "") if "Comment" in h else "") else ""
+            wt.append([tid, today.isoformat(), "L7", stop + f"Pay {sup} no. {num}: {money(tot)} EUR" + (f" by {fmt(due)}" if due else "")
                        + " (the manager: expected)", "invoices → accounting", (due or today).isoformat(), "New", "", "", "", ""])
             old = str(r[h["Tasks"]].value or "")
             r[h["Tasks"]].value = ", ".join(filter(None, [old, tid]))
-        e = payees.setdefault(payee_key({"supplier": sup, "reg": r[h["Reg. / VAT no."]].value or ""}), {"supplier": sup, "ibans": []})
+        if acc and not swapped and not e.get("ibans"):    # its first account; a second one is confirmed only with --iban-ok
+            e["ibans"] = [acc]
+        e["v"] = 2
         e["trusted"], e["source"] = True, f"{by} ✅ {today:%d.%m} ({num})"   # exactly this reg. no. — never a look-alike entry
         return f"{inv_id} ✅ expected"
     return ""
+
+
+ACC_WARN = re.compile(r"⚠ (NEW account|the account on the document fails)")
+
+
+def unconfirmed(e):
+    """The supplier is let through, but no account of theirs is known: the next letter must not bring its own. Known — «expected»
+    for a document that names the account, --iban-ok, a real payment to it."""
+    return bool(e) and e.get("trusted") is True and not e.get("ibans")
 
 
 def check_payees(docs, tasks, payees, today):
@@ -581,15 +721,22 @@ def check_payees(docs, tasks, payees, today):
             continue
         key, known = payee_key(x), (payees.get(payee_key(x)) or {}).get("ibans") or []
         warn = ""
-        if not iban_ok(acc):
+        many, new = x.get("accounts") or [acc], x.get("accounts_new")
+        if not all(iban_ok(i) for i in many):
             warn = "the account on the document fails the IBAN check digits"
+        elif new:                                    # never remembered from here: each one is confirmed with --iban-ok
+            warn = f"NEW account — the document names {len(many)} accounts, {len(new)} of them not known for this supplier"
+        elif len(many) > 1:
+            pass
         elif known and acc not in known:
             warn = f"NEW account — not one of the {len(known)} this supplier was paid to before"
+        elif unconfirmed(payees.get(key)) and pay_account(x.get("pay") or {}) != acc:
+            warn = "NEW account — no account of this supplier is confirmed yet"
         elif not known:
             first.setdefault(key, {"supplier": x["supplier"], "ibans": []})
             if acc not in first[key]["ibans"]:
                 first[key]["ibans"].append(acc)
-            x["comment"] = "; ".join(filter(None, [x["comment"], "first account of this supplier (remembered)"]))
+            x["comment"] = "; ".join(filter(None, [x["comment"], FIRST_ACC]))
         if not warn:
             continue
         x["iban_warn"] = warn
@@ -758,6 +905,8 @@ def iban_confirm(a, cfg):
     e = payees.setdefault(key, {"supplier": who, "ibans": []})
     if acc not in e["ibans"]:
         e["ibans"].append(acc)
+    if acc not in e.setdefault("confirmed", []):
+        e["confirmed"].append(acc)
     save_payees(path, payees)
     print(f"Confirmed. This supplier now has {len(e['ibans'])} known account(s) in {path}")
     return 0
@@ -912,22 +1061,31 @@ def run(a):
 
     gaps = []
     txns, used = read_statements(statements, our_iban, gaps)
-    match_payments(new, txns)
+    payees_path = cfg.get("payees") or os.path.join(os.path.dirname(os.path.abspath(base)), "invoices", "payees.json")
+    used_path = os.path.join(os.path.dirname(os.path.abspath(payees_path)), "payments_used.json")
+    spent = load_used(used_path)
+    match_payments(new, txns, spent)
     personal_payments(new, cfg.get("personal_statements") or "", gaps)   # 1.1.0
     tasks = decide(new, today, home)
-    payees_path = cfg.get("payees") or os.path.join(os.path.dirname(os.path.abspath(base)), "invoices", "payees.json")
     payees = load_payees(payees_path)
-    first_seen = check_payees(new, tasks, payees, today)
-    held, wl = [], cfg.get("whitelist", True) is not False
+    held, again, wl = [], [], cfg.get("whitelist", True) is not False
     if wl:
-        statement_payees(txns, payees, cfg.get("our_name") or "")
-        held = whitelist(new, tasks, payees)
-
+        again = recheck_payees(payees, txns)
     pre, tpre = ("TINV", "TI") if a.test else ("INV", "I")
     seq = max_id + 1   # after the highest ID in the sheet: deleted rows never make an ID come back
     for x in sorted(new, key=lambda z: z["date"]):
         x["id"] = f"{pre}-{seq:04d}"
         seq += 1
+    for e in payees.values():
+        for x in new:
+            (e.get("held") or {}).pop(x["id"], None)      # left by a row somebody deleted from the sheet
+    pick_accounts(new, payees)     # the IDs come first: an account that waits belongs to one row, never to a number two documents may share
+    first_seen = check_payees(new, tasks, payees, today)
+    if wl:
+        statement_payees(txns, payees, cfg.get("our_name") or "")
+        held = whitelist(new, tasks, payees)
+        first_seen = remember_accounts(new, payees, first_seen)
+
     hand = [x for x in new if not x.get("hold")]   # 0.58: held documents do not go to accounting yet
     if hand:
         fin = [x for x in hand if x["type"] not in ("delivery",)]
@@ -960,6 +1118,8 @@ def run(a):
               + (f"  [{p['how']}]" if p else ""))
     if held:
         print(f"On hold — new suppliers, the manager answers first ({len(held)}): " + ", ".join(f"{x['id']} {x['supplier'][:30]}" for x in held))
+    if again:
+        print(f"Suppliers to confirm again with their next invoice ({len(again)}): " + ", ".join(str(z)[:30] for z in again))
     print(f"Tasks for {ray}: {len(tasks)}")
     for t in tasks:
         print(f"  {t['id']} due {fmt(t['due'])}: {t['text']}")
@@ -985,6 +1145,10 @@ def run(a):
             payees.setdefault(k, {"supplier": v["supplier"], "ibans": []})["ibans"] += [i for i in v["ibans"] if i not in payees[k]["ibans"]]
         if first_seen or wl:
             save_payees(payees_path, payees)
+        if not a.test:
+            now_used = {x["pay"]["key"]: x["id"] for x in new if (x.get("pay") or {}).get("key") and not x.get("own_pay")}
+            if now_used:
+                save_payees(used_path, {**spent, **now_used})
         return code
     finally:
         lock.release()

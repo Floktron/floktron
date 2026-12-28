@@ -142,6 +142,7 @@ Two files do elliptic-curve work with the standard library only, so that FLOKTRO
   notification carries one fixed line, never a message or a name.
 - `scripts/passkey.py` checks the passkey signature (ECDSA P-256) and reads CBOR. It only verifies: no secret is kept
   on this computer. Challenge, origin, rpId, the user-verified flag and the counter are checked.
+  The signature is read in its one exact form and tested against the Wycheproof examples for P-256 (`tests/data/`).
 
 Neither has had an independent review; both are first on the list for one. Planned: use the `cryptography` package
 when it is installed, keeping the built-in code as the fallback. Private conversations in the team chat use the

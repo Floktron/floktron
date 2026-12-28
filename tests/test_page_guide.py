@@ -75,7 +75,7 @@ def test_every_page_of_the_manager_has_one_guide_at_its_bottom(web):
         assert "{" not in re.sub(r"(?s)<script.*", "", tail), u  # every term is filled in
         for mod, k in GD.HINTS.get(GD.PATHS.get(u, ""), []):
             t = __import__(mod)
-            x = re.split(r"\{|«", (t.L if mod == "channels_web" else t.tx)(c)[k])[0]
+            x = re.split(r"\{|«", GD.hint(c, mod, k))[0]
             assert len(x) < 12 or x not in b.split('id="guide"')[0], (u, k)
     assert name(get("boss", f"/m/site/o?id={car}")[1]) == "Машина" and name(get("boss", f"/m/site/o?id={sid}")[1]) == "Объект"
 

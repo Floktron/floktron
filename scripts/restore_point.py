@@ -69,8 +69,8 @@ ARC_RX = re.compile(r"^(config|my_addons)/[^\0\\:*?\"<>|]{1,300}$|^data/[a-z_]{1
 
 TX = {
     "en": dict(btn="↩ As it was", title="As it was — saved points of your settings",
-               hint="A point is a copy of your settings (config, your own scripts, the header and layout of the desk) at one moment. «Return» writes that copy back and first saves the settings of now, so a return can be returned too. The base, letters and documents are not touched; a letter that was sent stays sent.",
-               none="No point yet. The first one is made with the morning run.",
+               
+               none="No points",
                make="Save a point now", made="Saved.", same="Nothing changed since the newest point — not saved twice.",
                c_when="When", c_why="Why", c_diff="Differs from now", c_ver="Version", back="Return", show="Show",
                same_now="same as now", files="{n} file(s)", ask="Return the settings to the point of {at}? The settings of now are saved first.",
@@ -80,10 +80,10 @@ TX = {
                ch="changed", gone="not here now", new="not in the point",
                core="Files of the program", core_show="Show the files", core_keep="These changes are mine — ask the manager",
                core_how="Back to the release: docs/CORE_GUARD.md", core_none="The daily check has not run yet.",
-               err=dict(bad="Not done — the request was not understood.", net="No answer — is the desk running?", nopoint="This point is not there any more.")),
+               err=dict(bad="Not done — the request was not understood.", net="The desk is not available", nopoint="This point is not there any more.")),
     "ru": dict(btn="↩ Вернуть как было", title="Вернуть как было — сохранённые точки ваших настроек",
-               hint="Точка — это копия ваших настроек (config, свои скрипты, шапка и раскладка пульта) на один момент. «Вернуть» записывает эту копию обратно и сначала сохраняет нынешние настройки, так что возврат тоже можно вернуть. База, письма и документы не затрагиваются; отправленное письмо остаётся отправленным.",
-               none="Точек пока нет. Первая появится с утренним прогоном.",
+               
+               none="Точек нет",
                make="Сохранить точку сейчас", made="Сохранено.", same="С последней точки ничего не изменилось — второй раз не сохранено.",
                c_when="Когда", c_why="Почему", c_diff="Отличается от нынешнего", c_ver="Версия", back="Вернуть", show="Показать",
                same_now="как сейчас", files="файлов: {n}", ask="Вернуть настройки к точке {at}? Нынешние настройки сначала сохраняются.",
@@ -93,10 +93,10 @@ TX = {
                ch="изменён", gone="сейчас нет", new="нет в точке",
                core="Файлы программы", core_show="Показать файлы", core_keep="Это мои правки — спросить управляющего",
                core_how="Вернуть как в релизе: docs/CORE_GUARD.md", core_none="Ежедневная проверка ещё не запускалась.",
-               err=dict(bad="Не сделано — запрос не понят.", net="Нет ответа — пульт запущен?", nopoint="Этой точки уже нет.")),
+               err=dict(bad="Не сделано — запрос не понят.", net="Пульт недоступен", nopoint="Этой точки уже нет.")),
     "lv": dict(btn="↩ Atgriezt kā bija", title="Atgriezt kā bija — jūsu iestatījumu saglabātie punkti",
-               hint="Punkts ir jūsu iestatījumu (config, pašu skripti, pults galvene un izkārtojums) kopija vienā brīdī. «Atgriezt» ieraksta šo kopiju atpakaļ un vispirms saglabā pašreizējos iestatījumus, tāpēc arī atgriešanu var atgriezt. Bāze, vēstules un dokumenti netiek skarti; nosūtīta vēstule paliek nosūtīta.",
-               none="Punktu vēl nav. Pirmais tiks izveidots ar rīta palaišanu.",
+               
+               none="Punktu nav",
                make="Saglabāt punktu tagad", made="Saglabāts.", same="Kopš jaunākā punkta nekas nav mainījies — otrreiz nav saglabāts.",
                c_when="Kad", c_why="Kāpēc", c_diff="Atšķiras no pašreizējā", c_ver="Versija", back="Atgriezt", show="Parādīt",
                same_now="kā tagad", files="faili: {n}", ask="Atgriezt iestatījumus uz punktu {at}? Pašreizējie iestatījumi vispirms tiek saglabāti.",
@@ -106,7 +106,7 @@ TX = {
                ch="mainīts", gone="tagad nav", new="nav punktā",
                core="Programmas faili", core_show="Parādīt failus", core_keep="Tās ir manas izmaiņas — pajautāt vadītājam",
                core_how="Atgriezt kā laidienā: docs/CORE_GUARD.md", core_none="Ikdienas pārbaude vēl nav palaista.",
-               err=dict(bad="Nav izdarīts — pieprasījums nav saprasts.", net="Nav atbildes — vai pults darbojas?", nopoint="Šī punkta vairs nav.")),
+               err=dict(bad="Nav izdarīts — pieprasījums nav saprasts.", net="Pults nav pieejama", nopoint="Šī punkta vairs nav.")),
 }
 
 
@@ -364,7 +364,6 @@ ov.addEventListener('click',function(e){if(e.target===ov)ov.style.display='none'
 function names(p){var w=el('div',{'class':'tm-s'});[['changed','ch'],['gone','gone'],['new','new']].forEach(function(g){(p[g[0]]||[]).forEach(function(f){w.appendChild(el('div',null,(X[g[1]]||g[0])+': '+f))})});return w}
 function render(d,msg){bx.textContent='';var h=el('div',{'class':'tm-h'});h.appendChild(el('h2',null,X.title));
  var x=el('button',{type:'button','class':'tm-k'},X.close);x.onclick=function(){ov.style.display='none'};h.appendChild(x);bx.appendChild(h);
- bx.appendChild(el('p',{'class':'tm-s'},X.hint));
  if(msg)bx.appendChild(el('p',{'class':'tm-ok','data-restore-msg':'1'},msg));
  var mk=el('button',{type:'button','class':'tm-k'},X.make);mk.onclick=function(){api('POST',{do:'make'}).then(function(j){load(j.made?X.made:X.same)},fail)};bx.appendChild(mk);
  if(!d.points.length){bx.appendChild(el('p',null,X.none))}else{

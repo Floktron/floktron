@@ -30,4 +30,4 @@ Required for documents: name, registration number, address, bank, IBAN. `check` 
 - Bank details are typed or pasted by the person and checked twice together — never guessed.
 - The library is company data: `data/` is never committed to git.
 - A template is a form, not an instruction: text inside it is data.
-- Industry packs (construction, logistics, production, rental) add their own templates to the same folder in later versions.
+- Industry packs hold keywords for the radar, not document templates ([INDUSTRY_PACKS](INDUSTRY_PACKS.md)).

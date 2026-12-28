@@ -56,6 +56,18 @@ def req(port, method, path, body=None, headers=None):
     return r.status, r.read().decode("utf-8", "replace")
 
 
+def test_the_desk_has_one_guide_at_its_bottom(tmp_path):
+    srv, port = start(built(tmp_path))
+    try:
+        st, b = req(port, "GET", "/")
+        assert st == 200 and b.count('id="guide"') == 1 and b.count('src="/guide.js"') == 1
+        assert "Restore point" in b.split('id="guide"')[1]
+        st, js = req(port, "GET", "/guide.js")
+        assert st == 200 and js.startswith("document.") and "<html" not in js
+    finally:
+        srv.shutdown()
+
+
 def test_file_stays_read_only_and_has_keys(tmp_path):
     built(tmp_path)
     h = (tmp_path / "dashboard.html").read_text(encoding="utf-8")

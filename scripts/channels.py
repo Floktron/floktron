@@ -166,7 +166,7 @@ def _write_json(path, d):
         for k in [k for k in memo if isinstance(k, tuple) and k[0] == "pp"]:
             memo.pop(k, None)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
+    tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"      # the desk and the page are two programs: each writes a file of its own
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
     durable.replace(tmp, path)
@@ -290,7 +290,43 @@ def new_key(cfg, pid, topic=True):
             new["topic"] = "floktron-" + secrets.token_hex(12)
         st.setdefault(str(pid), {}).update(new)
         _write_json(p["state"], st)
+    if topic:
+        drop_signals(cfg, pid)
     return people(cfg)[str(pid)]
+
+
+def drop_signals(cfg, pid):
+    """The old devices of a person get no more notifications: the subscriptions of their browsers (scripts/team_chat.py push_drop)
+    and the ntfy address — an app on the old phone listens to it without any sign-in. The new address is on the person's page.
+    A failure is told, never raised: the link or the device itself is already closed."""
+    try:
+        with LOCK:
+            p = paths(cfg)
+            st = _read_json(p["state"])
+            if (st.get(str(pid)) or {}).get("topic"):
+                st[str(pid)]["topic"] = "floktron-" + secrets.token_hex(12)
+                _write_json(p["state"], st)
+        import team_chat
+        return team_chat.push_drop(cfg, pid)
+    except Exception as e:  # noqa: BLE001
+        print(f"channels: notifications of {pid} — {type(e).__name__}", file=sys.stderr)
+        return 0
+
+
+def retire(cfg, pid):
+    """The person was switched off or taken out: the page key, the push address and their own choices go. The empty record
+    stays — the id is never given to anybody else (scripts/team.py _ids_taken)."""
+    p = paths(cfg)
+    with LOCK:
+        st = _read_json(p["state"])
+        if st.get(str(pid)) != {}:
+            st[str(pid)] = {}
+            _write_json(p["state"], st)
+
+
+def had_page(cfg):
+    """Every id that has ever had a page here: its feed, link and devices were one person's."""
+    return set(_read_json(paths(cfg)["state"]))
 
 
 def by_key(cfg, key):
@@ -451,6 +487,13 @@ def later_until(it, ans, today=None):
     return u if re.fullmatch(r"\d{4}-\d\d-\d\d", u) and u > (today or datetime.date.today()).isoformat() else ""
 
 
+def later_back(it, ans, today=None):
+    """The date a put-off matter came back, or "" — put off and that day has come."""
+    s = ans.get(("son", f"{it[0]}.{it[1]}"))
+    u = str((s or {}).get("until") or "")
+    return u if re.fullmatch(r"\d{4}-\d\d-\d\d", u) and u <= (today or datetime.date.today()).isoformat() else ""
+
+
 def _append(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with LOCK, open(path, "a", encoding="utf-8") as f:
@@ -523,7 +566,9 @@ def feed(cfg, pid, days=14):
     """The person's messages of the last N days, newest first; each with closed = last press or None."""
     ans = answered(cfg)
     items = []
-    for it in _feed_of(cfg, pid, days):
+    since = (datetime.datetime.now() - datetime.timedelta(days=days)).strftime("%Y-%m-%d %H:%M")
+    # a line put off is kept past `days`: its day may come when the line itself is older than the page shows
+    for it in _feed_of(cfg, pid, max(days, FEED_DAYS) if any(k[0] == "son" for k in ans) else days):
         if it.get("person") != pid:
             continue
         it = dict(it)
@@ -536,6 +581,10 @@ def feed(cfg, pid, days=14):
             it["closed"] = ans.get(("inf", it["id"]))
             if not it["closed"]:
                 it["later"] = later_until(("inf", it["id"]), ans)
+        if not it["closed"]:
+            it["back"] = later_back((b[0][0], b[0][1]) if b else ("inf", it.get("id")), ans)
+        if str(it.get("ts", "")) < since and (it["closed"] or not (it.get("later") or it["back"] >= since[:10])):
+            continue
         if it["closed"]:                                  # 1.1.26: a closed one put aside «📦 to sort out» with a short note
             k0 = (b[0][0], b[0][1]) if b else ("inf", it.get("id"))
             a = ans.get(("arh", f"{k0[0]}.{k0[1]}"))
@@ -663,6 +712,8 @@ def flush_mail(cfg, outbox=None):
         except ValueError:
             continue
         by.setdefault(it.get("person"), []).append(it)
+    import still_open
+    by = {p1: x for p1, x in ((p0, still_open.keep(cfg, v)) for p0, v in by.items()) if x}      # solved while it waited here → no letter
     ppl, mail, sent = people(cfg), cfg.get("mail") or {}, 0
     for pid, items in by.items():
         u = ppl.get(pid)
