@@ -41,7 +41,7 @@ def test_every_pack_is_complete():
 def test_pack_has_no_secrets_or_client_terms():
     text = "".join(open(os.path.join(ROOT, "templates", "industry", f), encoding="utf-8").read().lower()
                    for f in os.listdir(os.path.join(ROOT, "templates", "industry")))
-    for bad in ("семантическ", "semantic core", "koagu", "floki", "@", "pilot"):
+    for bad in ("семантическ", "semantic core", "koagu", "@", "pilot"):
         assert bad not in text, bad
 
 

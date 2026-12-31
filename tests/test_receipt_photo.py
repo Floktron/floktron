@@ -192,7 +192,7 @@ def test_a_mismatch_waits_for_an_explanation_and_the_accountant_decides(cfg, mon
     assert RC.get(cfg, rid)["state"] == "xa" and any("with an explanation" in x for x in feed(cfg, "acc"))
     assert RC.act(cfg, "lead1", rid, "ok") == t["e_right"]                          # a crew leader does not decide it
     page = RC.page_list(cfg, {"id": "acc"}, "acc")
-    assert "With an explanation · 1" in page and RC.waiting(cfg, "acc") >= 1
+    assert "With an explanation</span><span>1<" in page and RC.waiting(cfg, "acc") >= 1
     assert RC.act(cfg, "acc", rid, "no", {"text": ""}) == "" and RC.get(cfg, rid)["state"] == "no"
     again = hand_in(cfg, "w2", amount="3,27", cat="food", day="2026-12-09")         # the same paper receipt once more
     assert RC.get(cfg, again)["state"] == "xa" and RC.get(cfg, rid)["next"] == again    # the second try: straight to the decision, not to an explanation

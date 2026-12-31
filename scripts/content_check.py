@@ -131,12 +131,12 @@ def match_links(rows, path, today):
 
 
 ENGAGE_TX = {  # the friendly letter (content.engage), by the person's language
-    "en": dict(subj="Our posts today 📣", hi="Hi, {n}! 👋", ask="If you have a minute — have a look at our posts. A like or a comment helps a lot, if you want 🙂",
-               today="Today:", yday="Yesterday also out:", end="Thank you for being with us!"),
-    "lv": dict(subj="Mūsu šodienas ieraksti 📣", hi="Labdien, {n}!", ask="Šodien iznāca mūsu jaunie ieraksti. “Patīk” vai komentārs ļoti palīdz, tas ir pēc izvēles.",
-               today="Šodien:", yday="Vakar vēl iznāca:", end="Paldies, ka esat ar mums!"),
-    "ru": dict(subj="Наши посты сегодня 📣", hi="Здравствуйте, {n}!", ask="Сегодня вышли наши новые публикации. Отметка «нравится» или комментарий очень помогают, это по желанию.",
-               today="Сегодня:", yday="Вчера ещё вышло:", end="Спасибо, что вы с нами!"),
+    "en": dict(subj="Our posts today 📣", hi="Hi, {n}! 👋", ask="New posts are out today.",
+               today="Today:", yday="Yesterday also out:", end=""),
+    "lv": dict(subj="Mūsu šodienas ieraksti 📣", hi="Labdien, {n}!", ask="Šodien iznāca jaunas publikācijas.",
+               today="Šodien:", yday="Vakar vēl iznāca:", end=""),
+    "ru": dict(subj="Наши посты сегодня 📣", hi="Здравствуйте, {n}!", ask="Сегодня вышли новые публикации.",
+               today="Сегодня:", yday="Вчера ещё вышло:", end=""),
     "de": dict(subj="Unsere Beiträge heute 📣", hi="Hallo {n}! 👋", ask="Wenn du eine Minute hast — schau dir unsere Beiträge an. Ein Like oder Kommentar hilft sehr, wenn du magst 🙂",
                today="Heute:", yday="Gestern auch erschienen:", end="Danke, dass du dabei bist!"),
     "et": dict(subj="Meie postitused täna 📣", hi="Tere, {n}! 👋", ask="Kui on hetk — vaata meie postitusi. Meeldimine või kommentaar aitab väga, kui soovid 🙂",
@@ -147,11 +147,11 @@ ENGAGE_TX = {  # the friendly letter (content.engage), by the person's language
 
 
 GAP_TX = {  # 0.78: the quiet question after a pause in posts, by company.language
-    "en": dict(q="📣 No posts for {n} d. (the last one — {d}). Anything to share? A new stage of work, a contract, a tender, looking for subcontractors — tell about it. Already out? Paste the link into the links file.",
+    "en": dict(q="📣 No new posts for {n} d. The last one: {d}.",
                next="Next in the plan: {d}.", today="There is a post in the plan for today.", end="The plan has ended."),
-    "lv": dict(q="📣 Ierakstu nav bijis {n} d. (pēdējais — {d}). Ir ar ko padalīties? Jauns darba posms, līgums, konkurss, meklējat apakšuzņēmējus — pastāstiet. Ieraksts jau iznācis? Ielīmējiet saiti saišu failā.",
+    "lv": dict(q="📣 Jaunu publikāciju nav {n} d. Pēdējā: {d}.",
                next="Nākamais plānā: {d}.", today="Plānā ir ieraksts šodienai.", end="Plāns ir beidzies."),
-    "ru": dict(q="📣 Постов не было {n} дн. (последний — {d}). Есть чем поделиться? Новый этап, договор, тендер, ищете подрядчиков — расскажите. Если пост уже вышел — вставьте ссылку в файл ссылок.",
+    "ru": dict(q="📣 Новых публикаций нет {n} дн. Последняя: {d}.",
                next="Следующий по плану: {d}.", today="По плану есть пост на сегодня.", end="Расписание закончилось."),
     "de": dict(q="📣 Seit {n} T. kein Beitrag (der letzte — {d}). Gibt es etwas zu erzählen? Eine neue Etappe, ein Vertrag, eine Ausschreibung, Sie suchen Subunternehmer — erzählen Sie davon. Schon erschienen? Fügen Sie den Link in die Link-Datei ein.",
                next="Der nächste im Plan: {d}.", today="Für heute steht ein Beitrag im Plan.", end="Der Plan ist zu Ende."),

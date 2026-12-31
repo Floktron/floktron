@@ -56,6 +56,15 @@ class RecipientRefused(MailError):
     """A recipient that nobody in the company entered or approved — the letter was not sent."""
 
 
+class LetterRefused(MailError):
+    """This letter did not go out, sending it again is safe. final: the server said «never» (5xx), waiting changes nothing."""
+    final = False
+
+
+class SendUnclear(MailError):
+    """The connection broke while the letter was on its way: it may have been delivered. Never sent again by itself."""
+
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ADDR_RX = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 LOG_MAX = 2 * 1024 * 1024          # the journal keeps its newer half when it grows past this
@@ -347,6 +356,8 @@ class Sender:
             raise MailError("mail.smtp_host and mail.user must be set in config.yaml")
         self._pwd = "" if self.provider == "outlook" else _password(mail_cfg)   # Outlook: Microsoft sign-in, no password
         self._s = None
+        self._lost = False           # the connection broke: nothing more goes through it, open a new Sender
+        self._began = None           # see _watch
 
     def __enter__(self):
         ctx = tls_context(self.host, self.self_signed, self._cfg)   # Bridge: local only, or its exported certificate
@@ -421,6 +432,8 @@ class Sender:
 
     def send(self, msg, approved=()):
         """approved — addresses a PERSON approved for this very letter (never taken from incoming text)."""
+        if self._lost:               # nothing was handed over: the caller may send this letter in a new connection
+            raise MailError("not sent: the connection to the mail server was lost")
         to = recipients(msg)
         self._limits(to)
         self._hour += 1
@@ -440,16 +453,52 @@ class Sender:
         self._send(msg)
         journal(self.log, script=script_name(), to=to, result="sent")
 
+    def _watch(self):
+        """→ a list that gets an entry once the text of a letter starts to go to the server. A connection that broke
+        before that delivered nothing; after that nobody can tell."""
+        began, data = [], getattr(self._s, "data", None)
+        if data is None:                                        # cannot be told apart: treated as «maybe delivered»
+            return [True]
+
+        def go(text):
+            began.append(True)
+            return data(text)
+        self._s.data = go
+        return began
+
     def _send(self, msg):
+        if self._began is None:
+            self._began = self._watch()
+        elif hasattr(self._s, "data"):
+            self._began.clear()
         try:
-            self._s.send_message(msg)
-        except (smtplib.SMTPSenderRefused, smtplib.SMTPDataError):
-            # some servers refuse a From address that is only an alias — retry from the login address
-            if msg["From"] == self.fallback_from:
-                raise
-            del msg["From"]
-            msg["From"] = self.fallback_from
-            self._s.send_message(msg)
+            try:
+                self._s.send_message(msg)
+            except (smtplib.SMTPSenderRefused, smtplib.SMTPDataError):
+                # some servers refuse a From address that is only an alias — retry from the login address
+                if msg["From"] == self.fallback_from:
+                    raise
+                del msg["From"]
+                msg["From"] = self.fallback_from
+                if hasattr(self._s, "data"):     # refused for sure: a connection that breaks now delivered nothing yet
+                    self._began.clear()
+                self._s.send_message(msg)
+        except (smtplib.SMTPResponseException, smtplib.SMTPRecipientsRefused, smtplib.SMTPNotSupportedError) as e:
+            journal(self.log, script=script_name(), to=recipients(msg), result="refused-by-server")
+            err = LetterRefused(f"not sent: the mail server refused the letter ({type(e).__name__})")
+            codes = [c for c, _ in e.recipients.values()] if isinstance(e, smtplib.SMTPRecipientsRefused) else [
+                getattr(e, "smtp_code", 500)]
+            err.final = all(c >= 500 for c in codes)
+            raise err from e
+        except (OSError, smtplib.SMTPServerDisconnected) as e:
+            self._lost = True
+            if not self._began:
+                journal(self.log, script=script_name(), to=recipients(msg), result="not-sent")
+                raise LetterRefused("not sent: the connection to the mail server broke before the letter went out "
+                                    f"({type(e).__name__})") from e
+            journal(self.log, script=script_name(), to=recipients(msg), result="unclear")
+            raise SendUnclear(f"the connection broke while sending ({type(e).__name__}): it is not known whether the "
+                              "letter was delivered, it is not sent again") from e
 
     def __exit__(self, *exc):
         try:

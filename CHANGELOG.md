@@ -4,6 +4,31 @@ History of FLOKTRON. Newest first.
 Every change in this repository is also a git commit with date and description — the full archive.
 Project started 2026-10-10 (first ray in production in an operating company); public since 2026-11-18.
 
+## 1.1.36 — 31.12.2026 · What waits is on top of every list; one letter stays one letter
+Block: Order and protection, Channels, Money and documents
+Security: important — corrections of the page guard, of answers by letter and of the supplier invoices page; for everybody who uses team pages, invoices or answers by letter; update to 1.1.36; affects 0.1.0–1.1.35
+- **Order of lists** ([docs/SITES.md](docs/SITES.md)) — receipts, supplier invoices, the weeks of the crew, sites and the passport of a
+  site: what waits for a decision is on top, longer than three days is red and first; three items of a group are seen, «More · N» opens
+  the rest; what is finished is folded at the bottom. A line does not repeat the name of its group; a receipt says for what and for which
+  site. In «Accounting» receipts are grouped by their state. Who may see what did not change.
+- **Shorter pages** ([docs/TEAM.md](docs/TEAM.md)) — pages, notices and letters carry the matter only; explanations are in the guide at the
+  bottom of each page; «nodes» are now «groups». Rights and data do not change.
+- **One letter stays one letter** — the connection to the mail server breaks while a letter is on its way: it is not sent a second time,
+  the log says so. A letter that surely did not go out is tried again, and one refused address no longer holds the letters of the others.
+  The same holds for reminders to buyers after an offer.
+- **Answers by letter** — «+-» above, below or around our letter is not read as «accepted»; a very long line is read quickly.
+- **The same Wi-Fi** ([docs/CHANNELS.md](docs/CHANNELS.md)) — the open page of a person who was switched off no longer makes everybody behind
+  the same address wait. The person still sees nothing new.
+- **A copy without access** ([docs/MOVE.md](docs/MOVE.md)) — `python3 scripts/move.py pack --no-access` for a copy kept elsewhere: people,
+  roles and work are in it; page links, phone keys and open invitations are not. Unpacked on a computer in use, it leaves the links and
+  phones there as they are.
+- **Change of managers and of the bot** — another Telegram bot while a change of managers waits: the earlier managers are asked again by the
+  new bot, and the 24 hours start anew.
+- **The plan** ([docs/ROADMAP.md](docs/ROADMAP.md)) — written anew: the idea, what works today and what is being worked on.
+- **Tests** — no test asks anything outside the computer it runs on.
+- **Correction** — README no longer gives the numbers of automatic runs, letters and answers: the counts in the earlier versions were not
+  correct.
+
 ## 1.1.35 — 28.12.2026 · Security: checks of payees, devices and confirmations; to know before the update
 Block: Order and protection, Channels, Money and documents
 Security: important — stricter checks of supplier accounts, new devices, answers and the settings of the confirmation; for everybody who uses invoices, receipts or team pages; update to 1.1.35; affects 0.1.0–1.1.34

@@ -117,7 +117,7 @@ def test_the_guide_speaks_the_language_of_the_company(web, lang, page, word):
     c, get = web
     c["company"]["language"] = lang
     b = get("boss", "/m/books")[1]
-    assert f"{word} «{page}»" in b and GD.UI[lang]["h"] in b and __import__("books").TX[lang]["rule"] not in b
+    assert f"{word} «{page}»" in b and GD.UI[lang]["h"] in b
     assert not re.search("[а-яА-Я]", GD.block(lang, "chat", dict(GD.facts(c, C.people(c)["boss"]), car=False)))
 
 

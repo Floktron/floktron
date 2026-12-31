@@ -87,7 +87,7 @@ def test_page_worker_answers_without_telegram(env):
     assert rec["by"] == "9001" and rec["by_web"] == "boss" and rec["via"] == "web" and rec["urgent"] is False
     assert env["pushes"] == [("wrk", "l")] and env["tg"] == []                       # no Telegram — the signal to the phone only
     card = PP.worker_card(env["cfg"], env["P"]["wrk"], NOW)
-    assert 'id="pcw"' in card and "confirm your place" in card and "URGENT" not in card and "getCurrentPosition" in card
+    assert 'id="pcw"' in card and "a request for your place" in card and "URGENT" not in card and "getCurrentPosition" in card
     code, r = env["ans"]("wrk", {"id": rec["id"], "ans": "send", "lat": 56.95005, "lon": 24.10004, "acc": 7.6})
     assert r["ok"] and "Place sent" in r["msg"]
     done = PC.requests(env["fp"])[rec["id"]]

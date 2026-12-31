@@ -19,6 +19,7 @@ import unicodedata
 import urllib.parse
 from html import escape
 
+import list_order as LO
 import journal as JN  # 1.0.9: an opened document and a refusal are lines of the journal of actions
 
 HIDE = ("On hold", "Closed · not ordered", "Closed · not accepted")   # 1.1.0: a document the manager did not accept
@@ -28,12 +29,12 @@ PER_HOUR = 120
 TX = {
     "en": dict(
                q_h="Payment not found", b_c="✓ The company's", b_p="👤 Personal", b_n="✕ Not accepted", b_u="↩ Undo the decision",
-               pend="Decision recorded: {x}. It goes into the base at the next run of the tasks.", ans=dict(c="the company's", p="personal", n="not accepted", u="undone"),
+               pend="Decision recorded: {x}", ans=dict(c="the company's", p="personal", n="not accepted", u="undone"),
                e_right="Available to the chief accountant and the manager", e_state="This document does not wait for a decision.", e_many="Hourly limit of decisions",
                e_site="The decision was not recorded: it was not sent from the FLOKTRON page. Go back and refresh the page.", fail="Did not work", offline="No connection",
-               card="🧾 Supplier invoices", card_sub="open: {n} · invoices only, no mail", h="🧾 Supplier invoices · open {n}",
-               intro="Only invoices the manager has let through. New suppliers wait for the manager first. Mail and chats never come here.",
-               none="No invoices yet.", lvl1="Assistant accountant: the documents of the last {n} days.", back="← back", open_doc="📄 Open the invoice", net="net", vat="VAT", due="due", of="of",
+               card="🧾 Supplier invoices", card_sub="open: {n}", h="🧾 Supplier invoices · open {n}",
+               intro="",
+               none="No invoices", lvl1="The documents of the last {n} days", back="← back", open_doc="📄 Open the invoice", net="net", vat="VAT", due="due", of="of",
                stmt="statement", p_h="Path of the document", p_added="Added to FLOKTRON {d}", p_file="file {f}",
                p_read="Read by the AI assistant · checked",
                p_link="Linked to {x}", p_pay="Payment found in the statement: {x}", p_nopay="No payment found in the statements you gave",
@@ -41,12 +42,12 @@ TX = {
                a_find="the manager (who paid): find the payment or add the bank statement of that month", a_pay="the manager: decides when it is paid"),
     "ru": dict(
                q_h="Платёж не найден", b_c="✓ Фирма", b_p="👤 Личное", b_n="✕ Не принято", b_u="↩ Вернуть решение",
-               pend="Решение записано: {x}. В базу оно попадёт при следующем разборе задач.", ans=dict(c="фирма", p="личное", n="не принято", u="снято"),
+               pend="Решение записано: {x}", ans=dict(c="фирма", p="личное", n="не принято", u="снято"),
                e_right="Доступно главному бухгалтеру и управляющему", e_state="Этот документ не ждёт решения.", e_many="Лимит решений в час",
                e_site="Решение не записано: оно отправлено не со страницы FLOKTRON. Вернитесь и обновите страницу.", fail="Не получилось", offline="Нет связи",
-               card="🧾 Счета поставщиков", card_sub="открытых: {n} · только счета, без почты", h="🧾 Счета поставщиков · открытых {n}",
-               intro="Здесь только счета, которые управляющий пропустил. Новые поставщики сначала ждут его решения. Почта и переписка сюда не попадают.",
-               none="Счетов пока нет.", lvl1="Помощник бухгалтера: документы за последние {n} дней.", back="← назад", open_doc="📄 Открыть счёт", net="без НДС", vat="НДС", due="срок", of="от",
+               card="🧾 Счета поставщиков", card_sub="открытых: {n}", h="🧾 Счета поставщиков · открытых {n}",
+               intro="",
+               none="Счетов нет", lvl1="Документы за последние {n} дней", back="← назад", open_doc="📄 Открыть счёт", net="без НДС", vat="НДС", due="срок", of="от",
                stmt="выписка", p_h="Путь документа", p_added="Добавлен в FLOKTRON {d}", p_file="файл {f}",
                p_read="Прочитан ИИ-помощником · сверено",
                p_link="Связан с {x}", p_pay="Платёж найден в выписке: {x}", p_nopay="В загруженных выписках платёж не найден",
@@ -54,12 +55,12 @@ TX = {
                a_find="управляющий (кто платил): найти платёж или добавить выписку за этот месяц", a_pay="управляющий: решает, когда платить"),
     "lv": dict(
                q_h="Maksājums nav atrasts", b_c="✓ Uzņēmuma", b_p="👤 Personīgs", b_n="✕ Nav pieņemts", b_u="↩ Atsaukt lēmumu",
-               pend="Lēmums ierakstīts: {x}. Bāzē tas nonāks nākamajā uzdevumu apstrādē.", ans=dict(c="uzņēmuma", p="personīgs", n="nav pieņemts", u="atsaukts"),
+               pend="Lēmums ierakstīts: {x}", ans=dict(c="uzņēmuma", p="personīgs", n="nav pieņemts", u="atsaukts"),
                e_right="Pieejams galvenajam grāmatvedim un vadītājam", e_state="Šis dokuments negaida lēmumu.", e_many="Lēmumu limits stundā",
                e_site="Lēmums nav ierakstīts: tas nav sūtīts no FLOKTRON lapas. Atgriezieties un atsvaidziniet lapu.", fail="Neizdevās", offline="Nav savienojuma",
-               card="🧾 Piegādātāju rēķini", card_sub="atvērti: {n} · tikai rēķini, bez pasta", h="🧾 Piegādātāju rēķini · atvērti {n}",
-               intro="Šeit tikai rēķini, ko vadītājs ir palaidis cauri. Jauni piegādātāji vispirms gaida vadītāja lēmumu. Pasts un sarakste šeit nenonāk.",
-               none="Rēķinu vēl nav.", lvl1="Grāmatveža palīgs: pēdējo {n} dienu dokumenti.", back="← atpakaļ", open_doc="📄 Atvērt rēķinu", net="bez PVN", vat="PVN", due="termiņš", of="no",
+               card="🧾 Piegādātāju rēķini", card_sub="atvērti: {n}", h="🧾 Piegādātāju rēķini · atvērti {n}",
+               intro="",
+               none="Rēķinu nav", lvl1="Pēdējo {n} dienu dokumenti", back="← atpakaļ", open_doc="📄 Atvērt rēķinu", net="bez PVN", vat="PVN", due="termiņš", of="no",
                stmt="izraksts", p_h="Dokumenta ceļš", p_added="Pievienots FLOKTRON {d}", p_file="fails {f}",
                p_read="Nolasījis MI palīgs · pārbaudīts",
                p_link="Saistīts ar {x}", p_pay="Maksājums atrasts izrakstā: {x}", p_nopay="Iesniegtajos izrakstos maksājums nav atrasts",
@@ -267,7 +268,7 @@ def handle(h, cfg, u, method, path, shell, data, log):
     if path != "/m/invoices":
         return 404, "not found", "text/plain", {}
     t = tx(cfg)
-    rs = sorted(for_user(u, rows(base)), key=lambda d: (not _open(d), str(d.get("Due") or "9")))
+    rs = sorted(for_user(u, rows(base)), key=lambda d: str(d.get("Due") or "9"))     # by the term: overdue, then the nearest
 
     seen = {str(x.get(k)) for x in rs for k in ("ID", "Document no.") if x.get(k)}
     can_dec, pressed = level(u) == 2, _pressed(cfg)
@@ -299,15 +300,28 @@ def handle(h, cfg, u, method, path, shell, data, log):
         return (f'<div class="card{dim}"><b>{escape(str(d.get("Supplier")))}</b>'
                 f'<div>{escape(str(d.get("Type")))} {escape(str(d.get("Document no.")))} · {t["of"]} {_d(d.get("Date"))}'
                 + (f' · {t["due"]} {_d(d.get("Due"))}' if d.get("Due") else "") + "</div>"
-                f'<div><b>{_m(d.get("Total"))} {escape(str(d.get("Currency") or "EUR"))}</b> '
-                f'<span class="muted">({t["net"]} {_m(d.get("Net"))}, {t["vat"]} {_m(d.get("VAT"))})</span></div>'
+                f'<div><b>{escape(_m(d.get("Total")))} {escape(str(d.get("Currency") or "EUR"))}</b> '
+                f'<span class="muted">({t["net"]} {escape(_m(d.get("Net")))}, {t["vat"]} {escape(_m(d.get("VAT")))})</span></div>'
                 f'<div class="muted">{escape(str(d.get("Status")))}' + (f' · {t["stmt"]}: {escape(pay)}' if pay else "") + "</div>"
                 + (f'<div style="margin-top:6px"><a href="/m/invoices/doc?id={urllib.parse.quote(str(d.get("ID")))}">{t["open_doc"]}</a></div>'
                    if d.get("File") else "") + dec(d) + put + "</div>")
-    n = sum(1 for d in rs if _open(d))
+
+    def line(d):
+        """1 — waits for a decision, 2 — to be paid, 3 — finished. The card opens from one line."""
+        st, late = str(d.get("Status") or ""), _open(d) and "" < str(d.get("Due") or "")[:10] < day
+        g = 3 if not _open(d) else 1 if st.startswith(CHECK) else 2
+        soon = str(d.get("Due") or "")[:10] <= near_ if d.get("Due") else False
+        sub = [f'{d.get("Type") or ""} {d.get("Document no.") or ""}'.strip(), f'{o["over"] if late else t["due"]} {_d(d.get("Due"))}' if d.get("Due") and g < 3 else f'{t["of"]} {_d(d.get("Date"))}']
+        return g, LO.row("G" if g == 3 else "R" if late or g == 1 else "Y" if soon else "", d.get("Supplier") or "", " · ".join(sub), f'{_m(d.get("Total"))} {d.get("Currency") or "EUR"}', one(d))
+    o, now = LO.tx(cfg), datetime.date.today()
+    day, near_ = now.isoformat(), (now + datetime.timedelta(days=LO.OLD_DAYS)).isoformat()
+    opened = [line(d) for d in rs if _open(d)]
+    shut = [line(d)[1] for d in sorted((d for d in rs if not _open(d)), key=lambda d: str(d.get("Date") or ""), reverse=True)]
+    n = len(opened)
     inner = (f'<div class="muted"><a href="/m">{t["back"]}</a> · {escape(u["name"])} · {datetime.datetime.now():%H:%M}</div>'
              f'<h2>{escape(t["h"].format(n=n))}</h2><div class="muted" style="margin:-2px 0 8px">{t["lvl1"].format(n=ASSIST_DAYS) if level(u) == 1 else t["intro"]}</div>'
-             + ("".join(one(d) for d in rs) or f'<div class="card muted">{t["none"]}</div>'))
+             + (LO.group(cfg, o["wait"], [x for g, x in opened if g == 1]) + LO.group(cfg, o["unpaid"], [x for g, x in opened if g == 2]) + LO.done(cfg, shut, o["paid"])
+                or f'<div class="card muted">{t["none"]}</div>'))
     if not can_dec:
         return 200, shell(cfg, t["card"], inner), "text/html; charset=utf-8", {}
     import secrets

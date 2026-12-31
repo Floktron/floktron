@@ -14,6 +14,7 @@ import unicodedata
 from html.parser import HTMLParser
 
 LIMIT = 20000                                   # characters of a reply that are looked at
+HEADER = 1000                                   # a longer line is never «On … wrote:» or «From: …»: it is not searched for one
 _TOKEN = re.compile(r"\w+|[+?✅❌⛔👍👎]|(?<=\d)\s*[-−–](?!\d)")
 _WROTE = r"(wrote|schrieb|написал[аи]?(\(а\))?|пишет|écrit|a écrit|rakstīja)"
 _ADDR_END = re.compile(r"[<\[(]?(mailto:)?[^<>@\s]+@[^<>\s]+[>\])]*\s*" + _WROTE + r"?\s*:\s*$", re.I)
@@ -120,6 +121,7 @@ def _said(t):
 def _split(lines):
     """Lines → (above, below, was there a header, were there «>» lines). Header and «>» lines are dropped."""
     drop, quoted, first = set(), False, None
+    whole, lines = lines, [ln if len(ln) <= HEADER else "x" for ln in lines]
     for i, ln in enumerate(lines):
         if re.match(r"\s*>", ln):
             quoted = True
@@ -141,8 +143,8 @@ def _split(lines):
             run = []
     if drop:
         first = min(drop)
-    above = "\n".join(lines[:first]) if drop else "\n".join(lines)
-    below = "\n".join("" if i in drop else ln for i, ln in enumerate(lines) if i > first) if drop else ""
+    above = "\n".join(whole[:first]) if drop else "\n".join(whole)
+    below = "\n".join("" if i in drop else ln for i, ln in enumerate(whole) if i > first) if drop else ""
     return above, below, bool(drop - {i for i in drop if re.match(r"\s*>", lines[i])}), quoted
 
 
@@ -180,7 +182,11 @@ def _without_letter(t, letters):
                 i, j = i - 1, j - 1              # «не получится» before a line that starts with «не»: keep whole lines
             inside = inside or bool(ra and b < len(rw))
             at = t.find("\n", r[i - 1][2], r[i][1]) if i else 0            # whole lines: a «-» before the first word stays
-            parts.append(t[at if at >= 0 else r[i][1]:r[j - 1][2]])
+            end = r[j - 1][2]
+            nl = t.find("\n", end, r[j][1] if j < len(r) else len(t))         # and a «-» after the last one: «+-» is not «+»
+            if nl >= 0 or j == len(r):
+                end = nl if nl >= 0 else len(t)
+            parts.append(t[at if at >= 0 else r[i][1]:end])
         elif b == ra and (not ra or b == len(rw)):
             edge = t[:r[0][1]] if not ra else t[r[-1][2]:]          # a lone «-» above or below the letter
             if re.search(r"(?m)^\s*[-−–]\s*$", edge):

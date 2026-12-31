@@ -230,7 +230,7 @@ def test_the_question_is_on_top_of_the_managers_page_only(tmp_path, monkeypatch)
     cfg, pk, u, answer, CW, d = _page(tmp_path, monkeypatch)
     card = CW.act_card(cfg, u)
     aid = dt.waiting(d, "en", 30)[0][0]
-    assert aid in card and "Dana Debugger (TEST)" in card and "Extend" in card and "signed by this phone" in card
+    assert aid in card and "Dana Debugger (TEST)" in card and "Extend" in card
     assert CW.act_card(cfg, dict(C.people(cfg)["site1"], id="site1")) == ""
 
 

@@ -134,10 +134,10 @@ def test_the_whole_path_and_who_may_press(cfg):
     assert RC.waiting(cfg, "w1") == 0 and RC.waiting(cfg, "acc") == 0
     # 1.1.0: a closed receipt leaves the open list and waits folded in «🗄 Closed receipts»
     page = RC.page_list(cfg, C.person(cfg, "w1"), "mine")
-    assert RC.closed(r) and "🗄 Closed receipts · 1" in page and page.index("<details") < page.index(f'id="r{rid}"')
+    assert RC.closed(r) and "🗄 Closed receipts · 1" in page and page.index('<details class="rcz"') < page.index(f'id="r{rid}"')
     rid2 = hand_in(cfg)
     page = RC.page_list(cfg, C.person(cfg, "w1"), "mine")
-    assert page.index(f'id="r{rid2}"') < page.index("<details") < page.index(f'id="r{rid}"')
+    assert page.index(f'id="r{rid2}"') < page.index('<details class="rcz"') < page.index(f'id="r{rid}"')
 
 
 def test_a_higher_amount_in_an_answer_is_confirmed_again(cfg):
@@ -270,7 +270,7 @@ def test_pages_and_api(cfg, monkeypatch):
         assert req("POST", "/m/receipts/api", "lead1", {"op": "drop", "id": rid})[0] == 400
         assert req("POST", "/m/receipts/api", "lead1", {"op": "ok", "id": rid})[0] == 200
         st, body, _ = req("GET", "/m/receipts", "acc")
-        assert st == 200 and b"To refund \xc2\xb7 1 \xc2\xb7 total 18.84" in body and b"Refunded" in body
+        assert st == 200 and b"To refund</span><span>1 \xc2\xb7 total 18.84" in body and b"Refunded" in body
         assert req("POST", "/m/receipts/api", "acc", {"op": "paid", "id": rid})[0] == 200
         mine_ = req("GET", "/m/receipts?g=mine", "w1")[1]                  # 1.1.0: refunded in full — the end of the path, folded
         assert b"Money arrived" not in mine_.split(b'id="guide"')[0] and "🗄 Closed receipts · 1".encode() in mine_

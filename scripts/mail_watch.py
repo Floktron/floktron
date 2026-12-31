@@ -525,7 +525,7 @@ def notify(cfg, wcfg, text, subject, outbox, log):
     if not to:
         return "mail: mail.manager_address is empty"
     try:
-        from mail.send import Sender
+        from mail.send import Sender, SendUnclear
         m = EmailMessage()
         m["From"] = mcfg.get("from") or mcfg.get("user")
         m["To"] = to
@@ -533,8 +533,11 @@ def notify(cfg, wcfg, text, subject, outbox, log):
         m["Date"] = formatdate(localtime=True)
         m["Message-ID"] = make_msgid(domain=(m["From"] or "floktron.local").split("@")[-1])
         m.set_content(text)
-        with Sender(mcfg, cfg) as s:
-            s.send(m)
+        try:
+            with Sender(mcfg, cfg) as s:
+                s.send(m)
+        except SendUnclear as e:         # maybe delivered: the same notice is not sent again every few minutes
+            log(f"mail: {str(e)[:160]}")
     except Exception as e:  # noqa: BLE001
         return f"mail: {e}"[:120]
     return ""

@@ -37,6 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import channels as C  # noqa: E402
+import list_order as LO  # noqa: E402  (what waits is on top, what is finished is folded)
 import page_tiles as TL  # noqa: E402
 import page_guard as PG  # noqa: E402
 import passkey as PK  # noqa: E402
@@ -66,31 +67,31 @@ BRAND = os.path.join(ROOT, "assets", "brand")
 
 W = {
     "en": dict(w_top="Needs you", tg=dict(w="Needs you", i="Messages", z="Put off", c="Closed", a="To sort out", s="Settings"), z1="tomorrow", z3="in 3 days", z7="in a week", z_tom="💤 until tomorrow", z_no="No more delays available", z_until="💤 Put off until", z_back="bring back now", z_list="💤 Put off", z_ok="💤 Put off until",
-               waiting="Waiting for you", none="All done 👍", msgs="Messages · 3 days", closed="Closed recently", where="Where tasks come",
-               push="Push to the phone (a ring without the task text)", push_how="ntfy: {u}",
+               waiting="Waiting for you", none="All done", msgs="Messages · 3 days", closed="Closed recently", where="Where tasks come",
+               push="Push to the phone", push_how="ntfy: {u}",
                home="To the phone screen: iPhone — Share → Add to Home Screen; Android — menu ⋮ → Add to Home screen.",
                time="Work time", start="▶ Start 📍", pause="⏸ Pause", end="⏹ End", geo="📍 Geopoint of the start of work",
                i_rm="🗄 Remove", i_gone="🗄 Removed", i_hint="Read it — swipe right or «🗄 Remove», it goes away. 💤 — show again later. Removed ones are in «Closed recently».", ok_i="Removed 🗄", ok_y="Accepted ✅", ok_n="Declined ⛔", ok_u="Undone", a_btn="📦 To sort out", a_ph="Note", a_ok="Put aside 📦", a_back="↩ Back to closed", a_list="📦 To sort out", a_more="Show more", a_bad="The note is too long or has signs that cannot be kept", undo="undo", c_y="✅ Closed", c_n="⛔ Not needed", offline="No connection", queued="No connection. The mark is kept on this phone and will be sent.", qsent="Sent ✓",
                no="This page opens only with your private link. If you opened FLOKTRON from its home-screen icon and see this, the icon was made without the key: open your private link again (in Chrome or Safari, not inside a messenger) and add the icon again — Android: ⋮ → «Install app», iPhone: Share → «Add to Home Screen». Still stuck — ask your manager for a new link.", samsung="⚠️ <b>You are in the Samsung browser.</b> To put FLOKTRON on the phone as an icon, open this same link in <b>Chrome</b> and tap ⋮ → <b>«Install app»</b> there. The Samsung browser builds an app that Google Play Protect may block as «built for an older version of Android».", inapp="⚠️ <b>This page is open inside another app</b> (for example, a messenger). Notifications, the home-screen icon and installing do not work here. Tap ⋮ at the top right → <b>«Open in browser»</b> (Chrome), and there — ⋮ → <b>«Install app»</b>.", inapp_ios="⚠️ <b>This page is open inside another app</b> (for example, WhatsApp or Telegram). On iPhone, notifications and the home-screen icon work only in <b>Safari</b>. Tap <b>···</b> or the compass icon → <b>«Open in Safari»</b>, and there — Share → <b>«Add to Home Screen»</b>.", home_ios="📲 <b>Put FLOKTRON on the Home Screen</b> — without it the iPhone does not show notifications about urgent tasks. Share (the square with the arrow) → <b>«Add to Home Screen»</b>, then open FLOKTRON from the icon.", hide="Hide", confirm="Confirm", yes="✅ Yes, close", not_needed="⛔ Not needed",
-               done="Done", bad="The button is old or the link was changed. Open your FLOKTRON page.",
+               done="Done", bad="The button is out of date.",
                by={"telegram": "in Telegram", "web": "here", "email": "from mail"}, updated="updated", channel="Channel: "),
     "lv": dict(w_top="Gaida jūsu uzmanību", tg=dict(w="Jāizlemj", i="Ziņas", z="Atlikts", c="Aizvērts", a="Jāizskata", s="Iestatījumi"), z1="rīt", z3="pēc 3 dienām", z7="pēc nedēļas", z_tom="💤 līdz rītam", z_no="Atlikšana vairs nav pieejama", z_until="💤 Atlikts līdz", z_back="atgriezt tagad", z_list="💤 Atlikts", z_ok="💤 Atlikts līdz",
-               waiting="Gaida jūs", none="Viss izdarīts 👍", msgs="Ziņas · 3 dienas", closed="Nesen aizvērti", where="Kur sūtīt uzdevumus",
-               push="Push uz tālruni (signāls bez uzdevuma teksta)", push_how="ntfy: {u}",
+               waiting="Gaida jūs", none="Viss izdarīts", msgs="Ziņas · 3 dienas", closed="Nesen aizvērti", where="Kur sūtīt uzdevumus",
+               push="Push uz tālruni", push_how="ntfy: {u}",
                home="Uz tālruņa ekrāna: iPhone — Kopīgot → Pievienot sākuma ekrānam; Android — izvēlne ⋮ → Pievienot sākuma ekrānam.",
                time="Darba laiks", start="▶ Sāku 📍", pause="⏸ Pauze", end="⏹ Beidzu", geo="📍 Darba sākuma ģeopunkts",
                i_rm="🗄 Noņemt", i_gone="🗄 Noņemts", i_hint="Izlasījāt — pavelciet pa labi vai «🗄 Noņemt», ziņa pazudīs. 💤 — parādīt vēlāk. Noņemtās — «Nesen aizvērti».", ok_i="Noņemts 🗄", ok_y="Pieņemts ✅", ok_n="Noraidīts ⛔", ok_u="Atcelts", a_btn="📦 Jāizskata", a_ph="Piezīme", a_ok="Nolikts malā 📦", a_back="↩ Atpakaļ uz aizvērtajiem", a_list="📦 Jāizskata", a_more="Rādīt vēl", a_bad="Piezīme ir par garu vai satur zīmes, ko nevar saglabāt", undo="atcelt", c_y="✅ Aizvērts", c_n="⛔ Nav vajadzīgs", offline="Nav savienojuma", queued="Nav savienojuma. Atzīme saglabāta tālrunī un tiks nosūtīta.", qsent="Nosūtīts ✓",
                no="Šī lapa atveras tikai ar jūsu personīgo saiti. Ja atvērāt FLOKTRON no ikonas sākuma ekrānā un redzat šo, ikona izveidota bez atslēgas: atveriet savu personīgo saiti vēlreiz (Chrome vai Safari, nevis ziņapmaiņas lietotnē) un pievienojiet ikonu no jauna — Android: ⋮ → «Instalēt lietotni», iPhone: Kopīgot → «Pievienot sākuma ekrānam». Neizdodas — palūdziet vadītājam jaunu saiti.", samsung="⚠️ <b>Jūs esat Samsung pārlūkā.</b> Lai FLOKTRON ieliktu tālrunī kā ikonu, atveriet šo pašu saiti <b>Chrome</b> un tur pieskarieties ⋮ → <b>«Instalēt lietotni»</b>. Samsung pārlūks izveido lietotni, ko Google Play Protect var bloķēt kā «paredzētu vecākai Android versijai».", inapp="⚠️ <b>Lapa atvērta citas lietotnes iekšienē</b> (piemēram, ziņapmaiņā). Šeit nedarbojas paziņojumi, ikona sākuma ekrānā un instalēšana. Pieskarieties ⋮ augšā pa labi → <b>«Atvērt pārlūkā»</b> (Chrome), un tur — ⋮ → <b>«Instalēt lietotni»</b>.", inapp_ios="⚠️ <b>Lapa atvērta citas lietotnes iekšienē</b> (piemēram, WhatsApp vai Telegram). iPhone tālrunī paziņojumi un ikona sākuma ekrānā darbojas tikai <b>Safari</b>. Pieskarieties <b>···</b> vai kompasa ikonai → <b>«Atvērt Safari»</b>, un tur — Kopīgot → <b>«Pievienot sākuma ekrānam»</b>.", home_ios="📲 <b>Pievienojiet FLOKTRON sākuma ekrānam</b> — bez tā iPhone nerāda paziņojumus par steidzamiem uzdevumiem. Kopīgot (kvadrāts ar bultu) → <b>«Pievienot sākuma ekrānam»</b>, pēc tam atveriet FLOKTRON no ikonas.", hide="Paslēpt", confirm="Apstiprināt", yes="✅ Jā, aizvērt", not_needed="⛔ Nav vajadzīgs",
-               done="Gatavs", bad="Poga ir veca vai saite mainīta. Atveriet savu FLOKTRON lapu.",
+               done="Gatavs", bad="Poga ir novecojusi.",
                by={"telegram": "Telegram", "web": "šeit", "email": "no e-pasta"}, updated="atjaunots", channel="Kanāls: "),
     "ru": dict(w_top="Ждёт внимания", tg=dict(w="Нужно решить", i="Сообщения", z="Отложено", c="Закрыто", a="К разбору", s="Настройки"), z1="завтра", z3="через 3 дня", z7="через неделю", z_tom="💤 на завтра", z_no="Отсрочка больше недоступна", z_until="💤 Отложено до", z_back="вернуть сейчас", z_list="💤 Отложено", z_ok="💤 Отложено до",
-               waiting="Ждут ответа", none="Всё решено 👍", msgs="Сообщения за 3 дня", closed="Закрыто недавно", where="Куда присылать дела",
-               push="Push на телефон (звонок без текста дела)", push_how="ntfy: {u}",
+               waiting="Ждут ответа", none="Всё решено", msgs="Сообщения за 3 дня", closed="Закрыто недавно", where="Куда присылать дела",
+               push="Push на телефон", push_how="ntfy: {u}",
                home="На экран телефона: iPhone — «Поделиться» → «На экран Домой»; Android — меню ⋮ → «Добавить на главный экран».",
                time="Рабочее время", start="▶ Начал 📍", pause="⏸ Пауза", end="⏹ Закончил", geo="📍 Геоточка начала работы",
                i_rm="🗄 Убрать", i_gone="🗄 Убрано", i_hint="Прочитали — смахните вправо или «🗄 Убрать», сообщение уйдёт. 💤 — показать позже. Убранные — в «Закрыто недавно».", ok_i="Убрано 🗄", ok_y="Принято ✅", ok_n="Отклонено ⛔", ok_u="Отменено", a_btn="📦 К разбору", a_ph="Заметка", a_ok="Отложено к разбору 📦", a_back="↩ Вернуть в закрытые", a_list="📦 К разбору", a_more="Показать ещё", a_bad="Заметка слишком длинная или в ней знаки, которые нельзя сохранить", undo="отменить", c_y="✅ Закрыто", c_n="⛔ Не нужно", offline="Нет связи", queued="Нет связи. Отметка сохранена в телефоне и будет отправлена.", qsent="Отправлено ✓",
                no="Эта страница открывается только по личной ссылке. Если вы открыли FLOKTRON со значка на экране телефона и видите это — значок создан без ключа: откройте свою личную ссылку ещё раз (в Chrome или Safari, не внутри мессенджера) и добавьте значок заново — Android: ⋮ → «Установить приложение», iPhone: Поделиться → «На экран Домой». Не получается — попросите у управляющего новую ссылку.", samsung="⚠️ <b>Вы в браузере Samsung.</b> Чтобы поставить FLOKTRON значком на телефон, откройте эту же ссылку в <b>Chrome</b> и там нажмите ⋮ → <b>«Установить приложение»</b>. Браузер Samsung собирает приложение, которое Google Play Защита может заблокировать как «для более ранней версии Android».", inapp="⚠️ <b>Страница открыта внутри другого приложения</b> (например, мессенджера). Здесь не работают уведомления, значок на экране и установка. Нажмите ⋮ вверху справа → <b>«Открыть в браузере»</b> (Chrome), а уже там — ⋮ → <b>«Установить приложение»</b>.", inapp_ios="⚠️ <b>Страница открыта внутри другого приложения</b> (например, WhatsApp или Telegram). На iPhone уведомления и значок на экране работают только в <b>Safari</b>. Нажмите <b>···</b> или значок компаса → <b>«Открыть в Safari»</b>, а там — Поделиться → <b>«На экран Домой»</b>.", home_ios="📲 <b>Добавьте FLOKTRON на экран Домой</b> — без этого iPhone не показывает уведомления о срочных делах. Поделиться (квадрат со стрелкой) → <b>«На экран „Домой“»</b>, потом открывайте FLOKTRON со значка.", hide="Скрыть", confirm="Подтвердите", yes="✅ Да, закрыть", not_needed="⛔ Не нужно",
-               done="Готово", bad="Кнопка устарела или ссылка изменена. Откройте свою страницу FLOKTRON.",
+               done="Готово", bad="Кнопка устарела.",
                by={"telegram": "в Telegram", "web": "здесь", "email": "из почты"}, updated="обновлено", channel="Канал: "),
 }
 
@@ -244,29 +245,29 @@ W2 = {   # 0.41: swipe and the manager's block
                b_meet='🎥 Next meeting', b_nomeet='No online meetings with a link in the next 7 days.', b_att='⚠ Needs attention',
                b_calm='Nothing urgent 👍', b_at='as of', b_desk='solved on the dashboard on the office computer', b_live='Now',
                b_today_at='Today {t}', b_tom_at='Tomorrow {t}',
-               cats={'systems': 'Systems', 'tasks': 'Rays and tasks', 'bills': 'Invoices', 'mail': 'Mail', 'due': 'Deadlines', 'worktime': 'Work time', 'cameras': 'Cameras', 'meetings': 'Meetings', 'chat': 'Team chat', 'sites': 'Sites', 'content': 'Posts', 'other': 'Other'}),
+               cats={'systems': 'Systems', 'tasks': "Rays and tasks", 'bills': 'Invoices', 'mail': 'Mail', 'due': 'Deadlines', 'worktime': 'Work time', 'cameras': 'Cameras', 'meetings': 'Meetings', 'chat': 'Team chat', 'sites': 'Sites', 'content': 'Posts', 'other': 'Other'}),
     'lv': dict(undo_b='Atcelt',
                back='Atcelts — uzdevums ir atpakaļ', s_y='✅ izdarīts', s_n='⛔ nav vajadzīgs', boss='Vadītājam', b_work='⏱ Darbā', b_of='no',
                b_today='šodien', b_nomarks='Šodien atzīmju nav.', b_meet='🎥 Tuvākā tikšanās',
                b_nomeet='Tuvākajās 7 dienās tiešsaistes tikšanos ar saiti nav.', b_att='⚠ Jāpievērš uzmanība', b_calm='Nekā steidzama 👍', b_at='uz',
                b_desk='risina panelī biroja datorā', b_live='Tagad', b_today_at='Šodien {t}', b_tom_at='Rīt {t}',
-               cats={'systems': 'Sistēmas', 'tasks': 'Stari un uzdevumi', 'bills': 'Rēķini', 'mail': 'Pasts', 'due': 'Termiņi', 'worktime': 'Darba laiks', 'cameras': 'Kameras', 'meetings': 'Tikšanās', 'chat': 'Komandas čats', 'sites': 'Objekti', 'content': 'Ieraksti', 'other': 'Cits'}),
+               cats={'systems': 'Sistēmas', 'tasks': "Virzieni un uzdevumi", 'bills': 'Rēķini', 'mail': 'Pasts', 'due': 'Termiņi', 'worktime': 'Darba laiks', 'cameras': 'Kameras', 'meetings': 'Tikšanās', 'chat': 'Komandas čats', 'sites': 'Objekti', 'content': 'Ieraksti', 'other': 'Cits'}),
     'ru': dict(undo_b='Отменить',
                back='Отменено — дело вернулось', s_y='✅ решено', s_n='⛔ не нужно', boss='Для управляющего', b_work='⏱ На работе', b_of='из',
                b_today='сегодня', b_nomarks='Сегодня отметок нет.', b_meet='🎥 Ближайшая встреча', b_nomeet='Онлайн-встреч со ссылкой на 7 дней нет.',
                b_att='⚠ Требует внимания', b_calm='Ничего срочного 👍', b_at='на', b_desk='решается на дашборде на компьютере офиса',
                b_live='Идёт сейчас', b_today_at='Сегодня в {t}', b_tom_at='Завтра в {t}',
-               cats={'systems': 'Системы', 'tasks': 'Лучи и задачи', 'bills': 'Счета', 'mail': 'Письма', 'due': 'Сроки', 'worktime': 'Учёт времени', 'cameras': 'Камеры', 'meetings': 'Встречи', 'chat': 'Командный чат', 'sites': 'Объекты', 'content': 'Соцсети', 'other': 'Прочее'}),
+               cats={'systems': 'Системы', 'tasks': "Направления и задачи", 'bills': 'Счета', 'mail': 'Письма', 'due': 'Сроки', 'worktime': 'Учёт времени', 'cameras': 'Камеры', 'meetings': 'Встречи', 'chat': 'Командный чат', 'sites': 'Объекты', 'content': 'Соцсети', 'other': 'Прочее'}),
 }
 for _k, _v in W2.items():
     W[_k].update(_v)
 
 W3 = {   # 0.42: the morning audio summary on the page
-    'en': dict(au='Morning summary', au_none="🎧 No summary yet", au_wait="Today's summary is not here yet.",
+    'en': dict(au='Morning summary', au_none="🎧 No summary yet", au_wait="No summary for today",
                au_arch='This week', au_today='Today', au_yest='Yesterday', wd=('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')),
-    'lv': dict(au='Rīta kopsavilkums', au_none="🎧 Kopsavilkuma vēl nav", au_wait='Šodienas kopsavilkuma vēl nav.',
+    'lv': dict(au='Rīta kopsavilkums', au_none="🎧 Kopsavilkuma vēl nav", au_wait="Šodienas kopsavilkuma nav",
                au_arch='Šī nedēļa', au_today='Šodien', au_yest='Vakar', wd=('P', 'O', 'T', 'C', 'Pk', 'S', 'Sv')),
-    'ru': dict(au='Утренняя сводка', au_none="🎧 Сводки ещё нет", au_wait='Сегодняшней сводки ещё нет.',
+    'ru': dict(au='Утренняя сводка', au_none="🎧 Сводки ещё нет", au_wait="Сегодняшней сводки нет",
                au_arch='Архив недели', au_today='Сегодня', au_yest='Вчера', wd=('Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс')),
 }
 for _k, _v in W3.items():
@@ -762,7 +763,7 @@ def shell(cfg, title, inner, head=""):
     return (f'<!DOCTYPE html><html lang="{escape(C.lang_of(cfg))}"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
             f'<title>FLOKTRON · {escape(title)}</title><link rel="icon" href="/m/icon.svg"><link rel="apple-touch-icon" href="/m/icon.png">'
-            f'{head}<style>{CSS}</style></head><body><header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>{with_clear(inner)}'
+            f'{head}<style>{CSS}{LO.CSS}</style></head><body><header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>{with_clear(inner)}'
             '<div id="msg"></div></body></html>')
 
 
@@ -1507,13 +1508,16 @@ def make_handler(cfg):
             n = min(int(self.headers.get("Content-Length") or 0), limit)
             return self.rfile.read(n).decode("utf-8", "replace")
 
-        def _who(self):
+        def _key(self):
             key = self.headers.get("X-Floktron-Key") or self._q().get("k") or ""
             if not key:
                 m = re.search(r"(?:^|;\s*)fk_k=([\w\-]+)", self.headers.get("Cookie") or "")
                 key = m.group(1) if m else ""
             m = re.match(r"[A-Za-z0-9_\-]{1,200}", key)     # 0.46: a link pasted with other text glued to it — take the key itself
-            return C.by_key(cfg, m.group(0) if m else "")
+            return m.group(0) if m else ""
+
+        def _who(self):
+            return C.by_key(cfg, self._key())
 
         def do_GET(self):
             self._guarded("GET")
@@ -1595,7 +1599,7 @@ def make_handler(cfg):
                 return BS.handle(self, cfg, method, bad=lambda: guard.bad_key(self))
             u = self._who()
             if not u:
-                guard.bad_key(self)
+                guard.bad_key(self, self._key())
                 return self._send(403, shell(cfg, "—", f"<p>{t['no']}</p>"))
             if method == "GET" and PREVIEW_RX.search(self.headers.get("User-Agent") or ""):
                 # 0.99.90: a messenger makes a picture of the link the manager has just pasted (WhatsApp, Telegram and the like).

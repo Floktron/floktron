@@ -198,7 +198,7 @@ def main():
 
     sent = 0
     if not a.dry and jobs:
-        from mail.send import MailError, RecipientRefused, Sender
+        from mail.send import LetterRefused, MailError, RecipientRefused, Sender, SendUnclear
         waits = list(mail.get("retry_minutes", [10, 20]))  # mail server not answering → try again later
         pending = list(jobs)
         while pending:
@@ -226,9 +226,17 @@ def main():
                             print(f"{rid}: {e}")
                             done.append(job)
                             continue
+                        except LetterRefused as e:         # this letter waits for the retry, the others still go
+                            print(f"{rid}: {e}")
+                            if e.final:                    # a wrong address: no waiting, its tasks stay New
+                                done.append(job)
+                            continue
+                        except SendUnclear as e:           # maybe delivered: counted as sent, never a second copy
+                            print(f"{rid}: ⚠ {e}")
+                        else:
+                            sent += 1
+                            print(f"{rid}: sent → {to}")
                         done.append(job)
-                        sent += 1
-                        print(f"{rid}: sent → {to}")
                         if not a.test and not a.evening:
                             for r in rows:
                                 if r[6].value == "New":

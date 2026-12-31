@@ -48,19 +48,19 @@ T = {
     "en": dict(subject="FLOKTRON {new} is out — you have {cur}", head="A newer FLOKTRON is out",
                intro="This computer runs FLOKTRON {cur}. Newer: {new}. What changed:",
                how='To update, tell your AI assistant: "update FLOKTRON". It makes a backup first; your settings and data stay.',
-               off="Only release news, at most one message per version. Switch off: updates.check: false in config.yaml.",
+               off="",
                sec_subject="🔐 FLOKTRON {new}: security update — your {cur} is affected", sec_intro="Security update ({lvl}) in {fix}. Your version {cur} is affected: {text}",
                lvl_important="important", lvl_critical="critical", later="Not now? In the bot: /later — the reminders pause for 7 days. They stop by themselves after the update."),
     "lv": dict(subject="Iznākusi FLOKTRON {new} — jums ir {cur}", head="Iznākusi jaunāka FLOKTRON versija",
                intro="Šajā datorā darbojas FLOKTRON {cur}. Jaunākā: {new}. Kas mainījies:",
                how='Lai atjauninātu, pasakiet savam MI asistentam: "atjaunini FLOKTRON". Vispirms tiek izveidota rezerves kopija; iestatījumi un dati paliek.',
-               off="Tikai ziņas par versijām, ne vairāk kā viena ziņa katrai versijai. Izslēgt: updates.check: false failā config.yaml.",
+               off="",
                sec_subject="🔐 FLOKTRON {new}: drošības atjauninājums — jūsu {cur} ir skarta", sec_intro="Drošības atjauninājums ({lvl}) versijā {fix}. Jūsu versija {cur} ir skarta: {text}",
                lvl_important="svarīgs", lvl_critical="kritisks", later="Ne tagad? Botā: /later — atgādinājumi apstājas uz 7 dienām. Pēc atjaunināšanas tie beidzas paši."),
     "ru": dict(subject="Вышла FLOKTRON {new} — у вас {cur}", head="Вышла новая версия FLOKTRON",
                intro="На этом компьютере FLOKTRON {cur}. Новая: {new}. Что изменилось:",
                how="Чтобы обновить, скажите своему ИИ-ассистенту: «обнови FLOKTRON». Сначала он сделает резервную копию; настройки и данные останутся.",
-               off="Только новости версий, не больше одного сообщения на версию. Выключить: updates.check: false в config.yaml.",
+               off="",
                sec_subject="🔐 FLOKTRON {new}: обновление безопасности — ваша {cur} затронута", sec_intro="Обновление безопасности ({lvl}) в версии {fix}. Ваша версия {cur} затронута: {text}",
                lvl_important="важное", lvl_critical="критическое", later="Не сейчас? В боте: /later — напоминания замолчат на 7 дней. После обновления они прекратятся сами."),
     "de": dict(subject="FLOKTRON {new} ist da — Sie haben {cur}", head="Eine neuere FLOKTRON-Version ist da",
@@ -462,14 +462,17 @@ def main(argv=None):
     to = mail.get("manager_address")
     if to and up.get("mail", True) is not False:
         try:
-            from mail.send import MailError, Sender
+            from mail.send import MailError, Sender, SendUnclear
             msg = EmailMessage()
             msg["From"], msg["To"], msg["Subject"] = mail.get("from") or mail.get("user"), to, subject
             msg.set_content(text)
             msg.add_alternative(body, subtype="html")
-            with Sender(mail, cfg) as s:
-                s.send(msg)
-            print("sent →", to)
+            try:
+                with Sender(mail, cfg) as s:
+                    s.send(msg)
+                print("sent →", to)
+            except SendUnclear as e:             # maybe delivered: not again tomorrow
+                print(f"update mail: {e}")
             delivered = True
         except Exception as e:      # mail not set up yet — the bot notice and the log still tell
             print(f"update mail not sent: {e}")

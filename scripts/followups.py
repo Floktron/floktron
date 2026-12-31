@@ -310,17 +310,33 @@ class Out:
 
     def __init__(self, cfg, outbox, now):
         self.cfg, self.outbox, self.now, self.sender = cfg, outbox, now, None
+        self.failed = 0
 
     def send(self, msg, tag, approved=()):
+        """→ "" — sent, or maybe sent: the connection broke on the way and a second copy would be worse; "never" — refused
+        for good; "later" — not sent, the next run tries again. One letter that fails does not stop the others: what has
+        already gone out is written down (1.1.36)."""
         if self.outbox:
             os.makedirs(self.outbox, exist_ok=True)
             with open(os.path.join(self.outbox, f"{self.now:%Y-%m-%d_%H%M}_{tag}.eml"), "wb") as f:
                 f.write(bytes(msg))
-            return
-        from mail.send import Sender
-        if self.sender is None:
-            self.sender = Sender(self.cfg.get("mail", {}), self.cfg).__enter__()
-        self.sender.send(msg, approved=approved)
+            return ""
+        from mail.send import Sender, SendUnclear
+        try:
+            if self.sender is None:
+                self.sender = Sender(self.cfg.get("mail", {}), self.cfg).__enter__()
+            self.sender.send(msg, approved=approved)
+            return ""
+        except SendUnclear as e:
+            print(f"{tag}: ⚠ {e}")
+            self.sender = None
+            return ""
+        except Exception as e:  # noqa: BLE001 — the base is still saved
+            print(f"{tag}: not sent ({str(e)[:160]})")
+            if getattr(self.sender, "_lost", False):
+                self.sender = None                      # the next letter goes in a new connection
+            self.failed += 1
+            return "never" if getattr(e, "final", False) else "later"
 
     def close(self):
         if self.sender is not None:
@@ -447,7 +463,11 @@ def run(cfg, base, mails, now, outbox=None, dry=False, test=False, log=print):
                     log(f"would send to {to}: {get(r, 'Code')}")
                     continue
                 # the buyer's address: where our own offer went, and the manager said OK to this reminder
-                out.send(msg, f"{get(r, 'Code')}_to_buyer", approved=[to])
+                err = out.send(msg, f"{get(r, 'Code')}_to_buyer", approved=[to])
+                if err == "never":
+                    put(r, "Status", "Stopped: the mail server refused the letter")
+                if err:
+                    continue
                 put(r, "Status", "Sent")
                 put(r, "Sent to buyer", f"{now:%Y-%m-%d %H:%M}")
                 put(r, "Message-ID", msg["Message-ID"])
@@ -465,18 +485,20 @@ def run(cfg, base, mails, now, outbox=None, dry=False, test=False, log=print):
                 if get(r, "Status") == "Waiting for OK":
                     put(r, "Status", "Outdated")
             text = draft(off, day, lang, sign, now) if day in TEXTS[lang] else draft(off, 7, lang, sign, now)
+            if dry:
+                log(f"would ask approval: {code}")
+            elif out.send(approval_mail(cfg, off, to, sent, day, shown_code(key, code), text, now), f"{code}_approve"):
+                continue                                           # nobody was asked: the next run asks
             ws.append([code, nr, cell_text(off.get("Buyer")), to, f"{sent:%Y-%m-%d %H:%M}", day, f"{now:%Y-%m-%d %H:%M}",
                        lang, cell_text(text), "Waiting for OK", "", "", "", "", "TEST" if off.get("TEST") else ""])
             steps[code] = ws[ws.max_row]
             n["proposed"] += 1
-            if dry:
-                log(f"would ask approval: {code}")
-            else:
-                out.send(approval_mail(cfg, off, to, sent, day, shown_code(key, code), text, now), f"{code}_approve")
     finally:
         out.close()
     if not dry:
         wb.save(base)
+    if out.failed:
+        n["not_sent"] = out.failed
     return n
 
 
@@ -505,7 +527,7 @@ def main():
         mails = list(mail_from_imap(mcfg, folders))
     n = run(cfg, a.base, mails, now, outbox=a.outbox, dry=a.dry_run, test=a.test)
     print(json.dumps(n))
-    return 0
+    return 1 if n.get("not_sent") else 0
 
 
 if __name__ == "__main__":

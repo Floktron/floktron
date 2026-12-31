@@ -213,3 +213,52 @@ def test_approval_key_is_private(world):
     if os.name == "posix":
         assert (os.stat(p).st_mode & 0o777) == 0o600
     assert fu.approval_key(world["base"]) == fu.approval_key(world["base"])
+
+
+# ---------------------------------------------------------------- 1.1.36: one letter to a buyer, whatever the mail server does
+def approved_two(world):
+    send_offers(world)
+    go(world, "2026-11-27 11:00")
+    for i, nr in enumerate(("001", "002")):
+        eml(world, f"ok{i}", BOSS, OWN, "Re: " + code(world, f"FU-DEMO-P-2026-{nr}-D3") + " OK", "2026-11-27 12:00")
+
+
+@pytest.mark.parametrize("what,first,left", [("unclear", "Sent", 0), ("later", "Approved", 1), ("never", "Stopped: the mail server refused the letter", 0)])
+def test_a_letter_that_failed_neither_repeats_nor_stops_the_others(world, monkeypatch, what, first, left):
+    import mail.send as S
+    approved_two(world)
+    got, fail = [], [what]
+
+    class Fake:
+        _lost = False
+
+        def __init__(self, *a):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+        def send(self, msg, approved=()):
+            to, now = msg["To"], fail.pop() if fail else ""
+            if now in ("", "unclear"):
+                got.append(to)
+            if now == "unclear":
+                raise S.SendUnclear("broke on the way")
+            if now:
+                e = S.LetterRefused("refused")
+                e.final = now == "never"
+                raise e
+    monkeypatch.setattr(S, "Sender", Fake)
+
+    def run():
+        return fu.run(CFG, world["base"], list(fu.mail_from_folder(str(world["box"]))), dt.datetime(2026, 11, 27, 13, 0), test=True)
+    n = run()
+    st = sheet(world)
+    assert [st[f"FU-DEMO-P-2026-{x}-D3"]["Status"] for x in ("001", "002")] == [first, "Sent"]
+    assert n.get("not_sent", 0) == (0 if what == "unclear" else 1)
+    before = len(got)
+    run()
+    assert len(got) - before == left and got.count(OFFERS[1][2]) == 1

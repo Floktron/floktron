@@ -11,10 +11,10 @@ from html import escape
 
 EN = {
 "m": ("Today", [
-    ("Overview", ["«Needs you»: tasks that wait for your answer.", "«Messages»: news of the last 3 days, no answer needed.", "Tap a tile, its list opens."]),
+    ("Overview", ["«Needs you»: tasks that wait for your answer.", "«Messages»: news of the last 3 days, no answer needed.", "Tap a button, its list opens."]),
     ("Decide a task", [
         "Swipe right: done. Left: not needed. The buttons do the same.",
-        "A mistake: «Undo» at the bottom of the screen. Later: the tile «Closed recently».",
+        "A mistake: «Undo» at the bottom of the screen. Later: the button «Closed recently».",
         "💤 puts it off: until tomorrow, for 3 days, for a week. How many times is limited.",
         "What was put off comes back by itself.", "It cannot be put off any more: ✅ or ⛔ remains.", "Work has to be redone: write the reason and add photos in «Write about this task».", "No connection: the mark stays on the phone and goes by itself."]),
     ("Messages", ["Read it: swipe right or press «Remove».", "A receipt or a conversation opens with a button right in the message."]),
@@ -104,10 +104,10 @@ EN = {
     ("Refund", ["The company transfers the money. The system makes no payments.", "Refunded in full: the receipt is closed.", "Refunded in part: press «Money arrived» or «Not arrived yet»."]),
     ("Archive", ["«Closed receipts» are shown for 60 days. The record itself is not deleted."])]),
 "receipts": ("Receipts", [
-    ("Tiles", [
+    ("Buttons", [
         "«To confirm»: the receipts of your people that wait for a decision.",
-        "«My receipts»: your own."]),
-    ("For the accountant", ["To refund, not confirmed yet, closed. The accountant and the manager see it."], "acc"),
+        "«My receipts»: your own. On top are those that wait for a decision; longer than three days are red. What is finished is folded at the bottom."]),
+    ("For the accountant", ["To refund, to confirm, closed. The accountant and the manager see it."], "acc"),
     ("Hand in", ["The photo, the amount, what for, where it belongs, the date on the receipt.", "Receipt lost: the bank's confirmation of one payment, as a PDF."]),
     ("Which are taken", ["Receipts from {since} on, by the date on the receipt.", "Send an older one to the accountant by e-mail."], "since"),
     ("Personal", ["Personal purchases are not handed in here. Plain water for the work goes under «Materials»."], "nofood"),
@@ -133,7 +133,7 @@ EN = {
     ("Keeping", ["The record is kept for pay, on the company's computer.", "Something is wrong: write to your crew leader in «Chat»."]),
     ("My year", ["Every week of the year stays there, you can come back to any."])]),
 "team_week": ("Team week", [
-    ("Check", ["The tile with a person's name: hours, days and receipts. Tap it to open.", "The search finds a part of a name, in Latin and Cyrillic letters.", "The search takes a part of the name, in Latin or Cyrillic letters."]),
+    ("Check", ["The button with a person's name: hours, days and receipts. Tap it to open.", "The search finds a part of a name, in Latin and Cyrillic letters.", "On top are the weeks that wait for a decision; longer than three days are red. «More» opens the rest, what is approved is folded at the bottom."]),
     ("The end is not marked", ["The clock stops at 00:00. After midnight a shift starts with a new «Start». A night shift by the contract goes on to its end by the contract.", "Without «End» only the working time by the contract counts.", "Started after the working time, on a day off or with no time in the contract: 0 hours.", "The person sends other hours with «Change hours», the crew leader or the manager accepts or rejects them."], "midnight"),
     ("Correct", ["«Correct a day»: start, end and the reason. The reason is written in «Journal of actions».", "«Extra hours»: from 15 minutes to 8 hours, on a line of their own.", "The earlier mark is kept."]),
     ("Approve", ["«Approve» closes the week.", "«Return»: write what is wrong. The person submits the week again.", "Nobody approves their own hours. The manager's week is approved when submitted."]),
@@ -141,7 +141,7 @@ EN = {
     ("Pay", ["The accountant or the manager marks «Paid».", "The system does not count rates and pay."])]),
 "year": ("Year", [("What is here", ["Every week of the year: hours, what is approved, what is paid.", "Tap the line of a week, it opens."])]),
 "sites": ("Sites", [
-    ("List", ["Tap the name of a site or a vehicle: its page opens.", "You see only those you have access to."]),
+    ("List", ["Tap the name of a site or a vehicle: its page opens.", "You see only those you have access to. The finished ones are folded at the bottom."]),
     ("New site", ["The manager or a head of department adds a site.", "Its conversation and passport appear together with it.", "«Vehicle»: the plate or inventory number, make and model."], "lead"),
     ("Keeping", ["The conversation is kept through the building and the warranty, then {site} months after the final act.", "The passport is kept until the manager deletes it."]),
     ("The archive of sites", ["A site put away is at the bottom of the list. It can be brought back."], "boss")]),
@@ -173,14 +173,14 @@ EN = {
         "A guest proposes an entry about their work, you confirm it.",
         "A guest is a new person added in «👥 Team» as a worker without a crew."], "lead")]),
 "team": ("Team", [
-    ("People and nodes", ["«People»: everyone accepted, the last added on top. A card shows the name, the position and the lead.", "«Change» opens the profile: sign-in, contacts, language, role, place in the team, work time.", "No position filled in: the card has no such line. The position of a tester is marked with a colour.", "«Nodes»: sites, crews and departments. Tap the name of a node, its people open.", "Contacts are kept only on the company's computer.", "The person fills in the «About me» card on their phone.", "A closed node: its people stay in the team. It can be brought back at the bottom of «Nodes».", "The session has ended: sign in, open «👥 Team» and press «Continue». Unsaved changes stay on the phone."]),
+    ("People and groups", ["«People»: everyone accepted, the last added on top. A card shows the name, the position and the lead.", "«Change» opens the profile: sign-in, contacts, language, role, place in the team, work time.", "No position filled in: the card has no such line. The position of a tester is marked with a colour.", "«Groups»: sites, crews and departments. Tap the name of a group, its people open.", "Contacts are kept only on the company's computer.", "The person fills in the «About me» card on their phone.", "A closed group: its people stay in the team. It can be brought back at the bottom of «Groups».", "The session has ended: sign in, open «👥 Team» and press «Continue». Unsaved changes stay on the phone."]),
     ("Take a person on", ["«Add a member»: the form, the role, who they report to.", "Show the QR code or send the link to the person privately, not to a group. «Copy the message»: the link with an explanation for the person.", "The code and the link are shown for 3 minutes and only while the page is open.", "The link works for 24 hours while no phone is added yet. Expired: «Change» → «New link».", "The person confirms the phone and the e-mail themselves.", "Only the person presses Start in Telegram and turns on the sign-in protection on their phone.", "No Telegram username: leave the field empty.", "QR code: the member points the phone camera at it.", "The number is not confirmed: press «📱 Confirm phone», or the person writes /phone to the bot.", "Work time needs a first name and a surname. A nickname is possible only with access to the page alone.", "Access to the page only: one link, a nickname instead of a name is fine."]),
-    ("Node", ["«New node»: the kind, the name, the people, the lead.", "One person can be on several nodes.", "The conversation of a node appears in «Chat» by itself; a site also gets a passport.", "Only accepted people are connected, without a new invite. The lead is picked from the people of the node.", "A member can leave the node: «Leave» in the conversation of the node.", "The crew of a person changes, the conversation of the crew changes too."]),
+    ("Group", ["«New group»: the kind, the name, the people, the lead.", "One person can be in several groups.", "The conversation of a group appears in «Chat» by itself; a site also gets a passport.", "Only accepted people are connected, without a new invite. The lead is picked from the people of the group.", "A member can leave the group: «Leave» in the conversation of the group.", "The crew of a person changes, the conversation of the crew changes too."]),
     ("Hours by the contract", ["«Work time»: yes or no.", "Hours a day are needed for overtime, lunch is taken off by the contract.", "«Company schedule»: the start, the end, the working days and the lunch, one for all. A day without «End» is counted by it.", "A new schedule or lunch counts for weeks not approved yet.", "For a person only what differs from it is filled in.", "The mark «no schedule set» on the page of the week: neither the company nor the person has a time, the hours do not count."]),
     ("New link", ["It is in the profile: «Change» → «New link».", "One for every case: the person has not signed in yet, the link expired, the phone is replaced or lost.", "The previous link and the notifications stop at once. For a person who has already signed in the system asks first.", "The bot is not connected yet: the message also has a new invite to the bot."]),
     ("Take a person off", ["The page, «Chat» and the bot close at once.", "Private conversations and the card «About me» are erased and cannot be brought back.", "The name, hours, receipts and work messages stay.", "There are hours or receipts: the record cannot be deleted, it stays in the archive.", "Hours not approved yet are approved after the switch-off too: «Team week».", "People report to this person: give them another head first."])]),
 "nodes": ("My groups", [
-    ("Group", ["«New node»: the kind, the name, the people, the lead.", "Only your own people, already accepted, can be added.", "The chat of the group appears by itself."]),
+    ("Group", ["«New group»: the kind, the name, the people, the lead.", "Only your own people, already accepted, can be added.", "The chat of the group appears by itself."]),
     ("Change", ["«Take off» removes a person from the group. They stay in the team.", "A closed group can be brought back at the bottom of the list."]),
     ("New person", ["The manager takes new people on."])]),
 "partners": ("Partners", [
@@ -188,7 +188,7 @@ EN = {
     ("Link companies", ["«Make a code» and give it to the partner. The code works once, for 24 hours.", "Put the partner's code into the field and press «Link».", "«Close access» works at once."]),
     ("Link for an investor", ["A page with the ticked fields, for 7 to 90 days.", "The link closes by itself."])]),
 "books": ("Accounting", [
-    ("Tiles", ["«Supplier invoices»: the company's open invoices.", "«Receipts to refund»: confirmed, waiting for the transfer.", "«Receipts not confirmed yet»: waiting for a lead.", "«Money not arrived»: the person has not received the transfer."]),
+    ("Buttons", ["«Supplier invoices»: the company's open invoices.", "«Receipts to refund»: confirmed, waiting for the transfer.", "«Receipts to confirm»: waiting for a lead.", "«Money not arrived»: the person has not received the transfer."]),
     ("Receipts of the month", ["Confirmed receipts by the day of the purchase, by kind.", "Declined and unconfirmed ones are not here."]),
     ("Access", ["Full access: the chief accountant and the manager.", "An assistant accountant sees the last 60 days, without the export."])]),
 "export": ("Export", [
@@ -208,7 +208,7 @@ EN = {
     ("Take my card", ["«FLOKTRON file» for another company or a business card for the phone.", "Contacts, the photo and hobbies go into the file by the ticks.", "Hours, pay, messages and the role never do."]),
     ("Fill in from a file", ["The fields fill in by themselves. Check them and press «Save»."])]),
 "dbg": ("Debuggers", [
-    ("What is here", ["Screenshots and notes about faults sent to the bot.", "Pictures are kept for 30 days."]),
+    ("What is here", ["Screenshots and notes about faults sent to the bot.", "Pictures are kept for 30 days. The question about the access date: «Allow» extends it, without an answer it ends on its day."]),
     ("Sort out", ["«In work», «Fixed», «Rejected» or «Put off».", "«A task for the assistant» makes a file and a line for your assistant."])]),
 "dept": ("Departments", [
     ("What is here", ["Photos, files and notes people sent to the bot.", "Files are kept for 30 days.", "The manager switches a department on: in «👥 Team» or in the settings of the bot."]),
@@ -223,7 +223,7 @@ EN = {
         "Contacts are kept only on this computer.",
         "The ready message is sent to the person privately, not to a group.",
         "The person presses Start in Telegram and turns on the sign-in protection on their own phone.",
-        "Only accepted people are connected. The lead is picked from the people of the node.",
+        "Only accepted people are connected. The lead is picked from the people of the group.",
         "A crew in the archive: its people stay in the team. It can be brought back at the bottom of the list."]),
     ("Chat and geopoints", [
         "The desk shows the names of conversations and counters. The text stays in the chat.",
@@ -236,7 +236,7 @@ EN = {
         "A return first saves the settings of now, so it can be undone too.",
         "The database, letters and documents are not touched."]),
     ("Header", [
-        "The buttons can be dragged. A double click on the free space brings back the earlier look.",
+        "The buttons can be dragged. A double click on the free space brings back the earlier look. A button of your own opens an https:// link in a new tab.",
         "No room: take ☆ off another button."]),
     ("Debuggers", [
         "A screenshot or a note sent to the bot appears here. Pictures are kept for 30 days.",
@@ -245,10 +245,10 @@ EN = {
 
 LV = {
 "m": ("Šodien", [
-    ("Pārskats", ["«Jāizlemj»: uzdevumi, kas gaida jūsu atbildi.", "«Ziņas»: 3 dienu jaunumi, atbilde nav vajadzīga.", "Pieskarieties flīzei, atvērsies tās saraksts."]),
+    ("Pārskats", ["«Jāizlemj»: uzdevumi, kas gaida jūsu atbildi.", "«Ziņas»: 3 dienu jaunumi, atbilde nav vajadzīga.", "Pieskarieties pogai, atvērsies saraksts."]),
     ("Izlemt uzdevumu", [
         "Velciet pa labi: izdarīts. Pa kreisi: nav vajadzīgs. Pogas dara to pašu.",
-        "Kļūda: «Atcelt» ekrāna apakšā. Vēlāk: flīze «Nesen aizvērti».",
+        "Kļūda: «Atcelt» ekrāna apakšā. Vēlāk: poga «Nesen aizvērti».",
         "💤 atliek: uz rītdienu, uz 3 dienām, uz nedēļu. Atlikšanas reižu skaits ir ierobežots.",
         "Atliktais atgriežas pats.", "Vairs atlikt nevar: paliek ✅ vai ⛔.", "Darbs jāpārtaisa: iemeslu un foto ierakstiet «Rakstīt par šo uzdevumu».", "Nav sakaru: atzīme paliek tālrunī un aiziet pati."]),
     ("Ziņas", ["Izlasījāt: velciet pa labi vai nospiediet «Noņemt».", "Čeks vai saruna atveras ar pogu tieši no ziņas."]),
@@ -338,10 +338,10 @@ LV = {
     ("Atmaksa", ["Naudu pārskaita uzņēmums. Sistēma maksājumus neveic.", "Atmaksāts pilnībā: čeks ir slēgts.", "Atmaksāta daļa: nospiediet «Nauda saņemta» vai «Vēl nav saņemta»."]),
     ("Arhīvs", ["«Slēgtie čeki» redzami 60 dienas. Pats ieraksts netiek dzēsts."])]),
 "receipts": ("Čeki", [
-    ("Flīzes", [
+    ("Pogas", [
         "«Apstiprināt»: jūsu cilvēku čeki, kas gaida lēmumu.",
-        "«Mani čeki»: jūsu pašu."]),
-    ("Grāmatvedim", ["Atmaksai, vēl neapstiprinātie, slēgtie. To redz grāmatvedis un vadītājs."], "acc"),
+        "«Mani čeki»: jūsu pašu. Augšā čeki, kas gaida lēmumu; ilgāk par trim dienām atzīmēti sarkanā. Pabeigtais ir sakļauts apakšā."]),
+    ("Grāmatvedim", ["Atmaksai, apstiprināšanai, slēgtie. To redz grāmatvedis un vadītājs."], "acc"),
     ("Iesniegšana", ["Foto, summa, kam, kur attiecināt, datums uz čeka.", "Čeks pazaudēts: bankas apstiprinājums par vienu maksājumu, PDF formātā."]),
     ("Kurus pieņem", ["Čekus no {since}, pēc datuma uz čeka.", "Vecāku čeku nosūtiet grāmatvedim pa e-pastu."], "since"),
     ("Personīgi", ["Personīgos pirkumus šeit neiesniedz. Parasts ūdens darbam ir sadaļā «Materiāli»."], "nofood"),
@@ -367,7 +367,7 @@ LV = {
     ("Glabāšana", ["Uzskaite ir vajadzīga samaksai un glabājas uzņēmuma datorā.", "Kaut kas nav pareizi: rakstiet brigadierim sadaļā «Čats»."]),
     ("Mans gads", ["Visas gada nedēļas paliek tur, pie jebkuras var atgriezties."])]),
 "team_week": ("Brigādes nedēļa", [
-    ("Pārbaudīt", ["Flīze ar lietotāja vārdu: stundas, dienas un čeki. Pieskarieties tai, lai atvērtu.", "Meklēšana saprot vārda daļu, latīņu un kirilicas burtiem.", "Meklēšana saprot vārda daļu, latīņu un kirilicas burtiem."]),
+    ("Pārbaudīt", ["Poga ar lietotāja vārdu: stundas, dienas un čeki. Pieskarieties tai, lai atvērtu.", "Meklēšana saprot vārda daļu, latīņu un kirilicas burtiem.", "Augšā nedēļas, kas gaida lēmumu; ilgāk par trim dienām atzīmētas sarkanā. «Vēl» atver pārējo, apstiprinātais ir sakļauts apakšā."]),
     ("Beigas nav atzīmētas", ["Skaitītājs apstājas plkst. 00:00. Pēc pusnakts maiņa sākas ar jaunu «Sāku». Nakts maiņa pēc līguma turpinās līdz līguma beigu laikam.", "Bez «Beidzu» skaita tikai darba laiku pēc līguma.", "Sākts pēc darba laika, brīvdienā vai bez laika līgumā: 0 stundu.", "Citas stundas dalībnieks norāda ar «Mainīt stundas», brigadieris vai vadītājs tās pieņem vai noraida."], "midnight"),
     ("Labot", ["«Labot dienu»: sākums, beigas un iemesls. Iemesls ir lapā «Darbību žurnāls».", "«Papildu stundas»: no 15 minūtēm līdz 8 stundām, atsevišķā rindā.", "Iepriekšējā atzīme saglabājas."]),
     ("Apstiprināt", ["«Apstiprināt» slēdz nedēļu.", "«Atgriezt»: uzrakstiet, kas nav pareizi. Dalībnieks iesniegs nedēļu vēlreiz.", "Savas stundas neviens neapstiprina. Vadītāja nedēļa tiek apstiprināta iesniedzot."]),
@@ -375,7 +375,7 @@ LV = {
     ("Samaksa", ["«Izmaksāts» atzīmē grāmatvedis vai vadītājs.", "Likmes un algu sistēma neaprēķina."])]),
 "year": ("Gads", [("Kas šeit ir", ["Visas gada nedēļas: stundas, kas apstiprināts, kas izmaksāts.", "Pieskarieties nedēļas rindai, tā atvērsies."])]),
 "sites": ("Objekti", [
-    ("Saraksts", ["Pieskarieties objekta vai auto nosaukumam: atvērsies lapa.", "Redzami tikai tie, kuriem jums ir piekļuve."]),
+    ("Saraksts", ["Pieskarieties objekta vai auto nosaukumam: atvērsies lapa.", "Redzami tikai tie, kuriem jums ir piekļuve. Pabeigtie ir sakļauti apakšā."]),
     ("Jauns objekts", ["Objektu izveido vadītājs vai nodaļas vadītājs.", "Kopā ar objektu parādās saruna un pase.", "«Auto»: valsts vai inventāra numurs, marka un modelis."], "lead"),
     ("Glabāšana", ["Sarakste glabājas visu būvniecības un garantijas laiku, tad vēl {site} mēn. pēc galīgā akta.", "Pase glabājas, kamēr to neizdzēš vadītājs."]),
     ("Objektu arhīvs", ["Noņemtais objekts ir saraksta apakšā. To var atgriezt."], "boss")]),
@@ -407,14 +407,14 @@ LV = {
         "Viesis piedāvā ierakstu par savu darbu, jūs to apstiprināt.",
         "Viesis ir jauns cilvēks, pievienots «👥 Komanda» kā darbinieks bez brigādes."], "lead")]),
 "team": ("Komanda", [
-    ("Cilvēki un mezgli", ["«Cilvēki»: visi pieņemtie, pēdējie pievienotie augšā. Kartītē ir vārds, amats un vadītājs.", "«Labot» atver profilu: pieslēgšanās, kontakti, valoda, loma, vieta komandā, darba laiks.", "Amats nav norādīts: kartītē šīs rindas nav. Testētāja amats ir izcelts ar krāsu.", "«Mezgli»: objekti, brigādes un nodaļas. Pieskarieties mezgla nosaukumam, atvērsies tā cilvēki.", "Kontakti glabājas tikai uzņēmuma datorā.", "Kartīti «Par mani» dalībnieks aizpilda pats savā telefonā.", "Slēgts mezgls: tā cilvēki paliek komandā. Mezglu var atgriezt cilnes «Mezgli» apakšā.", "Sesija beigusies: pieslēdzieties, atveriet «👥 Komanda» un nospiediet «Turpināt». Nesaglabātais paliek tālrunī."]),
+    ("Cilvēki un grupas", ["«Cilvēki»: visi pieņemtie, pēdējie pievienotie augšā. Kartītē ir vārds, amats un vadītājs.", "«Labot» atver profilu: pieslēgšanās, kontakti, valoda, loma, vieta komandā, darba laiks.", "Amats nav norādīts: kartītē šīs rindas nav. Testētāja amats ir izcelts ar krāsu.", "«Grupas»: objekti, brigādes un nodaļas. Pieskarieties grupas nosaukumam, atvērsies tās cilvēki.", "Kontakti glabājas tikai uzņēmuma datorā.", "Kartīti «Par mani» dalībnieks aizpilda pats savā telefonā.", "Slēgta grupa: tās cilvēki paliek komandā. Grupu var atgriezt cilnes «Grupas» apakšā.", "Sesija beigusies: pieslēdzieties, atveriet «👥 Komanda» un nospiediet «Turpināt». Nesaglabātais paliek tālrunī."]),
     ("Pieņemt cilvēku", ["«Pievienot dalībnieku»: anketa, loma, kam pakļauts.", "Parādiet QR kodu vai nosūtiet saiti cilvēkam personīgi, nevis grupā. «Kopēt ziņu»: saite ar paskaidrojumu cilvēkam.", "Kods un saite redzami 3 minūtes un tikai, kamēr lapa ir atvērta.", "Saite darbojas 24 stundas, kamēr tālrunis vēl nav pievienots. Beigusies: «Labot» → «Jauna saite».", "Tālruni un e-pastu apstiprina pats cilvēks.", "Start Telegram un pieteikšanās aizsardzību ieslēdz tikai pats cilvēks savā telefonā.", "Telegram lietotājvārda nav: atstājiet lauku tukšu.", "QR kods: dalībnieks notēmē uz to tālruņa kameru.", "Numurs nav apstiprināts: nospiediet «📱 Apstiprināt tālruni», vai cilvēks raksta botam /phone.", "Darba laika uzskaitei vajadzīgs vārds un uzvārds. Segvārds iespējams tikai ar piekļuvi vienai lapai.", "Piekļuve tikai lapai: viena saite, vārda vietā var būt segvārds."]),
-    ("Mezgls", ["«Jauns mezgls»: tips, nosaukums, cilvēki, vecākais.", "Viens cilvēks var būt vairākos mezglos.", "Mezgla saruna sadaļā «Čats» parādās pati, objektam arī pase.", "Pieslēdz tikai pieņemtos cilvēkus, bez jauna ielūguma. Vecāko izvēlas no mezgla cilvēkiem.", "Dalībnieks var iziet no mezgla pats: «Iziet» mezgla sarunā.", "Mainās cilvēka grupa, mainās arī grupas saruna."]),
+    ("Grupa", ["«Jauna grupa»: tips, nosaukums, cilvēki, vecākais.", "Viens cilvēks var būt vairākās grupās.", "Grupas saruna sadaļā «Čats» parādās pati, objektam arī pase.", "Pieslēdz tikai pieņemtos cilvēkus, bez jauna ielūguma. Vecāko izvēlas no grupas cilvēkiem.", "Dalībnieks var iziet no grupas pats: «Iziet» grupas sarunā.", "Mainās cilvēka grupa, mainās arī grupas saruna."]),
     ("Stundas pēc līguma", ["«Darba laika uzskaite»: jā vai nē.", "Stundas dienā vajadzīgas virsstundām, pusdienas atskaita pēc līguma.", "«Uzņēmuma grafiks»: sākums, beigas, darba dienas un pusdienas, viens visiem. Pēc tā skaita dienu bez «Beidzu».", "Jaunais grafiks un pusdienas attiecas uz neapstiprinātajām nedēļām.", "Cilvēkam aizpilda tikai to, kas atšķiras.", "Atzīme «grafiks nav norādīts» nedēļas lapā: laika nav ne uzņēmumam, ne cilvēkam, stundas neskaita."]),
     ("Jauna saite", ["Atrodas profilā: «Labot» → «Jauna saite».", "Viena visiem gadījumiem: cilvēks vēl nav pieslēdzies, saite beigusies, tālrunis nomainīts vai pazaudēts.", "Iepriekšējā saite un paziņojumi uzreiz pārstāj darboties. Ja cilvēks jau bija pieslēdzies, sistēma vispirms prasa apstiprinājumu.", "Bots vēl nav pievienots: ziņā būs arī jauns ielūgums botā."]),
     ("Atslēgt cilvēku", ["Lapa, «Čats» un bots aizveras uzreiz.", "Personīgās sarunas un kartīte «Par mani» tiek dzēstas, atgriezt nevar.", "Vārds, stundas, čeki un darba sarakste paliek.", "Ir stundas vai čeki: ierakstu dzēst nevar, tas paliek arhīvā.", "Neapstiprinātās stundas apstiprina arī pēc atslēgšanas: «Brigādes nedēļa».", "Ir padotie: vispirms norādiet viņiem citu vadītāju."])]),
 "nodes": ("Manas grupas", [
-    ("Grupa", ["«Jauns mezgls»: tips, nosaukums, cilvēki, vecākais.", "Pievienot var tikai savus, jau pieņemtus cilvēkus.", "Grupas čats parādās pats."]),
+    ("Grupa", ["«Jauna grupa»: tips, nosaukums, cilvēki, vecākais.", "Pievienot var tikai savus, jau pieņemtus cilvēkus.", "Grupas čats parādās pats."]),
     ("Mainīt", ["«Atslēgt» noņem cilvēku no grupas. Komandā viņš paliek.", "Slēgtu grupu var atgriezt saraksta apakšā."]),
     ("Jauns cilvēks", ["Jaunus cilvēkus pieņem vadītājs."])]),
 "partners": ("Partneri", [
@@ -422,7 +422,7 @@ LV = {
     ("Saistīt uzņēmumus", ["«Izveidot kodu» un nododiet to partnerim. Kods ir vienreizējs, darbojas 24 stundas.", "Partnera kodu ielīmējiet laukā un nospiediet «Saistīt».", "«Slēgt piekļuvi» darbojas uzreiz."]),
     ("Saite investoram", ["Lapa ar atzīmētajiem laukiem, no 7 līdz 90 dienām.", "Saite aizveras pati."])]),
 "books": ("Grāmatvedība", [
-    ("Flīzes", ["«Piegādātāju rēķini»: uzņēmuma atvērtie rēķini.", "«Čeki atmaksai»: apstiprināti, gaida pārskaitījumu.", "«Čeki vēl nav apstiprināti»: gaida vadītāju.", "«Nauda nav saņemta»: dalībnieks nav saņēmis pārskaitījumu."]),
+    ("Pogas", ["«Piegādātāju rēķini»: uzņēmuma atvērtie rēķini.", "«Čeki atmaksai»: apstiprināti, gaida pārskaitījumu.", "«Čeki apstiprināšanai»: gaida vadītāju.", "«Nauda nav saņemta»: dalībnieks nav saņēmis pārskaitījumu."]),
     ("Mēneša čeki", ["Apstiprinātie čeki pēc pirkuma dienas, pa izdevumu veidiem.", "Noraidīto un neapstiprināto šeit nav."]),
     ("Piekļuve", ["Pilna piekļuve: galvenais grāmatvedis un vadītājs.", "Grāmatveža palīgs redz pēdējās 60 dienas, bez izguves."])]),
 "export": ("Izguve", [
@@ -442,7 +442,7 @@ LV = {
     ("Paņemt kartīti", ["«FLOKTRON fails» citam uzņēmumam vai vizītkarte tālrunim.", "Kontakti, foto un hobiji nonāk failā pēc ķekšiem.", "Stundas, samaksa, sarakste un loma failā nenonāk."]),
     ("Ievadīt no faila", ["Lauki aizpildīsies paši. Pārbaudiet un nospiediet «Saglabāt»."])]),
 "dbg": ("Atkļūdotāji", [
-    ("Kas šeit ir", ["Ekrānuzņēmumi un piezīmes par kļūdām, kas atsūtītas botam.", "Attēlus glabā 30 dienas."]),
+    ("Kas šeit ir", ["Ekrānuzņēmumi un piezīmes par kļūdām, kas atsūtītas botam.", "Attēlus glabā 30 dienas. Jautājums par piekļuves termiņu: «Atļaut» to pagarina, bez atbildes tā beidzas savā dienā."]),
     ("Izskatīt", ["«Darbā», «Izlabots», «Noraidīts» vai «Atlikt».", "«Uzdevums asistentam» sagatavo failu un rindu jūsu asistentam."])]),
 "dept": ("Nodaļas", [
     ("Kas šeit ir", ["Foto, faili un piezīmes, ko dalībnieki atsūtīja botam.", "Failus glabā 30 dienas.", "Nodaļu ieslēdz vadītājs: sadaļā «👥 Komanda» vai bota iestatījumos."]),
@@ -457,7 +457,7 @@ LV = {
         "Kontakti glabājas tikai šajā datorā.",
         "Gatavo ziņu sūta cilvēkam personīgi, ne grupā.",
         "Start Telegram un pieteikšanās aizsardzību ieslēdz pats cilvēks savā telefonā.",
-        "Pieslēdz tikai pieņemtos cilvēkus. Vecāko izvēlas no mezgla cilvēkiem.",
+        "Pieslēdz tikai pieņemtos cilvēkus. Vecāko izvēlas no grupas cilvēkiem.",
         "Grupa arhīvā: tās cilvēki paliek komandā. Grupu var atgriezt saraksta apakšā."]),
     ("Saziņa un ģeopunkti", [
         "Pultī redzami sarunu nosaukumi un skaitītāji. Teksts paliek sarakstē.",
@@ -470,7 +470,7 @@ LV = {
         "Atgriešana vispirms saglabā pašreizējos iestatījumus, tāpēc arī to var atcelt.",
         "Datubāze, vēstules un dokumenti netiek skarti."]),
     ("Galvene", [
-        "Pogas var pārvilkt. Dubultklikšķis brīvajā vietā atgriež iepriekšējo izskatu.",
+        "Pogas var pārvilkt. Dubultklikšķis brīvajā vietā atgriež iepriekšējo izskatu. Sava poga atver https:// saiti jaunā cilnē.",
         "Vietas nav: noņemiet ☆ citai pogai."]),
     ("Atkļūdotāji", [
         "Botam nosūtīts ekrānuzņēmums vai piezīme parādās šeit. Attēli glabājas 30 dienas.",
@@ -482,10 +482,10 @@ RU = {
     ("Обзор", [
         "«Нужно решить»: дела, которые ждут вашего ответа.",
         "«Сообщения»: новости за 3 дня, отвечать на них не нужно.",
-        "Нажмите на плитку, откроется её список."]),
+        "Нажмите на кнопку, откроется список."]),
     ("Решить дело", [
         "Смахните вправо: сделано. Влево: не нужно. Кнопки делают то же.",
-        "Ошиблись: «Отменить» внизу экрана. Позже: плитка «Закрыто недавно».",
+        "Ошиблись: «Отменить» внизу экрана. Позже: кнопка «Закрыто недавно».",
         "💤 откладывает: на завтра, на 3 дня, на неделю. Число откладываний ограничено.",
         "Отложенное возвращается само.", "Откладывать больше нельзя: остаётся ✅ или ⛔.", "Работу нужно переделать: причину и фото напишите в «Написать по делу».", "Нет связи: отметка сохраняется в телефоне и уходит сама."]),
     ("Сообщения", ["Прочитали: смахните вправо или нажмите «Убрать».", "Чек или разговор открывается кнопкой прямо из сообщения."]),
@@ -570,9 +570,9 @@ RU = {
         "Другое расхождение: нажмите «Пояснить». Без пояснения чек не рассматривается.",
         "В уведомлении может быть назван последний день. Если до него нет пояснения, чек считается не принятым: деньги по нему не возмещаются, подать его снова нельзя."], "explain"),
     ("Решение", [
-        "Чек подтверждает руководитель или управляющий. Свой чек никто не подтверждает.",
+        "Чек утверждает руководитель или управляющий. Свой чек никто не утверждает.",
         "На вопрос ответьте в самом чеке. Без ответа чек не возмещается.",
-        "Сумма подтверждённого чека стала больше: его подтверждают ещё раз.",
+        "Сумма утверждённого чека стала больше: его утверждают ещё раз.",
         "Не принят: подать ещё раз можно один раз, до конца месяца отказа, с пояснением. Срок прошёл: чек закрыт без возмещения.",
         "Второй отказ окончательный."]),
     ("Возмещение", [
@@ -581,21 +581,21 @@ RU = {
         "Возмещена часть: нажмите «Деньги пришли» или «Ещё не пришли»."]),
     ("Архив", ["«Закрытые чеки» видны 60 дней. Сама запись не удаляется."])]),
 "receipts": ("Чеки", [
-    ("Плитки", [
-        "«Подтвердить»: чеки ваших людей, которые ждут решения.",
-        "«Мои чеки»: ваши собственные."]),
-    ("Для бухгалтера", ["К возмещению, ещё не подтверждённые, закрытые. Её видят бухгалтер и управляющий."], "acc"),
+    ("Кнопки", [
+        "«Утвердить»: чеки ваших людей, которые ждут решения.",
+        "«Мои чеки»: ваши собственные. Сверху чеки, которые ждут решения; дольше трёх дней отмечены красным. Законченное свёрнуто внизу."]),
+    ("Для бухгалтера", ["К возмещению, на утверждение, закрытые. Её видят бухгалтер и управляющий."], "acc"),
     ("Подача", [
         "Фото, сумма, на что, куда отнести, число на чеке.",
         "Чек потерян: подтверждение банка об одном платеже, в PDF."]),
     ("Какие принимаются", ["Чеки с {since}, по дате на чеке.", "Более старый отправьте бухгалтеру письмом."], "since"),
     ("Личное", ["Личные покупки сюда не подаются. Обычная вода для работы идёт в «Материалы»."], "nofood"),
     ("Решение", [
-        "Чек подтверждает руководитель участника или управляющий.",
+        "Чек утверждает руководитель участника или управляющий.",
         "«Вопрос» возвращает чек участнику. Без ответа чек не возмещается.",
-        "Сумма подтверждённого чека стала больше: он снова ждёт подтверждения.",
+        "Сумма утверждённого чека стала больше: он снова ждёт утверждения.",
         "«Отклонить» может управляющий, после пояснения и бухгалтер. Участник получит уведомление.",
-        "«Написать» открывает личный чат, «Назад» возвращает к чеку.", "Свой чек никто не подтверждает."]),
+        "«Написать» открывает личный чат, «Назад» возвращает к чеку.", "Свой чек никто не утверждает."]),
     ("Расхождение", ["Система сверяет фото с тем, что указано.", "Сумма больше итога, поданная ещё раз так же, приходит к вам с пометкой.",
         "Другое расхождение: участник даёт пояснение. Такой чек решает бухгалтер, без него управляющий.",
         "В уведомлении может быть назван последний день. Если до него нет пояснения, чек считается не принятым: деньги по нему не возмещаются, подать его снова нельзя."], "explain"),
@@ -621,7 +621,7 @@ RU = {
     ("Хранение", ["Учёт ведётся для оплаты и хранится на компьютере фирмы.", "Что-то не так: напишите бригадиру в «Связи»."]),
     ("Мой год", ["Все недели года остаются там, к любой можно вернуться."])]),
 "team_week": ("Неделя бригады", [
-    ("Проверить", ["Плитка с именем пользователя: часы, дни и чеки. Нажмите на неё, чтобы открыть.", "Поиск понимает часть имени, латиницей и кириллицей.", "Поиск понимает часть имени, латиницей и кириллицей."]),
+    ("Проверить", ["Кнопка с именем пользователя: часы, дни и чеки. Нажмите на неё, чтобы открыть.", "Поиск понимает часть имени, латиницей и кириллицей.", "Сверху недели, которые ждут решения; дольше трёх дней отмечены красным. «Ещё» открывает остальное, утверждённое свёрнуто внизу."]),
     ("Окончание не отмечено", ["Счётчик останавливается в 00:00. После полуночи смена начинается новым нажатием «Начал». Ночная смена по договору идёт до конца по договору.", "Без «Закончил» засчитывается только рабочее время по договору.", "Начало после рабочего времени, в выходной или без времени в договоре: 0 часов.", "Другие часы участник указывает в «Изменить часы», бригадир или управляющий принимает их или отклоняет."], "midnight"),
     ("Исправить", [
         "«Исправить день»: начало, конец и причина. Причина записывается в «Журнал действий».",
@@ -635,7 +635,7 @@ RU = {
     ("Оплата", ["«Выплачено» отмечает бухгалтер или управляющий.", "Ставки и суммы система не считает."])]),
 "year": ("Год", [("Что здесь", ["Все недели года: часы, что утверждено, что оплачено.", "Нажмите на строку недели, она откроется."])]),
 "sites": ("Объекты", [
-    ("Список", ["Нажмите на название объекта или машины: откроется страница.", "Видны только те, к которым у вас есть доступ."]),
+    ("Список", ["Нажмите на название объекта или машины: откроется страница.", "Видны только те, к которым у вас есть доступ. Законченные свёрнуты внизу."]),
     ("Новый объект", ["Объект добавляет управляющий или руководитель отдела.", "Вместе с объектом появляются разговор и паспорт.", "«Машина»: госномер или инвентарный номер, марка и модель."], "lead"),
     ("Хранение", [
         "Переписка хранится всю стройку и гарантию, затем {site} мес. после окончательного акта.",
@@ -673,14 +673,14 @@ RU = {
         "Гость предлагает запись о своей работе, вы её подтверждаете.",
         "Гость: новый человек, добавленный в «👥 Команде» работником без бригады."], "lead")]),
 "team": ("Команда", [
-    ("Люди и узлы", ["«Люди»: все принятые, последние добавленные наверху. На карточке имя, должность и руководитель.", "«Изменить» открывает профиль: вход, контакты, язык, роль, место в команде, рабочее время.", "Должность не указана: строки на карточке нет. Должность тестера выделена цветом.", "«Узлы»: объекты, бригады и отделы. Нажмите на название узла, откроются его люди.", "Контакты хранятся только на компьютере фирмы.", "Карточку «О себе» участник заполняет сам на телефоне.", "Закрытый узел: его люди остаются в команде. Вернуть узел можно внизу вкладки «Узлы».", "Сеанс завершён: войдите, откройте «👥 Команда» и нажмите «Продолжить». Несохранённое остаётся в телефоне."]),
+    ("Люди и группы", ["«Люди»: все принятые, последние добавленные наверху. На карточке имя, должность и руководитель.", "«Изменить» открывает профиль: вход, контакты, язык, роль, место в команде, рабочее время.", "Должность не указана: строки на карточке нет. Должность тестера выделена цветом.", "«Группы»: объекты, бригады и отделы. Нажмите на название группы, откроются её люди.", "Контакты хранятся только на компьютере фирмы.", "Карточку «О себе» участник заполняет сам на телефоне.", "Закрытая группа: её люди остаются в команде. Вернуть группу можно внизу вкладки «Группы».", "Сеанс завершён: войдите, откройте «👥 Команда» и нажмите «Продолжить». Несохранённое остаётся в телефоне."]),
     ("Принять человека", [
         "«Добавить участника»: анкета, роль, кому подчиняется.",
         "Покажите QR-код или отправьте ссылку человеку лично, не в группу. «Скопировать сообщение»: ссылка с пояснением для человека.",
         "Код и ссылка видны 3 минуты и только пока страница открыта.",
         "Ссылка действует 24 часа, если телефон ещё не добавлен. Истекла: «Изменить» → «Новая ссылка».",
         "Телефон и e-mail подтверждает сам человек.", "Start в Telegram и защиту входа включает только сам человек на своём телефоне.", "Имени в Telegram нет: оставьте поле пустым.", "QR-код: участник наводит на него камеру телефона.", "Номер не подтверждён: нажмите «📱 Подтвердить телефон», или человек пишет боту /phone.", "Для учёта рабочего времени нужны имя и фамилия. Никнейм возможен только при доступе к одной странице.", "Доступ только к странице: одна ссылка, вместо имени можно никнейм."]),
-    ("Узел", ["«Новый узел»: тип, название, люди, старший.", "Один человек может быть на нескольких узлах.", "Разговор узла появляется в «Связи» сам, у объекта ещё и паспорт.", "Подключаются только принятые люди, без нового приглашения. Старший выбирается из людей узла.", "Участник может выйти из узла сам: «Выйти» в разговоре узла.", "Сменилась группа человека, меняется и разговор группы."]),
+    ("Группа", ["«Новая группа»: тип, название, люди, старший.", "Один человек может быть в нескольких группах.", "Разговор группы появляется в «Связи» сам, у объекта ещё и паспорт.", "Подключаются только принятые люди, без нового приглашения. Старший выбирается из людей группы.", "Участник может выйти из группы сам: «Выйти» в разговоре группы.", "Сменилась группа человека, меняется и разговор группы."]),
     ("Часы по договору", ["«Учёт рабочего времени»: да или нет.", "Часы в день нужны для сверхурочных, обед вычитается по договору.", "«График фирмы»: начало, конец, рабочие дни и обед, один на всех. По нему считается день без «Закончил».", "Новый график и обед действуют для неутверждённых недель.", "У человека заполняется только отличие от графика фирмы.", "Отметка «график не указан» на странице недели: нет времени ни у фирмы, ни у человека, часы не считаются."]),
     ("Новая ссылка", ["Находится в профиле: «Изменить» → «Новая ссылка».", "Одна для всех случаев: человек ещё не вошёл, ссылка истекла, телефон заменён или потерян.", "Прежняя ссылка и уведомления сразу перестают работать. Если человек уже входил, система сначала спросит подтверждение.", "Бот ещё не подключён: в сообщении будет и новое приглашение в бот."]),
     ("Отключить человека", [
@@ -688,7 +688,7 @@ RU = {
         "Личные разговоры и карточка «О себе» удаляются, вернуть их нельзя.",
         "Имя, часы, чеки и рабочая переписка остаются.", "Есть часы или чеки: запись удалить нельзя, она остаётся в архиве.", "Неутверждённые часы утверждаются и после отключения: «Неделя бригады».", "Есть подчинённые: сначала укажите им другого руководителя."])]),
 "nodes": ("Мои группы", [
-    ("Группа", ["«Новый узел»: тип, название, люди, старший.", "Подключить можно только своих, уже принятых людей.", "Общий чат группы появляется сам."]),
+    ("Группа", ["«Новая группа»: тип, название, люди, старший.", "Подключить можно только своих, уже принятых людей.", "Общий чат группы появляется сам."]),
     ("Изменить", ["«Отключить» убирает человека из группы. В команде он остаётся.", "Закрытую группу можно вернуть внизу списка."]),
     ("Новый человек", ["Принимает управляющий."])]),
 "partners": ("Партнёры", [
@@ -696,12 +696,12 @@ RU = {
     ("Связать фирмы", ["«Сделать код» и передайте его партнёру. Код одноразовый, действует 24 часа.", "Код партнёра вставьте в поле и нажмите «Связать».", "«Закрыть доступ» действует сразу."]),
     ("Ссылка для инвестора", ["Страница с отмеченными полями, от 7 до 90 дней.", "Ссылка закрывается сама."])]),
 "books": ("Бухгалтерия", [
-    ("Плитки", [
+    ("Кнопки", [
         "«Счета поставщиков»: открытые счета фирмы.",
-        "«Чеки к возмещению»: подтверждены, ждут перевода.",
-        "«Чеки ещё не подтверждены»: ждут руководителя.",
+        "«Чеки к возмещению»: утверждены, ждут перевода.",
+        "«Чеки на утверждение»: ждут руководителя.",
         "«Деньги не пришли»: участник не получил перевод."]),
-    ("Чеки за месяц", ["Подтверждённые чеки по дню покупки, по видам расхода.", "Отклонённых и неподтверждённых здесь нет."]),
+    ("Чеки за месяц", ["Утверждённые чеки по дню покупки, по видам расхода.", "Отклонённых и неутверждённых здесь нет."]),
     ("Доступ", ["Полный доступ: главный бухгалтер и управляющий.", "Помощник бухгалтера видит последние 60 дней, без выгрузки."])]),
 "export": ("Выгрузка", [
     ("Период", ["Прошлый месяц, 6 месяцев, год, любой месяц или свои даты.", "Язык таблицы выбирается сверху."]),
@@ -720,7 +720,7 @@ RU = {
     ("Забрать карточку", ["«Файл FLOKTRON» для другой фирмы или визитка для телефона.", "Контакты, фото и хобби попадают в файл по галочкам.", "Часы, оплаты, переписка и роль в файл не попадают."]),
     ("Занести из файла", ["Поля заполнятся сами. Проверьте и нажмите «Сохранить»."])]),
 "dbg": ("Отладчики", [
-    ("Что здесь", ["Скриншоты и пометки об ошибках, которые прислали боту.", "Картинки хранятся 30 дней."]),
+    ("Что здесь", ["Скриншоты и пометки об ошибках, которые прислали боту.", "Картинки хранятся 30 дней. Вопрос о сроке доступа: «Разрешить» продлевает его, без ответа он закончится в свой день."]),
     ("Разобрать", ["«В работе», «Исправлено», «Отклонено» или «Отложить».", "«Задача для помощника» готовит файл и строку для вашего помощника."])]),
 "dept": ("Отделы", [
     ("Что здесь", ["Фото, файлы и заметки, которые участники прислали боту.", "Файлы хранятся 30 дней.", "Отдел включает управляющий: в «👥 Команде» или в настройках бота."]),
@@ -735,7 +735,7 @@ RU = {
         "Контакты хранятся только на этом компьютере.",
         "Готовое сообщение отправляется человеку лично, не в группу.",
         "Start в Telegram и защиту входа включает сам человек на своём телефоне.",
-        "Подключаются только принятые люди. Старший выбирается из людей узла.",
+        "Подключаются только принятые люди. Старший выбирается из людей группы.",
         "Группа в архиве: её люди остаются в команде. Вернуть группу можно внизу списка."]),
     ("Связь и геоточки", [
         "На пульте видны названия разговоров и счётчики. Текст остаётся в переписке.",
@@ -748,7 +748,7 @@ RU = {
         "Возврат сначала сохраняет нынешние настройки, поэтому его тоже можно отменить.",
         "База, письма и документы не затрагиваются."]),
     ("Шапка", [
-        "Кнопки перетаскиваются. Двойной щелчок по свободному месту возвращает прежний вид.",
+        "Кнопки перетаскиваются. Двойной щелчок по свободному месту возвращает прежний вид. Своя кнопка открывает ссылку https:// в новой вкладке.",
         "Мест нет: снимите ☆ с другой кнопки."]),
     ("Отладчики", [
         "Скриншот или пометка, отправленные боту, появляются здесь. Картинки хранятся 30 дней.",
@@ -868,13 +868,16 @@ def hint(cfg, mod, k):
     return str(t or "")
 
 
+EMPTY = re.compile(r' ?<(div|p|span) class="(?:muted|pgm)"(?: style="[^"]*")?></\1>')          # a note whose text is empty leaves no gap
+
+
 def bare(cfg, key, body):
     """The page without the explanations its guide has. {…} in a text is a term — any number fits."""
     for mod, k in HINTS.get(key, []):
         t = hint(cfg, mod, k)
         for x in dict.fromkeys((t, escape(t))) if t else ():
             body = re.sub(r'<(div|p) class="(?:muted|pgm)"[^>]*>' + re.sub(r"\\\{\w+\\\}", r"[^<]{1,90}", re.escape(x)) + r"</\1>", "", body)
-    return body
+    return EMPTY.sub("", body)
 
 
 def put(cfg, u, path, query, body, csp=""):

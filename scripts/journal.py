@@ -40,7 +40,7 @@ KINDS = ("doc", "refused", "xlsx", "pack", "print", "journal", "level")
 
 TX = {
     "en": dict(title="📜 Journal of actions", back="← Accounting", today="Today", yest="Yesterday", d7="7 days", d30="Month", own="Own period",
-               show="Show", xlsx="⬇ Excel", txt="⬇ TXT", none="Nothing in this period.", more="Shown: the latest {n} of {all}. The file has all of them.",
+               show="Show", xlsx="⬇ Excel", txt="⬇ TXT", none="Nothing in this period.", more="The latest {n} of {all}",
                head=("Day", "Time", "Where", "Who", "What"), system="system",
                sec=dict(books="Accounting", receipts="Receipts", week="Week", team="Team"),
                k=dict(doc="opened the document {x}", refused="refused: an old document {x} (assistant accountant)", xlsx="downloaded the table: {x}",
@@ -50,7 +50,7 @@ TX = {
                                               expl_n="hours rejected, {w}", corr="correction of hours, {w}", fix="day {w} corrected"),
                wk_ret="week {w} returned", of="of {n}"),
     "ru": dict(title="📜 Журнал действий", back="← Бухгалтерия", today="Сегодня", yest="Вчера", d7="7 дней", d30="Месяц", own="Свой период",
-               show="Показать", xlsx="⬇ Excel", txt="⬇ TXT", none="За этот период записей нет.", more="Показаны последние {n} из {all}. В файле — все.",
+               show="Показать", xlsx="⬇ Excel", txt="⬇ TXT", none="За этот период записей нет.", more="Последние {n} из {all}",
                head=("День", "Время", "Где", "Кто", "Что"), system="система",
                sec=dict(books="Бухгалтерия", receipts="Чеки", week="Неделя", team="Команда"),
                k=dict(doc="открыл документ {x}", refused="отказ: старый документ {x} (помощник бухгалтера)", xlsx="скачал таблицу: {x}",
@@ -60,7 +60,7 @@ TX = {
                                             expl_n="часы отклонены, {w}", corr="поправка часов, {w}", fix="день {w} исправлен"),
                wk_ret="неделя {w} возвращена", of="для {n}"),
     "lv": dict(title="📜 Darbību žurnāls", back="← Grāmatvedība", today="Šodien", yest="Vakar", d7="7 dienas", d30="Mēnesis", own="Savs periods",
-               show="Rādīt", xlsx="⬇ Excel", txt="⬇ TXT", none="Šajā periodā ierakstu nav.", more="Rādīti pēdējie {n} no {all}. Failā ir visi.",
+               show="Rādīt", xlsx="⬇ Excel", txt="⬇ TXT", none="Šajā periodā ierakstu nav.", more="Pēdējie {n} no {all}",
                head=("Diena", "Laiks", "Kur", "Kas", "Ko"), system="sistēma",
                sec=dict(books="Grāmatvedība", receipts="Čeki", week="Nedēļa", team="Komanda"),
                k=dict(doc="atvēra dokumentu {x}", refused="atteikts: vecs dokuments {x} (grāmatveža palīgs)", xlsx="lejupielādēja tabulu: {x}",

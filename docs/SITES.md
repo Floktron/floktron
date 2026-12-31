@@ -8,12 +8,12 @@ where the storm drain turns. **Sites** keep the conversation of a site for as lo
 Off by default. It needs the team chat ([TEAM_CHAT.md](TEAM_CHAT.md)); everything stays on the company's own computer.
 
 
-## A site is a node of the team (0.99.90)
+## A site is a group of the team (0.99.90)
 
-A site is made in one place — «👥 Team» → «＋ New node» → «Site»: its people, its conversation and its passport appear at
-once («🏗 New site» on the sites page opens the same wizard). A site made earlier is shown among the nodes too; the node
-has «📌 Site passport». A vehicle or a machine is not a node — it is added on the sites page («🚗 Vehicle / machine»).
-A node that has a passport cannot be renamed: the conversation and the passport are tied to the name. Closing the node
+A site is made in one place — «👥 Team» → «＋ New group» → «Site»: its people, its conversation and its passport appear at
+once («🏗 New site» on the sites page opens the same wizard). A site made earlier is shown among the groups too; the group
+has «📌 Site passport». A vehicle or a machine is not a group — it is added on the sites page («🚗 Vehicle / machine»).
+A group that has a passport cannot be renamed: the conversation and the passport are tied to the name. Closing the group
 does not touch the site or its passport. The page of one site is laid out in tiles; rare actions (the stage, the
 archive of the site, its journal) are at the bottom under «⚙️ Managing the site».
 
@@ -226,3 +226,10 @@ python3 scripts/sites.py           # the sites, their stage and dates, where the
 python3 scripts/sites.py tick      # run the schedule now: warranty notice, deletion notice, deletion
 python3 -m pytest tests/test_sites.py tests/test_site_entries.py -q    # the checks of this page, a fictional company (TEST · FICTIONAL)
 ```
+
+## The order of every list
+
+Receipts, supplier invoices, the weeks of the crew, sites and the passport of a site follow one order (`scripts/list_order.py`): on top — what
+waits for a decision; what waits longer than three days comes first and is red; then from the new to the old. Three items of a group are seen,
+«More · N» opens the rest; what is finished is folded at the bottom. Unpaid invoices and the documents of a vehicle go by their term, people by
+the name. The order changes nothing in who may see what.

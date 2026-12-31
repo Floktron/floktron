@@ -295,6 +295,10 @@ def notify(cfg, text, buttons=None):
     return err
 
 
+def _fp(key):
+    return hashlib.sha256(str(key).encode("utf-8", "replace")).digest()
+
+
 class Guard:
     def __init__(self, cfg):
         self.cfg = cfg
@@ -304,6 +308,7 @@ class Guard:
         self.lock = threading.RLock()
         self.sem = threading.BoundedSemaphore(int(self.g["concurrent"]))
         self.hits, self.all, self.bad, self.ban, self.rej, self.rej_own = {}, [], {}, {}, [], []
+        self.bad_seen, self.was = {}, set()               # wrong keys already counted (address → fingerprint → time); fingerprints of keys that opened a page
         self.st, self.mt = None, None
         self.passkeys = None          # set by channels_web (scripts/passkey.py) — gets its «pk» presses from here
         self._watching = False
@@ -647,6 +652,11 @@ class Guard:
             key = m.group(1) if m else ""
         m = re.match(r"[A-Za-z0-9_\-]{1,200}", key)
         u = C.by_key(self.cfg, m.group(0)) if m else None
+        if u:
+            with self.lock:
+                if len(self.was) > 5000:
+                    self.was.clear()
+                self.was.add(_fp(m.group(0)))
         return u["id"] if u else ""
 
     def _n_people(self):
@@ -663,14 +673,25 @@ class Guard:
             except ValueError:
                 pass
 
-    def bad_key(self, h):
-        """A wrong or empty key (or a failed Face ID) from outside or from the office network (0.67). bad_key_max times in 10 min → that address waits."""
+    def bad_key(self, h, key=None):
+        """A wrong or empty key (or a failed Face ID) from outside or from the office network (0.67). bad_key_max times in 10 min → that address waits.
+        `key` — the page key that was sent. A key that opened a page before it was changed, or the same wrong one again, is not a new guess:
+        the open page of a disconnected person asks every few seconds, and the whole office behind that address would wait for an hour."""
         if not self.on or not from_network(h):
             return
         now, ip = time.time(), ip_of(h)
         with self.lock:
             lst = self.bad.setdefault(ip, [])
             self._trim(lst, 600, now)
+            if key is not None:
+                seen, fp = self.bad_seen.setdefault(ip, {}), _fp(key)
+                if fp in self.was:
+                    return
+                for k in [k for k, ts in seen.items() if ts < now - 600]:
+                    seen.pop(k)
+                if fp in seen:
+                    return
+                seen[fp] = now
             lst.append(now)
             if len(lst) >= int(self.g["bad_key_max"]):
                 self.ban[ip] = now + int(self.g["ban_min"]) * 60
@@ -678,6 +699,8 @@ class Guard:
                 print(f"{self.stamp()} page guard: an address waits {self.g['ban_min']} min — wrong keys")
             if len(self.bad) > 5000:
                 self.bad.clear()
+            if len(self.bad_seen) > 5000:
+                self.bad_seen.clear()
 
     # ------------------------------------------------------------ new device
     def seen(self, h, u):

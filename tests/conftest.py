@@ -6,6 +6,7 @@ neither read nor written, and what one run leaves there is not found by the next
 import os
 import secrets
 import site
+import socket
 import sys
 import tempfile
 
@@ -33,3 +34,20 @@ def _own_gate_memory(tmp_path_factory, monkeypatch):
     d = tmp_path_factory.mktemp("gate")
     monkeypatch.setattr(action_gate, "MEMORY", str(d / "gate_settings.json"))
     monkeypatch.setattr(action_gate, "CONFIG", str(d / "config.yaml"))
+
+
+_LOOKUP = socket.getaddrinfo
+
+
+@pytest.fixture(autouse=True)
+def _stays_here(monkeypatch):
+    """1.1.36: a test reaches this computer only. Any other name (ntfy.sh, a mail server) is «not found», on every machine alike."""
+    def lookup(host, *a, **k):
+        h = host.decode() if isinstance(host, bytes) else host
+        if h and h != "localhost" and not all(c in "0123456789abcdefABCDEF.:%" for c in h):
+            raise socket.gaierror(socket.EAI_NONAME, "tests stay on this computer")
+        return _LOOKUP(host, *a, **k)
+    monkeypatch.setattr(socket, "getaddrinfo", lookup)
+    for k in ("http_proxy", "https_proxy", "all_proxy"):
+        monkeypatch.delenv(k, raising=False)
+        monkeypatch.delenv(k.upper(), raising=False)

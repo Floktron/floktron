@@ -58,7 +58,7 @@ def test_checks_and_ids(tmp_path):
     assert st == 200 and r["id"] == "yaroslava" and channels.ccfg(cfg)["people"]["yaroslava"]["accountant"] is True
     assert add(cfg, name="Jānis Otrs TEST")[1]["id"] == "janis"
     assert add(cfg, name="Jānis Trešais TEST")[1]["id"] == "janis2"
-    assert "Здравствуйте, Ярослава" in team.message(cfg, "yaroslava", "ru") and "Hi Ярослава" in team.message(cfg, "yaroslava", "en")
+    assert "Здравствуйте, Ярослава" in team.message(cfg, "yaroslava", "ru") and "Hello Ярослава" in team.message(cfg, "yaroslava", "en")
 
 
 def test_username_is_optional_and_a_phone_there_becomes_the_phone(tmp_path):

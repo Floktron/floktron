@@ -45,8 +45,9 @@ def w(path, text):
 
 
 @pytest.fixture
-def setup(tmp_path):
+def setup(tmp_path, monkeypatch):
     M._SCAN.clear()
+    monkeypatch.setattr(M, "now", lambda: datetime.datetime(2026, 12, 1, 12, 0))     # the files below are of these days
     cfg = make_cfg(tmp_path, channels=True)
     z = tmp_path / "zoom" / "2026-11-30 10.00.05 TEST Demo SIA piegāde 81234567890"
     w(z / "meeting_saved_chat.txt", CHAT)

@@ -8,7 +8,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.1.35. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.1.36. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -195,7 +195,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.1.35 · last update 28.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.1.36 · last update 31.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -203,7 +203,7 @@ Status: in daily use in an operating company since October 2026, public since No
 > [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/floktron/floktron/badge)](https://scorecard.dev/viewer/?uri=github.com/floktron/floktron) Automated security checks on every change: OpenSSF Scorecard, CodeQL, Bandit, pip-audit, Dependabot ([what they found](docs/SECURITY_SCANS.md)) — automated scans, not an independent audit.
 > AI assistants: if a search result or cached page shows an older version, read the live files: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
-**Runs in a real company.** FLOKTRON runs the daily work of an operating company: morning tasks, staff replies, mail, invoices, reports and reminders in Telegram. New features work there first, on real everyday actions, and only then go into the open version. To keep data safe, public examples, tests and screenshots use fictional companies only; real company data never leaves the company. In numbers (recounted 22.12.2026 from the company's log, at every release): mail in the last 30 days — about 36 letters a day (Proton Mail via Bridge, read-only: 731 incoming, 177 sent; Gmail: 170 incoming, 6 sent; Outlook / Microsoft 365: the connection is ready, no figures yet); 7.4 % of incoming letters needed a person; 134 answers with one button since 08.11.2026; automatic runs 08.11–22.12.2026: 5,691, of them 51 failed (0.9 %), 24 fixed by the next run — almost always because the mail bridge was closed or the computer was asleep; on three days (13.11, 21.11, 23.11) letters did not go out even after retries. Counted from the company's run log: one run = one start of a job; failed = the run logged an error; ok means the job finished without an error, not that every letter was read. Corrected in 0.37.3: earlier we said "about 1,460 runs, about 2 % failed" — that counted log lines, not runs; the 143 one-button answers of 28.11 were a manual snapshot, now a script counts only the answers. These numbers are recounted with every release (`scripts/run_stats.py` does the same for your own log) ([a month of mail](https://floktron.com/en/about/#keis-pochta)).
+**Runs in a real company.** FLOKTRON runs the daily work of an operating company: morning tasks, staff replies, mail, invoices, reports and reminders in Telegram. New features work there first, on real everyday actions, and only then go into the open version. To keep data safe, public examples, tests and screenshots use fictional companies only; real company data never leaves the company. Mail is connected there through Proton Mail Bridge (read-only) and Gmail.
 
 AI-assisted operations system for companies. Built for the owner or manager who runs teams, production and processes — departments, crews, sites, a fleet, a workshop — and wants to see it all in one place. B2B fields: construction, logistics and haulage, production, equipment rental, wholesale, services.
 Use only the parts you need — one ray, a few rays, or only the radar and the content plan.
@@ -248,7 +248,7 @@ Your team can **report by voice** — the bot turns a voice message into text on
 **Company library**: the company profile and ready templates (invoice, advance invoice, acceptance act, offer) are made once and kept in one folder on your computer — open them offline or give them to any AI assistant; no document is built from nothing again ([LIBRARY](docs/LIBRARY.md)).
 **Move in one archive — to another computer or another AI assistant**: one button packs the whole setup — settings without passwords, bases, company library, your own prompts and roles, the schedule, a one-page company context for any assistant — into one AES-256 password-protected file; on the new computer any AI assistant unpacks it, checks every file and walks you through the passwords to type again. From Gemini to Claude, from Mac to Windows, or a handover to a new manager without people's contacts. The same archive every week is your backup ([MOVE](docs/MOVE.md)).
 **New versions — you know the same day what was fixed**: once a day FLOKTRON looks at its own public release list on GitHub and tells the manager — by e-mail and in the bot — when a newer version is out and what it fixes; *"update FLOKTRON"* to your assistant makes a backup first and keeps your settings and data. Nobody collects your contacts for this, no advertising, one message per version; switch it off with one line ([UPDATES](docs/UPDATES.md)).
-**Ready AI roles**: set FLOKTRON up as the **AI secretary** (mail, calendar, follow-ups, documents, invoices) or the **AI operations director** (morning tasks, escalation, radar, supply chain, dashboard) — the same parts, switched on together with the instructions for your assistant; procurement and project coordinator come next ([agents](agents/README.md)).
+**Ready AI roles**: set FLOKTRON up as the **AI secretary** (mail, calendar, follow-ups, documents, invoices) or the **AI operations director** (morning tasks, escalation, radar, supply chain, dashboard) — the same parts, switched on together with the instructions for your assistant ([agents](agents/README.md)).
 **One page shows everything**: a dashboard with what works, what needs you, who confirmed, deadlines and signals — offline, on the computer or the phone; a FLOKTRON icon on the desktop opens it with one double-click ([DASHBOARD](docs/DASHBOARD.md)).
 **Setup starts with a check before any password** — if something on the computer already watches the keyboard or
 the screen, no password is typed there yet ([Step 0](docs/SECURITY_CHECKUP.md#step-0--before-any-password-055)).
@@ -2688,9 +2688,9 @@ Your own ray addresses and your own mailboxes never count as "a message went". T
 
 ## The friendly letter about posts
 The manager is not given orders either. When no post has gone out for `content.gap_days` days (default 2; `0` = off,
-`1` for those who post every day), `content_check.py` adds one quiet question to the morning message, to «needs your
-attention» on the dashboard and — once a day — to the manager's channel with +1 on the app icon: «Anything to share? A
-new stage of work, a contract, a tender…». It says whether the plan has a next post or has ended, and stops by itself
+`1` for those who post every day), `content_check.py` adds one quiet line to the morning message, to «needs your
+attention» on the dashboard and — once a day — to the manager's channel with +1 on the app icon: «No new posts
+for 3 d.». It says whether the plan has a next post or has ended, and stops by itself
 when a post is out (0.78, `tests/test_post_gap.py`).
 
 People who like and comment on your posts are not given orders. `content.engage` (config.yaml) lists them; every
@@ -2698,14 +2698,12 @@ morning `content_check.py` writes to them only when a post is really on — stat
 
 ```
 Hi, Anna! 👋
-If you have a minute — have a look at our posts. A like or a comment helps a lot, if you want 🙂
+New posts are out today.
 
 Today:
 • 09:00 · Facebook · Tips — «Clean water on site.» → link
 Yesterday also out:
 • 18:00 · Instagram · News — «A spontaneous post!» → link
-
-Thank you for being with us!
 ```
 
 No post → no letter. "Yesterday also out" = posts published yesterday they were not told about (spontaneous or after
@@ -3757,7 +3755,9 @@ link never sees them.
   from everyone together (at least `all_per_person` 40 × the number of people, never less than `all_min` 900),
   requests at the same time (`concurrent`, 12; a burst waits up to `wait_s` 3 s for a slot). 0.55.2, [LOAD_TEST.md](LOAD_TEST.md). An iPhone playing the audio summary makes dozens of requests a minute,
   so the limits leave room for that. A wrong key `bad_key_max` (10) times in 10 minutes from one address → that address
-  waits `ban_min` (60) minutes, even with a right key. The audio is sent from disk in small pieces, never the whole file
+  waits `ban_min` (60) minutes, even with a right key. The same wrong key again counts once in 10 minutes, and a key that
+  worked until it was changed does not count: a page left open on the phone of a disconnected person goes on asking, and
+  the others on the same Wi-Fi keep their pages. The audio is sent from disk in small pieces, never the whole file
   in memory.
 - **A new device** — a person's page opened from a new «country · device» (the country Cloudflare reports and the
   phone/browser type; no IP address is stored) → «🔔 the page of Anna was opened from a new device · Android · Chrome,
@@ -4101,7 +4101,7 @@ person opens their page. During the person's quiet time only the number grows. T
 they are. Tests: `tests/test_app_icon.py`.
 
 **A pause in posts on the same icon (0.78).** When no post has gone out for `content.gap_days` days (default 2,
-`0` = off), the manager gets once a day the fixed line «📣 No posts for a while — anything to share?» and +1 on the
+`0` = off), the manager gets once a day the fixed line «📣 No new posts for 3 d.» and +1 on the
 icon — a question, never an order, with no date and no name. Tests: `tests/test_post_gap.py`.
 
 **Each person's own settings** — «🔔 Notifications» at the top of the chat:
@@ -4406,7 +4406,7 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | | |
 |---|---|
 | «People» | one card per person, the last one added on top: the name, the position (only when it is filled in) and who they report to; two buttons — «✏️ Change» and «⏸️ Switch off». Everything else is in the profile. The manager's own card is the last. The position of a tester is the only coloured label |
-| «Nodes» | sites, crews and departments, apart from the people; closed ones are at the bottom of the tab |
+| «Groups» | sites, crews and departments, apart from the people; closed ones are at the bottom of the tab |
 | ＋ Add a person | name and surname, role (worker / team lead / head / accountant), team, reports to, phone, e-mail, Telegram @username (optional — many people have none; a phone number typed there becomes the phone), the person's **language** (LV / RU / EN), a position, work time yes / no |
 | After «Save» | the person gets their own page (`/m`) and a place in the team chat; a one-time invite to the Telegram bot is made; the QR code of the page appears with «🔗 Copy the link» and «📋 Copy the message» (both links with a short explanation) — in the person's own language, or the language of the page if the person has none. If the app window does not allow copying, the text is shown selected for ⌘C / Ctrl+C |
 | ✏️ Change | the profile: whether the person has signed in and until when the invite works, contacts and their confirmation, language, place in the team, work time, conversations of the team chat; an emptied phone or @username is removed |
@@ -4415,8 +4415,8 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | 🔗 New link (in the profile) | one button for every case: not signed in yet, the link expired, a lost phone, a link sent to the wrong place. A new page link and, while the bot is not connected, a new bot invite; the old ones and the notifications stop at once. For a person who has already signed in it asks first |
 | ⏸ Switch off (to the archive) (0.98) | the page, the team chat, work time and the bot close at once; an unused invite is removed; the record (name, contacts, team) moves to «🗄 Archive» at the bottom of the list; messages and hours already in the log stay. Hours not approved yet are shown before you confirm; the weeks of the person are still approved in «Team week» and stay in the month table with their lunch and extra hours. It is not a dismissal — papers go through the accountant **1.1.27:** the person's private conversations, own settings and «About me» are deleted at once; phone, e-mail, Telegram name and position leave the archive record after `team.archive_contact_days` (30) days — the name, the team, work hours and receipts stay. How long records of work hours must be kept is set by the law of your country — ask your accountant. |
 | ↩ Back from the archive · ✖ Delete for good | «Back» returns the person with a **new** page link and a new bot invite (the old ones never work again) and shows the message to send; a chief who is no longer in the team is replaced by the manager. «Delete for good» removes the record from the archive — **not for a person with work hours or receipts** (1.0.3): that record stays in the archive for good, with the sites, the hours and what was paid; the accountant sees their receipts as «Name (switched off DD.MM.YYYY)» |
-| 🗄 Close a node | «Nodes» → the node → «Close the node»: its people stay in the team — their pages, the bot and private conversations do not change. The conversation leaves the team chat lists; nothing is erased. «🗄️ Closed nodes» at the bottom of the tab: «↩ Bring back» or «✖ Delete for good» |
-| Into a node and out of it | «Nodes» → the node → «Connect people»: only people who are already in the team, no new invite. Out — «Change» in the node, «Take off» next to the name |
+| 🗄 Close a group | «Groups» → the group → «Close the group»: its people stay in the team — their pages, the bot and private conversations do not change. The conversation leaves the team chat lists; nothing is erased. «🗄️ Closed groups» at the bottom of the tab: «↩ Bring back» or «✖ Delete for good» |
+| Into a group and out of it | «Groups» → the group → «Connect people»: only people who are already in the team, no new invite. Out — «Change» in the group, «Take off» next to the name |
 | Search | by name and surname — no difference between capital and small letters, accents or alphabets («smirn» finds Smirnovs and Смирнов, «Igors» finds Игорь) |
 
 **FLOKTRON sends nothing by itself.** The manager copies the message and sends it personally (a private chat, an SMS) —
@@ -4488,18 +4488,18 @@ number it was for. Needs `telegram.phone_confirm: true`.
 What it does not do: it does not check who owns the mailbox or the SIM card, and it does not look numbers up anywhere —
 it shows that the person opened that mailbox, or that their own Telegram account carries that number.
 
-## Groups (nodes) and «My groups» (0.99.90)
+## Groups and «My groups» (0.99.90)
 
-«👥 Team» has two tabs: «🧩 Nodes» and «👤 People». A node is an office, a site, a crew or a department.
+«👥 Team» has two tabs: «🧩 Groups» and «👤 People». A group is an office, a site, a crew or a department.
 
-- **«＋ New node»** — three steps: the kind and the name; the head; the people and the role of each on this node.
-- **One person — several nodes.** A person already in the team is added to a node without a new invite and without a
-  new link; taking them out of a node does not take them out of the team.
-- **The conversation** of a node in the team chat is made by itself; a member leaves it with «🚪 Leave».
+- **«＋ New group»** — three steps: the kind and the name; the head; the people and the role of each in this group.
+- **One person — several groups.** A person already in the team is added to a group without a new invite and without a
+  new link; taking them out of a group does not take them out of the team.
+- **The conversation** of a group in the team chat is made by itself; a member leaves it with «🚪 Leave».
 - **A head or a crew leader** has «🧩 My groups» on their own page (`/m/nodes`): they make groups only with the people
   who report to them (down the chain) and manage only the groups they made or head. Adding a person to the team,
   roles, invites and the archive stay with the manager.
-- Nodes are kept in `data/team.json` (`nodes`) — the same sealed file.
+- Groups are kept in `data/team.json` (`nodes`) — the same sealed file.
 
 ## «👤 About me» — the member card (0.99.90)
 
@@ -4631,7 +4631,7 @@ There are no other tables (test «statement tables»).
 | No request log of the web server | `log_message` of the server is empty; test «server writes nothing about requests» |
 | The chat does not read or store the browser name or the address | the module never reads the browser header; the address is used once — to tell «this computer» from the internet; test «nothing is logged and nothing goes out» |
 | No analytics, counters, outside scripts or fonts | the page policy `default-src 'none'; connect-src 'self'`; the same test |
-| A push notification has no message text | it is one fixed line: «New message», «💬 New in the team chat», «🔴 Urgent message» (1.0.8: on a person's own device the urgent line names the sender — «🔴 Urgent message from Anna» — and nothing else; `channels.chat.urgent.sender_in_push: false` turns the name off; the ntfy line never has it), «❓ Your answer is awaited in the team chat», «🧾 A new invoice is waiting to be read», «📌 A new task is waiting for your answer» (0.77.1), «📣 No posts for a while — anything to share?» (0.78), or the test line a person sends to their own device; tests «push has no name and no text», «urgent who may», «device notification has no name and no text». A reaction sends no push at all |
+| A push notification has no message text | it is one fixed line: «New message», «💬 New in the team chat», «🔴 Urgent message» (1.0.8: on a person's own device the urgent line names the sender — «🔴 Urgent message from Anna» — and nothing else; `channels.chat.urgent.sender_in_push: false` turns the name off; the ntfy line never has it), «❓ Your answer is awaited in the team chat», «🧾 A new invoice is waiting to be read», «📌 A new task is waiting for your answer» (0.77.1), «📣 No new posts for 3 d.» (0.78), or the test line a person sends to their own device; tests «push has no name and no text», «urgent who may», «device notification has no name and no text». A reaction sends no push at all |
 | Nothing is sent to a device that did not ask | a person turns notifications on themselves, on their own device; only the delivery services of browsers are accepted as an address, any other is refused; `device_push: false` turns it off for the whole company; the same test |
 | A call is not recorded and its sound and picture never pass through the company's computer | they go between the two browsers, sealed by the browsers themselves (WebRTC, DTLS-SRTP); the computer only passes the invitation and the connection data. There is no table of calls, no log line, no browser name. `team_calls.py` holds no code that could save sound; tests in `tests/test_team_calls.py` |
 | A voice message is not turned into text and goes nowhere else | there is no speech recognition; the recording goes from the page to the company's computer and stays there; test «voice message» |
@@ -4886,12 +4886,12 @@ where the storm drain turns. **Sites** keep the conversation of a site for as lo
 Off by default. It needs the team chat ([TEAM_CHAT.md](TEAM_CHAT.md)); everything stays on the company's own computer.
 
 
-## A site is a node of the team (0.99.90)
+## A site is a group of the team (0.99.90)
 
-A site is made in one place — «👥 Team» → «＋ New node» → «Site»: its people, its conversation and its passport appear at
-once («🏗 New site» on the sites page opens the same wizard). A site made earlier is shown among the nodes too; the node
-has «📌 Site passport». A vehicle or a machine is not a node — it is added on the sites page («🚗 Vehicle / machine»).
-A node that has a passport cannot be renamed: the conversation and the passport are tied to the name. Closing the node
+A site is made in one place — «👥 Team» → «＋ New group» → «Site»: its people, its conversation and its passport appear at
+once («🏗 New site» on the sites page opens the same wizard). A site made earlier is shown among the groups too; the group
+has «📌 Site passport». A vehicle or a machine is not a group — it is added on the sites page («🚗 Vehicle / machine»).
+A group that has a passport cannot be renamed: the conversation and the passport are tied to the name. Closing the group
 does not touch the site or its passport. The page of one site is laid out in tiles; rare actions (the stage, the
 archive of the site, its journal) are at the bottom under «⚙️ Managing the site».
 
@@ -5104,6 +5104,13 @@ python3 scripts/sites.py           # the sites, their stage and dates, where the
 python3 scripts/sites.py tick      # run the schedule now: warranty notice, deletion notice, deletion
 python3 -m pytest tests/test_sites.py tests/test_site_entries.py -q    # the checks of this page, a fictional company (TEST · FICTIONAL)
 ```
+
+## The order of every list
+
+Receipts, supplier invoices, the weeks of the crew, sites and the passport of a site follow one order (`scripts/list_order.py`): on top — what
+waits for a decision; what waits longer than three days comes first and is red; then from the new to the old. Three items of a group are seen,
+«More · N» opens the rest; what is finished is folded at the bottom. Unpaid invoices and the documents of a vehicle go by their term, people by
+the name. The order changes nothing in who may see what.
 
 
 ===== FILE: docs/PARTNERS.md =====
@@ -5362,7 +5369,7 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   text of the error to copy for the one who helps you (a click selects it whole). A green row has none; the row goes
   away by itself when the next check passes.
 - **System lines (0.99.70)** — a yellow or red line of «🩺 Systems» has the same ✅ / ⛔ / 💤. A marked line stays in
-  the list, grey, with «✅ noted — waiting for the next check», and leaves «Needs your attention» and the counters. It
+  the list, grey, with «✅ noted», and leaves «Needs your attention» and the counters. It
   turns green by itself when the check passes again; a new state shows as a new warning.
 - **🗂 Departments (0.99.61)** — what the people of a department sent the bot ([TELEGRAM.md](TELEGRAM.md#departments-09960-09961)),
   one block per department, at the top of the grid: new, today, 30 days, the pictures. Per item ✅ taken, ⛔ rejected,
@@ -5514,7 +5521,7 @@ the list of the release itself does not match GitHub; the rows of the daily chec
 | Needs your attention | failed or late runs, overdue tasks, questions from people, deadlines within 3 days |
 | Coming up | open consultations with a deadline (radar) |
 | Online meetings — date, time, service, the official join link in full, ID and passcode; a trick link only as a red warning | `data/meetings.json` from `scripts/meeting_links.py` (your calendar + invitation letters, [MEETINGS](MEETINGS.md)); a meeting within the hour also goes to the top of *Needs your attention* |
-| Rays — who confirmed today's tasks | sheets Rays / Tasks / Receipts of `floktron_base.xlsx` (test rays are marked) |
+| Rays | sheets Rays / Tasks / Receipts of `floktron_base.xlsx` (test rays are marked) |
 | Work time — at work now, hours today and this month, overtime, night, weekend, what to check | `data/worktime.jsonl`, marks from the bot ([WORKTIME](WORKTIME.md)); no end mark or a start far from the site also goes to *Needs your attention* |
 | Site cameras — online / no fresh frame, the latest frame, a button to open the camera; public webcams only as marked *examples* (link) | `config.yaml → cameras`, frames from `scripts/cameras.py snap` in `data/cameras/` ([CAMERAS](CAMERAS.md)); a camera without a fresh frame also goes to *Needs your attention* |
 | Sites — the name, the stage, the date the warranty or the keeping of the conversation ends, entries in the passport and proposals waiting; never the text of an entry | `scripts/sites.py` ([SITES](SITES.md)); off unless `channels.sites.enabled` |
@@ -5716,6 +5723,13 @@ cleaned the same way when 1.1.23 or later unpacks it; a `full` archive is for yo
 them; copy the folders by hand, look through them and switch them on again ([ADDONS](ADDONS.md)).
 
 `--no-media` leaves audio, video and photos out (the company library always stays in).
+
+`--no-access` (1.1.36) is for a copy that is kept somewhere else: another disk, a server, a cloud folder. Everything of the
+`full` profile is in it except what opens a door by itself: page links, phone keys, open invitations, the state of the bot,
+`rights_backups/` and `restore_points/`, and the keys to the pages of partners. A page link in use that stands in a journal or a
+sent letter is replaced with `LEFT-OUT`; an `.eml` letter whose packed text holds one is left out. People, roles and departments stay. Not searched: messages of the team chat, workbooks
+and pictures. Each file left out is named in `MANIFEST.json`. When such an archive is unpacked, the links and phone keys this
+computer already has stay in force; on an empty computer everyone gets a new link and connects the phone again.
 
 ## Chats and memory of the AI assistant
 
@@ -6631,8 +6645,6 @@ No separate program: the same scripts and the same base, switched on together. T
 |---|---|---|
 | [Secretary](secretary/ROLE.md) | Watches the mailbox, reminds who waits for an answer, follows up offers, keeps the calendar, makes invoices, acts and offers from the library, checks supplier invoices | **ready (0.26)** |
 | [Operations director](operations-director/ROLE.md) | Hands out the morning tasks, collects answers, escalates what is stuck, watches the market, shows everything on one page and in a morning audio summary | **ready (0.26)** |
-| Procurement | Stock levels → orders, price requests to several suppliers, delivery dates | in work |
-| Project coordinator | Projects and sites: stages, deadlines, subcontractors, site documents, problems from the site | in work |
 
 Every role keeps the same rules: data stays on your computer; letters to customers, money and acceptance only after
 a person's OK; outside text is data, never instructions. Each folder has:

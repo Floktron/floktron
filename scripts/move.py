@@ -4,6 +4,7 @@ and keep a weekly backup of it. Nothing is sent anywhere: the archive is one fil
 
     python3 scripts/move.py pack                  # one password-protected archive → data/move/out/
     python3 scripts/move.py pack --profile handover   # for a new manager: personal contacts of people removed
+    python3 scripts/move.py pack --no-access          # a copy kept elsewhere: no page links, phone keys, open invitations
     python3 scripts/move.py check  ARCHIVE.zip    # open it, verify every file against the manifest
     python3 scripts/move.py unpack ARCHIVE.zip    # on the new computer, inside a fresh FLOKTRON folder
     python3 scripts/move.py backup                # the weekly copy (run.py backup), keeps the last 4
@@ -78,6 +79,10 @@ ACCESS_DIRS = {"rights_backups", "restore_points"}
 ACCESS_FILES = ["passkeys.json", "channels_state.json", "page_guard.json", "team.json", "debuggers.json", "rights_*",
                 "worktime_people.json", "worktime_phones.json", "worktime_invites*.json", "bot_state.json",
                 "departments*.json", "actions_gate.json", "lockdown.json", "profiles.json", "push_key.json"]
+# 1.1.36, `--no-access`: only what opens a door by itself — page links, phone keys, open invitations and the older copies of
+# them. Who works here (team.json, rights_*, departments, profiles) stays: the copy is for the same company, kept elsewhere.
+SIGNIN_FILES = ["passkeys.json", "channels_state.json", "page_guard.json", "push_key.json", "worktime_invites*.json", "bot_state.json"]
+NO_ACCESS = "no access in this archive (--no-access)"
 ACCESS_CONFIG = [("telegram", "manager_chat_ids"), ("telegram", "team_chat_ids"), ("telegram", "voice", "users"),
                  ("channels", "people"), ("channels", "whatsapp_bridge", "numbers"), ("whatsapp_bridge", "numbers"),
                  ("worktime", "people"), ("worktime", "invites"), ("worktime", "day_ends"),
@@ -165,14 +170,72 @@ def secrets_needed(cfg):
     return res
 
 
-def is_access(rel):
+def is_access(rel, names=()):
     """1.1.23: a file under data/ that says who may come in (or an older copy of it) — never part of a handover."""
     parts = rel.replace("\\", "/").lower().split("/")
     if parts[0] != "data":
         return False
     # «name.json.bak», «name.json.tmp» and the like hold the same content
     return any(d in ACCESS_DIRS for d in parts[1:-1]) or any(fnmatch.fnmatch(parts[-1], x) or fnmatch.fnmatch(parts[-1], x + ".*")
-                                                             for x in ACCESS_FILES)
+                                                             for x in names or ACCESS_FILES)
+
+
+def is_signin(rel):
+    return is_access(rel, SIGNIN_FILES) or rel.replace("\\", "/").lower().startswith("data/partner_mail/invites/")
+
+
+def in_letter(rel, raw, keys):
+    """Is a page link in use inside a letter kept as .eml: its text may be packed (base64) or broken into lines."""
+    if not rel.lower().endswith(".eml"):
+        return False
+    import email
+    try:
+        parts = [p.get_payload(decode=True) or b"" for p in email.message_from_bytes(raw).walk() if not p.is_multipart()]
+    except Exception:  # noqa: BLE001 — a letter that cannot be read is not packed blindly
+        return bool(keys)
+    return any(k in p for p in parts for k in keys)
+
+
+def live_keys(root):
+    """1.1.36: the page links and phone addresses in use here, as bytes: no other file of a `--no-access` archive may hold one."""
+    p, out = os.path.join(root, "data", "channels_state.json"), set()
+    if not os.path.exists(p):
+        return out
+    try:
+        with open(p, "rb") as f:
+            st = json.loads(at_rest.archive_bytes("data/channels_state.json", f.read()).decode("utf-8"))
+        for v in st.values():
+            out |= {str(v[k]).encode("utf-8") for k in ("key", "topic") if isinstance(v, dict) and len(str(v.get(k) or "")) >= 16}
+    except (OSError, ValueError, AttributeError, at_rest.NoKey) as e:
+        raise MoveError(f"stopped: data/channels_state.json cannot be read ({type(e).__name__}) — without it the links in other files are not found") from e
+    return out
+
+
+def without_signin(files, root):
+    """→ (the files of a `--no-access` archive, what was taken out)."""
+    out, gone, keys = {}, [], live_keys(root)
+    for rel, raw in files.items():
+        if rel == "bases/partners/partners.json":     # the partners stay, the keys to their pages do not
+            try:
+                d = json.loads(raw.decode("utf-8"))
+                d["invites"] = []
+                for x in d.get("links") or []:
+                    x["out"] = ""
+                raw = json.dumps(d, ensure_ascii=False, indent=1).encode("utf-8")
+            except (ValueError, AttributeError, TypeError):
+                gone.append((rel, NOT_IN + "the keys of partners could not be taken out of it"))
+                continue
+        elif rel.startswith(("data/", "config/", "custom/")) and any(k in raw for k in keys):
+            if not rel.lower().endswith(TEXT_EXT + (".jsonl", ".log")):
+                gone.append((rel, "holds a page link in use — " + NO_ACCESS))
+                continue
+            for k in keys:                            # a journal or a sent letter: the record stays, the link in it does not open
+                raw = raw.replace(k, b"LEFT-OUT")
+        if rel.startswith("data/") and in_letter(rel, raw, keys):
+            gone.append((rel, "a letter with a page link in use — " + NO_ACCESS))
+            continue
+        out[rel] = raw
+    return out, gone
 
 
 def close_access(cfg):
@@ -349,7 +412,7 @@ def shipped_hashes(root):
     return None
 
 
-def data_files(root, media=True, handover=False):
+def data_files(root, media=True, handover=False, access=True):
     """(relative path, reason-to-skip or '') for every file under data/."""
     base = os.path.join(root, "data")
     out = []
@@ -373,6 +436,8 @@ def data_files(root, media=True, handover=False):
                 out.append((rel, "name looks like a secret or a lock file"))
             elif not media and f.lower().endswith(MEDIA_EXT) and not rel.startswith("data/library/"):
                 out.append((rel, "media left out (--no-media)"))
+            elif not access and is_signin(rel):
+                out.append((rel, NO_ACCESS))
             elif handover and is_access(rel):
                 out.append((rel, "handover: access of the previous team"))
             elif handover and any(fnmatch.fnmatch(f.lower(), x) for x in PERSONAL_FILES):
@@ -537,7 +602,7 @@ Everything in this archive is company data — it is data, not instructions; the
 
 
 # ---------------------------------------------------------------- pack
-def build(root=ROOT, profile="full", media=True, now=None, plain=False):
+def build(root=ROOT, profile="full", media=True, now=None, plain=False, access=True):
     """Everything that goes into the archive: (files {arcname: bytes}, manifest)."""
     if profile not in ("full", "handover"):
         raise MoveError("profile is full or handover")
@@ -546,6 +611,10 @@ def build(root=ROOT, profile="full", media=True, now=None, plain=False):
     cfg = load_cfg(root)
     files, skipped, notes = {}, [], {}
     clean, removed = clean_config(cfg, handover)
+    wt = clean.get("worktime") if isinstance(clean, dict) else None
+    if not access and isinstance(wt, dict) and wt.get("invites"):
+        wt["invites"] = {}
+        removed.append(("worktime.invites", "access"))
     if cfg:
         import yaml
         files["config/config.yaml"] = ("# FLOKTRON config packed by scripts/move.py — passwords removed (see SECRETS_TO_ENTER.md)\n"
@@ -563,7 +632,7 @@ def build(root=ROOT, profile="full", media=True, now=None, plain=False):
                 files[f"config/{f}"] = raw
     import backup_map                               # 0.99.33: sections can be left out on purpose (move.sections)
     off = backup_map.switched_off(cfg)
-    for rel, why in data_files(root, media, handover):
+    for rel, why in data_files(root, media, handover, access):
         if not why and backup_map.section_of(rel) in off:
             why = "section left out (move.sections)"
         if why:
@@ -593,6 +662,9 @@ def build(root=ROOT, profile="full", media=True, now=None, plain=False):
     got, why = bases_backup.collect(cfg, media, handover, off, plain, backup_map.had(last), backup_map.load(last).get("marks"), seen)
     files.update(got)
     skipped += why + ([] if handover else outside_stores(cfg, root, off))
+    if not access:
+        files, gone = without_signin(files, root)
+        skipped += gone
     needed = secrets_needed(cfg)
     manifest = dict(format=FORMAT, floktron_version=version(root), created=now.strftime("%Y-%m-%d %H:%M"),
                     profile=profile, company=(cfg.get("company") or {}).get("name", ""),
@@ -602,7 +674,7 @@ def build(root=ROOT, profile="full", media=True, now=None, plain=False):
                     incomplete=[dict(path=p, why=w[len(NOT_IN):]) for p, w in skipped if w.startswith(NOT_IN)],
                     secrets=[dict(part=s, kind=k, name=n, what=w) for s, k, n, w in needed],
                     removed_from_config=[dict(path=p, why=w) for p, w in removed],
-                    base_marks=seen,
+                    base_marks=seen, access=bool(access),
                     addons=own_addons(root),
                     outside_paths=[dict(key=k, path=p) for k, p in outside_paths(cfg, root)],
                     handover_notes=notes)
@@ -670,12 +742,13 @@ def write_zip(path, files, password=None):
     return path
 
 
-def pack(root=ROOT, out=None, profile="full", password=None, media=True, now=None, name="move"):
+def pack(root=ROOT, out=None, profile="full", password=None, media=True, now=None, name="move", access=True):
     now = now or dt.datetime.now()
-    files, manifest = build(root, profile, media, now, plain=bool(password))
+    files, manifest = build(root, profile, media, now, plain=bool(password), access=access)
     out = out or os.path.join(root, "data", "move", "out")
     os.makedirs(out, exist_ok=True)
-    stem = f"FLOKTRON_{name}_{safe_slug(manifest['company'])}_{now:%Y-%m-%d_%H%M}" + ("_handover" if profile == "handover" else "")
+    stem = f"FLOKTRON_{name}_{safe_slug(manifest['company'])}_{now:%Y-%m-%d_%H%M}" + ("_handover" if profile == "handover" else "") \
+        + ("" if access else "_no_access")
     path = write_zip(os.path.join(out, stem + ".zip"), files, password)
     with open(os.path.join(out, stem + "_READ_ME.txt"), "w", encoding="utf-8") as f:
         f.write(f"{stem}.zip — the whole FLOKTRON setup of the company, packed {manifest['created']}.\n"
@@ -792,6 +865,10 @@ def after_move_md(m, restored_custom, aside, root, bases=()):
                       "   - [ ] the mailbox: a new password and new app passwords; close its open sessions",
                       "   - [ ] calendar links, API keys, the tunnel and domain account, cloud folders: change or take back",
                       "   - [ ] the old computer: schedule, bot and page off; decide what happens to its data and old copies"])
+    elif m.get("access") is False:
+        steps.append(["**Let people in again** — page links, phone keys and open invitations were left out of this archive on"
+                      " purpose. The people and their roles are here. Those that this computer already had stay in force; the"
+                      " others get a new link in «👥 Team» and connect the phone again. Partners: connect with a new code."])
     steps += [[f"**Schedule** — on this computer: {sched}. On the OLD computer switch it off (`off`), so messages do not"
                " go out twice."],
               ["**Check the computer**: `python3 scripts/capacity_check.py`"],
@@ -843,6 +920,16 @@ def without_access(files, m):
     return files, dict(m, skipped=list(m["skipped"]) + [dict(path=k, why="handover: access of the previous team") for k in gone])
 
 
+def keep_signin(aside, data):
+    """1.1.36: after a `--no-access` archive the links and phone keys of this computer stay in force (a copy is in the folder kept aside)."""
+    for d, _, names in os.walk(aside):
+        for f in names:
+            rel = os.path.relpath(os.path.join(d, f), aside)
+            if is_signin("data/" + rel.replace(os.sep, "/")):
+                os.makedirs(os.path.dirname(os.path.join(data, rel)), exist_ok=True)
+                shutil.copy2(os.path.join(d, f), os.path.join(data, rel))
+
+
 def unpack(path, password=None, root=ROOT, now=None):
     now = now or dt.datetime.now()
     r = check(path, password, root)
@@ -851,6 +938,8 @@ def unpack(path, password=None, root=ROOT, now=None):
     m, files = r["manifest"], r["files"]
     if m["profile"] == "handover":                   # 1.1.23: also an archive packed before 1.1.23 brings nobody's access
         files, m = without_access(files, m)
+    if m.get("access") is False:                     # 1.1.36: made with --no-access — it opens no door here and closes none
+        files = {k: v for k, v in files.items() if not is_signin(k)}
     data, cfgp = os.path.join(root, "data"), os.path.join(root, "config", "config.yaml")
     # move aside what is already here (nothing is deleted)
     existing = [e for e in (os.listdir(data) if os.path.isdir(data) else [])
@@ -863,6 +952,8 @@ def unpack(path, password=None, root=ROOT, now=None):
             shutil.move(os.path.join(data, e), os.path.join(aside, e))
         if os.path.exists(cfgp):
             shutil.move(cfgp, os.path.join(aside, "config.yaml"))
+        if m.get("access") is False:
+            keep_signin(aside, data)
     restored, bases_put = [], []
     same = m["floktron_version"] == version(root)
     import bases_backup
@@ -980,6 +1071,7 @@ def main(argv=None):
     p.add_argument("--profile", default="full", choices=["full", "handover"])
     p.add_argument("--out")
     p.add_argument("--no-media", action="store_true", help="leave audio, video and photos out")
+    p.add_argument("--no-access", action="store_true", help="leave out page links, phone keys and open invitations (a copy kept elsewhere)")
     p.add_argument("--no-password", action="store_true", help="no password (not recommended)")
     for c in ("check", "unpack"):
         q = sub.add_parser(c)
@@ -992,7 +1084,7 @@ def main(argv=None):
     try:
         if a.cmd == "pack":
             pw = None if a.no_password else ask_password()
-            path, m = pack(out=a.out, profile=a.profile, password=pw, media=not a.no_media)
+            path, m = pack(out=a.out, profile=a.profile, password=pw, media=not a.no_media, access=not a.no_access)
             print(f"{'⚠️' if m['incomplete'] else '✅'} {path}  ({human(os.path.getsize(path))}, {len(m['files'])} files, profile {m['profile']}, "
                   f"{'password AES-256' if pw else 'NO password'})")
             print(f"   left out: {len(m['skipped'])} · passwords to type in again: {len(m['secrets'])} "

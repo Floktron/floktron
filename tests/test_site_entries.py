@@ -47,7 +47,7 @@ def test_the_saved_entry_is_shown_with_its_number_and_place(cfg, sid):
     assert ST.add_file(cfg, "lead1", e, JPEG, "pipe.jpg") == ""
     page = ST.page_site(cfg, {"id": "lead1"}, s, new=str(e), want="2")
     assert 'id="saved"' in page and f"Written to the passport · №{e}" in page and "photos: 1" in page
-    assert "Photos that arrived: 1 of 2" in page and "not in the phone" in page and f'href="/m/site/e?id={e}"' in page
+    assert "Photos that arrived: 1 of 2" in page and f'href="/m/site/e?id={e}"' in page
     assert f'class="card je hl cj" id="e{e}"' in page and "<summary>" in page
     assert 'id="saved"' not in ST.page_site(cfg, {"id": "lead1"}, s)
     p, _ = ST.add_entry(cfg, "w1", sid, {"tag": "storm", "text": "a proposal (TEST)"})

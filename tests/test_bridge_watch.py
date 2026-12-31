@@ -44,7 +44,7 @@ def test_still_closed_one_message_then_one_back(tmp_path, monkeypatch):
     run(tmp_path, [False] * 20, 1000 + 2000, started, sent)
     assert len(started) == 2 and len(sent) == 1                   # after 30 minutes one more start, still one message
     assert run(tmp_path, [True], 5000, started, sent) == "ok"
-    assert len(sent) == 2 and "works again" in sent[1]
+    assert len(sent) == 2 and "mail bridge works" in sent[1]
 
 
 def test_start_command_per_system(tmp_path):

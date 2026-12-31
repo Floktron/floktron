@@ -257,19 +257,16 @@ DESK_TEXT = {  # /desk — the manager restarts the desk from the phone (overrid
 
 # phone confirm (telegram.phone_confirm) — the bot asks once after an invite, or on /phone
 PHONE_TEXT = {
-    "en": {"ask": "📱 Please confirm your phone number: tap the button below. Telegram sends your own number to the company's "
-                  "computer once — only to check that the number in the team list is right.",
-           "btn": "📱 Confirm my number", "later": "Later", "ok": "✅ Thank you — your number is confirmed.",
+    "en": {"ask": "📱 Confirming the phone number. The button below sends your number once to the company's computer, to compare it with the team list.",
+           "btn": "📱 Confirm my number", "later": "Later", "ok": "✅ The number is confirmed.",
            "other": "This is not your own contact. Tap the button to send your own number.",
            "mgr": "✅ {n} confirmed their phone number in Telegram."},
-    "lv": {"ask": "📱 Lūdzu, apstipriniet savu tālruņa numuru: nospiediet pogu zemāk. Telegram vienreiz nosūtīs jūsu numuru "
-                  "uzņēmuma datoram — tikai lai pārbaudītu, ka komandas sarakstā numurs ir pareizs.",
-           "btn": "📱 Apstiprināt numuru", "later": "Vēlāk", "ok": "✅ Paldies — numurs apstiprināts.",
+    "lv": {"ask": "📱 Tālruņa numura apstiprināšana. Poga zemāk vienu reizi nosūtīs jūsu numuru uz uzņēmuma datoru salīdzināšanai ar komandas sarakstu.",
+           "btn": "📱 Apstiprināt numuru", "later": "Vēlāk", "ok": "✅ Numurs apstiprināts.",
            "other": "Šis nav jūsu kontakts. Nospiediet pogu, lai nosūtītu savu numuru.",
            "mgr": "✅ {n} apstiprināja tālruņa numuru Telegram."},
-    "ru": {"ask": "📱 Подтвердите, пожалуйста, свой номер телефона: нажмите кнопку ниже. Telegram один раз отправит ваш номер "
-                  "на компьютер фирмы — только чтобы проверить, что в списке команды номер верный.",
-           "btn": "📱 Подтвердить номер", "later": "Позже", "ok": "✅ Спасибо — номер подтверждён.",
+    "ru": {"ask": "📱 Подтверждение номера телефона. Кнопка ниже один раз отправит ваш номер на компьютер фирмы для сверки со списком команды.",
+           "btn": "📱 Подтвердить номер", "later": "Позже", "ok": "✅ Номер подтверждён.",
            "other": "Это не ваш контакт. Нажмите кнопку, чтобы отправить свой номер.",
            "mgr": "✅ {n} подтвердил(а) номер телефона в Telegram."},
 }

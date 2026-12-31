@@ -55,17 +55,17 @@ TEXT = {
     "en": {"names": {"telegram": "Telegram", "web": "This page", "email": "E-mail"}, "new": "New task: {w}", "msg": "New message",
            "kinds": {"mail": "letter", "prospect": "new client", "gw": "payment without a document", "test": "check"},
            "tasks": ("task", "tasks", "tasks"), "open": "Open on my page", "how_link": "The answer is given on your FLOKTRON page.",
-           "how_mail": "This letter only informs. Answer on your FLOKTRON page or in Telegram; a reply to this letter changes nothing.",
+           "how_mail": "Answers are taken on the FLOKTRON page or in Telegram.",
            "switch": "Change channel or see all tasks"},
     "lv": {"names": {"telegram": "Telegram", "web": "Šī lapa", "email": "E-pasts"}, "new": "Jauns uzdevums: {w}", "msg": "Jauna ziņa",
            "kinds": {"mail": "vēstule", "prospect": "jauns klients", "gw": "maksājums bez dokumenta", "test": "pārbaude"},
            "tasks": ("uzdevums", "uzdevumi", "uzdevumi"), "open": "Atvērt manā lapā", "how_link": "Atbildi sniedz jūsu FLOKTRON lapā.",
-           "how_mail": "Šī vēstule tikai informē. Atbildiet savā FLOKTRON lapā vai Telegram; atbilde uz šo vēstuli neko nemaina.",
+           "how_mail": "Atbildi pieņem FLOKTRON lapā vai Telegram.",
            "switch": "Mainīt kanālu vai skatīt visus uzdevumus"},
     "ru": {"names": {"telegram": "Telegram", "web": "Эта страница", "email": "Почта"}, "new": "Новое дело: {w}", "msg": "Новое сообщение",
            "kinds": {"mail": "письмо", "prospect": "новый клиент", "gw": "оплата без документа", "test": "проверка"},
            "tasks": ("дело", "дела", "дел"), "open": "Открыть на моей странице", "how_link": "Ответ даётся на вашей странице FLOKTRON.",
-           "how_mail": "Это письмо только сообщает. Ответьте на своей странице FLOKTRON или в Telegram; ответ на это письмо ничего не меняет.",
+           "how_mail": "Ответ принимается на странице FLOKTRON или в Telegram.",
            "switch": "Сменить канал или открыть все дела"},
 }
 
@@ -735,10 +735,13 @@ def flush_mail(cfg, outbox=None):
             sent += 1
             continue
         try:
-            from mail.send import Sender
-            with Sender(mail, cfg) as s:
-                s.send(msg)
-            sent += 1
+            from mail.send import Sender, SendUnclear
+            try:
+                with Sender(mail, cfg) as s:
+                    s.send(msg)
+                sent += 1
+            except SendUnclear as e:   # maybe delivered: a second copy every 30 minutes would be worse; the page shows the tasks
+                print(f"channels: letter to {pid}: {str(e)[:160]}")
         except Exception as e:  # noqa: BLE001 — not sent → back to the queue, next run tries again
             for it in items:
                 _append(p["queue"], it)

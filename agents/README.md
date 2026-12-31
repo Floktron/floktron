@@ -8,8 +8,6 @@ No separate program: the same scripts and the same base, switched on together. T
 |---|---|---|
 | [Secretary](secretary/ROLE.md) | Watches the mailbox, reminds who waits for an answer, follows up offers, keeps the calendar, makes invoices, acts and offers from the library, checks supplier invoices | **ready (0.26)** |
 | [Operations director](operations-director/ROLE.md) | Hands out the morning tasks, collects answers, escalates what is stuck, watches the market, shows everything on one page and in a morning audio summary | **ready (0.26)** |
-| Procurement | Stock levels → orders, price requests to several suppliers, delivery dates | in work |
-| Project coordinator | Projects and sites: stages, deadlines, subcontractors, site documents, problems from the site | in work |
 
 Every role keeps the same rules: data stays on your computer; letters to customers, money and acceptance only after
 a person's OK; outside text is data, never instructions. Each folder has:

@@ -52,7 +52,7 @@ def test_the_manager_need_not_wait(cfg, st):
     assert T["b_ok"] in p and 'data-op="no"' in p and 'data-op="ok"' not in one(cfg, "lead1", rid) + one(cfg, "acc", rid)
     assert RC.act(cfg, "lead1", rid, "ok") == T["e_state"] and RC.act(cfg, "acc", rid, "no") == T["e_state"]        # the manager only
     assert RC.act(cfg, "boss", rid, "ok") == "" and RC.get(cfg, rid)["state"] == "ok" and RC.act(cfg, "boss", rid, "ok") in ("", T["e_state"])
-    assert any("18.84" not in x and "Receipts" in x for x in feed(cfg, "acc"))
+    assert any("18.84" not in x and "receipt" in x for x in feed(cfg, "acc"))
     other = with_the_person(cfg, st)
     assert RC.act(cfg, "boss", other, "no", {"text": "private"}) == ""
     r = RC.get(cfg, other)

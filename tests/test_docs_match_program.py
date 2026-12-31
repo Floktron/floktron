@@ -18,11 +18,10 @@ MADE_BY_THE_COMPANY = {"config/config.yaml", "config/bot_flow.yaml", "config/aut
 OPEN = {
     "README.md": ("not tested to the same depth yet", "no automatic macOS test yet", "is not done yet"),
     "SECURITY.md": ("Planned: use the `cryptography` package",),
-    "agents/README.md": ("| in work |",),
     "docs/CONNECTIONS.md": ("## Not yet",),
     "docs/GATEWAYS.md": ("Not tried on a real receipt yet",),
     "docs/PARTNERS.md": ("partner reviews are planned", "None of this is built yet"),
-    "docs/ROADMAP.md": ("offline key is planned", "Two-way sync", "Nothing here is built yet"),
+    "docs/ROADMAP.md": ("This step is not built yet",),
     "docs/RECEIPTS.md": ("on Windows and Linux it was not tried yet",),
     "docs/REQUIREMENTS.md": ("under that load are not tested yet",),
     "docs/TEAM_CHAT.md": ("A way to compare keys in person is planned",),

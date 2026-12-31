@@ -22,20 +22,20 @@ import books_pack as BP  # noqa: E402  (1.0.9: the export for the accountant)
 
 TX = {
     "en": dict(title="📒 Accounting", back="← Today", inv="Supplier invoices", inv_s="open", rc="Receipts to refund", rc_s="total {s}",
-               before="Receipts not confirmed yet", claim="Money not arrived", month="Receipts of the month", prev="← earlier", next="later →",
+               before="Receipts to confirm", claim="Money not arrived", month="Receipts of the month", prev="← earlier", next="later →",
                cat="For what", n="Receipts", amount="Amount", refunded="Refunded", total="Total", none="No confirmed receipts in this month.",
-               csv="⬇ Download the table", rule="Counted: receipts that were confirmed, by the day of the purchase. Declined and not yet confirmed ones are not here.",
-               open_h="Receipts in progress", open_all="All receipts in progress: {n} →", off="Receipts are switched off in the settings of the company."),
+               csv="⬇ Download the table", rule="",
+               open_all="All: {n} →", off="Receipts are switched off in the settings of the company."),
     "ru": dict(title="📒 Бухгалтерия", back="← Сегодня", inv="Счета поставщиков", inv_s="открытых", rc="Чеки к возмещению", rc_s="итого {s}",
-               before="Чеки ещё не подтверждены", claim="Деньги не пришли", month="Чеки за месяц", prev="← раньше", next="позже →",
-               cat="На что", n="Чеков", amount="Сумма", refunded="Возмещено", total="Итого", none="В этом месяце подтверждённых чеков нет.",
-               csv="⬇ Скачать таблицу", rule="В счёт идут подтверждённые чеки, по дню покупки. Отклонённых и ещё не подтверждённых здесь нет.",
-               open_h="Чеки в работе", open_all="Все чеки в работе: {n} →", off="Чеки выключены в настройках фирмы."),
+               before="Чеки на утверждение", claim="Деньги не пришли", month="Чеки за месяц", prev="← раньше", next="позже →",
+               cat="На что", n="Чеков", amount="Сумма", refunded="Возмещено", total="Итого", none="В этом месяце утверждённых чеков нет.",
+               csv="⬇ Скачать таблицу", rule="",
+               open_all="Все: {n} →", off="Чеки выключены в настройках фирмы."),
     "lv": dict(title="📒 Grāmatvedība", back="← Šodien", inv="Piegādātāju rēķini", inv_s="atvērti", rc="Čeki atmaksai", rc_s="kopā {s}",
-               before="Čeki vēl nav apstiprināti", claim="Nauda nav saņemta", month="Mēneša čeki", prev="← agrāk", next="vēlāk →",
+               before="Čeki apstiprināšanai", claim="Nauda nav saņemta", month="Mēneša čeki", prev="← agrāk", next="vēlāk →",
                cat="Par ko", n="Čeki", amount="Summa", refunded="Atmaksāts", total="Kopā", none="Šajā mēnesī apstiprinātu čeku nav.",
-               csv="⬇ Lejupielādēt tabulu", rule="Skaitīti apstiprinātie čeki pēc pirkuma dienas. Noraidīto un vēl neapstiprināto šeit nav.",
-               open_h="Čeki darbā", open_all="Visi čeki darbā: {n} →", off="Čeki ir izslēgti uzņēmuma iestatījumos."),
+               csv="⬇ Lejupielādēt tabulu", rule="",
+               open_all="Visi: {n} →", off="Čeki ir izslēgti uzņēmuma iestatījumos."),
 }
 CSS = (".bk{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0 12px}"
        ".bk a{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:center;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13.5px;line-height:1.25;font-weight:600}"
@@ -46,7 +46,7 @@ CSS = (".bk{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 
        ".bkm{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px}.bkm b{font-size:16px}")
 
 
-OPEN_MAX = 8        # receipts in progress shown on the page; the rest — behind one line
+OPEN_MAX = 3        # receipts of one group shown on the page; the rest — behind one line
 
 
 def tx(cfg):
@@ -116,10 +116,14 @@ def page(cfg, u, data, ym="", today=None):
                    + (f'<div style="margin-top:12px"><a class="b p" style="display:block;text-align:center;text-decoration:none" href="/m/books/month.csv?m={ym}">{t["csv"]}</a></div>' if chief else ""))
         else:
             tbl = f'<div class="muted">{t["none"]}</div>'
-        if op:
-            body = (f'<h2>{t["open_h"]} · {len(op)}</h2><div class="card bko">'
-                    + "".join(f'<a href="{href}"><b>{escape(who)}</b><b>{RC.fmt(cfg, r["amount"])}</b><i>{r["day"][8:10]}.{r["day"][5:7]} · {escape(st)}</i></a>' for r, href, who, st in op[:OPEN_MAX])
-                    + (f'<a href="/m/receipts?g=acc"><b>{t["open_all"].format(n=len(op))}</b></a>' if len(op) > OPEN_MAX else "") + "</div>")
+        tr, names = RC.tx(cfg), {"new": t["before"], "ok": t["rc"], "claim": t["claim"]}
+        part = lambda r: ([tr["part_of"].format(a=RC.fmt(cfg, r["paid"]), b=RC.fmt(cfg, r["amount"]), c=RC.fmt(cfg, r["amount"] - r["paid"]))]  # noqa: E731
+                          if r["state"] == "paid" and r["paid"] is not None and not RC.closed(r) else [])      # refunded in part: the rest is still to pay
+        for g in dict.fromkeys(x[3] for x in op):          # a group per state: the title says it once, the line says for what
+            rows = [x for x in op if x[3] == g]
+            body += (f'<h2>{escape(names.get(g) or tr[g])} · {len(rows)}</h2><div class="card bko">'
+                     + "".join(f'<a href="{href}"><b>{escape(who)}</b><b>{RC.fmt(cfg, r["amount"])}</b><i>{escape(" · ".join(RC.for_what(cfg, r) + part(r)))}</i></a>' for r, href, who, _ in rows[:OPEN_MAX])
+                     + (f'<a href="/m/receipts?g=acc"><b>{t["open_all"].format(n=len(rows))}</b></a>' if len(rows) > OPEN_MAX else "") + "</div>")
         body += f'<h2>{t["month"]}</h2><div class="card">{nav}{tbl}<div class="muted" style="margin-top:10px">{t["rule"]}</div></div>'
     else:
         body = TL.away(C.lang_of(cfg), [t["rc"]]) if s.get("away") else f'<div class="card muted">{t["off"]}</div>'

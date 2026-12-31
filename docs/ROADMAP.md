@@ -1,37 +1,50 @@
-# Roadmap (scenario, not commitments)
+# Roadmap
 
-| Phase | When | What |
-|---|---|---|
-| F1 Stabilise | **done** | Button replies with context; automatic routing of replies; "no reaction" tracking; client follow-up reminders |
-| F2 Media radar | Q1 2027 | TV/radio/podcast schedules and guest announcements LV/LT/EE; parliament/committee agendas; questions for live shows |
-| F3 Mail hub | **done** (Outlook / Microsoft 365: 1.0.1) | Mail adapters: Proton (Bridge), Gmail, generic IMAP, Outlook / Microsoft 365 through the Microsoft sign-in (OAuth 2.0) — docs/OUTLOOK.md |
-| F4 Operations core | Q1–Q2 2027 | Stock, orders, purchase thresholds, rentals; supplier invoices from the mailbox (invoice check done in 0.18.0) |
-| F5 Open version | **done** | Public repository since 18.11.2026, setup wizard, install guide (EN) — docs/INSTALL.md |
-| F3.5 Telegram | **done 19.11.2026 (0.11.0)** | Lead bot (YAML dialog, sources, funnel), channel watch, autostart — docs/TELEGRAM.md |
-| F3.6 Supply chain watch | **done 19.11.2026 (0.12.0)** | Watchlist of suppliers, producers, routes, prices, currencies, rules; light daily + full weekly; page fingerprints — docs/SUPPLY_CHAIN.md. Next: 🔴 straight to the manager's Telegram |
-| F4.1 Invoices → accounting | **done 22.11.2026 (0.18.0)** | Supplier documents in any language read by the assistant, checked against the bank statement (CSV / PDF), statuses, tasks for the finance ray, dashboard card — docs/INVOICES.md. Documents straight from the mailbox — done in 0.22.0 |
-| F4.2 Company snapshot | **done 22.11.2026 (0.19.0)** | The state of the company on one date: PDF + JSON with statuses and sources, profiles (partner, no bank, tax, public), lock for secrets — docs/SNAPSHOT.md. Next: XML drafts of specific tax forms, checked by the accountant |
-| F4.6 Breath, library, ready roles | **done 24.11.2026 (0.26.0)** | Capacity check of the computer, routine on the computer and summaries for the AI (docs/BREATH.md), company library with templates (docs/LIBRARY.md), AI secretary and AI operations director (agents/). Next: procurement and project coordinator roles; industry packs for the radar — done (docs/INDUSTRY_PACKS.md) |
-| F4.4 Reminders after an offer | **done 23.11.2026 (0.21.0)** | Day 3 / 7 / 14 after an offer: polite draft in the buyer's language, sent only after the manager's ✅ as a reply in the same thread; an answer, a closed status or ⏸ stops it — docs/FOLLOWUPS.md. Next: lookalike new customers with a "why now" — done in 0.23.0 |
-| F3.9 Mail watch | **done 23.11.2026 (0.22.0)** | The whole mailbox in one sheet (EN/LV/RU/DE/ET/LT), contacts from signatures, a nudge only when someone waits for an answer (Telegram or e-mail, quiet hours, stops when answered), invoice PDFs from attachments straight into the invoice check — docs/MAIL_WATCH.md |
-| F3.10 Payment gateways | **done 23.11.2026 (0.24.0)** | Gateway receipts (Stripe, Paddle, Lemon Squeezy, Apple, Google Play …) from inbox and spam, every card payment of the statement incl. foreign currency matched to its document, business-invoice steps, draft request and draft internal act, read-only — docs/GATEWAYS.md. Next: more bank statement formats |
-| F4.5 New customers | **done 23.11.2026 (0.23.0)** | Companies that just signed public works of your kind (EIS + register, open data), scored against the portrait of your best customers, why now, Add → Companies + draft first letter, nothing sent — docs/PROSPECTS.md. Next: more countries' open procurement data |
-| F4.3 Own documents | **done 22.11.2026 (0.20.0)** | Branded invoice, advance invoice, acceptance act and offer (LV / EN / LV+EN), numbering and register sheet Issued — docs/DOCUMENTS.md. Next: payment check of issued invoices against the bank statement |
-| F3.8 Voice and dashboard | **done 22.11.2026 (0.16.0)** | Voice reports via the bot (local speech-to-text), morning audio summary, one-page offline dashboard — docs/VOICE.md, docs/DASHBOARD.md |
-| F3.7 Calendar | **done 19.11.2026 (0.13.0)** | Read any .ics calendar (Proton, Google, Outlook, iCloud) into the morning message; due dates as .ics attachment; meeting files — docs/CALENDAR.md. Two-way sync (writing into calendars) deliberately later |
-| F6 Site module | in parts | Done: work time and places (docs/WORKTIME.md), sites with an archive and a passport (docs/SITES.md), the team page and chat. Next: tasks by floor and room, reasons with a photo (docs/SITE_MODULE.md) |
+What FLOKTRON is being made into, and how the work on it goes. This page has no dates and makes no promises about
+future functions: what is ready is in the [CHANGELOG](../CHANGELOG.md), release by release.
 
-## Quantum computers — plan 29.11.2026 (scenario, not a promise)
-Quantum computers are growing. A large one could one day break today's public-key cryptography; it does not weaken
-the symmetric part much. So FLOKTRON keeps watch on what it uses and changes when the standards and the tools are ready.
+## The idea
 
-| Part | Today | With a large quantum computer | Plan |
-|---|---|---|---|
-| Files, archives, hash log | AES-256, SHA-256, scrypt (move archive since 0.53) | stays strong (symmetric; the security margin halves, still enough) | nothing to change |
-| HTTPS, e-mail, Telegram | the protocols of Python, the operating system, the browser and the services | the key exchange is what an attacker could record now and open later | follows the updates of those tools; keep them updated (docs/UPDATES.md) |
-| Private conversations (docs/TEAM_CHAT.md) | ECDH P-256 in the browser | the same "record now, open later" point | add a hybrid key exchange (today's key + ML-KEM, NIST FIPS 203) when browsers offer ML-KEM in their built-in cryptography |
-| Phone sign-in (passkey), web push | ECDSA P-256 | signatures could be forged later; past data is not opened | follow the platform (Apple, Google, the browsers) |
-| Release signature | GitHub's verification (0.53) | — | the company's own offline key is planned; choose a post-quantum or hybrid signature (ML-DSA, NIST FIPS 204) when the tools are ready |
+**FLOKTRON collects, checks and reminds. You decide.**
 
-The cryptography FLOKTRON writes out itself is listed in one place (SECURITY.md), so that a switch touches known
-files only. Nothing here is built yet.
+It is not an autonomous system. The manager sets it up once: people, addresses, schedule, what may go out by itself
+and what waits for a «yes». After that the daily routine runs on the company's own computer without anyone sitting in
+front of it. The manager comes in when something needs them: confirms, declines, gives a task, looks at the result
+and goes on.
+
+## What this rests on today
+
+| The daily question | How it works |
+|---|---|
+| Where does a letter go? | Every letter FLOKTRON sends passes one gate. By default a known address gets it; to an unknown one it is not sent, and the manager is told — [MAIL_GATE](MAIL_GATE.md) |
+| Who says «yes»? | A reminder to a buyer, a supplier's new bank account, data for an outside program wait for a person — [FOLLOWUPS](FOLLOWUPS.md), [ACTION_GATE](ACTION_GATE.md) |
+| Where is a receipt now? | Its card shows the step it is at and whose turn it is, from handing in to the refund — [RECEIPTS](RECEIPTS.md) |
+| What if a button is pressed twice, or there is no connection? | A quick second press does not count. A work-time mark tapped on an open page without a connection stays on the phone and is sent later, with the time of the tap — [CHANNELS](CHANNELS.md) |
+| What if the computer was off? | The morning run that was missed starts late, up to 4 hours by default, and after a long gap in working time the manager gets a message about it — [INSTALL](INSTALL.md) |
+| What needs me now? | One page: what works, what waits for a decision, who has answered — [DASHBOARD](DASHBOARD.md) |
+
+Limits: FLOKTRON works while its computer is on and has a connection. It can make mistakes when it reads a document or
+a letter, so money, contracts and acceptance stay with a person.
+
+## What we work on
+
+The aim is a good tool for everyday work. In this order:
+
+1. **Errors and security**: corrected first, in a release of their own when needed.
+2. **Fewer steps**: a page is understood at a glance, an answer is one press.
+3. **Settings**: each company switches on only the parts it needs and adjusts them to its own way of working.
+4. **Texts that match the program**: the guide and these pages are compared with the code at every release.
+
+A new function works first in the daily routine of an operating company, and only then comes into the open version.
+
+## Encryption
+
+FLOKTRON uses standard encryption and follows the standards. Files and archives (AES-256, SHA-256) keep a sufficient
+margin even against a large quantum computer. The key exchange of private conversations (ECDH P-256,
+[TEAM_CHAT](TEAM_CHAT.md)) is the part such a computer could one day open from an old recording. The way forward is a
+second, post-quantum key (ML-KEM, NIST FIPS 203) next to today's one, when browsers offer it in their built-in
+cryptography. This step is not built yet.
+
+## Your wish
+
+What is missing in your work? Write to us: [FEEDBACK](FEEDBACK.md).
