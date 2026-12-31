@@ -37,6 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import channels as C  # noqa: E402
+import list_order as LO  # noqa: E402  (what waits is on top, what is finished is folded)
 import page_tiles as TL  # noqa: E402
 import page_guard as PG  # noqa: E402
 import passkey as PK  # noqa: E402
@@ -762,7 +763,7 @@ def shell(cfg, title, inner, head=""):
     return (f'<!DOCTYPE html><html lang="{escape(C.lang_of(cfg))}"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
             f'<title>FLOKTRON · {escape(title)}</title><link rel="icon" href="/m/icon.svg"><link rel="apple-touch-icon" href="/m/icon.png">'
-            f'{head}<style>{CSS}</style></head><body><header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>{with_clear(inner)}'
+            f'{head}<style>{CSS}{LO.CSS}</style></head><body><header><img src="/m/icon.png" alt=""><h1>FLOKTRON</h1></header>{with_clear(inner)}'
             '<div id="msg"></div></body></html>')
 
 

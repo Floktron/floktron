@@ -36,6 +36,7 @@ import urllib.parse
 
 import ask_field
 import channels as C
+import list_order as LO
 import shift_check as SC
 import worktime as W
 import at_rest  # 1.1.8: each line on disk in the encrypted form
@@ -934,9 +935,13 @@ post(d).then(function(r){if(r.ok){msg(r.msg||T.ok);fresh(true)}else msg(r.err||T
 if(b.hasAttribute('data-ask'))fkAsk(b.getAttribute('data-ask'),'',function(v){d.why=v;go()});else go()}});
 }
 function dirty(){var a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return true;var d=false;document.querySelectorAll('#wkp input').forEach(function(i){if(i.id!=='lpq'&&(i.type==='file'?i.files.length:(i.type!=='date'&&i.value)))d=true});return d}
+/* what was open stays open by whose it is, not by its place: a person moves between the groups */
+function opened(w){var n={};return [].map.call(w.querySelectorAll('details'),function(x){var l=x.closest('details.lp'),z=x.closest('details.odz'),k;
+if(x===l)k=x.getAttribute('data-k');else if(l)k=l.getAttribute('data-k')+'/'+(x.getAttribute('data-k')||'');else if(x===z){for(var h=x.previousElementSibling;h&&!h.matches('.odh');)h=h.previousElementSibling;k=x.className+(x.matches('.end')||!h?'':h.firstElementChild.textContent)}else k='-';
+n[k]=(n[k]||0)+1;return [k+'#'+n[k],x.open]})}
 var busy=false;function fresh(force){if(busy||(!force&&(document.visibilityState!=='visible'||dirty())))return;busy=true;
 fetch(location.pathname+location.search,{headers:{'X-Floktron-Key':K,'X-Floktron-Part':'1'}}).then(function(r){if(r.status===403){location.reload();return null}return r.ok?r.json():null}).then(function(r){busy=false;if(!r||(!force&&r.v===V)||(!force&&dirty()))return;
-var w=document.getElementById('wkp'),op=[];w.querySelectorAll('details').forEach(function(x){op.push(x.open)});V=r.v;w.innerHTML=r.html;w.querySelectorAll('details').forEach(function(x,i){if(i<op.length&&!force)x.open=op[i]});bind()}).catch(function(){busy=false})}
+var w=document.getElementById('wkp'),op=opened(w);V=r.v;w.innerHTML=r.html;var nw=opened(w);w.querySelectorAll('details').forEach(function(x,i){var k=nw[i][0],o=force?null:op.filter(function(y){return y[0]===k})[0];if(o)x.open=o[1]});bind()}).catch(function(){busy=false})}
 bind();setInterval(function(){fresh(false)},20000);document.addEventListener('visibilitychange',function(){fresh(false)});
 })();"""
 JS_T = {"en": dict(ok="Done ✓", fail="Did not work", offline="No connection", signin="Sign in again…"),
@@ -1018,8 +1023,20 @@ def page_team(cfg, u, wk):
                    f'<input id="lpq" class="lpq" type="search" autocomplete="off" placeholder="{esc(lt["find"])}">' +
                    f'<div class="muted" id="lp0" style="display:none;margin:8px 2px">{esc(lt["none"])}</div>')
     out.append(_me_tile(cfg, u, wk, lt, L, D, opn=not P))
-    for nr, (pid, p) in enumerate(sorted(P.items(), key=lambda kv: str(kv[1].get("name") or kv[0]).lower()), 1):
-        r = week(cfg, pid, wk, L=L, D=D)
+    lo, W_ = LO.tx(cfg), {pid: week(cfg, pid, wk, L=L, D=D) for pid in P}
+    sent = {x["pid"]: str(x.get("ts") or "") for x in L if x["op"] == "submit" and x.get("wk") == wk.isoformat() and x.get("pid") in P}
+
+    def part(pid):
+        """0 — waits for a check, 1 — for the pay (only for whoever ticks it), 2 — not handed in yet, 3 — nothing is left to do."""
+        r = W_[pid]
+        return 0 if waits(r, pid in G) or r["held"] or r["ask"] else 2 if r["status"] != "ok" else 1 if pay and r["pay"] == "wait" else 3
+    S, K = {pid: part(pid) for pid in P}, ([], [], [], [])
+    acc = pay and not is_mgr(u)                                # the accountant: the pay is their own step, the check is not
+    order = sorted(P, key=lambda i: str(P[i].get("name") or i).lower())
+    order.sort(key=lambda i: sent.get(i, "") if S[i] == 0 else "", reverse=True)
+    order = [i for g in ((1, 0, 2, 3) if acc else (0, 1, 2, 3)) for i in order if S[i] == g]
+    for nr, pid in enumerate(order, 1):
+        p, r = P[pid], W_[pid]
         lead = can_lead(cfg, u, pid)
         b = ""
         lead = lead and (r["status"] not in ("ok", "chg") or is_mgr(u))      # 1.0.8: an approved week is closed — only the manager changes it
@@ -1042,8 +1059,10 @@ def page_team(cfg, u, wk):
                      f'<details><summary>{t["bonus"]}</summary><div class="fm" id="{esc(bid)}"><input type="date" name="date" value="{r["wk"]}">'
                      f'<select name="min">' + "".join(f'<option value="{m}">{_hm(m, cfg)}</option>' for m in range(15, 481, 15)) + "</select>"
                      f'<input name="why" placeholder="{esc(t["bonus_why"])}">' + _op({"op": "bonus", "pid": pid, "wk": r["wk"]}, t["bonus"], form=bid) + "</div></details>")
-        out.append(_tile(cfg, u, nr, pid, p, r, lead and waits(r, pid in G), lt,
+        K[S[pid]].append(_tile(cfg, u, nr, pid, p, r, lead and waits(r, pid in G), lt,
                          week_html(cfg, r, u, lead, fold=True) + _by_html(cfg, r, lt) + (f'<div class="row">{b}</div>' if b else "") + f'<div><a href="/m/week/year?y={wk.year}&pid={urllib.parse.quote(pid)}">{t["yr"].split(" ")[0]} {wk.year}</a></div>' + tools))
+    top = [LO.group(cfg, lo["sub"], K[0]), LO.group(cfg, lo["pay"], K[1])]
+    out += (top[::-1] if acc else top) + [LO.group(cfg, lo["nosub"], K[2]) if wk < monday(datetime.date.today()) or K[0] or K[1] or K[3] else LO.more(cfg, K[2]), LO.done(cfg, K[3], lo["ok"])]
     if not P:
         out.append(f'<div class="card muted">—</div>')
     return "".join(out)
@@ -1161,6 +1180,7 @@ var LQ='',SO='fkLpOpen';function rd(){try{return JSON.parse(sessionStorage.getIt
 function sv(){try{sessionStorage.setItem(SO,JSON.stringify([].map.call(document.querySelectorAll('details.lp[open],details.lpd[open]'),function(d){return d.getAttribute('data-k')})))}catch(e){}}
 function f(auto){var q=document.getElementById('lpq');if(!q)return;var v=(q.value||'').trim().toLowerCase(),k=0,last=null;LQ=q.value;
  [].forEach.call(document.querySelectorAll('details.lp'),function(d){var h=!v||hit(d.getAttribute('data-q')||'',v);d.style.display=h?'':'none';if(h){k++;last=d}});
+ [].forEach.call(document.querySelectorAll('details.odz'),function(z){if(v){if(!z.hasAttribute('data-w'))z.setAttribute('data-w',z.open?1:0);z.open=true}else if(z.hasAttribute('data-w')){z.open=z.getAttribute('data-w')==='1';z.removeAttribute('data-w')}});
  document.getElementById('lp0').style.display=k?'none':'';document.getElementById('lpn').textContent=v?LT.found.replace('{n}',k):'';if(auto&&v&&k===1&&!last.open)last.open=true}
 function hs(){var h=location.hash.slice(1);if(!h)return;var e=document.getElementById(h);if(!e)return;for(var p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;setTimeout(function(){e.scrollIntoView({block:'center'})},60)}
 function msg(s){var m=document.getElementById('msg');if(!m)return;m.textContent=s;m.style.display='flex';setTimeout(function(){m.style.display='none'},3000)}

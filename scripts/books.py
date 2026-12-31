@@ -46,7 +46,7 @@ CSS = (".bk{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 
        ".bkm{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px}.bkm b{font-size:16px}")
 
 
-OPEN_MAX = 8        # receipts in progress shown on the page; the rest — behind one line
+OPEN_MAX = 3        # receipts in progress shown on the page; the rest — behind one line
 
 
 def tx(cfg):

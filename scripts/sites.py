@@ -47,6 +47,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ask_field  # noqa: E402
 import channels as C  # noqa: E402
+import list_order as LO  # noqa: E402
 import team_chat as TC  # noqa: E402
 import at_rest  # noqa: E402
 
@@ -1149,15 +1150,21 @@ def site_delete(cfg, pid, sid, name):
     return ""
 
 
-def _grouped(cfg, E, pid, s, P, new=""):
-    """0.99.14: the passport in short rows; without a filter and with more than 5 entries — by kind of work, the newest first."""
+def _grouped(cfg, E, pid, s, P, new="", every=False):
+    """0.99.14: the passport in short rows; without a filter and with more than 5 entries — by kind of work, the newest first. What waits for a decision (a proposed entry, an offered change) stands on top."""
     row = lambda e: entry_html(cfg, e, pid, s, P, hl=str(e["id"]) == str(new), compact=True)  # noqa: E731
     if len(E) <= 5:
         return "".join(row(e) for e in E)
     labels, by = kind_labels(cfg, s), {}
+    wait = LO.waiting([e for e in E if e["state"] == "prop" or e.get("offers")], lambda e: e["ts"])
+    seen = lambda v: list(map(row, sorted(v, key=lambda e: str(e["id"]) != str(new))))  # noqa: E731  (the one just saved is never folded away)
     for e in E:
+        if e in wait:
+            continue
         by.setdefault(kind_of(cfg, e, labels), []).append(e)
-    return "".join(f'<div class="gh">{escape(k)} · {len(v)}</div>' + "".join(row(e) for e in v) for k, v in by.items())
+    show = len(E) if every else LO.SHOW                    # a search shows everything it found
+    top = LO.head(LO.tx(cfg)["wait"], len(wait)) + LO.more(cfg, seen(wait), show) if wait else ""
+    return top + "".join(f'<div class="gh">{escape(k)} · {len(v)}</div>' + LO.more(cfg, seen(v), show) for k, v in by.items())
 
 
 def journal(cfg, sid, eid=None):
@@ -1473,16 +1480,26 @@ def stage_info(cfg, s, short=False):
     return t["s_fin_s"].format(p=_dm(gone)) if short else t["s_fin"].format(d=_dm(s["final"]), p=_dm(gone))
 
 
+def need(cfg, s):
+    """How many terms of a vehicle are over: this waits for somebody."""
+    return sum(due_days(d) < 0 for d in dues(cfg, s["id"])) if is_veh(s) else 0
+
+
 def page_list(cfg, u, add=False):
     t, pid, P = tx(cfg), u["id"], TC.people(cfg)
     all_ = sites(cfg)
     mine = [s for s in all_ if can_view(cfg, pid, s, P)]
-    rows = "".join(
+    E = {s["id"]: entries(cfg, s["id"]) for s in mine}
+    N = {s["id"]: need(cfg, s) if s["stage"] != "final" else 0 for s in mine}
+    mine.sort(key=lambda s: (N[s["id"]] > 0, max((str(e["date"]) for e in E[s["id"]]), default=""), s["id"]), reverse=True)     # what waits, then the site with the newest entry
+    draw = lambda s: (  # noqa: E731
         f'<a class="card" href="/m/site/o?id={s["id"]}" style="display:block;text-decoration:none;color:var(--ink);margin:0;border-radius:14px">'
-        f'<div class="ok2">{ico(s)} {t["w_veh" if is_veh(s) else "w_site"]} · <span class="st {s["stage"]}">{stage_name(cfg, s)}</span></div>'
-        f'<div class="on2">{escape(title_of(s))}</div><div class="muted">{escape(stage_info(cfg, s, True))} · {t["in_pass"].format(n=len(entries(cfg, s["id"])))}'
-        + (f' · {t["due_n"].format(n=len(dues(cfg, s["id"])))}' if is_veh(s) else "") + '</div></a>'
-        for s in mine)
+        f'<div class="ok2">{ico(s)} {t["w_veh" if is_veh(s) else "w_site"]} · <span class="st {s["stage"]}">{stage_name(cfg, s)}</span>{f"""<b class="odn">{N[s["id"]]}</b>""" if N[s["id"]] else ""}</div>'
+        f'<div class="on2">{escape(title_of(s))}</div><div class="muted">{escape(stage_info(cfg, s, True))} · {t["in_pass"].format(n=len(E[s["id"]]))}'
+        + (f' · {t["due_n"].format(n=len(dues(cfg, s["id"])))}' if is_veh(s) else "") + '</div></a>')
+    grid = lambda L: f'<div class="og" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">{"".join(map(draw, L))}</div>' if L else ""  # noqa: E731
+    live, over = [s for s in mine if s["stage"] != "final"], [s for s in mine if s["stage"] == "final"]
+    rows = grid(live[:LO.SHOW]) + LO.bundle(LO.tx(cfg)["more"], grid(live[LO.SHOW:]), len(live) - LO.SHOW) + LO.bundle("✓ " + LO.tx(cfg)["done"], grid(over), len(over), "end")
     new = ""
     if can_manage(cfg, pid, P):
         teams = sorted({t for x in P.values() for t in TC.teams_of(x)} - {r["team"] for r in _q(cfg, "SELECT team FROM site")})
@@ -1509,7 +1526,7 @@ def page_list(cfg, u, add=False):
                 f'<div class="muted">{a["list_row"].format(d=_dt(x["arch"]), n=len(entries(cfg, x["id"])))}</div></a>' for x in A)
                 + f'<div class="muted">{a["list_note"]}</div></details>')
     return (f'<div class="nav np">' + ("" if TC.is_guest(P[pid]) else f'<a class="lk" href="/m">{t["back"]}</a>') + f'<a class="lk" href="/m/chat">{t["chat"]}</a></div><h2>{t["card"]}</h2>'
-            + new + (f'<div class="og" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">{rows}</div>' if rows else f'<div class="card muted">{t["none"]}</div>') + ar + f'<div class="muted" style="margin-top:10px">{t["foot"].format(m=scfg(cfg)["keep_months"])}</div>')
+            + new + (rows or f'<div class="card muted">{t["none"]}</div>') + ar + f'<div class="muted" style="margin-top:10px">{t["foot"].format(m=scfg(cfg)["keep_months"])}</div>')
 
 
 def page_site(cfg, u, s, q="", tag="", new="", want="", copy=""):
@@ -1578,7 +1595,7 @@ def page_site(cfg, u, s, q="", tag="", new="", want="", copy=""):
             + f'<h2>{t["v_passport" if veh else "passport"]}</h2>' + form
             + f'<form method="get" action="/m/site/o" class="fm np"><input type="hidden" name="id" value="{s["id"]}"><input name="q" maxlength="80" value="{escape(q, True)}" placeholder="{escape(t["search_p"], True)}"></form>'
             + chips + saved_html(cfg, s, new, want)
-            + ((_grouped(cfg, E, pid, s, P, new) if not tag else "".join(entry_html(cfg, e, pid, s, P, hl=str(e["id"]) == str(new), compact=True) for e in E))
+            + ((_grouped(cfg, E, pid, s, P, new, bool(q)) if not tag else "".join(entry_html(cfg, e, pid, s, P, hl=str(e["id"]) == str(new), compact=True) for e in E))
                or f'<div class="card muted">{t["nothing"] if (q or tag) else t["v_empty" if veh else "empty"]}</div>')
             + _arch_block(cfg, pid, s, P) + arch.replace('<h2 class="np">', '<h2 class="np" id="arh">', 1)
             + (f'<h2 class="np">{t["ctl_hv" if veh else "ctl_h"]}</h2>' + ctl if ctl else "") + _journal_block(cfg, pid, s, P) + '</div>')
@@ -1610,16 +1627,16 @@ def due_block(cfg, pid, s, P=None, printing=False):
     """«📅 Document deadlines» of a vehicle: the list with the days left and, for a crew leader or above, the form."""
     t, D = tx(cfg), dues(cfg, s["id"])
     w = not printing and can_write(cfg, pid, s, P)
-    rows = ""
+    rows = []
     for d in D:
         try:
             cls, words = due_state(cfg, d)
         except ValueError:
             continue
-        rows += (f'<div class="du"><b>{escape(due_name(cfg, d))}</b> <span>{t["due_until"]} {_dm(d["date"])}</span> <span class="k {cls}">{escape(words)}</span>'
+        rows.append(f'<div class="du"><b>{escape(due_name(cfg, d))}</b> <span>{t["due_until"]} {_dm(d["date"])}</span> <span class="k {cls}">{escape(words)}</span>'
                  + (f'<span class="muted">{escape(d["note"])}</span>' if d["note"] else "")
                  + (f'<button class="sm np" data-op="{_op({"op": "due_del", "id": d["id"]})}" data-sure="{escape(t["due_del_q"], True)}">{t["del_btn"]}</button>' if w else "") + '</div>')
-    form = ""
+    rows, form = "".join(rows) if printing else LO.more(cfg, rows), ""      # by the term: what is over is on top
     if w:
         form = (f'<div class="fm np" id="df"><select name="what" id="duek"><option value="" selected disabled>{escape(t["due_pick"])}</option>'
                 + "".join(f'<option value="{k}">{escape(t["dues"][k])}</option>' for k in DUES) + '</select>'

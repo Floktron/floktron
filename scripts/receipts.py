@@ -44,6 +44,7 @@ import channels as C  # noqa: E402
 import at_rest  # noqa: E402
 import pdf_text  # noqa: E402
 import lost_receipt as LR  # noqa: E402  («🏦 Receipt lost»: the bank's confirmation of one payment)
+import list_order as LO  # noqa: E402
 import receipt_photo as RP  # noqa: E402
 import receipt_scan as RS  # noqa: E402  (1.1.14: the scanner on the phone — a page part, no server part)
 import team_chat as TC  # noqa: E402
@@ -1364,7 +1365,7 @@ document.querySelectorAll('.rc button[data-op]').forEach(function(b){b.addEventL
 if(need){c.querySelectorAll('form').forEach(function(f){var on=f.getAttribute('data-for')===b.getAttribute('data-op')+(b.getAttribute('data-part')?'p':'')&&!f.classList.contains('on');f.classList.toggle('on',on);if(on)f.querySelector('input').focus()});return}
 b.disabled=true;post('/m/receipts/api',{op:b.getAttribute('data-op'),id:id}).then(function(r){if(r.ok)location.reload();else{b.disabled=false;say(r.err||T.fail)}}).catch(function(){b.disabled=false;say(T.offline)})})});
 document.querySelectorAll('.rc [data-dm]').forEach(function(b){b.addEventListener('click',function(){b.disabled=true;post('/m/chat/open',{to:b.getAttribute('data-dm')}).then(function(r){b.disabled=false;if(r.ok&&r.id)location.href='/m/chat/c?id='+encodeURIComponent(r.id);else say(r.err||T.fail)}).catch(function(){b.disabled=false;say(T.offline)})})});
-var hr=/^#r\\d+$/.test(location.hash)&&document.getElementById(location.hash.slice(1));if(hr){var hz=hr.closest('details.rcz');if(hz)hz.open=true;hr.scrollIntoView({block:'center'})}else if(/^#r\\d+$/.test(location.hash))location.replace('/m/receipts?id='+location.hash.slice(2));addEventListener('hashchange',function(){location.reload()});
+var hr=/^#r\\d+$/.test(location.hash)&&document.getElementById(location.hash.slice(1));if(hr){for(var hz=hr;hz;hz=hz.parentElement)if(hz.tagName==='DETAILS')hz.open=true;hr.scrollIntoView({block:'center'})}else if(/^#r\\d+$/.test(location.hash))location.replace('/m/receipts?id='+location.hash.slice(2));addEventListener('hashchange',function(){location.reload()});
 var D=ls();document.querySelectorAll('.rc form').forEach(function(f){var I=f.querySelectorAll('input'),v=D[dk(f)];
 if(v){I.forEach(function(i){i.value=v[i.name]||''});f.classList.add('on');fe(f,T.draft)}
 f.addEventListener('input',function(){var o={},any=0;I.forEach(function(i){o[i.name]=i.value;if(i.value)any=1});fe(f,'');keep(dk(f),any?o:null)});
@@ -1672,14 +1673,36 @@ def line_done(cfg, pid, it, P=None):
     return False
 
 
-def _part(title, rs, row, tail="", fold=False, none=""):
-    """One group of a list with its number; fold — closed until pressed, for what needs no press any more."""
+def _part(cfg, title, rs, row, tail="", fold=False, none=""):
+    """One group of a list with its number; fold — closed until pressed, for what needs no press any more. An open group shows the first rows, the rest is folded."""
     if not rs and not none:
         return ""
-    rows = "".join(map(row, rs)) or f'<div class="card muted">{none}</div>'
     if fold:
-        return f'<details class="rcz"><summary>{title} · {len(rs)}{tail}</summary>{rows}</details>'
-    return f'<div class="muted" style="margin:14px 0 6px;font-weight:600">{title} · {len(rs)}{tail}</div>{rows}'
+        return f'<details class="rcz"><summary>{title} · {len(rs)}{tail}</summary>{"".join(map(row, rs))}</details>'
+    rows = LO.more(cfg, list(map(row, rs))) or f'<div class="card muted">{none}</div>'
+    return LO.head(title, f"{len(rs)}{tail}") + rows
+
+
+def _since(r):
+    """Since when a receipt waits: the money that has not come, the step it waits for, or the day it was handed in."""
+    return r["claim_ts"] if r["claim_ts"] and not r["got_ts"] else r["ts"]
+
+
+def line(cfg, r, pid, P, view):
+    """A receipt folded to one line: whose, how much, how long it waits. A press opens the card with its buttons."""
+    t, st = tx(cfg), r["state"]
+    wait = st in ("new", "x", "xa") or bool(r["claim_ts"] and not r["got_ts"])
+    since = _since(r)
+    cls = ("R" if LO.late(since) else "Y") if wait else {"q": "V", "ok": "B", "paid": "G"}.get(st, "")
+    name = fmt(cfg, r["amount"]) if view == "mine" else f'{_name(cfg, r["who"], P)} · {fmt(cfg, r["amount"])}'
+    day = _dt(time.mktime(datetime.date.fromisoformat(r["day"]).timetuple()))
+    sub = [_cat(cfg, r), day] + ([] if st == "new" and view != "mine" else [t["st"][st]])
+    return LO.row(cls, name, " · ".join(sub), LO.age(cfg, since) if wait or st == "q" else "", row_html(cfg, r, pid, P, view))
+
+
+def _turn(rs):
+    """What waits, in the order of the pages: the forgotten on top, then from the new to the old."""
+    return LO.waiting(rs, _since)
 
 
 def open_rows(cfg, pid, P=None):
@@ -1689,6 +1712,7 @@ def open_rows(cfg, pid, P=None):
         return []
     t = tx(cfg)
     rs = [r for r in for_accountant(cfg, pid, P) if not closed(r)]
+    rs = _turn(rs)
     rs.sort(key=lambda r: 0 if r["state"] == "new" and can_confirm(cfg, pid, r, P) else 1 if r["state"] in ("ok", "xa") and can_refund(cfg, pid, r, P) else 2)
     return [(r, f'/m/receipts?id={r["id"]}', _name(cfg, r["who"], P), t["st"][r["state"]]) for r in rs]
 
@@ -1720,36 +1744,37 @@ def page_list(cfg, u, g="", note=""):
         tiles += tile("team", "/m/receipts?g=team", len(Tm), t["t_team"], len(Tm))
     if all_:
         tiles += tile("acc", "/m/receipts?g=acc", n_a, t["t_acc"], n_a)
+    one = lambda r: line(cfg, r, pid, P, "team")  # noqa: E731
     if g == "team":
-        body = f'<h2>{t["h_team"]}</h2>' + ("".join(row_html(cfg, r, pid, P, "team") for r in Tm) or f'<div class="card muted">{t["none_team"]}</div>')
+        body = f'<h2>{t["h_team"]}</h2>' + (_part(cfg, t["g_wait"], _turn(Tm), one) or f'<div class="card muted">{t["none_team"]}</div>')
         W, edge = on_the_way(cfg, pid, P), time.time() - CLOSED_DAYS * 86400     # a receipt does not vanish after the question or the decision
-        body += _part(t["g_person"], [r for r in W if r["state"] in ("q", "x")], lambda r: row_html(cfg, r, pid, P, "team"))
-        body += _part(t["g_after"], [r for r in W if r["state"] not in ("q", "x") and not closed(r)], lambda r: row_html(cfg, r, pid, P, "team"), fold=True)
-        body += _part(t["h_closed"], [r for r in W if closed(r) and (r["paid_ts"] or r["ts"] or 0) >= edge], lambda r: row_html(cfg, r, pid, P, "team"), fold=True)
+        body += _part(cfg, t["g_person"], _turn([r for r in W if r["state"] in ("q", "x")]), one)
+        body += _part(cfg, t["g_after"], [r for r in W if r["state"] not in ("q", "x") and not closed(r)], one, fold=True)
+        body += _part(cfg, t["h_closed"], [r for r in W if closed(r) and (r["paid_ts"] or r["ts"] or 0) >= edge], one, fold=True)
     elif g == "acc":
         body = f'<h2>{t["h_acc"]}</h2>'
         op = [r for r in A if not closed(r)]
         for key, pick in (("g_x", ("xa",)), ("g_ok", ("ok",)), ("g_before", ("new",)), ("g_person", ("q", "x")), ("g_paid", ("paid",))):
-            rs = [r for r in op if r["state"] in pick]
+            rs = _turn([r for r in op if r["state"] in pick])
             tot = f' · {t["total"]} {fmt(cfg, sum(r["amount"] for r in rs))}' if rs and key == "g_ok" else ""
             if rs or key == "g_ok":                            # whoever may confirm a new receipt does it right here
-                body += _part(t[key], rs, lambda r: row_html(cfg, r, pid, P, "team" if r["state"] == "new" and can_confirm(cfg, pid, r, P) else "acc"), tot, none=t["none"])
-        row = lambda r: row_html(cfg, r, pid, P, "acc")
+                body += _part(cfg, t[key], rs, lambda r: line(cfg, r, pid, P, "team" if r["state"] == "new" and can_confirm(cfg, pid, r, P) else "acc"), tot, none=t["none"])
+        row = lambda r: line(cfg, r, pid, P, "acc")
         no = [r for r in A if r["state"] == "no"]              # nothing is left to do — folded, the record stays
         rs = [r for r in A if closed(r) and r["state"] == "paid"]
-        body += _part(t["g_not"], [r for r in no if not archived(cfg, r)], row, fold=True)
-        body += _part("🗄 " + t["g_paid"], rs, row, f' · {t["total"]} {fmt(cfg, sum(r["amount"] for r in rs))}' if rs else "", fold=True)
-        body += _part(t["g_arch"], [r for r in no if archived(cfg, r)], row, fold=True)
+        body += _part(cfg, t["g_not"], [r for r in no if not archived(cfg, r)], row, fold=True)
+        body += _part(cfg, "🗄 " + t["g_paid"], rs, row, f' · {t["total"]} {fmt(cfg, sum(r["amount"] for r in rs))}' if rs else "", fold=True)
+        body += _part(cfg, t["g_arch"], [r for r in no if archived(cfg, r)], row, fold=True)
     else:
-        edge, row = time.time() - CLOSED_DAYS * 86400, lambda r: row_html(cfg, r, pid, P, "mine")   # by whose step it is; what is finished — folded below
+        edge, row = time.time() - CLOSED_DAYS * 86400, lambda r: line(cfg, r, pid, P, "mine")   # by whose step it is; what is finished — folded below
         op = [r for r in M if not (r["state"] == "paid" and closed(r)) and not archived(cfg, r)]
         act_ = lambda r: r["state"] in ("q", "x") or (r["state"] == "paid" and not r["got_ts"] and not r["claim_ts"])
         body = f'<h2>{t["h_mine"]}</h2>' + ("" if op else f'<div class="card muted">{t["none"]}</div>')
-        body += _part(t["g_do"], [r for r in op if act_(r)], row)
-        body += _part(t["g_new"], [r for r in op if r["state"] in ("new", "xa")], row)
-        body += _part(t["g_pay"], [r for r in op if r["state"] == "ok" or (r["state"] == "paid" and not act_(r))], row)
-        body += _part(t["g_not"], [r for r in op if r["state"] == "no"], row)
-        body += _part(t["h_closed"], [r for r in M if r not in op and (r["paid_ts"] or r.get("no_ts") or r["ts"] or 0) >= edge], row, fold=True)
+        body += _part(cfg, t["g_do"], _turn([r for r in op if act_(r)]), row)
+        body += _part(cfg, t["g_new"], _turn([r for r in op if r["state"] in ("new", "xa")]), row)
+        body += _part(cfg, t["g_pay"], _turn([r for r in op if r["state"] == "ok" or (r["state"] == "paid" and not act_(r))]), row)
+        body += _part(cfg, t["g_not"], [r for r in op if r["state"] == "no"], row)
+        body += _part(cfg, t["h_closed"], [r for r in M if r not in op and (r["paid_ts"] or r.get("no_ts") or r["ts"] or 0) >= edge], row, fold=True)
     return f'<div class="muted"><a href="/m">{t["back"]}</a></div>{note}<div class="tl">{tiles}</div>{body}'
 
 

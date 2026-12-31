@@ -226,3 +226,10 @@ python3 scripts/sites.py           # the sites, their stage and dates, where the
 python3 scripts/sites.py tick      # run the schedule now: warranty notice, deletion notice, deletion
 python3 -m pytest tests/test_sites.py tests/test_site_entries.py -q    # the checks of this page, a fictional company (TEST · FICTIONAL)
 ```
+
+## The order of every list
+
+Receipts, supplier invoices, the weeks of the crew, sites and the passport of a site follow one order (`scripts/list_order.py`): on top — what
+waits for a decision; what waits longer than three days comes first and is red; then from the new to the old. Three items of a group are seen,
+«More · N» opens the rest; what is finished is folded at the bottom. Unpaid invoices and the documents of a vehicle go by their term, people by
+the name. The order changes nothing in who may see what.

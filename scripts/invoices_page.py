@@ -19,6 +19,7 @@ import unicodedata
 import urllib.parse
 from html import escape
 
+import list_order as LO
 import journal as JN  # 1.0.9: an opened document and a refusal are lines of the journal of actions
 
 HIDE = ("On hold", "Closed · not ordered", "Closed · not accepted")   # 1.1.0: a document the manager did not accept
@@ -267,7 +268,7 @@ def handle(h, cfg, u, method, path, shell, data, log):
     if path != "/m/invoices":
         return 404, "not found", "text/plain", {}
     t = tx(cfg)
-    rs = sorted(for_user(u, rows(base)), key=lambda d: (not _open(d), str(d.get("Due") or "9")))
+    rs = sorted(for_user(u, rows(base)), key=lambda d: str(d.get("Due") or "9"))     # by the term: overdue, then the nearest
 
     seen = {str(x.get(k)) for x in rs for k in ("ID", "Document no.") if x.get(k)}
     can_dec, pressed = level(u) == 2, _pressed(cfg)
@@ -299,15 +300,28 @@ def handle(h, cfg, u, method, path, shell, data, log):
         return (f'<div class="card{dim}"><b>{escape(str(d.get("Supplier")))}</b>'
                 f'<div>{escape(str(d.get("Type")))} {escape(str(d.get("Document no.")))} · {t["of"]} {_d(d.get("Date"))}'
                 + (f' · {t["due"]} {_d(d.get("Due"))}' if d.get("Due") else "") + "</div>"
-                f'<div><b>{_m(d.get("Total"))} {escape(str(d.get("Currency") or "EUR"))}</b> '
-                f'<span class="muted">({t["net"]} {_m(d.get("Net"))}, {t["vat"]} {_m(d.get("VAT"))})</span></div>'
+                f'<div><b>{escape(_m(d.get("Total")))} {escape(str(d.get("Currency") or "EUR"))}</b> '
+                f'<span class="muted">({t["net"]} {escape(_m(d.get("Net")))}, {t["vat"]} {escape(_m(d.get("VAT")))})</span></div>'
                 f'<div class="muted">{escape(str(d.get("Status")))}' + (f' · {t["stmt"]}: {escape(pay)}' if pay else "") + "</div>"
                 + (f'<div style="margin-top:6px"><a href="/m/invoices/doc?id={urllib.parse.quote(str(d.get("ID")))}">{t["open_doc"]}</a></div>'
                    if d.get("File") else "") + dec(d) + put + "</div>")
-    n = sum(1 for d in rs if _open(d))
+
+    def line(d):
+        """1 — waits for a decision, 2 — to be paid, 3 — finished. The card opens from one line."""
+        st, late = str(d.get("Status") or ""), _open(d) and "" < str(d.get("Due") or "")[:10] < day
+        g = 3 if not _open(d) else 1 if st.startswith(CHECK) else 2
+        soon = str(d.get("Due") or "")[:10] <= near_ if d.get("Due") else False
+        sub = [f'{d.get("Type") or ""} {d.get("Document no.") or ""}'.strip(), (o["over"] + " · " if late else "") + f'{t["due"]} {_d(d.get("Due"))}' if d.get("Due") and g < 3 else f'{t["of"]} {_d(d.get("Date"))}'] + ([st] if g == 1 else [])
+        return g, LO.row("G" if g == 3 else "R" if late or g == 1 else "Y" if soon else "", d.get("Supplier") or "", " · ".join(sub), f'{_m(d.get("Total"))} {d.get("Currency") or "EUR"}', one(d))
+    o, now = LO.tx(cfg), datetime.date.today()
+    day, near_ = now.isoformat(), (now + datetime.timedelta(days=LO.OLD_DAYS)).isoformat()
+    opened = [line(d) for d in rs if _open(d)]
+    shut = [line(d)[1] for d in sorted((d for d in rs if not _open(d)), key=lambda d: str(d.get("Date") or ""), reverse=True)]
+    n = len(opened)
     inner = (f'<div class="muted"><a href="/m">{t["back"]}</a> · {escape(u["name"])} · {datetime.datetime.now():%H:%M}</div>'
              f'<h2>{escape(t["h"].format(n=n))}</h2><div class="muted" style="margin:-2px 0 8px">{t["lvl1"].format(n=ASSIST_DAYS) if level(u) == 1 else t["intro"]}</div>'
-             + ("".join(one(d) for d in rs) or f'<div class="card muted">{t["none"]}</div>'))
+             + (LO.group(cfg, o["wait"], [x for g, x in opened if g == 1]) + LO.group(cfg, o["unpaid"], [x for g, x in opened if g == 2]) + LO.done(cfg, shut, o["paid"])
+                or f'<div class="card muted">{t["none"]}</div>'))
     if not can_dec:
         return 200, shell(cfg, t["card"], inner), "text/html; charset=utf-8", {}
     import secrets
