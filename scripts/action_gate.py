@@ -507,6 +507,11 @@ def _in_force(cfg, data, now, look, who, say):
         _refuse(old, held)
         journal(_paths(was, data)[1], kind="gate-settings", id=held["id"], result="refused — stopped")
         return _with(cfg, _mix(old, new, weak)), weak
+    held, fresh = _same_bot(was, held, now)
+    if fresh:
+        if not _remember({"now": old, "held": held}):
+            return _with(cfg, _mix(old, new, weak)), weak + [UNSAVED]
+        journal(_paths(was, data)[1], kind="gate-settings", id=held["id"], result="another Telegram bot — asked again, the wait starts anew")
     auto = [w for w in AUTO if w in weak] if new["managers"] else []
     if who:
         held, live = _alive(held, channel(was), who, now, _locked(was, data))
@@ -526,6 +531,27 @@ def _in_force(cfg, data, now, look, who, say):
 
 
 AUTO = ("managers", "page managers", "data_dir")      # these come into force without an answer; everything else never does
+
+
+def _bot_id(cfg):
+    """The number of the Telegram bot in use (the part of its token before the colon, not a secret), '' — not known here."""
+    try:
+        from bot.telegram_bot import token_from
+        return str(token_from(cfg.get("telegram") or {}) or "").partition(":")[0]
+    except (Exception, SystemExit):  # noqa: BLE001 — no token for this program
+        return ""
+
+
+def _same_bot(was, held, now):
+    """1.1.36: a button pressed under the message of another bot never arrives. A bot that has not asked yet asks, and the
+    wait starts anew → (held, was it a new bot). Each bot asks once: two programs with different tokens do not take turns."""
+    b, asked = _bot_id(was), [str(x) for x in held.get("bots") or []]
+    if not b or b in asked:
+        return held, False
+    if not asked:                                                      # first look, or a record of an older release
+        return dict(held, bots=[b]), False
+    held = {k: v for k, v in held.items() if k not in ("heard", "told", "try")}
+    return dict(held, bots=asked + [b], at=now, seen=now), True
 
 
 def _due(held):

@@ -288,3 +288,44 @@ def test_the_bot_takes_the_answer_of_an_earlier_manager(box, monkeypatch):
         return {"id": "1", "message": {"chat": {"id": chat}, "message_id": 5}, "data": data, "from": {"id": chat}}
     assert b.on_gate_button(q(111, f"fk:act:{aid}:n")) and done == [(111, f"fk:act:{aid}:n")]
     assert not b.on_gate_button(q(999, f"fk:act:{aid}:n")) and not b.on_gate_button(q(111, "fk:act:00000000:n")) and len(done) == 1
+
+
+def test_another_bot_asks_again_and_the_wait_starts_anew(box, monkeypatch):
+    """1.1.36: a «No» under the message of the earlier bot never arrives once another bot is in use."""
+    bot = ["100"]
+    monkeypatch.setattr(G, "_bot_id", lambda c: bot[0])
+    box.write("222")
+    box.at(0)
+    box.at(20)
+    n = len(box.told)
+    bot[0] = "200"
+    assert box.at(20.2) == ["111"] and len(box.told) == n + 1 and "in 24 hours" in box.told[-1][0]
+    assert box.at(30) == ["111"]                                          # 24 hours after the first message are over
+    n = len(box.told)
+    for h in (30.2, 30.3, 30.4, 30.5):                                    # two programs with different tokens: no new questions, no new wait
+        bot[0] = "100" if bot[0] == "200" else "200"
+        box.at(h)
+    assert len(box.told) == n
+    bot[0] = ""                                                           # a program that does not know the token
+    box.at(30.6)
+    assert len(box.told) == n
+    bot[0] = "200"
+    assert box.at(43.9) == ["111"]
+    box.press("n", h=43.9)
+    assert box.at(60) == ["111"]
+
+
+def test_another_bot_and_no_answer_still_ends(box, monkeypatch):
+    bot = ["100"]
+    monkeypatch.setattr(G, "_bot_id", lambda c: bot[0])
+    box.write("222")
+    box.at(0)
+    bot[0] = "200"
+    box.at(10)
+    assert box.at(24.1) == ["111"]                                        # counted from the message of the new bot
+    assert box.at(35) == ["222"]
+
+
+def test_the_number_of_the_bot_is_not_its_secret(monkeypatch):
+    monkeypatch.setenv("FLOKTRON_TG_TOKEN", "123456789:" + "FAKE" * 8 + "abc")
+    assert G._bot_id({"telegram": {}}) == "123456789"
