@@ -368,3 +368,56 @@ def test_config_with_number_keys_is_packed(old, tmp_path, profile):
     new = make_root(tmp_path, "new")
     move.unpack(path, PW, root=str(new))
     assert (new / "config" / "config.yaml").exists()
+
+
+# ---------------------------------------------------------------- 1.1.36: a copy kept elsewhere opens no door
+SIGNIN = ("passkeys.json", "channels_state.json", "page_guard.json", "rights_backups/team.json.1.json",
+          "restore_points/2026-12-01_daily.zip", "worktime_invites_used.json", "bot_state.json")
+
+
+def test_copy_without_access(old, tmp_path, monkeypatch):
+    boss = with_team(old, monkeypatch)
+    (old / "data" / "sent_letters.jsonl").write_text(json.dumps({"text": "https://tasks.fictional.example/m?k=" + boss["key"], "to": "Janis TEST"}) + "\n", encoding="utf-8")
+    p = old.parent / "home" / ".floktron" / "partners"
+    p.mkdir(parents=True, exist_ok=True)
+    (p / "partners.json").write_text(json.dumps({"links": [{"id": "a1", "in": "0" * 64, "out": "FAKE-partner-token-TEST-0000000000", "card": {"name": "TEST Partner"}}],
+                                                 "invites": [{"h": "FAKE"}], "views": []}), encoding="utf-8")
+    path, m = move.pack(str(old), str(tmp_path / "out"), password=PW, access=False)
+    f = inner(path)
+    assert path.endswith("_no_access.zip") and m["access"] is False and not [x for x in SIGNIN if "data/" + x in f]
+    assert {"data/" + x for x in SIGNIN} <= {s["path"] for s in m["skipped"]}
+    assert {"data/team.json", "data/worktime_people.json", "data/departments.json", "data/profiles.json", "data/replies/r1.json"} <= set(f)
+    cfg = f["config/config.yaml"].decode()
+    assert "Old Boss" in cfg and "wt-7f3a91c2" not in cfg
+    for k, v in f.items():
+        assert boss["key"].encode() not in v and boss["topic"].encode() not in v and b"FAKE-partner-token" not in v, k
+    assert b"Janis TEST" in f["data/sent_letters.jsonl"] and b"TEST Partner" in f["bases/partners/partners.json"]
+    full, _ = move.pack(str(old), str(tmp_path / "out2"), password=PW)               # without the flag nothing changes
+    assert "data/passkeys.json" in inner(full) and boss["key"].encode() in inner(full)["data/sent_letters.jsonl"]
+
+
+def test_unpacking_it_leaves_the_doors_of_this_computer_alone(old, tmp_path, monkeypatch):
+    import channels as C
+    import passkey as PK
+    boss = with_team(old, monkeypatch)
+    path, _ = move.pack(str(old), str(tmp_path / "out"), password=PW, access=False)
+    now = json.loads((old / "data" / "passkeys.json").read_text(encoding="utf-8"))
+    now["creds"]["boss"][0]["id"] = "NEWPHONE"
+    (old / "data" / "passkeys.json").write_text(json.dumps(now), encoding="utf-8")
+    r = move.unpack(path, PW, str(old))                                              # back on the same computer
+    cfg = C.load_cfg(str(old / "config" / "config.yaml"))
+    assert C.by_key(cfg, boss["key"])["manager"] and PK.Passkeys(cfg).enabled("boss")
+    assert "NEWPHONE" in (old / "data" / "passkeys.json").read_text(encoding="utf-8")
+    assert os.path.exists(os.path.join(r["aside"], "passkeys.json"))                 # kept aside as well
+    assert "Let people in again" in open(r["after"], encoding="utf-8").read()
+    new = make_root(tmp_path, "new")                                                 # and on an empty one nobody comes in by an old link
+    move.unpack(path, PW, str(new))
+    cfg = C.load_cfg(str(new / "config" / "config.yaml"))
+    assert C.by_key(cfg, boss["key"]) is None and not PK.Passkeys(cfg).enabled("boss") and "boss" in C.people(cfg)
+
+
+def test_unreadable_links_stop_the_copy_without_access(old, tmp_path, monkeypatch):
+    with_team(old, monkeypatch)
+    (old / "data" / "channels_state.json").write_text("{broken", encoding="utf-8")
+    with pytest.raises(move.MoveError):
+        move.pack(str(old), str(tmp_path / "out"), password=PW, access=False)
