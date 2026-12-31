@@ -1085,7 +1085,7 @@ def _mark(cfg, r, lt, part=None):
     name of the group says is not said again; what exactly waits is seen when the line is opened."""
     if part in (0, 1) or (part == 2 and r["status"] == "draft") or (part == 3 and r["pay"] == "none"):
         return ""
-    if r["status"] in ("sub", "chg") or r["held"] or r["ask"]:
+    if r["status"] in ("sub", "chg") or r["status"] == "ok" and (r["held"] or r["ask"]):      # not handed in, returned — the step of the person: it stays in sight
         return f'<span class="st sub">{esc(lt["wait"])}</span>'
     h = status_html(cfg, r)
     return h[h.index('<span class="st pay">'):] if '<span class="st pay">' in h else h      # the pay comes after the approval: it says both
@@ -1155,8 +1155,11 @@ def _tile(cfg, u, nr, pid, p, r, part, lt, inner):
     name = (f'<button type="button" class="lpn" data-dm="{esc(pid)}" title="{esc(lt["write"])}">{nm}</button>' if dm else f'<span class="lpn0">{nm}</span>')
     acts = ((f'<button type="button" class="lpb1" data-dm="{esc(pid)}" title="{esc(lt["write"])}">💬</button>' if dm else "")
             + (f'<button type="button" class="lpb1" data-dm="{esc(pid)}" data-zv="1" title="{esc(lt["call"])}">📞</button>' if zv else ""))
-    if r["status"] == "chg":                           # which days were changed: inside, not on the line
-        inner = f'<div style="margin:8px 0 4px">{status_html(cfg, r)}</div>' + inner
+    if r["status"] == "chg" or r["how"] == "auto" or part == 0 and (r["status"] == "ret" or r["held"] or r["ask"]):      # what exactly waits, closed by the deadline: inside, not on the line
+        why = status_html(cfg, r) if r["status"] != "sub" else ""
+        why += f' <span class="st chg">{esc(SC.tx(C.lang_of(cfg))["wait_m"])}</span>' if r["held"] else ""
+        why += f' <span class="st chg">💬 {esc(tx(cfg)["x_wait"])}</span>' if r["ask"] else ""
+        inner = f'<div style="margin:8px 0 4px">{why}</div>' + inner
     q = esc(_search_key((C.full_name(p) if C.sees_book(u) else p.get("name")) or pid) + " " + str(nr))
     return (f'<details class="lp" data-k="p{esc(pid)}" data-q="{q}"><summary><span class="sn">{nr}</span>'
             f'<span class="lpm">{name}<span class="lps"><b>{_hm(r["total"], cfg)}</b> · {esc(lt["dn"].format(n=len({x["date"] for x in r["rows"]})))} {_mark(cfg, r, lt, part)}</span></span>'

@@ -1696,7 +1696,7 @@ def line(cfg, r, pid, P, view):
     cls = ("R" if LO.late(since) else "Y") if wait else {"q": "V", "ok": "B", "paid": "G"}.get(st, "")
     name = fmt(cfg, r["amount"]) if view == "mine" else f'{_name(cfg, r["who"], P)} · {fmt(cfg, r["amount"])}'
     day = _dt(time.mktime(datetime.date.fromisoformat(r["day"]).timetuple()))
-    said = st in ("new", "xa") or (st in ("q", "x") and view != "mine") or (st == "ok" and view != "team") or (st == "no" and view != "team" and not archived(cfg, r)) or (st == "paid" and view == "acc" and closed(r))
+    said = st == "new" or (st == "xa" and view != "team") or (st in ("q", "x") and view != "mine") or (st == "ok" and view != "team") or (st == "no" and view != "team" and not archived(cfg, r)) or (st == "paid" and view == "acc" and closed(r))
     note = " ".join(str(r["note"] or "").split())
     what = [x for x in (_cat(cfg, r), note[:40] + ("…" if len(note) > 40 else ""), r["place"], day) if x]      # for what, for which site, when
     sub = what + ([] if said else [t["st"][st]])      # the name of the group says it already

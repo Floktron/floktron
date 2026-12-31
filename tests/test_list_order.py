@@ -167,3 +167,28 @@ def test_a_receipt_says_for_what_and_where_not_its_state_twice(rcfg):
     for who, view in (("w1", "mine"), ("lead1", "team")):
         x = RC.page_list(rcfg, C.people(rcfg)[who], view).split('class="odr')[1].split("</summary>")[0]
         assert "diesel (TEST)" in x and x.count("small") == 2 and RC.TEXT["en"]["st"]["new"] not in x
+
+
+def test_what_exactly_waits_is_seen_when_the_line_is_opened(tmp_path, monkeypatch):
+    c, real, now = TW.make_cfg(tmp_path), WK.week, {}
+    TW.shift(c, "wrk", "2026-11-30", "08:00", "17:00")
+    monkeypatch.setattr(WK, "week", lambda cfg, pid, *a, **k: dict(real(cfg, pid, *a, **k), **(now if pid == "wrk" else {})))
+    t, own = WK.tx(c), lambda: WK._mark(c, WK.week(c, "wrk", TW.MON), WK.LP_T["en"])
+
+    def tile(**kw):
+        now.update(dict(status="sub", why="", held=[], ask=[], how="", pay="none"), **kw)
+        return WK.page_team(c, C.people(c)["boss"], TW.MON).split('data-k="pwrk"')[1].split("</summary>", 1)
+    for st, word in (("sub", t["x_wait"]), ("ret", "TEST why"), ("ok", t["x_wait"])):      # a question without an answer
+        line, inner = tile(status=st, why="TEST why" if st == "ret" else "", ask=[1])
+        assert 'class="st ' not in line and word in inner.split("<details")[0] and t["x_wait"] in inner.split("<details")[0]
+    tile(status="ret", why="TEST why", ask=[1])
+    assert "TEST why" in own()                                                         # the person has to hand it in again
+    assert t["st_auto"] in tile(status="ok", how="auto")[1].split("<details")[0]       # nobody approved it: the term was over
+
+
+def test_a_group_of_several_states_says_the_state_of_each_line(rcfg):
+    TR.hand_in(rcfg)
+    P, r = TC.people(rcfg), dict(RC._q(rcfg, "SELECT * FROM rc")[0])
+    said = lambda st, view: RC.TEXT["en"]["st"][st] in RC.line(rcfg, dict(RC.get(rcfg, r["id"]), state=st), "lead1", P, view).split("</summary>")[0]  # noqa: E731
+    assert said("xa", "team") and said("ok", "team") and not said("new", "team")       # «Further at work» holds several
+    assert not said("xa", "acc") and not said("ok", "acc")
