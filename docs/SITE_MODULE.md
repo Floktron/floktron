@@ -7,7 +7,7 @@ Goal: the worker reports, the foreman decides, the manager sees progress.
 ## Roles
 | Role | Channel | Does |
 |---|---|---|
-| Worker (master) | Telegram / WhatsApp bot | Morning: gets today's tasks by floor/room. Evening: ticks `+` / `−`, adds reason and photo |
+| Worker (master) | Telegram / WhatsApp bot | Morning: gets today's tasks. Evening: ticks `+` / `−`, adds reason and photo |
 | Team lead / foreman | Bot + e-mail | Gets blocked tasks with reasons; decides (e.g. "order dehumidifier"); assigns |
 | Site manager (prorab) | E-mail + weekly summary | Sees progress %, blockers older than 24 h, decisions taken |
 | Company manager | E-mail | Escalations only + weekly progress |
@@ -25,7 +25,6 @@ Goal: the worker reports, the foreman decides, the manager sees progress.
 ## Links to existing systems (later)
 - Electronic working-time records on Latvian sites (EDLUS) show *who was on site*; FLOKTRON adds *what was done*. Read-only link, no duplication.
 - Official construction journal stays where the law requires it (BIS / paper journal); FLOKTRON can export a draft.
-- Drawings/CAD: links to files at first; viewers later.
 
 ## Example: site water log
 For sites that treat their wash water: evening entry per container — litres, pH strip, treatment used, water reused / drained. Same task-ID logic.

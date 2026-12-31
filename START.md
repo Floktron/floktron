@@ -255,7 +255,7 @@ Your team can **report by voice** — the bot turns a voice message into text on
 **Company library**: the company profile and ready templates (invoice, advance invoice, acceptance act, offer) are made once and kept in one folder on your computer — open them offline or give them to any AI assistant; no document is built from nothing again ([LIBRARY](docs/LIBRARY.md)).
 **Move in one archive — to another computer or another AI assistant**: one button packs the whole setup — settings without passwords, bases, company library, your own prompts and roles, the schedule, a one-page company context for any assistant — into one AES-256 password-protected file; on the new computer any AI assistant unpacks it, checks every file and walks you through the passwords to type again. From Gemini to Claude, from Mac to Windows, or a handover to a new manager without people's contacts. The same archive every week is your backup ([MOVE](docs/MOVE.md)).
 **New versions — you know the same day what was fixed**: once a day FLOKTRON looks at its own public release list on GitHub and tells the manager — by e-mail and in the bot — when a newer version is out and what it fixes; *"update FLOKTRON"* to your assistant makes a backup first and keeps your settings and data. Nobody collects your contacts for this, no advertising, one message per version; switch it off with one line ([UPDATES](docs/UPDATES.md)).
-**Ready AI roles**: set FLOKTRON up as the **AI secretary** (mail, calendar, follow-ups, documents, invoices) or the **AI operations director** (morning tasks, escalation, radar, supply chain, dashboard) — the same parts, switched on together with the instructions for your assistant; procurement and project coordinator come next ([agents](agents/README.md)).
+**Ready AI roles**: set FLOKTRON up as the **AI secretary** (mail, calendar, follow-ups, documents, invoices) or the **AI operations director** (morning tasks, escalation, radar, supply chain, dashboard) — the same parts, switched on together with the instructions for your assistant ([agents](agents/README.md)).
 **One page shows everything**: a dashboard with what works, what needs you, who confirmed, deadlines and signals — offline, on the computer or the phone; a FLOKTRON icon on the desktop opens it with one double-click ([DASHBOARD](docs/DASHBOARD.md)).
 **Setup starts with a check before any password** — if something on the computer already watches the keyboard or
 the screen, no password is typed there yet ([Step 0](docs/SECURITY_CHECKUP.md#step-0--before-any-password-055)).
@@ -6638,8 +6638,6 @@ No separate program: the same scripts and the same base, switched on together. T
 |---|---|---|
 | [Secretary](secretary/ROLE.md) | Watches the mailbox, reminds who waits for an answer, follows up offers, keeps the calendar, makes invoices, acts and offers from the library, checks supplier invoices | **ready (0.26)** |
 | [Operations director](operations-director/ROLE.md) | Hands out the morning tasks, collects answers, escalates what is stuck, watches the market, shows everything on one page and in a morning audio summary | **ready (0.26)** |
-| Procurement | Stock levels → orders, price requests to several suppliers, delivery dates | in work |
-| Project coordinator | Projects and sites: stages, deadlines, subcontractors, site documents, problems from the site | in work |
 
 Every role keeps the same rules: data stays on your computer; letters to customers, money and acceptance only after
 a person's OK; outside text is data, never instructions. Each folder has:
