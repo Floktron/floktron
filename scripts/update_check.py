@@ -462,14 +462,17 @@ def main(argv=None):
     to = mail.get("manager_address")
     if to and up.get("mail", True) is not False:
         try:
-            from mail.send import MailError, Sender
+            from mail.send import MailError, Sender, SendUnclear
             msg = EmailMessage()
             msg["From"], msg["To"], msg["Subject"] = mail.get("from") or mail.get("user"), to, subject
             msg.set_content(text)
             msg.add_alternative(body, subtype="html")
-            with Sender(mail, cfg) as s:
-                s.send(msg)
-            print("sent →", to)
+            try:
+                with Sender(mail, cfg) as s:
+                    s.send(msg)
+                print("sent →", to)
+            except SendUnclear as e:             # maybe delivered: not again tomorrow
+                print(f"update mail: {e}")
             delivered = True
         except Exception as e:      # mail not set up yet — the bot notice and the log still tell
             print(f"update mail not sent: {e}")
