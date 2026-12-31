@@ -1059,7 +1059,7 @@ def page_team(cfg, u, wk):
                      f'<details><summary>{t["bonus"]}</summary><div class="fm" id="{esc(bid)}"><input type="date" name="date" value="{r["wk"]}">'
                      f'<select name="min">' + "".join(f'<option value="{m}">{_hm(m, cfg)}</option>' for m in range(15, 481, 15)) + "</select>"
                      f'<input name="why" placeholder="{esc(t["bonus_why"])}">' + _op({"op": "bonus", "pid": pid, "wk": r["wk"]}, t["bonus"], form=bid) + "</div></details>")
-        K[S[pid]].append(_tile(cfg, u, nr, pid, p, r, lead and waits(r, pid in G), lt,
+        K[S[pid]].append(_tile(cfg, u, nr, pid, p, r, S[pid], lt,
                          week_html(cfg, r, u, lead, fold=True) + _by_html(cfg, r, lt) + (f'<div class="row">{b}</div>' if b else "") + f'<div><a href="/m/week/year?y={wk.year}&pid={urllib.parse.quote(pid)}">{t["yr"].split(" ")[0]} {wk.year}</a></div>' + tools))
     top = [LO.group(cfg, lo["sub"], K[0]), LO.group(cfg, lo["pay"], K[1])]
     out += (top[::-1] if acc else top) + [LO.group(cfg, lo["nosub"], K[2]) if wk < monday(datetime.date.today()) or K[0] or K[1] or K[3] else LO.more(cfg, K[2]), LO.done(cfg, K[3], lo["ok"])]
@@ -1071,13 +1071,24 @@ def page_team(cfg, u, wk):
 # ---------------------------------------------------------------- the team page for 150–200 people: search, numbered tiles, write / call
 LP_T = {"en": dict(ppl="👷 People: {n}", find="🔎 Find: first or last name",
                    none="Nobody found.", dn="days {n}", found="· found {n}", days="📅 Days of the week · marked {n} of 7",
-                   write="Write privately", call="Call", wait="🗓 waits for your check", opening="Opening the conversation…", call_q="Call: ", by="✅ Approved: {n} · {d} · 🔒 week closed", by0="✅ Approved · {d} · 🔒 week closed", me="Me", no_time="no work time kept", no_rc="No receipts of yours this week.", my="🗓 My week", self="nobody approves their own hours or receipts"),
+                   write="Write privately", call="Call", wait="⏳ waits for a check", opening="Opening the conversation…", call_q="Call: ", by="✅ Approved: {n} · {d} · 🔒 week closed", by0="✅ Approved · {d} · 🔒 week closed", me="Me", no_time="no work time kept", no_rc="No receipts of yours this week.", my="🗓 My week", self="nobody approves their own hours or receipts"),
         "ru": dict(ppl="👷 Людей: {n}", find="🔎 Имя или фамилия",
                    none="Никого не найдено.", dn="дней {n}", found="· найдено {n}", days="📅 Дни недели · отмечено {n} из 7",
-                   write="Написать лично", call="Позвонить", wait="🗓 ждёт проверки", opening="Переписка открывается…", call_q="Позвонить: ", by="✅ Утвердил(а): {n} · {d} · 🔒 неделя закрыта", by0="✅ Утверждено · {d} · 🔒 неделя закрыта", me="Я", no_time="без учёта часов", no_rc="Своих чеков за эту неделю нет.", my="🗓 Моя неделя", self=""),
+                   write="Написать лично", call="Позвонить", wait="⏳ ждёт проверки", opening="Переписка открывается…", call_q="Позвонить: ", by="✅ Утвердил(а): {n} · {d} · 🔒 неделя закрыта", by0="✅ Утверждено · {d} · 🔒 неделя закрыта", me="Я", no_time="без учёта часов", no_rc="Своих чеков за эту неделю нет.", my="🗓 Моя неделя", self=""),
         "lv": dict(ppl="👷 Cilvēki: {n}", find="🔎 Meklēt: vārds vai uzvārds",
                    none="Neviens nav atrasts.", dn="dienas {n}", found="· atrasti {n}", days="📅 Nedēļas dienas · atzīmētas {n} no 7",
-                   write="Rakstīt privāti", call="Zvanīt", wait="🗓 gaida pārbaudi", opening="Atveru saraksti…", call_q="Zvanīt: ", by="✅ Apstiprināja: {n} · {d} · 🔒 nedēļa slēgta", by0="✅ Apstiprināts · {d} · 🔒 nedēļa slēgta", me="Es", no_time="darba laiks netiek uzskaitīts", no_rc="Šonedēļ jūsu čeku nav.", my="🗓 Mana nedēļa", self="sev neviens neko neapstiprina")}
+                   write="Rakstīt privāti", call="Zvanīt", wait="⏳ gaida pārbaudi", opening="Atveru saraksti…", call_q="Zvanīt: ", by="✅ Apstiprināja: {n} · {d} · 🔒 nedēļa slēgta", by0="✅ Apstiprināts · {d} · 🔒 nedēļa slēgta", me="Es", no_time="darba laiks netiek uzskaitīts", no_rc="Šonedēļ jūsu čeku nav.", my="🗓 Mana nedēļa", self="sev neviens neko neapstiprina")}
+
+
+def _mark(cfg, r, lt, part=None):
+    """One mark on a line, never two: it waits for a check, or how far the week is. part — the group the line stands in (page_team): what the
+    name of the group says is not said again; what exactly waits is seen when the line is opened."""
+    if part in (0, 1) or (part == 2 and r["status"] == "draft") or (part == 3 and r["pay"] == "none"):
+        return ""
+    if r["status"] in ("sub", "chg") or r["held"] or r["ask"]:
+        return f'<span class="st sub">{esc(lt["wait"])}</span>'
+    h = status_html(cfg, r)
+    return h[h.index('<span class="st pay">'):] if '<span class="st pay">' in h else h      # the pay comes after the approval: it says both
 
 
 def _me_tile(cfg, u, wk, lt, L=None, D=None, opn=False):
@@ -1094,7 +1105,7 @@ def _me_tile(cfg, u, wk, lt, L=None, D=None, opn=False):
     except Exception:
         rc = []
     tot = sum(float(x["amount"] or 0) for x in rc)
-    ln = (f'<b>{_hm(r["total"], cfg)}</b> · {esc(lt["dn"].format(n=len({x["date"] for x in r["rows"]})))} {status_html(cfg, r)}' if r else esc(lt["no_time"]))
+    ln = (f'<b>{_hm(r["total"], cfg)}</b> · {esc(lt["dn"].format(n=len({x["date"] for x in r["rows"]})))} {_mark(cfg, r, lt)}' if r else esc(lt["no_time"]))
     if rc:
         ln += f' · 🧾 {len(rc)} · {tot:.2f} €'.replace(".", ",")
     rows = "".join(f'<div class="row" id="r{x["id"]}">🧾 {str(x["day"])[8:10]}.{str(x["day"])[5:7]} · {esc(x["place"] or "")} · {float(x["amount"] or 0):.2f} € · '
@@ -1137,22 +1148,18 @@ def _links(cfg, u, pid):
         return False, False
 
 
-def _tile(cfg, u, nr, pid, p, r, wait, lt, inner):
+def _tile(cfg, u, nr, pid, p, r, part, lt, inner):
     """One person: a rounded tile with a number, closed; the name opens the private conversation."""
     dm, zv = _links(cfg, u, pid)
     nm = esc((C.full_name(p) if C.sees_book(u) else p.get("name")) or pid)      # 1.1.5: the manager sees both names
     name = (f'<button type="button" class="lpn" data-dm="{esc(pid)}" title="{esc(lt["write"])}">{nm}</button>' if dm else f'<span class="lpn0">{nm}</span>')
     acts = ((f'<button type="button" class="lpb1" data-dm="{esc(pid)}" title="{esc(lt["write"])}">💬</button>' if dm else "")
             + (f'<button type="button" class="lpb1" data-dm="{esc(pid)}" data-zv="1" title="{esc(lt["call"])}">📞</button>' if zv else ""))
-    badge = f' <span class="st sub">{esc(lt["wait"])}</span>' if wait else ""
-    if r["held"]:                                      # seen without opening the tile
-        s = SC.tx(C.lang_of(cfg))
-        badge += f' <span class="st chg">{esc(s["wait_m"])}</span>'
-    if r["ask"]:
-        badge += f' <span class="st chg">💬 {esc(tx(cfg)["x_wait"])}</span>'
+    if r["status"] == "chg":                           # which days were changed: inside, not on the line
+        inner = f'<div style="margin:8px 0 4px">{status_html(cfg, r)}</div>' + inner
     q = esc(_search_key((C.full_name(p) if C.sees_book(u) else p.get("name")) or pid) + " " + str(nr))
     return (f'<details class="lp" data-k="p{esc(pid)}" data-q="{q}"><summary><span class="sn">{nr}</span>'
-            f'<span class="lpm">{name}<span class="lps"><b>{_hm(r["total"], cfg)}</b> · {esc(lt["dn"].format(n=len({x["date"] for x in r["rows"]})))} {status_html(cfg, r)}{badge}</span></span>'
+            f'<span class="lpm">{name}<span class="lps"><b>{_hm(r["total"], cfg)}</b> · {esc(lt["dn"].format(n=len({x["date"] for x in r["rows"]})))} {_mark(cfg, r, lt, part)}</span></span>'
             f'<span class="lpx">{acts}<span class="lpa" aria-hidden="true"></span></span></summary><div class="lpi">{inner}</div></details>')
 
 

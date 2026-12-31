@@ -146,3 +146,24 @@ def test_a_sum_that_is_not_a_number_is_text(tmp_path):
     c = {"company": {"language": "en"}, "telegram": {"data_dir": str(tmp_path)}, "channels": {"enabled": True, "people": {}}}
     h = IP.handle(None, c, {"id": "boss", "name": "Anna TEST", "manager": True, "key": "k" * 20}, "GET", "/m/invoices", lambda a, b, x: x, str(tmp_path), lambda x: None)[1]
     assert "&lt;i&gt;TEST" in h and "<i>TEST" not in h
+
+
+def test_the_name_of_the_group_is_not_said_again_on_the_line(tmp_path):
+    c = TW.make_cfg(tmp_path)
+    for p in ("wrk", "lead"):
+        TW.shift(c, p, "2026-11-30", "08:00", "17:00")
+    P, act = C.people(c), lambda by, d: WK.act(c, P[by], dict(d, wk=TW.MON.isoformat()), TW.NOW)
+    line = lambda: WK.page_team(c, P["boss"], TW.MON).split('data-k="pwrk"')[1].split("</summary>")[0]  # noqa: E731
+    assert 'class="st ' not in line()                                                  # «Not submitted» is the name of the group
+    assert act("wrk", {"op": "submit"})[0] == "" and 'class="st ' not in line()
+    assert act("boss", {"op": "return", "pid": "wrk", "why": "TEST"})[0] == ""
+    assert line().count('class="st ') == 1 and "returned" in line()                    # not what the group says
+    assert act("wrk", {"op": "submit"})[0] == "" and act("boss", {"op": "approve", "pid": "wrk"})[0] == "" and 'class="st ' not in line()
+    assert act("acc", {"op": "paid", "pid": "wrk"})[0] == "" and line().count('class="st ') == 1 and "paid" in line()
+
+
+def test_a_receipt_says_for_what_and_where_not_its_state_twice(rcfg):
+    TR.hand_in(rcfg)
+    for who, view in (("w1", "mine"), ("lead1", "team")):
+        x = RC.page_list(rcfg, C.people(rcfg)[who], view).split('class="odr')[1].split("</summary>")[0]
+        assert "diesel (TEST)" in x and x.count("small") == 2 and RC.TEXT["en"]["st"]["new"] not in x

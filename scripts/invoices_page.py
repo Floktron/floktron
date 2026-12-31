@@ -311,7 +311,7 @@ def handle(h, cfg, u, method, path, shell, data, log):
         st, late = str(d.get("Status") or ""), _open(d) and "" < str(d.get("Due") or "")[:10] < day
         g = 3 if not _open(d) else 1 if st.startswith(CHECK) else 2
         soon = str(d.get("Due") or "")[:10] <= near_ if d.get("Due") else False
-        sub = [f'{d.get("Type") or ""} {d.get("Document no.") or ""}'.strip(), (o["over"] + " · " if late else "") + f'{t["due"]} {_d(d.get("Due"))}' if d.get("Due") and g < 3 else f'{t["of"]} {_d(d.get("Date"))}'] + ([st] if g == 1 else [])
+        sub = [f'{d.get("Type") or ""} {d.get("Document no.") or ""}'.strip(), f'{o["over"] if late else t["due"]} {_d(d.get("Due"))}' if d.get("Due") and g < 3 else f'{t["of"]} {_d(d.get("Date"))}']
         return g, LO.row("G" if g == 3 else "R" if late or g == 1 else "Y" if soon else "", d.get("Supplier") or "", " · ".join(sub), f'{_m(d.get("Total"))} {d.get("Currency") or "EUR"}', one(d))
     o, now = LO.tx(cfg), datetime.date.today()
     day, near_ = now.isoformat(), (now + datetime.timedelta(days=LO.OLD_DAYS)).isoformat()

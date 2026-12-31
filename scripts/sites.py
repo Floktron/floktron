@@ -1152,18 +1152,18 @@ def site_delete(cfg, pid, sid, name):
 
 def _grouped(cfg, E, pid, s, P, new="", every=False):
     """0.99.14: the passport in short rows; without a filter and with more than 5 entries — by kind of work, the newest first. What waits for a decision (a proposed entry, an offered change) stands on top."""
-    row = lambda e: entry_html(cfg, e, pid, s, P, hl=str(e["id"]) == str(new), compact=True)  # noqa: E731
+    row = lambda e, said=False: entry_html(cfg, e, pid, s, P, hl=str(e["id"]) == str(new), compact=True, said=said)  # noqa: E731
     if len(E) <= 5:
         return "".join(row(e) for e in E)
     labels, by = kind_labels(cfg, s), {}
     wait = LO.waiting([e for e in E if e["state"] == "prop" or e.get("offers")], lambda e: e["ts"])
-    seen = lambda v: list(map(row, sorted(v, key=lambda e: str(e["id"]) != str(new))))  # noqa: E731  (the one just saved is never folded away)
+    seen = lambda v, said=False: [row(e, said) for e in sorted(v, key=lambda e: str(e["id"]) != str(new))]  # noqa: E731  (the one just saved is never folded away)
     for e in E:
         if e in wait:
             continue
         by.setdefault(kind_of(cfg, e, labels), []).append(e)
     show = len(E) if every else LO.SHOW                    # a search shows everything it found
-    top = LO.head(LO.tx(cfg)["wait"], len(wait)) + LO.more(cfg, seen(wait), show) if wait else ""
+    top = LO.head(LO.tx(cfg)["wait"], len(wait)) + LO.more(cfg, seen(wait, True), show) if wait else ""
     return top + "".join(f'<div class="gh">{escape(k)} · {len(v)}</div>' + LO.more(cfg, seen(v), show) for k, v in by.items())
 
 
@@ -1302,7 +1302,7 @@ def _map(cfg, lat, lon):
         return ""
 
 
-def entry_html(cfg, e, pid, s, P, printing=False, hl=False, compact=False):
+def entry_html(cfg, e, pid, s, P, printing=False, hl=False, compact=False, said=False):
     t = tx(cfg)
     n = t["sn"]
     fs = "".join((f'<a href="/m/site/f/{f["fid"]}"><img src="/m/site/f/{f["fid"]}" alt="{t["photo"]}"></a>' if f["mime"].startswith("image/")
@@ -1342,7 +1342,7 @@ def entry_html(cfg, e, pid, s, P, printing=False, hl=False, compact=False):
             act += f'<a class="sm np" href="/m/site/o?id={s["id"]}&copy={e["id"]}#jf">{a["copy"]}</a>'
     num = n["num"].format(n=e["id"])
     num = num if printing else f'<a class="lk" href="/m/site/e?id={e["id"]}">{num}</a>'
-    marks = ((t["proposed"] if e["state"] == "prop" else "") + (n["m_edited"].format(d=_dt(e["upd"])) if e["upd"] else "")
+    marks = ((t["proposed"] if e["state"] == "prop" and not said else "") + (n["m_edited"].format(d=_dt(e["upd"])) if e["upd"] else "")
              + (n["m_offer"] if e.get("offers") and not printing else "") + (n["m_arch"].format(d=_dt(e["arch"])) if e["arch"] else ""))
     cls = "card je" + (" prop" if e["state"] == "prop" else "") + (" arch" if e["arch"] else "") + (" hl" if hl else "")
     tg = f'<span class="tg">{escape(kind_of(cfg, e, kind_labels(cfg, s)))}</span>'
@@ -1495,7 +1495,7 @@ def page_list(cfg, u, add=False):
     draw = lambda s: (  # noqa: E731
         f'<a class="card" href="/m/site/o?id={s["id"]}" style="display:block;text-decoration:none;color:var(--ink);margin:0;border-radius:14px">'
         f'<div class="ok2">{ico(s)} {t["w_veh" if is_veh(s) else "w_site"]} · <span class="st {s["stage"]}">{stage_name(cfg, s)}</span>{f"""<b class="odn">{N[s["id"]]}</b>""" if N[s["id"]] else ""}</div>'
-        f'<div class="on2">{escape(title_of(s))}</div><div class="muted">{escape(stage_info(cfg, s, True))} · {t["in_pass"].format(n=len(E[s["id"]]))}'
+        f'<div class="on2">{escape(title_of(s))}</div><div class="muted">{escape(stage_info(cfg, s, True)) + " · " if s["stage"] in ("warranty", "final") else ""}{t["in_pass"].format(n=len(E[s["id"]]))}'
         + (f' · {t["due_n"].format(n=len(dues(cfg, s["id"])))}' if is_veh(s) else "") + '</div></a>')
     grid = lambda L: f'<div class="og" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">{"".join(map(draw, L))}</div>' if L else ""  # noqa: E731
     live, over = [s for s in mine if s["stage"] != "final"], [s for s in mine if s["stage"] == "final"]
