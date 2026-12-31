@@ -107,7 +107,7 @@ EN = {
     ("Buttons", [
         "«To confirm»: the receipts of your people that wait for a decision.",
         "«My receipts»: your own. On top are those that wait for a decision; longer than three days are red. What is finished is folded at the bottom."]),
-    ("For the accountant", ["To refund, not confirmed yet, closed. The accountant and the manager see it."], "acc"),
+    ("For the accountant", ["To refund, to confirm, closed. The accountant and the manager see it."], "acc"),
     ("Hand in", ["The photo, the amount, what for, where it belongs, the date on the receipt.", "Receipt lost: the bank's confirmation of one payment, as a PDF."]),
     ("Which are taken", ["Receipts from {since} on, by the date on the receipt.", "Send an older one to the accountant by e-mail."], "since"),
     ("Personal", ["Personal purchases are not handed in here. Plain water for the work goes under «Materials»."], "nofood"),
@@ -188,7 +188,7 @@ EN = {
     ("Link companies", ["«Make a code» and give it to the partner. The code works once, for 24 hours.", "Put the partner's code into the field and press «Link».", "«Close access» works at once."]),
     ("Link for an investor", ["A page with the ticked fields, for 7 to 90 days.", "The link closes by itself."])]),
 "books": ("Accounting", [
-    ("Buttons", ["«Supplier invoices»: the company's open invoices.", "«Receipts to refund»: confirmed, waiting for the transfer.", "«Receipts not confirmed yet»: waiting for a lead.", "«Money not arrived»: the person has not received the transfer."]),
+    ("Buttons", ["«Supplier invoices»: the company's open invoices.", "«Receipts to refund»: confirmed, waiting for the transfer.", "«Receipts to confirm»: waiting for a lead.", "«Money not arrived»: the person has not received the transfer."]),
     ("Receipts of the month", ["Confirmed receipts by the day of the purchase, by kind.", "Declined and unconfirmed ones are not here."]),
     ("Access", ["Full access: the chief accountant and the manager.", "An assistant accountant sees the last 60 days, without the export."])]),
 "export": ("Export", [
@@ -341,7 +341,7 @@ LV = {
     ("Pogas", [
         "«Apstiprināt»: jūsu cilvēku čeki, kas gaida lēmumu.",
         "«Mani čeki»: jūsu pašu. Augšā čeki, kas gaida lēmumu; ilgāk par trim dienām atzīmēti sarkanā. Pabeigtais ir sakļauts apakšā."]),
-    ("Grāmatvedim", ["Atmaksai, vēl neapstiprinātie, slēgtie. To redz grāmatvedis un vadītājs."], "acc"),
+    ("Grāmatvedim", ["Atmaksai, apstiprināšanai, slēgtie. To redz grāmatvedis un vadītājs."], "acc"),
     ("Iesniegšana", ["Foto, summa, kam, kur attiecināt, datums uz čeka.", "Čeks pazaudēts: bankas apstiprinājums par vienu maksājumu, PDF formātā."]),
     ("Kurus pieņem", ["Čekus no {since}, pēc datuma uz čeka.", "Vecāku čeku nosūtiet grāmatvedim pa e-pastu."], "since"),
     ("Personīgi", ["Personīgos pirkumus šeit neiesniedz. Parasts ūdens darbam ir sadaļā «Materiāli»."], "nofood"),
@@ -422,7 +422,7 @@ LV = {
     ("Saistīt uzņēmumus", ["«Izveidot kodu» un nododiet to partnerim. Kods ir vienreizējs, darbojas 24 stundas.", "Partnera kodu ielīmējiet laukā un nospiediet «Saistīt».", "«Slēgt piekļuvi» darbojas uzreiz."]),
     ("Saite investoram", ["Lapa ar atzīmētajiem laukiem, no 7 līdz 90 dienām.", "Saite aizveras pati."])]),
 "books": ("Grāmatvedība", [
-    ("Pogas", ["«Piegādātāju rēķini»: uzņēmuma atvērtie rēķini.", "«Čeki atmaksai»: apstiprināti, gaida pārskaitījumu.", "«Čeki vēl nav apstiprināti»: gaida vadītāju.", "«Nauda nav saņemta»: dalībnieks nav saņēmis pārskaitījumu."]),
+    ("Pogas", ["«Piegādātāju rēķini»: uzņēmuma atvērtie rēķini.", "«Čeki atmaksai»: apstiprināti, gaida pārskaitījumu.", "«Čeki apstiprināšanai»: gaida vadītāju.", "«Nauda nav saņemta»: dalībnieks nav saņēmis pārskaitījumu."]),
     ("Mēneša čeki", ["Apstiprinātie čeki pēc pirkuma dienas, pa izdevumu veidiem.", "Noraidīto un neapstiprināto šeit nav."]),
     ("Piekļuve", ["Pilna piekļuve: galvenais grāmatvedis un vadītājs.", "Grāmatveža palīgs redz pēdējās 60 dienas, bez izguves."])]),
 "export": ("Izguve", [
@@ -570,9 +570,9 @@ RU = {
         "Другое расхождение: нажмите «Пояснить». Без пояснения чек не рассматривается.",
         "В уведомлении может быть назван последний день. Если до него нет пояснения, чек считается не принятым: деньги по нему не возмещаются, подать его снова нельзя."], "explain"),
     ("Решение", [
-        "Чек подтверждает руководитель или управляющий. Свой чек никто не подтверждает.",
+        "Чек утверждает руководитель или управляющий. Свой чек никто не утверждает.",
         "На вопрос ответьте в самом чеке. Без ответа чек не возмещается.",
-        "Сумма подтверждённого чека стала больше: его подтверждают ещё раз.",
+        "Сумма утверждённого чека стала больше: его утверждают ещё раз.",
         "Не принят: подать ещё раз можно один раз, до конца месяца отказа, с пояснением. Срок прошёл: чек закрыт без возмещения.",
         "Второй отказ окончательный."]),
     ("Возмещение", [
@@ -582,20 +582,20 @@ RU = {
     ("Архив", ["«Закрытые чеки» видны 60 дней. Сама запись не удаляется."])]),
 "receipts": ("Чеки", [
     ("Кнопки", [
-        "«Подтвердить»: чеки ваших людей, которые ждут решения.",
+        "«Утвердить»: чеки ваших людей, которые ждут решения.",
         "«Мои чеки»: ваши собственные. Сверху чеки, которые ждут решения; дольше трёх дней отмечены красным. Законченное свёрнуто внизу."]),
-    ("Для бухгалтера", ["К возмещению, ещё не подтверждённые, закрытые. Её видят бухгалтер и управляющий."], "acc"),
+    ("Для бухгалтера", ["К возмещению, на утверждение, закрытые. Её видят бухгалтер и управляющий."], "acc"),
     ("Подача", [
         "Фото, сумма, на что, куда отнести, число на чеке.",
         "Чек потерян: подтверждение банка об одном платеже, в PDF."]),
     ("Какие принимаются", ["Чеки с {since}, по дате на чеке.", "Более старый отправьте бухгалтеру письмом."], "since"),
     ("Личное", ["Личные покупки сюда не подаются. Обычная вода для работы идёт в «Материалы»."], "nofood"),
     ("Решение", [
-        "Чек подтверждает руководитель участника или управляющий.",
+        "Чек утверждает руководитель участника или управляющий.",
         "«Вопрос» возвращает чек участнику. Без ответа чек не возмещается.",
-        "Сумма подтверждённого чека стала больше: он снова ждёт подтверждения.",
+        "Сумма утверждённого чека стала больше: он снова ждёт утверждения.",
         "«Отклонить» может управляющий, после пояснения и бухгалтер. Участник получит уведомление.",
-        "«Написать» открывает личный чат, «Назад» возвращает к чеку.", "Свой чек никто не подтверждает."]),
+        "«Написать» открывает личный чат, «Назад» возвращает к чеку.", "Свой чек никто не утверждает."]),
     ("Расхождение", ["Система сверяет фото с тем, что указано.", "Сумма больше итога, поданная ещё раз так же, приходит к вам с пометкой.",
         "Другое расхождение: участник даёт пояснение. Такой чек решает бухгалтер, без него управляющий.",
         "В уведомлении может быть назван последний день. Если до него нет пояснения, чек считается не принятым: деньги по нему не возмещаются, подать его снова нельзя."], "explain"),
@@ -698,10 +698,10 @@ RU = {
 "books": ("Бухгалтерия", [
     ("Кнопки", [
         "«Счета поставщиков»: открытые счета фирмы.",
-        "«Чеки к возмещению»: подтверждены, ждут перевода.",
-        "«Чеки ещё не подтверждены»: ждут руководителя.",
+        "«Чеки к возмещению»: утверждены, ждут перевода.",
+        "«Чеки на утверждение»: ждут руководителя.",
         "«Деньги не пришли»: участник не получил перевод."]),
-    ("Чеки за месяц", ["Подтверждённые чеки по дню покупки, по видам расхода.", "Отклонённых и неподтверждённых здесь нет."]),
+    ("Чеки за месяц", ["Утверждённые чеки по дню покупки, по видам расхода.", "Отклонённых и неутверждённых здесь нет."]),
     ("Доступ", ["Полный доступ: главный бухгалтер и управляющий.", "Помощник бухгалтера видит последние 60 дней, без выгрузки."])]),
 "export": ("Выгрузка", [
     ("Период", ["Прошлый месяц, 6 месяцев, год, любой месяц или свои даты.", "Язык таблицы выбирается сверху."]),

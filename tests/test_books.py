@@ -68,8 +68,10 @@ def test_page_tab_and_rights(cfg, monkeypatch):  # noqa: F811
         page = body.decode()
         assert st == 200 and '<a href="/m/invoices" ><b>0</b>' not in page and 'href="/m/invoices"><b>0</b>🧾 Supplier invoices' in page
         assert 'href="/m/receipts?g=acc" class="hot"><b>2</b>💶 Receipts to refund<span>total 7.16 €</span>' in page
-        assert "Receipts in progress · 4" in page and page.index("Receipts in progress") < page.index("Receipts of the month")
-        assert "<b>1</b>⏳ Receipts not confirmed yet" in page and "<b>0</b>❓ Money not arrived" in page
+        assert "Receipts to refund · 2</h2>" in page and "Receipts to confirm · 1</h2>" in page and "in progress" not in page
+        assert page.index("Receipts to confirm · 1</h2>") < page.index("Receipts of the month") and "waits for confirmation" not in page     # the title says it once
+        assert "refunded 10.00 € of" in page                     # refunded in part: the rest is still to pay
+        assert "<b>1</b>⏳ Receipts to confirm" in page and "<b>0</b>❓ Money not arrived" in page
         assert "<td>⛽ Fuel</td><td>1</td><td>18.84 €</td><td>10.00 €</td>" in page and "<td>Total</td><td>3</td><td>26.00 €</td><td>10.00 €</td>" in page
         assert f'href="/m/books/month.csv?m={YM}"' in page and "later →" not in page and "← earlier" in page
         assert "No confirmed receipts in this month." in req("GET", "/m/books?m=2001-01", "acc")[1].decode()
@@ -92,3 +94,22 @@ def test_page_tab_and_rights(cfg, monkeypatch):  # noqa: F811
 def test_month_steps():
     assert BK._shift("2026-01", -1) == "2025-12" and BK._shift("2026-12", 1) == "2027-01" and BK._shift("2026-06", 1) == "2026-07"
     assert BK._ym("2026-13", datetime.date(2026, 12, 11)) == "2026-12" and BK._ym("2026-03") == "2026-03"
+
+
+def test_receipts_are_approved_and_old_lines_stay_known(cfg):  # noqa: F811
+    """RU: a receipt is approved («утвердить»); a line of «Today» written with the former word is still recognised."""
+    ru = RC.TEXT["ru"]
+    assert ru["b_ok"] == "✅ Утвердить" and BK.TX["ru"]["before"] == "Чеки на утверждение"
+    assert not [k for k, v in ru.items() if isinstance(v, str) and "одтвержд" in v and "банка" not in v]
+    for key, was in (("n_new", "🧾 Oleg TEST подал(а) чек. Ждёт подтверждения."), ("n_acc_new", "🧾 Новый чек (Oleg TEST) ждёт подтверждения."),
+                     ("n_acc", "🧾 Подтверждённый чек (Oleg TEST) ждёт возмещения."), ("n_sum", "🧾 Oleg TEST: сумма подтверждённого чека изменена, ждёт подтверждения.")):
+        assert RC._says(was, key)
+
+
+def test_an_explained_receipt_is_not_among_the_decided(cfg, monkeypatch):  # noqa: F811
+    base = dict(RC.get(cfg, hand_in(cfg)), note="<b>note</b>")
+    monkeypatch.setattr(RC, "on_the_way", lambda c, p, P=None: [dict(base, id=i + 11, state=s) for i, s in enumerate(("xa", "ok", "q"))])
+    boss = dict(C.people(cfg)["boss"], id="boss")
+    t, page = RC.tx(cfg), RC.page_list(cfg, boss, "team")
+    assert t["g_x"] in page and page.index(t["g_x"]) < page.index("?id=11") < page.index(t["g_after"]) < page.index("?id=12")
+    assert "<b>note</b>" not in page
