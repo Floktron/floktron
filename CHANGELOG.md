@@ -26,6 +26,7 @@ Security: important — corrections of the page guard, of answers by letter and 
   new bot, and the 24 hours start anew.
 - **The plan** ([docs/ROADMAP.md](docs/ROADMAP.md)) — written anew: the idea, what works today and what is being worked on.
 - **Tests** — no test asks anything outside the computer it runs on.
+- **Correction** — README no longer gives the number of automatic runs: the count of the earlier versions was wrong.
 
 ## 1.1.35 — 28.12.2026 · Security: checks of payees, devices and confirmations; to know before the update
 Block: Order and protection, Channels, Money and documents
