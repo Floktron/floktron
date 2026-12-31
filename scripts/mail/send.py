@@ -480,6 +480,8 @@ class Sender:
                     raise
                 del msg["From"]
                 msg["From"] = self.fallback_from
+                if hasattr(self._s, "data"):     # refused for sure: a connection that breaks now delivered nothing yet
+                    self._began.clear()
                 self._s.send_message(msg)
         except (smtplib.SMTPResponseException, smtplib.SMTPRecipientsRefused, smtplib.SMTPNotSupportedError) as e:
             journal(self.log, script=script_name(), to=recipients(msg), result="refused-by-server")

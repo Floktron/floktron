@@ -181,7 +181,19 @@ def is_access(rel, names=()):
 
 
 def is_signin(rel):
-    return is_access(rel, SIGNIN_FILES)
+    return is_access(rel, SIGNIN_FILES) or rel.replace("\\", "/").lower().startswith("data/partner_mail/invites/")
+
+
+def in_letter(rel, raw, keys):
+    """Is a page link in use inside a letter kept as .eml: its text may be packed (base64) or broken into lines."""
+    if not rel.lower().endswith(".eml"):
+        return False
+    import email
+    try:
+        parts = [p.get_payload(decode=True) or b"" for p in email.message_from_bytes(raw).walk() if not p.is_multipart()]
+    except Exception:  # noqa: BLE001 — a letter that cannot be read is not packed blindly
+        return bool(keys)
+    return any(k in p for p in parts for k in keys)
 
 
 def live_keys(root):
@@ -219,6 +231,9 @@ def without_signin(files, root):
                 continue
             for k in keys:                            # a journal or a sent letter: the record stays, the link in it does not open
                 raw = raw.replace(k, b"LEFT-OUT")
+        if rel.startswith("data/") and in_letter(rel, raw, keys):
+            gone.append((rel, "a letter with a page link in use — " + NO_ACCESS))
+            continue
         out[rel] = raw
     return out, gone
 

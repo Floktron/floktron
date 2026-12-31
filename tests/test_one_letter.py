@@ -149,6 +149,9 @@ def test_real_smtp_library_tells_before_from_after(tmp_path, monkeypatch):
                     got.append(1)
                     if how[0] == "late":
                         return
+                    if how[0] == "full":                                # refuses after the whole text and hangs up
+                        self.say("421 try later")
+                        return
                 self.say("250 ok")
 
     srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), H)
@@ -166,7 +169,7 @@ def test_real_smtp_library_tells_before_from_after(tmp_path, monkeypatch):
         m.set_content("text")
         return m
     try:
-        for name, error, delivered in (("early", S.LetterRefused, 0), ("busy", S.LetterRefused, 0), ("late", S.SendUnclear, 1),
+        for name, error, delivered in (("early", S.LetterRefused, 0), ("busy", S.LetterRefused, 0), ("full", S.LetterRefused, 1), ("late", S.SendUnclear, 1),
                                        ("fine", None, 1)):
             how[:], got[:] = [name], []
             with S.Sender(mail, {"manager": "anna@example.com", "mail": mail}) as s:

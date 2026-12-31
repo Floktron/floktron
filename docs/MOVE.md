@@ -87,7 +87,7 @@ them; copy the folders by hand, look through them and switch them on again ([ADD
 `--no-access` (1.1.36) is for a copy that is kept somewhere else: another disk, a server, a cloud folder. Everything of the
 `full` profile is in it except what opens a door by itself: page links, phone keys, open invitations, the state of the bot,
 `rights_backups/` and `restore_points/`, and the keys to the pages of partners. A page link in use that stands in a journal or a
-sent letter is replaced with `LEFT-OUT`. People, roles and departments stay. Not searched: messages of the team chat, workbooks
+sent letter is replaced with `LEFT-OUT`; an `.eml` letter whose packed text holds one is left out. People, roles and departments stay. Not searched: messages of the team chat, workbooks
 and pictures. Each file left out is named in `MANIFEST.json`. When such an archive is unpacked, the links and phone keys this
 computer already has stay in force; on an empty computer everyone gets a new link and connects the phone again.
 

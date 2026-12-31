@@ -827,15 +827,15 @@ def confirm(cfg, tok, apply=True):
 # ---------------------------------------------------------------- the message for the person
 MSG = {
     "lv": ("Labdien, {first}! Jūs esat pievienots darba sistēmai FLOKTRON.",
-           "1) Telegram, poga Start: {inv}\n   (vienai personai, derīga līdz {until})",
+           "1) Telegram, poga Start: {inv}\n   (vienai personai, derīga līdz {until}; nevienam nepārsūtiet)",
            "{n}) Jūsu lapa: {page}\n   Ieeja ar Face ID, pirksta nospiedumu vai tālruņa kodu.",
            "Jautājumi par ieeju: atbildot uz šo ziņu."),
     "ru": ("Здравствуйте, {first}! Вы подключены к рабочей системе FLOKTRON.",
-           "1) Telegram, кнопка Start: {inv}\n   (для одного человека, действует до {until})",
+           "1) Telegram, кнопка Start: {inv}\n   (для одного человека, действует до {until}; никому не пересылайте)",
            "{n}) Ваша страница: {page}\n   Вход по Face ID, отпечатку или коду телефона.",
            "Вопросы по входу: ответом на это сообщение."),
     "en": ("Hello {first}! You have been added to the work system FLOKTRON.",
-           "1) Telegram, the Start button: {inv}\n   (for one person, valid until {until})",
+           "1) Telegram, the Start button: {inv}\n   (for one person, valid until {until}; do not forward)",
            "{n}) Your page: {page}\n   Sign-in by Face ID, fingerprint or the phone code.",
            "Questions about signing in: reply to this message."),
 }

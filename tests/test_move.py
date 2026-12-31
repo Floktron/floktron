@@ -396,6 +396,25 @@ def test_copy_without_access(old, tmp_path, monkeypatch):
     assert "data/passkeys.json" in inner(full) and boss["key"].encode() in inner(full)["data/sent_letters.jsonl"]
 
 
+def test_copy_without_access_and_letters(old, tmp_path, monkeypatch):
+    """A link inside a packed (base64) letter, and the code of an open partner invitation."""
+    from email.message import EmailMessage
+    boss = with_team(old, monkeypatch)
+    d = old / "data" / "replies"
+    d.mkdir(parents=True, exist_ok=True)
+    for n, text in (("a", "https://tasks.fictional.example/m?k=" + boss["key"]), ("b", "TEST without a link")):
+        m = EmailMessage()
+        m.set_content(text, cte="base64")
+        (d / f"{n}.eml").write_bytes(bytes(m))
+    inv = old / "data" / "partner_mail" / "invites"
+    inv.mkdir(parents=True, exist_ok=True)
+    (inv / "p1.txt").write_text("FLK2-FAKE-TEST", encoding="utf-8")
+    path, m = move.pack(str(old), str(tmp_path / "out"), password=PW, access=False)
+    f = inner(path)
+    assert "data/replies/a.eml" not in f and "data/replies/b.eml" in f and "data/partner_mail/invites/p1.txt" not in f
+    assert {"data/replies/a.eml", "data/partner_mail/invites/p1.txt"} <= {x["path"] for x in m["skipped"]}
+
+
 def test_unpacking_it_leaves_the_doors_of_this_computer_alone(old, tmp_path, monkeypatch):
     import channels as C
     import passkey as PK
