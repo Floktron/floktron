@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
 
@@ -193,3 +194,21 @@ def test_not_clear_leaves_the_tasks(tmp_path):
     t = {r[0]: r for r in wb["Tasks"].iter_rows(min_row=2, values_only=True)}
     assert t["T002"][6] == "Sent" and "Not clear" in said and re.search(r"escalations: 1\b", said)
     assert [r[3] for r in wb["Receipts"].iter_rows(min_row=2, values_only=True)][-1] == "Not clear"
+
+
+@pytest.mark.parametrize("lang", ["en", "lv", "ru"])
+@pytest.mark.parametrize("said", ["+-", "+ -"])
+def test_a_plus_with_a_minus_is_never_accepted(root, lang, said):
+    """1.1.36: above, below or around the letter that came back without «>» signs."""
+    text, _, _ = letter(root, lang)
+    for t in (said, said + "\n\n" + text, text + "\n\n" + said, said + "\n\n" + HEAD[lang] + "\n\n" + text):
+        assert read(t)[0] != "OK", t[:40]
+        assert read(t.replace(said, "+"))[0] == "OK", t[:40]
+
+
+def test_one_very_long_line_is_read_fast(root):
+    text, _, _ = letter(root, "en")
+    for part in ("a@", "1:00 2026 ", "from:x ", "<div>"):
+        t = time.process_time()
+        reply_text.read_reply(part * 9000, letters=[text])
+        assert time.process_time() - t < 5, part
