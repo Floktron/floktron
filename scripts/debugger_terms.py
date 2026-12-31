@@ -30,41 +30,35 @@ DAY = "%Y-%m-%d"
 
 TEXT = {
     "en": dict(
-        soon="⏳ FLOKTRON: a debugger's access ends soon (code T1). Open your page to decide.",
+        soon="⏳ FLOKTRON: a debugger's access ends soon (code T1).",
         ended="⛔ FLOKTRON: a debugger's access ended and was not extended (code T2). The list: /debuggers.",
         extended="✅ {name}: the access is extended until {until}.",
         what="⏳ Extend the debugger's access for {days} days?",
         text="№{n} {name} · level {level} · until {until} — {left}.",
-        note="«Allow» extends, «No» — the access ends on its date. Without an answer it ends by itself. The answer is "
-             "signed by this phone (Face ID / fingerprint / code).",
+        note="",
         today="today is the last day", tomorrow="1 day left", days="{d} days left",
         bar="⏳ Debugger access ends soon: {list}.", bar_one="№{n} {name} — until {until}",
-        bar_how="Decide on the manager's phone page: «Allow» or «No» under the question on top, signed by the phone. "
-                "Without an answer the access ends by itself."),
+        bar_how=""),
     "ru": dict(
-        soon="⏳ FLOKTRON: скоро закончится допуск отладчика (код T1). Откройте свою страницу, чтобы решить.",
+        soon="⏳ FLOKTRON: скоро закончится допуск отладчика (код T1).",
         ended="⛔ FLOKTRON: допуск отладчика закончился и не был продлён (код T2). Список: /debuggers.",
         extended="✅ {name}: допуск продлён до {until}.",
         what="⏳ Продлить допуск отладчика на {days} дн.?",
         text="№{n} {name} · уровень {level} · до {until} — {left}.",
-        note="«Разрешить» продлевает, «Нет» — допуск закончится в свой день. Без ответа он закончится сам. Ответ "
-             "подписывает этот телефон (Face ID / отпечаток / код).",
+        note="",
         today="сегодня последний день", tomorrow="остался 1 день", days="осталось дней: {d}",
         bar="⏳ Скоро закончится допуск отладчика: {list}.", bar_one="№{n} {name} — до {until}",
-        bar_how="Решение — на странице управляющего в телефоне: «Разрешить» или «Нет» под вопросом наверху, с подписью "
-                "телефона. Без ответа допуск закончится сам."),
+        bar_how=""),
     "lv": dict(
-        soon="⏳ FLOKTRON: drīz beigsies atkļūdotāja pieeja (kods T1). Atveriet savu lapu, lai izlemtu.",
+        soon="⏳ FLOKTRON: drīz beigsies atkļūdotāja pieeja (kods T1).",
         ended="⛔ FLOKTRON: atkļūdotāja pieeja beidzās un netika pagarināta (kods T2). Saraksts: /debuggers.",
         extended="✅ {name}: pieeja pagarināta līdz {until}.",
         what="⏳ Pagarināt atkļūdotāja pieeju par {days} d.?",
         text="№{n} {name} · līmenis {level} · līdz {until} — {left}.",
-        note="«Atļaut» pagarina, «Nē» — pieeja beigsies savā dienā. Bez atbildes tā beigsies pati. Atbildi paraksta šis "
-             "tālrunis (Face ID / pirksta nospiedums / kods).",
+        note="",
         today="šodien pēdējā diena", tomorrow="palikusi 1 diena", days="palikušas dienas: {d}",
         bar="⏳ Drīz beigsies atkļūdotāja pieeja: {list}.", bar_one="№{n} {name} — līdz {until}",
-        bar_how="Lēmums — vadītāja lapā tālrunī: «Atļaut» vai «Nē» zem jautājuma augšā, ar tālruņa parakstu. Bez "
-                "atbildes pieeja beigsies pati."),
+        bar_how=""),
 }
 CSS = (".dbg-term{margin:0 0 12px;padding:8px 12px;border-radius:10px;font-size:14px;line-height:1.4;"
        "background:#6b46c1;color:#fff}.dbg-term .how{display:block;font-size:13px;opacity:.9;margin-top:2px}")
@@ -208,8 +202,7 @@ def bar(data_dir, lang="en", now=None):
     t = T(lang)
     lst = "; ".join(t["bar_one"].format(n=r["n"], name=r["name"], until=r["until"]) + " (" + left_text(lang, r["left"]) + ")"
                     for r in rows)
-    return (f'<div class="dbg-term" data-dbg-term="{len(rows)}" role="status"><b>{html.escape(t["bar"].format(list=lst))}</b>'
-            f'<span class="how">{html.escape(t["bar_how"])}</span></div>')
+    return (f'<div class="dbg-term" data-dbg-term="{len(rows)}" role="status"><b>{html.escape(t["bar"].format(list=lst))}</b></div>')
 
 
 def desk_bar(h, data_dir, lang="en", now=None):

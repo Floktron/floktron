@@ -195,7 +195,7 @@ TEXT = {
            "turn_on": "🔐 Turn on sign-in protection",
            "on": "🔐 On: {devs}. From the internet the page opens only after Face ID, a fingerprint or the phone code. While you use it — "
                  "no questions; the phone put away for {m} min or more — it asks again. Close all sign-ins at once or turn it off — buttons in Telegram.",
-           "other": "➕ Another device? Add", "lock": "The page is closed. Open it the same way as the phone: Face ID, fingerprint or code.",
+           "other": "➕ Another device? Add", "lock": "The page is closed. Sign-in: Face ID, fingerprint or the phone code.",
            "open": "Open", "help": "Does not work? The manager has «Turn off protection» in Telegram.",
            "new": "A new device (another phone, a computer)? Add it — the confirmation comes to Telegram.", "add": "➕ Add this device",
            "no_api": "This browser cannot sign in by face, fingerprint or phone code", "allowed": "Allowed ✅ Tap «Continue».",
@@ -254,7 +254,7 @@ TEXT = {
            "turn_on": "🔐 Ieslēgt ieejas aizsardzību",
            "on": "🔐 Ieslēgta: {devs}. No interneta lapa atveras tikai pēc Face ID, pirksta nospieduma vai tālruņa koda. Kamēr lietojat — "
                  "bez jautājumiem; tālrunis nolikts uz {m} min vai ilgāk — jautās atkal. Aizvērt visas ieejas uzreiz vai izslēgt — ar pogām Telegram.",
-           "other": "➕ Cita ierīce? Pievienot", "lock": "Lapa ir aizvērta. Atveriet to tāpat kā tālruni: Face ID, nospiedums vai kods.",
+           "other": "➕ Cita ierīce? Pievienot", "lock": "Lapa ir aizvērta. Ieeja: Face ID, pirksta nospiedums vai tālruņa kods.",
            "open": "Atvērt", "help": "Nesanāk? Vadītājam Telegram ir poga «Izslēgt aizsardzību».",
            "new": "Jauna ierīce (cits tālrunis, dators)? Pievienojiet to — apstiprinājums atnāks Telegram.", "add": "➕ Pievienot šo ierīci",
            "no_api": "Šis pārlūks neprot ieeju ar seju, nospiedumu vai tālruņa kodu", "allowed": "Atļauts ✅ Nospiediet «Turpināt».",
@@ -313,7 +313,7 @@ TEXT = {
            "turn_on": "🔐 Включить защиту входа",
            "on": "🔐 Включена: {devs}. Через интернет страница открывается только после Face ID, отпечатка или кода телефона. Пока пользуетесь — "
                  "без вопросов; отложили телефон на {m} мин и дольше — спросит снова. Закрыть все входы сразу или отключить — кнопками в Telegram.",
-           "other": "➕ Другое устройство? Добавить", "lock": "Страница закрыта. Откройте так же, как телефон: Face ID, отпечаток или код.",
+           "other": "➕ Другое устройство? Добавить", "lock": "Страница закрыта. Вход: Face ID, отпечаток или код телефона.",
            "open": "Открыть", "help": "Не получается? У управляющего в Telegram есть кнопка «Отключить защиту».",
            "new": "Это новое устройство (другой телефон, компьютер)? Добавьте его — подтверждение придёт в Telegram.", "add": "➕ Добавить это устройство",
            "no_api": "Этот браузер не умеет вход по лицу, отпечатку или коду телефона", "allowed": "Разрешено ✅ Нажмите «Продолжить».",

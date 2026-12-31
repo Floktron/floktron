@@ -69,7 +69,7 @@ TEXT = {
         taken="Answered on another device", sig_many="The call was cut: too many connection messages", not_yet="not answered yet", bad="wrong request",
         sys_ok="📞 Call · {d}", sys_ok_v="📹 Video call · {d}", sys_missed="📞 Missed call from {n}", sys_missed_v="📹 Missed video call from {n}",
         sys_declined="📞 Call declined", sys_declined_v="📹 Video call declined", sys_fail="📞 The call did not connect", sys_fail_v="📹 The video call did not connect",
-        no_relay="The call is not possible right now: the protected connection is unavailable. Tell the manager.",
+        no_relay="The call is unavailable: no protected connection.",
         wp="📞 You are being called", tg="📞 You are being called in the team chat", b_call="Call", b_video="Video call",
         js=dict(
                 no_browser="The browser does not support calls",
@@ -89,7 +89,7 @@ TEXT = {
                 missed="Missed call", cancelled="The call was cancelled", not_conn="The call did not connect", other_dev="Answered on another device",
                 rel="🛡 Protected connection", rel_s="🛡 Protected connection", rel_t="Protected connection",
                 dir="Ordinary connection: the other person can see your network address", dir_s="Ordinary connection", dir_t="Ordinary connection",
-                dir_q="Only an ordinary connection is available right now: the other person may learn your network address (for example, the office network). Call?",
+                dir_q="Only an ordinary connection is available: the other person may learn your network address. Call?",
                 no_relay_c="Not connected")),
     "ru": dict(
         not_here="Звонок из этого разговора недоступен", you_busy="У вас уже идёт звонок", peer_busy="{n} сейчас разговаривает",
@@ -98,7 +98,7 @@ TEXT = {
         taken="Ответили на другом устройстве", sig_many="Звонок прерван: слишком много служебных сообщений", not_yet="ещё не ответили", bad="неверный запрос",
         sys_ok="📞 Звонок · {d}", sys_ok_v="📹 Видеозвонок · {d}", sys_missed="📞 Пропущенный звонок от {n}", sys_missed_v="📹 Пропущенный видеозвонок от {n}",
         sys_declined="📞 Звонок отклонён", sys_declined_v="📹 Видеозвонок отклонён", sys_fail="📞 Звонок не соединился", sys_fail_v="📹 Видеозвонок не соединился",
-        no_relay="Звонок сейчас невозможен: защищённое соединение недоступно. Сообщите управляющему.",
+        no_relay="Звонок недоступен: нет защищённого соединения.",
         wp="📞 Вам звонят", tg="📞 Вам звонят в переписке", b_call="Позвонить", b_video="Видеозвонок",
         js=dict(
                 no_browser="Браузер не поддерживает звонки",
@@ -118,7 +118,7 @@ TEXT = {
                 missed="Пропущенный звонок", cancelled="Звонок отменили", not_conn="Звонок не соединился", other_dev="Ответили на другом устройстве",
                 rel="🛡 Защищённое соединение", rel_s="🛡 Защищённое соединение", rel_t="Защищённое соединение",
                 dir="Обычное соединение: адрес сети виден собеседнику", dir_s="Обычное соединение", dir_t="Обычное соединение",
-                dir_q="Сейчас доступно только обычное соединение: собеседник может узнать адрес вашей сети (например, сети офиса). Позвонить?",
+                dir_q="Доступно только обычное соединение: собеседник может узнать адрес вашей сети. Позвонить?",
                 no_relay_c="Соединение не установлено")),
     "lv": dict(
         not_here="Zvans no šīs sarunas nav pieejams", you_busy="Jums jau notiek zvans", peer_busy="{n} pašlaik runā",
@@ -127,7 +127,7 @@ TEXT = {
         taken="Atbildēts citā ierīcē", sig_many="Zvans pārtraukts: pārāk daudz savienojuma ziņojumu", not_yet="vēl nav atbildēts", bad="nepareizs pieprasījums",
         sys_ok="📞 Zvans · {d}", sys_ok_v="📹 Videozvans · {d}", sys_missed="📞 Neatbildēts zvans no {n}", sys_missed_v="📹 Neatbildēts videozvans no {n}",
         sys_declined="📞 Zvans noraidīts", sys_declined_v="📹 Videozvans noraidīts", sys_fail="📞 Zvans nesavienojās", sys_fail_v="📹 Videozvans nesavienojās",
-        no_relay="Zvans pašlaik nav iespējams: aizsargātais savienojums nav pieejams. Pasakiet vadītājam.",
+        no_relay="Zvans nav pieejams: nav aizsargāta savienojuma.",
         wp="📞 Jums zvana", tg="📞 Jums zvana sarakstē", b_call="Zvanīt", b_video="Videozvans",
         js=dict(
                 no_browser="Pārlūkprogramma neatbalsta zvanus",
@@ -147,7 +147,7 @@ TEXT = {
                 missed="Neatbildēts zvans", cancelled="Zvans atcelts", not_conn="Zvans nesavienojās", other_dev="Atbildēts citā ierīcē",
                 rel="🛡 Aizsargāts savienojums", rel_s="🛡 Aizsargāts savienojums", rel_t="Aizsargāts savienojums",
                 dir="Parasts savienojums: sarunbiedrs var redzēt tīkla adresi", dir_s="Parasts savienojums", dir_t="Parasts savienojums",
-                dir_q="Pašlaik pieejams tikai parasts savienojums: sarunbiedrs var uzzināt jūsu tīkla adresi (piemēram, biroja tīkla). Zvanīt?",
+                dir_q="Pieejams tikai parasts savienojums: sarunbiedrs var uzzināt jūsu tīkla adresi. Zvanīt?",
                 no_relay_c="Savienojums nav izveidots")),
 }
 for _k, _v in TEXT.items():                       # «Call in Telegram» (team_chat.tg_call) takes its line from the chat's own texts

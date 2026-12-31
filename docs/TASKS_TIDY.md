@@ -19,9 +19,9 @@ Your own ray addresses and your own mailboxes never count as "a message went". T
 
 ## The friendly letter about posts
 The manager is not given orders either. When no post has gone out for `content.gap_days` days (default 2; `0` = off,
-`1` for those who post every day), `content_check.py` adds one quiet question to the morning message, to «needs your
-attention» on the dashboard and — once a day — to the manager's channel with +1 on the app icon: «Anything to share? A
-new stage of work, a contract, a tender…». It says whether the plan has a next post or has ended, and stops by itself
+`1` for those who post every day), `content_check.py` adds one quiet line to the morning message, to «needs your
+attention» on the dashboard and — once a day — to the manager's channel with +1 on the app icon: «No new posts
+for 3 d.». It says whether the plan has a next post or has ended, and stops by itself
 when a post is out (0.78, `tests/test_post_gap.py`).
 
 People who like and comment on your posts are not given orders. `content.engage` (config.yaml) lists them; every
@@ -29,14 +29,12 @@ morning `content_check.py` writes to them only when a post is really on — stat
 
 ```
 Hi, Anna! 👋
-If you have a minute — have a look at our posts. A like or a comment helps a lot, if you want 🙂
+New posts are out today.
 
 Today:
 • 09:00 · Facebook · Tips — «Clean water on site.» → link
 Yesterday also out:
 • 18:00 · Instagram · News — «A spontaneous post!» → link
-
-Thank you for being with us!
 ```
 
 No post → no letter. "Yesterday also out" = posts published yesterday they were not told about (spontaneous or after

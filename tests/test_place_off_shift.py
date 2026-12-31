@@ -112,7 +112,7 @@ def test_bot_switch_and_request_outside_shift(tmp_path, monkeypatch):
     b.pc_ask(99, {"id": 99}, "2")
     assert "запрос не разрешён" in texts_to(b, 99)[-1] and texts_to(b, 2)[-1] == last["text"]
     b.handle({"callback_query": {"id": "q", "data": "po:1", "from": {"id": 2}, "message": {"chat": {"id": 2}, "message_id": 7}}})
-    assert "Разрешено" in texts_to(b, 2)[-1] and "112" in texts_to(b, 2)[-1] and PC.consent(b.pc_path(), "2")[0]
+    assert "вне смены разрешены" in texts_to(b, 2)[-1] and "112" in texts_to(b, 2)[-1] and PC.consent(b.pc_path(), "2")[0]
     b.handle(msg(99, "/mesto"))                                     # the manager sees Ivo with 🌙
     pick = [p for m, p in b.api.sent if m == "send" and "inline_keyboard" in str(p.get("markup"))][-1]
     assert pick["markup"]["inline_keyboard"][0][0] == {"text": "🌙 Ivo (TEST)", "callback_data": "pl:2"}
@@ -125,7 +125,7 @@ def test_bot_switch_and_request_outside_shift(tmp_path, monkeypatch):
     assert "место не получено" in texts_to(b, 99)[-1] and "не отправил" not in texts_to(b, 99)[-1]
     assert not any(e["ev"] == "start" for e in W.read(b.wt_path()))  # not tied to work time
     b.handle({"callback_query": {"id": "q", "data": "po:0", "from": {"id": 2}, "message": {"chat": {"id": 2}, "message_id": 8}}})
-    assert "Выключено" in texts_to(b, 2)[-1] and not PC.consent(b.pc_path(), "2")[0]
+    assert "вне смены выключены" in texts_to(b, 2)[-1] and not PC.consent(b.pc_path(), "2")[0]
 
 
 def test_bot_quiet_stops_it(tmp_path, monkeypatch):

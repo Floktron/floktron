@@ -37,15 +37,15 @@ TX = {
     "ru": dict(all="Всё", hide="Скрыть блок", show="вернуть на место", hidden="Скрыто", pin="Показывать и на «Главном»",
                unpin="Убрать с «Главного»", move="Перенести в раздел", back="Вернуть в свой раздел", more="Блок: скрыть, перенести",
                empty="В этом разделе сейчас ничего нет.", wait="Ждёт внимания", wait0="Ничего не ждёт внимания",
-               names="Названия разделов", names_t="Свои слова вашей фирмы, до 24 знаков. Оставьте пустым, чтобы не менять.", save="Сохранить", cancel="Отмена"),
+               names="Названия разделов", names_t="До 24 знаков", save="Сохранить", cancel="Отмена"),
     "lv": dict(all="Viss", hide="Paslēpt bloku", show="atgriezt", hidden="Paslēpts", pin="Rādīt arī «Galvenajā»",
                unpin="Noņemt no «Galvenā»", move="Pārnest uz sadaļu", back="Atgriezt savā sadaļā", more="Bloks: paslēpt, pārnest",
                empty="Šajā sadaļā pašlaik nekā nav.", wait="Gaida uzmanību", wait0="Nekas negaida uzmanību",
-               names="Sadaļu nosaukumi", names_t="Jūsu uzņēmuma vārdi, līdz 24 zīmēm. Tukšs — kā bija.", save="Saglabāt", cancel="Atcelt"),
+               names="Sadaļu nosaukumi", names_t="Līdz 24 zīmēm", save="Saglabāt", cancel="Atcelt"),
     "en": dict(all="Everything", hide="Hide the block", show="bring it back", hidden="Hidden", pin="Show on «Home» too",
                unpin="Remove from «Home»", move="Move to section", back="Back to its own section", more="Block: hide, move",
                empty="Nothing in this section right now.", wait="Waiting for you", wait0="Nothing is waiting for you",
-               names="Section names", names_t="Your company's own words, up to 24 characters. Empty — as it was.", save="Save", cancel="Cancel"),
+               names="Section names", names_t="Up to 24 characters", save="Save", cancel="Cancel"),
 }
 BLOCK_NAMES = {"ru": {"kpis": "Цифры дня"}, "lv": {"kpis": "Dienas skaitļi"}, "en": {"kpis": "Today in numbers"}}
 

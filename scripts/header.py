@@ -42,12 +42,11 @@ HOST_RX = re.compile(r"^(?=.{1,253}$)([a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?\.)+[a-
 DEFAULT_PINS = ["team"]
 
 TX = {
-    "en": dict(menu="☰ Sections", menu_t="Every window and section. ☆ pins it into the header", gear="Settings",
-               gear_t="Settings of the desk: restart, state (⌘, / Ctrl ,)", 
-               drag="drag to move", sec_t="Open this section of the page", h_win="Windows", h_sys="System",
+    "en": dict(menu="☰ Sections", menu_t="Every window and section", gear="Settings",
+               gear_t="Settings of the desk",
+               sec_t="Open this section of the page", h_win="Windows", h_sys="System",
                h_state="State", h_hdr="Header", no_sys="No system actions", s_bot="Telegram bot", s_on="running", s_off="not running on this computer",
                s_upd="Dashboard built", reset="↺ The header as it was", pin="Pin into the header", unpin="Take out of the header",
-               hint="☆ pins into the header (up to {n}). A button from the header can be dropped here.",
                max="Button limit: {n}", moved="«{n}» is now in «Sections»",
                err="not saved: the desk is not available",
                own="✏️ My buttons and groups…",
@@ -55,7 +54,6 @@ TX = {
                own_def="My buttons",
                own_t="Opens in a new tab: ",
                ed_title="My buttons and groups",
-               ed_hint="A button of your own opens an https:// link in a new tab — the bank, a client portal, a spreadsheet. Buttons of one group stand together in «☰ Sections»; ☆ there pins a button into the header.",
                ed_none="No buttons of your own yet.",
                ed_new="New button",
                ed_edit="Change the button",
@@ -79,12 +77,11 @@ TX = {
                e_url="This does not look like the address of a site. Copy it from the address bar of the browser.",
                e_max="There can be up to {n} buttons of your own.",
                err_url="not saved — check the address: it must be https://…"),
-    "ru": dict(menu="☰ Разделы", menu_t="Все окна и разделы. ☆ — закрепить в шапке", gear="Настройки",
-               gear_t="Настройки пульта: перезапуск, состояние (⌘, / Ctrl ,)", 
-               drag="можно перетащить", sec_t="Открыть этот раздел страницы", h_win="Окна", h_sys="Система",
+    "ru": dict(menu="☰ Разделы", menu_t="Все окна и разделы", gear="Настройки",
+               gear_t="Настройки пульта",
+               sec_t="Открыть этот раздел страницы", h_win="Окна", h_sys="Система",
                h_state="Состояние", h_hdr="Шапка", no_sys="Системных действий нет", s_bot="Telegram-бот", s_on="работает", s_off="не запущен на этом компьютере",
                s_upd="Дашборд собран", reset="↺ Шапка — как было", pin="Закрепить в шапке", unpin="Убрать из шапки",
-               hint="☆ — закрепить в шапке (до {n}). Кнопку из шапки можно бросить сюда.",
                max="Лимит кнопок: {n}", moved="«{n}» — теперь в «Разделах»",
                err="не сохранено: пульт недоступен",
                own="✏️ Мои кнопки и группы…",
@@ -92,7 +89,6 @@ TX = {
                own_def="Мои кнопки",
                own_t="Откроется в новой вкладке: ",
                ed_title="Мои кнопки и группы",
-               ed_hint="Своя кнопка открывает ссылку https:// в новой вкладке — банк, портал заказчика, таблицу. Кнопки одной группы стоят вместе в «☰ Разделы»; ☆ там же закрепляет кнопку в шапке.",
                ed_none="Своих кнопок пока нет.",
                ed_new="Новая кнопка",
                ed_edit="Изменить кнопку",
@@ -116,12 +112,11 @@ TX = {
                e_url="Адрес не похож на ссылку сайта. Скопируйте его из адресной строки браузера.",
                e_max="Своих кнопок может быть до {n}.",
                err_url="не сохранилось — проверьте адрес: нужен https://…"),
-    "lv": dict(menu="☰ Sadaļas", menu_t="Visi logi un sadaļas. ☆ — piespraust galvenē", gear="Iestatījumi",
-               gear_t="Pults iestatījumi: pārstartēšana, stāvoklis (⌘, / Ctrl ,)", 
-               drag="var pārvilkt", sec_t="Atvērt šo lapas sadaļu", h_win="Logi", h_sys="Sistēma",
+    "lv": dict(menu="☰ Sadaļas", menu_t="Visi logi un sadaļas", gear="Iestatījumi",
+               gear_t="Pults iestatījumi",
+               sec_t="Atvērt šo lapas sadaļu", h_win="Logi", h_sys="Sistēma",
                h_state="Stāvoklis", h_hdr="Galvene", no_sys="Sistēmas darbību nav", s_bot="Telegram bots", s_on="strādā", s_off="šajā datorā nav palaists",
                s_upd="Panelis izveidots", reset="↺ Galvene — kā bija", pin="Piespraust galvenē", unpin="Noņemt no galvenes",
-               hint="☆ — piespraust galvenē (līdz {n}). Pogu no galvenes var iemest šeit.",
                max="Pogu limits: {n}", moved="«{n}» tagad ir «Sadaļās»",
                err="nav saglabāts: pults nav pieejama",
                own="✏️ Manas pogas un grupas…",
@@ -129,7 +124,6 @@ TX = {
                own_def="Manas pogas",
                own_t="Atvērsies jaunā cilnē: ",
                ed_title="Manas pogas un grupas",
-               ed_hint="Sava poga atver https:// saiti jaunā cilnē — banku, pasūtītāja portālu, tabulu. Vienas grupas pogas stāv kopā «☰ Sadaļās»; ☆ turpat piesprauž pogu galvenē.",
                ed_none="Savu pogu vēl nav.",
                ed_new="Jauna poga",
                ed_edit="Mainīt pogu",
@@ -320,7 +314,7 @@ function post(){return fetch('/header',{method:'POST',headers:{'Content-Type':'a
 function note(m){var n=el('div','position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1A365D;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:3000;box-shadow:0 4px 14px rgba(0,0,0,.3)',m);b.appendChild(n);setTimeout(function(){n.remove()},2600)}
 /* 3. the pinned buttons */
 var drag=null;
-function pinBtn(k){var it=IT[k],x=el('button',BTN,it.label);x.type='button';x.title=(it.title?it.title+' · ':'')+(X.drag||'');x.setAttribute('data-pin',k);x.draggable=true;
+function pinBtn(k){var it=IT[k],x=el('button',BTN,it.label);x.type='button';x.title=it.title||'';x.setAttribute('data-pin',k);x.draggable=true;
 x.onclick=function(){run(k)};
 if(it.orig){var mo=new MutationObserver(function(){x.textContent=it.orig.textContent;x.disabled=it.orig.disabled;x.style.opacity=it.orig.disabled?'.8':'1'});mo.observe(it.orig,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['disabled']});
 x.textContent=it.orig.textContent;x.disabled=it.orig.disabled}
@@ -383,7 +377,7 @@ gs.forEach(function(g){var bo=block('g:'+hash(g),g);S.own.forEach(function(o){if
 var eb=el('button','width:100%;text-align:left;background:none;border:0;padding:9px 10px;font:inherit;color:#8B5CF6;cursor:pointer;border-radius:8px',S.own.length?(X.own||''):(X.own_add||''));eb.type='button';eb.setAttribute('data-hdr-own','1');
 eb.onclick=function(){close();editor()};p.appendChild(eb);
 
-p.appendChild(el('div','font-size:12.5px;color:#717171;padding:8px 10px 4px;border-top:1px solid #eee;margin-top:6px',(X.hint||'').replace('{n}',MAXP)))}
+}
 function line(p,a,v){var r=el('div','display:flex;justify-content:space-between;gap:12px;padding:5px 10px;font-size:14px');r.appendChild(el('span','color:#717171',a));r.appendChild(el('b','font-weight:600;text-align:right',v));p.appendChild(r)}
 function fillGear(p){head(p,X.h_sys||'');
 if(!SYS.length)p.appendChild(el('div','padding:6px 10px;color:#717171;font-size:14px',X.no_sys||''));
@@ -409,7 +403,7 @@ function shut(){if(ov){ov.remove();ov=null}document.removeEventListener('keydown
 function esc(e){if(e.key==='Escape')shut()}document.addEventListener('keydown',esc);
 var hd=el('div','display:flex;align-items:center;gap:10px;margin-bottom:6px');hd.appendChild(el('b','font-size:18px;flex:1',X.ed_title||''));
 var xb=el('button','background:none;border:0;font-size:20px;cursor:pointer;color:#717171','✕');xb.type='button';xb.title=X.close||'';xb.onclick=shut;hd.appendChild(xb);bx.appendChild(hd);
-bx.appendChild(el('div','color:#717171;font-size:13.5px;margin-bottom:12px',X.ed_hint||''));
+
 var list=el('div','margin-bottom:14px');bx.appendChild(list);
 var IN='width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #d5d9e0;border-radius:8px;font:inherit;color:#1A365D;background:#fff';
 function field(lab,ph,w,name,max){var d=el('label','display:block;font-size:13px;color:#717171;'+(w||''),lab);var i=el('input',IN+';margin-top:4px');i.type='text';i.placeholder=ph;i.maxLength=max;i.setAttribute('data-f',name);i.autocomplete='off';d.appendChild(i);return {d:d,i:i}}

@@ -35,7 +35,7 @@ def test_question_after_two_days_and_plan_ended():
     g = CC.post_gap(rows, TODAY)
     assert g == dict(days=2, last=datetime.date(2026, 11, 29), next=None)
     t = CC.gap_note({}, rows, TODAY)
-    assert "2 d." in t and "29.11" in t and "Anything to share?" in t and t.endswith("The plan has ended.")
+    assert "2 d." in t and "29.11" in t and t.endswith("The plan has ended.")
 
 
 def test_next_post_and_post_today():
@@ -61,8 +61,8 @@ def test_nothing_published_yet_is_not_a_pause():
 
 def test_by_language():
     rows = [row("2026-11-20", "Published")]
-    assert "Есть чем поделиться?" in CC.gap_note({"company": {"language": "ru"}}, rows, TODAY)
-    assert "Ir ar ko padalīties?" in CC.gap_note({"company": {"language": "lv"}}, rows, TODAY)
+    assert "Новых публикаций нет" in CC.gap_note({"company": {"language": "ru"}}, rows, TODAY)
+    assert "Jaunu publikāciju nav" in CC.gap_note({"company": {"language": "lv"}}, rows, TODAY)
     for T in CC.GAP_TX.values():
         assert set(T) == {"q", "next", "today", "end"}
 
@@ -115,6 +115,6 @@ def test_dashboard_shows_the_question(tmp_path):
     wb.save(data / "floktron_content.xlsx")
     D = dashboard.collect({"company": {"language": "en", "name": "FICTIONAL SIA TEST"}}, data=str(data))
     got = [a for a in D["attention"] if a.get("cat") == "content"]
-    assert len(got) == 1 and "Anything to share?" in got[0]["text"] and got[0]["lvl"] == "warn"
+    assert len(got) == 1 and "No new posts" in got[0]["text"] and got[0]["lvl"] == "warn"
     D = dashboard.collect({"company": {"language": "en"}, "content": {"gap_days": 0}}, data=str(data))
     assert not [a for a in D["attention"] if a.get("cat") == "content"]

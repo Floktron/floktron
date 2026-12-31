@@ -91,8 +91,8 @@ def test_reminders_30_days_7_days_and_after_once_each(cfg, vid):
         ST.tick(cfg, now=datetime.datetime.combine(TODAY + datetime.timedelta(days=n), datetime.time(9)), force=True)
         return [x["text"] for x in feed(cfg) if x["person"] == "boss" and "roadworthiness" in x["text"]]
     assert run(0) == []
-    assert len(run(10)) == 1 and "30 days left" in run(10)[0] and len(run(12)) == 1
-    assert len(run(33)) == 2 and "7 days left" in run(33)[-1]
+    assert len(run(10)) == 1 and "days: 30" in run(10)[0] and len(run(12)) == 1
+    assert len(run(33)) == 2 and "days: 7" in run(33)[-1]
     assert len(run(41)) == 3 and "expired" in run(41)[-1] and len(run(50)) == 3
     ST.due_set(cfg, "boss", vid, "inspect", day(400))                        # renewed — the reminders start again for the new date
     assert len(run(50)) == 3 and len(run(371)) == 4

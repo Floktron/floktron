@@ -139,7 +139,7 @@ def test_the_desk_asks_the_bot_to_ask_for_the_number(cfg):
     assert team.view(cfg)["phone_ask"] is True
     st, r = team.op(cfg, {"op": "confirm_phone", "id": "igo"})
     T = tgs()
-    assert st == 200 and r["ok"] and len(T) == 1 and T[0]["chat"] == "931" and "Подтвердите" in T[0]["text"]
+    assert st == 200 and r["ok"] and len(T) == 1 and T[0]["chat"] == "931" and "Подтверждение номера" in T[0]["text"]
     kb = T[0]["markup"]["keyboard"]
     assert kb[0][0]["request_contact"] is True and kb[1][0]["text"] == "Позже"
     p = person(cfg, "igo")
@@ -185,7 +185,7 @@ def test_the_page_from_the_letter(cfg, tmp_path):
     st, body = req("GET", "/m/ok?c=" + t)
     assert st == 200 and 'method="post"' in body and "Подтвердить" in body and person(cfg, "web")["mail_st"] == "sent"
     st, body = req("POST", "/m/ok", "c=" + t)
-    assert st == 200 and "Спасибо" in body and person(cfg, "web")["mail_st"] == "ok"
+    assert st == 200 and "Адрес подтверждён" in body and person(cfg, "web")["mail_st"] == "ok"
     st, body = req("GET", "/m/ok?c=%3Cscript%3Ealert(1)%3C/script%3E")
     assert st == 200 and "<script>alert" not in body
     srv.shutdown()

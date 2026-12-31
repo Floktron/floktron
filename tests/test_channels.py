@@ -74,7 +74,7 @@ def test_email_summary_only_informs(cfg, tmp_path):
     assert C.flush_mail(cfg, out) == 1
     m = lines(os.path.join(out, "channels_mail.jsonl"))[0]
     assert m["to"] == "anna@fictional.example" and m["subject"].startswith("FLOKTRON · 2 tasks")
-    assert "mailto:" not in m["html"] and "href=" not in m["html"] and "changes nothing" in m["html"]    # no page → no link
+    assert "mailto:" not in m["html"] and "href=" not in m["html"] and "FLOKTRON page" in m["html"]    # no page → no link
 
 
 def test_task_notice_routes_through_channels(cfg, tmp_path):

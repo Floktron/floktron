@@ -42,15 +42,12 @@ WAIT_S = 40                   # Bridge needs a few seconds to open its ports
 FILE = "bridge_watch.json"
 
 T = {
-    "en": dict(down="📭 FLOKTRON: the mail bridge (Proton Mail Bridge) is closed since {since}. Letters wait and are not lost. "
-                    "Starting it by itself did not help. Open Proton Mail Bridge on the office computer and sign in if it asks.",
-               up="📬 FLOKTRON: the mail bridge works again — letters go as usual."),
-    "lv": dict(down="📭 FLOKTRON: pasta tilts (Proton Mail Bridge) ir aizvērts kopš {since}. Vēstules gaida un nepazūd. "
-                    "Automātiska palaišana nepalīdzēja. Atveriet Proton Mail Bridge biroja datorā un pierakstieties, ja tas prasa.",
-               up="📬 FLOKTRON: pasta tilts atkal darbojas — vēstules iet kā parasti."),
-    "ru": dict(down="📭 FLOKTRON: почтовый мост (Proton Mail Bridge) закрыт с {since}. Письма ждут и не теряются. "
-                    "Запустить его автоматически не удалось. Откройте Proton Mail Bridge на офисном компьютере и войдите, если он попросит.",
-               up="📬 FLOKTRON: почтовый мост снова работает — письма идут как обычно."),
+    "en": dict(down="📭 FLOKTRON: the mail bridge (Proton Mail Bridge) is closed since {since}. Mail is not coming in, letters are not lost.",
+               up="📬 FLOKTRON: the mail bridge works."),
+    "lv": dict(down="📭 FLOKTRON: pasta tilts (Proton Mail Bridge) ir aizvērts kopš {since}. Pasts netiek saņemts, vēstules nepazūd.",
+               up="📬 FLOKTRON: pasta tilts darbojas."),
+    "ru": dict(down="📭 FLOKTRON: почтовый мост (Proton Mail Bridge) закрыт с {since}. Почта не принимается, письма не теряются.",
+               up="📬 FLOKTRON: почтовый мост работает."),
 }
 
 

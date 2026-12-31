@@ -48,7 +48,7 @@ def test_on_by_default_and_the_conversation_goes_with_the_site(tmp_path):
     assert ST.scfg(c)["conv_with_site"] is True
     s = _site_with_talk(c)
     page = ST.page_site(c, {"id": "boss"}, ST.site(c, s))
-    assert "is erased with it" in page and "stays and goes by the usual keeping time" not in page
+    assert "journal and conversation of the site are deleted" in page and "The conversation stays" not in page
     assert ST.site_delete(c, "boss", s, "House TEST 40") == "" and not ST.site(c, s)
     assert not _rows(c, "SELECT 1 FROM msg WHERE conv=?", (ST.cid_of(TEAM),))
     assert _rows(c, "SELECT 1 FROM msg WHERE conv='all'")                         # other conversations are not touched
@@ -61,7 +61,7 @@ def test_switched_off_the_conversation_stays(tmp_path):
     c = _cfg(tmp_path, on=False)
     assert ST.scfg(c)["conv_with_site"] is False
     s = _site_with_talk(c)
-    assert "stays and goes by the usual keeping time" in ST.page_site(c, {"id": "boss"}, ST.site(c, s))
+    assert "The conversation stays" in ST.page_site(c, {"id": "boss"}, ST.site(c, s))
     assert ST.site_delete(c, "boss", s, "House TEST 40") == ""
     assert len(_rows(c, "SELECT 1 FROM msg WHERE conv=? AND kind!='sys'", (ST.cid_of(TEAM),))) >= 2
     assert not any("the conversation of site" in str(r) for r in _rows(c, "SELECT * FROM dellog"))

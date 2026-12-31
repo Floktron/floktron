@@ -18,13 +18,13 @@ import sys
 from html import escape
 
 TX = {
-    "en": dict(th_auto="🌓 As the computer", th_light="☀️ Light", th_dark="🌙 Dark", th_t="Theme of the desk: as the computer, light or dark",
+    "en": dict(th_auto="🌓 As the computer", th_light="☀️ Light", th_dark="🌙 Dark", th_t="Theme of the desk",
                c_all="▸ Collapse all", e_all="▾ Expand all", c_one="Collapse or expand the block", more="▸ Show all · {n}", less="▴ Show less",
                jump="Go to its place", p_head="📍 People on sites — where are they?"),
-    "ru": dict(th_auto="🌓 Как в системе", th_light="☀️ Светлая", th_dark="🌙 Тёмная", th_t="Тема пульта: как в системе, светлая или тёмная",
+    "ru": dict(th_auto="🌓 Как в системе", th_light="☀️ Светлая", th_dark="🌙 Тёмная", th_t="Тема пульта",
                c_all="▸ Свернуть все", e_all="▾ Развернуть все", c_one="Свернуть или развернуть блок", more="▸ Показать все · {n}", less="▴ Свернуть список",
                jump="Перейти к месту", p_head="📍 Люди на объектах — кто где?"),
-    "lv": dict(th_auto="🌓 Kā sistēmā", th_light="☀️ Gaišā", th_dark="🌙 Tumšā", th_t="Pults tēma: kā sistēmā, gaišā vai tumšā",
+    "lv": dict(th_auto="🌓 Kā sistēmā", th_light="☀️ Gaišā", th_dark="🌙 Tumšā", th_t="Pults tēma",
                c_all="▸ Sakļaut visus", e_all="▾ Izvērst visus", c_one="Sakļaut vai izvērst bloku", more="▸ Rādīt visu · {n}", less="▴ Rādīt mazāk",
                jump="Iet uz vietu", p_head="📍 Cilvēki objektos — kur kurš?"),
 }

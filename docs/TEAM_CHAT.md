@@ -171,7 +171,7 @@ person opens their page. During the person's quiet time only the number grows. T
 they are. Tests: `tests/test_app_icon.py`.
 
 **A pause in posts on the same icon (0.78).** When no post has gone out for `content.gap_days` days (default 2,
-`0` = off), the manager gets once a day the fixed line «📣 No posts for a while — anything to share?» and +1 on the
+`0` = off), the manager gets once a day the fixed line «📣 No new posts for 3 d.» and +1 on the
 icon — a question, never an order, with no date and no name. Tests: `tests/test_post_gap.py`.
 
 **Each person's own settings** — «🔔 Notifications» at the top of the chat:

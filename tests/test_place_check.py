@@ -155,7 +155,7 @@ def test_bot_flow(tmp_path):
     assert pick["markup"]["inline_keyboard"][0][0]["callback_data"] == "pl:1"
     b.handle({"callback_query": {"id": "q", "data": "pl:1", "from": {"id": 99},
                                  "message": {"chat": {"id": 99}, "message_id": 5}}})
-    assert "Запрос отправлен" in texts_to(b, 99)[-1] and "подтвердить место" in texts_to(b, 1)[-1]
+    assert "Запрос отправлен" in texts_to(b, 99)[-1] and "запрос места" in texts_to(b, 1)[-1]
     # a live location is refused, a forwarded one too
     b.handle(msg(1, location={"latitude": 56.95, "longitude": 24.1, "live_period": 900}))
     assert "Трансляция" in texts_to(b, 1)[-1]

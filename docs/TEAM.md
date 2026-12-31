@@ -8,7 +8,7 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | | |
 |---|---|
 | «People» | one card per person, the last one added on top: the name, the position (only when it is filled in) and who they report to; two buttons — «✏️ Change» and «⏸️ Switch off». Everything else is in the profile. The manager's own card is the last. The position of a tester is the only coloured label |
-| «Nodes» | sites, crews and departments, apart from the people; closed ones are at the bottom of the tab |
+| «Groups» | sites, crews and departments, apart from the people; closed ones are at the bottom of the tab |
 | ＋ Add a person | name and surname, role (worker / team lead / head / accountant), team, reports to, phone, e-mail, Telegram @username (optional — many people have none; a phone number typed there becomes the phone), the person's **language** (LV / RU / EN), a position, work time yes / no |
 | After «Save» | the person gets their own page (`/m`) and a place in the team chat; a one-time invite to the Telegram bot is made; the QR code of the page appears with «🔗 Copy the link» and «📋 Copy the message» (both links with a short explanation) — in the person's own language, or the language of the page if the person has none. If the app window does not allow copying, the text is shown selected for ⌘C / Ctrl+C |
 | ✏️ Change | the profile: whether the person has signed in and until when the invite works, contacts and their confirmation, language, place in the team, work time, conversations of the team chat; an emptied phone or @username is removed |
@@ -17,8 +17,8 @@ A new person in the company used to mean writing them into `config.yaml` by hand
 | 🔗 New link (in the profile) | one button for every case: not signed in yet, the link expired, a lost phone, a link sent to the wrong place. A new page link and, while the bot is not connected, a new bot invite; the old ones and the notifications stop at once. For a person who has already signed in it asks first |
 | ⏸ Switch off (to the archive) (0.98) | the page, the team chat, work time and the bot close at once; an unused invite is removed; the record (name, contacts, team) moves to «🗄 Archive» at the bottom of the list; messages and hours already in the log stay. Hours not approved yet are shown before you confirm; the weeks of the person are still approved in «Team week» and stay in the month table with their lunch and extra hours. It is not a dismissal — papers go through the accountant **1.1.27:** the person's private conversations, own settings and «About me» are deleted at once; phone, e-mail, Telegram name and position leave the archive record after `team.archive_contact_days` (30) days — the name, the team, work hours and receipts stay. How long records of work hours must be kept is set by the law of your country — ask your accountant. |
 | ↩ Back from the archive · ✖ Delete for good | «Back» returns the person with a **new** page link and a new bot invite (the old ones never work again) and shows the message to send; a chief who is no longer in the team is replaced by the manager. «Delete for good» removes the record from the archive — **not for a person with work hours or receipts** (1.0.3): that record stays in the archive for good, with the sites, the hours and what was paid; the accountant sees their receipts as «Name (switched off DD.MM.YYYY)» |
-| 🗄 Close a node | «Nodes» → the node → «Close the node»: its people stay in the team — their pages, the bot and private conversations do not change. The conversation leaves the team chat lists; nothing is erased. «🗄️ Closed nodes» at the bottom of the tab: «↩ Bring back» or «✖ Delete for good» |
-| Into a node and out of it | «Nodes» → the node → «Connect people»: only people who are already in the team, no new invite. Out — «Change» in the node, «Take off» next to the name |
+| 🗄 Close a group | «Groups» → the group → «Close the group»: its people stay in the team — their pages, the bot and private conversations do not change. The conversation leaves the team chat lists; nothing is erased. «🗄️ Closed groups» at the bottom of the tab: «↩ Bring back» or «✖ Delete for good» |
+| Into a group and out of it | «Groups» → the group → «Connect people»: only people who are already in the team, no new invite. Out — «Change» in the group, «Take off» next to the name |
 | Search | by name and surname — no difference between capital and small letters, accents or alphabets («smirn» finds Smirnovs and Смирнов, «Igors» finds Игорь) |
 
 **FLOKTRON sends nothing by itself.** The manager copies the message and sends it personally (a private chat, an SMS) —
@@ -90,18 +90,18 @@ number it was for. Needs `telegram.phone_confirm: true`.
 What it does not do: it does not check who owns the mailbox or the SIM card, and it does not look numbers up anywhere —
 it shows that the person opened that mailbox, or that their own Telegram account carries that number.
 
-## Groups (nodes) and «My groups» (0.99.90)
+## Groups and «My groups» (0.99.90)
 
-«👥 Team» has two tabs: «🧩 Nodes» and «👤 People». A node is an office, a site, a crew or a department.
+«👥 Team» has two tabs: «🧩 Groups» and «👤 People». A group is an office, a site, a crew or a department.
 
-- **«＋ New node»** — three steps: the kind and the name; the head; the people and the role of each on this node.
-- **One person — several nodes.** A person already in the team is added to a node without a new invite and without a
-  new link; taking them out of a node does not take them out of the team.
-- **The conversation** of a node in the team chat is made by itself; a member leaves it with «🚪 Leave».
+- **«＋ New group»** — three steps: the kind and the name; the head; the people and the role of each in this group.
+- **One person — several groups.** A person already in the team is added to a group without a new invite and without a
+  new link; taking them out of a group does not take them out of the team.
+- **The conversation** of a group in the team chat is made by itself; a member leaves it with «🚪 Leave».
 - **A head or a crew leader** has «🧩 My groups» on their own page (`/m/nodes`): they make groups only with the people
   who report to them (down the chain) and manage only the groups they made or head. Adding a person to the team,
   roles, invites and the archive stay with the manager.
-- Nodes are kept in `data/team.json` (`nodes`) — the same sealed file.
+- Groups are kept in `data/team.json` (`nodes`) — the same sealed file.
 
 ## «👤 About me» — the member card (0.99.90)
 

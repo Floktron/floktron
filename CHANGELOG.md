@@ -10,6 +10,8 @@ Security: important — corrections of the page guard, of answers by letter and 
 - **Order of lists** ([docs/SITES.md](docs/SITES.md)) — receipts, supplier invoices, the weeks of the crew, sites and the passport of a
   site: what waits for a decision is on top, longer than three days is red and first; three items of a group are seen, «More · N» opens
   the rest; what is finished is folded at the bottom. Who may see what did not change.
+- **Shorter pages** ([docs/TEAM.md](docs/TEAM.md)) — pages, notices and letters carry the matter only; explanations are in the guide at the
+  bottom of each page; «nodes» are now «groups». Rights and data do not change.
 - **One letter stays one letter** — the connection to the mail server breaks while a letter is on its way: it is not sent a second time,
   the log says so. A letter that surely did not go out is tried again, and one refused address no longer holds the letters of the others.
   The same holds for reminders to buyers after an offer.

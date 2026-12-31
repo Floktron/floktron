@@ -117,9 +117,9 @@ STOP = {"TEST", "FICTIONAL", "LTD", "LIMITED", "SIA", "INC", "LLC", "GMBH", "PBC
 CARD_WORDS = re.compile(r"(?i)\b(card|karte|kartes|ctx|pirkums|kaart|kortel|karta)\b")
 
 TX = {  # the notice, in company.language
-    "en": dict(head="💳 FLOKTRON · card payments: {n} new", foot="Details: sheet Gateways; tasks for the finance ray.", subj="[FLOKTRON · gateways] {n} new"),
-    "lv": dict(head="💳 FLOKTRON · maksājumi ar karti: jauni {n}", foot="Sīkāk: lapa Gateways; uzdevumi finanšu starim.", subj="[FLOKTRON · gateways] jauni {n}"),
-    "ru": dict(head="💳 FLOKTRON · оплаты картой: новых {n}", foot="Подробно — лист Gateways; задачи — лучу финансов.", subj="[FLOKTRON · gateways] новых {n}"),
+    "en": dict(head="💳 FLOKTRON · card payments: {n} new", foot="Sheet Gateways, finance tasks.", subj="[FLOKTRON · gateways] {n} new"),
+    "lv": dict(head="💳 FLOKTRON · maksājumi ar karti: jauni {n}", foot="Lapa Gateways, finanšu uzdevumi.", subj="[FLOKTRON · gateways] jauni {n}"),
+    "ru": dict(head="💳 FLOKTRON · оплаты картой: новых {n}", foot="Лист Gateways, задачи финансов.", subj="[FLOKTRON · gateways] новых {n}"),
     "de": dict(head="💳 FLOKTRON · Kartenzahlungen: {n} neu", foot="Details: Blatt Gateways; Aufgaben für den Finanz-Strahl.", subj="[FLOKTRON · gateways] {n} neu"),
     "et": dict(head="💳 FLOKTRON · kaardimaksed: uusi {n}", foot="Täpsemalt: leht Gateways; ülesanded finantskiirele.", subj="[FLOKTRON · gateways] uusi {n}"),
     "lt": dict(head="💳 FLOKTRON · mokėjimai kortele: nauji {n}", foot="Plačiau: lapas Gateways; užduotys finansų spinduliui.", subj="[FLOKTRON · gateways] nauji {n}"),

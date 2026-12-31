@@ -34,7 +34,7 @@ if the Mac asks, right-click the icon → Open → Open. The page itself also sh
   text of the error to copy for the one who helps you (a click selects it whole). A green row has none; the row goes
   away by itself when the next check passes.
 - **System lines (0.99.70)** — a yellow or red line of «🩺 Systems» has the same ✅ / ⛔ / 💤. A marked line stays in
-  the list, grey, with «✅ noted — waiting for the next check», and leaves «Needs your attention» and the counters. It
+  the list, grey, with «✅ noted», and leaves «Needs your attention» and the counters. It
   turns green by itself when the check passes again; a new state shows as a new warning.
 - **🗂 Departments (0.99.61)** — what the people of a department sent the bot ([TELEGRAM.md](TELEGRAM.md#departments-09960-09961)),
   one block per department, at the top of the grid: new, today, 30 days, the pictures. Per item ✅ taken, ⛔ rejected,
@@ -186,7 +186,7 @@ the list of the release itself does not match GitHub; the rows of the daily chec
 | Needs your attention | failed or late runs, overdue tasks, questions from people, deadlines within 3 days |
 | Coming up | open consultations with a deadline (radar) |
 | Online meetings — date, time, service, the official join link in full, ID and passcode; a trick link only as a red warning | `data/meetings.json` from `scripts/meeting_links.py` (your calendar + invitation letters, [MEETINGS](MEETINGS.md)); a meeting within the hour also goes to the top of *Needs your attention* |
-| Rays — who confirmed today's tasks | sheets Rays / Tasks / Receipts of `floktron_base.xlsx` (test rays are marked) |
+| Rays | sheets Rays / Tasks / Receipts of `floktron_base.xlsx` (test rays are marked) |
 | Work time — at work now, hours today and this month, overtime, night, weekend, what to check | `data/worktime.jsonl`, marks from the bot ([WORKTIME](WORKTIME.md)); no end mark or a start far from the site also goes to *Needs your attention* |
 | Site cameras — online / no fresh frame, the latest frame, a button to open the camera; public webcams only as marked *examples* (link) | `config.yaml → cameras`, frames from `scripts/cameras.py snap` in `data/cameras/` ([CAMERAS](CAMERAS.md)); a camera without a fresh frame also goes to *Needs your attention* |
 | Sites — the name, the stage, the date the warranty or the keeping of the conversation ends, entries in the passport and proposals waiting; never the text of an entry | `scripts/sites.py` ([SITES](SITES.md)); off unless `channels.sites.enabled` |
