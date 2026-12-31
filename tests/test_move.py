@@ -3,6 +3,7 @@
 No real company, no real mailbox; every password and token below is made up."""
 import json
 import os
+import pathlib
 import shutil
 import sys
 import zipfile
@@ -378,7 +379,7 @@ SIGNIN = ("passkeys.json", "channels_state.json", "page_guard.json", "rights_bac
 def test_copy_without_access(old, tmp_path, monkeypatch):
     boss = with_team(old, monkeypatch)
     (old / "data" / "sent_letters.jsonl").write_text(json.dumps({"text": "https://tasks.fictional.example/m?k=" + boss["key"], "to": "Janis TEST"}) + "\n", encoding="utf-8")
-    p = old.parent / "home" / ".floktron" / "partners"
+    p = pathlib.Path(os.path.expanduser("~")) / ".floktron" / "partners"         # Windows: USERPROFILE, not HOME
     p.mkdir(parents=True, exist_ok=True)
     (p / "partners.json").write_text(json.dumps({"links": [{"id": "a1", "in": "0" * 64, "out": "FAKE-partner-token-TEST-0000000000", "card": {"name": "TEST Partner"}}],
                                                  "invites": [{"h": "FAKE"}], "views": []}), encoding="utf-8")
