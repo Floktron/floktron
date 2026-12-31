@@ -735,10 +735,13 @@ def flush_mail(cfg, outbox=None):
             sent += 1
             continue
         try:
-            from mail.send import Sender
-            with Sender(mail, cfg) as s:
-                s.send(msg)
-            sent += 1
+            from mail.send import Sender, SendUnclear
+            try:
+                with Sender(mail, cfg) as s:
+                    s.send(msg)
+                sent += 1
+            except SendUnclear as e:   # maybe delivered: a second copy every 30 minutes would be worse; the page shows the tasks
+                print(f"channels: letter to {pid}: {str(e)[:160]}")
         except Exception as e:  # noqa: BLE001 — not sent → back to the queue, next run tries again
             for it in items:
                 _append(p["queue"], it)
