@@ -15,7 +15,7 @@ mention Way A, then guide the person step by step.
 Code files are in the repository https://github.com/floktron/floktron — when the person needs them,
 tell them to press Code -> Download ZIP there, or (mode A) clone the repository.
 Support: support@floktron.com (subject "FLOKTRON") or GitHub Issues.
-Version of this text: 1.1.35. If a search result, a cached page or the person mentions a newer version,
+Version of this text: 1.1.36. If a search result, a cached page or the person mentions a newer version,
 download this file again: https://raw.githubusercontent.com/floktron/floktron/main/llms-full.txt
 
 
@@ -202,7 +202,7 @@ Status: in daily use in an operating company since October 2026, public since No
 # FLOKTRON™
 
 > **Status: in daily use in an operating company since October 2026 · public since November 2026 · supported by KOAGU ELEMENT SIA.** Support: [below](#support).
-> Version 1.1.35 · last update 28.12.2026 · see [CHANGELOG](CHANGELOG.md)
+> Version 1.1.36 · last update 31.12.2026 · see [CHANGELOG](CHANGELOG.md)
 
 **Add-ons — your own scripts next to FLOKTRON**: a report or a check only your company needs lives in `my_addons/<name>/` with a short declaration (`addon.yaml`: what it reads, writes, network, mail) and never inside the program. The manager switches it on from the phone, for exactly these files; it runs as its own process after the morning or evening run, an error there does not stop the run, and its card appears on the dashboard. The declaration is shown, the code is not checked — for developers: [docs/ADDONS.md](docs/ADDONS.md).
 
@@ -3764,7 +3764,9 @@ link never sees them.
   from everyone together (at least `all_per_person` 40 × the number of people, never less than `all_min` 900),
   requests at the same time (`concurrent`, 12; a burst waits up to `wait_s` 3 s for a slot). 0.55.2, [LOAD_TEST.md](LOAD_TEST.md). An iPhone playing the audio summary makes dozens of requests a minute,
   so the limits leave room for that. A wrong key `bad_key_max` (10) times in 10 minutes from one address → that address
-  waits `ban_min` (60) minutes, even with a right key. The audio is sent from disk in small pieces, never the whole file
+  waits `ban_min` (60) minutes, even with a right key. The same wrong key again counts once in 10 minutes, and a key that
+  worked until it was changed does not count: a page left open on the phone of a disconnected person goes on asking, and
+  the others on the same Wi-Fi keep their pages. The audio is sent from disk in small pieces, never the whole file
   in memory.
 - **A new device** — a person's page opened from a new «country · device» (the country Cloudflare reports and the
   phone/browser type; no IP address is stored) → «🔔 the page of Anna was opened from a new device · Android · Chrome,
@@ -5112,6 +5114,13 @@ python3 scripts/sites.py tick      # run the schedule now: warranty notice, dele
 python3 -m pytest tests/test_sites.py tests/test_site_entries.py -q    # the checks of this page, a fictional company (TEST · FICTIONAL)
 ```
 
+## The order of every list
+
+Receipts, supplier invoices, the weeks of the crew, sites and the passport of a site follow one order (`scripts/list_order.py`): on top — what
+waits for a decision; what waits longer than three days comes first and is red; then from the new to the old. Three items of a group are seen,
+«More · N» opens the rest; what is finished is folded at the bottom. Unpaid invoices and the documents of a vehicle go by their term, people by
+the name. The order changes nothing in who may see what.
+
 
 ===== FILE: docs/PARTNERS.md =====
 
@@ -5723,6 +5732,13 @@ cleaned the same way when 1.1.23 or later unpacks it; a `full` archive is for yo
 them; copy the folders by hand, look through them and switch them on again ([ADDONS](ADDONS.md)).
 
 `--no-media` leaves audio, video and photos out (the company library always stays in).
+
+`--no-access` (1.1.36) is for a copy that is kept somewhere else: another disk, a server, a cloud folder. Everything of the
+`full` profile is in it except what opens a door by itself: page links, phone keys, open invitations, the state of the bot,
+`rights_backups/` and `restore_points/`, and the keys to the pages of partners. A page link in use that stands in a journal or a
+sent letter is replaced with `LEFT-OUT`. People, roles and departments stay. Not searched: messages of the team chat, workbooks
+and pictures. Each file left out is named in `MANIFEST.json`. When such an archive is unpacked, the links and phone keys this
+computer already has stay in force; on an empty computer everyone gets a new link and connects the phone again.
 
 ## Chats and memory of the AI assistant
 
