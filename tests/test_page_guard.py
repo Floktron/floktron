@@ -143,9 +143,42 @@ def test_limits_and_wrong_keys(tmp_path, monkeypatch):
         assert [get("/m?k=wrong", "198.51.100.3") for _ in range(4)] == [403] * 4
         g = srv.RequestHandlerClass.guard
         g.g["bad_key_max"] = 3
-        assert get("/m?k=wrong", "198.51.100.4") == 403 and get("/m?k=wrong", "198.51.100.4") == 403
-        assert get("/m?k=wrong", "198.51.100.4") == 403
+        assert [get(f"/m?k=wrong{i}", "198.51.100.4") for i in range(3)] == [403] * 3
         assert get("/m?k=" + k(cfg), "198.51.100.4") == 429                           # waits an hour, even with the right key
+    finally:
+        srv.shutdown()
+
+
+def test_an_open_page_of_a_disconnected_person_does_not_close_the_address(tmp_path, monkeypatch):
+    """The page asks every few seconds with a key that is gone; the others on the same Wi-Fi go on. Guessing still ends in an hour's wait."""
+    monkeypatch.setattr(PG, "notify", lambda cfg, text, buttons=None: "")
+    cfg = make_cfg(tmp_path, bad_key_max=3)
+    srv = CW.server(cfg, port=0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    g = srv.RequestHandlerClass.guard
+
+    def get(key, ip="198.51.100.7", path="/m", how="cookie"):
+        cn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+        h = {"Host": HOST, "Cf-Ray": "t", "Cf-Connecting-Ip": ip}
+        h.update({"Cookie": f"fk_k={key}"} if how == "cookie" else {"X-Floktron-Key": key})
+        cn.request("GET", path, headers=h)
+        return cn.getresponse().status
+    try:
+        old, good = k(cfg, "site1"), k(cfg)
+        assert get(old) == 200
+        C.new_key(cfg, "site1")
+        assert get(old) == 403 and not g.bad.get("198.51.100.7")                     # it worked until now: not a guess at all
+        assert [get("stale") for _ in range(20)] == [403] * 20                       # after a restart nothing is known about a key: once
+        assert get("stale", path="/m/chat/poll?id=1", how="header") == 403
+        assert len(g.bad["198.51.100.7"]) == 1 and get(good) == 200
+        for s in g.bad_seen["198.51.100.7"]:
+            g.bad_seen["198.51.100.7"][s] -= 601
+        assert get("stale") == 403 and len(g.bad["198.51.100.7"]) == 2               # and once more in the next 10 minutes
+        assert get("other") == 403 and get(good) == 429                              # different keys are guesses
+        assert get(good, "198.51.100.8") == 200
+        for _ in range(3):
+            g.bad_key(type("X", (), {"headers": {"Cf-Ray": "t", "Cf-Connecting-Ip": "198.51.100.9"}, "client_address": ("127.0.0.1", 1)})())
+        assert get(good, "198.51.100.9") == 429                                      # a failed Face ID counts every time, as before
     finally:
         srv.shutdown()
 

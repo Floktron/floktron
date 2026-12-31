@@ -257,7 +257,9 @@ link never sees them.
   from everyone together (at least `all_per_person` 40 × the number of people, never less than `all_min` 900),
   requests at the same time (`concurrent`, 12; a burst waits up to `wait_s` 3 s for a slot). 0.55.2, [LOAD_TEST.md](LOAD_TEST.md). An iPhone playing the audio summary makes dozens of requests a minute,
   so the limits leave room for that. A wrong key `bad_key_max` (10) times in 10 minutes from one address → that address
-  waits `ban_min` (60) minutes, even with a right key. The audio is sent from disk in small pieces, never the whole file
+  waits `ban_min` (60) minutes, even with a right key. The same wrong key again counts once in 10 minutes, and a key that
+  worked until it was changed does not count: a page left open on the phone of a disconnected person goes on asking, and
+  the others on the same Wi-Fi keep their pages. The audio is sent from disk in small pieces, never the whole file
   in memory.
 - **A new device** — a person's page opened from a new «country · device» (the country Cloudflare reports and the
   phone/browser type; no IP address is stored) → «🔔 the page of Anna was opened from a new device · Android · Chrome,

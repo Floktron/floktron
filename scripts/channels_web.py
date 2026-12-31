@@ -1507,13 +1507,16 @@ def make_handler(cfg):
             n = min(int(self.headers.get("Content-Length") or 0), limit)
             return self.rfile.read(n).decode("utf-8", "replace")
 
-        def _who(self):
+        def _key(self):
             key = self.headers.get("X-Floktron-Key") or self._q().get("k") or ""
             if not key:
                 m = re.search(r"(?:^|;\s*)fk_k=([\w\-]+)", self.headers.get("Cookie") or "")
                 key = m.group(1) if m else ""
             m = re.match(r"[A-Za-z0-9_\-]{1,200}", key)     # 0.46: a link pasted with other text glued to it — take the key itself
-            return C.by_key(cfg, m.group(0) if m else "")
+            return m.group(0) if m else ""
+
+        def _who(self):
+            return C.by_key(cfg, self._key())
 
         def do_GET(self):
             self._guarded("GET")
@@ -1595,7 +1598,7 @@ def make_handler(cfg):
                 return BS.handle(self, cfg, method, bad=lambda: guard.bad_key(self))
             u = self._who()
             if not u:
-                guard.bad_key(self)
+                guard.bad_key(self, self._key())
                 return self._send(403, shell(cfg, "—", f"<p>{t['no']}</p>"))
             if method == "GET" and PREVIEW_RX.search(self.headers.get("User-Agent") or ""):
                 # 0.99.90: a messenger makes a picture of the link the manager has just pasted (WhatsApp, Telegram and the like).
