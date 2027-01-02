@@ -25,11 +25,14 @@ Passwords in addresses stay in your config; FLOKTRON never prints them (user:***
 """
 import argparse
 import datetime
+import ipaddress
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
@@ -96,6 +99,29 @@ def _write(path, blob):
     durable.replace(tmp, path)      # one latest frame, overwritten — no archive
 
 
+def _outside(host):
+    """Is this host on the open internet? (Home and office networks and a VPN are not.)"""
+    return any(ipaddress.ip_address(a[4][0].split("%")[0]).is_global for a in socket.getaddrinfo(host, None))
+
+
+def _http(src):
+    """http(s) snapshot address → (address without the password, opener or None).
+
+    The user name and password from the address answer the camera's Basic or Digest question; they go to this one host
+    only, never through a proxy. Over plain http Basic is readable on the way, so a password is used on http only inside
+    your own network (or VPN), never over the internet."""
+    u = urllib.parse.urlsplit(src)
+    if "@" not in u.netloc:
+        return src, None
+    if u.scheme == "http" and _outside(u.hostname):
+        raise ValueError("password over open http")
+    clean = urllib.parse.urlunsplit((u.scheme, u.netloc.rpartition("@")[2], u.path or "/", u.query, ""))
+    m = urllib.request.HTTPPasswordMgrWithDefaultRealm()
+    m.add_password(None, urllib.parse.urljoin(clean, "/"), urllib.parse.unquote(u.username or ""), urllib.parse.unquote(u.password or ""))
+    return clean, urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPDigestAuthHandler(m),
+                                              urllib.request.HTTPBasicAuthHandler(m)).open
+
+
 def snap_one(cfg, data, cam, timeout=15, opener=None):
     """Take one frame. Returns (ok, note). Demo / link-only cameras are never fetched."""
     src = str(cam.get("snapshot") or "")
@@ -104,8 +130,9 @@ def snap_one(cfg, data, cam, timeout=15, opener=None):
     path = frame_path(cfg, data, cam["id"])
     try:
         if src.startswith(("http://", "https://")):
-            req = urllib.request.Request(src, headers={"User-Agent": "FLOKTRON-cameras"})
-            with (opener or urllib.request.urlopen)(req, timeout=timeout) as r:
+            addr, login = _http(src)
+            req = urllib.request.Request(addr, headers={"User-Agent": "FLOKTRON-cameras"})
+            with (opener or login or urllib.request.urlopen)(req, timeout=timeout) as r:
                 blob = r.read(MAX_BYTES + 1)
             if len(blob) > MAX_BYTES:
                 return False, "frame too large"
@@ -135,6 +162,8 @@ def explain(note, src=""):
         return "a link only (no snapshot address): the dashboard shows a button to open the camera, no frame"
     if "ffmpeg" in n:
         return "the program ffmpeg is missing — it takes the frame from an RTSP camera. Install it (Mac: brew install ffmpeg · Windows: winget install ffmpeg · Linux: apt install ffmpeg) and check again"
+    if "password over open http" in n:
+        return "this camera is on the open internet and its address starts with http:// — the password would travel unprotected, so it was not sent. Use the camera's address inside your own network, a VPN between the sites, or https://"
     if "unknown address" in n:
         return "the address must start with http://, https:// or rtsp:// — copy it from the camera's or recorder's settings"
     if "401" in n or "unauthorized" in n or "403" in n or "forbidden" in n:
