@@ -32,7 +32,7 @@ does not stream video and sends nothing anywhere.
 
 Use the **second (small) stream** of a camera for snapshots: it is lighter. Passwords stay in your config;
 FLOKTRON never prints them (`user:***@`). Keep the cameras inside your network: do not open RTSP to the internet.
-If the password has signs such as `@ : / # %`, write them in code: `@` is `%40`, `:` is `%3A`, `/` is `%2F`, `#` is `%23`, `%` is `%25`.
+If the password has signs such as `@ : / # ? %`, write them in code: `@` is `%40`, `:` is `%3A`, `/` is `%2F`, `#` is `%23`, `?` is `%3F`, `%` is `%25`.
 
 **http:// does not encrypt.** Inside your own network or a VPN FLOKTRON signs in to the camera with the password; to a
 camera on the open internet it does not send a password over `http://`, only over `https://`. Give FLOKTRON a separate
