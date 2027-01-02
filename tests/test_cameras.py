@@ -128,3 +128,92 @@ def test_check_says_in_plain_words_what_is_wrong(tmp_path, capsys):
     assert [r["id"] for r in cm.check(c, str(tmp_path), only="yard", opener=opener)] == ["yard"]
     assert "ffmpeg" in cm.explain("rtsp needs ffmpeg (brew install ffmpeg)") and "stream path" in cm.explain("no frame from rtsp")
     assert cm.explain("something new") == "no frame: something new"
+
+
+def test_snapshot_with_a_password(tmp_path, monkeypatch):
+    """A camera that asks for a password (Basic, Digest): a real local server (TEST · FICTIONAL)."""
+    import base64
+    import hashlib
+    import http.server
+    import threading
+    from urllib.request import parse_http_list, parse_keqv_list
+
+    def md5(s):
+        return hashlib.md5(s.encode()).hexdigest()
+    seen = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            a = self.headers.get("Authorization", "")
+            seen.append((self.server.server_port, self.path, a))
+            if self.path == "/away":
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.1:{other.server_port}/basic")
+                self.end_headers()
+                return
+            d = parse_keqv_list(parse_http_list(a[7:])) if a.startswith("Digest ") else {}
+            good = {"/basic": a == "Basic " + base64.b64encode(b"u:p@s:s").decode(),
+                    "/digest": bool(d) and d.get("response") == md5(":".join(
+                        [md5("u:cam:p@s:s"), d["nonce"], d["nc"], d["cnonce"], d["qop"], md5("GET:/digest")]))}.get(self.path)
+            self.send_response(200 if good else 401)
+            if not good:
+                self.send_header("WWW-Authenticate", 'Basic realm="cam"' if self.path == "/basic" else 'Digest realm="cam", nonce="n1", qop="auth"')
+            self.end_headers()
+            self.wfile.write(JPG if good else b"")
+    srv, other = (http.server.ThreadingHTTPServer(("127.0.0.1", 0), H) for _ in range(2))
+    for x in (srv, other):
+        threading.Thread(target=x.serve_forever, daemon=True).start()
+    monkeypatch.setenv("http_proxy", "http://127.0.0.1:9")          # a password never goes through a proxy
+
+    def one(path, pw="p%40s%3As"):
+        return cm.snap_one({}, str(tmp_path), {"id": "gate", "snapshot": f"http://u:{pw}@127.0.0.1:{srv.server_port}{path}"})
+    try:
+        assert one("/basic") == (True, "ok") and one("/digest") == (True, "ok")
+        for p in ("/basic", "/digest"):
+            ok, note = one(p, "wrong")
+            n = len(seen)
+            assert not ok and "user name or password" in cm.explain(note) and "wrong" not in note
+            one(p, "wrong")
+            assert sum(bool(a) for _, _, a in seen[n:]) == 1        # one try per frame: the camera must not lock the user
+        # the check saw a home address, the request reached the open internet (DNS changed in between, or https → http)
+        monkeypatch.setattr(cm, "_outside", lambda h: False)
+        monkeypatch.setattr(cm, "_open_net", lambda a: True)
+        n = len(seen)
+        ok, note = one("/basic")
+        assert not ok and "unprotected" in cm.explain(note) and len(seen) == n
+        monkeypatch.undo()
+        monkeypatch.setenv("http_proxy", "http://127.0.0.1:9")
+        assert not one("/away")[0]                                  # sent to another address: the password stays
+        assert all(not a for port, _, a in seen if port == other.server_port)
+    finally:
+        for x in (srv, other):
+            x.shutdown()
+            x.server_close()
+
+
+def test_password_is_not_sent_over_open_http():
+    """http + a password + an address on the internet: nothing is sent; home network, VPN and https are fine."""
+    import pytest
+    for a in ("http://u:s3cret@8.8.8.8/s.jpg", "http://u:s3cret@[2001:4860:4860::8888]/s.jpg"):
+        ok, note = cm.snap_one({}, "/nonexistent", {"id": "x", "snapshot": a}, opener=lambda *b, **k: pytest.fail("sent"))
+        assert not ok and "s3cret" not in note and "unprotected" in cm.explain(note)
+    for a in ("http://u:p@192.168.1.20:81/s.jpg?ch=1", "http://u:p@100.64.0.5/s.jpg", "https://u:p@8.8.8.8/s.jpg"):
+        clean, login = cm._http(a)
+        assert "u:p@" not in clean and login
+    assert cm._http("http://u:p@192.168.1.20:81/s.jpg?ch=1")[0] == "http://192.168.1.20:81/s.jpg?ch=1"
+    assert cm._http("http://8.8.8.8/s.jpg") == ("http://8.8.8.8/s.jpg", None)
+
+
+def test_password_with_raw_signs_is_never_shown_or_sent():
+    import pytest
+    for a in ("http://u:s3/cret@10.0.0.1/x", "http://u:12/s3cret@10.0.0.1/x", "http://u:s3#cret@10.0.0.1/x", "http://u:s3@cret@10.0.0.1/x",
+              "http://:s3cret@10.0.0.1/x", "rtsp://u:s3/cret@10.0.0.1/x"):
+        assert "cret" not in cm.mask(a) and "s3" not in cm.mask(a) and cm.mask(a).endswith(":***@10.0.0.1/x")
+    for a in ("http://u:s3/cret@10.0.0.1/x", "http://u:12/s3cret@10.0.0.1/x", "http://u:s3#cret@10.0.0.1/x", "http://u:s3?cret@10.0.0.1/x"):
+        ok, note = cm.snap_one({}, "/nonexistent", {"id": "x", "snapshot": a}, opener=lambda *b, **k: pytest.fail("sent"))
+        assert not ok and "s3" not in note and "cret" not in note and "%2F" in cm.explain(note)
+    assert cm.mask("http://192.168.1.20:81/s.jpg") == "http://192.168.1.20:81/s.jpg"
+    assert cm._open_net("2002:808:808::1") and cm._open_net("::ffff:8.8.8.8") and not cm._open_net("fe80::1%en0")

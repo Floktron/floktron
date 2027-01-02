@@ -25,11 +25,16 @@ Passwords in addresses stay in your config; FLOKTRON never prints them (user:***
 """
 import argparse
 import datetime
+import http.client
+import ipaddress
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
+import urllib.error
+import urllib.parse
 import urllib.request
 import durable  # noqa: E402  (0.53: a power cut never leaves an empty file)
 
@@ -73,8 +78,8 @@ def ccfg(cfg):
 
 
 def mask(url):
-    """rtsp://user:pass@host → rtsp://user:***@host (never show a password)."""
-    return re.sub(r"(://[^/:@]+):[^@/]*@", r"\1:***@", str(url or ""))
+    """rtsp://user:pass@host → rtsp://user:***@host (never show a password, not even one with a raw «/» or «@» in it)."""
+    return re.sub(r"(://[^/:@\s]*):\S*@", r"\1:***@", str(url or ""))
 
 
 def frame_dir(cfg, data=None):
@@ -96,6 +101,62 @@ def _write(path, blob):
     durable.replace(tmp, path)      # one latest frame, overwritten — no archive
 
 
+def _open_net(addr):
+    """Is this IP address on the open internet? (Home and office networks and a VPN are not; an IPv6 tunnel is.)"""
+    ip = ipaddress.ip_address(addr.split("%")[0])
+    return ip.is_global or bool(ip.version == 6 and (ip.sixtofour or ip.teredo))
+
+
+def _outside(host):
+    return any(_open_net(a[4][0]) for a in socket.getaddrinfo(host, None))
+
+
+class _HomeConnection(http.client.HTTPConnection):
+    """Plain http with a password: looks at the address it has really connected to, before anything is sent.
+
+    So a name that answers «home» to the check and «internet» to the request, or a redirect from https to http, gets nothing."""
+
+    def connect(self):
+        super().connect()
+        if _open_net(self.sock.getpeername()[0]):
+            self.close()
+            raise ValueError("password over open http")
+
+
+class _HomeHTTP(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_HomeConnection, req)
+
+
+class _Digest(urllib.request.HTTPDigestAuthHandler):
+    """One try per frame (urllib makes six): many cameras lock the user after a few wrong passwords."""
+
+    def retry_http_digest_auth(self, req, auth):
+        if req.has_header(self.auth_header) and not re.search(r'stale\s*=\s*"?true', auth, re.I):
+            raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", {}, None)
+        return super().retry_http_digest_auth(req, auth)
+
+
+def _http(src):
+    """http(s) snapshot address → (address without the password, opener or None).
+
+    The user name and password from the address answer the camera's Basic or Digest question; they go to this one host
+    only, never through a proxy. Over plain http Basic is readable on the way, so a password is used on http only inside
+    your own network (or VPN), never over the internet."""
+    u = urllib.parse.urlsplit(src)
+    if "@" not in u.netloc:
+        if ":" in u.netloc and "@" in src:          # user:pa/ss@host — the rest of the password would be read as a path
+            raise ValueError("raw sign in the address")
+        return src, None
+    if u.scheme == "http" and _outside(u.hostname):
+        raise ValueError("password over open http")
+    clean = urllib.parse.urlunsplit((u.scheme, u.netloc.rpartition("@")[2], u.path or "/", u.query, ""))
+    m = urllib.request.HTTPPasswordMgrWithDefaultRealm()
+    m.add_password(None, urllib.parse.urljoin(clean, "/"), urllib.parse.unquote(u.username or ""), urllib.parse.unquote(u.password or ""))
+    return clean, urllib.request.build_opener(urllib.request.ProxyHandler({}), _HomeHTTP(), _Digest(m),
+                                              urllib.request.HTTPBasicAuthHandler(m)).open
+
+
 def snap_one(cfg, data, cam, timeout=15, opener=None):
     """Take one frame. Returns (ok, note). Demo / link-only cameras are never fetched."""
     src = str(cam.get("snapshot") or "")
@@ -104,8 +165,9 @@ def snap_one(cfg, data, cam, timeout=15, opener=None):
     path = frame_path(cfg, data, cam["id"])
     try:
         if src.startswith(("http://", "https://")):
-            req = urllib.request.Request(src, headers={"User-Agent": "FLOKTRON-cameras"})
-            with (opener or urllib.request.urlopen)(req, timeout=timeout) as r:
+            addr, login = _http(src)
+            req = urllib.request.Request(addr, headers={"User-Agent": "FLOKTRON-cameras"})
+            with (opener or login or urllib.request.urlopen)(req, timeout=timeout) as r:
                 blob = r.read(MAX_BYTES + 1)
             if len(blob) > MAX_BYTES:
                 return False, "frame too large"
@@ -135,6 +197,10 @@ def explain(note, src=""):
         return "a link only (no snapshot address): the dashboard shows a button to open the camera, no frame"
     if "ffmpeg" in n:
         return "the program ffmpeg is missing — it takes the frame from an RTSP camera. Install it (Mac: brew install ffmpeg · Windows: winget install ffmpeg · Linux: apt install ffmpeg) and check again"
+    if "password over open http" in n:
+        return "this camera is on the open internet and its address starts with http:// — the password would travel unprotected, so it was not sent. Use the camera's address inside your own network, a VPN between the sites, or https://"
+    if "raw sign in the address" in n:
+        return "the address has a sign that must be written in code: in a password or a path @ is %40, / is %2F, # is %23, ? is %3F, % is %25 (docs/CAMERAS.md)"
     if "unknown address" in n:
         return "the address must start with http://, https:// or rtsp:// — copy it from the camera's or recorder's settings"
     if "401" in n or "unauthorized" in n or "403" in n or "forbidden" in n:

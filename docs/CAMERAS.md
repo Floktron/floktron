@@ -26,12 +26,17 @@ does not stream video and sends nothing anywhere.
 
 | Address in the config | Typical cameras | Needs |
 |---|---|---|
-| `snapshot: "http://192.168.1.20/snapshot.jpg"` | most IP cameras and recorders; the ONVIF snapshot address | nothing |
+| `snapshot: "http://192.168.1.20/snapshot.jpg"` | most IP cameras and recorders; the ONVIF snapshot address. With a password: `http://user:pass@192.168.1.20/snapshot.jpg` | nothing |
 | `snapshot: "rtsp://user:pass@192.168.1.21:554/stream2"` | any IP camera or recorder with an RTSP stream — most makes on the market have one | `ffmpeg` installed (`brew install ffmpeg`, `winget install ffmpeg`, `apt install ffmpeg`). One frame is taken, then the connection closes |
 | `url: "https://…"` | a page or app to open the camera live | — |
 
 Use the **second (small) stream** of a camera for snapshots: it is lighter. Passwords stay in your config;
 FLOKTRON never prints them (`user:***@`). Keep the cameras inside your network: do not open RTSP to the internet.
+If the password has signs such as `@ : / # ? %`, write them in code: `@` is `%40`, `:` is `%3A`, `/` is `%2F`, `#` is `%23`, `?` is `%3F`, `%` is `%25`.
+
+**http:// does not encrypt.** Inside your own network or a VPN FLOKTRON signs in to the camera with the password; to a
+camera on the open internet it does not send a password over `http://`, only over `https://`. Give FLOKTRON a separate
+camera user that may only view.
 
 ```yaml
 cameras:
