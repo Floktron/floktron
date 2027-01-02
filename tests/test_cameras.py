@@ -135,8 +135,8 @@ def test_snapshot_with_a_password(tmp_path, monkeypatch):
     import base64
     import hashlib
     import http.server
-    import re
     import threading
+    from urllib.request import parse_http_list, parse_keqv_list
 
     def md5(s):
         return hashlib.md5(s.encode()).hexdigest()
@@ -154,9 +154,9 @@ def test_snapshot_with_a_password(tmp_path, monkeypatch):
                 self.send_header("Location", f"http://127.0.0.1:{other.server_port}/basic")
                 self.end_headers()
                 return
-            d = dict(re.findall(r'(\w+)="?([^",]+)"?', a))
+            d = parse_keqv_list(parse_http_list(a[7:])) if a.startswith("Digest ") else {}
             good = {"/basic": a == "Basic " + base64.b64encode(b"u:p@s:s").decode(),
-                    "/digest": a.startswith("Digest") and d.get("response") == md5(":".join(
+                    "/digest": bool(d) and d.get("response") == md5(":".join(
                         [md5("u:cam:p@s:s"), d["nonce"], d["nc"], d["cnonce"], d["qop"], md5("GET:/digest")]))}.get(self.path)
             self.send_response(200 if good else 401)
             if not good:
